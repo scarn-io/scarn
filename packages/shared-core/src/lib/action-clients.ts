@@ -6,7 +6,7 @@ import type { Grant } from "@scarn/sdk/definitions/steps";
 import type {
   TaskDetail,
   TaskGrantRequest,
-  TaskRunDetail,
+  TaskRunSummary,
 } from "./task-api-types";
 import type { WorkItemComment, WorkItemQuestion } from "./work-item-api-types";
 
@@ -63,7 +63,7 @@ export type TaskActionClient = {
     }) => Promise<ApiResult<TaskDetail>>;
     getTaskRuns: (options: {
       path: { taskId: string };
-    }) => Promise<ApiResult<TaskRunDetail[]>>;
+    }) => Promise<ApiResult<TaskRunSummary[]>>;
     retryTask: (options: {
       path: { taskId: string };
       body: { expectedLatestRunId: string | null };

@@ -33,6 +33,9 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const makeUserAuthz = (): UserAuthorizationService => ({
   actorId: projectId,
   requireProjectMember: () => Promise.reject(new Error("unused")),
+  requirePermissionOnProject: () => {
+    throw new Error("unused");
+  },
   requireProjectPermission: () =>
     Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
 });
@@ -59,6 +62,9 @@ const makeWorkItemRepo = (): WorkItemRepo => ({
   createMany: (workItems) => Promise.resolve(workItems),
   save: (workItem) => Promise.resolve(workItem),
   saveDescription: (workItem) => Promise.resolve(workItem),
+  loadSourceIdentitiesByPlatformIdentities: () => Promise.resolve([]),
+  saveManyIfSourceNewerReturningSummaries: (workItems) =>
+    Promise.resolve(workItems),
   saveMany: (workItems) => Promise.resolve(workItems),
   saveManyIfSourceNewer: (workItems) => Promise.resolve(workItems),
   setStateMany: (workItems) => Promise.resolve(workItems),

@@ -97,7 +97,7 @@ export const leaseSecondsFor = (
 ): number => task.heartbeatSeconds ?? requestedSeconds;
 
 export const assertClaimOwnership = (
-  task: TaskRunEntity,
+  task: Pick<TaskRunEntity, "id" | "status" | "claimToken" | "leaseExpiresAt">,
   claimToken: string,
   now: Date,
 ) => {

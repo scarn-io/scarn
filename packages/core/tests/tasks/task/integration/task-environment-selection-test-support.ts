@@ -166,6 +166,13 @@ export const useEnvironmentSelectionProject = (label: string) => {
       apiClient.api.tasks({ taskId }).runs.get({ headers: owner.authHeaders }),
     );
 
+  const runOf = async (taskRunId: string) =>
+    await unwrapAsync(
+      apiClient.api["task-runs"]({ taskRunId }).get({
+        headers: owner.authHeaders,
+      }),
+    );
+
   return {
     publish,
     deleteEnvironment,
@@ -177,6 +184,7 @@ export const useEnvironmentSelectionProject = (label: string) => {
     workerContext,
     requestSecrets,
     runsOf,
+    runOf,
     context: () => ({ apiClient, owner, projectId }),
   };
 };

@@ -80,6 +80,9 @@ export const createResolverHarness = (now: Date = RESOLVER_TEST_NOW) => {
       actorId,
       requireProjectMember: () =>
         Promise.reject(new Error("requireProjectMember is not used here")),
+      requirePermissionOnProject: () => {
+        throw new Error("requirePermissionOnProject is not used here");
+      },
       requireProjectPermission: () => {
         throw new Error("not used");
       },

@@ -3,6 +3,7 @@ import type { ProjectRepo } from "@scarn/core/projects/project/application/proje
 import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import type { ProjectEntity } from "@scarn/core/projects/project/domain/project-entity";
 import type { ProjectMembership } from "@scarn/core/projects/project/domain/project-membership";
 import { SYSTEM_ACTOR_ID } from "../system-actor";
 import type {
@@ -51,6 +52,13 @@ export class SystemAuthorizationService implements UserAuthorizationService {
       throw new ResourceNotFoundError("Project", projectId);
     }
 
+    return this.requirePermissionOnProject(project, permission);
+  }
+
+  public requirePermissionOnProject(
+    _project: ProjectEntity,
+    permission: ProjectPermission,
+  ): ProjectPermissionGrant {
     if (!SYSTEM_ACTOR_ALLOWED_PERMISSIONS.has(permission)) {
       throw new CoreError({
         code: "PROJECT_FORBIDDEN",

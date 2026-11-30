@@ -2,7 +2,10 @@ import { anyJsonValueSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
 import { taskKindValues } from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import { taskRunSchema } from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
+import {
+  taskRunSchema,
+  taskRunSummarySchema,
+} from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
 import { taskStatusValues } from "../domain/task-entity";
 import { grantsSchema } from "../domain/grants";
 import {
@@ -83,8 +86,8 @@ export const createdTaskSchema = z.object({
   run: taskRunSchema.nullable(),
 });
 
-/** A Task's runs, oldest first. */
-export const taskRunsListSchema = z.array(taskRunSchema);
+/** A Task's latest runs as summaries, oldest first (by `number`). */
+export const taskRunsListSchema = z.array(taskRunSummarySchema);
 
 export const getTaskInputSchema = uuidV7Schema;
 

@@ -37,11 +37,10 @@ export const getProjectRun = async (
   if (!project) {
     return Result.err(new ResourceNotFoundError("Project", projectId));
   }
-  const grant = await deps.userAuthz.requireProjectPermission({
-    projectId,
-    permission: "executions:read",
-    dbExecutor: deps.dbExecutor,
-  });
+  const grant = deps.userAuthz.requirePermissionOnProject(
+    project,
+    "executions:read",
+  );
   const viewerUserId = grant.membership ? deps.userAuthz.actorId : null;
   const key = await deps.projectRunsReader.findKey(
     { projectId, viewerUserId, actorUserId: deps.userAuthz.actorId },

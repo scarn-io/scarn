@@ -19,6 +19,11 @@
       "bun": "./src/analytics/server.ts",
       "default": "./src/analytics/server.ts"
     },
+    "./analytics/request-usage": {
+      "types": "./src/analytics/request-usage.ts",
+      "bun": "./src/analytics/request-usage.ts",
+      "default": "./src/analytics/request-usage.ts"
+    },
     "./analytics/events": {
       "types": "./src/analytics/events.ts",
       "bun": "./src/analytics/events.ts",

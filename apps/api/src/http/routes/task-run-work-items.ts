@@ -138,7 +138,6 @@ export const createTaskRunWorkItemRoutes = (appContext: AppContext) =>
             upsertTaskRunWorkItemsInputSchema.parse(body),
             {
               taskRunRepo: appContext.taskRunRepo,
-              taskRepo: appContext.taskRepo,
               workItemRepo: appContext.workItemRepo,
               workItemBlockRepo: appContext.workItemBlockRepo,
               workItemEvents: appContext.workItemEvents,
@@ -174,7 +173,6 @@ export const createTaskRunWorkItemRoutes = (appContext: AppContext) =>
             latestTaskRunSourceUpdateInputSchema.parse(body),
             {
               taskRunRepo: appContext.taskRunRepo,
-              taskRepo: appContext.taskRepo,
               workItemRepo: appContext.workItemRepo,
               timeProvider: appContext.timeProvider,
               createUserAuthorizationService:

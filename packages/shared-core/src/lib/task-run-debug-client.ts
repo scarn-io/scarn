@@ -4,6 +4,7 @@ import type {
   TaskRunArtifact,
   TaskRunArtifactFailure,
   TaskRunDetail,
+  TaskRunSummary,
 } from "./task-api-types";
 import type { TaskLogsClient } from "../load-task-log-lines";
 
@@ -17,7 +18,7 @@ export type TaskRunDebugClient = {
   tasks: {
     getTaskRuns: (options: {
       path: { taskId: string };
-    }) => Promise<ApiResult<TaskRunDetail[]>>;
+    }) => Promise<ApiResult<TaskRunSummary[]>>;
   };
   taskRuns: TaskLogsClient["taskRuns"] & {
     getTaskRun: (options: {

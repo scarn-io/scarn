@@ -1,6 +1,7 @@
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
+import { effectiveTaskRunStatus } from "./effective-task-run-status";
 import type {
   AnyJsonObject,
   AnyJsonValue,
@@ -344,13 +345,14 @@ export abstract class TaskRunEntityBase {
    * to get the effective status.
    */
   get status(): TaskRunStatus {
-    if (this.isTimedOut()) {
-      return "timeout";
-    }
-    if (this.isLeaseExpired()) {
-      return "abandoned";
-    }
-    return this.persistedStatus;
+    return effectiveTaskRunStatus(
+      {
+        status: this.persistedStatus,
+        leaseExpiresAt: this.leaseExpiresAt,
+        executionDeadlineAt: this.executionDeadlineAt,
+      },
+      this.evaluatedAt,
+    );
   }
 
   isLeaseExpired(): boolean {

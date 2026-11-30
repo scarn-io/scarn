@@ -1,6 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
+import type { ProjectEntity } from "@scarn/core/projects/project/domain/project-entity";
 import type { ProjectMembership } from "@scarn/core/projects/project/domain/project-membership";
 
 export type RequireProjectPermissionInput = {
@@ -28,6 +29,15 @@ export interface UserAuthorizationService {
   requireProjectPermission(
     input: RequireProjectPermissionInput,
   ): Promise<ProjectPermissionGrant>;
+  /**
+   * The same check as `requireProjectPermission`, on a project the caller
+   * already loaded, so the project and its memberships aren't read twice.
+   * The caller handles a missing project itself.
+   */
+  requirePermissionOnProject(
+    project: ProjectEntity,
+    permission: ProjectPermission,
+  ): ProjectPermissionGrant;
   /**
    * Requires the actor to hold a membership row on the project, whatever its
    * permissions. Unlike `requireProjectPermission` there is no public-project

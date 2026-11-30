@@ -152,7 +152,7 @@ export type TaskRunStatus =
   | "skipped"
   | "yielded";
 
-/** `GET /task-runs/{id}`, and one entry of `GET /tasks/{id}/runs`. */
+/** `GET /task-runs/{id}`. */
 export type TaskRunDetail = {
   id: string;
   taskId: string;
@@ -181,6 +181,35 @@ export type TaskRunDetail = {
   sessionRestored: boolean | null;
   createdAt: string;
 };
+
+/**
+ * One entry of `GET /tasks/{id}/runs`: the run's own fields, without its
+ * Task's instructions or its result and error. The list holds a Task's
+ * latest runs, oldest first.
+ */
+export type TaskRunSummary = Pick<
+  TaskRunDetail,
+  | "id"
+  | "taskId"
+  | "number"
+  | "reason"
+  | "workItemId"
+  | "previousTaskRunId"
+  | "baseBranch"
+  | "baseCommit"
+  | "status"
+  | "claimedBy"
+  | "claimedAt"
+  | "lastHeartbeatAt"
+  | "leaseExpiresAt"
+  | "executionDeadlineAt"
+  | "startedAt"
+  | "completedAt"
+  | "workBranch"
+  | "createdFromBranch"
+  | "sessionRestored"
+  | "createdAt"
+>;
 
 /** One entry of `GET /task-runs/{id}/artifacts`. */
 export type TaskRunArtifact = Artifact & { createdAt: string };

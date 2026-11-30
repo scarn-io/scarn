@@ -20,7 +20,8 @@ export type ResolveTaskRunOptions = {
 
 /**
  * Resolves `id` to a Task run: the run itself when it is a Task run id,
- * otherwise the Task's latest run (or run `runNumber`).
+ * otherwise the Task's latest run (or run `runNumber`, among the latest runs
+ * `GET /tasks/{id}/runs` lists).
  */
 export async function resolveTaskRun(
   options: ResolveTaskRunOptions,
@@ -68,7 +69,15 @@ export async function resolveTaskRun(
       `Task ${id} has no run #${String(runNumber)} (runs: ${numbers}).`,
     );
   }
-  return picked;
+  const detail = await client.taskRuns.getTaskRun({
+    path: { taskRunId: picked.id },
+  });
+  if (detail.error !== undefined) {
+    throw new Error(
+      `Could not load Task run ${picked.id}: ${describeApiError(detail.error)}`,
+    );
+  }
+  return detail.data;
 }
 
 export type GatheredTaskRunLogs = {

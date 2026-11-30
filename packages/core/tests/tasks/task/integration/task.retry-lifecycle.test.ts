@@ -150,7 +150,9 @@ describe("manual retry worker lifecycle", () => {
       const runs = await unwrapAsync(endpoint.runs.get({ headers }));
       expect(runs).toHaveLength(2);
       expect(runs[0]).toEqual(before[0]);
-      expect(runs[0]?.errorJson).toEqual(failure);
+      expect((await unwrapAsync(routes.get({ headers }))).errorJson).toEqual(
+        failure,
+      );
       expect(runs[1]).toMatchObject({
         id: retried.taskRunId,
         number: 2,

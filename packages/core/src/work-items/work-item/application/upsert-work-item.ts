@@ -1,62 +1,37 @@
-import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
-import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
   InvariantViolationError,
   PersistenceError,
 } from "@scarn/core/lib/errors";
+import { workItemEntityToContract } from "./work-item-contract-mapper";
 import {
-  workItemEntityToContract,
-  upsertWorkItemInputToCreateWorkItemProps,
-} from "./work-item-contract-mapper";
+  buildUpsertCandidates,
+  getWorkItemSourceIdentity,
+  preserveStoredParentAndLabels,
+  sourceIdentityKeyOf,
+} from "./upsert-work-item-candidates";
+import { tellUpsertedWorkItemEvents } from "./tell-upserted-work-item-events";
+import {
+  applySyncedStateChangesToSummaries,
+  isSourceNewer,
+} from "./upsert-work-item-summaries";
+import type {
+  SavedWorkItemSummary,
+  WorkItemSourceState,
+} from "./work-item-source-state";
 import {
   upsertWorkItemsInputSchema,
   type WorkItemContract,
   type UpsertWorkItemInput,
   type UpsertWorkItemsInput,
 } from "../contracts/work-item-contracts";
-import { WorkItemEntity } from "../domain/work-item-entity";
-import type { WorkItemPlatform } from "../domain/work-item-platform";
+import type { WorkItemEntity } from "../domain/work-item-entity";
 import {
   setWorkItemState,
   type SetWorkItemStateDeps,
 } from "./set-work-item-state";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-
-const getWorkItemSourceIdentity = (workItem: {
-  projectId: UuidV7;
-  platform: WorkItemPlatform;
-  platformKey: string;
-}) => ({
-  projectId: workItem.projectId,
-  platform: workItem.platform,
-  sourceIdentity: workItem.platformKey,
-});
-
-const toSourceIdentityKey = (workItem: {
-  projectId: UuidV7;
-  platform: WorkItemPlatform;
-  sourceIdentity: string;
-}) => `${workItem.projectId}:${workItem.platform}:${workItem.sourceIdentity}`;
-
-const buildUpsertWorkItem = (
-  input: UpsertWorkItemsInput[number],
-  now: Date,
-  createdByUserId: UuidV7,
-  spawnedByTaskId: UuidV7 | undefined,
-): WorkItemEntity => {
-  const createWorkItemProps = upsertWorkItemInputToCreateWorkItemProps(input);
-
-  return WorkItemEntity.rehydrate({
-    ...WorkItemEntity.create({
-      ...createWorkItemProps,
-      createdByUserId,
-      spawnedByTaskId,
-    }).toJSON(),
-    createdAt: now,
-    updatedAt: now,
-  });
-};
 
 export type UpsertWorkItemsDeps = SetWorkItemStateDeps & {
   userAuthz: UserAuthorizationService;
@@ -78,15 +53,12 @@ const applySyncedStateChanges = async (
   deps: UpsertWorkItemsDeps,
 ): Promise<WorkItemEntity[]> => {
   const incomingStateBySourceIdentity = new Map(
-    incoming.map((workItem) => [
-      toSourceIdentityKey(getWorkItemSourceIdentity(workItem)),
-      workItem.state,
-    ]),
+    incoming.map((workItem) => [sourceIdentityKeyOf(workItem), workItem.state]),
   );
   const toClose: WorkItemEntity[] = [];
   const toReopen: WorkItemEntity[] = [];
   for (const workItem of saved) {
-    const key = toSourceIdentityKey(getWorkItemSourceIdentity(workItem));
+    const key = sourceIdentityKeyOf(workItem);
     const incomingState = incomingStateBySourceIdentity.get(key);
     if (
       !existingBySourceIdentity.has(key) ||
@@ -155,85 +127,23 @@ const requireUpsertWorkItemsProjectPermission = async (
 };
 
 /**
- * Tells `workItemEvents` about the rows the upsert created (and that they
- * may be ready), then the labels each persisted item gained against its
- * stored row (every label, for a new one). Sync replaces the whole label
- * list, so this diff is where `labelsAdded` comes from.
+ * `upsertWorkItems` without its permission check, for a caller that has
+ * already checked `userAuthz` holds `work-items:write` on every item's
+ * project in this transaction.
  */
-const tellWorkItemEvents = async (
-  persisted: WorkItemEntity[],
-  existingBySourceIdentity: Map<string, WorkItemEntity>,
-  deps: UpsertWorkItemsDeps,
-  tx: DbExecutor,
-): Promise<void> => {
-  const createdIds = persisted
-    .filter(
-      (workItem) =>
-        !existingBySourceIdentity.has(
-          toSourceIdentityKey(getWorkItemSourceIdentity(workItem)),
-        ),
-    )
-    .map((workItem) => parseUuidV7(workItem.id));
-  if (createdIds.length > 0) {
-    await deps.workItemEvents.created(createdIds, tx);
-  }
-  for (const workItem of persisted) {
-    const previousLabels = new Set(
-      existingBySourceIdentity.get(
-        toSourceIdentityKey(getWorkItemSourceIdentity(workItem)),
-      )?.labels ?? [],
-    );
-    const addedLabels = workItem.labels.filter(
-      (label) => !previousLabels.has(label),
-    );
-    if (addedLabels.length > 0) {
-      await deps.workItemEvents.labelsAdded(
-        parseUuidV7(workItem.id),
-        addedLabels,
-        tx,
-      );
-    }
-  }
-  if (createdIds.length > 0) {
-    await deps.workItemEvents.mayHaveBecomeReady(createdIds, tx);
-  }
-};
-
-const executeUpsertWorkItems = async (
+export const executeUpsertWorkItems = async (
   input: UpsertWorkItemsInput,
   deps: UpsertWorkItemsDeps,
-  options: UpsertWorkItemsOptions,
+  options: UpsertWorkItemsOptions = {},
 ): Promise<WorkItemContract[]> => {
   const { userAuthz, workItemRepo, timeProvider, dbExecutor } = deps;
   const parsedInput = upsertWorkItemsInputSchema.parse(input);
   const now = timeProvider.now();
-  const upsertCandidates = parsedInput.map((workItem) =>
-    buildUpsertWorkItem(
-      workItem,
-      now,
-      userAuthz.actorId,
-      options.spawnedByTaskId,
-    ),
-  );
-  const dedupedWorkItems = Array.from(
-    new Map(
-      upsertCandidates.map((workItem) => [
-        toSourceIdentityKey(getWorkItemSourceIdentity(workItem)),
-        workItem,
-      ]),
-    ).values(),
-  );
-  const inputsWithLabels = new Set(
-    Array.from(
-      new Map(
-        parsedInput.map((workItem) => [
-          toSourceIdentityKey(getWorkItemSourceIdentity(workItem)),
-          workItem.labels !== undefined,
-        ]),
-      ),
-    )
-      .filter(([, hasLabels]) => hasLabels)
-      .map(([key]) => key),
+  const dedupedWorkItems = buildUpsertCandidates(
+    parsedInput,
+    now,
+    userAuthz.actorId,
+    options.spawnedByTaskId,
   );
   const existingWorkItems = await workItemRepo.loadManyByPlatformIdentities(
     dedupedWorkItems.map((workItem) => getWorkItemSourceIdentity(workItem)),
@@ -241,32 +151,14 @@ const executeUpsertWorkItems = async (
   );
   const existingWorkItemsBySourceIdentity = new Map(
     existingWorkItems.map((workItem) => [
-      toSourceIdentityKey(getWorkItemSourceIdentity(workItem)),
+      sourceIdentityKeyOf(workItem),
       workItem,
     ]),
   );
-  // Ingestion payloads have no concept of Scarn's parent/child hierarchy
-  // (Decision 10 in `docs/work-item-relationships-plan.md`), so carry each
-  // existing item's `parentWorkItemId` forward onto its upsert candidate
-  // before persisting — otherwise re-syncing from GitHub/Jira/Linear would
-  // silently clear a relationship a user set through the product. New items
-  // have no existing row, so they correctly stay parentless. An input that
-  // leaves `labels` out keeps the existing item's labels the same way.
-  const dedupedWorkItemsWithPreservedParent = dedupedWorkItems.map(
-    (workItem) => {
-      const key = toSourceIdentityKey(getWorkItemSourceIdentity(workItem));
-      const existing = existingWorkItemsBySourceIdentity.get(key);
-
-      return existing
-        ? WorkItemEntity.rehydrate({
-            ...workItem.toJSON(),
-            parentWorkItemId: existing.parentWorkItemId,
-            labels: inputsWithLabels.has(key)
-              ? workItem.labels
-              : existing.labels,
-          })
-        : workItem;
-    },
+  const dedupedWorkItemsWithPreservedParent = preserveStoredParentAndLabels(
+    parsedInput,
+    dedupedWorkItems,
+    existingWorkItemsBySourceIdentity,
   );
   const savedWorkItems = options.onlyIfSourceNewer
     ? await workItemRepo.saveManyIfSourceNewer(
@@ -283,23 +175,21 @@ const executeUpsertWorkItems = async (
     existingWorkItemsBySourceIdentity,
     deps,
   );
-  await tellWorkItemEvents(
+  await tellUpsertedWorkItemEvents(
     persistedWorkItems,
     existingWorkItemsBySourceIdentity,
-    deps,
+    deps.workItemEvents,
     dbExecutor ?? getDb(),
   );
   const persistedWorkItemBySourceIdentity = new Map(
     persistedWorkItems.map((workItem) => [
-      toSourceIdentityKey(getWorkItemSourceIdentity(workItem)),
+      sourceIdentityKeyOf(workItem),
       workItem,
     ]),
   );
 
   return parsedInput.flatMap((workItem) => {
-    const sourceIdentityKey = toSourceIdentityKey(
-      getWorkItemSourceIdentity(workItem),
-    );
+    const sourceIdentityKey = sourceIdentityKeyOf(workItem);
     const persistedWorkItem =
       persistedWorkItemBySourceIdentity.get(sourceIdentityKey);
 
@@ -316,6 +206,61 @@ const executeUpsertWorkItems = async (
       "WORK_ITEM_PERSIST_FAILED",
     );
   });
+};
+
+/**
+ * `executeUpsertWorkItems` with `onlyIfSourceNewer`, for a caller that has
+ * checked `work-items:write` and already read the stored items with
+ * `loadSourceIdentitiesByPlatformIdentities`. Items whose `sourceUpdatedAt`
+ * isn't newer than the stored one are dropped before writing, and nothing is
+ * written when none is left; the write's atomic guard still holds for the
+ * rest. Returns only each written item's identity, state and labels, in input
+ * order; the events and source closes and reopens are the full upsert's.
+ */
+export const upsertWorkItemsIfSourceNewer = async (
+  input: UpsertWorkItemsInput,
+  existing: readonly WorkItemSourceState[],
+  deps: UpsertWorkItemsDeps,
+  options: { spawnedByTaskId?: UuidV7 } = {},
+): Promise<SavedWorkItemSummary[]> => {
+  const parsedInput = upsertWorkItemsInputSchema.parse(input);
+  const existingBySourceIdentity = new Map(
+    existing.map((workItem) => [sourceIdentityKeyOf(workItem), workItem]),
+  );
+  const toWrite = preserveStoredParentAndLabels(
+    parsedInput,
+    buildUpsertCandidates(
+      parsedInput,
+      deps.timeProvider.now(),
+      deps.userAuthz.actorId,
+      options.spawnedByTaskId,
+    ),
+    existingBySourceIdentity,
+  ).filter((candidate) => {
+    const stored = existingBySourceIdentity.get(sourceIdentityKeyOf(candidate));
+    return !stored || isSourceNewer(candidate, stored);
+  });
+  if (toWrite.length === 0) {
+    return [];
+  }
+
+  const saved = await deps.workItemRepo.saveManyIfSourceNewerReturningSummaries(
+    toWrite,
+    deps.dbExecutor,
+  );
+  const persisted = await applySyncedStateChangesToSummaries(
+    saved,
+    toWrite,
+    existingBySourceIdentity,
+    deps,
+  );
+  await tellUpsertedWorkItemEvents(
+    persisted,
+    existingBySourceIdentity,
+    deps.workItemEvents,
+    deps.dbExecutor ?? getDb(),
+  );
+  return persisted;
 };
 
 /**

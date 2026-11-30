@@ -65,6 +65,9 @@ const fakeUserAuthz = (actorId: UuidV7): UserAuthorizationService => ({
   actorId,
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
+  requirePermissionOnProject: () => {
+    throw new Error("requirePermissionOnProject is not used here");
+  },
   requireProjectPermission: ({ projectId: requested }) => {
     if (requested === projectId && actorId === memberId) {
       return Promise.resolve({

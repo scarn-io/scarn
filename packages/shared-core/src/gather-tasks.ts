@@ -6,6 +6,7 @@ import type {
   TaskKind,
   TaskRunArtifact,
   TaskRunDetail,
+  TaskRunSummary,
   TaskSummaryPage,
 } from "./lib/task-api-types";
 import type { TaskReadClient } from "./lib/task-read-client";
@@ -90,7 +91,7 @@ export type GatherTaskViewOptions = {
 export type GatheredTaskView = {
   task: TaskDetail;
   /** The Task's runs, oldest first. */
-  runs: TaskSection<TaskRunDetail[]>;
+  runs: TaskSection<TaskRunSummary[]>;
   /** The Tasks reached through `previousTaskId`, newest first. */
   previousTasks: TaskDetail[];
   /** Set when the walk back stopped before the first Task. */

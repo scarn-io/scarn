@@ -123,7 +123,20 @@ const repoConversationQuestion = sql<string | null>`(
 
 const notEndedChat = sql`${conversations.status} is distinct from 'closed'`;
 
-const selectSummaries = (db: DbExecutor) =>
+/**
+ * The prompt from its first non-blank character, cut to `TEXT_LENGTH`:
+ * enough for the first line a Runs list title shows (`standaloneTaskTitle`
+ * cuts it far shorter), without reading the whole prompt. Leading blank
+ * lines go first so they don't use up the length.
+ */
+const promptHead = sql<
+  string | null
+>`left(ltrim(${tasks.prompt}, E' \\t\\r\\n\\f\\x0B'), ${TEXT_LENGTH})`;
+
+const selectSummaries = (
+  db: DbExecutor,
+  prompt: SQL<string | null> | typeof tasks.prompt = tasks.prompt,
+) =>
   db
     .select({
       id: tasks.id,
@@ -131,7 +144,7 @@ const selectSummaries = (db: DbExecutor) =>
       kind: tasks.kind,
       name: tasks.name,
       status: taskStatus,
-      prompt: tasks.prompt,
+      prompt,
       startedByUserId: tasks.startedByUserId,
       startedByAutomationId: automations.id,
       startedByAutomationKey: automations.key,
@@ -325,7 +338,7 @@ export class DrizzleTaskSummaryReader implements TaskSummaryReader {
     if (taskIds.length === 0) {
       return [];
     }
-    const rows = await selectSummaries(dbExecutor ?? getDb()).where(
+    const rows = await selectSummaries(dbExecutor ?? getDb(), promptHead).where(
       inArray(tasks.id, [...taskIds]),
     );
     return rows.map(toRecord);

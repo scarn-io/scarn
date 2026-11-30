@@ -87,7 +87,15 @@ describe("resolveTaskRun", () => {
       makeTaskRun({ id: "run-2", number: 2 }),
       makeTaskRun({ id: "run-1", number: 1 }),
     ];
-    const client = buildClient({}, () => ok(runs));
+    const client = buildClient(
+      {
+        getTaskRun: ({ path: { taskRunId } }) => {
+          const run = runs.find((each) => each.id === taskRunId);
+          return run ? ok(run) : fail(404);
+        },
+      },
+      () => ok(runs),
+    );
     expect((await resolveTaskRun({ client, id: TASK_ID })).id).toBe("run-2");
     expect(
       (await resolveTaskRun({ client, id: TASK_ID, runNumber: 1 })).id,

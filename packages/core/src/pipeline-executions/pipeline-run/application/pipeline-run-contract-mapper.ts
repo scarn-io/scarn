@@ -18,13 +18,17 @@ import type {
   DecisionActionContract,
   NodeVisitContract,
   PipelineExecutionContract,
-  PipelineExecutionDisplayStatus,
   PipelineExecutionSummaryContract,
-  WaitFor,
 } from "../contracts/pipeline-run-contracts";
 import type { VisitQuestion } from "../domain/engine/types";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type { NodeVisitEntity } from "../domain/node-visit-entity";
+import {
+  deriveDisplayStatus,
+  deriveWaitingFor,
+  openNodeIdsOf,
+  waitForOf,
+} from "./pipeline-run-display-status";
 import type { NodeVisitQuestionRepo } from "./node-visit-question-repo";
 import type { PipelineRunHistory, PipelineRunRepo } from "./pipeline-run-repo";
 
@@ -53,41 +57,6 @@ const visitTaskIds = (history: PipelineRunHistory, visitId: string): string[] =>
     .sort((left, right) => left.attemptNumber - right.attemptNumber)
     .map((link) => link.taskId);
 
-/**
- * What the API shows for a run. An `active` run is `running` when any open
- * step visit's latest Task is running (liveness overlay applied), else
- * `queued`.
- */
-export const deriveDisplayStatus = (
-  run: PipelineRunEntity,
-  history: PipelineRunHistory,
-  tasksById: ReadonlyMap<string, TaskRunEntity>,
-): PipelineExecutionDisplayStatus => {
-  if (run.status !== "active") {
-    return run.status;
-  }
-  const running = history.visits.some((visit) => {
-    if (visit.nodeKind !== "step" || !visit.isOpen) {
-      return false;
-    }
-    const latest = visitTaskIds(history, visit.id).at(-1);
-    return latest !== undefined && tasksById.get(latest)?.status === "running";
-  });
-  return running ? "running" : "queued";
-};
-
-/** What the wait node `nodeId` waits for; null when it isn't a decision or reply wait. */
-const waitForOf = (
-  document: PipelineDocument | null,
-  nodeId: string,
-): WaitFor | null => {
-  const node = document?.nodes[nodeId];
-  return node?.kind === "wait" &&
-    (node.for === "decision" || node.for === "reply")
-    ? node.for
-    : null;
-};
-
 /** The actions of the decision wait `nodeId`, with `body` filled in; null for any other node. */
 const decisionActionsOf = (
   document: PipelineDocument | null,
@@ -101,31 +70,6 @@ const decisionActionsOf = (
         body: action.body ?? "optional",
       }))
     : null;
-};
-
-/**
- * `reply` when any waiting visit waits for one (a reply wait, or a step visit
- * whose agent handed the conversation to a person), else `decision`; null
- * unless the run is waiting.
- */
-const deriveWaitingFor = ({
-  run,
-  history,
-  document,
-}: ProjectedRun): WaitFor | null => {
-  if (run.status !== "waiting") {
-    return null;
-  }
-  const waits = history.visits
-    .filter((visit) => visit.status === "waiting")
-    .map((visit) =>
-      visit.nodeKind === "step" ? "reply" : waitForOf(document, visit.nodeId),
-    );
-  return waits.includes("reply")
-    ? "reply"
-    : waits.includes("decision")
-      ? "decision"
-      : null;
 };
 
 const visitToContract = (
@@ -215,8 +159,19 @@ const baseContract = (projected: ProjectedRun) => {
     pipelineDefinitionId: run.pipelineGraphId,
     pipelineDefinitionVersionId: run.pipelineGraphVersionId,
     runStatus: run.status,
-    status: deriveDisplayStatus(run, history, tasksById),
-    waitingFor: deriveWaitingFor(projected),
+    status: deriveDisplayStatus(
+      { status: run.status, visits: history.visits },
+      (visitId) => {
+        const latest = visitTaskIds(history, visitId).at(-1);
+        return (
+          latest !== undefined && tasksById.get(latest)?.status === "running"
+        );
+      },
+    ),
+    waitingFor: deriveWaitingFor(
+      { status: run.status, visits: history.visits },
+      projected.document,
+    ),
     endNodeId: run.endNodeId,
     error: run.errorJson as PipelineExecutionContract["error"],
     triggeredByUserId: run.triggeredByUserId,
@@ -348,13 +303,7 @@ export const projectedRunToSummary = (
   projected: ProjectedRun,
 ): PipelineExecutionSummaryContract => ({
   ...baseContract(projected),
-  openNodeIds: [
-    ...new Set(
-      projected.history.visits
-        .filter((visit) => visit.isOpen)
-        .map((visit) => visit.nodeId),
-    ),
-  ],
+  openNodeIds: openNodeIdsOf(projected.history.visits),
 });
 
 /** The full contract for each run, in input order. */

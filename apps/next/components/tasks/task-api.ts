@@ -9,7 +9,7 @@ import type {
 import type { CreatedTaskContract } from "@scarn/core/tasks/task/contracts/task-contracts";
 import type { TaskEnvironmentInput } from "@scarn/core/tasks/task/contracts/task-environment-selection-contracts";
 import type {
-  TaskRunContract,
+  TaskRunSummaryContract,
   RetriedTaskContract,
 } from "@scarn/api/frontend-contracts";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
@@ -38,7 +38,7 @@ export async function fetchTask(taskId: string): Promise<TaskDetail> {
 /** A Task's runs, oldest first. */
 export async function fetchTaskRuns(
   taskId: string,
-): Promise<TaskRunContract[]> {
+): Promise<TaskRunSummaryContract[]> {
   const apiClient = getBrowserScarnApiClient();
   return await unwrapTreatyResponse(
     apiClient.api.tasks({ taskId: parseUuidV7(taskId) }).runs.get(),

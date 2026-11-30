@@ -67,6 +67,9 @@ const createHarness = (status = 200) => {
           actorId: owner.userId,
           requireProjectMember: () =>
             Promise.reject(new Error("requireProjectMember is not used here")),
+          requirePermissionOnProject: () => {
+            throw new Error("requirePermissionOnProject is not used here");
+          },
           requireProjectPermission: () =>
             Promise.resolve({
               membership: null,

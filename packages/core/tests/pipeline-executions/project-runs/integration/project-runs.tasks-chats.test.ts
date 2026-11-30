@@ -1,9 +1,13 @@
 import { beforeAll, describe, expect } from "bun:test";
+import { conversationPreview } from "@scarn/core/conversations/conversation/domain/repo-conversation-state";
+import { oneLine } from "@scarn/core/tasks/task/application/task-summary-mapper";
 import { concurrentTest } from "tests/utils";
 import {
   createRunsProject,
   listRuns,
   seedChat,
+  seedTask,
+  seedWorkItem,
   type RunsProject,
 } from "./project-runs-test-support";
 import { seedTaskAndChatCases, byId } from "./project-runs-cases";
@@ -107,6 +111,38 @@ describe("project runs: Tasks", () => {
       expect(runs).toMatchObject([
         { id: taskId, type: "task", workItem: null, status: "cancelled" },
       ]);
+    },
+  );
+
+  concurrentTest(
+    "long prompts and messages give the same title and status line",
+    async () => {
+      const long = (word: string) => `${word} ${"x".repeat(5000)}`;
+      const workItem = await seedWorkItem({
+        projectId: project.projectId,
+        title: "Pelican item",
+      });
+      const promptTaskId = await seedTask({
+        projectId: project.projectId,
+        workItemId: workItem.id,
+        status: "running",
+        minute: 13,
+        prompt: `\n\n  ${long("Pelican")}\nSecond line.`,
+      });
+      const { taskId: chatTaskId } = await seedChat({
+        projectId: project.projectId,
+        taskStatus: "waiting_for_person",
+        minute: 14,
+        createdByUserId: project.owner.userId,
+        question: long("Heron"),
+        answer: long("Egret"),
+      });
+      const rows = byId(await listRuns(project.owner, project.projectId));
+      expect(rows.get(promptTaskId)?.title).toBe(oneLine(long("Pelican")));
+      expect(rows.get(chatTaskId)).toMatchObject({
+        title: conversationPreview(long("Heron")),
+        statusLine: oneLine(long("Egret")),
+      });
     },
   );
 

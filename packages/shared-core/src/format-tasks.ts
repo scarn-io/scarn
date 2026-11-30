@@ -2,7 +2,7 @@ import type { GatheredTaskView } from "./gather-tasks";
 import type {
   JsonValue,
   TaskDetail,
-  TaskRunDetail,
+  TaskRunSummary,
   TaskSource,
   TaskStartedBy,
   TaskSummary,
@@ -123,7 +123,7 @@ function firstLine(text: string): string {
 }
 
 /** One line per run: number, status, reason, ids and timing. */
-export function describeRunRow(run: TaskRunDetail): string {
+export function describeRunRow(run: TaskRunSummary): string {
   const timing =
     run.completedAt !== null
       ? `finished ${run.completedAt}`

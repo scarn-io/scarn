@@ -46,6 +46,9 @@ export const grantingAuthz = (
   actorId,
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
+  requirePermissionOnProject: () => {
+    throw new Error("requirePermissionOnProject is not used here");
+  },
   requireProjectPermission: vi.fn(() => Promise.resolve(grantedPermission)),
 });
 
@@ -58,6 +61,9 @@ export const denyingAuthz = (
   actorId,
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
+  requirePermissionOnProject: () => {
+    throw new Error("requirePermissionOnProject is not used here");
+  },
   requireProjectPermission: vi.fn(
     (input: RequireProjectPermissionInput): Promise<ProjectPermissionGrant> =>
       input.permission === deniedPermission

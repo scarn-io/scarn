@@ -12,18 +12,42 @@ import {
   type TaskRunContract,
   type TaskRunHeartbeatContract,
 } from "../contracts/task-run-contracts";
-import type { TaskRunRepo } from "./task-run-repo";
+import type { TaskRunLease, TaskRunRepo } from "./task-run-repo";
 import { taskRunEntityToContract } from "./task-run-contract-mapper";
 import { assertClaimOwnership } from "./task-run-claim-helpers";
 import type { TerminalTaskRunHandlers } from "./fail-terminal-task-runs";
-import { checkManagedAuthorityForHeartbeat } from "@scarn/core/connections/managed-mcp-connection/application/check-managed-authority-for-heartbeat";
+import {
+  checkManagedAuthorityForHeartbeat,
+  type ManagedAuthorityStatus,
+} from "@scarn/core/connections/managed-mcp-connection/application/check-managed-authority-for-heartbeat";
 import type { ReadManagedAuthorityChecksDeps } from "@scarn/core/connections/managed-mcp-connection/application/read-managed-authority-checks";
+
+const leaseToHeartbeat = (
+  lease: TaskRunLease,
+  managedAuthority: ManagedAuthorityStatus,
+): TaskRunHeartbeatContract => ({
+  id: lease.id,
+  projectId: lease.projectId,
+  status: lease.status,
+  leaseExpiresAt: lease.leaseExpiresAt?.toISOString() ?? null,
+  executionDeadlineAt: lease.executionDeadlineAt?.toISOString() ?? null,
+  lastHeartbeatAt: lease.lastHeartbeatAt?.toISOString() ?? null,
+  managedAuthority,
+});
 
 const withManagedAuthorityOk = <E>(
   result: Result<TaskRunContract, E>,
 ): Result<TaskRunHeartbeatContract, E> =>
   result.ok
-    ? Result.ok({ ...result.value, managedAuthority: "ok" as const })
+    ? Result.ok({
+        id: result.value.id,
+        projectId: result.value.projectId,
+        status: result.value.status,
+        leaseExpiresAt: result.value.leaseExpiresAt,
+        executionDeadlineAt: result.value.executionDeadlineAt,
+        lastHeartbeatAt: result.value.lastHeartbeatAt,
+        managedAuthority: "ok" as const,
+      })
     : result;
 
 /**
@@ -64,7 +88,7 @@ export const heartbeatTaskRunClaim = async (
   const parsedInput = taskRunClaimCommandInputSchema.parse(input);
   const db = dbExecutor ?? getDb();
 
-  const extended = await taskRunRepo.heartbeat(
+  const extended = await taskRunRepo.extendLease(
     taskRunId,
     parsedInput.claimToken,
     {
@@ -81,10 +105,7 @@ export const heartbeatTaskRunClaim = async (
       managedDeps,
       db,
     );
-    return Result.ok({
-      ...taskRunEntityToContract(extended),
-      managedAuthority,
-    });
+    return Result.ok(leaseToHeartbeat(extended, managedAuthority));
   }
 
   return await db.transaction(async (tx) => {
@@ -115,7 +136,7 @@ export const heartbeatTaskRunClaim = async (
       return withManagedAuthorityOk(await handlers.failTimedOut(task.id, tx));
     }
 
-    const updated = await taskRunRepo.heartbeat(
+    const updated = await taskRunRepo.extendLease(
       task.id,
       parsedInput.claimToken,
       { now, leaseDurationSeconds: parsedInput.leaseDurationSeconds },
@@ -132,6 +153,6 @@ export const heartbeatTaskRunClaim = async (
       managedDeps,
       tx,
     );
-    return Result.ok({ ...taskRunEntityToContract(updated), managedAuthority });
+    return Result.ok(leaseToHeartbeat(updated, managedAuthority));
   });
 };

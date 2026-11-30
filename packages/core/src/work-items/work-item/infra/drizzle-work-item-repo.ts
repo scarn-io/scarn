@@ -1,11 +1,10 @@
-import { and, asc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { workItems } from "@scarn/core/lib/db/schema";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
-import { readStoredWorkItemFields } from "../contracts/work-item-fields-stored";
 import type {
   WorkItemFieldOption,
   WorkItemListPage,
@@ -18,83 +17,31 @@ import {
 } from "./work-item-listing-query";
 import { queryMaxSourceUpdatedAt } from "./work-item-source-cursor-query";
 import { queryWorkItemLabels } from "./work-item-labels-query";
-import {
-  WorkItemEntity,
-  type WorkItemEntityProps,
-} from "../domain/work-item-entity";
+import type { WorkItemEntity } from "../domain/work-item-entity";
+import { workItemRowToEntity } from "./work-item-entity-row";
 import { WorkItemDescriptionConflict } from "../domain/work-item-description-conflict";
 import {
   sourceNewerGuard,
-  toClosureColumns,
   toWorkItemRow,
   workItemUpsertSet,
 } from "./work-item-row";
-import type { WorkItemFields } from "../domain/work-item-field-value";
-import { parseWorkItemId, type WorkItemId } from "../domain/work-item-id";
+import {
+  loadWorkItemSourceStates,
+  setWorkItemStates,
+  upsertWorkItemsIfSourceNewerReturningSummaries,
+} from "./drizzle-work-item-source-states";
+import type {
+  SavedWorkItemSummary,
+  WorkItemSourceState,
+} from "../application/work-item-source-state";
+import type { WorkItemId } from "../domain/work-item-id";
 import type { WorkItemPlatform } from "../domain/work-item-platform";
-
-type WorkItemRow = typeof workItems.$inferSelect;
-
-/**
- * A work item's `fields`. They mirror the source system's form, so an
- * unreadable value is logged and read as no fields rather than failing the
- * read; the next sync writes them again.
- */
-const fieldsFromRow = (row: WorkItemRow, logger: Logger): WorkItemFields => {
-  const read = readStoredWorkItemFields(row.fields);
-  if (!read.success) {
-    logger.error(
-      {
-        table: "work_items",
-        projectId: row.projectId,
-        workItemId: row.id,
-        reason: read.reason,
-      },
-      "Stored fields are unreadable; reading the work item without them",
-    );
-    return {};
-  }
-  return read.value;
-};
 
 export class DrizzleWorkItemRepo implements WorkItemRepo {
   constructor(private readonly logger: Logger = noopLogger) {}
 
-  private toEntity(row: WorkItemRow): WorkItemEntity {
-    return WorkItemEntity.rehydrate({
-      id: parseWorkItemId(row.id),
-      projectId: row.projectId as UuidV7,
-      platform: row.platform,
-      platformId: row.platformId,
-      platformKey: row.platformKey,
-      url: row.url,
-      title: row.title,
-      description: row.description,
-      descriptionVersion: row.descriptionVersion,
-      sourceCreatedAt: row.sourceCreatedAt,
-      sourceUpdatedAt: row.sourceUpdatedAt,
-      fields: fieldsFromRow(row, this.logger),
-      labels: row.labels,
-      createdByUserId: row.createdByUserId as UuidV7 | null,
-      assigneeUserId: row.assigneeUserId as UuidV7 | null,
-      parentWorkItemId: row.parentWorkItemId
-        ? parseWorkItemId(row.parentWorkItemId)
-        : null,
-      state: row.state,
-      closure:
-        row.closeReason && row.closedAt
-          ? {
-              reason: row.closeReason,
-              resolution: row.resolution,
-              closedAt: row.closedAt,
-              closedByUserId: row.closedByUserId as UuidV7 | null,
-              closedByTaskId: row.closedByTaskId as UuidV7 | null,
-            }
-          : null,
-      spawnedByTaskId: row.spawnedByTaskId as UuidV7 | null,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    } satisfies WorkItemEntityProps);
+  private toEntity(row: typeof workItems.$inferSelect): WorkItemEntity {
+    return workItemRowToEntity(row, this.logger);
   }
 
   async load(
@@ -242,6 +189,17 @@ export class DrizzleWorkItemRepo implements WorkItemRepo {
     return rows.map((row) => this.toEntity(row));
   }
 
+  async loadSourceIdentitiesByPlatformIdentities(
+    identities: {
+      projectId: UuidV7;
+      platform: WorkItemPlatform;
+      sourceIdentity: string;
+    }[],
+    dbExecutor?: DbExecutor,
+  ): Promise<WorkItemSourceState[]> {
+    return await loadWorkItemSourceStates(dbExecutor ?? getDb(), identities);
+  }
+
   async maxSourceUpdatedAt(
     projectId: UuidV7,
     platform: WorkItemPlatform,
@@ -386,35 +344,25 @@ export class DrizzleWorkItemRepo implements WorkItemRepo {
     return await this.upsertMany(items, "sync", dbExecutor, sourceNewerGuard);
   }
 
+  async saveManyIfSourceNewerReturningSummaries(
+    items: WorkItemEntity[],
+    dbExecutor?: DbExecutor,
+  ): Promise<SavedWorkItemSummary[]> {
+    return await upsertWorkItemsIfSourceNewerReturningSummaries(
+      dbExecutor ?? getDb(),
+      items,
+    );
+  }
+
   async setStateMany(
     workItemEntities: WorkItemEntity[],
     dbExecutor?: DbExecutor,
   ): Promise<WorkItemEntity[]> {
-    const db = dbExecutor ?? getDb();
-    const updated: WorkItemEntity[] = [];
-
-    for (const workItem of workItemEntities) {
-      const [row] = await db
-        .update(workItems)
-        .set({
-          state: workItem.state,
-          ...toClosureColumns(workItem),
-          updatedAt: workItem.updatedAt ?? new Date(),
-        })
-        .where(
-          and(
-            eq(workItems.id, workItem.id),
-            ne(workItems.state, workItem.state),
-          ),
-        )
-        .returning();
-
-      if (row) {
-        updated.push(this.toEntity(row));
-      }
-    }
-
-    return updated;
+    const rows = await setWorkItemStates(
+      dbExecutor ?? getDb(),
+      workItemEntities,
+    );
+    return rows.map((row) => this.toEntity(row));
   }
 
   async delete(id: WorkItemId, dbExecutor?: DbExecutor): Promise<number> {

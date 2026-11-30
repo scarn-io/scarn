@@ -123,6 +123,8 @@ export const makeWorkItemRepo = (
     createMany: notImplemented,
     save: notImplemented,
     saveDescription: notImplemented,
+    loadSourceIdentitiesByPlatformIdentities: notImplemented,
+    saveManyIfSourceNewerReturningSummaries: notImplemented,
     saveMany: notImplemented,
     saveManyIfSourceNewer: (entities) => {
       saveCalls.push(entities);

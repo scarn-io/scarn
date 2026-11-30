@@ -95,7 +95,11 @@ export type TaskSummaryReader = {
     taskId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<TaskSummaryRecord | null>;
-  /** The Tasks with these ids that exist, in no particular order. */
+  /**
+   * The Tasks with these ids that exist, in no particular order, for the Runs
+   * list: `prompt` is only the prompt's head (leading blank lines dropped,
+   * cut short), enough for its first line.
+   */
   loadByTaskIds(
     taskIds: readonly UuidV7[],
     dbExecutor?: DbExecutor,

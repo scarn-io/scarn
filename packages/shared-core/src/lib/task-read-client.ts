@@ -6,6 +6,7 @@ import type {
   TaskKind,
   TaskRunArtifact,
   TaskRunDetail,
+  TaskRunSummary,
   TaskSummaryPage,
 } from "./task-api-types";
 
@@ -32,7 +33,7 @@ export type TaskReadClient = {
     }) => Promise<ApiResult<TaskDetail>>;
     getTaskRuns: (options: {
       path: { taskId: string };
-    }) => Promise<ApiResult<TaskRunDetail[]>>;
+    }) => Promise<ApiResult<TaskRunSummary[]>>;
     listTaskGrantRequests: (options: {
       path: { taskId: string };
     }) => Promise<ApiResult<TaskGrantRequest[]>>;

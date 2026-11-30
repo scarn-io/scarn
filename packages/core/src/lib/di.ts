@@ -124,6 +124,8 @@ import type { ProjectInboxWaitReader } from "@scarn/core/pipeline-executions/pip
 import { DrizzleProjectInboxWaitReader } from "@scarn/core/pipeline-executions/pipeline-run/infra/drizzle-project-inbox-wait-reader";
 import type { ProjectRunsReader } from "@scarn/core/pipeline-executions/project-runs/application/project-runs-reader";
 import { DrizzleProjectRunsReader } from "@scarn/core/pipeline-executions/project-runs/infra/drizzle-project-runs-reader";
+import type { PipelineRunSummaryReader } from "@scarn/core/pipeline-executions/pipeline-run/application/pipeline-run-summary-reader";
+import { DrizzlePipelineRunSummaryReader } from "@scarn/core/pipeline-executions/pipeline-run/infra/drizzle-pipeline-run-summary-reader";
 import { DrizzleTaskRunStepKeyReader } from "@scarn/core/pipeline-executions/pipeline-run/infra/drizzle-task-run-step-key-reader";
 import type { TaskRunStepKeyReader } from "@scarn/core/tasks/task-run/application/task-run-step-key-reader";
 import type { TaskArtifactResolutionRepo } from "@scarn/core/tasks/task-run/application/task-artifact-resolution-repo";
@@ -235,6 +237,7 @@ export type CreateAppContextOverrides = {
   nodeVisitQuestionRepo?: NodeVisitQuestionRepo;
   projectInboxWaitReader?: ProjectInboxWaitReader;
   projectRunsReader?: ProjectRunsReader;
+  pipelineRunSummaryReader?: PipelineRunSummaryReader;
   taskRunStepKeyReader?: TaskRunStepKeyReader;
   taskArtifactResolutionRepo?: TaskArtifactResolutionRepo;
   taskExecutionConfigRepo?: TaskExecutionConfigRepo;
@@ -377,6 +380,9 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.projectInboxWaitReader ?? new DrizzleProjectInboxWaitReader();
   const projectRunsReader =
     overrides?.projectRunsReader ?? new DrizzleProjectRunsReader();
+  const pipelineRunSummaryReader =
+    overrides?.pipelineRunSummaryReader ??
+    new DrizzlePipelineRunSummaryReader(timeProvider);
   const taskRunStepKeyReader =
     overrides?.taskRunStepKeyReader ?? new DrizzleTaskRunStepKeyReader();
   const taskArtifactResolutionRepo =
@@ -699,6 +705,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     nodeVisitQuestionRepo,
     projectInboxWaitReader,
     projectRunsReader,
+    pipelineRunSummaryReader,
     taskRunStepKeyReader,
     taskArtifactResolutionRepo,
     notifications,

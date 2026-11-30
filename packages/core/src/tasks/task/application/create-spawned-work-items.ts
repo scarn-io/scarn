@@ -42,7 +42,7 @@ export type CreateSpawnedWorkItemsDeps = {
  * readiness is checked once the blocks exist.
  */
 export const createSpawnedWorkItems = async (
-  task: TaskEntity,
+  task: Pick<TaskEntity, "id" | "projectId" | "workItemId">,
   creates: readonly SpawnedWorkItemCreate[],
   deps: CreateSpawnedWorkItemsDeps,
   tx: DbExecutor,
@@ -109,7 +109,7 @@ export type ProjectWorkItemCreate = {
  * way. Checks nothing about the Task's grants; callers validate first.
  */
 export const createProjectWorkItem = async (
-  task: TaskEntity,
+  task: Pick<TaskEntity, "id" | "projectId" | "workItemId">,
   create: ProjectWorkItemCreate,
   deps: CreateSpawnedWorkItemsDeps,
   tx: DbExecutor,

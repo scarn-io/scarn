@@ -937,10 +937,7 @@ describe("task claims", () => {
 
       expect(timedOutExecution.id).toBe(task.id);
       expect(timedOutExecution.status).toBe("timeout");
-      expect(timedOutExecution.claimedBy).toBeNull();
-      expect(toIsoString(timedOutExecution.completedAt)).toBe(
-        "2026-04-28T14:00:16.000Z",
-      );
+      expect(timedOutExecution.managedAuthority).toBe("ok");
 
       const persistedExecution = await unwrapAsync(
         apiClient.api["task-runs"]({
@@ -955,6 +952,10 @@ describe("task claims", () => {
         resultJson: null,
         errorJson: { code: "TASK_TIMED_OUT" },
       });
+      expect(persistedExecution.claimedBy).toBeNull();
+      expect(toIsoString(persistedExecution.completedAt)).toBe(
+        "2026-04-28T14:00:16.000Z",
+      );
     },
   );
 

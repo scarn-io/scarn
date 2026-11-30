@@ -33,11 +33,7 @@ export const pipelineLiveCounts = async (
   if (!project) {
     return Result.err(new ResourceNotFoundError("Project", projectId));
   }
-  await deps.userAuthz.requireProjectPermission({
-    projectId,
-    permission: "executions:read",
-    dbExecutor: deps.dbExecutor,
-  });
+  deps.userAuthz.requirePermissionOnProject(project, "executions:read");
   const since = new Date((deps.now?.() ?? new Date()).getTime() - WEEK_MS);
   const { pipelines, nodes } = await deps.projectRunsReader.pipelineLiveCounts(
     projectId,

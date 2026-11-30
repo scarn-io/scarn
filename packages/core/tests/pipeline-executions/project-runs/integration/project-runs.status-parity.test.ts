@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import { deriveProjectRunStatus } from "@scarn/core/pipeline-executions/project-runs/application/project-run-status";
 import { projectRunStatusValues } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
-import { concurrentTest } from "tests/utils";
+import { concurrentTest, unwrapAsync } from "tests/utils";
 import {
+  apiClient,
   appContext,
   createRunsProject,
   listRuns,
@@ -58,4 +60,56 @@ describe("project runs: SQL and hydrated statuses agree", () => {
     expect([...statuses.values()]).not.toContain("needs-you");
     expect(statuses.size).toBe(19);
   });
+
+  concurrentTest(
+    "each pipeline row agrees with the run's detail view",
+    async () => {
+      const page = await listRuns(project.owner, project.projectId);
+      const pipelineRows = page.runs.filter((run) => run.type === "pipeline");
+      expect(pipelineRows).toHaveLength(8);
+      for (const row of pipelineRows) {
+        const detail = await unwrapAsync(
+          apiClient.api["pipeline-executions"]({
+            pipelineExecutionId: row.id,
+          }).get({ headers: { ...project.owner.authHeaders } }),
+        );
+        expect({
+          status: row.status,
+          title: row.title,
+          openNodeIds: row.openNodeIds,
+          startedBy: row.startedBy,
+          whatRan: row.whatRan,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+        }).toEqual({
+          status: deriveProjectRunStatus({
+            type: "pipeline",
+            status: detail.status,
+            waitingFor: detail.waitingFor,
+            endNodeId: detail.endNodeId,
+            waitingOnYou: row.waitingOnYou,
+          }),
+          title: detail.workItemTitle,
+          openNodeIds: [
+            ...new Set(
+              detail.visits
+                .filter(
+                  (visit) =>
+                    visit.status === "active" || visit.status === "waiting",
+                )
+                .map((visit) => visit.nodeId),
+            ),
+          ],
+          startedBy: detail.startedBy,
+          whatRan: {
+            kind: "pipeline",
+            id: detail.pipelineDefinitionId,
+            name: row.whatRan.name,
+          },
+          createdAt: detail.createdAt,
+          updatedAt: detail.updatedAt,
+        });
+      }
+    },
+  );
 });

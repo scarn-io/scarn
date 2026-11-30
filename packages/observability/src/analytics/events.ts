@@ -66,6 +66,13 @@ export type ApiEndpointTimedProperties = {
    * requests. Absent on Cloudflare Workers, which expose no CPU counter.
    */
   cpu_ms?: number;
+  /**
+   * Bytes read from Postgres during the request and its background tasks.
+   * Reported only by hosts that meter their pool (the Lambda entry).
+   */
+  db_bytes?: number;
+  /** Queries sent to Postgres during the request; see `db_bytes`. */
+  db_queries?: number;
   ok: boolean;
   operation_id?: string;
   tags?: string[];

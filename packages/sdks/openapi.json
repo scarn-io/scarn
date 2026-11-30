@@ -29413,27 +29413,6 @@
                           "null"
                         ]
                       },
-                      "taskExecutionConfigId": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "name": {
-                        "type": [
-                          "string",
-                          "null"
-                        ],
-                        "minLength": 1
-                      },
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "agent",
-                          "code",
-                          "mcp_tool"
-                        ]
-                      },
                       "previousTaskRunId": {
                         "type": [
                           "string",
@@ -29454,14 +29433,6 @@
                         ],
                         "minLength": 1
                       },
-                      "heartbeatSeconds": {
-                        "type": [
-                          "integer",
-                          "null"
-                        ],
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      },
                       "status": {
                         "type": "string",
                         "enum": [
@@ -29475,14 +29446,6 @@
                           "cancelled",
                           "skipped",
                           "yielded"
-                        ]
-                      },
-                      "inputJson": {
-                        "anyOf": [
-                          {},
-                          {
-                            "type": "null"
-                          }
                         ]
                       },
                       "claimedBy": {
@@ -29516,14 +29479,6 @@
                         "format": "date-time",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                       },
-                      "executionTimeoutSeconds": {
-                        "type": [
-                          "integer",
-                          "null"
-                        ],
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
-                      },
                       "executionDeadlineAt": {
                         "type": [
                           "string",
@@ -29547,22 +29502,6 @@
                         ],
                         "format": "date-time",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                      },
-                      "resultJson": {
-                        "anyOf": [
-                          {},
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "errorJson": {
-                        "anyOf": [
-                          {},
-                          {
-                            "type": "null"
-                          }
-                        ]
                       },
                       "workBranch": {
                         "type": [
@@ -29602,25 +29541,17 @@
                       "reason",
                       "projectId",
                       "workItemId",
-                      "taskExecutionConfigId",
-                      "name",
-                      "kind",
                       "previousTaskRunId",
                       "baseBranch",
                       "baseCommit",
-                      "heartbeatSeconds",
                       "status",
-                      "inputJson",
                       "claimedBy",
                       "claimedAt",
                       "lastHeartbeatAt",
                       "leaseExpiresAt",
-                      "executionTimeoutSeconds",
                       "executionDeadlineAt",
                       "startedAt",
                       "completedAt",
-                      "resultJson",
-                      "errorJson",
                       "workBranch",
                       "createdFromBranch",
                       "sessionRestored",
@@ -31840,79 +31771,8 @@
                     "id": {
                       "type": "string"
                     },
-                    "taskId": {
-                      "type": "string"
-                    },
-                    "number": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "reason": {
-                      "type": "string",
-                      "enum": [
-                        "initial",
-                        "retry",
-                        "continuation"
-                      ]
-                    },
                     "projectId": {
                       "type": "string"
-                    },
-                    "workItemId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "taskExecutionConfigId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "name": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "minLength": 1
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "agent",
-                        "code",
-                        "mcp_tool"
-                      ]
-                    },
-                    "previousTaskRunId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "baseBranch": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "minLength": 1
-                    },
-                    "baseCommit": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "minLength": 1
-                    },
-                    "heartbeatSeconds": {
-                      "type": [
-                        "integer",
-                        "null"
-                      ],
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
                     },
                     "status": {
                       "type": "string",
@@ -31929,22 +31789,15 @@
                         "yielded"
                       ]
                     },
-                    "inputJson": {
-                      "anyOf": [
-                        {},
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "claimedBy": {
+                    "leaseExpiresAt": {
                       "type": [
                         "string",
                         "null"
                       ],
-                      "minLength": 1
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
-                    "claimedAt": {
+                    "executionDeadlineAt": {
                       "type": [
                         "string",
                         "null"
@@ -31957,92 +31810,6 @@
                         "string",
                         "null"
                       ],
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    },
-                    "leaseExpiresAt": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    },
-                    "executionTimeoutSeconds": {
-                      "type": [
-                        "integer",
-                        "null"
-                      ],
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "executionDeadlineAt": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    },
-                    "startedAt": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    },
-                    "completedAt": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    },
-                    "resultJson": {
-                      "anyOf": [
-                        {},
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "errorJson": {
-                      "anyOf": [
-                        {},
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "workBranch": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "minLength": 1
-                    },
-                    "createdFromBranch": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "minLength": 1
-                    },
-                    "sessionRestored": {
-                      "type": [
-                        "boolean",
-                        "null"
-                      ]
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    },
-                    "updatedAt": {
-                      "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
@@ -32075,35 +31842,11 @@
                   },
                   "required": [
                     "id",
-                    "taskId",
-                    "number",
-                    "reason",
                     "projectId",
-                    "workItemId",
-                    "taskExecutionConfigId",
-                    "name",
-                    "kind",
-                    "previousTaskRunId",
-                    "baseBranch",
-                    "baseCommit",
-                    "heartbeatSeconds",
                     "status",
-                    "inputJson",
-                    "claimedBy",
-                    "claimedAt",
-                    "lastHeartbeatAt",
                     "leaseExpiresAt",
-                    "executionTimeoutSeconds",
                     "executionDeadlineAt",
-                    "startedAt",
-                    "completedAt",
-                    "resultJson",
-                    "errorJson",
-                    "workBranch",
-                    "createdFromBranch",
-                    "sessionRestored",
-                    "createdAt",
-                    "updatedAt",
+                    "lastHeartbeatAt",
                     "managedAuthority"
                   ],
                   "additionalProperties": false

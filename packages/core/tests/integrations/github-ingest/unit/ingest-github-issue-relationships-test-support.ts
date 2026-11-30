@@ -120,6 +120,9 @@ export const makeWorkItemRepo = (
       saved.push(item);
       return Promise.resolve(item);
     },
+    loadSourceIdentitiesByPlatformIdentities: () => Promise.resolve([]),
+    saveManyIfSourceNewerReturningSummaries: (items2) =>
+      Promise.resolve(items2),
     saveDescription: (item) => {
       store.set(item.id, item);
       return Promise.resolve(item);
@@ -294,6 +297,9 @@ export const makeUserAuthz = (): UserAuthorizationService => ({
   actorId,
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
+  requirePermissionOnProject: () => {
+    throw new Error("requirePermissionOnProject is not used here");
+  },
   requireProjectPermission: () =>
     Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
 });

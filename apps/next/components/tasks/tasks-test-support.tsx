@@ -5,7 +5,7 @@
 import { mock } from "bun:test";
 import type { ReactNode } from "react";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
-import type { TaskRunContract } from "@scarn/api/frontend-contracts";
+import type { TaskRunSummaryContract } from "@scarn/api/frontend-contracts";
 import type { TaskSummary } from "./task-api";
 import { installDom as installTestDom } from "@/tests/support/install-dom";
 
@@ -322,8 +322,8 @@ export function buildTask(overrides: Partial<TaskSummary> = {}): TaskSummary {
 }
 
 export function buildTaskRun(
-  overrides: Partial<TaskRunContract> = {},
-): TaskRunContract {
+  overrides: Partial<TaskRunSummaryContract> = {},
+): TaskRunSummaryContract {
   return {
     id: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa811"),
     taskId: buildTask().id,
@@ -331,25 +331,17 @@ export function buildTaskRun(
     workItemId,
     number: 1,
     reason: "initial",
-    kind: "agent",
     status: "failed",
-    taskExecutionConfigId: null,
-    name: null,
     previousTaskRunId: null,
     baseBranch: null,
     baseCommit: null,
-    heartbeatSeconds: null,
-    inputJson: null,
     claimedBy: null,
     claimedAt: null,
     lastHeartbeatAt: null,
     leaseExpiresAt: null,
-    executionTimeoutSeconds: null,
     executionDeadlineAt: null,
     startedAt: null,
     completedAt: null,
-    resultJson: null,
-    errorJson: null,
     workBranch: null,
     createdFromBranch: null,
     sessionRestored: null,

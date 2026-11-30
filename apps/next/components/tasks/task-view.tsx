@@ -22,7 +22,7 @@ import {
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import type { TaskRunContract } from "@scarn/api/frontend-contracts";
+import type { TaskRunSummaryContract } from "@scarn/api/frontend-contracts";
 import { useProjectPath } from "@/components/project-route-context";
 import { StepThread } from "@/components/executions/step-thread";
 import { StepLogsView } from "@/components/executions/step-logs-view";
@@ -93,7 +93,7 @@ export function TaskView({
  * is still going; `null` before any run has started.
  */
 export function taskRunsDuration(
-  runs: readonly Pick<TaskRunContract, "startedAt" | "completedAt">[],
+  runs: readonly Pick<TaskRunSummaryContract, "startedAt" | "completedAt">[],
   now: number = Date.now(),
 ): string | null {
   const startedAt = runs[0]?.startedAt;
@@ -112,7 +112,7 @@ function TaskViewBody({
 }: {
   projectId: string;
   task: TaskDetail;
-  runs: TaskRunContract[];
+  runs: TaskRunSummaryContract[];
   onRefresh: () => void;
   framed: boolean;
 }) {
@@ -208,7 +208,7 @@ function TaskHeader({
 }: {
   projectId: string;
   task: TaskDetail;
-  runs: readonly TaskRunContract[];
+  runs: readonly TaskRunSummaryContract[];
 }) {
   const projectPath = useProjectPath();
   const scheduleHistoryHref = useScheduleHistoryHref();

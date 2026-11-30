@@ -3,7 +3,9 @@ import type { ProjectRepo } from "@scarn/core/projects/project/application/proje
 import { assertProjectPermission } from "@scarn/core/projects/project/application/project-authorization";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import type { ProjectEntity } from "@scarn/core/projects/project/domain/project-entity";
 import type { ProjectMembership } from "@scarn/core/projects/project/domain/project-membership";
+import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
 import type {
   UserAuthorizationService,
   RequireProjectPermissionInput,
@@ -27,6 +29,13 @@ export class ProjectAuthorizationService implements UserAuthorizationService {
       throw new ResourceNotFoundError("Project", projectId);
     }
 
+    return this.requirePermissionOnProject(project, permission);
+  }
+
+  public requirePermissionOnProject(
+    project: ProjectEntity,
+    permission: ProjectPermission,
+  ): ProjectPermissionGrant {
     return assertProjectPermission(project, this.actorId, permission);
   }
 

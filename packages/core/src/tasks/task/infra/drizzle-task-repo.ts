@@ -157,6 +157,16 @@ export class DrizzleTaskRepo implements TaskRepo {
     return row ? taskRowToEntity(row) : null;
   }
 
+  async loadProjectId(id: UuidV7, dbExecutor?: DbExecutor) {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({ projectId: tasks.projectId })
+      .from(tasks)
+      .where(eq(tasks.id, id))
+      .limit(1);
+    return row ? parseUuidV7(row.projectId) : null;
+  }
+
   async loadLatestStatusByWorkItemIds(
     workItemIds: UuidV7[],
     dbExecutor?: DbExecutor,

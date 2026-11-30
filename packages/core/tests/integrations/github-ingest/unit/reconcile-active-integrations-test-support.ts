@@ -246,6 +246,9 @@ const makeWorkItemRepo = (): {
     create: (workItem) => Promise.resolve(workItem),
     createMany: (workItems) => Promise.resolve(workItems),
     save: (workItem) => Promise.resolve(workItem),
+    loadSourceIdentitiesByPlatformIdentities: () => Promise.resolve([]),
+    saveManyIfSourceNewerReturningSummaries: (workItems) =>
+      Promise.resolve(workItems),
     saveDescription: (workItem) => Promise.resolve(workItem),
     saveMany: (workItems) => {
       savedBatches.push(workItems);

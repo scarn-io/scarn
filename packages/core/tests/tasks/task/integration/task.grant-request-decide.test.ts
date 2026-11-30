@@ -237,6 +237,8 @@ describe("deciding a grant request", () => {
     const userAuthz: typeof owner = {
       actorId: owner.actorId,
       requireProjectMember: (...args) => owner.requireProjectMember(...args),
+      requirePermissionOnProject: (...args) =>
+        owner.requirePermissionOnProject(...args),
       requireProjectPermission: (input) => {
         if (input.permission === "work-items:write") {
           throw new CoreError({

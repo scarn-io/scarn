@@ -1,7 +1,72 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
-import type { TaskRunEntity } from "../domain/task-run-entity";
+import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
+import type {
+  TaskRunEntity,
+  TaskRunReason,
+  TaskRunStatus,
+} from "../domain/task-run-entity";
+
+/** The lease fields of a run, as `extendLease` leaves them. */
+export type TaskRunLease = {
+  id: UuidV7;
+  projectId: UuidV7;
+  status: TaskRunStatus;
+  leaseExpiresAt: Date | null;
+  executionDeadlineAt: Date | null;
+  lastHeartbeatAt: Date | null;
+};
+
+/**
+ * A run's own `task_runs` columns, without its Task's instructions or its
+ * result and error JSON. `status` has the liveness clocks applied.
+ */
+export type TaskRunSummary = {
+  id: UuidV7;
+  taskId: UuidV7;
+  number: number;
+  reason: TaskRunReason;
+  projectId: UuidV7;
+  workItemId: UuidV7 | null;
+  previousTaskRunId: UuidV7 | null;
+  baseBranch: string | null;
+  baseCommit: string | null;
+  status: TaskRunStatus;
+  claimedBy: string | null;
+  claimedAt: Date | null;
+  lastHeartbeatAt: Date | null;
+  leaseExpiresAt: Date | null;
+  executionDeadlineAt: Date | null;
+  startedAt: Date | null;
+  completedAt: Date | null;
+  workBranch: string | null;
+  createdFromBranch: string | null;
+  sessionRestored: boolean | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/**
+ * What a run's work-item calls are checked against: the run's claim, with
+ * `status` having the liveness clocks applied, and its Task's kind, grants
+ * and work item.
+ */
+export type TaskRunWorkItemAccess = {
+  run: Pick<
+    TaskRunEntity,
+    | "id"
+    | "projectId"
+    | "status"
+    | "claimToken"
+    | "claimedByUserId"
+    | "leaseExpiresAt"
+  >;
+  task: Pick<TaskEntity, "id" | "projectId" | "workItemId" | "kind" | "grants">;
+};
+
+/** How many runs `listSummariesByTaskId` returns by default. */
+export const TASK_RUN_SUMMARY_LIMIT = 50;
 
 export type TaskRunRepo = {
   load(id: UuidV7, dbExecutor?: DbExecutor): Promise<TaskRunEntity | null>;
@@ -28,6 +93,25 @@ export type TaskRunRepo = {
     taskId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<TaskRunEntity[]>;
+  /**
+   * The Task's newest `limit` runs (default `TASK_RUN_SUMMARY_LIMIT`) as
+   * summaries, oldest first (by `number`). Reads only `task_runs`, plus the
+   * previous Task's last run when the first run is in the page.
+   */
+  listSummariesByTaskId(
+    taskId: UuidV7,
+    limit?: number,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunSummary[]>;
+  /**
+   * The run's claim columns and its Task's kind, grants and work item, in
+   * one query, for checking a work-item call; null when there is no such
+   * run. Throws `TASK_ROW_UNREADABLE` when the Task's grants are unreadable.
+   */
+  loadWorkItemAccess(
+    id: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunWorkItemAccess | null>;
   /**
    * Batch-loads tasks by id, in one `IN`-scoped query. No ordering
    * guarantee; fewer entities than ids are returned when some ids don't
@@ -118,19 +202,20 @@ export type TaskRunRepo = {
    * execution deadline both after `now`. The lease is the Task's
    * `heartbeatSeconds` when set, else `leaseDurationSeconds`. With `member`,
    * also requires that user's project membership to grant `permission`, so a
-   * caller can authorize and heartbeat in one statement. Returns the updated
-   * run; null when any condition fails.
+   * caller can authorize and heartbeat in one statement. Returns only the
+   * run's lease fields, so a frequent heartbeat reads few bytes; null when
+   * any condition fails.
    */
-  heartbeat(
+  extendLease(
     taskRunId: UuidV7,
     claimToken: string,
-    heartbeat: {
+    lease: {
       now: Date;
       leaseDurationSeconds: number;
       member?: { userId: UuidV7; permission: ProjectPermission } | undefined;
     },
     dbExecutor?: DbExecutor,
-  ): Promise<TaskRunEntity | null>;
+  ): Promise<TaskRunLease | null>;
   /**
    * `reload` (default `true`) controls whether the write reads its own row(s)
    * back after the upsert. Pass `false` only when the caller already holds

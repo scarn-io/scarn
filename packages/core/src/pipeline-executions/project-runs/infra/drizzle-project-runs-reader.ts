@@ -45,6 +45,12 @@ const isoUtc = (column: string, fraction: "MS" | "US") =>
     `to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.${fraction}"Z"')`,
   );
 
+/**
+ * How much of a message body a row reads: the title and status line cut it
+ * far shorter, as the Task summary reads do (`taskLastAgentMessageSql`).
+ */
+const MESSAGE_TEXT_LENGTH = 1000;
+
 const uuidList = (ids: readonly string[]): SQL =>
   sql.join(
     ids.map((id) => sql`${id}::uuid`),
@@ -300,10 +306,10 @@ export class DrizzleProjectRunsReader implements ProjectRunsReader {
       last_agent_message: string | null;
     }>(sql`
       select t.id as task_id, c.status,
-        (select m.body from ${conversationMessages} m
+        (select left(m.body, ${MESSAGE_TEXT_LENGTH}) from ${conversationMessages} m
           where m.conversation_id = c.id and m.author_kind = 'person'
           order by m.created_at asc, m.id asc limit 1) as first_person_message,
-        (select m.body from ${conversationMessages} m
+        (select left(m.body, ${MESSAGE_TEXT_LENGTH}) from ${conversationMessages} m
           where m.conversation_id = c.id and m.author_kind = 'agent'
           order by m.created_at desc, m.id desc limit 1) as last_agent_message
       from ${tasks} t

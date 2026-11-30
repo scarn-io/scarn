@@ -23,6 +23,7 @@ describe("runs of a Task with an environment selection", () => {
     workerContext,
     requestSecrets,
     runsOf,
+    runOf,
     context,
   } = useEnvironmentSelectionProject("selection-runs");
 
@@ -114,12 +115,12 @@ describe("runs of a Task with an environment selection", () => {
         const retryRun = (await runsOf(task.id)).find(
           (each) => each.id === retried.taskRunId,
         );
-        expect(retryRun?.taskExecutionConfigId).toBe(
-          task.taskExecutionConfigId,
-        );
         if (!retryRun || task.workItemId === null) {
           throw new Error("Expected the retry run");
         }
+        expect((await runOf(retryRun.id)).taskExecutionConfigId).toBe(
+          task.taskExecutionConfigId,
+        );
         const retryContext = await unwrapAsync(
           workerContext(retryRun.id, await claim(task.workItemId, retryRun.id)),
         );
@@ -145,7 +146,11 @@ describe("runs of a Task with an environment selection", () => {
         await fail(run.id, claimToken);
         const runs = await runsOf(task.id);
         expect(runs.map((each) => each.reason)).toEqual(["initial", "retry"]);
-        expect(runs[1]?.taskExecutionConfigId).toBe(task.taskExecutionConfigId);
+        const latest = runs[1];
+        if (!latest) throw new Error("Expected a second run");
+        expect((await runOf(latest.id)).taskExecutionConfigId).toBe(
+          task.taskExecutionConfigId,
+        );
         expect((await getTask(task.id)).environmentSelection).toEqual(
           task.environmentSelection,
         );
@@ -182,7 +187,11 @@ describe("runs of a Task with an environment selection", () => {
           "initial",
           "continuation",
         ]);
-        expect(runs[1]?.taskExecutionConfigId).toBe(task.taskExecutionConfigId);
+        const latest = runs[1];
+        if (!latest) throw new Error("Expected a second run");
+        expect((await runOf(latest.id)).taskExecutionConfigId).toBe(
+          task.taskExecutionConfigId,
+        );
         expect((await getTask(task.id)).environmentSelection).toEqual(
           task.environmentSelection,
         );

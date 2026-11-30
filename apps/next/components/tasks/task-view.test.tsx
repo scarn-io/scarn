@@ -255,7 +255,7 @@ describe("TaskView retry", () => {
       errorJson: null,
       resultJson: null,
     };
-    api.taskRuns = [buildTaskRun({ kind: "code" })];
+    api.taskRuns = [buildTaskRun()];
   });
   afterEach(cleanup);
 

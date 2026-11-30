@@ -62,6 +62,9 @@ const fakeAuthz = (): UserAuthorizationService => ({
   actorId: createUuidV7(),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
+  requirePermissionOnProject: () => {
+    throw new Error("requirePermissionOnProject is not used here");
+  },
   requireProjectPermission: vi.fn(() =>
     Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
   ),

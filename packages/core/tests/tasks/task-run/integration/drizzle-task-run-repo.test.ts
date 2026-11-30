@@ -375,3 +375,71 @@ describe("DrizzleTaskRunRepo claimBatch", () => {
     expect(reloaded?.claimedBy).toBeNull();
   });
 });
+
+describe("DrizzleTaskRunRepo extendLease", () => {
+  const repo = new DrizzleTaskRunRepo({
+    now: () => NOW,
+    nowIso: () => NOW.toISOString(),
+  });
+
+  const claimOne = async (label: string) => {
+    const target = await seedProjectAndTaskPrerequisites(label);
+    await repo.create(await buildQueuedTask(target));
+    const [claimed] = await repo.claimBatch(
+      target.projectId,
+      1,
+      NOW,
+      `worker-${label}`,
+      CLAIMING_USER_ID,
+      30,
+    );
+    if (!claimed?.claimToken) {
+      throw new Error("Expected a claimed run");
+    }
+    return { target, claimed, claimToken: claimed.claimToken };
+  };
+
+  concurrentTest(
+    "extends the lease and returns only the lease fields",
+    async () => {
+      const { target, claimed, claimToken } = await claimOne("extend-lease-ok");
+      const later = new Date(NOW.getTime() + 10_000);
+
+      const lease = await repo.extendLease(claimed.id, claimToken, {
+        now: later,
+        leaseDurationSeconds: 30,
+      });
+
+      expect(lease).toEqual({
+        id: claimed.id,
+        projectId: target.projectId,
+        status: "running",
+        leaseExpiresAt: new Date(later.getTime() + 30_000),
+        executionDeadlineAt: claimed.executionDeadlineAt ?? null,
+        lastHeartbeatAt: later,
+      });
+      const reloaded = await repo.load(claimed.id);
+      expect(reloaded?.leaseExpiresAt?.toISOString()).toBe(
+        new Date(later.getTime() + 30_000).toISOString(),
+      );
+    },
+  );
+
+  concurrentTest(
+    "returns null and leaves the lease alone for a wrong claim token",
+    async () => {
+      const { claimed } = await claimOne("extend-lease-wrong-token");
+
+      const lease = await repo.extendLease(claimed.id, "not-the-token", {
+        now: new Date(NOW.getTime() + 10_000),
+        leaseDurationSeconds: 30,
+      });
+
+      expect(lease).toBeNull();
+      const reloaded = await repo.load(claimed.id);
+      expect(reloaded?.leaseExpiresAt?.toISOString()).toBe(
+        claimed.leaseExpiresAt?.toISOString(),
+      );
+    },
+  );
+});

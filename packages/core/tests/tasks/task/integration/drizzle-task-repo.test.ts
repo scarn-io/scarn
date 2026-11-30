@@ -176,3 +176,15 @@ describe("DrizzleTaskRepo, a Task's grants and held changes", () => {
     },
   );
 });
+
+describe("DrizzleTaskRepo loadProjectId", () => {
+  concurrentTest("returns the Task's project", async () => {
+    const { projectId, task } = await seedChatTask();
+
+    expect(await taskRepo.loadProjectId(task.id)).toBe(projectId);
+  });
+
+  concurrentTest("returns null for an unknown Task", async () => {
+    expect(await taskRepo.loadProjectId(createUuidV7())).toBeNull();
+  });
+});

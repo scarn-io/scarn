@@ -1,5 +1,6 @@
 import { ElysiaStatus, StatusMap, type AnyElysia, type Elysia } from "elysia";
 import { readApiClient } from "@scarn/observability/analytics/api-client";
+import { withRequestUsage } from "@scarn/observability/analytics/request-usage";
 import { captureApiEndpointTiming } from "@scarn/observability/analytics/server";
 
 const ANONYMOUS_DISTINCT_ID = "anonymous";
@@ -165,7 +166,7 @@ const captureTiming = (
   }
 
   const cpuMs = getRoundedCpuMs(startedAt.cpu);
-  captureApiEndpointTiming(getDistinctId(context), {
+  const properties = {
     method,
     route,
     status_code: statusCode,
@@ -178,6 +179,10 @@ const captureTiming = (
     ...(routeMetadata?.tags?.length ? { tags: routeMetadata.tags } : {}),
     ...(errorCode ? { error_code: errorCode } : {}),
     ...readApiClient(context.request.headers),
+  };
+  const distinctId = getDistinctId(context);
+  withRequestUsage((usage) => {
+    captureApiEndpointTiming(distinctId, { ...properties, ...usage });
   });
 };
 

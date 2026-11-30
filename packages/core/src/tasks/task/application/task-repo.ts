@@ -28,6 +28,8 @@ export const isScheduleConcurrencyGroup = (
 
 export type TaskRepo = {
   load(id: UuidV7, dbExecutor?: DbExecutor): Promise<TaskEntity | null>;
+  /** The Task's project, reading only `project_id`; null when it doesn't exist. */
+  loadProjectId(id: UuidV7, dbExecutor?: DbExecutor): Promise<UuidV7 | null>;
   /** Locks the Task row until the transaction ends. */
   lock(id: UuidV7, dbExecutor: DbExecutor): Promise<TaskEntity | null>;
   /**

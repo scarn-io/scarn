@@ -5,7 +5,6 @@ import {
   ResourceNotFoundError,
 } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
-import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import {
   createProjectWorkItem,
@@ -18,7 +17,6 @@ import {
   findGrant,
   grantLabelsRefusal,
 } from "@scarn/core/tasks/task/domain/grants";
-import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
 import { DeferredWorkItemEvents } from "@scarn/core/work-items/work-item/application/deferred-work-item-events";
 import type { WorkItemEventsPort } from "@scarn/core/work-items/work-item/application/work-item-events-port";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
@@ -38,22 +36,21 @@ import {
   type CreateTaskRunWorkItemInput,
 } from "../contracts/task-run-work-item-contracts";
 import {
-  assertClaimOwnership,
-  requireClaimingUserProjectPermission,
-  type ClaimingUserDeps,
-} from "./task-run-claim-helpers";
-import { grantMissing } from "./code-step-work-item-access";
-import type { TaskRunRepo } from "./task-run-repo";
+  grantMissing,
+  requireTaskRunWorkItemAccess,
+  type CodeStepWorkItemAccessDeps,
+} from "./code-step-work-item-access";
+import type { TaskRunWorkItemAccess } from "./task-run-repo";
 
-export type CreateTaskRunWorkItemDeps = ClaimingUserDeps & {
-  taskRunRepo: Pick<TaskRunRepo, "load">;
-  taskRepo: Pick<TaskRepo, "load" | "lockSpawnedWorkItems">;
+export type CreateTaskRunWorkItemDeps = CodeStepWorkItemAccessDeps & {
+  taskRepo: Pick<TaskRepo, "lockSpawnedWorkItems">;
   workItemRepo: WorkItemRepo;
   workItemBlockRepo: WorkItemBlockRepo;
   workItemEvents: WorkItemEventsPort;
-  timeProvider: TimeProvider;
   dbExecutor?: DbExecutor | undefined;
 };
+
+type AccessTask = TaskRunWorkItemAccess["task"];
 
 type ParsedCreate = ReturnType<typeof createTaskRunWorkItemInputSchema.parse>;
 
@@ -61,7 +58,7 @@ const invalid = (message: string): CoreValidationError =>
   new CoreValidationError(message, WORK_ITEM_CHANGES_INVALID);
 
 const checkCreatedCap = async (
-  task: TaskEntity,
+  task: AccessTask,
   max: number,
   deps: CreateTaskRunWorkItemDeps,
   tx: DbExecutor,
@@ -90,7 +87,7 @@ const checkOpenChildrenCap = async (
 };
 
 const checkBlockers = async (
-  task: TaskEntity,
+  task: AccessTask,
   blockedBy: readonly string[],
   deps: CreateTaskRunWorkItemDeps,
   tx: DbExecutor,
@@ -122,7 +119,7 @@ const checkBlockers = async (
 };
 
 const requireCodeStepCreateGrant = (
-  task: TaskEntity,
+  task: AccessTask,
   parsed: ParsedCreate,
 ): void => {
   const platformKey = parsed.platformKey;
@@ -147,7 +144,7 @@ const requireCodeStepCreateGrant = (
   }
 };
 
-const requireCreateGrant = (task: TaskEntity, parsed: ParsedCreate): void => {
+const requireCreateGrant = (task: AccessTask, parsed: ParsedCreate): void => {
   if (task.kind === "code") {
     requireCodeStepCreateGrant(task, parsed);
     return;
@@ -169,7 +166,7 @@ const requireCreateGrant = (task: TaskEntity, parsed: ParsedCreate): void => {
 };
 
 const createChild = async (
-  task: TaskEntity,
+  task: AccessTask,
   parsed: ParsedCreate,
   userAuthz: UserAuthorizationService,
   deps: CreateTaskRunWorkItemDeps,
@@ -212,7 +209,7 @@ const createChild = async (
 };
 
 const createInProject = async (
-  task: TaskEntity,
+  task: AccessTask,
   parsed: ParsedCreate,
   userAuthz: UserAuthorizationService,
   deps: CreateTaskRunWorkItemDeps,
@@ -305,29 +302,24 @@ export const createTaskRunWorkItem = async (
   const db = deps.dbExecutor ?? getDb();
 
   return await db.transaction(async (tx) => {
-    const run = await deps.taskRunRepo.load(taskRunId, tx);
-    if (!run) {
-      return Result.err(new ResourceNotFoundError("Task", taskRunId));
-    }
-    assertClaimOwnership(run, parsed.claimToken, deps.timeProvider.now());
-    const userAuthz = await requireClaimingUserProjectPermission(
-      run,
+    const access = await requireTaskRunWorkItemAccess(
+      taskRunId,
+      parsed.claimToken,
       "work-items:write",
       deps,
       tx,
     );
-
-    const task = await deps.taskRepo.load(run.taskId, tx);
-    if (!task || task.projectId !== run.projectId) {
-      return Result.err(new ResourceNotFoundError("Task", run.taskId));
+    if (!access.ok) {
+      return Result.err(access.error);
     }
+    const { run, task, userAuthz } = access.value;
     if (parsed.scope === "children" && task.workItemId !== null) {
       const parent = await deps.workItemRepo.load(
         parseWorkItemId(task.workItemId),
         tx,
       );
       if (!parent || parent.projectId !== run.projectId) {
-        return Result.err(new ResourceNotFoundError("Task", run.taskId));
+        return Result.err(new ResourceNotFoundError("Task", task.id));
       }
     }
 

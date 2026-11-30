@@ -2,6 +2,7 @@
 import {
   and,
   asc,
+  desc,
   eq,
   gt,
   inArray,
@@ -30,10 +31,22 @@ import { noopLogger, type Logger } from "@scarn/observability/logging";
 import { readStoredTaskInstructions } from "@scarn/core/tasks/task/contracts/task-stored";
 import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
 import { rolesGrantingPermission } from "@scarn/core/projects/project/domain/project-role";
-import type { TaskRunRepo } from "../application/task-run-repo";
-import { TaskRunEntity, type TaskRunRowProps } from "../domain/task-run-entity";
-import { previousTaskRunIdSql } from "./previous-task-run-id-sql";
+import {
+  TASK_RUN_SUMMARY_LIMIT,
+  type TaskRunRepo,
+  type TaskRunSummary,
+} from "../application/task-run-repo";
+import {
+  effectiveTaskRunStatus,
+  TaskRunEntity,
+  type TaskRunRowProps,
+} from "../domain/task-run-entity";
+import {
+  previousTaskRunIdSql,
+  rerunPredecessorRunIdSql,
+} from "./previous-task-run-id-sql";
 import { readStoredTaskRun } from "../contracts/task-run-stored";
+import { loadTaskRunWorkItemAccess } from "./drizzle-task-run-work-item-access";
 
 /**
  * A `task_runs` row with the instructions it runs, read from its Task. The
@@ -272,6 +285,76 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
       .orderBy(asc(taskRuns.number));
 
     return this.loadManyFromRows(rows);
+  }
+
+  async listSummariesByTaskId(
+    taskId: UuidV7,
+    limit: number = TASK_RUN_SUMMARY_LIMIT,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunSummary[]> {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select({
+        id: taskRuns.id,
+        taskId: taskRuns.taskId,
+        number: taskRuns.number,
+        reason: taskRuns.reason,
+        projectId: taskRuns.projectId,
+        workItemId: taskRuns.workItemId,
+        baseBranch: taskRuns.baseBranch,
+        baseCommit: taskRuns.baseCommit,
+        status: taskRuns.status,
+        claimedBy: taskRuns.claimedBy,
+        claimedAt: taskRuns.claimedAt,
+        lastHeartbeatAt: taskRuns.lastHeartbeatAt,
+        leaseExpiresAt: taskRuns.leaseExpiresAt,
+        executionDeadlineAt: taskRuns.executionDeadlineAt,
+        startedAt: taskRuns.startedAt,
+        completedAt: taskRuns.completedAt,
+        workBranch: taskRuns.workBranch,
+        createdFromBranch: taskRuns.createdFromBranch,
+        sessionRestored: taskRuns.sessionRestored,
+        createdAt: taskRuns.createdAt,
+        updatedAt: taskRuns.updatedAt,
+        rerunPredecessorRunId: sql<
+          string | null
+        >`case when ${taskRuns.number} = 1 then ${rerunPredecessorRunIdSql} end`,
+      })
+      .from(taskRuns)
+      .where(eq(taskRuns.taskId, taskId))
+      .orderBy(desc(taskRuns.number))
+      .limit(limit + 1);
+
+    const evaluatedAt = this.timeProvider.now();
+    const idByNumber = new Map(rows.map((row) => [row.number, row.id]));
+    return rows
+      .slice(0, limit)
+      .reverse()
+      .map(({ rerunPredecessorRunId, ...row }) => {
+        const previousTaskRunId =
+          row.number === 1
+            ? rerunPredecessorRunId
+            : (idByNumber.get(row.number - 1) ?? null);
+        return {
+          ...row,
+          id: parseUuidV7(row.id),
+          taskId: parseUuidV7(row.taskId),
+          projectId: parseUuidV7(row.projectId),
+          workItemId:
+            row.workItemId === null ? null : parseUuidV7(row.workItemId),
+          previousTaskRunId:
+            previousTaskRunId === null ? null : parseUuidV7(previousTaskRunId),
+          status: effectiveTaskRunStatus(row, evaluatedAt),
+        };
+      });
+  }
+
+  async loadWorkItemAccess(id: UuidV7, dbExecutor?: DbExecutor) {
+    return await loadTaskRunWorkItemAccess(
+      dbExecutor ?? getDb(),
+      id,
+      this.timeProvider.now(),
+    );
   }
 
   async lock(id: UuidV7, dbExecutor: DbExecutor) {
@@ -567,7 +650,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
       : null;
   }
 
-  async heartbeat(
+  async extendLease(
     taskRunId: TaskRunRowProps["id"],
     claimToken: string,
     {
@@ -612,9 +695,22 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
             : undefined,
         ),
       )
-      .returning(taskRunSelection);
+      .returning({
+        id: taskRuns.id,
+        projectId: taskRuns.projectId,
+        status: taskRuns.status,
+        leaseExpiresAt: taskRuns.leaseExpiresAt,
+        executionDeadlineAt: taskRuns.executionDeadlineAt,
+        lastHeartbeatAt: taskRuns.lastHeartbeatAt,
+      });
 
-    return row ? this.toEntity(row) : null;
+    return row
+      ? {
+          ...row,
+          id: parseUuidV7(row.id),
+          projectId: parseUuidV7(row.projectId),
+        }
+      : null;
   }
 
   async save(task: TaskRunEntity, dbExecutor?: DbExecutor, reload = true) {

@@ -103,6 +103,38 @@ describe("posthog api timing (integration, real init pipeline)", () => {
     );
   });
 
+  test("holds the event until the host reports the request's db usage", async () => {
+    const { analytics, timing } = await importModules();
+    const { createRequestUsageScope } =
+      await import("@scarn/observability/analytics/request-usage");
+    analytics.init({ key: "phc_test", host: "https://t.example.test" });
+
+    const app = buildApp(
+      timing.applyPosthogApiTiming,
+      timing.buildRouteMetadata,
+    );
+    const usageScope = createRequestUsageScope();
+
+    const res = await usageScope.run(() =>
+      app.handle(new Request("http://localhost/api/projects/p1")),
+    );
+
+    expect(res.status).toBe(200);
+    expect(captureCalls).toEqual([]);
+
+    usageScope.report({ db_bytes: 512, db_queries: 3 });
+
+    expect(captureCalls).toHaveLength(1);
+    expect(captureCalls[0]).toMatchObject({
+      event: "api_endpoint_timed",
+      properties: {
+        route: "/api/projects/:projectId",
+        db_bytes: 512,
+        db_queries: 3,
+      },
+    });
+  });
+
   test("emits timing for error responses via the onError path", async () => {
     const { analytics, timing } = await importModules();
     analytics.init({ key: "phc_test", host: "https://t.example.test" });

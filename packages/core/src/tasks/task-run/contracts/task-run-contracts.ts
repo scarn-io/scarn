@@ -79,6 +79,36 @@ export const taskRunSchema = z.object({
 });
 
 /**
+ * A run as `GET /tasks/:taskId/runs` lists it: only its own `task_runs`
+ * columns, without the Task's instructions, input or the run's result and
+ * error. Fetch the full run with `GET /task-runs/:taskRunId`.
+ */
+export const taskRunSummarySchema = taskRunSchema.pick({
+  id: true,
+  taskId: true,
+  number: true,
+  reason: true,
+  projectId: true,
+  workItemId: true,
+  previousTaskRunId: true,
+  baseBranch: true,
+  baseCommit: true,
+  status: true,
+  claimedBy: true,
+  claimedAt: true,
+  lastHeartbeatAt: true,
+  leaseExpiresAt: true,
+  executionDeadlineAt: true,
+  startedAt: true,
+  completedAt: true,
+  workBranch: true,
+  createdFromBranch: true,
+  sessionRestored: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+/**
  * Whether the managed connections a run's launch pinned still authorize it:
  * `ok`, also for a run without managed launches, or the reason it was lost.
  */
@@ -87,10 +117,22 @@ export const managedAuthorityStatusSchema = z.union([
   z.object({ lost: z.enum(managedAuthorityLossReasonValues) }),
 ]);
 
-/** A heartbeat's response: the run, plus whether it still holds managed authority. */
-export const taskRunHeartbeatSchema = taskRunSchema.extend({
-  managedAuthority: managedAuthorityStatusSchema,
-});
+/**
+ * A heartbeat's response: the run's status and lease, plus whether it still
+ * holds managed authority. Fetch the full run with `GET /task-runs/:taskRunId`.
+ */
+export const taskRunHeartbeatSchema = taskRunSchema
+  .pick({
+    id: true,
+    projectId: true,
+    status: true,
+    leaseExpiresAt: true,
+    executionDeadlineAt: true,
+    lastHeartbeatAt: true,
+  })
+  .extend({
+    managedAuthority: managedAuthorityStatusSchema,
+  });
 
 export const taskRunClaimSchema = z.object({
   task: taskRunSchema,
@@ -326,6 +368,7 @@ export const getTaskRunInputSchema = uuidV7Schema;
 export const listTaskRunsByProjectIdInputSchema = uuidV7Schema;
 
 export type TaskRunContract = z.infer<typeof taskRunSchema>;
+export type TaskRunSummaryContract = z.infer<typeof taskRunSummarySchema>;
 export type TaskRunHeartbeatContract = z.infer<typeof taskRunHeartbeatSchema>;
 export type TaskRunClaimContract = z.infer<typeof taskRunClaimSchema>;
 export type ClaimTaskRunsInput = z.input<typeof claimTaskRunsInputSchema>;

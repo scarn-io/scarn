@@ -43,6 +43,7 @@ export {
   type CreateTaskRunEntityBaseProps,
   type TaskRunRowProps,
 } from "../entities/task-run-entity-base";
+export { effectiveTaskRunStatus } from "../entities/effective-task-run-status";
 export {
   AgentTaskRunEntity,
   type AgentTaskRunEntityProps,

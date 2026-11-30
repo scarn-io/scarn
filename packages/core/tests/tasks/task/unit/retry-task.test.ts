@@ -70,6 +70,9 @@ const setup = (original = buildTask("failed"), noRuns = false) => {
       requireProjectPermission,
       requireProjectMember: () =>
         Promise.reject(new Error("requireProjectMember is not used here")),
+      requirePermissionOnProject: () => {
+        throw new Error("requirePermissionOnProject is not used here");
+      },
     },
     conversationRepo: {
       lock: conversationLock,

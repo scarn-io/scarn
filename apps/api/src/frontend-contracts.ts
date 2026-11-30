@@ -50,7 +50,10 @@ export {
   listProjectArtifactSharesResponseSchema,
 } from "@scarn/core/tasks/artifact-share/contracts/artifact-share-contracts";
 export { artifactFailureSchema } from "@scarn/core/tasks/task-artifact/contracts/task-artifact-failure-contracts";
-export { taskRunSchema } from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
+export {
+  taskRunSchema,
+  taskRunSummarySchema,
+} from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
 export {
   TASK_MESSAGE_BODY_MAX_LENGTH,
   TASK_MESSAGE_QUOTE_TEXT_MAX_LENGTH,
@@ -132,7 +135,10 @@ export type {
   WaitFor,
   WorkItemQuestionContract,
 } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-contracts";
-export type { TaskRunContract } from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
+export type {
+  TaskRunContract,
+  TaskRunSummaryContract,
+} from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
 export type {
   DisconnectManagedConnectionResponse,
   ManagedConnectionAccountContract,

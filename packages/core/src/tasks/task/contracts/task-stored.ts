@@ -206,6 +206,24 @@ export const readStoredTask = createStoredReader<
 });
 
 /**
+ * Reads only a Task's `grants_json`, at the Task's `schemaVersion`, for a
+ * check that needs nothing else from the row.
+ */
+export const readStoredTaskGrants = createStoredReader<
+  { grants: unknown },
+  { grants: Grant[] },
+  1
+>({
+  current: CURRENT_TASK_SCHEMA_VERSION,
+  byVersion: {
+    1: (columns) =>
+      z
+        .object({ grants: storedGrantsV1 })
+        .safeParse(columns) as z.ZodSafeParseResult<{ grants: Grant[] }>,
+  },
+});
+
+/**
  * Reads only the instruction columns a Task's runs carry (`task_runs` joins
  * them from `tasks`), at the Task's `schemaVersion`.
  */

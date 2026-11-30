@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Alert, Button, Stack } from "@mui/material";
 import Link from "next/link";
-import type { TaskRunContract } from "@scarn/api/frontend-contracts";
+import type { TaskRunSummaryContract } from "@scarn/api/frontend-contracts";
 import {
   useProjectPath,
   useProjectRoute,
@@ -12,7 +12,7 @@ import { retryTask, type TaskDetail } from "./task-api";
 
 function isTaskRetryEligible(
   task: TaskDetail,
-  latest: TaskRunContract | null,
+  latest: TaskRunSummaryContract | null,
 ): boolean {
   if (task.status !== "failed" && task.status !== "cancelled") return false;
   if (latest === null) return task.status === "cancelled";
@@ -29,7 +29,7 @@ export function TaskRetryAction({
   onRetried,
 }: {
   task: TaskDetail;
-  runs: readonly TaskRunContract[];
+  runs: readonly TaskRunSummaryContract[];
   onRefresh: () => void;
   onRetried: () => void;
 }) {

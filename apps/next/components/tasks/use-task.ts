@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { TaskRunContract } from "@scarn/api/frontend-contracts";
+import type { TaskRunSummaryContract } from "@scarn/api/frontend-contracts";
 import { useDeferWhileHidden } from "@/components/use-defer-while-hidden";
 import {
   fetchTask,
@@ -14,7 +14,7 @@ type LoadState =
   | { status: "loading" }
   | { status: "not-found" }
   | { status: "error"; message: string }
-  | { status: "ready"; task: TaskDetail; runs: TaskRunContract[] };
+  | { status: "ready"; task: TaskDetail; runs: TaskRunSummaryContract[] };
 
 /** Loads the task and runs together; refresh restarts polling after a retry. */
 export function useTask(

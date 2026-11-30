@@ -10,10 +10,10 @@ import {
 import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
 import { DeferredWorkItemEvents } from "@scarn/core/work-items/work-item/application/deferred-work-item-events";
 import {
-  upsertWorkItems,
+  upsertWorkItemsIfSourceNewer,
   type UpsertWorkItemsDeps,
 } from "@scarn/core/work-items/work-item/application/upsert-work-item";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+
 import {
   getTaskRunInputSchema,
   type GetTaskRunInput,
@@ -73,7 +73,7 @@ const grantRefusal = (
 };
 
 const requireGrants = (
-  task: TaskEntity,
+  task: Pick<TaskEntity, "grants">,
   items: readonly ParsedItem[],
   existingKeys: ReadonlySet<string>,
 ): void => {
@@ -95,9 +95,10 @@ const requireGrants = (
 
 /**
  * Writes a code step's imported items into its run's project, in one
- * transaction, as the user who claimed the run, through the same
- * `upsertWorkItems` a user's sync uses. Each item is checked first: a key the
- * project lacks needs a `create` grant on `project`, one it has an `update`
+ * transaction, as the user who claimed the run, with the same events and
+ * state handling a user's sync has; the claiming user's `work-items:write` is
+ * checked once, up front, and the stored items are read once, without
+ * descriptions or fields. Each item is checked first: a key the project lacks needs a `create` grant on `project`, one it has an `update`
  * grant, each covering the key's prefix and the item's labels. One miss fails
  * the whole call with `WORK_ITEM_GRANT_MISSING` and writes nothing.
  *
@@ -128,32 +129,34 @@ export const upsertTaskRunWorkItems = async (
     }
     const { run, task, userAuthz } = access.value;
 
-    const existing = await deps.workItemRepo.loadManyByPlatformIdentities(
-      parsed.items.map((item) => ({
-        projectId: run.projectId,
-        platform: item.platform,
-        sourceIdentity: item.platformKey,
-      })),
-      tx,
-    );
+    const existing =
+      await deps.workItemRepo.loadSourceIdentitiesByPlatformIdentities(
+        parsed.items.map((item) => ({
+          projectId: run.projectId,
+          platform: item.platform,
+          sourceIdentity: item.platformKey,
+        })),
+        tx,
+      );
     const existingKeys = new Set(existing.map(identityKey));
     requireGrants(task, parsed.items, existingKeys);
 
     const workItemEvents = new DeferredWorkItemEvents(deps.workItemEvents);
-    const written = await upsertWorkItems(
+    const written = await upsertWorkItemsIfSourceNewer(
       parsed.items.map((item) => ({
         ...item,
         projectId: run.projectId,
         sourceCreatedAt: item.sourceCreatedAt ?? null,
         fields: item.fields ?? null,
       })),
+      existing,
       { ...deps, userAuthz, workItemEvents, dbExecutor: tx },
-      { onlyIfSourceNewer: true, spawnedByTaskId: task.id },
+      { spawnedByTaskId: task.id },
     );
     await workItemEvents.flush(tx);
 
     const items = written.map((item) => ({
-      workItemId: parseWorkItemId(item.id),
+      workItemId: item.id,
       platform: item.platform,
       platformKey: item.platformKey,
       outcome: existingKeys.has(identityKey(item))

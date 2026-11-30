@@ -322,8 +322,17 @@ describe("a standalone Task's retries", () => {
 
       const afterFirst = await readTask(created.task.id);
       expect(afterFirst.task.status).toBe("queued");
+      const afterFirstRuns = await Promise.all(
+        afterFirst.runs.map(({ id }) =>
+          unwrapAsync(
+            apiClient.api["task-runs"]({ taskRunId: id }).get({
+              headers: requireSetup().headers,
+            }),
+          ),
+        ),
+      );
       expect(
-        afterFirst.runs.map(({ number, reason, status, inputJson }) => ({
+        afterFirstRuns.map(({ number, reason, status, inputJson }) => ({
           number,
           reason,
           status,

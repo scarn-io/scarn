@@ -188,6 +188,7 @@ export {
   type TaskRunArtifactFailure,
   type TaskRunDetail,
   type TaskRunStatus,
+  type TaskRunSummary,
   type TaskSource,
   type TaskSummary,
   type TaskSummaryPage,

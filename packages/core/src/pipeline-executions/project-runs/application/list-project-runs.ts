@@ -71,11 +71,10 @@ export const listProjectRuns = async (
   if (!project) {
     return Result.err(new ResourceNotFoundError("Project", projectId));
   }
-  const grant = await deps.userAuthz.requireProjectPermission({
-    projectId,
-    permission: "executions:read",
-    dbExecutor: deps.dbExecutor,
-  });
+  const grant = deps.userAuthz.requirePermissionOnProject(
+    project,
+    "executions:read",
+  );
   if (
     query.atNode !== undefined &&
     (query.whatRan === undefined || query.whatRan === "task")

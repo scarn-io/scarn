@@ -1,4 +1,5 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, is } from "drizzle-orm";
+import { PgAsyncTransaction } from "drizzle-orm/pg-core";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
@@ -11,6 +12,7 @@ import {
   type StoredReadResult,
 } from "@scarn/core/lib/db/stored-json";
 import { PersistenceError } from "@scarn/core/lib/errors";
+import { LruCache } from "@scarn/core/lib/lru-cache";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import type { PipelineGraphVersionRepo } from "../application/pipeline-graph-version-repo";
 import { readStoredPipelineDocument } from "../contracts/pipeline-graph-version-stored";
@@ -123,7 +125,21 @@ const loadOne = async (
   return pipelineGraphVersionFromRow(row, pinnedStepsOf(row, stepRows));
 };
 
+const LOAD_MANY_CACHE_CAPACITY = 500;
+
+/**
+ * `loadMany` keeps the versions it reads in an in-process LRU: a version row
+ * and its pinned steps never change once inserted, and runs keep the version
+ * they're pinned to from being deleted. Only reads outside a transaction are
+ * cached, so a version inserted by a transaction that later rolls back is
+ * never kept.
+ */
 export class DrizzlePipelineGraphVersionRepo implements PipelineGraphVersionRepo {
+  private readonly loadManyCache = new LruCache<
+    UuidV7,
+    PipelineGraphVersionEntity
+  >(LOAD_MANY_CACHE_CAPACITY);
+
   constructor(private readonly logger: Logger = noopLogger) {}
 
   async load(
@@ -143,15 +159,31 @@ export class DrizzlePipelineGraphVersionRepo implements PipelineGraphVersionRepo
     ids: readonly UuidV7[],
     dbExecutor?: DbExecutor,
   ): Promise<PipelineGraphVersionEntity[]> {
-    if (ids.length === 0) {
-      return [];
+    const cached = new Map<UuidV7, PipelineGraphVersionEntity>();
+    const missing: UuidV7[] = [];
+    for (const id of new Set(ids)) {
+      const version = this.loadManyCache.get(id);
+      if (version) {
+        cached.set(id, version);
+      } else {
+        missing.push(id);
+      }
+    }
+    if (missing.length === 0) {
+      return [...cached.values()];
     }
     const db = dbExecutor ?? getDb();
     const rows = await db
       .select()
       .from(pipelineGraphVersions)
-      .where(inArray(pipelineGraphVersions.id, [...ids]));
-    return await loadPipelineGraphVersions(rows, db, this.logger);
+      .where(inArray(pipelineGraphVersions.id, missing));
+    const loaded = await loadPipelineGraphVersions(rows, db, this.logger);
+    if (!is(db, PgAsyncTransaction)) {
+      for (const version of loaded) {
+        this.loadManyCache.set(version.id, version);
+      }
+    }
+    return [...cached.values(), ...loaded];
   }
 
   async loadByNumber(

@@ -10,6 +10,10 @@ import type { WorkItemEntity } from "../domain/work-item-entity";
 import type { WorkItemId } from "../domain/work-item-id";
 import type { WorkItemPlatform } from "../domain/work-item-platform";
 import type { WorkItemProjectionFingerprintEntity } from "../domain/work-item-projection-fingerprint-entity";
+import type {
+  SavedWorkItemSummary,
+  WorkItemSourceState,
+} from "./work-item-source-state";
 
 export type WorkItemListFieldFilter = {
   key: string;
@@ -159,6 +163,18 @@ export type WorkItemRepo = {
     dbExecutor?: DbExecutor,
   ): Promise<WorkItemEntity[]>;
   /**
+   * `loadManyByPlatformIdentities` without description or fields: only what
+   * a sync upsert compares and carries forward.
+   */
+  loadSourceIdentitiesByPlatformIdentities(
+    identities: {
+      projectId: UuidV7;
+      platform: WorkItemPlatform;
+      sourceIdentity: string;
+    }[],
+    dbExecutor?: DbExecutor,
+  ): Promise<WorkItemSourceState[]>;
+  /**
    * The newest `sourceUpdatedAt` among the project's items on `platform`
    * whose `platformKey` starts with `keyPrefix` (taken literally, not as a
    * pattern); null when none has one.
@@ -236,6 +252,14 @@ export type WorkItemRepo = {
     workItems: WorkItemEntity[],
     dbExecutor?: DbExecutor,
   ): Promise<WorkItemEntity[]>;
+  /**
+   * `saveManyIfSourceNewer` returning only each written row's identity,
+   * state and labels.
+   */
+  saveManyIfSourceNewerReturningSummaries(
+    workItems: WorkItemEntity[],
+    dbExecutor?: DbExecutor,
+  ): Promise<SavedWorkItemSummary[]>;
   /**
    * The only way an existing row's `state` and closure columns change:
    * `save`/`saveMany` leave them alone. Writes each item's state and closure
