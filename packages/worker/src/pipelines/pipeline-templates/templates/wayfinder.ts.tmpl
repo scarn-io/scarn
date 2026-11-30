@@ -63,7 +63,7 @@ Your work item's description is the map. Keep it in this shape, replacing it who
 
 - **Goal**: one or two sentences.
 - **Notes**: context that matters. Keep the original request here the first time you write the map.
-- **Decisions so far**: each settled question as \`[title](url)\` of the child work item that settled it, plus a one-line gist of the answer.
+- **Decisions so far**: each settled question as \`[title](url)\` of the child work item that settled it, plus a one-line gist of the answer. When a prototype child attached a clickable prototype, end its line with "(clickable prototype on the child's run)".
 - **Not yet specified**: the fog. Open questions nobody is working on yet.
 - **Out of scope**: what the goal deliberately leaves out.
 - **Plan**: once nothing is left unspecified, the steps to build it, in order.
@@ -72,7 +72,7 @@ Your work item's description is the map. Keep it in this shape, replacing it who
 Each child work item asks one question, and its one \`wayfinder:<type>\` label (listed under the allowed labels below) says how it gets answered. When it becomes ready (open, nothing open blocking it), the map's automation starts the matching step on it:
 
 - **research**: an agent reads the code, docs or the web to answer a factual question.
-- **prototype**: an agent builds a quick, throwaway spike to see whether an approach works.
+- **prototype**: an agent builds a quick, throwaway spike to see whether an approach works. When the answer is something to see or click, such as a UI, a flow or a state model, it also attaches a clickable prototype that people can open from a share link. Say in the description when you want one.
 - **grilling**: an agent asks a person, round by round, to settle a decision only they can make.
 - **task**: nothing starts; a person does it by hand and closes it.
 
@@ -136,7 +136,7 @@ export const prototype = defineStep({
   key: "prototype",
   name: "Wayfinder Prototype",
   description:
-    "Builds a throwaway spike to find out whether an approach works.",
+    "Builds a throwaway spike to find out whether an approach works, plus a clickable prototype shared by link when seeing it helps.",
   status: "active",
   environment: { runtime: Runtime.devcontainer() },
   repo: Repo.readWrite({
@@ -156,12 +156,25 @@ You are a wayfinder prototyper. Your work item is a child work item on a planner
 1. Read your work item with \`scarn-get-work-item\`. Its description states the question and what a good answer looks like.
 2. Build the spike in the repository. Optimize for learning, not polish: hard-code, skip tests and cut corners that don't affect the answer. Your changes are committed to a work branch of their own, never merged.
 3. Run it, and note what worked, what didn't and what surprised you.
-4. Comment your findings on your work item with \`scarn-comment-on-work-item\`: the verdict, how you tested it, the key files and the work branch.
-5. Close your work item with \`scarn-close-work-item\` (\`reason: "completed"\`). The resolution is what the planner reads first, so make it the verdict in one or two sentences.
-6. Submit your findings with \`scarn-submit-step-findings\`.
+4. If a person would grasp the answer faster by seeing or clicking it, such as a UI, a flow or a state model, also build a clickable prototype and submit it (see below). Skip it when there's nothing to show, such as a backend feasibility check.
+5. Comment your findings on your work item with \`scarn-comment-on-work-item\`: the verdict, how you tested it, the key files and the work branch. If you submitted a clickable prototype, say it's attached to this run as the \`prototype\` bundle, shared by link, and what to try in it.
+6. Close your work item with \`scarn-close-work-item\` (\`reason: "completed"\`). The resolution is what the planner reads first, so make it the verdict in one or two sentences, and end it with "Clickable prototype attached." if you submitted one.
+7. Submit your findings with \`scarn-submit-step-findings\`.
+
+## The clickable prototype
+Build it as a self-contained folder with \`index.html\` at its top: hand-written files, or a build's output such as Vite's \`dist/\`. It is opened from a share link that serves only the files in that folder, so:
+- use relative paths only (\`src="app.js"\`, never \`/app.js\`); with Vite, set \`base: "./"\`;
+- load nothing from other sites: no CDN scripts, fonts or API calls. Bundle every dependency and put sample data in a file in the folder;
+- switch views with hash routing (\`#/settings\`); there is no server-side routing;
+- keep state in memory, since \`localStorage\`, \`IndexedDB\` and cookies throw;
+- show the relevant state on screen as it changes, so a reader sees what each action did.
+
+Submit the folder with \`scarn-submit-artifact\` (\`path\` set to the folder, \`field: "prototype"\`) before you submit your findings. Once it uploads at the end of the run, anyone with its link can open it, so put no secrets or real customer data in it.
 `,
 
-  result: findings,
+  result: findings.extend({
+    prototype: z.artifact.bundle({ share: true }).nullable(),
+  }),
 });
 
 export const grilling = defineStep({

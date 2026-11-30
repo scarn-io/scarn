@@ -21,7 +21,7 @@ The **plan** step keeps a map in its work item's description: the goal, notes, d
 When a child work item becomes ready (open, nothing open blocking it), the automation starts the step its label names:
 
 - \`wayfinder:research\` → **research** answers one factual question with evidence from the code, its docs or the web. Read-only.
-- \`wayfinder:prototype\` → **prototype** builds a throwaway spike on its own work branch to find out whether an approach works.
+- \`wayfinder:prototype\` → **prototype** builds a throwaway spike on its own work branch to find out whether an approach works. When the answer is something to see or click, it also submits a clickable prototype as its \`prototype\` bundle, which is shared by link as soon as it uploads; open it from the run's artifacts.
 - \`wayfinder:grilling\` → **grilling** asks a person, round by round, to settle a decision only they can make.
 - \`wayfinder:task\` starts nothing. It's work only a person can do before a decision can be made, such as signing up for a service, provisioning access or moving data. Its description says why, lists the steps and says what to record when you close it. Do it by hand, then close it with those facts in the resolution.
 

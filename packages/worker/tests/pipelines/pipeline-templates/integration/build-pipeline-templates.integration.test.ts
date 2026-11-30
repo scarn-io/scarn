@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { findArtifactFields } from "@scarn/sdk/contracts/artifacts";
 import { buildPipelineDocuments } from "../../../../src/pipelines/pipeline-definitions/application/build-pipeline-documents";
 import { scaffoldPipelineBuilderDirectory } from "../../../../src/pipelines/pipeline-definitions/infra/pipeline-builder-scaffolder";
 import { listPipelineTemplates } from "../../../../src/pipelines/pipeline-templates/application/list-pipeline-templates";
@@ -80,6 +81,34 @@ describe("pipeline templates build", () => {
         message: "wayfinder prototype: {{workItem.title}}",
         onPushFailure: "warn",
       });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  test("wayfinder prototype declares an optional prototype bundle shared by link", async () => {
+    const dir = makeBuilderDir();
+    try {
+      const template = listPipelineTemplates().find(
+        (entry) => entry.key === "wayfinder",
+      );
+      if (!template) throw new Error("No wayfinder template");
+      const preview = await buildPipelineTemplatePreview(template, {
+        builderDir: dir,
+        cliVersion: "0.0.0",
+      });
+      const fields = findArtifactFields(
+        preview.steps.find((step) => step.key === "prototype")?.resultSchema ??
+          {},
+      );
+      expect(fields).toEqual([
+        expect.objectContaining({
+          path: "prototype",
+          nullable: true,
+          share: true,
+          bundle: { entry: "index.html" },
+        }),
+      ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
