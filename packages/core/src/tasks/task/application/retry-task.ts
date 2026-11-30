@@ -11,6 +11,7 @@ import {
 import { Result } from "@scarn/core/lib/result";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
+import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import {
   retryTaskInputSchema,
@@ -35,6 +36,7 @@ export type RetryTaskDeps = {
   taskGroup: Pick<TaskGroup, "reacquire">;
   workItemBlockRepo: Pick<WorkItemBlockRepo, "listIdsWithOpenBlockers">;
   timeProvider: TimeProvider;
+  workNotifier: WorkNotifier;
   dbExecutor?: DbExecutor | undefined;
 };
 
@@ -108,7 +110,8 @@ export const retryTask = async (
       await deps.conversationRepo.save(conversation.reopenForRetry(now), tx);
     }
     if (retried.run !== null) {
-      await deps.taskRunRepo.create(retried.run, tx);
+      const run = await deps.taskRunRepo.create(retried.run, tx);
+      deps.workNotifier.enqueued(run.projectId);
     }
     await deps.taskRepo.save(retried.task, tx);
     return Result.ok({ taskId: task.id, taskRunId: retried.run?.id ?? null });

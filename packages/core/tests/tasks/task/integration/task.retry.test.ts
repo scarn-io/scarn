@@ -16,6 +16,7 @@ import {
 } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
+import { runWithWorkNotifyScope } from "@/tasks/task-run/application/work-notifier";
 
 describe("a standalone Task's retries", () => {
   let apiClient: ReturnType<typeof createScarnTreaty>;
@@ -137,6 +138,50 @@ describe("a standalone Task's retries", () => {
     ]);
     return { task, runs };
   };
+
+  concurrentTest(
+    "manual retry wakes workers after the new run is committed",
+    async () => {
+      const created = await createTask([]);
+      const { projectId, headers } = requireSetup();
+      await claimAndFail(created.workItemId, created.run.id, {
+        name: "Scarn.StepFailed",
+        message: "try again",
+      });
+      const notified: string[] = [];
+      const context = createAppContext({
+        workSignal: {
+          notify: async (id) => {
+            const runs = await context.taskRunRepo.listByTaskId(
+              created.task.id,
+            );
+            expect(runs).toHaveLength(2);
+            expect(runs[1]?.status).toBe("queued");
+            notified.push(id);
+          },
+        },
+      });
+      const client = createScarnTreaty(createApp(context));
+      await runWithWorkNotifyScope(context.workSignal, context.logger, () =>
+        unwrapAsync(
+          client.api
+            .tasks({ taskId: created.task.id })
+            .retry.post({ expectedLatestRunId: created.run.id }, { headers }),
+        ),
+      );
+      expect(notified).toEqual([projectId]);
+      await runWithWorkNotifyScope(
+        context.workSignal,
+        context.logger,
+        async () => {
+          await client.api
+            .tasks({ taskId: created.task.id })
+            .retry.post({ expectedLatestRunId: created.run.id }, { headers });
+        },
+      );
+      expect(notified).toEqual([projectId]);
+    },
+  );
 
   concurrentTest(
     "competing manual requests create exactly one retry run",

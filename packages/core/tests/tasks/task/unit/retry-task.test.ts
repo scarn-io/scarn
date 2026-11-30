@@ -12,6 +12,7 @@ import type { TaskRepo } from "@/tasks/task/application/task-repo";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import type { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
 import { buildTask, LATER, NOW, tx } from "./on-run-ended-fixtures";
+import { recordingWorkNotifier } from "tests/tasks/task-run/recording-work-notifier";
 
 const setup = (original = buildTask("failed"), noRuns = false) => {
   let task = original;
@@ -60,6 +61,7 @@ const setup = (original = buildTask("failed"), noRuns = false) => {
   const listIdsWithOpenBlockers = vi.fn(() =>
     Promise.resolve<ReturnType<typeof createUuidV7>[]>([]),
   );
+  const { workNotifier, enqueued } = recordingWorkNotifier();
   const deps: RetryTaskDeps = {
     taskRepo: { lock, save } as unknown as TaskRepo,
     taskRunRepo: { listByTaskId: () => Promise.resolve([...runs]), create },
@@ -77,12 +79,15 @@ const setup = (original = buildTask("failed"), noRuns = false) => {
     taskGroup: { reacquire },
     workItemBlockRepo: { listIdsWithOpenBlockers },
     timeProvider: fixedTimeProvider(LATER),
+    workNotifier,
     dbExecutor: {
       transaction: (work: (executor: DbExecutor) => Promise<unknown>) =>
         work(tx),
     } as DbExecutor,
   };
   return {
+    projectId: original.projectId,
+    enqueued,
     deps,
     input: { taskId: original.id, expectedLatestRunId: latestId },
     lock,
@@ -122,6 +127,18 @@ const rejection = async <T>(work: Promise<T>): Promise<Error> => {
 
 describe("retryTask", () => {
   test.concurrent(
+    "does not notify workers when retry persistence fails",
+    async () => {
+      const fixture = setup();
+      fixture.create.mockRejectedValue(new Error("write failed"));
+      expect(
+        await rejection(retryTask(fixture.input, fixture.deps)),
+      ).toMatchObject({ message: "write failed" });
+      expect(fixture.enqueued).toEqual([]);
+    },
+  );
+
+  test.concurrent(
     "requires executions:write and creates one retry in the transaction",
     async () => {
       const fixture = setup();
@@ -142,6 +159,7 @@ describe("retryTask", () => {
       });
       expect(fixture.listIdsWithOpenBlockers).not.toHaveBeenCalled();
       expect(fixture.save.mock.calls[0]?.[0].status).toBe("queued");
+      expect(fixture.enqueued).toEqual([fixture.projectId]);
     },
   );
 
@@ -159,6 +177,7 @@ describe("retryTask", () => {
       expect(fixture.reacquire).not.toHaveBeenCalled();
       expect(fixture.save).not.toHaveBeenCalled();
       expect(fixture.create).not.toHaveBeenCalled();
+      expect(fixture.enqueued).toEqual([]);
     },
   );
 
@@ -175,6 +194,7 @@ describe("retryTask", () => {
       );
       expect(fixture.save).not.toHaveBeenCalled();
       expect(fixture.create).not.toHaveBeenCalled();
+      expect(fixture.enqueued).toEqual([]);
     },
   );
 
@@ -187,6 +207,7 @@ describe("retryTask", () => {
         await rejection(retryTask(fixture.input, fixture.deps)),
       ).toMatchObject({ code: "TASK_RETRY_STALE_RUN" });
       expect(fixture.create).toHaveBeenCalledTimes(1);
+      expect(fixture.enqueued).toHaveLength(1);
     },
   );
 
@@ -228,6 +249,7 @@ describe("retryTask", () => {
       expect(fixture.save.mock.calls[0]?.[0].status).toBe("waiting_for_work");
       expect(fixture.reacquire).toHaveBeenCalledTimes(1);
       expect(fixture.create).not.toHaveBeenCalled();
+      expect(fixture.enqueued).toEqual([]);
     },
   );
 
