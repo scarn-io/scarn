@@ -110,11 +110,6 @@ const decideMock = mock((visitId: string, body: Record<string, unknown>) => {
   decideCalls.push({ visitId, body });
   return Promise.resolve({ data: currentExecution, error: null });
 });
-let continueCalls: { pipelineExecutionId: string; questionId: string }[] = [];
-const continueMock = mock((pipelineExecutionId: string, questionId: string) => {
-  continueCalls.push({ pipelineExecutionId, questionId });
-  return Promise.resolve({ data: currentExecution, error: null });
-});
 let answerCalls: { questionId: string; body: Record<string, unknown> }[] = [];
 const answerMock = mock((questionId: string, body: Record<string, unknown>) => {
   answerCalls.push({ questionId, body });
@@ -149,11 +144,12 @@ const buildConversation = (status = "waiting_for_person") => ({
     visitId: reviewVisitId,
     nodeId: "review",
   },
-  endsWith: "findings",
+  endsWith: conversationEndsWith,
   createdAt: "2026-06-05T12:00:10.000Z",
   closedAt: null,
 });
 let conversationStatus = "waiting_for_person";
+let conversationEndsWith = "findings";
 const getConversationMock = mock(() =>
   Promise.resolve({ data: buildConversation(conversationStatus), error: null }),
 );
@@ -163,6 +159,15 @@ const postConversationMessageMock = mock((body: Record<string, unknown>) => {
   conversationStatus = "reply_pending";
   return Promise.resolve({
     data: buildConversation("reply_pending"),
+    error: null,
+  });
+});
+const askTaskId = "019e9a92-b432-73e8-9341-3519156fa740";
+let createdConversationBodies: Record<string, unknown>[] = [];
+const createConversationMock = mock((body: Record<string, unknown>) => {
+  createdConversationBodies.push(body);
+  return Promise.resolve({
+    data: { ...buildConversation("working"), taskId: askTaskId },
     error: null,
   });
 });
@@ -348,9 +353,6 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
           };
         },
         questions: ({ questionId }: { questionId: string }) => ({
-          continue: {
-            post: () => continueMock(pipelineExecutionId, questionId),
-          },
           answer: {
             post: (body: Record<string, unknown>) =>
               answerMock(questionId, body),
@@ -379,6 +381,9 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
       projects: () => ({
         members: {
           get: () => Promise.resolve({ data: [], error: null }),
+        },
+        conversations: {
+          post: (body: Record<string, unknown>) => createConversationMock(body),
         },
       }),
       "task-runs": ({ taskRunId }: { taskRunId: string }) => ({
@@ -474,7 +479,6 @@ describe("ExecutionDetailView", () => {
       getExecutionMock,
       rerunMock,
       decideMock,
-      continueMock,
       answerMock,
       listCommentsMock,
       postMessageMock,
@@ -487,6 +491,7 @@ describe("ExecutionDetailView", () => {
       getLogsMock,
       getConversationMock,
       postConversationMessageMock,
+      createConversationMock,
       routeMock,
       replaceMock,
       pushMock,
@@ -499,12 +504,13 @@ describe("ExecutionDetailView", () => {
     currentVersion = buildRunVersion;
     rerunVisitIds = [];
     decideCalls = [];
-    continueCalls = [];
     answerCalls = [];
     messageVisitId = null;
     messageBody = null;
     conversationStatus = "waiting_for_person";
+    conversationEndsWith = "findings";
     conversationMessageBodies = [];
+    createdConversationBodies = [];
     messageResponse = defaultMessageResponse;
     threadResponse = () => ({
       visitId: reviewVisitId,
@@ -907,44 +913,6 @@ describe("ExecutionDetailView", () => {
       await flushAsyncWork();
     });
 
-    test("Continue without reply posts to the question's continue route and reloads", async () => {
-      const view = renderDetailView(WRITER);
-
-      await waitFor(() => {
-        expect(
-          view.getByRole("button", { name: "Continue without reply" }),
-        ).toBeTruthy();
-      });
-      const loadsBefore = getExecutionMock.mock.calls.length;
-      fireEvent.click(
-        view.getByRole("button", { name: "Continue without reply" }),
-      );
-
-      await waitFor(() => {
-        expect(continueMock).toHaveBeenCalledTimes(1);
-      });
-      expect(continueCalls).toEqual([
-        { pipelineExecutionId: executionId, questionId },
-      ]);
-      await waitFor(() => {
-        expect(getExecutionMock.mock.calls.length).toBeGreaterThan(loadsBefore);
-      });
-      expect(decideMock).not.toHaveBeenCalled();
-      await flushAsyncWork();
-    });
-
-    test("is not offered without executions:write", async () => {
-      const view = renderDetailView();
-
-      await waitFor(() => {
-        expect(view.getByText("Waiting for reply")).toBeTruthy();
-      });
-      expect(
-        view.queryByRole("button", { name: "Continue without reply" }),
-      ).toBeNull();
-      await flushAsyncWork();
-    });
-
     test("a wait continued without a reply says so", async () => {
       currentExecution = buildReplyWait({ replied: false, body: null });
 
@@ -953,9 +921,6 @@ describe("ExecutionDetailView", () => {
       await waitFor(() => {
         expect(view.getByText("Continued without a reply")).toBeTruthy();
       });
-      expect(
-        view.queryByRole("button", { name: "Continue without reply" }),
-      ).toBeNull();
       await flushAsyncWork();
     });
 
@@ -1193,14 +1158,21 @@ describe("ExecutionDetailView", () => {
       const view = renderDetailView(WRITER);
 
       await waitFor(() => {
-        expect(view.getByLabelText("Message to this step")).toBeTruthy();
+        expect(
+          view.getByRole("button", { name: "Retry with steering" }),
+        ).toBeTruthy();
       });
       currentSearchParamsString = "step=review&view=logs";
       rerenderDetailView(view, WRITER);
       await waitFor(() => {
         expect(view.getByRole("combobox", { name: "Logs run" })).toBeTruthy();
       });
-      expect(view.queryByLabelText("Message to this step")).toBeNull();
+      expect(
+        view.queryByRole("button", { name: "Retry with steering" }),
+      ).toBeNull();
+      expect(
+        view.queryByRole("button", { name: "Ask a question about this" }),
+      ).toBeNull();
       await flushAsyncWork();
     });
   });
@@ -1250,7 +1222,56 @@ describe("ExecutionDetailView", () => {
     expect(view.getByText("Use the v2 API")).toBeTruthy();
     expect(view.getByText("the v1 client is deprecated")).toBeTruthy();
     expect(view.getAllByText(/Started by pipeline/).length).toBeGreaterThan(0);
-    expect(view.getAllByText(/From your message/).length).toBeGreaterThan(0);
+    expect(view.getAllByText(/Retried with steering/).length).toBeGreaterThan(
+      0,
+    );
+    expect(view.queryByText("Attempts")).toBeNull();
+    expect(view.queryByText(/Expand all runs/)).toBeNull();
+    await flushAsyncWork();
+  });
+
+  test("an earlier run's work reads its logs only once shown", async () => {
+    currentSearchParamsString = "step=review";
+    threadResponse = () => ({
+      visitId: reviewVisitId,
+      nodeId: "review",
+      runs: [
+        buildThreadRun(),
+        buildThreadRun({
+          taskRunId: followUpTaskId,
+          previousTaskRunId: taskId,
+        }),
+      ],
+    });
+
+    const view = renderDetailView();
+
+    await waitFor(() => {
+      expect(getLogsMock).toHaveBeenCalledWith(followUpTaskId);
+    });
+    expect(getLogsMock).not.toHaveBeenCalledWith(taskId);
+    fireEvent.click(view.getByRole("button", { name: /· Show$/ }));
+
+    await waitFor(() => {
+      expect(getLogsMock).toHaveBeenCalledWith(taskId);
+    });
+    await flushAsyncWork();
+  });
+
+  test("a step's result shows as a findings card that opens the details", async () => {
+    currentSearchParamsString = "step=review";
+
+    const view = renderDetailView();
+
+    await waitFor(() => {
+      expect(view.getByText("Findings")).toBeTruthy();
+    });
+    fireEvent.click(view.getByRole("button", { name: "Open in details" }));
+
+    expect(replaceMock).toHaveBeenLastCalledWith(
+      expect.stringContaining(`details=${reviewVisitId}`),
+      { scroll: false },
+    );
     await flushAsyncWork();
   });
 
@@ -1523,6 +1544,15 @@ describe("ExecutionDetailView", () => {
   describe("step message box", () => {
     const messageInput = (view: ReturnType<typeof render>) =>
       view.getByLabelText("Message to this step") as HTMLTextAreaElement;
+    const openComposer = async (view: ReturnType<typeof render>) => {
+      const retry = await waitFor(() =>
+        view.getByRole("button", { name: "Retry with steering" }),
+      );
+      fireEvent.click(retry);
+      await waitFor(() => {
+        expect(messageInput(view).disabled).toBe(false);
+      });
+    };
     const sendButton = (view: ReturnType<typeof render>) =>
       view.getByRole("button", {
         name: "Send & re-run from here",
@@ -1533,12 +1563,89 @@ describe("ExecutionDetailView", () => {
       currentPathname = `/tester/demo/runs/${executionId}`;
     });
 
-    test("posts the message to the selected visit and clears the box", async () => {
+    test("a settled step ends with Retry with steering and Ask", async () => {
       const view = renderDetailView(WRITER);
 
       await waitFor(() => {
-        expect(messageInput(view).disabled).toBe(false);
+        expect(
+          view.getByRole("button", { name: "Ask a question about this" }),
+        ).toBeTruthy();
       });
+      expect(
+        view.getByRole("button", { name: "Retry with steering" }),
+      ).toBeTruthy();
+      expect(view.queryByLabelText("Message to this step")).toBeNull();
+      await flushAsyncWork();
+    });
+
+    test("Ask starts a Chat about the step's Task and opens it", async () => {
+      currentExecution = buildExecution("succeeded", {
+        workBranch: "scarn/review-abc123",
+      });
+      const view = renderDetailView(WRITER);
+
+      fireEvent.click(
+        await waitFor(() =>
+          view.getByRole("button", { name: "Ask a question about this" }),
+        ),
+      );
+      const input = view.getByLabelText(
+        "Your question about this step",
+      ) as HTMLTextAreaElement;
+      fireEvent.change(input, { target: { value: "Why skip the tests?" } });
+      fireEvent.click(view.getByRole("button", { name: "Ask" }));
+
+      await waitFor(() => {
+        expect(pushMock).toHaveBeenCalledWith(
+          `/tester/demo/runs/tasks/${askTaskId}`,
+        );
+      });
+      const askedTaskId = buildTask({ id: taskId, projectId }).taskId;
+      expect(createdConversationBodies).toEqual([
+        {
+          body: [
+            `About Task ${askedTaskId} (Review), work branch scarn/review-abc123.`,
+            "Read it with scarn-get-task and scarn-get-task-transcript.",
+            "",
+            "Why skip the tests?",
+          ].join("\n"),
+        },
+      ]);
+      expect(postMessageMock).not.toHaveBeenCalled();
+      await flushAsyncWork();
+    });
+
+    test("a free-form step ended with Done offers only Ask", async () => {
+      conversationStatus = "ended";
+      conversationEndsWith = "conversation";
+      currentExecution = buildRunExecution({
+        id: executionId,
+        visits: [
+          buildVisit({
+            id: reviewVisitId,
+            nodeId: "review",
+            tasks: [buildVisitTask({ taskId })],
+            conversationId: parseUuidV7(conversationId),
+          }),
+        ],
+      });
+      const view = renderDetailView(WRITER);
+
+      await waitFor(() => {
+        expect(
+          view.getByRole("button", { name: "Ask a question about this" }),
+        ).toBeTruthy();
+      });
+      expect(
+        view.queryByRole("button", { name: "Retry with steering" }),
+      ).toBeNull();
+      await flushAsyncWork();
+    });
+
+    test("posts the message to the selected visit and clears the box", async () => {
+      const view = renderDetailView(WRITER);
+
+      await openComposer(view);
       fireEvent.change(messageInput(view), {
         target: { value: "Use the v2 API" },
       });
@@ -1564,19 +1671,28 @@ describe("ExecutionDetailView", () => {
       await flushAsyncWork();
 
       expect(view.queryByLabelText("Message to this step")).toBeNull();
+      expect(
+        view.queryByRole("button", { name: "Retry with steering" }),
+      ).toBeNull();
     });
 
-    test("is disabled while the visit's task is running", async () => {
+    test("is hidden while the visit's task is running", async () => {
       currentExecution = buildExecution("running");
 
       const view = renderDetailView(WRITER);
 
       await waitFor(() => {
-        expect(view.getByText("Waiting for this step to finish")).toBeTruthy();
+        expect(getTaskMock).toHaveBeenCalled();
       });
-      expect(messageInput(view).disabled).toBe(true);
-      expect(sendButton(view).disabled).toBe(true);
       await flushAsyncWork();
+
+      expect(view.queryByLabelText("Message to this step")).toBeNull();
+      expect(
+        view.queryByRole("button", { name: "Retry with steering" }),
+      ).toBeNull();
+      expect(
+        view.queryByRole("button", { name: "Ask a question about this" }),
+      ).toBeNull();
     });
 
     test("shows the server's 422 detail and keeps the text", async () => {
@@ -1592,9 +1708,7 @@ describe("ExecutionDetailView", () => {
 
       const view = renderDetailView(WRITER);
 
-      await waitFor(() => {
-        expect(messageInput(view).disabled).toBe(false);
-      });
+      await openComposer(view);
       fireEvent.change(messageInput(view), {
         target: { value: "Use the v2 API" },
       });
@@ -1635,7 +1749,9 @@ describe("ExecutionDetailView", () => {
           view.getByText("The v1 client is deprecated."),
         );
         await waitFor(() => {
-          expect(messageInput(view).disabled).toBe(false);
+          expect(
+            view.getByRole("button", { name: "Retry with steering" }),
+          ).toBeTruthy();
         });
         const textNode = narration.firstChild;
         if (!textNode) throw new Error("Expected narration text");
@@ -1686,9 +1802,7 @@ describe("ExecutionDetailView", () => {
     test("the consequence line names the steps the send re-runs", async () => {
       const view = renderDetailView(WRITER);
 
-      await waitFor(() => {
-        expect(messageInput(view).disabled).toBe(false);
-      });
+      await openComposer(view);
       fireEvent.change(messageInput(view), { target: { value: "Go" } });
       expect(view.getByText("Re-runs Review")).toBeTruthy();
       await flushAsyncWork();
@@ -1724,15 +1838,18 @@ describe("ExecutionDetailView", () => {
       currentPathname = `/tester/demo/runs/${executionId}`;
     });
 
-    test("shows the conversation with its attempts collapsed under it", async () => {
+    test("shows the run's work and the conversation in one timeline", async () => {
       const view = renderDetailView(COMMENTER);
 
       await waitFor(() => {
         expect(view.getByText("SAML only, or SAML and OIDC?")).toBeTruthy();
       });
-      expect(view.getByText("Attempts")).toBeTruthy();
-      expect(view.getByText("Run 1")).toBeTruthy();
-      expect(getLogsMock).not.toHaveBeenCalled();
+      expect(view.getByTestId("step-timeline")).toBeTruthy();
+      expect(view.queryByText("Attempts")).toBeNull();
+      expect(view.queryByText("Run 1")).toBeNull();
+      await waitFor(() => {
+        expect(getLogsMock).toHaveBeenCalledWith(taskId);
+      });
       await flushAsyncWork();
     });
 
@@ -1779,6 +1896,9 @@ describe("ExecutionDetailView", () => {
         expect(view.getByText("SAML only, or SAML and OIDC?")).toBeTruthy();
       });
       expect(view.queryByLabelText("Message Review")).toBeNull();
+      expect(
+        view.queryByRole("button", { name: "Retry with steering" }),
+      ).toBeNull();
       await flushAsyncWork();
     });
   });

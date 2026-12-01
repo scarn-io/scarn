@@ -13,18 +13,6 @@ import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
 export type RepoConversation = ConversationContract;
 export type { RepoConversationState };
 
-export const REPO_CONVERSATION_STATE_LABELS: Record<
-  RepoConversationState,
-  string
-> = {
-  queued: "Queued",
-  running: "Working",
-  retry_queued: "Retry queued",
-  waiting: "Waiting for a reply",
-  failed: "Failed",
-  ended: "Ended",
-};
-
 const conversationRoute = (conversationId: string) =>
   getBrowserScarnApiClient().api.conversations({
     conversationId: parseUuidV7(conversationId),

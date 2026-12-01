@@ -18,6 +18,8 @@ import {
 import { SCARN_CREATE_WORK_ITEM_TOOL } from "./tools/scarn-create-work-item";
 import { SCARN_GET_WORK_ITEM_TOOL } from "./tools/scarn-get-work-item";
 import { SCARN_REQUEST_ACCESS_TOOL } from "./tools/scarn-request-access";
+import { SCARN_GET_TASK_TOOL } from "./tools/scarn-get-task";
+import { SCARN_GET_TASK_TRANSCRIPT_TOOL } from "./tools/scarn-get-task-transcript";
 import {
   SCARN_BLOCK_WORK_ITEM_TOOL,
   SCARN_CLOSE_WORK_ITEM_TOOL,
@@ -155,6 +157,33 @@ describe("ScarnOpencodePlugin", () => {
       [...BASE_TOOLS, SCARN_REQUEST_ACCESS_TOOL].sort(),
     );
     expect(await registeredToolNames(refused)).toEqual(BASE_TOOLS.sort());
+  });
+
+  test("setup registers the Task read tools only on a Chat that can reach the API", async () => {
+    const chat = await workItemTestWorkspace({
+      workItemId: null,
+      grants: [],
+      conversationId: "conversation-1",
+    });
+    const chatWithoutApi = await workItemTestWorkspace({
+      workItemId: null,
+      grants: [],
+      conversationId: "conversation-1",
+      api: null,
+    });
+    const step = await workItemTestWorkspace({ workItemId: null, grants: [] });
+
+    expect(await registeredToolNames(chat)).toEqual(
+      [
+        ...BASE_TOOLS,
+        SCARN_GET_TASK_TOOL,
+        SCARN_GET_TASK_TRANSCRIPT_TOOL,
+      ].sort(),
+    );
+    expect(await registeredToolNames(chatWithoutApi)).toEqual(
+      BASE_TOOLS.sort(),
+    );
+    expect(await registeredToolNames(step)).toEqual(BASE_TOOLS.sort());
   });
 
   test("setup registers no work item tools without grants", async () => {

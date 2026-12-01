@@ -54,7 +54,7 @@ export function decisionResultSchema(
   };
 }
 
-/** The result of a `wait` node with `for: reply`; `replied: false` is "continue without reply". */
+/** The result of a `wait` node with `for: reply`. `replied` is always `true`; it stays so pipelines that route on `result.replied` keep validating. */
 export const REPLY_RESULT_SCHEMA: JsonSchema = {
   title: "ReplyResult",
   type: "object",

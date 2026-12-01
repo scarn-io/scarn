@@ -1,6 +1,6 @@
 /**
- * A person acts on a Task waiting for them in its conversation: replying or
- * continuing without a reply resumes it with a `continuation` run, and Done
+ * A person acts on a Task waiting for them in its conversation: replying
+ * resumes it with a `continuation` run, and Done
  * ends a Task with no result schema. The messages go through
  * `conversations/`; `taskOutcomePort` hears of the Task.
  */
@@ -100,32 +100,6 @@ export const replyToTask = async (
     await resume(await lockWaitingTask(conversationId, deps, tx), deps, tx);
   }
   return Result.ok({ conversationId });
-};
-
-/**
- * Resumes a waiting Task with no reply: a `system` message saying so, then
- * its `continuation` run. Needs `executions:write`. Runs in `tx`.
- */
-export const continueTask = async (
-  input: { conversationId: string },
-  deps: ActOnTaskDeps,
-  tx: DbExecutor,
-): Promise<Result<ActedOnTask, ResourceNotFoundError>> => {
-  const locked = await lockForAction(input, deps, tx);
-  if (!locked.ok) {
-    return locked;
-  }
-  const conversation = locked.value;
-  const task = await lockWaitingTask(conversation.id, deps, tx);
-  await postConversationSystemMessage(
-    conversation,
-    `${await actorName(deps, tx)} chose to continue without a reply`,
-    (current, now) => current.acceptPersonMessage(now),
-    { ...deps, actorId: deps.userAuthz.actorId },
-    tx,
-  );
-  await resume(task, deps, tx);
-  return Result.ok({ conversationId: conversation.id });
 };
 
 /**

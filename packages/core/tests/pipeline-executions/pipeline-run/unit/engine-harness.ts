@@ -397,14 +397,13 @@ export class RunSimulator {
     return open[0] as VisitQuestion;
   }
 
-  /** Answers `questionId` with a comment, or continues without reply when `body` is null. */
-  answer(questionId: string, body: string | null): DecideResult {
+  /** Answers `questionId` with a comment. */
+  answer(questionId: string, body: string): DecideResult {
     return this.send({
       type: "question_answered",
       questionId,
       userId: "reporter",
-      answer:
-        body === null ? null : { commentId: `answer-${questionId}`, body },
+      answer: { commentId: `answer-${questionId}`, body },
     });
   }
 

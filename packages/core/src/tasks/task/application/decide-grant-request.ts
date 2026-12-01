@@ -2,7 +2,7 @@
  * A person decides a Task's pending grant request: approves all, some or
  * none of the requested grants. The approved ones join the Task's grants, a
  * `system` message linked to the request says what was decided, and the
- * Task resumes with a `continuation` run, as Continue does.
+ * Task resumes with a `continuation` run, as a reply does.
  */
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {

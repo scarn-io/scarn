@@ -7685,6 +7685,7 @@ export type PostApiTaskRunsByTaskRunIdWorkItemReadsData = {
         claimToken: string;
         workItemId: string;
         commentsCursor?: string;
+        etag?: string;
     };
     path: {
         taskRunId: string;
@@ -8357,6 +8358,341 @@ export type PostApiTaskRunsByTaskRunIdWorkItemSourceCursorResponses = {
 };
 
 export type PostApiTaskRunsByTaskRunIdWorkItemSourceCursorResponse = PostApiTaskRunsByTaskRunIdWorkItemSourceCursorResponses[keyof PostApiTaskRunsByTaskRunIdWorkItemSourceCursorResponses];
+
+export type PostApiTaskRunsByTaskRunIdTaskReadsData = {
+    body: {
+        claimToken: string;
+        taskId: string;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/task-reads';
+};
+
+export type PostApiTaskRunsByTaskRunIdTaskReadsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdTaskReadsError = PostApiTaskRunsByTaskRunIdTaskReadsErrors[keyof PostApiTaskRunsByTaskRunIdTaskReadsErrors];
+
+export type PostApiTaskRunsByTaskRunIdTaskReadsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        name: string | null;
+        status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+        previousTaskId: string | null;
+        workItemId: string | null;
+        runs: Array<{
+            id: string;
+            number: number;
+            status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
+            reason: 'initial' | 'retry' | 'continuation';
+            resultJson: unknown | null;
+            error: {
+                code: string;
+                message: string;
+            } | null;
+            workBranch: string | null;
+            startedAt: string | null;
+            completedAt: string | null;
+            messages: Array<{
+                authorKind: 'agent' | 'person' | 'system';
+                author: string | null;
+                body: string;
+                createdAt: string | null;
+            }>;
+        }>;
+        pendingMessages: Array<{
+            authorKind: 'agent' | 'person' | 'system';
+            author: string | null;
+            body: string;
+            createdAt: string | null;
+        }>;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdTaskReadsResponse = PostApiTaskRunsByTaskRunIdTaskReadsResponses[keyof PostApiTaskRunsByTaskRunIdTaskReadsResponses];
+
+export type PostApiTaskRunsByTaskRunIdTaskLogReadsData = {
+    body: {
+        claimToken: string;
+        taskId: string;
+        runNumber: number;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/task-log-reads';
+};
+
+export type PostApiTaskRunsByTaskRunIdTaskLogReadsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdTaskLogReadsError = PostApiTaskRunsByTaskRunIdTaskLogReadsErrors[keyof PostApiTaskRunsByTaskRunIdTaskLogReadsErrors];
+
+export type PostApiTaskRunsByTaskRunIdTaskLogReadsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        kind: 'lines';
+        taskRunId: string;
+        runNumber: number;
+        status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
+        source: 'archive' | 'live';
+        lines: Array<{
+            seq: number;
+            stream: 'worker' | 'ai-server' | 'conversation';
+            ts: string;
+            content: string;
+            level: 'debug' | 'info' | 'warn' | 'error';
+        }>;
+    } | {
+        kind: 'unavailable';
+        taskRunId: string;
+        runNumber: number;
+        status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
+        unavailable: {
+            code: string;
+            message: string;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdTaskLogReadsResponse = PostApiTaskRunsByTaskRunIdTaskLogReadsResponses[keyof PostApiTaskRunsByTaskRunIdTaskLogReadsResponses];
 
 export type PostApiTaskRunsByTaskRunIdArtifactUploadUrlData = {
     body: {
@@ -13659,279 +13995,6 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdA
 
 export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdAnswerResponse = PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdAnswerResponses[keyof PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdAnswerResponses];
 
-export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdContinueData = {
-    body?: never;
-    path: {
-        pipelineExecutionId: string;
-        questionId: string;
-    };
-    query?: never;
-    url: '/api/pipeline-executions/{pipelineExecutionId}/questions/{questionId}/continue';
-};
-
-export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdContinueErrors = {
-    /**
-     * Response for status 401
-     */
-    401: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 403
-     */
-    403: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 404
-     */
-    404: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 409
-     */
-    409: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 422
-     */
-    422: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 500
-     */
-    500: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-};
-
-export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdContinueError = PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdContinueErrors[keyof PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdContinueErrors];
-
-export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdContinueResponses = {
-    /**
-     * Response for status 200
-     */
-    200: {
-        id: string;
-        projectId: string;
-        workItemId: string;
-        workItemTitle: string;
-        pipelineDefinitionId: string;
-        pipelineDefinitionVersionId: string;
-        runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
-        status: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
-        waitingFor: 'decision' | 'reply' | null;
-        endNodeId: string | null;
-        error: {
-            name: string;
-            message: string;
-            cause?: unknown;
-        } | null;
-        triggeredByUserId: string | null;
-        startedBy: {
-            userId: string;
-            username: string | null;
-            kind: 'user';
-        } | {
-            kind: 'automation';
-            automationId: string;
-            key: string;
-            title: string | null;
-        } | {
-            kind: 'schedule';
-            automationId: string;
-            key: string;
-            title: string | null;
-            schedule: {
-                id: string;
-                key: string;
-                removed: boolean;
-            };
-            user: {
-                userId: string;
-                username: string | null;
-            } | null;
-        } | {
-            kind: 'system';
-        };
-        cancelledByUserId: string | null;
-        startedAt: string | null;
-        completedAt: string | null;
-        createdAt: string;
-        updatedAt: string;
-        visits: Array<{
-            id: string;
-            nodeId: string;
-            nodeKind: 'step' | 'wait' | 'succeed' | 'fail';
-            laneId: string | null;
-            fromVisitId: string | null;
-            fromLaneGroupId: string | null;
-            transition: {
-                kind: string;
-                index: number;
-            };
-            routing: {
-                [key: string]: unknown;
-            } | null;
-            status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded';
-            waitFor: 'decision' | 'reply' | null;
-            actions: Array<{
-                key: string;
-                label: string;
-                body: 'optional' | 'required';
-            }> | null;
-            input: {
-                [key: string]: unknown;
-            };
-            result: unknown | null;
-            resultTaskId: string | null;
-            error: {
-                name: string;
-                message: string;
-                cause?: unknown;
-            } | null;
-            tasks: Array<{
-                taskId: string;
-                attemptNumber: number;
-                status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-                startedAt: string | null;
-                completedAt: string | null;
-                workBranch: string | null;
-            }>;
-            questions: Array<{
-                questionId: string;
-                commentId: string;
-                status: 'open' | 'answered' | 'not_needed';
-            }>;
-            conversationId: string | null;
-            createdByUserId: string | null;
-            resolvedByUserId: string | null;
-            resolvedAt: string | null;
-            createdAt: string;
-            completedAt: string | null;
-        }>;
-        laneGroups: Array<{
-            id: string;
-            parentLaneId: string | null;
-            spawnedByVisitId: string;
-            kind: 'each' | 'all';
-            laneCount: number;
-            maxConcurrency: number | null;
-            toleratedFailures: {
-                count: number;
-            } | {
-                percent: number;
-            };
-            status: 'open' | 'merged' | 'failed';
-        }>;
-        lanes: Array<{
-            id: string;
-            laneGroupId: string;
-            index: number;
-            item: unknown | null;
-            route: {
-                kind: string;
-                index: number;
-            };
-            origin: 'split' | 'merge';
-            status: 'pending' | 'active' | 'arrived' | 'ended' | 'failed' | 'cancelled';
-            arrivedAtNodeId: string | null;
-            arrivalArgs: {
-                [key: string]: unknown;
-            } | null;
-            arrivedFromVisitId: string | null;
-            arrivalTransition: {
-                kind: string;
-                index: number;
-            } | null;
-            mergedIntoVisitId: string | null;
-        }>;
-    };
-};
-
-export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdContinueResponse = PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdContinueResponses[keyof PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdContinueResponses];
-
 export type PutApiPipelineExecutionsByPipelineExecutionIdCancelData = {
     body?: never;
     path: {
@@ -17373,194 +17436,6 @@ export type PostApiConversationsByConversationIdMessagesResponses = {
 };
 
 export type PostApiConversationsByConversationIdMessagesResponse = PostApiConversationsByConversationIdMessagesResponses[keyof PostApiConversationsByConversationIdMessagesResponses];
-
-export type PostApiConversationsByConversationIdContinueData = {
-    body?: never;
-    path: {
-        conversationId: string;
-    };
-    query?: never;
-    url: '/api/conversations/{conversationId}/continue';
-};
-
-export type PostApiConversationsByConversationIdContinueErrors = {
-    /**
-     * Response for status 401
-     */
-    401: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 403
-     */
-    403: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 404
-     */
-    404: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 409
-     */
-    409: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 422
-     */
-    422: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 500
-     */
-    500: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-};
-
-export type PostApiConversationsByConversationIdContinueError = PostApiConversationsByConversationIdContinueErrors[keyof PostApiConversationsByConversationIdContinueErrors];
-
-export type PostApiConversationsByConversationIdContinueResponses = {
-    /**
-     * Response for status 200
-     */
-    200: {
-        id: string;
-        projectId: string;
-        workItemId: string | null;
-        status: 'agent_turn' | 'waiting_for_person' | 'reply_pending' | 'closed';
-        messages: Array<{
-            id: string;
-            authorKind: 'agent' | 'person' | 'system';
-            authorName: string | null;
-            taskRunId: string | null;
-            grantRequestId?: string | null;
-            body: string;
-            createdAt: string;
-        }>;
-        visit: {
-            pipelineExecutionId: string;
-            visitId: string;
-            nodeId: string;
-        } | null;
-        endsWith: 'findings' | 'conversation' | null;
-        createdAt: string;
-        closedAt: string | null;
-        taskId?: string;
-        creator?: {
-            userId: string;
-            username: string | null;
-            image: string | null;
-        } | null;
-        context?: {
-            kind: 'project_repo';
-            repository: string;
-            branch: string | null;
-            commit: string | null;
-            pinnedAt: string | null;
-        };
-        state?: 'queued' | 'running' | 'retry_queued' | 'waiting' | 'failed' | 'ended';
-        latestRun?: {
-            id: string;
-            status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-            reason: 'initial' | 'retry' | 'continuation';
-        } | null;
-        error?: {
-            code: string;
-            message: string;
-        } | null;
-        capabilities?: {
-            canReply: boolean;
-            canRetry: boolean;
-            canEnd: boolean;
-            canDelete: boolean;
-        };
-    };
-};
-
-export type PostApiConversationsByConversationIdContinueResponse = PostApiConversationsByConversationIdContinueResponses[keyof PostApiConversationsByConversationIdContinueResponses];
 
 export type PostApiConversationsByConversationIdDoneData = {
     body?: never;

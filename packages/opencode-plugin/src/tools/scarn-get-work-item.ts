@@ -7,6 +7,12 @@ import {
 } from "./_shared/work-item-tool-support";
 import type { CurrentExecutionInfo, Grant } from "./_shared/current-execution";
 import { checkGrantOn, scopeNote } from "./_shared/work-item-grants";
+import {
+  createRunCache,
+  freshnessLine,
+  RunCacheRefusal,
+  type CachedRead,
+} from "./_shared/run-cache";
 
 export const SCARN_GET_WORK_ITEM_TOOL = "scarn-get-work-item";
 
@@ -15,12 +21,15 @@ export const NO_API_MESSAGE =
 
 /**
  * Reads a work item live from the API with the run's claim token: the given
- * one, or the run's own when `workItemId` is left out. Records nothing.
+ * one, or the run's own when `workItemId` is left out. Records no change; the
+ * read goes through the run cache and the output's first line says how fresh
+ * it is. The cache holds the raw API body; URLs are added after.
  */
 export async function getWorkItem(
   input: { workItemId?: unknown; commentsCursor?: unknown },
   directory: string,
   fetchImpl: typeof fetch = fetch,
+  cacheOptions: { maxBytes?: number; now?: () => Date } = {},
 ): Promise<string> {
   const context = await loadWorkItemToolContext(directory, "read");
   if (typeof context === "string") {
@@ -55,25 +64,78 @@ export async function getWorkItem(
   }
 
   const url = `${api.baseUrl.replace(/\/+$/, "")}/api/task-runs/${encodeURIComponent(taskRunId)}/work-item-reads`;
-  let response: Response;
+  const cache = createRunCache({ root: context.worktree, ...cacheOptions });
+  let read: CachedRead;
   try {
-    response = await fetchImpl(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        claimToken: api.claimToken,
-        workItemId,
-        commentsCursor: input.commentsCursor,
-      }),
-    });
+    read = await cache.read(
+      {
+        tool: SCARN_GET_WORK_ITEM_TOOL,
+        request: { workItemId, commentsCursor: input.commentsCursor },
+      },
+      async (etag) => {
+        let response: Response;
+        try {
+          response = await fetchImpl(url, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              claimToken: api.claimToken,
+              workItemId,
+              commentsCursor: input.commentsCursor,
+              ...(etag === null ? {} : { etag }),
+            }),
+          });
+        } catch (error) {
+          throw new Error(
+            `Reading the work item failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+        if (response.status === 304) {
+          return { status: "unchanged" };
+        }
+        const text = await response.text();
+        if (!response.ok) {
+          const message = `Reading the work item failed (HTTP ${String(response.status)}): ${text}`;
+          throw response.status >= 500
+            ? new Error(message)
+            : new RunCacheRefusal(message);
+        }
+        return {
+          status: "ok",
+          body: text,
+          etag: response.headers.get("etag"),
+          immutable: false,
+        };
+      },
+    );
   } catch (error) {
-    return `Reading the work item failed: ${error instanceof Error ? error.message : String(error)}`;
+    return error instanceof Error ? error.message : String(error);
   }
-  const text = await response.text();
-  if (!response.ok) {
-    return `Reading the work item failed (HTTP ${String(response.status)}): ${text}`;
+  logRead(workItemId, read);
+  return `${freshnessLine(read)}\n${withWorkItemUrls(read.body, context.info.workItemLinks)}`;
+}
+
+/** Logs one line per read: the item, its description version, comment count and cache source. */
+function logRead(workItemId: string, read: CachedRead): void {
+  const parsed = parseReadBody(read.body);
+  const version = parsed?.["descriptionVersion"];
+  const descriptionVersion =
+    typeof version === "number" || typeof version === "string" ? version : null;
+  const comments = parsed?.["comments"];
+  const items = isReadItem(comments) ? comments["items"] : undefined;
+  const commentCount = Array.isArray(items) ? items.length : null;
+  console.warn(
+    `[${SCARN_GET_WORK_ITEM_TOOL}] read workItemId=${workItemId} descriptionVersion=${String(descriptionVersion)} comments=${String(commentCount)} source=${read.source}`,
+  );
+}
+
+function parseReadBody(body: string): ReadItem | null {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    return isReadItem(parsed) ? parsed : null;
+  } catch {
+    return null;
   }
-  return withWorkItemUrls(text, context.info.workItemLinks);
 }
 
 type ReadItem = {

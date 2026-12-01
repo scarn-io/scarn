@@ -2,72 +2,19 @@ import { beforeAll, describe, expect } from "bun:test";
 import { serialTest, unwrapAsync } from "tests/utils";
 import { createQuestionHarness } from "./question-test-support";
 
-describe("pipeline execution questions: continue and guards", () => {
+describe("pipeline execution questions: guards", () => {
   const {
     harness,
     headers,
     listQuestions,
     listComments,
-    continueRoute,
+    answerRoute,
     startWaitingRun,
-    questionStatus,
-    memberWith,
   } = createQuestionHarness("pipeline-run-question-commands");
 
   beforeAll(async () => {
     await harness.setUp();
   });
-
-  serialTest(
-    "continuing without a reply resumes the run with no reply, once",
-    async () => {
-      const { executionId, workItemId, questionId } = await startWaitingRun();
-
-      const continued = await continueRoute(executionId, questionId);
-      expect(continued.error).toBeNull();
-      expect(continued.data).toMatchObject({
-        runStatus: "active",
-        waitingFor: null,
-      });
-      expect(
-        continued.data?.visits.find(
-          (visit) => visit.nodeId === "ask-for-details",
-        ),
-      ).toMatchObject({
-        status: "succeeded",
-        result: { replied: false, body: null, commentId: null },
-      });
-      expect(await questionStatus(workItemId, questionId)).toBe("answered");
-
-      const task = await harness.getTaskRun(
-        (await harness.claimOne(workItemId)).taskId,
-      );
-      expect(task.inputJson).toMatchObject({ reply: null });
-
-      const again = await continueRoute(executionId, questionId);
-      expect(again.data).toBeNull();
-      expect(again.error?.status).toBe(422);
-      expect(again.error?.value).toMatchObject({
-        code: "PIPELINE_RUN_QUESTION_NOT_OPEN",
-      });
-    },
-    30_000,
-  );
-
-  serialTest(
-    "continuing without a reply needs executions:write",
-    async () => {
-      const { executionId, workItemId, questionId } = await startWaitingRun();
-      const reader = await memberWith("read");
-
-      const continued = await continueRoute(executionId, questionId, reader);
-
-      expect(continued.data).toBeNull();
-      expect(continued.error?.status).toBe(403);
-      expect(await questionStatus(workItemId, questionId)).toBe("open");
-    },
-    30_000,
-  );
 
   serialTest(
     "an open question's comment can't be edited or deleted",
@@ -95,7 +42,7 @@ describe("pipeline execution questions: continue and guards", () => {
       });
       expect(await listComments(workItemId)).toHaveLength(1);
 
-      await unwrapAsync(continueRoute(executionId, questionId));
+      await unwrapAsync(answerRoute(executionId, questionId, "Chrome"));
       expect(
         await unwrapAsync(
           commentRoutes.delete(undefined, { headers: headers() }),

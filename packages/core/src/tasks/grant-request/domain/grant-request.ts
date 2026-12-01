@@ -12,7 +12,7 @@ import { grantKey, type Grant } from "@scarn/core/tasks/task/domain/grants";
  *
  * - `pending`: waiting for a person.
  * - `decided`: a person approved `approved` (`[]` is a deny).
- * - `unanswered`: a person replied or continued without deciding.
+ * - `unanswered`: a person replied without deciding.
  * - `withdrawn`: the Task was cancelled while the request was pending.
  *
  * See docs/plans/agent-grant-requests.md.
@@ -134,7 +134,7 @@ export const decideGrantRequest = (
   decidedAt: decision.now,
 });
 
-/** `request` closed without a decision: a person replied or continued. */
+/** `request` closed without a decision: a person replied. */
 export const markGrantRequestUnanswered = (
   request: GrantRequest,
 ): GrantRequest => ({ ...request, status: "unanswered" });

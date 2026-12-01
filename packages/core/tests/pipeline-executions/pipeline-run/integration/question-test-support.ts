@@ -10,7 +10,7 @@ import { createPipelineRunHarness } from "./pipeline-run-test-support";
 /**
  * A pipeline-run harness plus the calls the question tests make: a pipeline
  * whose `evaluate` asks for details through a reply wait, a run parked on
- * that wait, and the comment, question, answer and continue routes.
+ * that wait, and the comment, question and answer routes.
  */
 export const createQuestionHarness = (
   name: string,
@@ -107,17 +107,6 @@ export const createQuestionHarness = (
       .questions({ questionId })
       .answer.post({ body }, { headers: authHeaders });
 
-  const continueRoute = (
-    executionId: UuidV7,
-    questionId: UuidV7,
-    authHeaders = headers(),
-  ) =>
-    harness.apiClient.api["pipeline-executions"]({
-      pipelineExecutionId: executionId,
-    })
-      .questions({ questionId })
-      .continue.post(undefined, { headers: authHeaders });
-
   /** Starts a run and completes its first `evaluate` with low quality. */
   const startWaitingRun = async () => {
     const started = await harness.startRun(replyDocument());
@@ -167,7 +156,6 @@ export const createQuestionHarness = (
     listComments,
     postComment,
     answerRoute,
-    continueRoute,
     startWaitingRun,
     questionStatus,
     memberWith,

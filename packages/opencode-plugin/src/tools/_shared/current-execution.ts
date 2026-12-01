@@ -20,6 +20,8 @@ export type CurrentExecutionInfo = {
   api: CurrentExecutionApi | null;
   /** What work item page URLs are built from; `null` when unknown. */
   workItemLinks: WorkItemLinks | null;
+  /** The Chat's conversation; `null` outside a Chat (and from older workers). */
+  conversationId: string | null;
 };
 
 export type { Grant, GrantAction, GrantScope };
@@ -197,6 +199,7 @@ export async function loadCurrentExecutionInfo(
   const turnsRemaining = parsedRecord["turnsRemaining"];
   const grantRequests = parsedRecord["grantRequests"];
   const workItemId = parsedRecord["workItemId"];
+  const conversationId = parsedRecord["conversationId"];
 
   return {
     taskRunId,
@@ -213,6 +216,10 @@ export async function loadCurrentExecutionInfo(
     grants: parseGrants(parsedRecord),
     api: parseApi(parsedRecord),
     workItemLinks: parseWorkItemLinks(parsedRecord),
+    conversationId:
+      typeof conversationId === "string" && conversationId.length > 0
+        ? conversationId
+        : null,
   };
 }
 

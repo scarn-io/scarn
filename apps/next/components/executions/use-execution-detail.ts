@@ -81,8 +81,6 @@ export type ExecutionDetailData = {
     action: string,
     body?: string,
   ) => Promise<boolean>;
-  /** Stops waiting on an open question; the run continues without a reply. */
-  continueWithoutReply: (questionId: string) => Promise<boolean>;
   /** Answers an open question; the run continues with the answer. */
   answerQuestion: (questionId: string, body: string) => Promise<boolean>;
   /** Sends a message to a step visit, rerunning it with the message attached.
@@ -338,16 +336,6 @@ export function useExecutionDetail(
     [apiClient, execution],
   );
 
-  const continueWithoutReply = useCallback(
-    (questionId: string) => {
-      if (!execution) return Promise.resolve(false);
-      return runMutation("Continuing", "Failed to continue without reply", () =>
-        unwrapTreatyResponse(questionRoute(questionId).continue.post()),
-      );
-    },
-    [execution, runMutation, questionRoute],
-  );
-
   const answerQuestion = useCallback(
     (questionId: string, body: string) => {
       if (!execution) return Promise.resolve(false);
@@ -418,7 +406,6 @@ export function useExecutionDetail(
     rerunVisit,
     postVisitRoute,
     decideVisit,
-    continueWithoutReply,
     answerQuestion,
     sendVisitMessage,
     reload,

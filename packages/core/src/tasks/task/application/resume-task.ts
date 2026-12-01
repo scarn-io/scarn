@@ -139,7 +139,7 @@ const closeUnansweredRequest = async (
  * Queues the Task's `continuation` run, which carries on from the yielded
  * run's work branch (else the Task's first base branch), and tells
  * `taskOutcomePort` the Task resumed. A grant request still `pending` (the
- * person replied or continued without deciding it) closes `unanswered`.
+ * person replied without deciding it) closes `unanswered`.
  */
 export const resume = async (
   task: TaskEntity,

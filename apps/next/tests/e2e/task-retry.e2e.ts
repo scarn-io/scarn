@@ -104,7 +104,12 @@ test("a user retries a failed Task and a worker completes the new attempt", asyn
   expect(retried.taskId).toBe(created.task.id);
   expect(retried.taskRunId).not.toBe(created.run.id);
   await expect(retry).toBeHidden();
-  await expect(page.locator('[data-run-section="2"]')).toBeVisible();
+  const sidebar = page.getByRole("complementary", { name: "Task" });
+  const runDivider = (runNumber: number) =>
+    page
+      .getByTestId("task-transcript-scroll")
+      .locator(`[data-run-start="${String(runNumber)}"]`);
+  await expect(runDivider(2)).toBeVisible();
   await post(`/task-runs/${retried.taskRunId}/completions`, {
     claimToken: await claim(retried.taskRunId),
     status: "succeeded",
@@ -112,9 +117,16 @@ test("a user retries a failed Task and a worker completes the new attempt", asyn
     errorJson: null,
   });
   await page.reload();
-  await expect(page.getByText("Done", { exact: true })).toBeVisible();
-  await expect(page.locator('[data-run-section="1"]')).toContainText("failed");
-  await expect(page.locator('[data-run-section="2"]')).toContainText("done");
+  await expect(sidebar.getByText("Succeeded", { exact: true })).toBeVisible();
+  await expect(sidebar.getByTestId("task-properties")).toContainText(
+    "2 · latest succeeded",
+  );
+  await expect(runDivider(1)).toContainText("failed");
+  await expect(runDivider(2)).toBeVisible();
+  await expect(runDivider(2)).not.toContainText("failed");
+  await expect(
+    runDivider(2).getByRole("button", { name: "Output" }),
+  ).toBeVisible();
   await expect(retry).toBeHidden();
   expect(new URL(page.url()).pathname).toBe(taskPath);
   const runsResponse = await page.request.get(

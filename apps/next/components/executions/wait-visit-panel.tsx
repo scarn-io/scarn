@@ -129,7 +129,7 @@ function Resolution({ visit }: { visit: NodeVisitContract }) {
 /**
  * A wait node's step page: the question as a quote, then an answer box while
  * it waits — one button per decision action naming where it goes next, or a
- * reply box with Continue without reply. When the run waits on someone else
+ * reply box. When the run waits on someone else
  * it says who; the viewer can still answer if they have the permission.
  */
 export function WaitVisitPanel({
@@ -159,27 +159,18 @@ export function WaitVisitPanel({
   const ask: WaitAsk | null = !open
     ? null
     : isReply
-      ? openQuestion && (controls.answer || controls.continueWithoutReply)
+      ? openQuestion && controls.answer
         ? {
             kind: "reply",
             to: replyTo,
-            onAnswer: controls.answer
-              ? (body) =>
-                  controls.answer?.(
-                    openQuestion.questionId,
-                    body,
-                    replyTo
-                      ? `Answer sent — the run goes on to ${replyTo}`
-                      : "Answer sent",
-                  ) ?? Promise.resolve(false)
-              : null,
-            onContinue: controls.continueWithoutReply
-              ? () =>
-                  controls.continueWithoutReply?.(
-                    openQuestion.questionId,
-                    "Continued without a reply",
-                  ) ?? Promise.resolve(false)
-              : null,
+            onAnswer: (body) =>
+              controls.answer?.(
+                openQuestion.questionId,
+                body,
+                replyTo
+                  ? `Answer sent — the run goes on to ${replyTo}`
+                  : "Answer sent",
+              ) ?? Promise.resolve(false),
           }
         : null
       : controls.decide

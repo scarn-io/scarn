@@ -15,7 +15,6 @@ describe("pipeline execution conversation context: a continuation receives its c
     documentFor,
     getConversation,
     reply,
-    continueWithoutReply,
     startHandedOverRun,
   } = createConversationHarness("pipeline-run-conversation-context");
 
@@ -80,27 +79,6 @@ describe("pipeline execution conversation context: a continuation receives its c
         "This run continues the previous run of this step (status: yielded).",
       );
       expect(promptText).not.toContain(NO_ANSWER_TEXT);
-    },
-    30_000,
-  );
-
-  serialTest(
-    "a continue without a reply tells the fallback prompt no answer is coming",
-    async () => {
-      const { workItemId, conversationId } = await startHandedOverRun();
-      await unwrapAsync(continueWithoutReply(conversationId));
-      const continuation = await harness.claimOne(workItemId);
-
-      const { promptText } = (await workerContext(continuation)).agentPrompt;
-      expect(promptText).toContain(
-        [
-          "The conversation so far, oldest first:",
-          "Scarn (you):",
-          "    Should the fix target v1 or v2 of the client?",
-          NO_ANSWER_TEXT,
-        ].join("\n"),
-      );
-      expect(promptText).not.toContain("chose to continue without a reply");
     },
     30_000,
   );

@@ -119,6 +119,7 @@ export async function launchRuntimeEnvironment(
               projectPath: input.workerContext.projectPath,
             }
           : undefined,
+      conversationId: input.workerContext.task.conversationId ?? null,
     }),
     startAgent: input.startAgent,
     sessionId: input.localRuntimeSessionId,
@@ -168,6 +169,7 @@ export async function launchRuntimeEnvironment(
               projectPath: input.workerContext.projectPath,
             }
           : undefined,
+      conversationId: input.workerContext.task.conversationId ?? null,
     },
     reporter: input.reporter,
     taskRunId: input.taskRunId,

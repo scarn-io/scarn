@@ -207,26 +207,6 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
   );
 
   serialTest(
-    "continuing without a reply restores the saved session",
-    async () => {
-      const { workItemId, upload, conversationId } = await startYieldedRun();
-
-      await unwrapAsync(
-        conversationRoutes(conversationId).continue.post(undefined, {
-          headers: headers(),
-        }),
-      );
-      const context = await workerContext(await harness.claimOne(workItemId));
-      expect(context.restoreSession).toEqual({
-        downloadUrl: `https://store.test/get/${upload.objectKey}`,
-        message:
-          "No answer is coming. Make the call yourself and record your assumption in your result.",
-      });
-    },
-    30_000,
-  );
-
-  serialTest(
     "a steer starts a fresh session and the superseded visit's session is deleted",
     async () => {
       const { executionId, workItemId, upload } = await startYieldedRun();

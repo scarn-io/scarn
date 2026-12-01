@@ -28,7 +28,6 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
       conversations: ({ conversationId: id }: { conversationId: string }) => ({
         messages: { post: record(`conversations/${id}/messages`) },
         done: { post: record(`conversations/${id}/done`) },
-        continue: { post: record(`conversations/${id}/continue`) },
       }),
       tasks: ({ taskId }: { taskId: string }) => ({
         cancel: { post: record(`tasks/${taskId}/cancel`) },
@@ -42,11 +41,6 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
           answer: {
             post: record(
               `pipeline-executions/${pipelineExecutionId}/questions/${questionId}/answer`,
-            ),
-          },
-          continue: {
-            post: record(
-              `pipeline-executions/${pipelineExecutionId}/questions/${questionId}/continue`,
             ),
           },
         }),

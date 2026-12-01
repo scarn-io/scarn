@@ -46,7 +46,6 @@ export function PipelineQuestionRow({
   const projectPath = useProjectPath();
   const isMember = useIsProjectMember();
   const canComment = useHasProjectPermission("comments:write") && isMember;
-  const canAct = useHasProjectPermission("executions:write") && isMember;
   const { pending, error, run } = useRowAction(onChanged);
   const questionRoute = () =>
     getBrowserScarnApiClient()
@@ -78,7 +77,7 @@ export function PipelineQuestionRow({
         caption={`Asked ${formatRelativeTime(question.askedAt)}`}
         highlighted={question.waitingOnYou}
       />
-      {canComment || canAct ? (
+      {canComment ? (
         <ReplyBox
           placeholder="Answer the question…"
           note={
@@ -87,30 +86,13 @@ export function PipelineQuestionRow({
               : null
           }
           pending={pending !== null}
-          canReply={canComment}
+          canReply
           onReply={(body) =>
             run("answer", "Could not send the answer. Try again.", () =>
               unwrapTreatyResponse(questionRoute().answer.post({ body })),
             )
           }
-        >
-          {canAct ? (
-            <Button
-              size="small"
-              variant="outlined"
-              disabled={pending !== null}
-              onClick={() => {
-                void run(
-                  "continue",
-                  "Could not continue without a reply.",
-                  () => unwrapTreatyResponse(questionRoute().continue.post()),
-                );
-              }}
-            >
-              Continue without reply
-            </Button>
-          ) : null}
-        </ReplyBox>
+        />
       ) : null}
     </Stack>
   );

@@ -236,7 +236,7 @@ describe("task work item input and prompt Tasks", () => {
         ].post({ claimToken: claim.claimToken }, { headers }),
       );
       expect(context.agentPrompt.promptText).toContain(
-        "Your work item is the one this Task runs on (its work item id is above). Read it live with `scarn-get-work-item` before you change it; leave out `workItemId` to read your own. Changes are recorded as you call the tools and applied when your run ends successfully.",
+        `Your work item is ${workItemId}. Read it, with its comments, using \`scarn-get-work-item\` before you change it; leave out \`workItemId\` to read your own. Changes are recorded as you call the tools and applied when your run ends successfully.`,
       );
     },
   );

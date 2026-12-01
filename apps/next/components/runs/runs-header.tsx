@@ -28,8 +28,9 @@ import {
 } from "@/components/project-route-context";
 import { createRepoConversation } from "@/components/repo-conversations/repo-conversation-api";
 
+/** Why starting a Chat failed, in words for the person who tried. */
 // eslint-disable-next-line local/no-unknown-parameter-type
-function newTaskError(error: unknown): string {
+export function newTaskError(error: unknown): string {
   const status =
     error !== null && typeof error === "object" && "status" in error
       ? error.status

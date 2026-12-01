@@ -208,6 +208,7 @@ describe("processProjectWork findings persistence", () => {
         grants: [],
         api: null,
         workItemLinks: null,
+        conversationId: null,
       });
       expect(
         await readFile(

@@ -301,18 +301,14 @@ export const decideWaitVisitInputSchema = visitRefSchema.extend({
   body: z.string().max(10_000).nullable().optional(),
 });
 
-export const continueWithoutReplyInputSchema = z.object({
-  pipelineExecutionId: uuidV7Schema,
-  questionId: uuidV7Schema,
-});
-
 export const answerQuestionBodySchema = z.object({
   body: z.string().trim().min(1).max(10_000),
 });
 
-export const answerQuestionInputSchema = continueWithoutReplyInputSchema.extend(
-  answerQuestionBodySchema.shape,
-);
+export const answerQuestionInputSchema = answerQuestionBodySchema.extend({
+  pipelineExecutionId: uuidV7Schema,
+  questionId: uuidV7Schema,
+});
 
 export const listWorkItemQuestionsInputSchema = uuidV7Schema;
 
@@ -378,9 +374,6 @@ export type SendVisitMessageResult = z.infer<
 export type DecideWaitVisitInput = z.input<typeof decideWaitVisitInputSchema>;
 export type DecisionActionContract = z.infer<
   typeof decisionActionContractSchema
->;
-export type ContinueWithoutReplyInput = z.input<
-  typeof continueWithoutReplyInputSchema
 >;
 export type AnswerQuestionInput = z.input<typeof answerQuestionInputSchema>;
 export type WaitFor = (typeof waitForValues)[number];

@@ -232,6 +232,44 @@ describe("task run live work item read", () => {
     30_000,
   );
 
+  concurrentTest(
+    "a read carries an ETag; passing it back answers 304 until the item changes",
+    async () => {
+      const { projectId } = requireSetup();
+      const step = await createStep(false, [grant("read", "self")]);
+      const item = await seedWorkItem(projectId);
+      const created = await startTask(item, step);
+      if (!created.run) {
+        throw new Error("Expected the Task's first run");
+      }
+      const claim = await claimRun(item, parseUuidV7(created.run.id));
+      const read = (etag?: string) =>
+        apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
+          "work-item-reads"
+        ].post({
+          claimToken: claim.claimToken,
+          workItemId: parseWorkItemId(item),
+          ...(etag === undefined ? {} : { etag }),
+        });
+
+      const first = await read();
+      expect(first.status).toBe(200);
+      const etag = first.response.headers.get("etag");
+      expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
+
+      const unchanged = await read(etag ?? undefined);
+      expect(unchanged.status).toBe(304);
+      expect(await unchanged.response.clone().text()).toBe("");
+
+      await update(item, { labels: ["changed"] });
+      const changed = await read(etag ?? undefined);
+      expect(changed.status).toBe(200);
+      expect(changed.data).toMatchObject({ labels: ["changed"] });
+      expect(changed.response.headers.get("etag")).not.toBe(etag);
+    },
+    30_000,
+  );
+
   const readAs = async (
     step: { id: UuidV7; version: number },
     item: UuidV7,

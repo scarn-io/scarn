@@ -31,6 +31,7 @@ const renderComposer = ({
   rerunSteps = ["Fix", "Review", "Ship"],
   onClearQuote = mock(() => {}),
   onSend = mock(() => Promise.resolve(true)),
+  onCancel,
 }: {
   gate?: StepMessageGate;
   error?: string;
@@ -38,6 +39,7 @@ const renderComposer = ({
   rerunSteps?: string[];
   onClearQuote?: () => void;
   onSend?: (body: string, quoteText: string | null) => Promise<boolean>;
+  onCancel?: () => void;
 } = {}) => {
   const view = render(
     <StepMessageComposer
@@ -48,6 +50,7 @@ const renderComposer = ({
       pending={false}
       error={error}
       onSend={onSend}
+      onCancel={onCancel}
     />,
   );
   return { view, onSend, onClearQuote };
@@ -196,6 +199,22 @@ describe("StepMessageComposer", () => {
         .getAttribute("href"),
     ).toBe("/tester/demo/runs/run-1?step=fix");
     expect(getInput(view).disabled).toBe(true);
+  });
+
+  test("Cancel and Escape dismiss the composer", () => {
+    const onCancel = mock(() => {});
+    const { view } = renderComposer({ onCancel });
+
+    fireEvent.click(view.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(getInput(view), { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(2);
+  });
+
+  test("shows no Cancel without onCancel", () => {
+    const { view } = renderComposer();
+    expect(view.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
   test("a hidden gate renders nothing", () => {

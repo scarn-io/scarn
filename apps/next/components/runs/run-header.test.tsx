@@ -1,7 +1,6 @@
 /**
  * A run's page header reads its Runs-list row: breadcrumb, status pill and
- * outcome, and a caption that shows only what it knows. The frame drops the
- * header when the id is not a row.
+ * outcome, and a caption that shows only what it knows.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import {
@@ -11,12 +10,7 @@ import {
 import type { ProjectRun } from "./runs-api";
 import { buildRun, id, itemId, viewerId } from "./runs-list-fixtures";
 
-const state = {
-  search: "",
-  run: null as ProjectRun | null,
-  status: 200,
-  lookups: [] as string[],
-};
+const state = { search: "" };
 
 void mock.module("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
@@ -31,34 +25,9 @@ void mock.module("@/app/_lib/auth-client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: viewerId } } }) },
 }));
 
-void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
-  getBrowserScarnApiClient: () => ({
-    api: {
-      projects: () => ({
-        runs:
-          ({ type }: { type: string }) =>
-          ({ id: runId }: { id: string }) => ({
-            get: () => {
-              state.lookups.push(`${type}:${runId}`);
-              return Promise.resolve(
-                state.status === 200
-                  ? { data: state.run, error: null }
-                  : {
-                      data: null,
-                      error: { value: { status: state.status } },
-                    },
-              );
-            },
-          }),
-      }),
-    },
-  }),
-}));
-
 const { cleanup, render, waitFor, within } =
   await import("@testing-library/react");
 const { RunHeader, updatedText } = await import("./run-header");
-const { RunFrame } = await import("./run-frame");
 const { rememberRunsQuery } = await import("./runs-back-target");
 
 const parentId = id("701");
@@ -242,69 +211,5 @@ describe("RunHeader", () => {
     expect(updatedText("2026-06-24T11:59:30Z", now)).toBe("updated just now");
     expect(updatedText("2026-06-24T09:00:00Z", now)).toBe("updated 3h ago");
     expect(updatedText("2026-05-01T12:00:00Z", now)).toBe("updated May 1");
-  });
-});
-
-describe("RunFrame", () => {
-  beforeEach(() => {
-    state.search = "";
-    state.status = 200;
-    state.lookups = [];
-    state.run = buildRun({
-      type: "step",
-      id: id("520"),
-      href: `runs/tasks/${id("520")}`,
-      whatRan: { kind: "step", id: id("610"), name: "Build" },
-      status: "needs-you",
-    });
-  });
-
-  afterEach(() => {
-    cleanup();
-  });
-
-  const renderFrame = async () =>
-    render(
-      await withProjectRoute(
-        <RunFrame
-          projectId={projectId}
-          lookup={{ type: "task", id: id("520") }}
-          layout="scroll"
-          pollIntervalMs={60_000}
-        >
-          {({ framed }) => (
-            <div data-testid="pane">{framed ? "framed" : "own header"}</div>
-          )}
-        </RunFrame>,
-      ),
-    );
-
-  test("reads the row and shows it over a framed pane", async () => {
-    await renderFrame();
-    await waitFor(() => {
-      expect(page().getByRole("heading").textContent).toBe("Fix the login bug");
-    });
-    expect(state.lookups[0]).toBe(`task:${id("520")}`);
-    expect(page().getByText("Needs you")).toBeTruthy();
-    expect(page().getByTestId("pane").textContent).toBe("framed");
-  });
-
-  test("a Task that is not a row keeps its own header", async () => {
-    state.status = 404;
-    await renderFrame();
-    await waitFor(() => {
-      expect(page().getByTestId("pane").textContent).toBe("own header");
-    });
-    expect(page().queryByTestId("run-header")).toBeNull();
-  });
-
-  test("a failed read warns and keeps the pane framed", async () => {
-    state.status = 500;
-    await renderFrame();
-    await waitFor(() => {
-      expect(page().getByText("Could not load this run.")).toBeTruthy();
-    });
-    expect(page().getByTestId("run-header")).toBeTruthy();
-    expect(page().getByTestId("pane").textContent).toBe("framed");
   });
 });

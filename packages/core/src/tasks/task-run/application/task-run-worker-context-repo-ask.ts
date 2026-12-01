@@ -26,6 +26,7 @@ export const buildRepoAskPromptLines = (context: ChatRepoContext): string[] => [
   "This conversation is advisory. Explain and propose; do not edit files, commit, push, or create, change or close work items.",
   "Give any proposed change as a patch or snippet in your answer.",
   "Cite files by their path at the pinned commit, with line numbers where they help.",
+  "To read another Task in this project by its id, use `scarn-get-task` (its status, runs and messages) and `scarn-get-task-transcript` (writes each run's agent transcript to a file you can search and read).",
   "When you have answered, end your turn: your final message is sent to the person, and you continue here when they reply. Don't call `scarn-end-conversation` to finish an ordinary answer.",
 ];
 

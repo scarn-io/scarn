@@ -79,12 +79,6 @@ export const createConversationHarness = (name: string) => {
     authHeaders = headers(),
   ) => routes(conversationId).messages.post({ body }, { headers: authHeaders });
 
-  const continueWithoutReply = (
-    conversationId: UuidV7,
-    authHeaders = headers(),
-  ) =>
-    routes(conversationId).continue.post(undefined, { headers: authHeaders });
-
   const done = (conversationId: UuidV7, authHeaders = headers()) =>
     routes(conversationId).done.post(undefined, { headers: authHeaders });
 
@@ -123,7 +117,6 @@ export const createConversationHarness = (name: string) => {
     routes,
     getConversation,
     reply,
-    continueWithoutReply,
     done,
     startHandedOverRun,
   };

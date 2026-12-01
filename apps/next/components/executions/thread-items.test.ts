@@ -1,9 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import type { ConversationEvent } from "@scarn/api/frontend-contracts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  conversationEventSchema,
+  type ConversationEvent,
+} from "@scarn/api/frontend-contracts";
 import {
   activitySummary,
   buildThreadItems,
   foldItems,
+  runFinalText,
   startPrompt,
   type ActivityEvent,
   type ThreadItem,
@@ -252,5 +258,120 @@ describe("activitySummary", () => {
       label: "Thought",
       headline: "Checking the index",
     });
+  });
+});
+
+describe("a recorded run's final text", () => {
+  const fixturePath = join(
+    import.meta.dir,
+    "../../../../packages/demo-video/fixtures/steps/fix_reproduced_bug/logs.jsonl",
+  );
+  /** The worker's per-line cap (`MAX_LINE_CONTENT_LENGTH` in `task-log-shipper.ts`). */
+  const SHIPPED_LINE_CAP = 12_000;
+  const recordedLines = readFileSync(fixturePath, "utf8")
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line) => JSON.parse(line) as { stream: string; content: string });
+
+  const eventKey = (event: ConversationEvent) =>
+    "partId" in event
+      ? `${event.kind}:${event.partId}`
+      : "id" in event
+        ? `${event.kind}:${event.id}`
+        : `${event.kind}:${JSON.stringify(event)}`;
+
+  const eventsOf = (contents: string[]): ConversationEvent[] => {
+    const byKey = new Map<string, ConversationEvent>();
+    for (const content of contents) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(content);
+      } catch {
+        continue;
+      }
+      const result = conversationEventSchema.safeParse(parsed);
+      if (result.success) byKey.set(eventKey(result.data), result.data);
+    }
+    return [...byKey.values()];
+  };
+
+  const shipped = (content: string) =>
+    content.length > SHIPPED_LINE_CAP
+      ? `${content.slice(0, SHIPPED_LINE_CAP)}… [truncated]`
+      : content;
+
+  const conversationContents = recordedLines
+    .filter((line) => line.stream === "conversation")
+    .map((line) => line.content);
+  const recordedEvents = eventsOf(conversationContents);
+  const recordedFinal = runFinalText(recordedEvents);
+
+  const withFinalText = (finalText: string) =>
+    eventsOf(
+      conversationContents.map((content) => {
+        const event = JSON.parse(content) as ConversationEvent;
+        if (event.kind !== "text" || event.text.trim() !== recordedFinal) {
+          return content;
+        }
+        return shipped(JSON.stringify({ ...event, text: finalText }));
+      }),
+    );
+
+  const lastNarration = (events: ConversationEvent[]) =>
+    buildThreadItems(events, { running: false })
+      .filter((item) => item.type === "narration")
+      .at(-1);
+
+  test("ends with the message the agent stopped on, as the last narration", () => {
+    expect(recordedFinal).toStartWith("Fixed `server.mjs`");
+    expect(lastNarration(recordedEvents)?.text.trim()).toBe(
+      recordedFinal ?? "",
+    );
+  });
+
+  test("holds a message over 10,000 characters in full", () => {
+    const long =
+      `${recordedFinal ?? ""}\n\n${"More detail. ".repeat(800)}`.trim();
+    expect(long.length).toBeGreaterThan(10_000);
+    const events = withFinalText(long);
+
+    expect(runFinalText(events)).toBe(long);
+    expect(lastNarration(events)?.text).toBe(long);
+  });
+
+  test("loses a message too long for one log line, so the work shows no final text", () => {
+    const tooLong = "x".repeat(SHIPPED_LINE_CAP);
+    const events = withFinalText(tooLong);
+
+    expect(runFinalText(events)).toBeNull();
+    expect(lastNarration(events)?.text).not.toBe(tooLong);
+  });
+});
+
+describe("runFinalText", () => {
+  test("joins the latest assistant message's text parts, trimmed", () => {
+    expect(
+      runFinalText([
+        message("m1", 1_000),
+        text("m1", "Earlier."),
+        message("u1", 2_000, "user"),
+        text("u1", "Carry on.", "user"),
+        message("m2", 3_000),
+        text("m2", "First part."),
+        tool("m2", "bash"),
+        text("m2", "Second part.\n"),
+      ]),
+    ).toBe("First part.\nSecond part.");
+  });
+
+  test("is null when the latest assistant message has no text", () => {
+    expect(
+      runFinalText([
+        message("m1", 1_000),
+        text("m1", "Earlier."),
+        message("m2", 2_000),
+        tool("m2", "bash"),
+      ]),
+    ).toBeNull();
   });
 });

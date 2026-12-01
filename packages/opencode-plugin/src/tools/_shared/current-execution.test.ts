@@ -84,3 +84,24 @@ describe("loadCurrentExecutionInfo grantRequests", () => {
     expect(info.grantRequests).toBe(false);
   });
 });
+
+describe("loadCurrentExecutionInfo conversationId", () => {
+  test.concurrent("reads a Chat's conversationId", async () => {
+    const info = await loadCurrentExecutionInfo(
+      await workItemTestWorkspace({ conversationId: "conversation-1" }),
+    );
+
+    expect(info.conversationId).toBe("conversation-1");
+  });
+
+  test.concurrent(
+    "treats a missing conversationId (an older worker) as null",
+    async () => {
+      const info = await loadCurrentExecutionInfo(
+        await workItemTestWorkspace(),
+      );
+
+      expect(info.conversationId).toBeNull();
+    },
+  );
+});

@@ -21,7 +21,9 @@ const REDIRECT_URI = `${APP_URL}/api/oauth/mcp/callback`;
  * Notion would from the deployed one.
  */
 describe("Notion managed OAuth provider", () => {
-  const appRef: { current: ReturnType<typeof createApp> | null } = {
+  const appRef: {
+    current: { handle: (request: Request) => Promise<Response> } | null;
+  } = {
     current: null,
   };
   const fake = new FakeMcpOAuth({

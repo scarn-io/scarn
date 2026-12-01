@@ -257,8 +257,7 @@ export type EngineEvent =
       type: "question_answered";
       questionId: string;
       userId: string;
-      /** null: continue without reply. */
-      answer: { commentId: string; body: string } | null;
+      answer: { commentId: string; body: string };
     }
   | { type: "rerun_from"; visitId: string; userId: string; message?: string }
   /** A person changed which routes a succeeded step visit took. */

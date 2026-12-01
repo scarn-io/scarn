@@ -92,7 +92,9 @@ export const createManagedConnectionHarness = (
   } = {},
 ) => {
   const appUrl = options.appUrl ?? MANAGED_CONNECTION_APP_URL;
-  const appRef: { current: ReturnType<typeof createApp> | null } = {
+  const appRef: {
+    current: { handle: (request: Request) => Promise<Response> } | null;
+  } = {
     current: null,
   };
   const fetchClientMetadata = (url: string) =>

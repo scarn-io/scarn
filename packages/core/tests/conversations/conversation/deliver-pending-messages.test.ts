@@ -129,25 +129,6 @@ describe("delivering a conversation's pending messages", () => {
   );
 
   serialTest(
-    "delivers a continue-without-reply's system message",
-    async () => {
-      const { workItemId, conversationId } = await startHandedOverRun();
-      await unwrapAsync(
-        routes(conversationId).continue.post(undefined, {
-          headers: headers(),
-        }),
-      );
-      const continuation = await harness.claimOne(workItemId);
-
-      const delivered = await deliver(conversationId, continuation.taskId);
-      expect(delivered.map((message) => message.authorKind)).toEqual([
-        "system",
-      ]);
-    },
-    30_000,
-  );
-
-  serialTest(
     "delivers nothing while the agent waits for a person",
     async () => {
       const { conversationId, yieldedTaskId } = await startHandedOverRun();

@@ -40,8 +40,6 @@ export type WaitControls = {
         confirmation: string,
       ) => Promise<boolean>)
     | null;
-  continueWithoutReply:
-    ((questionId: string, confirmation: string) => Promise<boolean>) | null;
 };
 
 type WaitMutations = {
@@ -51,7 +49,6 @@ type WaitMutations = {
     body?: string,
   ) => Promise<boolean>;
   answerQuestion: (questionId: string, body: string) => Promise<boolean>;
-  continueWithoutReply: (questionId: string) => Promise<boolean>;
 };
 
 function waitersOf(run: ProjectRun | null): WaitWaiters | null {
@@ -109,10 +106,6 @@ export function useWaitControls({
     answer: canCreateComments
       ? (questionId, body, confirmation) =>
           confirmed(mutations.answerQuestion(questionId, body), confirmation)
-      : null,
-    continueWithoutReply: canWriteExecutions
-      ? (questionId, confirmation) =>
-          confirmed(mutations.continueWithoutReply(questionId), confirmation)
       : null,
   };
 

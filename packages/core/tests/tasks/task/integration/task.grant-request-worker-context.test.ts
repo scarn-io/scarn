@@ -155,21 +155,22 @@ describe("a grant request decision in the worker context", () => {
   );
 
   concurrentTest(
-    "Continue without deciding tells the agent nothing was granted",
+    "a reply without deciding tells the agent nothing was granted",
     async () => {
       const { workItemId, taskId, conversationId } = await requested([
         grant("close", "self"),
       ]);
       await unwrapAsync(
-        conversationRoutes(conversationId).continue.post(undefined, {
-          headers: requireSetup().headers,
-        }),
+        conversationRoutes(conversationId).messages.post(
+          { body: "Not now." },
+          { headers: requireSetup().headers },
+        ),
       );
 
       const context = await continuationContext(workItemId, taskId);
 
       expect(context.restoreSession?.message).toBe(
-        `Your access request wasn't answered; nothing was granted.\n\n${NO_ANSWER_TEXT}`,
+        `Your access request wasn't answered; nothing was granted.\n\nReply from ${await ownerName()}: Not now.`,
       );
       expect(context.agentPrompt.promptText).not.toContain(
         GRANTS_ADDED_HEADING,

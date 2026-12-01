@@ -21,7 +21,7 @@ Search it for what you need; don't read it whole.
 Your work branch starts from that run's branch, scarn/fix-1.
 Start your final message with one line saying what changed since the previous run.
 
-Your work item is the one this Task runs on (its work item id is above). Read it live with \`scarn-get-work-item\` before you change it; leave out \`workItemId\` to read your own. Changes are recorded as you call the tools and applied when your run ends successfully.
+Your work item is <workItemId>. Read it, with its comments, using \`scarn-get-work-item\` before you change it; leave out \`workItemId\` to read your own. Changes are recorded as you call the tools and applied when your run ends successfully.
 
 Step input JSON:
 \`\`\`json

@@ -33,6 +33,7 @@
   "devDependencies": {
     "@opencode/client": "2.1.4",
     "@opencode/plugin": "2.1.4",
+    "@scarn/shared-core": "workspace:*",
     "bun-types": "^1.4.4"
   }
 }

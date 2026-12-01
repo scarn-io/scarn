@@ -14,6 +14,9 @@ import {
 } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 import { workItemChangesSchema } from "@scarn/core/tasks/task/contracts/work-item-change-contracts";
 import { logFeedTokenSchema } from "@scarn/core/tasks/task-log/contracts/log-feed-token-contracts";
+import { logLineSchema } from "@scarn/core/tasks/task-log/contracts/task-log-contracts";
+import { conversationMessageAuthorKindValues } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
+import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity-props";
 import {
   grantSchema,
   grantsSchema,
@@ -367,6 +370,81 @@ export const sessionUploadUrlSchema = z.object({
 export const getTaskRunInputSchema = uuidV7Schema;
 export const listTaskRunsByProjectIdInputSchema = uuidV7Schema;
 
+/** A Chat's read of another Task in its project, authorized by its run's claim. */
+export const readTaskRunTaskInputSchema = z.object({
+  claimToken: nonEmptyStringSchema,
+  taskId: uuidV7Schema,
+});
+
+/** A Chat's read of one run's log lines, by the run's 1-based `number`. */
+export const readTaskRunTaskLogInputSchema = readTaskRunTaskInputSchema.extend({
+  runNumber: z.number().int().positive(),
+});
+
+/** A run's error as an agent may see it: a code and a fixed message for it. */
+export const taskRunSafeErrorSchema = z.object({
+  code: z.string(),
+  message: z.string(),
+});
+
+export const taskRunTaskMessageSchema = z.object({
+  authorKind: z.enum(conversationMessageAuthorKindValues),
+  /** The person's username, or null for an agent or unknown author. */
+  author: z.string().nullable(),
+  body: z.string(),
+  createdAt: z.iso.datetime().nullable(),
+});
+
+export const taskRunTaskRunSchema = z.object({
+  id: uuidV7Schema,
+  number: z.number().int().positive(),
+  status: z.enum(taskRunStatusValues),
+  reason: z.enum(taskRunReasonValues),
+  resultJson: anyJsonValueSchema.nullable(),
+  /** Set when the run failed, timed out or was abandoned. */
+  error: taskRunSafeErrorSchema.nullable(),
+  workBranch: nonEmptyStringSchema.nullable(),
+  startedAt: z.iso.datetime().nullable(),
+  completedAt: z.iso.datetime().nullable(),
+  /** The run's conversation messages: those it wrote and those delivered to it. */
+  messages: z.array(taskRunTaskMessageSchema),
+});
+
+export const taskRunTaskSchema = z.object({
+  id: uuidV7Schema,
+  name: nonEmptyStringSchema.nullable(),
+  status: z.enum(taskStatusValues),
+  previousTaskId: uuidV7Schema.nullable(),
+  workItemId: uuidV7Schema.nullable(),
+  /** Oldest first. */
+  runs: z.array(taskRunTaskRunSchema),
+  /** Messages people sent that no run has received yet. */
+  pendingMessages: z.array(taskRunTaskMessageSchema),
+});
+
+/**
+ * One run's log lines (`source` says whether from the archive or the live
+ * feed), or why they can't be read (`unavailable`), such as the org's read
+ * quota or an archive that no longer exists.
+ */
+export const taskRunTaskLogSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("lines"),
+    taskRunId: uuidV7Schema,
+    runNumber: z.number().int().positive(),
+    status: z.enum(taskRunStatusValues),
+    source: z.enum(["archive", "live"]),
+    lines: z.array(logLineSchema),
+  }),
+  z.object({
+    kind: z.literal("unavailable"),
+    taskRunId: uuidV7Schema,
+    runNumber: z.number().int().positive(),
+    status: z.enum(taskRunStatusValues),
+    unavailable: taskRunSafeErrorSchema,
+  }),
+]);
+
 export type TaskRunContract = z.infer<typeof taskRunSchema>;
 export type TaskRunSummaryContract = z.infer<typeof taskRunSummarySchema>;
 export type TaskRunHeartbeatContract = z.infer<typeof taskRunHeartbeatSchema>;
@@ -399,3 +477,12 @@ export type ReportTaskRunBaseCommitInput = z.input<
   typeof reportTaskRunBaseCommitInputSchema
 >;
 export type TaskRunBaseCommitContract = z.infer<typeof taskRunBaseCommitSchema>;
+export type ReadTaskRunTaskInput = z.input<typeof readTaskRunTaskInputSchema>;
+export type ReadTaskRunTaskLogInput = z.input<
+  typeof readTaskRunTaskLogInputSchema
+>;
+export type TaskRunTaskMessageContract = z.infer<
+  typeof taskRunTaskMessageSchema
+>;
+export type TaskRunTaskContract = z.infer<typeof taskRunTaskSchema>;
+export type TaskRunTaskLogContract = z.infer<typeof taskRunTaskLogSchema>;

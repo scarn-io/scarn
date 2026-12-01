@@ -45,6 +45,7 @@ export const WORK_BRANCH_EXCLUDE_PATHS = [
   ".scarn/grant-request.json",
   ".scarn/step-artifacts",
   ".scarn/previous-run",
+  ".scarn/cache",
   ".devcontainer/devcontainer.json",
   MANAGED_DEVCONTAINERS_DIR,
 ] as const;

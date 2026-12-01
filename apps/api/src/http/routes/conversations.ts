@@ -4,7 +4,6 @@ import type { AppContext } from "@scarn/core/lib/di";
 import { Result } from "@scarn/core/lib/result";
 import { actOnTaskAndAdvance } from "@scarn/core/pipeline-executions/pipeline-run/application/task-and-advance";
 import {
-  continueTask,
   endTask,
   replyToTask,
 } from "@scarn/core/tasks/task/application/reply-to-task";
@@ -44,7 +43,7 @@ import { responseSchemas } from "../response-schemas";
 
 /**
  * A Task's conversation between its agent and people: reading it, and
- * replying, continuing without a reply, or ending it, which go to the Task.
+ * replying or ending it, which go to the Task.
  */
 const workItemIdParamsSchema = z.object({
   workItemId: listWorkItemQuestionsInputSchema,
@@ -220,30 +219,6 @@ const createConversationWriteRoutes = (appContext: AppContext) =>
           ),
           auth.userAuthz.actorId,
           appContext,
-        ),
-    )
-    .post(
-      "/conversations/:conversationId/continue",
-      {
-        params: conversationIdParamsSchema,
-        response: responseSchemas({
-          200: conversationSchema,
-          ...errorResponses,
-        }),
-        detail: {
-          operationId: "continueConversation",
-          description:
-            "Queues the agent's next turn without a reply. Requires `executions:write`. Only while the conversation waits for a person (`CONVERSATION_NOT_WAITING` otherwise).",
-          tags: ["Conversations"],
-        },
-      },
-      async ({ params, auth }) =>
-        Result.unwrap(
-          await actOnTaskAndAdvance(
-            continueTask,
-            conversationIdParamsSchema.parse(params),
-            { ...appContext, userAuthz: auth.userAuthz },
-          ),
         ),
     )
     .post(

@@ -57,6 +57,8 @@ describe("repo conversations: worker context", () => {
       const prompt = context.agentPrompt.promptText;
       expect(prompt).toContain("This conversation is advisory.");
       expect(prompt).toContain("Don't call `scarn-end-conversation`");
+      expect(prompt).toContain("`scarn-get-task`");
+      expect(prompt).toContain("`scarn-get-task-transcript`");
       expect(prompt).not.toContain("Your work item is the one");
       expect(prompt).toContain("    How does checkout work?");
       expect(prompt).toContain("Answer the last message now.");

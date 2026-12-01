@@ -22,7 +22,6 @@ export type WaitAsk =
       kind: "reply";
       to: string | null;
       onAnswer: ((body: string) => Promise<boolean>) | null;
-      onContinue: (() => Promise<boolean>) | null;
     };
 
 export function Mono({ children }: { children: ReactNode }) {
@@ -84,7 +83,7 @@ function ChoiceButton({
 
 /**
  * The wait pane's answer box: a notes field with one button per action for a
- * decision, or a reply field with Send answer and Continue without reply.
+ * decision, or a reply field with Send answer.
  * Enter sends a reply (Shift+Enter for a new line); the text clears once an
  * action goes through.
  */
@@ -193,35 +192,17 @@ export function WaitAnswerBox({
               }}
             />
           ))
-        ) : (
-          <>
-            {ask.onContinue ? (
-              <Button
-                size="small"
-                variant="outlined"
-                color="inherit"
-                disabled={pending}
-                onClick={() => {
-                  if (ask.onContinue) void settle(ask.onContinue());
-                }}
-                sx={{ textTransform: "none" }}
-              >
-                Continue without reply
-              </Button>
-            ) : null}
-            {ask.onAnswer ? (
-              <Button
-                size="small"
-                variant="contained"
-                disabled={pending || trimmed === ""}
-                onClick={sendAnswer}
-                sx={{ textTransform: "none", fontWeight: 600 }}
-              >
-                Send answer
-              </Button>
-            ) : null}
-          </>
-        )}
+        ) : ask.onAnswer ? (
+          <Button
+            size="small"
+            variant="contained"
+            disabled={pending || trimmed === ""}
+            onClick={sendAnswer}
+            sx={{ textTransform: "none", fontWeight: 600 }}
+          >
+            Send answer
+          </Button>
+        ) : null}
       </Stack>
     </Box>
   );

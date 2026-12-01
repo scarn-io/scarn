@@ -26,7 +26,6 @@ import FlagIcon from "@mui/icons-material/Flag";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import SkipNextIcon from "@mui/icons-material/SkipNext";
 import StopIcon from "@mui/icons-material/Stop";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -50,7 +49,6 @@ const MENU_ITEM_SX = { minHeight: 44 };
 const ACTION_ICONS: Record<ConversationActionItem["key"], ReactNode> = {
   "ask-to-finish": <FlagIcon fontSize="small" />,
   done: <CheckIcon fontSize="small" />,
-  continue: <SkipNextIcon fontSize="small" />,
 };
 
 export function ConversationStatusChip({
@@ -72,7 +70,7 @@ export function ConversationStatusChip({
 }
 
 /**
- * Done, Continue without reply and Ask it to finish (as
+ * Done and Ask it to finish (as
  * `useConversationActions` allows), Open run, and Stop for an agent Task
  * (`executions:write`).
  */

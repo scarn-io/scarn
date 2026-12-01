@@ -11,6 +11,7 @@ import { preflight, resolveAuth } from "./auth";
 import {
   BASE_URL,
   DEV_LOGIN_EMAIL,
+  MONOREPO_ROOT,
   PROJECT_NAME,
   PROJECT_SECRETS,
   ROOT_DIR,
@@ -24,6 +25,12 @@ import { commitAndPush, rebuildRepos, repoPaths } from "./repo";
 import { seedSecrets } from "./secrets";
 import { seedWorkItems, type SeededWorkItem } from "./seed-work-items";
 import { WORK_ITEMS } from "./work-items";
+
+/**
+ * Without `--queue-all` the `default` automation stays disabled, so seeded
+ * work items are not routed and nothing is queued until you start a run.
+ */
+const QUEUE_ALL = process.argv.slice(2).includes("--queue-all");
 
 function log(message: string): void {
   process.stdout.write(`[local-dev] ${message}\n`);
@@ -84,8 +91,13 @@ async function main(): Promise<void> {
     "pushed steps, pipelines and the default, ld-schedule and ld-github-import automations",
   );
 
-  await runCliChecked(["automations", "enable", "default"], paths.checkout);
-  log("enabled the default automation");
+  if (QUEUE_ALL) {
+    await runCliChecked(["automations", "enable", "default"], paths.checkout);
+    log("enabled the default automation");
+  } else {
+    await runCliChecked(["automations", "disable", "default"], paths.checkout);
+    log("left the default automation disabled (pass --queue-all to enable)");
+  }
 
   await runCliChecked(["automations", "enable", "ld-schedule"], paths.checkout);
   log("enabled the ld-schedule automation");
@@ -97,10 +109,18 @@ async function main(): Promise<void> {
   });
   log(`upserted ${String(seeded.length)} work items`);
 
-  printSummary(new URL(`/${project.ref}`, BASE_URL).toString(), seeded);
+  printSummary(
+    new URL(`/${project.ref}`, BASE_URL).toString(),
+    seeded,
+    paths.checkout,
+  );
 }
 
-function printSummary(projectUrl: string, seeded: SeededWorkItem[]): void {
+function printSummary(
+  projectUrl: string,
+  seeded: SeededWorkItem[],
+  checkout: string,
+): void {
   const header = ["key", "pipeline", "expect", "work item id"];
   const body = seeded.map(({ item, id, pipeline }) => [
     item.key,
@@ -122,6 +142,14 @@ function printSummary(projectUrl: string, seeded: SeededWorkItem[]): void {
     widths.map((width) => "-".repeat(width)).join("  "),
     ...body.map(format),
     "",
+    ...(QUEUE_ALL
+      ? []
+      : [
+          "Nothing is queued. Queue one item (from the checkout):",
+          `  cd ${checkout} && SCARN_BASE_URL=${BASE_URL} bun ${MONOREPO_ROOT}/apps/cli/src/index.ts pipelines run <pipeline> --work-item-id <id>`,
+          "Or reseed with --queue-all to queue every item.",
+          "",
+        ]),
     "Run the worker: bun run --filter @scarn/local-dev work",
     "",
   ];

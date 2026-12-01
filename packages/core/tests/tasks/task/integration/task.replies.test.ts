@@ -3,10 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { conversations, taskRuns } from "@/lib/db/schema";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import {
-  continueTask,
-  replyToTask,
-} from "@/tasks/task/application/reply-to-task";
+import { replyToTask } from "@/tasks/task/application/reply-to-task";
 import type {
   ActedOnTask,
   ActOnTaskDeps,
@@ -144,27 +141,6 @@ describe("replying to a Task", () => {
   );
 
   concurrentTest(
-    "continuing without a reply posts a system message and queues the continuation",
-    async () => {
-      const { taskId, conversationId } = await handedOver();
-
-      await actAsOwner(continueTask, { conversationId });
-
-      expect((await loadTask(taskId))?.status).toBe("queued");
-      expect((await runsOf(taskId)).at(-1)).toMatchObject({
-        reason: "continuation",
-        baseBranch: "scarn/hand-over-1",
-      });
-      expect((await messagesOf(conversationId)).at(-1)).toMatchObject({
-        authorKind: "system",
-        body: expect.stringMatching(
-          /^.+ chose to continue without a reply$/,
-        ) as string,
-      });
-    },
-  );
-
-  concurrentTest(
     "Done succeeds a Task with no result schema with { conversationId, summary }",
     async () => {
       const { taskId, conversationId } = await handedOver(
@@ -210,21 +186,16 @@ describe("replying to a Task", () => {
 
   concurrentTest("acting on a Task that isn't waiting is refused", async () => {
     const { taskId, conversationId } = await handedOver("conversation");
-    await actAsOwner(continueTask, { conversationId });
+    await actAsOwner(replyToTask, { conversationId, body: "v2, please." });
 
-    for (const response of [
-      await conversationRoutes(conversationId).continue.post(undefined, {
-        headers: requireSetup().headers,
-      }),
-      await conversationRoutes(conversationId).done.post(undefined, {
-        headers: requireSetup().headers,
-      }),
-    ]) {
-      expect(response.status).toBe(409);
-      expect(response.error?.value).toMatchObject({
-        code: "CONVERSATION_NOT_WAITING",
-      });
-    }
+    const response = await conversationRoutes(conversationId).done.post(
+      undefined,
+      { headers: requireSetup().headers },
+    );
+    expect(response.status).toBe(409);
+    expect(response.error?.value).toMatchObject({
+      code: "CONVERSATION_NOT_WAITING",
+    });
     expect(await runsOf(taskId)).toHaveLength(2);
   });
 

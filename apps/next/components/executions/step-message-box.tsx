@@ -8,8 +8,14 @@ import type {
 } from "@scarn/api/frontend-contracts";
 import { useHasProjectPermission } from "@/components/project-route-context";
 import { buildSelectionHref } from "./execution-detail-params";
-import { resolveStepMessageGate } from "./execution-step-action-guards";
+import type { AskAboutTaskContext } from "./ask-about-task-message";
+import {
+  canAskAboutVisit,
+  resolveStepMessageGate,
+} from "./execution-step-action-guards";
 import type { ExecutionStepItem } from "./execution-step-items";
+import { StepAskComposer } from "./step-ask-composer";
+import { StepEndPills } from "./step-end-pills";
 import { StepMessageComposer } from "./step-message-composer";
 import type { SendStepMessageOutcome } from "./use-execution-detail";
 import { latestVisitTask } from "./visit-status";
@@ -29,12 +35,17 @@ export function rerunStepNames(
 }
 
 /**
- * Connects `StepMessageComposer` to the execution detail page: resolves the
- * gate from the viewer's permission and the selected visit, names the steps a
- * send re-runs, and owns the in-flight and error state of a send. Replies to
- * a waiting agent go through the conversation panel, not here. The quote is
- * owned by the page (the thread's Quote button sets it) and is cleared once a
- * send succeeds.
+ * The end of a settled step's chat: the "Retry with steering" pill, which
+ * opens `StepMessageComposer` in place, and "Ask a question about this",
+ * which opens `StepAskComposer` (a new Chat about the visit's latest Task).
+ * Retry follows the rerun gate; Ask shows on any settled step for a member
+ * with `executions:write` (`canAskAboutVisit`), once the latest Task loaded.
+ * Resolves the gate from the viewer's permission, the selected visit and how the step ends, names the steps a
+ * send re-runs, and owns the in-flight and error state of a send. A disabled
+ * gate shows the composer with its reason. Replies to a waiting agent go
+ * through the conversation's reply box, not here. The quote is owned by the
+ * page (the timeline's Quote button sets it), opens the composer, and is
+ * cleared once a send succeeds.
  */
 export function StepMessageBox({
   execution,
@@ -47,6 +58,7 @@ export function StepMessageBox({
   searchParams,
   quote,
   onClearQuote,
+  endsWith,
   sendVisitMessage,
 }: {
   execution: PipelineExecutionContract;
@@ -60,6 +72,8 @@ export function StepMessageBox({
   searchParams: URLSearchParams;
   quote: string | null;
   onClearQuote: () => void;
+  /** How the step ends, from its conversation; `null` while unknown. */
+  endsWith: "findings" | "conversation" | null;
   sendVisitMessage: (
     visitId: string,
     body: string,
@@ -69,27 +83,46 @@ export function StepMessageBox({
   const canWriteExecutions = useHasProjectPermission("executions:write");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [composing, setComposing] = useState(false);
+  const [asking, setAsking] = useState(false);
   const rerunSteps = useMemo(
     () => rerunStepNames(step, stepItems),
     [step, stepItems],
   );
 
-  const latestTaskId = visit ? latestVisitTask(visit)?.taskId : undefined;
+  const latestTask = visit ? latestVisitTask(visit) : null;
+  const latestTaskId = latestTask?.taskId;
+  const latestTaskRun =
+    latestTaskId !== undefined && selectedTask?.id === latestTaskId
+      ? selectedTask
+      : null;
+  const askContext: AskAboutTaskContext | null =
+    latestTaskRun && canAskAboutVisit(canWriteExecutions, visit)
+      ? {
+          taskId: latestTaskRun.taskId,
+          stepName: step.title,
+          workBranch:
+            latestTaskRun.workBranch ?? latestTask?.workBranch ?? null,
+        }
+      : null;
+  const openAsk = askContext
+    ? () => {
+        setAsking(true);
+      }
+    : undefined;
   const rerunGate = resolveStepMessageGate({
     canWriteExecutions,
     execution,
     visit,
     nodeKind: step.kind,
-    taskKind:
-      latestTaskId !== undefined && selectedTask?.id === latestTaskId
-        ? selectedTask.kind
-        : null,
+    taskKind: latestTaskRun?.kind ?? null,
     currentVisitHref: buildSelectionHref(pathname, searchParams, {
       kind: "step",
       nodeId: step.nodeId,
       visitId: null,
     }),
     isMutating: isMutating && !sending,
+    endsWith,
   });
   const handleSend = async (body: string, quoteText: string | null) => {
     if (!visit) return false;
@@ -101,10 +134,34 @@ export function StepMessageBox({
       quoteText ?? undefined,
     );
     setSending(false);
-    if (outcome.ok) onClearQuote();
-    else setError(outcome.error);
+    if (outcome.ok) {
+      onClearQuote();
+      setComposing(false);
+    } else setError(outcome.error);
     return outcome.ok;
   };
+
+  if (asking && askContext && !quote) {
+    return (
+      <StepAskComposer
+        context={askContext}
+        onCancel={() => {
+          setAsking(false);
+        }}
+      />
+    );
+  }
+  if (rerunGate.kind === "hidden") return <StepEndPills onAsk={openAsk} />;
+  if (rerunGate.kind === "ready" && !composing && !quote) {
+    return (
+      <StepEndPills
+        onRetry={() => {
+          setComposing(true);
+        }}
+        onAsk={openAsk}
+      />
+    );
+  }
 
   return (
     <StepMessageComposer
@@ -115,6 +172,16 @@ export function StepMessageBox({
       pending={sending}
       error={error}
       onSend={handleSend}
+      onCancel={
+        rerunGate.kind === "ready"
+          ? () => {
+              setComposing(false);
+              setError("");
+              onClearQuote();
+            }
+          : undefined
+      }
+      autoFocus={composing}
     />
   );
 }

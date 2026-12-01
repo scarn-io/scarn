@@ -42,10 +42,7 @@ import {
   createAuthenticated,
   createOptionallyAuthenticated,
 } from "./authenticated";
-import { createTaskRunArtifactRoutes } from "./task-run-artifacts";
-import { createTaskRunArtifactFailureRoutes } from "./task-run-artifact-failures";
-import { createTaskRunSessionRoutes } from "./task-run-sessions";
-import { createTaskRunWorkItemRoutes } from "./task-run-work-items";
+import { createTaskRunAgentRoutes } from "./task-run-agent";
 import {
   listTaskRunsQuerySchema,
   stdErrors,
@@ -398,14 +395,15 @@ const createTaskRunReadRoutes = (appContext: AppContext) =>
         ),
     );
 
+/**
+ * Every `/task-runs` route, in two groups so a new route plugin lengthens
+ * one short chain rather than this one (see `createAppCore` on TS2589).
+ */
 export const createTaskRunsRoutes = (appContext: AppContext) =>
   new Elysia()
-    .use(createTaskRunWriteRoutes(appContext))
-    .use(createTaskRunReadRoutes(appContext))
     .use(
       new Elysia()
-        .use(createTaskRunSessionRoutes(appContext))
-        .use(createTaskRunWorkItemRoutes(appContext)),
+        .use(createTaskRunWriteRoutes(appContext))
+        .use(createTaskRunReadRoutes(appContext)),
     )
-    .use(createTaskRunArtifactRoutes(appContext))
-    .use(createTaskRunArtifactFailureRoutes(appContext));
+    .use(createTaskRunAgentRoutes(appContext));

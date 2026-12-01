@@ -22,6 +22,7 @@ import type {
 import { startStopwatch } from "../../../lib/elapsed";
 import { logWork } from "../application/work-logger";
 import { writePreviousRunFiles } from "../application/write-previous-run-files";
+import { removeRunCache } from "../application/remove-run-cache";
 import { noopLogger, type Logger } from "@scarn/observability/logging/host";
 import { noopReporter } from "../contracts/work-reporter";
 import {
@@ -172,6 +173,7 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
       await removeFindingsSubmissionFile(workspacePath);
       await removeWorkItemChanges(workspacePath);
       await removeGrantRequest(workspacePath);
+      await removeRunCache(workspacePath);
 
       let devcontainerConfigPath = "";
       let agentWorkspaceFolder = workspacePath;

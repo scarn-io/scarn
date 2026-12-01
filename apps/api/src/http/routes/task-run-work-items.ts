@@ -1,4 +1,5 @@
 import { Elysia } from "elysia";
+import { z } from "zod";
 import type { AppContext } from "@scarn/core/lib/di";
 import { Result } from "@scarn/core/lib/result";
 import { createTaskRunWorkItem } from "@scarn/core/tasks/task-run/application/create-task-run-work-item";
@@ -27,6 +28,7 @@ import {
   stdErrors,
   taskRunIdParamsSchema,
 } from "./task-run-route-helpers";
+import { respondWithEtag } from "../etag";
 import { responseSchemas } from "../response-schemas";
 
 /**
@@ -44,6 +46,7 @@ export const createTaskRunWorkItemRoutes = (appContext: AppContext) =>
         body: readTaskRunWorkItemInputSchema,
         response: responseSchemas({
           200: taskRunWorkItemSchema,
+          304: z.null().optional(),
           404: apiErrorResponseSchema,
           409: apiErrorResponseSchema,
           ...stdErrors,
@@ -52,14 +55,15 @@ export const createTaskRunWorkItemRoutes = (appContext: AppContext) =>
           operationId: "readTaskRunWorkItem",
           tags: ["TaskRuns"],
           description:
-            "Reads a work item live for the running task run's agent with a `read` grant on `self` for its own item, `children` for a direct child, or `project` for any item in the same project. Returns the description with its `descriptionVersion`, labels, fields and state, and its blockers and children, each with its labels, state, close reason, open blockers (`blockedBy`) and newest Task's status (`latestTaskStatus`). Includes a page of the item's posted comments with display-only author names, totalCount and nextCursor; pass commentsCursor to continue reading that same item's comments. Comments require no additional permission. Authorized by a live claim token alone; no session.",
+            "Reads a work item live for the running task run's agent with a `read` grant on `self` for its own item, `children` for a direct child, or `project` for any item in the same project. Returns the description with its `descriptionVersion`, labels, fields and state, and its blockers and children, each with its labels, state, close reason, open blockers (`blockedBy`) and newest Task's status (`latestTaskStatus`). Includes a page of the item's posted comments with display-only author names, totalCount and nextCursor; pass commentsCursor to continue reading that same item's comments. Comments require no additional permission. The response carries an `ETag` header; pass it back as `etag` (or `If-None-Match`) on the same read to get 304 with no body while nothing has changed. Authorized by a live claim token alone; no session.",
         },
       },
-      async ({ params, body }) =>
-        Result.unwrap(
+      async ({ params, body, request, set }) => {
+        const input = readTaskRunWorkItemInputSchema.parse(body);
+        const read = Result.unwrap(
           await readTaskRunWorkItem(
             taskRunIdParamsSchema.parse(params).taskRunId,
-            readTaskRunWorkItemInputSchema.parse(body),
+            input,
             {
               taskRunRepo: appContext.taskRunRepo,
               taskRepo: appContext.taskRepo,
@@ -71,7 +75,13 @@ export const createTaskRunWorkItemRoutes = (appContext: AppContext) =>
               timeProvider: appContext.timeProvider,
             },
           ),
-        ),
+        );
+        return respondWithEtag(read, {
+          clientEtag: input.etag,
+          request,
+          set,
+        });
+      },
     )
     .post(
       "/task-runs/:taskRunId/work-item-creates",

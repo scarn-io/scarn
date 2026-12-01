@@ -48,7 +48,6 @@ const { WaitVisitPanel } = await import("./wait-visit-panel");
 
 const decideMock = mock(() => Promise.resolve(true));
 const answerMock = mock(() => Promise.resolve(true));
-const continueMock = mock(() => Promise.resolve(true));
 
 const definition = (): Record<string, unknown> => {
   const document = buildRunVersion().definition;
@@ -88,7 +87,6 @@ const controls = (overrides: Partial<WaitControls> = {}): WaitControls => ({
   pending: false,
   decide: decideMock,
   answer: answerMock,
-  continueWithoutReply: continueMock,
   ...overrides,
 });
 
@@ -141,7 +139,6 @@ describe("WaitVisitPanel", () => {
   beforeEach(() => {
     decideMock.mockClear();
     answerMock.mockClear();
-    continueMock.mockClear();
   });
 
   afterEach(() => {
@@ -175,7 +172,7 @@ describe("WaitVisitPanel", () => {
     ] as never);
   });
 
-  test("a reply wait quotes the question, answers it, or continues without a reply", async () => {
+  test("a reply wait quotes the question, and answers it", async () => {
     const view = renderPane(replyVisit, controls());
 
     await waitFor(() => {
@@ -200,17 +197,6 @@ describe("WaitVisitPanel", () => {
       "Firefox",
       "Answer sent — the run goes on to triage",
     ] as never);
-
-    fireEvent.click(
-      view.getByRole("button", { name: "Continue without reply" }),
-    );
-    await waitFor(() => {
-      expect(continueMock).toHaveBeenCalledTimes(1);
-    });
-    expect(continueMock.mock.calls[0]).toEqual([
-      QUESTION_ID,
-      "Continued without a reply",
-    ] as never);
   });
 
   test("when the run waits on someone else it names them and still offers the answer", () => {
@@ -232,7 +218,6 @@ describe("WaitVisitPanel", () => {
       controls({
         waiters: { waitingOnYou: false, names: ["bob"] },
         answer: null,
-        continueWithoutReply: null,
       }),
     );
 

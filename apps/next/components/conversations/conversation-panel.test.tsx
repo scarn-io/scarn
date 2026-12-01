@@ -3,7 +3,6 @@ import {
   agentTaskId,
   api,
   buildConversation,
-  continueMock,
   conversationId,
   doneMock,
   getMock,
@@ -118,9 +117,6 @@ describe("ConversationPanel", () => {
 
     expect(view.getByText("Grill is thinking…")).toBeTruthy();
     expect(view.queryByLabelText("Message Grill")).toBeNull();
-    expect(
-      view.queryByRole("button", { name: "Continue without reply" }),
-    ).toBeNull();
   });
 
   test("polls while the agent has the floor", async () => {
@@ -164,9 +160,6 @@ describe("ConversationPanel", () => {
         "Grill is thinking — anything you send joins its next turn",
       ),
     ).toBeTruthy();
-    expect(
-      view.queryByRole("button", { name: "Continue without reply" }),
-    ).toBeNull();
     expect(view.queryByRole("button", { name: "Ask it to finish" })).toBeNull();
   });
 
@@ -313,9 +306,6 @@ describe("ConversationPanel", () => {
 
     expect(view.queryByLabelText("Message Grill")).toBeNull();
     expect(view.queryByRole("button", { name: "Ask it to finish" })).toBeNull();
-    expect(
-      view.getByRole("button", { name: "Continue without reply" }),
-    ).toBeTruthy();
   });
 
   test("Ask it to finish sends the fixed message on a step with findings", async () => {
@@ -361,24 +351,6 @@ describe("ConversationPanel", () => {
     await loaded(view);
 
     expect(view.queryByRole("button", { name: "Done" })).toBeNull();
-    expect(
-      view.queryByRole("button", { name: "Continue without reply" }),
-    ).toBeNull();
-  });
-
-  test("Continue without reply posts to the continue route", async () => {
-    const { view, onChanged } = renderPanel();
-    await loaded(view);
-
-    fireEvent.click(
-      view.getByRole("button", { name: "Continue without reply" }),
-    );
-
-    await waitFor(() => {
-      expect(continueMock).toHaveBeenCalledTimes(1);
-    });
-    expect(postMessageMock).not.toHaveBeenCalled();
-    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
   test("a closed conversation takes no replies", async () => {
@@ -388,8 +360,6 @@ describe("ConversationPanel", () => {
 
     expect(view.getByText("This conversation has ended.")).toBeTruthy();
     expect(view.queryByLabelText("Message Grill")).toBeNull();
-    expect(
-      view.queryByRole("button", { name: /Continue|Done|Ask/ }),
-    ).toBeNull();
+    expect(view.queryByRole("button", { name: /Done|Ask/ })).toBeNull();
   });
 });

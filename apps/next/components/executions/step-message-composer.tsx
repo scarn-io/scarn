@@ -3,6 +3,7 @@
 import {
   Alert,
   Box,
+  Button,
   IconButton,
   InputBase,
   Link as MuiLink,
@@ -38,7 +39,8 @@ export function rerunLabel(rerunSteps: readonly string[]): string {
  * button inside it, and an optional quote of agent text above the input.
  * Sending reruns this visit with the message attached, superseding
  * everything downstream of it; what it re-runs is spelled out once there's
- * text. The text is cleared only when the send succeeds. Cmd/Ctrl+Enter sends; Enter inserts a newline. Renders nothing
+ * text. The text is cleared only when the send succeeds. Cmd/Ctrl+Enter sends; Enter inserts a newline; Escape cancels
+ * when `onCancel` is given. Renders nothing
  * when the gate is hidden.
  */
 export function StepMessageComposer({
@@ -49,6 +51,8 @@ export function StepMessageComposer({
   pending,
   error,
   onSend,
+  onCancel,
+  autoFocus = false,
 }: {
   gate: StepMessageGate;
   /** Display names of the steps a send re-runs: this step first, then every
@@ -60,6 +64,11 @@ export function StepMessageComposer({
   pending: boolean;
   error: string;
   onSend: (body: string, quoteText: string | null) => Promise<boolean>;
+  /** Dismisses the composer (Cancel button or Escape); absent when it can't
+   * be dismissed. */
+  onCancel?: () => void;
+  /** Focus the field on mount, as when a person opened the composer. */
+  autoFocus?: boolean;
 }) {
   const [body, setBody] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -82,6 +91,11 @@ export function StepMessageComposer({
   const handleKeyDown = (
     event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
+    if (event.key === "Escape" && onCancel && !pending) {
+      event.preventDefault();
+      onCancel();
+      return;
+    }
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
     if (!event.metaKey && !event.ctrlKey) return;
     event.preventDefault();
@@ -163,6 +177,7 @@ export function StepMessageComposer({
         >
           <InputBase
             inputRef={inputRef}
+            autoFocus={autoFocus}
             multiline
             maxRows={10}
             fullWidth
@@ -179,6 +194,17 @@ export function StepMessageComposer({
             }}
             sx={{ fontSize: 15, lineHeight: 1.6, py: 0.75 }}
           />
+          {onCancel ? (
+            <Button
+              size="small"
+              color="inherit"
+              disabled={pending}
+              onClick={onCancel}
+              sx={{ ml: 1, mb: 0.25, textTransform: "none", flexShrink: 0 }}
+            >
+              Cancel
+            </Button>
+          ) : null}
           <IconButton
             aria-label="Send & re-run from here"
             disabled={!canSend}

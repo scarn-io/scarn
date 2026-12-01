@@ -49,6 +49,11 @@ export type CurrentExecutionInfo = {
    * `<appBaseUrl>/<projectPath>/work-items/<id>`.
    */
   workItemLinks?: { appBaseUrl: string; projectPath: string } | undefined;
+  /**
+   * The Chat's conversation; set only on a Chat's runs, where the agent gets
+   * the tools that read other Tasks.
+   */
+  conversationId?: string | null | undefined;
 };
 
 export function buildFindingsSubmissionPath(workspacePath: string): string {
@@ -98,6 +103,7 @@ export async function writeCurrentExecutionInfoFile(
         grants: input.grants ?? [],
         api: input.api ?? null,
         workItemLinks: input.workItemLinks ?? null,
+        conversationId: input.conversationId ?? null,
       },
       null,
       2,

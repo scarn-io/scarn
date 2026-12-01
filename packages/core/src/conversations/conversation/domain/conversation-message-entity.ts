@@ -11,7 +11,7 @@ export const CONVERSATION_MESSAGE_BODY_MAX_LENGTH = 20_000;
 /**
  * `agent`: an agent's final message when it ended its turn. `person`: what a
  * person wrote. `system`: an action a person took without writing ("Alex
- * chose to continue without a reply").
+ * ended the conversation").
  */
 export const conversationMessageAuthorKindValues = [
   "agent",

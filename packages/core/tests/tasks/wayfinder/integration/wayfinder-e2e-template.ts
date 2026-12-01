@@ -1,7 +1,6 @@
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { createApp } from "@scarn/api/app";
 import { pushFromDirectory } from "@scarn/sdk/push";
 import {
   buildPipelineDocuments,
@@ -52,7 +51,7 @@ export const buildWayfinderBuilderDirectory = async (): Promise<string> => {
 
 /** Runs `pushFromDirectory` with every request routed into `app`. */
 export const pushToApp = (
-  app: ReturnType<typeof createApp>,
+  app: { handle: (request: Request) => Promise<Response> },
   dir: string,
   projectId: string,
   accessToken: string,

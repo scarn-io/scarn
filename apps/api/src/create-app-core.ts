@@ -63,6 +63,88 @@ export type CreateAppCoreOptions<OpenApi = OpenApiPlugin> = {
   openApi: OpenApi;
 };
 
+const createAccountAndProjectRoutes = (appContext: CoreAppContext) =>
+  new Elysia()
+    .use(createAuthRoutes())
+    .use(createProjectRoutes(appContext))
+    .use(createStepDefinitionRoutes(appContext));
+
+const createTaskDomainRoutes = (appContext: CoreAppContext) =>
+  new Elysia()
+    .use(createTasksRoutes(appContext))
+    .use(createTaskRunsRoutes(appContext));
+
+const createPipelineDomainRoutes = (appContext: CoreAppContext) =>
+  new Elysia()
+    .use(createPipelineDefinitionRoutes(appContext))
+    .use(createPipelineDefinitionReadRoutes(appContext))
+    .use(createAutomationRoutes(appContext))
+    .use(
+      new Elysia()
+        .use(createPipelineExecutionRoutes(appContext))
+        .use(createProjectRunsRoutes(appContext))
+        .use(createWorkSignalTokenRoutes(appContext))
+        .use(createTaskRunLogFeedTokenRoutes(appContext)),
+    )
+    .use(
+      new Elysia()
+        .use(createPipelineExecutionCancelRoutes(appContext))
+        .use(createPipelineExecutionStepMessageRoutes(appContext))
+        .use(createPipelineExecutionReadRoutes(appContext))
+        .use(createConversationRoutes(appContext)),
+    );
+
+const createWorkItemDomainRoutes = (appContext: CoreAppContext) =>
+  new Elysia()
+    .use(createWorkItemsRoutes(appContext))
+    .use(createWorkItemCommentsRoutes(appContext))
+    .use(createWorkItemCommentDraftsRoutes(appContext))
+    .use(createWorkItemBlocksRoutes(appContext))
+    .use(createTaskGrantRequestRoutes(appContext))
+    .use(createProjectArtifactsRoutes(appContext));
+
+const createNotificationAndIntegrationRoutes = (appContext: CoreAppContext) =>
+  new Elysia()
+    .use(createUserNotificationRoutes(appContext))
+    .use(createProjectInboxRoutes(appContext))
+    .use(createNotificationRuleRoutes(appContext))
+    .use(
+      new Elysia()
+        .use(createProjectIntegrationRoutes(appContext))
+        .use(createIntegrationsReconcileRoutes(appContext))
+        .use(createAutomationSchedulesTickRoutes(appContext))
+        .use(createGitHubIntegrationRoutes(appContext)),
+    );
+
+const createProjectAdminRoutes = (appContext: CoreAppContext) =>
+  new Elysia()
+    .use(createProjectSetupRoutes(appContext))
+    .use(createProjectInviteRoutes(appContext))
+    .use(createUsageRoutes(appContext))
+    .use(
+      new Elysia()
+        .use(createExecutionsMaintenanceRoutes(appContext))
+        .use(createDemoProjectMaintenanceRoutes(appContext))
+        .use(createUsernameRoutes(appContext)),
+    );
+
+const createSecretAndConnectionRoutes = (appContext: CoreAppContext) =>
+  new Elysia()
+    .use(createSecretRoutes(appContext))
+    .use(createProjectSecretRoutes(appContext))
+    .use(createEnvironmentRoutes(appContext))
+    .use(createTaskRunEnvironmentRoutes(appContext))
+    .use(createTaskRunManagedLaunchRoutes(appContext))
+    .use(createConnectorRoutes(appContext))
+    .use(
+      new Elysia()
+        .use(createManagedMcpOAuthRoutes(appContext))
+        .use(createManagedMcpConnectionRoutes(appContext))
+        .use(createManagedMcpConnectionCliRoutes(appContext))
+        .use(createManagedMcpConnectionsMaintenanceRoutes(appContext))
+        .use(createManagedMcpRelayRoutes(appContext)),
+    );
+
 /**
  * Builds the `/api` Elysia app around a caller-supplied OpenAPI plugin.
  * The artifact content gate goes first: requests for the content origin are
@@ -71,13 +153,15 @@ export type CreateAppCoreOptions<OpenApi = OpenApiPlugin> = {
  * passes documents pre-rendered at build time, so `@elysia/openapi` (and the
  * spec generation it does on first request) stays out of the Worker bundle.
  *
- * Some route plugins are paired inside a nested `new Elysia().use(a).use(b)`
- * on purpose: every chained `.use()` deepens Elysia's accumulated route type,
- * and a fully flat chain trips TS2589 ("type instantiation is excessively
- * deep") here and in code that consumes the app's type (e.g.
- * `share-links-app.integration.test.ts`). Nesting resets that depth without
- * changing routes or the `App` shape. When adding a route plugin, put it in a
- * new or existing nested group rather than lengthening the top-level chain.
+ * Route plugins are mounted through the domain groups above, never directly
+ * on the top-level chain. Every chained `.use()` deepens Elysia's accumulated
+ * route type, and too long a chain trips TS2589 ("type instantiation is
+ * excessively deep") in code that consumes the app's type, such as the Eden
+ * clients in `packages/core/tests`. Each group starts a fresh chain, so a new
+ * route plugin only lengthens its own domain's group. Keep a group to about
+ * six `.use()` calls; past that, nest another `new Elysia()` inside it.
+ * Mount order sets the order of paths in the OpenAPI spec, so add a plugin
+ * next to its neighbours rather than reshuffling groups.
  */
 export const createAppCore = <OpenApi extends OpenApiPlugin | AnyElysia>(
   appContext: CoreAppContext,
@@ -101,76 +185,13 @@ export const createAppCore = <OpenApi extends OpenApiPlugin | AnyElysia>(
       captureErrorTiming(context, problem);
       return problem;
     })
-    .use(createAuthRoutes())
-    .use(createProjectRoutes(appContext))
-    .use(createStepDefinitionRoutes(appContext))
-    .use(
-      new Elysia()
-        .use(createTasksRoutes(appContext))
-        .use(createTaskRunsRoutes(appContext)),
-    )
-    .use(createPipelineDefinitionRoutes(appContext))
-    .use(createPipelineDefinitionReadRoutes(appContext))
-    .use(createAutomationRoutes(appContext))
-    .use(
-      new Elysia()
-        .use(createPipelineExecutionRoutes(appContext))
-        .use(createProjectRunsRoutes(appContext))
-        .use(createWorkSignalTokenRoutes(appContext))
-        .use(createTaskRunLogFeedTokenRoutes(appContext)),
-    )
-    .use(createPipelineExecutionCancelRoutes(appContext))
-    .use(createPipelineExecutionStepMessageRoutes(appContext))
-    .use(
-      new Elysia()
-        .use(createPipelineExecutionReadRoutes(appContext))
-        .use(createConversationRoutes(appContext)),
-    )
-    .use(createWorkItemsRoutes(appContext))
-    .use(createWorkItemCommentsRoutes(appContext))
-    .use(createWorkItemCommentDraftsRoutes(appContext))
-    .use(
-      new Elysia()
-        .use(createWorkItemBlocksRoutes(appContext))
-        .use(createTaskGrantRequestRoutes(appContext)),
-    )
-    .use(createProjectArtifactsRoutes(appContext))
-    .use(
-      new Elysia()
-        .use(createUserNotificationRoutes(appContext))
-        .use(createProjectInboxRoutes(appContext)),
-    )
-    .use(createNotificationRuleRoutes(appContext))
-    .use(createProjectIntegrationRoutes(appContext))
-    .use(
-      new Elysia()
-        .use(createIntegrationsReconcileRoutes(appContext))
-        .use(createAutomationSchedulesTickRoutes(appContext)),
-    )
-    .use(createGitHubIntegrationRoutes(appContext))
-    .use(createProjectSetupRoutes(appContext))
-    .use(createProjectInviteRoutes(appContext))
-    .use(createUsageRoutes(appContext))
-    .use(createExecutionsMaintenanceRoutes(appContext))
-    .use(createDemoProjectMaintenanceRoutes(appContext))
-    .use(createUsernameRoutes(appContext))
-    .use(
-      new Elysia()
-        .use(createSecretRoutes(appContext))
-        .use(createProjectSecretRoutes(appContext))
-        .use(createEnvironmentRoutes(appContext))
-        .use(createTaskRunEnvironmentRoutes(appContext))
-        .use(createTaskRunManagedLaunchRoutes(appContext))
-        .use(createConnectorRoutes(appContext))
-        .use(
-          new Elysia()
-            .use(createManagedMcpOAuthRoutes(appContext))
-            .use(createManagedMcpConnectionRoutes(appContext))
-            .use(createManagedMcpConnectionCliRoutes(appContext))
-            .use(createManagedMcpConnectionsMaintenanceRoutes(appContext))
-            .use(createManagedMcpRelayRoutes(appContext)),
-        ),
-    )
+    .use(createAccountAndProjectRoutes(appContext))
+    .use(createTaskDomainRoutes(appContext))
+    .use(createPipelineDomainRoutes(appContext))
+    .use(createWorkItemDomainRoutes(appContext))
+    .use(createNotificationAndIntegrationRoutes(appContext))
+    .use(createProjectAdminRoutes(appContext))
+    .use(createSecretAndConnectionRoutes(appContext))
     .use(createHostedRoutes(appContext))
     .use(autoHead());
 

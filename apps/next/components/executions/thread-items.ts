@@ -126,6 +126,34 @@ export function startPrompt(events: ConversationEvent[]): string | null {
 }
 
 /**
+ * The run's final text, as the worker reads it when the agent hands over
+ * (`readLastTurn`): the latest assistant message's text parts joined,
+ * trimmed. `null` when that message has no text.
+ */
+export function runFinalText(events: ConversationEvent[]): string | null {
+  let lastId: string | null = null;
+  let lastMs = -Infinity;
+  for (const event of events) {
+    if (
+      event.kind === "message" &&
+      event.role === "assistant" &&
+      event.createdMs >= lastMs
+    ) {
+      lastId = event.id;
+      lastMs = event.createdMs;
+    }
+  }
+  if (lastId === null) return null;
+  const text = events
+    .flatMap((event) =>
+      event.kind === "text" && event.messageId === lastId ? [event.text] : [],
+    )
+    .join("\n")
+    .trim();
+  return text === "" ? null : text;
+}
+
+/**
  * Builds the thread items for one run. User text is left out: the first
  * user prompt becomes the run's start line (see {@link startPrompt}) and the
  * person's own message comes from the thread endpoint. `running` marks a

@@ -4,26 +4,25 @@
  * The selected node's page body. Its title, `Conversation | Logs` toggle
  * (`?view=`) and Details button live in the execution header bar
  * (`ExecutionHeaderStep`). For a step node the body is the selected visit's
- * conversation in its own scroll container with the message box pinned under
- * it, or `StepLogsView` for one run (`?run=`). Wait nodes show their decision
- * or the questions they wait on, and end nodes their outcome. A run's Output opens the Details drawer
- * (`?details=`); a run's Logs link and the drawer's Open logs switch to Logs
- * on that run. Selecting agent text in the thread quotes it into the message
- * box; the page is keyed by visit, so a quote never outlives its visit.
- * A step visit that handed over to a person shows its `ConversationPanel`
- * first, with its attempts collapsed under it; while the conversation takes
- * replies, its reply box replaces the Rerun with message box.
+ * chat (`StepTimeline`: every run's work, messages and findings in one
+ * timeline) in its own scroll container, or `StepLogsView` for one run
+ * (`?run=`). Wait nodes show their decision or the questions they wait on,
+ * and end nodes their outcome. A run's Output and a findings card open the
+ * Details drawer (`?details=`); a run's Logs link and the drawer's Open logs
+ * switch to Logs on that run. Under the chat: the reply box while the agent
+ * waits on a person, else the message box slot (the settled step's end
+ * pills). Selecting agent text quotes it into the message box; the page is
+ * keyed by visit, so a quote never outlives its visit.
  */
 
 import { Alert, Box, CircularProgress, Stack, Typography } from "@mui/material";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import type {
   NodeVisitContract,
   PipelineExecutionContract,
 } from "@scarn/api/frontend-contracts";
 import {
   ConversationMessageBox,
-  ConversationPanel,
   acceptsReplies,
 } from "@/components/conversations/conversation-panel";
 import { ConversationScroller } from "@/components/conversations/conversation-scroller";
@@ -32,25 +31,27 @@ import { useHasProjectPermission } from "@/components/project-route-context";
 import type { StepPagePatch, StepView } from "./execution-detail-params";
 import type { ExecutionStepItem } from "./execution-step-items";
 import type { LogStreamFilter } from "./log-viewer";
+import { retriesWithSteering } from "./execution-step-action-guards";
 import { StepDetailsDrawer } from "./step-details-drawer";
 import { StepLogsView } from "./step-logs-view";
-import { StepThread, isRunOpen } from "./step-thread";
+import { StepTimeline } from "./step-timeline-view";
 import {
   buildThreadRuns,
   visitThreadRuns,
   type StepThreadRun,
 } from "./step-thread-model";
-import { TextLink } from "./thread-parts";
 import type { StepThreadData } from "./use-step-thread";
 import { latestVisitTask } from "./visit-status";
 import { EndNodePanel } from "./visit-node-panels";
 import type { WaitControls } from "./use-wait-controls";
 import { WaitVisitPanel } from "./wait-visit-panel";
 
-/** The quote attached to the message box, and how to drop it. */
+/** The quote attached to the message box, how to drop it, and how the step ends. */
 export type MessageBoxQuote = {
   quote: string | null;
   onClearQuote: () => void;
+  /** From the step's conversation; `null` when it has none or it's loading. */
+  endsWith: "findings" | "conversation" | null;
 };
 
 /** The thread column's max width. */
@@ -118,10 +119,16 @@ export function StepPage({
     conversationId !== null &&
     canCreateComments &&
     acceptsReplies(conversation.conversation);
-  const canQuote = renderMessageBox !== null && canWriteExecutions && !replying;
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [workTaskId, setWorkTaskId] = useState<string | null>(null);
-  const detailsOpen = detailsVisitId !== null;
+  const endsWith =
+    conversationId === null
+      ? "findings"
+      : (conversation.conversation?.endsWith ?? null);
+  const canQuote =
+    renderMessageBox !== null &&
+    canWriteExecutions &&
+    !replying &&
+    visit !== null &&
+    retriesWithSteering(visit, endsWith);
   const inLogs = view === "logs";
 
   const runs = useMemo((): StepThreadRun[] => {
@@ -133,15 +140,6 @@ export function StepPage({
     return visitThreadRuns(visit);
   }, [visit, thread, execution.visits]);
 
-  const latestOpen = conversationId === null;
-  const anyOpen = runs.some((run, index) =>
-    isRunOpen(expanded, run.taskRunId, index === runs.length - 1, latestOpen),
-  );
-  const setAll = (open: boolean) => {
-    setExpanded(Object.fromEntries(runs.map((run) => [run.taskRunId, open])));
-    if (!open) scrollRef.current?.scrollTo({ top: 0 });
-  };
-
   const setDetails = (details: string | null) => {
     onNavigate({ details });
   };
@@ -151,34 +149,6 @@ export function StepPage({
   const openVisitDetails = () => {
     if (visit) setDetails(visit.id);
   };
-
-  useRunNavigationKeys(scrollRef, !inLogs && !detailsOpen);
-
-  const showWork = (taskId: string) => {
-    setExpanded((current) => ({ ...current, [taskId]: true }));
-    setWorkTaskId(taskId);
-  };
-  useEffect(() => {
-    if (workTaskId === null) return;
-    const section = scrollRef.current?.querySelector<HTMLElement>(
-      `[data-task-id="${workTaskId}"]`,
-    );
-    if (section && typeof section.scrollIntoView === "function") {
-      section.scrollIntoView({ block: "start", behavior: "smooth" });
-    }
-    setWorkTaskId(null);
-  }, [workTaskId]);
-
-  const expandAllLink =
-    runs.length > 1 ? (
-      <TextLink
-        onClick={() => {
-          setAll(!anyOpen);
-        }}
-      >
-        {anyOpen ? "Collapse all runs" : "Expand all runs"}
-      </TextLink>
-    ) : null;
 
   const body = (() => {
     if (!visit) {
@@ -201,14 +171,13 @@ export function StepPage({
     if (visit.nodeKind === "succeed" || visit.nodeKind === "fail") {
       return <EndNodePanel visit={visit} onOpenDetails={openVisitDetails} />;
     }
-    const stepThread =
-      runs.length > 0 ? (
-        <StepThread
+    if (runs.length > 0 || conversationId !== null) {
+      return (
+        <StepTimeline
           runs={runs}
-          expanded={expanded}
-          onToggleRun={(taskId, open) => {
-            setExpanded((current) => ({ ...current, [taskId]: open }));
-          }}
+          visits={step.visits}
+          conversation={conversationId !== null ? conversation : null}
+          agentName={step.title}
           scrollRef={scrollRef}
           onQuote={canQuote ? setQuote : undefined}
           onOpenOutput={(run) => {
@@ -217,37 +186,10 @@ export function StepPage({
           onOpenLogs={(run) => {
             openLogs(run.runNumber);
           }}
-          latestOpen={latestOpen}
+          onOpenDetails={setDetails}
         />
-      ) : null;
-    if (conversationId !== null) {
-      return (
-        <Stack spacing={4}>
-          <ConversationPanel
-            data={conversation}
-            onShowWork={showWork}
-            agentName={step.title}
-          />
-          {stepThread ? (
-            <Box>
-              <Stack
-                direction="row"
-                alignItems="baseline"
-                justifyContent="space-between"
-                sx={{ mb: 1 }}
-              >
-                <Typography variant="overline" color="text.secondary">
-                  Attempts
-                </Typography>
-                {expandAllLink}
-              </Stack>
-              {stepThread}
-            </Box>
-          ) : null}
-        </Stack>
       );
     }
-    if (stepThread) return stepThread;
     if (thread.loading) {
       return (
         <Stack direction="row" spacing={1} alignItems="center">
@@ -311,13 +253,6 @@ export function StepPage({
                   {thread.error}
                 </Alert>
               ) : null}
-              {expandAllLink && conversationId === null ? (
-                <Box
-                  sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}
-                >
-                  {expandAllLink}
-                </Box>
-              ) : null}
               {body}
             </Box>
           </ConversationScroller>
@@ -336,6 +271,7 @@ export function StepPage({
                     onClearQuote: () => {
                       setQuote(null);
                     },
+                    endsWith,
                   })
                 )}
               </Box>
@@ -369,46 +305,3 @@ const conversationRefreshKey = (visit: NodeVisitContract | null) => {
   const task = latestVisitTask(visit);
   return `${visit.status}:${task?.taskId ?? ""}:${task?.status ?? ""}`;
 };
-
-const isTypingTarget = (target: EventTarget | null): boolean =>
-  target instanceof Element &&
-  target.closest("input, textarea, select, [contenteditable='true']") !== null;
-
-/**
- * `[` and `]` scroll the thread to the previous / next run section's header.
- */
-function useRunNavigationKeys(
-  scrollRef: React.RefObject<HTMLElement | null>,
-  enabled: boolean,
-) {
-  useEffect(() => {
-    if (!enabled) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "[" && event.key !== "]") return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTypingTarget(event.target)) return;
-      const container = scrollRef.current;
-      if (!container) return;
-      const sections = Array.from(
-        container.querySelectorAll<HTMLElement>("[data-run-section]"),
-      );
-      const top = container.getBoundingClientRect().top;
-      const offsets = sections.map(
-        (section) => section.getBoundingClientRect().top - top,
-      );
-      const target =
-        event.key === "]"
-          ? sections.find((_, index) => (offsets[index] ?? 0) > 4)
-          : sections.filter((_, index) => (offsets[index] ?? 0) < -4).at(-1);
-      if (!target) return;
-      event.preventDefault();
-      if (typeof target.scrollIntoView === "function") {
-        target.scrollIntoView({ block: "start" });
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [scrollRef, enabled]);
-}

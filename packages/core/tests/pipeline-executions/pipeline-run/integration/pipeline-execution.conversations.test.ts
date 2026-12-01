@@ -15,7 +15,6 @@ describe("pipeline execution conversations: a step visit talks with people", () 
     routes,
     getConversation,
     reply,
-    continueWithoutReply,
     done,
     startHandedOverRun,
   } = createConversationHarness("pipeline-run-conversations");
@@ -94,31 +93,6 @@ describe("pipeline execution conversations: a step visit talks with people", () 
       ]);
       expect(second.messages[1]?.authorName).toBeString();
       expect(await listComments(workItemId)).toEqual([]);
-    },
-    30_000,
-  );
-
-  serialTest(
-    "continuing without a reply posts a system message and queues the next turn, only while waiting",
-    async () => {
-      const { executionId, conversationId } = await startHandedOverRun();
-
-      const continued = await unwrapAsync(continueWithoutReply(conversationId));
-      expect(continued.status).toBe("reply_pending");
-      expect(continued.messages.at(-1)).toMatchObject({
-        authorKind: "system",
-        body: expect.stringMatching(
-          /^.+ chose to continue without a reply$/,
-        ) as string,
-      });
-      expect(await queuedTasks(executionId)).toHaveLength(1);
-
-      const again = await continueWithoutReply(conversationId);
-      expect(again.status).toBe(409);
-      expect(again.error?.value).toMatchObject({
-        code: "CONVERSATION_NOT_WAITING",
-      });
-      expect(await queuedTasks(executionId)).toHaveLength(1);
     },
     30_000,
   );
@@ -207,7 +181,7 @@ describe("pipeline execution conversations: a step visit talks with people", () 
   );
 
   serialTest(
-    "replying needs comments:write, and continuing or ending needs executions:write",
+    "replying needs comments:write, and ending needs executions:write",
     async () => {
       const { conversationId } = await startHandedOverRun(
         requireConversationStepKey(),
@@ -216,9 +190,6 @@ describe("pipeline execution conversations: a step visit talks with people", () 
       const commenter = await memberWith("write");
 
       expect((await reply(conversationId, "Hi.", reader)).status).toBe(403);
-      expect((await continueWithoutReply(conversationId, reader)).status).toBe(
-        403,
-      );
       expect((await done(conversationId, reader)).status).toBe(403);
       expect((await getConversation(conversationId)).status).toBe(
         "waiting_for_person",

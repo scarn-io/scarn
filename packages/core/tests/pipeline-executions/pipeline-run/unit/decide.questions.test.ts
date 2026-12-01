@@ -88,23 +88,6 @@ describe("decide: reply waits", () => {
     expect(run.state.run.status).toBe("active");
   });
 
-  test.concurrent("continue without reply resolves with replied false", () => {
-    const run = waitingForDetails();
-    const question = run.openQuestion("ask-for-details");
-    run.answer(question.id, null);
-    expect(run.questions("ask-for-details")[0]).toMatchObject({
-      status: "answered",
-      answerCommentId: null,
-      answeredByUserId: "reporter",
-    });
-    expect(run.visits("ask-for-details")[0]?.result).toEqual({
-      replied: false,
-      body: null,
-      commentId: null,
-    });
-    expect(run.open("evaluate").status).toBe("active");
-  });
-
   test.concurrent("an answer to a question that isn't open is ignored", () => {
     const run = waitingForDetails();
     const question = run.openQuestion("ask-for-details");

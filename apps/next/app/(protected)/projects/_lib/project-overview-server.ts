@@ -1,6 +1,7 @@
 // Server-only helpers — imports next/headers via getScarnApiClient.
 // Do NOT import this file from "use client" components.
 import { getScarnApiClient } from "@/app/_lib/scarn-api-client";
+import type { createScarnTreaty } from "@/app/_lib/scarn-treaty";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
 import type {
   PipelineExecutionContract,
@@ -91,7 +92,7 @@ const EMPTY_TOUR: ProjectOverviewTour = {
   inProgress: null,
 };
 
-type ApiClient = Awaited<ReturnType<typeof getScarnApiClient>>;
+type ApiClient = ReturnType<typeof createScarnTreaty>;
 type RequestHeaders = Record<string, string>;
 
 /**

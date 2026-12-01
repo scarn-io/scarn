@@ -33,7 +33,7 @@ export type ConversationActionOutcome =
   { ok: true } | { ok: false; error: string; status?: number };
 
 export type ConversationAction =
-  "send" | "continue" | "done" | "retry-turn" | "end" | "delete";
+  "send" | "done" | "retry-turn" | "end" | "delete";
 
 /**
  * A message the viewer sent that the conversation doesn't hold yet: shown
@@ -62,7 +62,6 @@ export type ConversationData = {
   send: (body: string) => Promise<ConversationActionOutcome>;
   /** Sends a failed local message again. */
   retry: (localId: string) => Promise<ConversationActionOutcome>;
-  continueWithoutReply: () => Promise<ConversationActionOutcome>;
   done: () => Promise<ConversationActionOutcome>;
   /** Chats: starts a fresh run of a failed turn, if `expectedLatestRunId` is still the latest. */
   retryTurn: (
@@ -332,13 +331,6 @@ export function useConversation(
     },
     [deliver, localMessages],
   );
-  const continueWithoutReply = useCallback(
-    () =>
-      run("continue", "Failed to continue without a reply", () =>
-        unwrapTreatyResponse(route().continue.post()),
-      ),
-    [run, route],
-  );
   const done = useCallback(
     () =>
       run("done", "Failed to end the conversation", () =>
@@ -387,7 +379,6 @@ export function useConversation(
     ),
     send,
     retry,
-    continueWithoutReply,
     done,
     retryTurn,
     end,

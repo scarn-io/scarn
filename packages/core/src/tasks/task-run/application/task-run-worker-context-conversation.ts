@@ -17,7 +17,7 @@ export const CONVERSATION_PROMPT_BUDGET = 40_000;
 
 export const CONVERSATION_AGENT_AUTHOR_NAME = "Scarn (you)";
 
-/** What a continuation is told when the person continued without a reply. */
+/** What a continuation queued by an older continue (without a reply) is told. */
 export const NO_ANSWER_TEXT =
   "No answer is coming. Make the call yourself and record your assumption in your result.";
 
@@ -223,15 +223,15 @@ const authorName = (
   userId: UuidV7 | null,
 ): string | null => (userId ? (usernames.get(userId)?.username ?? null) : null);
 
-/** A `system` message that isn't a grant request's decision: a continue without a reply. */
+/** A `system` message that isn't a grant request's decision: an older continue without a reply. */
 const isContinueWithoutReply = (entry: ConversationPromptEntry) =>
   entry.authorKind === "system" && !entry.grantRequestId;
 
 /**
  * The next user message for a restored session: the decision on the access
  * request the previous run made, if any, then one "Reply from <name>: …" per
- * delivered person message, oldest first, and the no-answer text for a
- * continue without a reply. A decision's own `system` message is skipped,
+ * delivered person message, oldest first, and the no-answer text for an
+ * older continue without a reply. A decision's own `system` message is skipped,
  * since `grantDecision` already says it.
  */
 export const buildRestoredSessionMessage = (
@@ -258,7 +258,7 @@ const indent = (text: string) => text.split("\n").map((line) => `    ${line}`);
 /**
  * The fallback prompt's conversation block, ending with a blank line: the
  * kept agent and person messages, oldest first, and the no-answer text when
- * this Task was continued without a reply. Empty for a Task that isn't a
+ * an older continue resumed this Task without a reply. Empty for a Task that isn't a
  * continuation.
  */
 export const buildConversationPromptLines = (

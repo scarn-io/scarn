@@ -142,7 +142,7 @@ export function ConversationPanel({
   );
 }
 
-function ConversationStatusLine({
+export function ConversationStatusLine({
   conversation,
   agentName,
 }: {
@@ -179,7 +179,7 @@ function ConversationStatusLine({
 
 /** One waiting action, for a host to render as a button or a menu item. */
 export type ConversationActionItem = {
-  key: "ask-to-finish" | "done" | "continue";
+  key: "ask-to-finish" | "done";
   label: string;
   /** Whether it's a primary action (outlined) or a quiet one (text). */
   emphasis: "primary" | "quiet";
@@ -189,9 +189,8 @@ export type ConversationActionItem = {
 
 /**
  * The waiting actions the viewer may take while the agent waits: **Ask it
- * to finish** on a step with findings (a fixed reply, `comments:write`),
- * **Done** on a conversation step and **Continue without reply** (both
- * `executions:write`). Empty otherwise.
+ * to finish** on a step with findings (a fixed reply, `comments:write`) and
+ * **Done** on a conversation step (`executions:write`). Empty otherwise.
  */
 export function useConversationActions(
   data: ConversationData,
@@ -219,15 +218,6 @@ export function useConversationActions(
       emphasis: "primary",
       disabled,
       run: data.done,
-    });
-  }
-  if (canWriteExecutions) {
-    items.push({
-      key: "continue",
-      label: "Continue without reply",
-      emphasis: "quiet",
-      disabled,
-      run: data.continueWithoutReply,
     });
   }
   return items;

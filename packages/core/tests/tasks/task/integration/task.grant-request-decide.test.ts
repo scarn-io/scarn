@@ -35,7 +35,7 @@ const conversationStatus = async (conversationId: UuidV7) =>
 /**
  * A person decides a Task's pending grant request: the approved grants join
  * the Task's, a linked `system` message says what was decided, and the Task
- * resumes. A reply or Continue closes it `unanswered`; cancelling the Task
+ * resumes. A reply closes it `unanswered`; cancelling the Task
  * closes it `withdrawn`.
  */
 describe("deciding a grant request", () => {
@@ -311,21 +311,6 @@ describe("deciding a grant request", () => {
       approvedJson: null,
     });
     expect((await loadTask(taskId))?.grants).toEqual(held);
-    await expectResumed(taskId, conversationId);
-  });
-
-  concurrentTest("continuing closes the request unanswered", async () => {
-    const { taskId, conversationId } = await requested([
-      grant("close", "self"),
-    ]);
-
-    await unwrapAsync(
-      conversationRoutes(conversationId).continue.post(undefined, {
-        headers: requireSetup().headers,
-      }),
-    );
-
-    expect((await requestsOf(taskId))[0]?.status).toBe("unanswered");
     await expectResumed(taskId, conversationId);
   });
 

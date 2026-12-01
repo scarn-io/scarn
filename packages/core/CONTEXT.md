@@ -29,6 +29,10 @@ _Avoid_: permission request (a permission is the user's, see **Project permissio
 The grants a grant request asks for, and the subset of them a person approved.
 _Avoid_: pending grant, candidate grant (those are about a managed connection's **Grant**)
 
+**Task page**:
+The one page every Task opens on in the Runs tab (`runs/tasks/<id>`): a chat, a Task on a work item, a scheduled Task and a pipeline step's Task alike. Its transcript (or, for a Task with none, its logs) fills the height, with where a reply goes pinned under it: the reply box while the conversation takes replies, a link to the step for a pipeline step's Task (replies and retries go through the step there), or why it's closed. A sidebar holds the back link to Runs, the Transcript / Logs switch, retry, a chat's actions, the Task's properties and its access; on narrow screens a summary bar opens it as a drawer. It has no run header. The old `runs/chats/<id>` and `conversations/<id>` links redirect to it.
+_Avoid_: Task view, chat view, conversation view (one page now serves all three)
+
 ### Environments
 
 **Environment**:
@@ -330,7 +334,7 @@ _Avoid_: orchestrator, scheduler
 ### Asking about work
 
 **Aside**:
-A read-only standalone Task that a person starts to ask about a step run, carrying that run as a context reference. It never changes the run it is about.
+A Chat a person starts from a step to ask about it, with the step's Task named in its first message. It never changes the step.
 _Avoid_: side question, side chat, sub work item, step message
 
 **Conversation**:
@@ -340,4 +344,4 @@ _Avoid_: thread (in the UI, "thread" means a step's runs and messages)
 **Chat**:
 A project-level conversation in which a person asks an agent about the project's repo, without a work item or a pipeline. It is a Task with no work item, tied to its conversation from the start; each turn is a run of that Task. Having no work item, it gets none of a work item's behavior: no grants (not even `read` on `self`), no blockers, no concurrency group, no summary comment and no work item to notify about; its starter is the only person it waits on. See `docs/adr/0002-chat-is-a-task-without-work-item.md`.
 Shown to users as a Task; the UI never says chat.
-_Avoid_: repo conversation (that's the feature's name), thread, aside (that's about a step run), ask
+_Avoid_: repo conversation (that's the feature's name), thread, aside (that's a Chat started from a step), ask

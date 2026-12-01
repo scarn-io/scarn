@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
 import type { Next } from "@scarn/sdk/contracts/pipeline-document";
 import {
+  canAskAboutVisit,
   canOverruleVisit,
   canRerunVisit,
   isAwaitingDecision,
@@ -54,6 +55,7 @@ const buildInput = (
   taskKind: "agent",
   currentVisitHref: CURRENT_HREF,
   isMutating: false,
+  endsWith: "findings",
   ...overrides,
 });
 
@@ -80,6 +82,24 @@ const inFailedLaneGroup = () =>
       }),
     ],
   });
+
+describe("canAskAboutVisit", () => {
+  test("a settled step visit, for a member who can write executions", () => {
+    expect(canAskAboutVisit(true, fixVisit())).toBe(true);
+    expect(canAskAboutVisit(true, fixVisit({ status: "failed" }))).toBe(true);
+    expect(canAskAboutVisit(false, fixVisit())).toBe(false);
+    expect(canAskAboutVisit(true, fixVisit({ nodeKind: "wait" }))).toBe(false);
+    expect(canAskAboutVisit(true, null)).toBe(false);
+  });
+
+  test("not while the step runs or waits on a person", () => {
+    const running = buildVisitTask({ taskId: TASK_ID, status: "running" });
+    expect(
+      canAskAboutVisit(true, fixVisit({ status: "active", tasks: [running] })),
+    ).toBe(false);
+    expect(canAskAboutVisit(true, waitingVisit())).toBe(false);
+  });
+});
 
 describe("canRerunVisit", () => {
   test("allows step and wait visits of a live or finished run", () => {
@@ -259,8 +279,84 @@ describe("isAwaitingReply", () => {
 });
 
 describe("resolveStepMessageGate", () => {
-  test("is ready on a finished agent step visit", () => {
+  test("is ready on a step that succeeded with findings", () => {
     expect(resolveStepMessageGate(buildInput())).toEqual({ kind: "ready" });
+  });
+
+  test("is hidden on a free-form step a person ended with Done", () => {
+    expect(
+      resolveStepMessageGate(buildInput({ endsWith: "conversation" })),
+    ).toEqual({ kind: "hidden" });
+  });
+
+  test("is hidden on a succeeded step until it's known how it ends", () => {
+    expect(resolveStepMessageGate(buildInput({ endsWith: null }))).toEqual({
+      kind: "hidden",
+    });
+  });
+
+  test.each(["findings", "conversation", null] as const)(
+    "is ready on a failed step (ends with %s)",
+    (endsWith) => {
+      const visit = fixVisit({
+        status: "failed",
+        tasks: [buildVisitTask({ taskId: TASK_ID, status: "failed" })],
+      });
+      expect(resolveStepMessageGate(buildInput({ visit, endsWith }))).toEqual({
+        kind: "ready",
+      });
+    },
+  );
+
+  test("is ready on a step that ran out of turns (its Task failed)", () => {
+    const visit = fixVisit({
+      status: "failed",
+      tasks: [buildVisitTask({ taskId: TASK_ID, status: "failed" })],
+      error: { name: "Scarn.MaxTurnsExceeded", message: "No turns left" },
+    });
+    expect(
+      resolveStepMessageGate(buildInput({ visit, endsWith: "conversation" })),
+    ).toEqual({ kind: "ready" });
+  });
+
+  test.each(["timeout", "abandoned"] as const)(
+    "is ready on an active visit whose task %s",
+    (status) => {
+      const visit = fixVisit({
+        status: "active",
+        tasks: [buildVisitTask({ taskId: TASK_ID, status })],
+      });
+      expect(
+        resolveStepMessageGate(buildInput({ visit, endsWith: "conversation" })),
+      ).toEqual({ kind: "ready" });
+    },
+  );
+
+  test.each(["queued", "running"] as const)(
+    "is hidden while the visit's task is %s",
+    (status) => {
+      const visit = fixVisit({
+        status: "active",
+        tasks: [buildVisitTask({ taskId: TASK_ID, status })],
+      });
+      expect(resolveStepMessageGate(buildInput({ visit }))).toEqual({
+        kind: "hidden",
+      });
+    },
+  );
+
+  test("is hidden on a step visit waiting on a person", () => {
+    expect(
+      resolveStepMessageGate(buildInput({ visit: waitingVisit() })),
+    ).toEqual({ kind: "hidden" });
+  });
+
+  test("is hidden on a cancelled visit", () => {
+    expect(
+      resolveStepMessageGate(
+        buildInput({ visit: fixVisit({ status: "cancelled" }) }),
+      ),
+    ).toEqual({ kind: "hidden" });
   });
 
   test("is hidden without executions:write", () => {
@@ -280,22 +376,26 @@ describe("resolveStepMessageGate", () => {
     ).toEqual({ kind: "hidden" });
   });
 
-  test("is hidden for a code or MCP tool step and while the task kind loads", () => {
-    expect(
-      resolveStepMessageGate(buildInput({ taskKind: "mcp_tool" })),
-    ).toEqual({ kind: "hidden" });
-    expect(resolveStepMessageGate(buildInput({ taskKind: "code" }))).toEqual({
-      kind: "hidden",
-    });
-    expect(resolveStepMessageGate(buildInput({ taskKind: null }))).toEqual({
-      kind: "hidden",
-    });
-  });
+  test.each(["mcp_tool", "code", null] as const)(
+    "is never offered on a %s step, even when it failed",
+    (taskKind) => {
+      const failed = fixVisit({
+        status: "failed",
+        tasks: [buildVisitTask({ taskId: TASK_ID, status: "failed" })],
+      });
+      expect(resolveStepMessageGate(buildInput({ taskKind }))).toEqual({
+        kind: "hidden",
+      });
+      expect(
+        resolveStepMessageGate(buildInput({ taskKind, visit: failed })),
+      ).toEqual({ kind: "hidden" });
+    },
+  );
 
-  test("is disabled when the step hasn't run yet", () => {
+  test("is hidden when the step hasn't run yet", () => {
     expect(
       resolveStepMessageGate(buildInput({ visit: null, taskKind: null })),
-    ).toEqual({ kind: "disabled", reason: "This step hasn't run yet" });
+    ).toEqual({ kind: "hidden" });
   });
 
   test("is disabled on a superseded visit, linking the current one", () => {
@@ -323,40 +423,10 @@ describe("resolveStepMessageGate", () => {
     ).toEqual({ kind: "disabled", reason: "This visit can't be rerun" });
   });
 
-  test.each(["queued", "running"] as const)(
-    "is disabled while the visit's task is %s",
-    (status) => {
-      const visit = fixVisit({
-        status: "active",
-        tasks: [buildVisitTask({ taskId: TASK_ID, status })],
-      });
-      expect(resolveStepMessageGate(buildInput({ visit }))).toEqual({
-        kind: "disabled",
-        reason: "Waiting for this step to finish",
-      });
-    },
-  );
-
-  test("is ready on an active visit whose task was abandoned", () => {
-    const visit = fixVisit({
-      status: "active",
-      tasks: [buildVisitTask({ taskId: TASK_ID, status: "abandoned" })],
-    });
-    expect(resolveStepMessageGate(buildInput({ visit }))).toEqual({
-      kind: "ready",
-    });
-  });
-
   test("is disabled while a mutation is in flight", () => {
     expect(resolveStepMessageGate(buildInput({ isMutating: true }))).toEqual({
       kind: "disabled",
       reason: "Waiting for the current action to finish",
     });
-  });
-
-  test("is ready on a step visit waiting on a person (Rerun with message)", () => {
-    expect(
-      resolveStepMessageGate(buildInput({ visit: waitingVisit() })),
-    ).toEqual({ kind: "ready" });
   });
 });

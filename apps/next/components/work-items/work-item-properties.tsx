@@ -14,6 +14,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import BoltIcon from "@mui/icons-material/Bolt";
 import Link from "next/link";
 import type { WorkItemContract } from "@scarn/api/frontend-contracts";
+import { PropertyRow } from "@/components/common/property-row";
 import { useProjectPath } from "@/components/project-route-context";
 import { formatDateTime } from "@/components/executions/format-datetime";
 import {
@@ -34,30 +35,6 @@ import {
   WorkItemStatusLabel,
   type WorkItemRingStatus,
 } from "./work-item-status-ring";
-
-function PropertyRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateColumns: "110px minmax(0, 1fr)",
-        columnGap: 1.5,
-        alignItems: "baseline",
-      }}
-    >
-      <Typography variant="body2" color="text.secondary">
-        {label}
-      </Typography>
-      <Box sx={{ minWidth: 0 }}>{children}</Box>
-    </Box>
-  );
-}
 
 const Muted = ({ children }: { children: ReactNode }) => (
   <Typography variant="body2" color="text.secondary">

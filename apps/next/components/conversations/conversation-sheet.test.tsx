@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   api,
   cancelTaskMock,
-  continueMock,
   conversationId,
   doneMock,
   resetApi,
@@ -109,9 +108,6 @@ describe("ConversationSheet", () => {
     expect(view.getByLabelText("Message Grill")).toBeTruthy();
     expect(view.getByText("Add SSO")).toBeTruthy();
     expect(view.getByText("Waiting on you")).toBeTruthy();
-    expect(
-      view.queryByRole("button", { name: "Continue without reply" }),
-    ).toBeNull();
   });
 
   test("the ⋯ menu lists the actions, Open run and Stop for a full member", async () => {
@@ -120,12 +116,7 @@ describe("ConversationSheet", () => {
     await loaded(view);
 
     openMenu(view);
-    expect(menuItemNames(view)).toEqual([
-      "Done",
-      "Continue without reply",
-      "Open run",
-      "Stop",
-    ]);
+    expect(menuItemNames(view)).toEqual(["Done", "Open run", "Stop"]);
     expect(
       view.getByRole("menuitem", { name: "Open run" }).getAttribute("href"),
     ).toBe(
@@ -146,7 +137,6 @@ describe("ConversationSheet", () => {
     openMenu(view);
     expect(menuItemNames(view)).toEqual([
       "Ask it to finish",
-      "Continue without reply",
       "Open run",
       "Stop",
     ]);
@@ -162,7 +152,6 @@ describe("ConversationSheet", () => {
 
     openMenu(view);
     expect(menuItemNames(view)).toEqual(["Ask it to finish", "Open run"]);
-    expect(continueMock).not.toHaveBeenCalled();
   });
 
   test("without a Task there is no Stop", async () => {

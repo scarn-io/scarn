@@ -9,6 +9,7 @@ import {
   missingGrantMessage,
   NO_WORK_ITEM_MESSAGE,
 } from "./_shared/work-item-tool-support";
+import { readBody } from "./_shared/run-cache-test-support";
 import {
   createScarnGetWorkItemTool,
   getWorkItem,
@@ -41,7 +42,8 @@ describe("getWorkItem", () => {
         fetch,
       );
 
-      expect(JSON.parse(output)).toEqual({
+      expect(output.split("\n")[0]).toMatch(/^Fetched \d{4}-\d{2}-\d{2}T/);
+      expect(JSON.parse(readBody(output))).toEqual({
         id: "item-self",
         title: "T",
         url: null,
@@ -155,10 +157,12 @@ describe("getWorkItem", () => {
         new Response(JSON.stringify({ id: "item-other", comments })),
       );
       const firstPage = JSON.parse(
-        await getWorkItem(
-          { workItemId: "item-other" },
-          workspacePath,
-          first.fetch,
+        readBody(
+          await getWorkItem(
+            { workItemId: "item-other" },
+            workspacePath,
+            first.fetch,
+          ),
         ),
       ) as { id: string; comments: typeof comments; url: string };
 
@@ -191,13 +195,15 @@ describe("getWorkItem", () => {
         ),
       );
       const nextPage = JSON.parse(
-        await getWorkItem(
-          {
-            workItemId: "item-other",
-            commentsCursor: firstPage.comments.nextCursor,
-          },
-          workspacePath,
-          next.fetch,
+        readBody(
+          await getWorkItem(
+            {
+              workItemId: "item-other",
+              commentsCursor: firstPage.comments.nextCursor,
+            },
+            workspacePath,
+            next.fetch,
+          ),
         ),
       ) as unknown;
 
@@ -279,7 +285,9 @@ describe("getWorkItem", () => {
       );
 
       const output = JSON.parse(
-        await getWorkItem({ workItemId: "item-self" }, workspacePath, fetch),
+        readBody(
+          await getWorkItem({ workItemId: "item-self" }, workspacePath, fetch),
+        ),
       ) as unknown;
 
       const page = (id: string): string =>

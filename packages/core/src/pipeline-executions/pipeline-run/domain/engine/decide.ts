@@ -328,7 +328,7 @@ function onQuestionAnswered(
     questionId: question.id,
     patch: {
       status: "answered",
-      answerCommentId: event.answer?.commentId ?? null,
+      answerCommentId: event.answer.commentId,
       answeredByUserId: event.userId,
       resolvedAt: now,
     },
@@ -339,9 +339,9 @@ function onQuestionAnswered(
     patch: {
       status: "succeeded",
       result: {
-        replied: event.answer !== null,
-        body: event.answer?.body ?? null,
-        commentId: event.answer?.commentId ?? null,
+        replied: true,
+        body: event.answer.body,
+        commentId: event.answer.commentId,
       },
       resolvedByUserId: event.userId,
       resolvedAt: now,

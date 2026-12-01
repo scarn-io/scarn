@@ -283,8 +283,8 @@ export const completeTaskAndAdvance = async (
   );
 
 /**
- * A person's action on a Task's conversation (`replyToTask`, `continueTask`
- * or `endTask`) with the pipeline port, which advances the run of the
+ * A person's action on a Task's conversation (`replyToTask` or `endTask`)
+ * with the pipeline port, which advances the run of the
  * visit that owns the Task. Returns the conversation.
  */
 export const actOnTaskAndAdvance = async <I>(

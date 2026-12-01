@@ -25,11 +25,16 @@ export const MAX_OPEN_CHILD_WORK_ITEMS = 50;
 /** Fixed page size for posted comments in an agent's work-item read. */
 export const TASK_RUN_WORK_ITEM_COMMENTS_PAGE_SIZE = 50;
 
-/** Omit `commentsCursor` for the first page; otherwise pass `comments.nextCursor` unchanged. */
+/**
+ * Omit `commentsCursor` for the first page; otherwise pass `comments.nextCursor` unchanged.
+ * `etag` is the `ETag` of a previous identical read: when it still matches,
+ * the API answers 304 with no body.
+ */
 export const readTaskRunWorkItemInputSchema = z.object({
   claimToken: z.string().trim().min(1),
   workItemId: workItemIdSchema,
   commentsCursor: z.string().min(1).optional(),
+  etag: z.string().min(1).max(200).optional(),
 });
 
 /**

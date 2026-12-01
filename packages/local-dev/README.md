@@ -26,7 +26,8 @@ ENABLE_DEV_LOGIN=true bun run dev         # leave running
 ## Commands
 
 ```sh
-bun run --filter @scarn/local-dev seed      # every time you want a clean slate
+bun run --filter @scarn/local-dev seed      # every time you want a clean slate; queues nothing
+bun run --filter @scarn/local-dev seed -- --queue-all   # also queue a run for every item
 bun run --filter @scarn/local-dev work      # add the sandbox to the background worker
 bun run --filter @scarn/local-dev work -- -c 4                              # 4 tasks at once
 bun run --filter @scarn/local-dev work -- --once                            # one task, then exit
@@ -89,12 +90,22 @@ server, so its worker, logs and saved settings stay apart from an installed
    `acme-shop.git`, then runs `pipelines push`, which publishes the
    `local-secrets` environment before the steps and also publishes the
    pipelines and the `default`, `ld-schedule` and `ld-github-import` project
-   automations, then enables `default` and `ld-schedule` with
-   `automations enable`.
-9. **Work items.** Upserts 29 work items. The default automation routes and
-   queues each one as it becomes ready.
+   automations, then enables `ld-schedule` with `automations enable`.
+   `default` is disabled unless you pass `--queue-all`.
+9. **Work items.** Upserts 29 work items. Without `--queue-all` nothing is
+   queued; with it, the default automation routes and queues each one as it
+   becomes ready.
 10. **Prints** the project URL and a table of each item's key, pipeline,
     expected outcome and id.
+
+To run one item, queue its pipeline from the checkout and start the worker:
+
+```sh
+cd ~/.scarn-local-dev/acme-shop
+SCARN_BASE_URL=http://localhost:3000 bun <repo>/apps/cli/src/index.ts \
+  pipelines run <pipeline> --work-item-id <id>
+bun run --filter @scarn/local-dev work
+```
 
 ## Pipelines
 

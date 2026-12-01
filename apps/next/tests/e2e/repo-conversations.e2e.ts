@@ -36,16 +36,24 @@ test("a member starts a Task about the project, sees it queued, then deletes it"
 
   await page.waitForURL(new RegExp(`${runsPath}/tasks/[0-9a-f-]{36}$`, "u"));
   const taskPath = new URL(page.url()).pathname;
-  await expect(page.getByTestId("chat-transcript")).toContainText(question);
-  await expect(page.getByText("Queued", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/Resolved when execution starts/u)).toBeVisible();
+  await expect(page.getByTestId("task-transcript-scroll")).toContainText(
+    question,
+  );
+  const sidebar = page.getByRole("complementary", { name: "Task" });
+  await expect(sidebar.getByText("Queued", { exact: true })).toBeVisible();
+  await expect(
+    sidebar.getByText(/Resolved when execution starts/u),
+  ).toBeVisible();
 
   await page.goto(tasksUrl);
   const row = page.getByRole("link", { name: question });
   await expect(row).toBeVisible();
 
   await page.goto(taskPath);
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("complementary", { name: "Task" })
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(
     "Deleted conversations can't be recovered.",

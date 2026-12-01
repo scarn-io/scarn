@@ -1,12 +1,20 @@
 /**
  * Both checkout runtimes write a steered rerun's previous-run findings and
  * transcript next to the current-execution metadata, and an unreadable
- * transcript does not fail the launch. Every external boundary is faked (see
+ * transcript does not fail the launch; each launch also empties the plugin's
+ * `.scarn/cache`. Every external boundary is faked (see
  * `orchestrator-launch-fakes.ts`).
  * `writePreviousRunFiles` itself renders only the conversation stream and
  * still writes findings when the transcript is unavailable.
  */
-import { access, mkdtemp, readFile, rm } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -139,6 +147,19 @@ describe("launch with a previousRun", () => {
     expect(await exists(path.join(workspacePath, ".scarn/previous-run"))).toBe(
       false,
     );
+  });
+
+  test("the launch starts with an empty run cache", async () => {
+    const cached = path.join(workspacePath, ".scarn/cache/x.json");
+    await mkdir(path.dirname(cached), { recursive: true });
+    await writeFile(cached, "{}\n", "utf8");
+
+    await workspaceOrchestrator().launch({
+      ...buildLaunchInput(),
+      startAgent: false,
+    });
+
+    expect(await exists(path.join(workspacePath, ".scarn/cache"))).toBe(false);
   });
 
   test("the host launch writes the files into its checkout", async () => {

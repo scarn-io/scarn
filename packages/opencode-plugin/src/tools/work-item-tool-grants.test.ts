@@ -31,6 +31,7 @@ function toolsFor(grants: Grant[]): Map<string, ToolInfo> {
     grants,
     api: null,
     workItemLinks: null,
+    conversationId: null,
   });
   return new Map(tools.map((tool) => [tool.name, tool]));
 }
@@ -95,6 +96,7 @@ describe("work item tools follow the grants", () => {
         grants: [],
         api: null,
         workItemLinks: null,
+        conversationId: null,
       }),
     ).toEqual([]);
   });
@@ -108,6 +110,7 @@ describe("work item tools follow the grants", () => {
       grants: [grant("create", "project", ["intake"])],
       api: null,
       workItemLinks: null,
+      conversationId: null,
     });
 
     expect(tools.map((tool) => tool.name)).toEqual([

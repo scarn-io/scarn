@@ -194,6 +194,7 @@ describe("current execution info for the work item tools", () => {
           appBaseUrl: "https://scarn.example",
           projectPath: "acme/web",
         },
+        conversationId: "conversation-1",
       });
 
       expect(
@@ -220,6 +221,7 @@ describe("current execution info for the work item tools", () => {
           appBaseUrl: "https://scarn.example",
           projectPath: "acme/web",
         },
+        conversationId: "conversation-1",
       });
     },
   );

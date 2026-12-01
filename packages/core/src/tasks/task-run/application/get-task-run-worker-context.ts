@@ -68,8 +68,9 @@ const CURRENT_EXECUTION_INFO_RELATIVE_PATH =
   ".scarn/current-execution/execution.json";
 const STEP_INSTRUCTIONS_PLACEHOLDER = "__SCARN_STEP_INSTRUCTIONS__";
 /** Only for a Task on a work item; a chat (no work item) gets no such line. */
-const WORK_ITEM_PROMPT_LINE =
-  "Your work item is the one this Task runs on (its work item id is above). Read it live with `scarn-get-work-item` before you change it; leave out `workItemId` to read your own. Changes are recorded as you call the tools and applied when your run ends successfully.";
+function workItemPromptLine(workItemId: string): string {
+  return `Your work item is ${workItemId}. Read it, with its comments, using \`scarn-get-work-item\` before you change it; leave out \`workItemId\` to read your own. Changes are recorded as you call the tools and applied when your run ends successfully.`;
+}
 
 function buildPromptText(input: {
   prompt: string;
@@ -119,7 +120,9 @@ function buildPromptText(input: {
     }),
     ...buildConversationPromptLines(input.continuation),
     ...buildGrantsAddedPromptLines(input.grantsAdded),
-    ...(input.workItemId === null ? [] : [WORK_ITEM_PROMPT_LINE]),
+    ...(input.workItemId === null
+      ? []
+      : [workItemPromptLine(input.workItemId)]),
     ...buildRequestAccessPromptLines(input.grantRequests),
     "",
     "Step input JSON:",

@@ -80,12 +80,6 @@ export const postMessageMock = mock(
     return Promise.resolve(api.messageResponse());
   },
 );
-export const continueMock = mock(() =>
-  Promise.resolve({
-    data: buildConversation("reply_pending", api.endsWith),
-    error: null,
-  }),
-);
 export const doneMock = mock(() =>
   Promise.resolve({
     data: buildConversation("closed", api.endsWith),
@@ -114,13 +108,7 @@ export function resetApi() {
     data: buildConversation("reply_pending", api.endsWith),
     error: null,
   });
-  for (const fn of [
-    getMock,
-    postMessageMock,
-    continueMock,
-    doneMock,
-    cancelTaskMock,
-  ]) {
+  for (const fn of [getMock, postMessageMock, doneMock, cancelTaskMock]) {
     fn.mockClear();
   }
 }
@@ -133,7 +121,6 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
         return {
           get: getMock,
           messages: { post: postMessageMock },
-          continue: { post: continueMock },
           done: { post: doneMock },
         };
       },

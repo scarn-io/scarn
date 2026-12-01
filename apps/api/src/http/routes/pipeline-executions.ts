@@ -12,10 +12,8 @@ import {
 import { cancelPipelineRun as cancelPipelineExecution } from "@scarn/core/pipeline-executions/pipeline-run/application/cancel-pipeline-run";
 import { answerQuestionAndAdvance } from "@scarn/core/pipeline-executions/pipeline-run/application/comment-and-advance";
 import { workItemCommentSchema } from "@scarn/core/work-items/work-item-comment/contracts/work-item-comment-contracts";
-import { continueWithoutReply } from "@scarn/core/pipeline-executions/pipeline-run/application/continue-without-reply";
 import {
   answerQuestionBodySchema,
-  continueWithoutReplyInputSchema,
   createPipelineExecutionInputSchema,
   getPipelineExecutionInputSchema,
   pipelineExecutionSchema,
@@ -29,6 +27,9 @@ const pipelineExecutionIdParamsSchema = z.object({
 });
 const visitParamsSchema = pipelineExecutionIdParamsSchema.extend({
   visitId: getPipelineExecutionInputSchema,
+});
+const questionParamsSchema = pipelineExecutionIdParamsSchema.extend({
+  questionId: getPipelineExecutionInputSchema,
 });
 
 const commandResponses = {
@@ -125,7 +126,7 @@ export const createPipelineExecutionRoutes = (appContext: AppContext) =>
     .post(
       "/pipeline-executions/:pipelineExecutionId/questions/:questionId/answer",
       {
-        params: continueWithoutReplyInputSchema,
+        params: questionParamsSchema,
         body: answerQuestionBodySchema,
         response: responseSchemas({
           ...commandResponses,
@@ -141,33 +142,10 @@ export const createPipelineExecutionRoutes = (appContext: AppContext) =>
       async ({ params, body, auth }) =>
         await answerQuestionAndAdvance(
           {
-            ...continueWithoutReplyInputSchema.parse(params),
+            ...questionParamsSchema.parse(params),
             body: answerQuestionBodySchema.parse(body).body,
           },
           { ...appContext, userAuthz: auth.userAuthz },
-        ),
-    )
-    .post(
-      "/pipeline-executions/:pipelineExecutionId/questions/:questionId/continue",
-      {
-        params: continueWithoutReplyInputSchema,
-        response: responseSchemas(commandResponses),
-        detail: {
-          operationId: "continueWithoutReply",
-          description:
-            "Resumes the visit waiting on an open question without a reply: the question becomes answered with no answer comment and the wait's result is `{ replied: false, body: null, commentId: null }`. Requires `executions:write`.",
-          tags: ["PipelineExecutions"],
-        },
-      },
-      async ({ params, auth }) =>
-        Result.unwrap(
-          await continueWithoutReply(
-            continueWithoutReplyInputSchema.parse(params),
-            {
-              ...appContext,
-              userAuthz: auth.userAuthz,
-            },
-          ),
         ),
     )
     .put(

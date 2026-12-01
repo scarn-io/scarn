@@ -142,6 +142,10 @@ describe("buildCommitAndPushWorkBranch exclude paths", () => {
     expect(await commitExcludePaths()).toContain(".scarn/grant-request.json");
   });
 
+  test("never commits the plugin's run cache", async () => {
+    expect(await commitExcludePaths()).toContain(".scarn/cache");
+  });
+
   test("always excludes the managed devcontainers directory", async () => {
     expect(WORK_BRANCH_EXCLUDE_PATHS).toContain(MANAGED_DEVCONTAINERS_DIR);
     expect(await commitExcludePaths()).toContain(
