@@ -22,6 +22,7 @@ import {
   ManagedConnectionNotReadyError,
 } from "../application/managed-connection-not-ready-error";
 import { McpConnectionAuthRejectedError } from "../application/mcp-connection-auth-rejected-error";
+import { retrySealWhileBlocked } from "../application/retry-seal-while-blocked";
 import { MCP_CONNECTION_AUTH_INVALID_ERROR_CODE } from "./mcp-server-ref-resolver";
 import { fetchAuthenticatedSession } from "../../../auth/session/application/fetch-authenticated-session";
 import { WorkerAuthError } from "../../../auth/session/domain/worker-auth-error";
@@ -87,7 +88,14 @@ export type TaskPlaneWorkerClientOptions = {
   resolveUserId?:
     | ((input: { baseUrl: string; accessToken: string }) => Promise<string>)
     | undefined;
+  /** Waits between retries of a blocked seal; defaults to a timer (tests). */
+  sleep?: ((milliseconds: number) => Promise<void>) | undefined;
 };
+
+const sleepFor = (milliseconds: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
 
 async function resolveSessionUserId(input: {
   baseUrl: string;
@@ -258,9 +266,43 @@ export async function createTaskPlaneWorkerClient(
     },
   });
 
+  const sleep = options.sleep ?? sleepFor;
+  const retrySeal = <T>(
+    kind: string,
+    taskRunId: string,
+    seal: () => Promise<T>,
+  ) =>
+    retrySealWhileBlocked(seal, {
+      sleep,
+      onBlocked: ({ code, attempt, retryInMs }) => {
+        logWorkWarn(
+          "step",
+          `The server asked to wait before the ${kind}; retrying`,
+          {
+            taskRunId,
+            code,
+            attempt,
+            retryInMs,
+          },
+        );
+      },
+    });
+
   return {
     ...planeClient,
     userId: parseUuidV7(userId),
+    completeTaskRun: (input) =>
+      retrySeal("completion", input.taskRunId, () =>
+        planeClient.completeTaskRun(input),
+      ),
+    failTaskRun: (input) =>
+      retrySeal("failure report", input.taskRunId, () =>
+        planeClient.failTaskRun(input),
+      ),
+    yieldTaskRun: (input) =>
+      retrySeal("yield", input.taskRunId, () =>
+        planeClient.yieldTaskRun(input),
+      ),
     apiBaseUrl: baseUrl,
     claimTaskRuns: async (input) =>
       (await planeClient.claimTaskRuns(input)).map((claim) => ({
