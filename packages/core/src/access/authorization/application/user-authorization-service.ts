@@ -17,9 +17,11 @@ export type RequireProjectPermissionInput = {
  * `isPublicNonMemberGrant` is true exactly when the permission was satisfied
  * by `ProjectEntity.visibility === "public"` rather than by an explicit
  * membership row, and those reads must be excluded from the owning org's
- * usage-quota accounting.
+ * usage-quota accounting. `orgId` is the project's owning org, read in the
+ * same check.
  */
 export type ProjectPermissionGrant = {
+  orgId: UuidV7;
   membership: ProjectMembership | null;
   isPublicNonMemberGrant: boolean;
 };

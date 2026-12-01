@@ -1,6 +1,9 @@
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
-import { assertProjectPermission } from "@scarn/core/projects/project/application/project-authorization";
+import {
+  assertProjectAccessPermission,
+  assertProjectPermission,
+} from "@scarn/core/projects/project/application/project-authorization";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { ProjectEntity } from "@scarn/core/projects/project/domain/project-entity";
@@ -23,13 +26,17 @@ export class ProjectAuthorizationService implements UserAuthorizationService {
     permission,
     dbExecutor,
   }: RequireProjectPermissionInput): Promise<ProjectPermissionGrant> {
-    const project = await this.projectRepo.load(projectId, dbExecutor);
+    const access = await this.projectRepo.loadAccess(
+      projectId,
+      this.actorId,
+      dbExecutor,
+    );
 
-    if (!project) {
+    if (!access) {
       throw new ResourceNotFoundError("Project", projectId);
     }
 
-    return this.requirePermissionOnProject(project, permission);
+    return assertProjectAccessPermission(access, this.actorId, permission);
   }
 
   public requirePermissionOnProject(
@@ -43,8 +50,12 @@ export class ProjectAuthorizationService implements UserAuthorizationService {
     projectId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<ProjectMembership> {
-    const project = await this.projectRepo.load(projectId, dbExecutor);
-    const membership = project?.getMembership(this.actorId);
+    const access = await this.projectRepo.loadAccess(
+      projectId,
+      this.actorId,
+      dbExecutor,
+    );
+    const membership = access?.membership;
 
     if (!membership) {
       throw new ResourceNotFoundError("Project", projectId);

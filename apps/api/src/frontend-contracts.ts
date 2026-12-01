@@ -27,6 +27,7 @@ export {
   laneGroupSchema,
   laneSchema,
   visitThreadSchema,
+  workItemDecisionWaitSchema,
 } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-contracts";
 export {
   artifactSchema,
@@ -133,6 +134,7 @@ export type {
   VisitThreadContract,
   VisitQuestionContract,
   WaitFor,
+  WorkItemDecisionWaitContract,
   WorkItemQuestionContract,
 } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-contracts";
 export type {

@@ -4,6 +4,13 @@ import type { PlanId } from "@scarn/core/billing/plan/contracts/plan-contracts";
 import type { UsageMeter } from "../domain/usage-meter-entity";
 import type { OrgRetainedBytes } from "./storage-usage-reader";
 
+export type UsageMeterIncrement = {
+  writes?: number | undefined;
+  reads?: number | undefined;
+  storageBytes?: number | undefined;
+  signalTokens?: number | undefined;
+};
+
 export type UsageMeterRepo = {
   /**
    * Loads the persisted meter for an org's billing period, or `null` when no row
@@ -31,6 +38,22 @@ export type UsageMeterRepo = {
   ): Promise<UsageMeter>;
 
   save(meter: UsageMeter, dbExecutor?: DbExecutor): Promise<UsageMeter>;
+
+  /**
+   * Adds `usage` to the org's meter for `period` in one statement, starting
+   * the row on `planId` when there is none, and returns the meter as saved.
+   * Only the counters given change; an existing row keeps its plan. Amounts
+   * may be negative (a reversal or a compensating take-back); every stored
+   * total floors at 0. Caps are not checked: callers that must respect them
+   * compare against the returned meter.
+   */
+  addUsage(
+    orgId: UuidV7,
+    period: string,
+    planId: PlanId,
+    usage: UsageMeterIncrement,
+    dbExecutor?: DbExecutor,
+  ): Promise<UsageMeter>;
 
   /**
    * Set-based storage reconciliation for a billing `period`. In a fixed number

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { runProjectIntegrationSync } from "@/integrations/github-ingest/application/run-project-integration-sync";
 import {
   GitHubTokenProjectIntegration,
@@ -67,6 +68,7 @@ const createHarness = (status = 200) => {
           },
           requireProjectPermission: () =>
             Promise.resolve({
+              orgId: createUuidV7(),
               membership: null,
               isPublicNonMemberGrant: false,
             }),

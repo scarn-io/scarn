@@ -14,6 +14,9 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
  *   listener checks readiness itself.
  * - `closed`: items that became closed.
  * - `labelsAdded`: the labels an item gained in one write (sync or Scarn).
+ *
+ * A listener may also offer `batch`, for a caller that delivers many events
+ * at once (`DeferredWorkItemEvents`).
  */
 export type WorkItemEventsPort = {
   created(workItemIds: UuidV7[], tx: DbExecutor): Promise<void>;
@@ -24,4 +27,21 @@ export type WorkItemEventsPort = {
     labels: string[],
     tx: DbExecutor,
   ): Promise<void>;
+  batch?(): WorkItemEventsBatch;
+};
+
+/** The labels an item gained in one write. */
+export type WorkItemLabelWrite = { workItemId: UuidV7; labels: string[] };
+
+/**
+ * The same events as `WorkItemEventsPort`, delivered by one caller in one
+ * transaction, with every label write at once (handled in the order given).
+ * The listener may read what the events are about once for the whole batch,
+ * so use a batch for one delivery only.
+ */
+export type WorkItemEventsBatch = {
+  created(workItemIds: UuidV7[], tx: DbExecutor): Promise<void>;
+  mayHaveBecomeReady(workItemIds: UuidV7[], tx: DbExecutor): Promise<void>;
+  closed(workItemIds: UuidV7[], tx: DbExecutor): Promise<void>;
+  labelsAdded(writes: WorkItemLabelWrite[], tx: DbExecutor): Promise<void>;
 };

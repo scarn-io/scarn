@@ -15,7 +15,6 @@ import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { deriveArtifactObjectKey } from "../domain/artifact-object-key";
 import { buildArtifactStoreRef } from "../domain/artifact-store-ref";
@@ -47,7 +46,6 @@ export const recordTaskArtifact = async (
     artifactBundleRepo,
     artifactBundleLimits,
     objectStorageBucket,
-    orgRepo,
     timeProvider,
     domainEventDispatcher,
     analytics,
@@ -60,7 +58,6 @@ export const recordTaskArtifact = async (
     artifactBundleRepo?: ArtifactBundleRepo | undefined;
     artifactBundleLimits?: ArtifactBundleLimits | undefined;
     objectStorageBucket?: string | null | undefined;
-    orgRepo?: OrgRepo | undefined;
     timeProvider: TimeProvider;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     analytics: AnalyticsPort;
@@ -81,11 +78,11 @@ export const recordTaskArtifact = async (
   const db = dbExecutor ?? getDb();
 
   const outcome = await db.transaction(async (tx) => {
-    const task = await taskRunRepo.load(taskRunId, tx);
+    const task = await taskRunRepo.loadClaim(taskRunId, tx);
     if (!task) {
       return Result.err(new ResourceNotFoundError("Task", taskRunId));
     }
-    await userAuthz.requireProjectPermission({
+    const { orgId } = await userAuthz.requireProjectPermission({
       projectId: task.projectId,
       permission: "executions:write",
     });
@@ -151,6 +148,7 @@ export const recordTaskArtifact = async (
 
     await emitArtifactStoredEvent(
       {
+        orgId,
         projectId: task.projectId,
         taskRunId: task.id,
         artifactId,
@@ -163,7 +161,7 @@ export const recordTaskArtifact = async (
         // null-assertion on a freshly-inserted row.
         sizeBytes: parsedInput.sizeBytes,
       },
-      { orgRepo, domainEventDispatcher, logger, dbExecutor: tx },
+      { domainEventDispatcher, logger, dbExecutor: tx },
     );
 
     return Result.ok(artifact);
@@ -183,46 +181,39 @@ export const recordTaskArtifact = async (
 /**
  * Best-effort emission of {@link ArtifactStoredDomainEvent} for usage metering,
  * mirroring the log-archived event path in `finalize-task-log`. The
- * owning org is resolved here and the event is published within the active
+ * event is published within the active
  * transaction so the usage handler's `FOR UPDATE` lock participates in the same
  * atomic unit. Any failure is logged and swallowed so usage accounting can never
- * break artifact recording. Only emitted when `orgRepo` + `domainEventDispatcher`
- * are wired.
+ * break artifact recording. Only emitted when `domainEventDispatcher` is wired.
  */
 const emitArtifactStoredEvent = async (
   artifact: {
+    orgId: UuidV7;
     projectId: UuidV7;
     taskRunId: UuidV7;
     artifactId: UuidV7;
     sizeBytes: number;
   },
   {
-    orgRepo,
     domainEventDispatcher,
     logger,
     dbExecutor,
   }: {
-    orgRepo?: OrgRepo | undefined;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
     dbExecutor: DbTransaction;
   },
 ): Promise<void> => {
-  if (!orgRepo || !domainEventDispatcher) {
+  if (!domainEventDispatcher) {
     return;
   }
 
   try {
-    const org = await orgRepo.findByProjectId(artifact.projectId, dbExecutor);
-    if (!org) {
-      return;
-    }
-
     await dbExecutor.transaction(async (tx) => {
       await domainEventDispatcher.publish(
         [
           new ArtifactStoredDomainEvent({
-            orgId: org.id,
+            orgId: artifact.orgId,
             projectId: artifact.projectId,
             taskRunId: artifact.taskRunId,
             artifactId: artifact.artifactId,

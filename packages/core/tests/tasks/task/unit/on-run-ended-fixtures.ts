@@ -2,7 +2,7 @@ import { vi } from "bun:test";
 import { fixedTimeProvider } from "tests/utils";
 import { recordingWorkNotifier } from "tests/tasks/task-run/recording-work-notifier";
 import type { DbExecutor } from "@/lib/db/db-executor";
-import { createUuidV7 } from "@/common/contracts/uuid-v7";
+import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { ConversationRepo } from "@/conversations/conversation/application/conversation-repo";
 import type { ConversationEntity } from "@/conversations/conversation/domain/conversation-entity";
 import type { UserNotificationEntity } from "@/notifications/user-notification/domain/user-notification-entity";
@@ -54,7 +54,17 @@ export const setup = (task: TaskEntity, runs: TaskRunEntity[] = []) => {
   );
   const created: TaskRunEntity[] = [];
   const taskRunRepo = {
-    listByTaskId: vi.fn(() => Promise.resolve(runs)),
+    listOutlinesByTaskId: vi.fn(() => Promise.resolve(runs)),
+    hasLaterRun: vi.fn((_taskId: UuidV7, number: number) =>
+      Promise.resolve(runs.some((each) => each.number > number)),
+    ),
+    countContinuationRuns: vi.fn((_taskId: UuidV7, number: number) =>
+      Promise.resolve(
+        runs.filter(
+          (each) => each.reason === "continuation" && each.number <= number,
+        ).length,
+      ),
+    ),
     create: vi.fn((run: TaskRunEntity) => {
       created.push(run);
       return Promise.resolve(run);

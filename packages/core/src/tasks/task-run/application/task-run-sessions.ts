@@ -10,16 +10,16 @@ import type { DbExecutor, DbTransaction } from "@scarn/core/lib/db/db-executor";
 import type { DomainEvent } from "@scarn/core/lib/domain-events/domain-event";
 import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import type { Logger } from "@scarn/observability/logging";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
+import type { OrgByProjectFinder } from "@scarn/core/organizations/organization/application/memoize-org-by-project";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 import { SessionSavedDomainEvent } from "../domain/session-saved.domain-event";
 import { SessionsReleasedDomainEvent } from "../domain/sessions-released.domain-event";
 import type { EndedTaskSessions } from "./delete-task-sessions";
-import type { TaskRunRepo } from "./task-run-repo";
+import type { TaskRunOutline, TaskRunRepo } from "./task-run-repo";
 
 export type TaskRunSessionsDeps = {
   taskRunRepo: Pick<TaskRunRepo, "clearSessions">;
-  orgRepo?: Pick<OrgRepo, "findByProjectId"> | undefined;
+  orgRepo?: OrgByProjectFinder | undefined;
   domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
   logger?: Logger | undefined;
 };
@@ -82,7 +82,10 @@ export const recordSessionSaved = async (
  * ignored. Every run must belong to the same project.
  */
 export const releaseTaskRunSessions = async (
-  runs: TaskRunEntity[],
+  runs: readonly Pick<
+    TaskRunOutline,
+    "id" | "projectId" | "sessionObjectKey" | "sessionSizeBytes"
+  >[],
   deps: TaskRunSessionsDeps & {
     endedTaskSessions?: EndedTaskSessions | undefined;
   },

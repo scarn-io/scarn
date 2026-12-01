@@ -22,6 +22,19 @@ export type PipelineRunHistory = {
   visitTasks: VisitTask[];
 };
 
+/**
+ * What a visit's thread needs before reading Tasks: the run's project, and
+ * the visit (null when the run has no such visit) with its Task's latest run.
+ */
+export type VisitThreadAnchor = {
+  projectId: UuidV7;
+  visit: {
+    id: UuidV7;
+    nodeId: string;
+    latestTaskRunId: UuidV7 | null;
+  } | null;
+};
+
 export type ConversationVisitRef = {
   pipelineRunId: UuidV7;
   visitId: UuidV7;
@@ -52,11 +65,6 @@ export type PipelineRunRepo = {
     run: PipelineRunEntity,
     dbExecutor?: DbExecutor,
   ): Promise<PipelineRunEntity>;
-  /** Newest first. */
-  listByProjectId(
-    projectId: UuidV7,
-    dbExecutor?: DbExecutor,
-  ): Promise<PipelineRunEntity[]>;
   listByWorkItemAndPipelineGraphId(
     workItemId: WorkItemId,
     pipelineGraphId: UuidV7,
@@ -93,6 +101,12 @@ export type PipelineRunRepo = {
     taskRunId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<{ pipelineRunId: UuidV7; nodeId: string } | null>;
+  /** One query: null when the run doesn't exist. */
+  findVisitThreadAnchor(
+    pipelineRunId: UuidV7,
+    visitId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<VisitThreadAnchor | null>;
   /** The visit whose Task's conversation this is; null for one no visit's Task has. */
   findVisitByConversationId(
     conversationId: UuidV7,

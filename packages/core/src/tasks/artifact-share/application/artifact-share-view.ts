@@ -1,7 +1,10 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreError, ResourceNotFoundError } from "@scarn/core/lib/errors";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
+import type {
+  ProjectPermissionGrant,
+  UserAuthorizationService,
+} from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
 import type {
   ArtifactBundleRecord,
@@ -96,14 +99,15 @@ export const toArtifactShareContract = (
 /**
  * Check the caller may manage a project's share links. Sharing is always
  * explicit (plan decision 8): a public project's read grant to a non-member
- * never counts, so they are refused like any non-member.
+ * never counts, so they are refused like any non-member. Returns the grant,
+ * which carries the project's org id.
  */
 export const requireShareManagementPermission = async (
   userAuthz: UserAuthorizationService,
   projectId: UuidV7,
   permission: ProjectPermission,
   dbExecutor?: DbExecutor,
-): Promise<void> => {
+): Promise<ProjectPermissionGrant> => {
   const grant = await userAuthz.requireProjectPermission({
     projectId,
     permission,
@@ -117,6 +121,7 @@ export const requireShareManagementPermission = async (
       meta: { permission },
     });
   }
+  return grant;
 };
 
 /**

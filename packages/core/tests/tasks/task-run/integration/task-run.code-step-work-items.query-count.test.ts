@@ -45,8 +45,8 @@ const countingPool = () => {
 /**
  * What `POST /task-runs/:id/work-item-upserts` costs in queries. The Jira
  * import re-sends its newest issue every poll; when nothing is newer the call
- * reads the run's access, the claiming user's permission (project and
- * memberships) and the stored items, and writes nothing.
+ * reads the run's access, the claiming user's permission (one query) and
+ * the stored items, and writes nothing.
  */
 describe("task run code-step work item upsert query count", () => {
   const appContext = createAppContext({ timeProvider: fixedTimeProvider(NOW) });
@@ -77,7 +77,7 @@ describe("task run code-step work item upsert query count", () => {
     await pool.end();
   });
 
-  test("a call with nothing newer runs 4 queries and writes nothing", async () => {
+  test("a call with nothing newer runs 3 queries and writes nothing", async () => {
     if (!projectId || !ownerUserId) {
       throw new Error("Expected setup to complete");
     }
@@ -107,7 +107,7 @@ describe("task run code-step work item upsert query count", () => {
     const queries = statements.filter(
       (text) => !TRANSACTION_CONTROL.test(text),
     );
-    expect(queries).toHaveLength(4);
+    expect(queries).toHaveLength(3);
     expect(queries.some((text) => /\binsert\b|\bupdate\b/i.test(text))).toBe(
       false,
     );

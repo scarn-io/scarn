@@ -46,11 +46,7 @@ export const listProjectTasks = async (
   if (!project) {
     return Result.err(new ResourceNotFoundError("Project", projectId));
   }
-  await userAuthz.requireProjectPermission({
-    projectId,
-    permission: "executions:read",
-    dbExecutor,
-  });
+  userAuthz.requirePermissionOnProject(project, "executions:read");
 
   const limit = query.limit ?? DEFAULT_PROJECT_TASKS_LIMIT;
   const scope: ProjectTaskSummaryScope = {

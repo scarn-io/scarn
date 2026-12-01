@@ -22,6 +22,24 @@ export type ScheduleConcurrencyGroupKey = {
 export type ConcurrencyGroupKey =
   StepConcurrencyGroupKey | ScheduleConcurrencyGroupKey;
 
+/**
+ * The Task columns its runs' worker context reads: who started it, its
+ * conversation and step definition, its grants and turns, and its
+ * environment selection.
+ */
+export type TaskRunFacts = Pick<
+  TaskEntity,
+  | "id"
+  | "workItemId"
+  | "stepDefinitionId"
+  | "conversationId"
+  | "startedByScheduleId"
+  | "grants"
+  | "grantRequests"
+  | "maxTurns"
+  | "environmentSelection"
+>;
+
 export const isScheduleConcurrencyGroup = (
   group: ConcurrencyGroupKey,
 ): group is ScheduleConcurrencyGroupKey => "scheduleId" in group;
@@ -30,6 +48,15 @@ export type TaskRepo = {
   load(id: UuidV7, dbExecutor?: DbExecutor): Promise<TaskEntity | null>;
   /** The Task's project, reading only `project_id`; null when it doesn't exist. */
   loadProjectId(id: UuidV7, dbExecutor?: DbExecutor): Promise<UuidV7 | null>;
+  /**
+   * What the Task contributes to its runs' worker context, reading only
+   * those columns; null when it doesn't exist. Throws `TASK_ROW_UNREADABLE`
+   * when its grants or environment selection are unreadable.
+   */
+  loadRunFacts(
+    id: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunFacts | null>;
   /** Locks the Task row until the transaction ends. */
   lock(id: UuidV7, dbExecutor: DbExecutor): Promise<TaskEntity | null>;
   /**

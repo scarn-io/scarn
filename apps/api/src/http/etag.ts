@@ -30,6 +30,32 @@ export const jsonEtag = async (body: unknown): Promise<string> => {
   return `"${hex}"`;
 };
 
+/** Whether the request's `If-None-Match` names `etag` (or is `*`). */
+export const etagMatches = (etag: string, request: Request): boolean => {
+  const held = candidateTags(undefined, request.headers.get("if-none-match"));
+  return held.includes("*") || held.includes(opaqueTag(etag));
+};
+
+/**
+ * Revalidation for a read route whose tag is known before its body: sets the
+ * `ETag` header and `Cache-Control: private, no-cache` (shared caches never
+ * store it; browsers revalidate every time), then returns an empty 304 when
+ * the request already holds the tag, else `body`.
+ *
+ * Declare `304: z.null().optional()` in the route's `responseSchemas`.
+ */
+export const respondWithKnownEtag = <Body>(
+  read: { etag: string; body: Body | null },
+  set: Pick<Context["set"], "headers">,
+) => {
+  set.headers.etag = read.etag;
+  set.headers["cache-control"] = "private, no-cache";
+  return read.body === null ? status(304, null) : read.body;
+};
+
+/** `opaque` as a strong `ETag` header value. */
+export const strongEtag = (opaque: string): string => `"${opaque}"`;
+
 /**
  * Revalidation for a read route. Sets the body's `ETag` header and returns
  * the body, or returns an empty 304 when the client already holds it: when

@@ -1,7 +1,7 @@
 import type { TaskRunWorkerContextContract } from "../contracts/task-run-contracts";
 import type { TaskRunReason } from "../domain/task-run-entity";
 import type { TaskRunHistoryEntry } from "./task-run-history-reader";
-import type { TaskRunRepo } from "./task-run-repo";
+import type { LoadRunArtifacts } from "./task-run-worker-context-run-artifacts";
 
 export const PREVIOUS_RUN_TRANSCRIPT_RELATIVE_PATH =
   ".scarn/previous-run/transcript.txt";
@@ -36,11 +36,11 @@ export type StepSteering = {
 
 const findContinuedBranch = async (
   earlierRuns: TaskRunHistoryEntry[],
-  taskRunRepo: TaskRunRepo,
+  loadRunArtifacts: LoadRunArtifacts,
 ): Promise<ContinuedBranch | null> => {
   const previous = earlierRuns.at(-1);
   if (previous?.status === "yielded") {
-    const workBranch = (await taskRunRepo.load(previous.taskRunId))?.workBranch;
+    const workBranch = (await loadRunArtifacts(previous.taskRunId))?.workBranch;
     if (workBranch) {
       return { from: "previous_run", workBranch };
     }
@@ -51,7 +51,7 @@ const findContinuedBranch = async (
   if (!nearestSucceeded) {
     return null;
   }
-  const workBranch = (await taskRunRepo.load(nearestSucceeded.taskRunId))
+  const workBranch = (await loadRunArtifacts(nearestSucceeded.taskRunId))
     ?.workBranch;
   if (!workBranch) {
     return null;
@@ -70,11 +70,11 @@ const findContinuedBranch = async (
 export const loadStepSteering = async ({
   history,
   reason,
-  taskRunRepo,
+  loadRunArtifacts,
 }: {
   history: TaskRunHistoryEntry[];
   reason: TaskRunReason;
-  taskRunRepo: TaskRunRepo;
+  loadRunArtifacts: LoadRunArtifacts;
 }): Promise<StepSteering> => {
   const messages = history.flatMap((run, index) =>
     run.messages.map((message) => ({
@@ -97,8 +97,8 @@ export const loadStepSteering = async ({
   }
 
   const [previousTask, continuedBranch] = await Promise.all([
-    taskRunRepo.load(previous.taskRunId),
-    findContinuedBranch(earlierRuns, taskRunRepo),
+    loadRunArtifacts(previous.taskRunId),
+    findContinuedBranch(earlierRuns, loadRunArtifacts),
   ]);
   return {
     messages,

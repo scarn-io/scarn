@@ -1,26 +1,34 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { z } from "zod";
 import {
   parseUuidV7,
-  pipelineExecutionSchema,
-  type NodeVisitContract,
+  workItemDecisionWaitSchema,
   type PipelineExecutionSummaryContract,
+  type WorkItemDecisionWaitContract,
 } from "@scarn/api/frontend-contracts";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
 
 export type DecisionWait = {
   execution: PipelineExecutionSummaryContract;
-  visit: NodeVisitContract;
+  visit: { id: string } & Pick<
+    WorkItemDecisionWaitContract,
+    "nodeId" | "actions"
+  >;
 };
 
+const decisionWaitsSchema = z.array(workItemDecisionWaitSchema);
+
 /**
- * The decision waits open on a work item's runs: for each run waiting on a
- * decision, its waiting `wait` visits, read from `GET /pipeline-executions/:id`.
- * Re-reads when the set of runs or their statuses change.
+ * The decision waits open on a work item's runs, read in one request from
+ * `GET /work-items/:workItemId/decision-waits` and matched to the listed runs
+ * waiting on a decision. Re-reads when the set of those runs or their
+ * statuses change.
  */
 export function useWorkItemDecisionWaits(
+  workItemId: string,
   executions: readonly PipelineExecutionSummaryContract[],
 ): DecisionWait[] {
   const apiClient = useMemo(() => getBrowserScarnApiClient(), []);
@@ -46,35 +54,41 @@ export function useWorkItemDecisionWaits(
       return;
     }
     let cancelled = false;
-    void Promise.all(
-      waiting.map(async (execution) => {
-        try {
-          const data = await unwrapTreatyResponse(
-            apiClient.api["pipeline-executions"]({
-              pipelineExecutionId: parseUuidV7(execution.id),
-            }).get(),
-          );
-          const parsed = pipelineExecutionSchema.safeParse(data);
-          if (!parsed.success) return [];
-          return parsed.data.visits
-            .filter(
-              (visit) =>
-                visit.nodeKind === "wait" &&
-                visit.status === "waiting" &&
-                visit.waitFor === "decision",
-            )
-            .map((visit) => ({ execution, visit }));
-        } catch {
-          return [];
-        }
-      }),
-    ).then((lists) => {
-      if (!cancelled) setWaits(lists.flat());
-    });
+    const executionsById = new Map(
+      waiting.map((execution) => [execution.id, execution]),
+    );
+    void unwrapTreatyResponse(
+      apiClient.api["work-items"]({
+        workItemId: parseUuidV7(workItemId),
+      })["decision-waits"].get(),
+    )
+      .then((data) => {
+        const parsed = decisionWaitsSchema.safeParse(data);
+        if (!parsed.success) return [];
+        return parsed.data.flatMap((wait) => {
+          const execution = executionsById.get(wait.pipelineExecutionId);
+          return execution
+            ? [
+                {
+                  execution,
+                  visit: {
+                    id: wait.visitId,
+                    nodeId: wait.nodeId,
+                    actions: wait.actions,
+                  },
+                },
+              ]
+            : [];
+        });
+      })
+      .catch(() => [])
+      .then((next) => {
+        if (!cancelled) setWaits(next);
+      });
     return () => {
       cancelled = true;
     };
-  }, [apiClient, key]);
+  }, [apiClient, key, workItemId]);
 
   return waits;
 }

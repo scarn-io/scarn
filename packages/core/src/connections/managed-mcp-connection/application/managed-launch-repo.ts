@@ -1,5 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import type { DbExecutor, DbTransaction } from "@scarn/core/lib/db/db-executor";
+import type { TaskRunClaim } from "@scarn/core/tasks/task-run/application/task-run-repo";
+import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
 import type {
   ManagedLaunchConnectionEntity,
   ManagedOperation,
@@ -8,6 +10,15 @@ import type {
 /** A leased operation and the connection it relays to, for the authority fence. */
 export type ManagedRunOperation = ManagedOperation & {
   connectionId: UuidV7;
+};
+
+/** What admitting a relayed call checks, read together. */
+export type ManagedLaunchAdmission = {
+  launch: ManagedLaunchConnectionEntity;
+  /** The launch's run, its status evaluated at the `now` it was read with. */
+  run: TaskRunClaim | null;
+  /** The pinned connection, or null when it isn't in the launch's project. */
+  connection: ManagedConnectionEntity | null;
 };
 
 /**
@@ -31,6 +42,17 @@ export interface ManagedLaunchRepo {
     capabilityDigest: Buffer,
     dbExecutor?: DbExecutor,
   ): Promise<ManagedLaunchConnectionEntity | null>;
+  /**
+   * In one statement: the launch whose capability digest this is (open or
+   * closed), its run's claim with liveness evaluated at `now`, and its pinned
+   * connection, locked `FOR SHARE` (as `ManagedConnectionRepo.loadForShare`)
+   * for the rest of the transaction. The launch row is not locked.
+   */
+  loadAdmission(
+    capabilityDigest: Buffer,
+    now: Date,
+    dbExecutor: DbExecutor,
+  ): Promise<ManagedLaunchAdmission | null>;
   /** Ordered by entry key. */
   listOpenForRun(
     taskRunId: UuidV7,
@@ -64,11 +86,12 @@ export interface ManagedLaunchRepo {
    * Leases `operation` on its launch connection, locking that row so
    * concurrent admissions count one at a time. Returns false, and writes
    * nothing, when the row is closed or already holds
-   * `MANAGED_LAUNCH_MAX_OPEN_OPERATIONS` operations.
+   * `MANAGED_LAUNCH_MAX_OPEN_OPERATIONS` operations. Run it inside a
+   * transaction: the lock is held until that transaction ends.
    */
   insertOperation(
     operation: ManagedOperation,
-    dbExecutor: DbExecutor,
+    tx: DbTransaction,
   ): Promise<boolean>;
   deleteOperation(operationId: UuidV7, dbExecutor?: DbExecutor): Promise<void>;
   /** Every operation leased by any of the run's launch connections, oldest first. */

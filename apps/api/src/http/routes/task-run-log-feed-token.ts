@@ -48,7 +48,6 @@ const createTaskRunLogFeedWriteTokenRoutes = (appContext: AppContext) =>
             {
               userAuthz: auth.userAuthz,
               taskRunRepo: appContext.taskRunRepo,
-              orgRepo: appContext.orgRepo,
               logFeedConnection: appContext.logFeedConnection,
               timeProvider: appContext.timeProvider,
             },
@@ -87,7 +86,6 @@ const createTaskRunLogFeedReadTokenRoutes = (appContext: AppContext) =>
             {
               userAuthz: auth.userAuthz,
               taskRunRepo: appContext.taskRunRepo,
-              orgRepo: appContext.orgRepo,
               logFeedConnection: appContext.logFeedConnection,
               timeProvider: appContext.timeProvider,
             },

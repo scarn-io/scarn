@@ -54,6 +54,7 @@ import {
   assertManagedAuthorityForSeal,
   type AssertManagedAuthorityForSealDeps,
 } from "@scarn/core/connections/managed-mcp-connection/application/assert-managed-authority-for-seal";
+import { memoizeOrgByProject } from "@scarn/core/organizations/organization/application/memoize-org-by-project";
 import {
   recordSessionSaved,
   releaseTaskRunSessions,
@@ -100,24 +101,33 @@ export type YieldClaimedTaskRunDeps = FinalizeLogDeps &
 export const yieldClaimedTaskRun = async (
   taskIdInput: GetTaskRunInput,
   input: YieldClaimedTaskRunInput,
-  deps: YieldClaimedTaskRunDeps,
+  requestDeps: YieldClaimedTaskRunDeps,
 ): Promise<Result<TaskRunContract, ResourceNotFoundError>> => {
-  const { userAuthz, taskRunRepo, timeProvider, dbExecutor } = deps;
+  const { userAuthz, taskRunRepo, timeProvider, dbExecutor } = requestDeps;
   const taskRunId = getTaskRunInputSchema.parse(taskIdInput);
   const parsedInput = yieldClaimedTaskRunInputSchema.parse(input);
   const db = dbExecutor ?? getDb();
 
-  return await withTaskSessionCleanup(deps, (endedTaskSessions) =>
+  return await withTaskSessionCleanup(requestDeps, (endedTaskSessions) =>
     db.transaction(async (tx) => {
       const task = await taskRunRepo.lock(taskRunId, tx);
       if (!task) {
         return Result.err(new ResourceNotFoundError("Task", taskRunId));
       }
-      await userAuthz.requireProjectPermission({
+      const { orgId } = await userAuthz.requireProjectPermission({
         projectId: task.projectId,
         permission: "executions:write",
         dbExecutor: tx,
       });
+      const deps: YieldClaimedTaskRunDeps = {
+        ...requestDeps,
+        orgRepo:
+          requestDeps.orgRepo &&
+          memoizeOrgByProject(requestDeps.orgRepo, {
+            projectId: task.projectId,
+            orgId,
+          }),
+      };
 
       const now = timeProvider.now();
       assertClaimOwnership(task, parsedInput.claimToken, now);
@@ -177,7 +187,7 @@ export const yieldClaimedTaskRun = async (
           });
       const saved = await taskRunRepo.save(yielded, tx);
       await releaseTaskRunSessions(
-        (await taskRunRepo.listByTaskId(saved.taskId, tx)).filter(
+        (await taskRunRepo.listOutlinesByTaskId(saved.taskId, tx)).filter(
           (run) => run.id !== saved.id,
         ),
         { ...deps, endedTaskSessions },

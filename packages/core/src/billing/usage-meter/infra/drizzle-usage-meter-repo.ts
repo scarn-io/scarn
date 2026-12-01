@@ -1,4 +1,4 @@
-import { and, eq, ne, notInArray, sql } from "drizzle-orm";
+import { and, eq, ne, notInArray, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { usageMeters } from "@scarn/core/lib/db/schema";
@@ -6,10 +6,22 @@ import { PersistenceError } from "@scarn/core/lib/errors";
 import { type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { PlanId } from "@scarn/core/billing/plan/contracts/plan-contracts";
 import type { OrgRetainedBytes } from "../application/storage-usage-reader";
-import type { UsageMeterRepo } from "../application/usage-meter-repo";
+import type {
+  UsageMeterIncrement,
+  UsageMeterRepo,
+} from "../application/usage-meter-repo";
 import { UsageMeter, type UsageMeterProps } from "../domain/usage-meter-entity";
 
 type UsageMeterRow = typeof usageMeters.$inferSelect;
+
+const USAGE_COUNTERS = [
+  "writes",
+  "reads",
+  "storageBytes",
+  "signalTokens",
+] as const satisfies readonly (keyof UsageMeterIncrement)[];
+
+type UsageCounter = (typeof USAGE_COUNTERS)[number];
 
 const toRow = (meter: UsageMeter) => {
   const props = meter.toJSON();
@@ -95,6 +107,45 @@ export class DrizzleUsageMeterRepo implements UsageMeterRepo {
     if (!savedRow) {
       throw new PersistenceError(
         `Failed to save usage meter for org ${meter.orgId} period ${meter.period}`,
+        "USAGE_METER_SAVE_FAILED",
+      );
+    }
+
+    return this.toEntity(savedRow);
+  }
+
+  async addUsage(
+    orgId: UuidV7,
+    period: string,
+    planId: PlanId,
+    usage: UsageMeterIncrement,
+    dbExecutor?: DbExecutor,
+  ): Promise<UsageMeter> {
+    const db = dbExecutor ?? getDb();
+    const initial: Partial<Record<UsageCounter, number>> = {};
+    const increments: Partial<Record<UsageCounter, SQL>> = {};
+    for (const counter of USAGE_COUNTERS) {
+      const amount = usage[counter];
+      if (amount === undefined) {
+        continue;
+      }
+      initial[counter] = Math.max(0, amount);
+      increments[counter] =
+        sql`greatest(0, ${usageMeters[counter]} + ${amount})`;
+    }
+
+    const [savedRow] = await db
+      .insert(usageMeters)
+      .values({ orgId, period, planId, ...initial })
+      .onConflictDoUpdate({
+        target: [usageMeters.orgId, usageMeters.period],
+        set: { ...increments, updatedAt: new Date() },
+      })
+      .returning();
+
+    if (!savedRow) {
+      throw new PersistenceError(
+        `Failed to add usage for org ${orgId} period ${period}`,
         "USAGE_METER_SAVE_FAILED",
       );
     }

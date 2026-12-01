@@ -115,14 +115,13 @@ describe("pipeline execution decision commands", () => {
       });
 
       expect(decided.error).toBeNull();
-      expect(decided.data).toMatchObject({
+      const afterDecision = await harness.getRun(executionId);
+      expect(decided.data).toEqual({ updatedAt: afterDecision.updatedAt });
+      expect(afterDecision).toMatchObject({
         runStatus: "active",
         waitingFor: null,
       });
-      const resolved = harness.visitOf(
-        await harness.getRun(executionId),
-        "review",
-      );
+      const resolved = harness.visitOf(afterDecision, "review");
       expect(resolved).toMatchObject({
         status: "succeeded",
         result: { action: "approve", body: "Ship it" },

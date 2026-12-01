@@ -16,8 +16,8 @@ export type RecordUsageOnSessionsReleasedDeps = {
 /**
  * Reversal counterpart to {@link RecordUsageOnSessionSaved}, modeled on
  * {@link RecordUsageOnArtifactDeleted}: subtracts the released sessions'
- * recorded bytes from the org's meter. A negative delta floors at 0 and never
- * throws. Like every yield-time update this is an estimate; reconciliation
+ * recorded bytes from the org's meter in one statement (`addUsage`). The
+ * stored total floors at 0 and it never throws. Like every yield-time update this is an estimate; reconciliation
  * overwrites it from the stored sizes.
  */
 export class RecordUsageOnSessionsReleased implements DomainEventHandler<SessionsReleasedDomainEvent> {
@@ -31,14 +31,11 @@ export class RecordUsageOnSessionsReleased implements DomainEventHandler<Session
       return;
     }
     const period = currentBillingPeriod(this.deps.timeProvider.now());
-    const meter = await this.deps.usageMeterRepo.loadOrStart(
+    await this.deps.usageMeterRepo.addUsage(
       event.payload.orgId,
       period,
       defaultPlanId(),
-      context.tx,
-    );
-    await this.deps.usageMeterRepo.save(
-      meter.recordBytes(-event.payload.sizeBytes),
+      { storageBytes: -event.payload.sizeBytes },
       context.tx,
     );
   }

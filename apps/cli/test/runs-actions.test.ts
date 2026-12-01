@@ -79,7 +79,7 @@ function setup(io: FakeIo, overrides: Overrides = {}) {
             body: body.body,
             createdAt: "2026-02-01T00:00:00.000Z",
           },
-          pipelineExecution: baseRun,
+          updatedAt: "2026-02-01T00:00:00.000Z",
         });
       },
       cancelPipelineExecution: ({ path }) => {
@@ -98,8 +98,7 @@ function setup(io: FakeIo, overrides: Overrides = {}) {
     },
   };
   const command = createRunsCommand(unusedReads, {
-    connect: () =>
-      Promise.resolve({ client }),
+    connect: () => Promise.resolve({ client }),
     io,
   });
   return {

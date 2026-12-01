@@ -26,8 +26,14 @@ export type DisplayRunFacts = {
   visits: readonly DisplayVisitFacts[];
 };
 
+/** The statuses of a visit the run is still at. */
+export const openVisitStatuses = [
+  "active",
+  "waiting",
+] as const satisfies readonly VisitStatus[];
+
 export const isOpenVisitStatus = (status: VisitStatus): boolean =>
-  status === "active" || status === "waiting";
+  (openVisitStatuses as readonly VisitStatus[]).includes(status);
 
 /** What the wait node `nodeId` waits for; null when it isn't a decision or reply wait. */
 export const waitForOf = (

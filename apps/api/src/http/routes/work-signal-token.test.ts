@@ -19,8 +19,6 @@ import {
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@scarn/core/organizations/organization/domain/organization-entity";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import { UsageMeter } from "@scarn/core/billing/usage-meter/domain/usage-meter-entity";
 import type { WorkSignalConnectionConfig } from "@scarn/core/tasks/task-run/application/work-signal";
@@ -49,15 +47,14 @@ const orgId = createUuidV7();
 const memberId = createUuidV7();
 const outsiderId = createUuidV7();
 
-const fakeOrgRepo = {
-  findByProjectId: () =>
-    Promise.resolve({ id: orgId } as unknown as OrganizationEntity),
-} as unknown as OrgRepo;
-
 const fakeUsageMeterRepo = {
-  loadOrStart: (meterOrgId: UuidV7, period: string) =>
-    Promise.resolve(UsageMeter.startPeriod(meterOrgId, period, "free")),
-  save: (meter: UsageMeter) => Promise.resolve(meter),
+  addUsage: (meterOrgId: UuidV7, period: string) =>
+    Promise.resolve(
+      UsageMeter.rehydrate({
+        ...UsageMeter.startPeriod(meterOrgId, period, "free").toJSON(),
+        signalTokens: 1,
+      }),
+    ),
 } as unknown as UsageMeterRepo;
 
 /** Grants `executions:write` on `projectId` to `memberId` only. */
@@ -71,6 +68,7 @@ const fakeUserAuthz = (actorId: UuidV7): UserAuthorizationService => ({
   requireProjectPermission: ({ projectId: requested }) => {
     if (requested === projectId && actorId === memberId) {
       return Promise.resolve({
+        orgId,
         membership: null,
         isPublicNonMemberGrant: false,
       });
@@ -92,7 +90,6 @@ const buildApp = (workSignalConnection: WorkSignalConnectionConfig | null) =>
       createWorkSignalTokenRoutes(
         createAppContext({
           createUserAuthorizationService: fakeUserAuthz,
-          orgRepo: fakeOrgRepo,
           usageMeterRepo: fakeUsageMeterRepo,
           workSignalConnection,
           timeProvider: {

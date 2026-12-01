@@ -2,6 +2,7 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreError } from "@scarn/core/lib/errors";
 import { ANONYMOUS_ACTOR_ID } from "@scarn/core/access/authorization/anonymous-actor";
 import type { ProjectPermissionGrant } from "@scarn/core/access/authorization/application/user-authorization-service";
+import type { ProjectAccess } from "../domain/project-access";
 import type { ProjectEntity } from "../domain/project-entity";
 import {
   hasProjectPermission,
@@ -20,24 +21,21 @@ import {
  *    even on a public project.
  */
 const resolvePermissionGrant = (
-  project: ProjectEntity,
-  userId: UuidV7,
+  { orgId, visibility, membership }: ProjectAccess,
   permission: ProjectPermission,
 ): ProjectPermissionGrant | null => {
-  const membership = project.getMembership(userId);
-
   if (membership && hasProjectPermission(membership.permissions, permission)) {
-    return { membership, isPublicNonMemberGrant: false };
+    return { orgId, membership, isPublicNonMemberGrant: false };
   }
 
-  if (project.visibility === "public" && isReadProjectPermission(permission)) {
+  if (visibility === "public" && isReadProjectPermission(permission)) {
     // A real member (even one lacking this exact permission) is granted here
     // too, but is deliberately NEVER flagged as a public non-member grant:
     // their reads are real project activity from an actual team member and
     // must still count toward the owning org's own quota. Only a caller with
     // no membership row at all — anonymous or a logged-in stranger — gets the
     // quota exemption (see `ProjectPermissionGrant.isPublicNonMemberGrant`).
-    return { membership, isPublicNonMemberGrant: !membership };
+    return { orgId, membership, isPublicNonMemberGrant: !membership };
   }
 
   return null;
@@ -57,10 +55,11 @@ export const resolveProjectPermissionGrant = (
   userId: UuidV7,
   permission: ProjectPermission,
 ): ProjectPermissionGrant | null =>
-  resolvePermissionGrant(project, userId, permission);
+  resolvePermissionGrant(project.accessFor(userId), permission);
 
 /**
- * The single choke point every project-scoped permission check runs through.
+ * The single choke point every project-scoped permission check runs through,
+ * on the actor's `ProjectAccess` (visibility + own membership).
  *
  * Resolution order: `resolvePermissionGrant`'s two grant paths, above; failing
  * both:
@@ -70,12 +69,12 @@ export const resolveProjectPermissionGrant = (
  *    the caller should be told to authenticate, not that it lacks permission.
  * 4. Any other actor is denied with 403, same as always.
  */
-export const assertProjectPermission = (
-  project: ProjectEntity,
+export const assertProjectAccessPermission = (
+  access: ProjectAccess,
   userId: UuidV7,
   permission: ProjectPermission,
 ): ProjectPermissionGrant => {
-  const grant = resolvePermissionGrant(project, userId, permission);
+  const grant = resolvePermissionGrant(access, permission);
   if (grant) {
     return grant;
   }
@@ -88,7 +87,7 @@ export const assertProjectPermission = (
     });
   }
 
-  if (!project.getMembership(userId)) {
+  if (!access.membership) {
     throw new CoreError({
       code: "PROJECT_FORBIDDEN",
       message: "You are not a member of this project",
@@ -104,3 +103,11 @@ export const assertProjectPermission = (
     meta: { permission },
   });
 };
+
+/** `assertProjectAccessPermission` on a fully loaded project. */
+export const assertProjectPermission = (
+  project: ProjectEntity,
+  userId: UuidV7,
+  permission: ProjectPermission,
+): ProjectPermissionGrant =>
+  assertProjectAccessPermission(project.accessFor(userId), userId, permission);

@@ -8,7 +8,6 @@ import { Result } from "@scarn/core/lib/result";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { ObjectStore } from "@scarn/core/artifacts/object-store";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import { ensureUsageAllowed } from "@scarn/core/billing/usage-meter/application/ensure-usage-allowed";
 import {
@@ -41,7 +40,6 @@ export const createSessionUploadUrl = async (
     taskRunRepo,
     objectStore,
     timeProvider,
-    orgRepo,
     usageMeterRepo,
     dbExecutor,
   }: {
@@ -49,7 +47,6 @@ export const createSessionUploadUrl = async (
     taskRunRepo: TaskRunRepo;
     objectStore?: ObjectStore | null | undefined;
     timeProvider: TimeProvider;
-    orgRepo?: OrgRepo | undefined;
     usageMeterRepo?: UsageMeterRepo | undefined;
     dbExecutor?: DbExecutor | undefined;
   },
@@ -66,24 +63,21 @@ export const createSessionUploadUrl = async (
   if (!task) {
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }
-  await userAuthz.requireProjectPermission({
+  const { orgId } = await userAuthz.requireProjectPermission({
     projectId: task.projectId,
     permission: "executions:write",
   });
   assertClaimOwnership(task, parsedInput.claimToken, timeProvider.now());
 
-  if (orgRepo && usageMeterRepo) {
-    const org = await orgRepo.findByProjectId(task.projectId, dbExecutor);
-    if (org) {
-      const allowed = await ensureUsageAllowed(
-        org.id,
-        "write",
-        { addBytes: parsedInput.sizeBytes },
-        { usageMeterRepo, timeProvider, dbExecutor },
-      );
-      if (!allowed.ok) {
-        return Result.err(allowed.error);
-      }
+  if (usageMeterRepo) {
+    const allowed = await ensureUsageAllowed(
+      orgId,
+      "write",
+      { addBytes: parsedInput.sizeBytes },
+      { usageMeterRepo, timeProvider, dbExecutor },
+    );
+    if (!allowed.ok) {
+      return Result.err(allowed.error);
     }
   }
 

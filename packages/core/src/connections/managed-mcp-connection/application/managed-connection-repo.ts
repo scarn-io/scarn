@@ -33,6 +33,15 @@ export interface ManagedConnectionRepo {
     connectionId: UuidV7,
     dbExecutor: DbExecutor,
   ): Promise<ManagedConnectionEntity | null>;
+  /**
+   * `loadForShare` for several connections in one query, locking in ID order.
+   * Connections that are missing from the project are left out.
+   */
+  loadManyForShare(
+    projectId: UuidV7,
+    connectionIds: readonly UuidV7[],
+    dbExecutor: DbExecutor,
+  ): Promise<ManagedConnectionEntity[]>;
   /** The project's connection with this name, if it has one. */
   loadByName(
     projectId: UuidV7,

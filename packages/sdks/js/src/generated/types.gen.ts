@@ -15484,142 +15484,7 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdMessage
             quoteText: string | null;
             createdAt: string;
         };
-        pipelineExecution: {
-            id: string;
-            projectId: string;
-            workItemId: string;
-            workItemTitle: string;
-            pipelineDefinitionId: string;
-            pipelineDefinitionVersionId: string;
-            runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
-            status: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
-            waitingFor: 'decision' | 'reply' | null;
-            endNodeId: string | null;
-            error: {
-                name: string;
-                message: string;
-                cause?: unknown;
-            } | null;
-            triggeredByUserId: string | null;
-            startedBy: {
-                userId: string;
-                username: string | null;
-                kind: 'user';
-            } | {
-                kind: 'automation';
-                automationId: string;
-                key: string;
-                title: string | null;
-            } | {
-                kind: 'schedule';
-                automationId: string;
-                key: string;
-                title: string | null;
-                schedule: {
-                    id: string;
-                    key: string;
-                    removed: boolean;
-                };
-                user: {
-                    userId: string;
-                    username: string | null;
-                } | null;
-            } | {
-                kind: 'system';
-            };
-            cancelledByUserId: string | null;
-            startedAt: string | null;
-            completedAt: string | null;
-            createdAt: string;
-            updatedAt: string;
-            visits: Array<{
-                id: string;
-                nodeId: string;
-                nodeKind: 'step' | 'wait' | 'succeed' | 'fail';
-                laneId: string | null;
-                fromVisitId: string | null;
-                fromLaneGroupId: string | null;
-                transition: {
-                    kind: string;
-                    index: number;
-                };
-                routing: {
-                    [key: string]: unknown;
-                } | null;
-                status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded';
-                waitFor: 'decision' | 'reply' | null;
-                actions: Array<{
-                    key: string;
-                    label: string;
-                    body: 'optional' | 'required';
-                }> | null;
-                input: {
-                    [key: string]: unknown;
-                };
-                result: unknown | null;
-                resultTaskId: string | null;
-                error: {
-                    name: string;
-                    message: string;
-                    cause?: unknown;
-                } | null;
-                tasks: Array<{
-                    taskId: string;
-                    attemptNumber: number;
-                    status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-                    startedAt: string | null;
-                    completedAt: string | null;
-                    workBranch: string | null;
-                }>;
-                questions: Array<{
-                    questionId: string;
-                    commentId: string;
-                    status: 'open' | 'answered' | 'not_needed';
-                }>;
-                conversationId: string | null;
-                createdByUserId: string | null;
-                resolvedByUserId: string | null;
-                resolvedAt: string | null;
-                createdAt: string;
-                completedAt: string | null;
-            }>;
-            laneGroups: Array<{
-                id: string;
-                parentLaneId: string | null;
-                spawnedByVisitId: string;
-                kind: 'each' | 'all';
-                laneCount: number;
-                maxConcurrency: number | null;
-                toleratedFailures: {
-                    count: number;
-                } | {
-                    percent: number;
-                };
-                status: 'open' | 'merged' | 'failed';
-            }>;
-            lanes: Array<{
-                id: string;
-                laneGroupId: string;
-                index: number;
-                item: unknown | null;
-                route: {
-                    kind: string;
-                    index: number;
-                };
-                origin: 'split' | 'merge';
-                status: 'pending' | 'active' | 'arrived' | 'ended' | 'failed' | 'cancelled';
-                arrivedAtNodeId: string | null;
-                arrivalArgs: {
-                    [key: string]: unknown;
-                } | null;
-                arrivedFromVisitId: string | null;
-                arrivalTransition: {
-                    kind: string;
-                    index: number;
-                } | null;
-                mergedIntoVisitId: string | null;
-            }>;
-        };
+        updatedAt: string;
     };
 };
 
@@ -15762,144 +15627,115 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisio
      * Response for status 200
      */
     200: {
-        id: string;
-        projectId: string;
-        workItemId: string;
-        workItemTitle: string;
-        pipelineDefinitionId: string;
-        pipelineDefinitionVersionId: string;
-        runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
-        status: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
-        waitingFor: 'decision' | 'reply' | null;
-        endNodeId: string | null;
-        error: {
-            name: string;
-            message: string;
-            cause?: unknown;
-        } | null;
-        triggeredByUserId: string | null;
-        startedBy: {
-            userId: string;
-            username: string | null;
-            kind: 'user';
-        } | {
-            kind: 'automation';
-            automationId: string;
-            key: string;
-            title: string | null;
-        } | {
-            kind: 'schedule';
-            automationId: string;
-            key: string;
-            title: string | null;
-            schedule: {
-                id: string;
-                key: string;
-                removed: boolean;
-            };
-            user: {
-                userId: string;
-                username: string | null;
-            } | null;
-        } | {
-            kind: 'system';
-        };
-        cancelledByUserId: string | null;
-        startedAt: string | null;
-        completedAt: string | null;
-        createdAt: string;
         updatedAt: string;
-        visits: Array<{
-            id: string;
-            nodeId: string;
-            nodeKind: 'step' | 'wait' | 'succeed' | 'fail';
-            laneId: string | null;
-            fromVisitId: string | null;
-            fromLaneGroupId: string | null;
-            transition: {
-                kind: string;
-                index: number;
-            };
-            routing: {
-                [key: string]: unknown;
-            } | null;
-            status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded';
-            waitFor: 'decision' | 'reply' | null;
-            actions: Array<{
-                key: string;
-                label: string;
-                body: 'optional' | 'required';
-            }> | null;
-            input: {
-                [key: string]: unknown;
-            };
-            result: unknown | null;
-            resultTaskId: string | null;
-            error: {
-                name: string;
-                message: string;
-                cause?: unknown;
-            } | null;
-            tasks: Array<{
-                taskId: string;
-                attemptNumber: number;
-                status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-                startedAt: string | null;
-                completedAt: string | null;
-                workBranch: string | null;
-            }>;
-            questions: Array<{
-                questionId: string;
-                commentId: string;
-                status: 'open' | 'answered' | 'not_needed';
-            }>;
-            conversationId: string | null;
-            createdByUserId: string | null;
-            resolvedByUserId: string | null;
-            resolvedAt: string | null;
-            createdAt: string;
-            completedAt: string | null;
-        }>;
-        laneGroups: Array<{
-            id: string;
-            parentLaneId: string | null;
-            spawnedByVisitId: string;
-            kind: 'each' | 'all';
-            laneCount: number;
-            maxConcurrency: number | null;
-            toleratedFailures: {
-                count: number;
-            } | {
-                percent: number;
-            };
-            status: 'open' | 'merged' | 'failed';
-        }>;
-        lanes: Array<{
-            id: string;
-            laneGroupId: string;
-            index: number;
-            item: unknown | null;
-            route: {
-                kind: string;
-                index: number;
-            };
-            origin: 'split' | 'merge';
-            status: 'pending' | 'active' | 'arrived' | 'ended' | 'failed' | 'cancelled';
-            arrivedAtNodeId: string | null;
-            arrivalArgs: {
-                [key: string]: unknown;
-            } | null;
-            arrivedFromVisitId: string | null;
-            arrivalTransition: {
-                kind: string;
-                index: number;
-            } | null;
-            mergedIntoVisitId: string | null;
-        }>;
     };
 };
 
 export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisionResponse = PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisionResponses[keyof PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisionResponses];
+
+export type GetApiPipelineExecutionsCountData = {
+    body?: never;
+    path?: never;
+    query: {
+        projectId: string;
+        pipelineId?: string;
+        workItemId?: string;
+        status?: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+    };
+    url: '/api/pipeline-executions/count';
+};
+
+export type GetApiPipelineExecutionsCountErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiPipelineExecutionsCountError = GetApiPipelineExecutionsCountErrors[keyof GetApiPipelineExecutionsCountErrors];
+
+export type GetApiPipelineExecutionsCountResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        total: number;
+    };
+};
+
+export type GetApiPipelineExecutionsCountResponse = GetApiPipelineExecutionsCountResponses[keyof GetApiPipelineExecutionsCountResponses];
 
 export type GetApiPipelineExecutionsByPipelineExecutionIdData = {
     body?: never;
@@ -16421,6 +16257,135 @@ export type GetApiWorkItemsByWorkItemIdQuestionsResponses = {
 };
 
 export type GetApiWorkItemsByWorkItemIdQuestionsResponse = GetApiWorkItemsByWorkItemIdQuestionsResponses[keyof GetApiWorkItemsByWorkItemIdQuestionsResponses];
+
+export type GetApiWorkItemsByWorkItemIdDecisionWaitsData = {
+    body?: never;
+    path: {
+        workItemId: string;
+    };
+    query?: never;
+    url: '/api/work-items/{workItemId}/decision-waits';
+};
+
+export type GetApiWorkItemsByWorkItemIdDecisionWaitsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiWorkItemsByWorkItemIdDecisionWaitsError = GetApiWorkItemsByWorkItemIdDecisionWaitsErrors[keyof GetApiWorkItemsByWorkItemIdDecisionWaitsErrors];
+
+export type GetApiWorkItemsByWorkItemIdDecisionWaitsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: Array<{
+        pipelineExecutionId: string;
+        visitId: string;
+        nodeId: string;
+        title: string | null;
+        actions: Array<{
+            key: string;
+            label: string;
+            body: 'optional' | 'required';
+        }>;
+        waitingSince: string;
+    }>;
+};
+
+export type GetApiWorkItemsByWorkItemIdDecisionWaitsResponse = GetApiWorkItemsByWorkItemIdDecisionWaitsResponses[keyof GetApiWorkItemsByWorkItemIdDecisionWaitsResponses];
 
 export type DeleteApiConversationsByConversationIdData = {
     body?: never;

@@ -8,10 +8,9 @@ import type { Logger } from "@scarn/observability/logging";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import { UsageLimitExceededError } from "@scarn/core/lib/errors";
 import type { LogArchivedDomainEvent } from "@scarn/core/tasks/task-log/domain/log-archived.domain-event";
-import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { currentBillingPeriod } from "../domain/billing-period";
 import { UsageLimitReachedDomainEvent } from "../domain/usage-limit-reached.domain-event";
-import type { UsageMeter } from "../domain/usage-meter-entity";
+import { UsageMeter } from "../domain/usage-meter-entity";
 import type { UsageMeterRepo } from "./usage-meter-repo";
 
 export type RecordUsageOnLogArchivedDeps = {
@@ -30,12 +29,17 @@ export type RecordUsageOnLogArchivedDeps = {
  * never throw back into the publishing transaction (which is the step-completion
  * tx) and we must never lose the write increment.
  *
+ * The write and the bytes are added in one statement (`addUsage`); the
+ * pre-flight guard in `finalizeTaskLog` already holds the meter row's lock in
+ * the same transaction, so the meter before the add is the returned one minus
+ * the add, and the cap checks run on it through the entity.
+ *
  * Bytes-accounting-doesn't-throw decision: `UsageMeter.recordBytes(delta>0)` is
  * GUARDED — it throws `UsageLimitExceededError` (kind "storage") when the add
  * would exceed the storage cap. In Phase 5 a pre-flight guard prevents over-cap
  * writes from happening, so in the normal path the add is within cap. For safety
- * here, if the storage add WOULD overflow we catch it, log, and persist the
- * write increment WITHOUT the bytes (the write count must reflect reality; the
+ * here, if the storage add WOULD overflow we log and take the bytes back off,
+ * keeping the write increment (the write count must reflect reality; the
  * already-written bytes are reconciled by Phase 5 enforcement / lifecycle). The
  * write increment is recorded unconditionally.
  */
@@ -47,37 +51,34 @@ export class RecordUsageOnLogArchived implements DomainEventHandler<LogArchivedD
     context: DomainEventHandlerContext,
   ): Promise<void> {
     const period = currentBillingPeriod(this.deps.timeProvider.now());
+    const { orgId, sizeBytes } = event.payload;
 
-    const meter = await this.loadOrStart(event.payload.orgId, period, context);
-
-    const afterWrite = meter.recordWrite();
-    const nextMeter = this.applyBytes(afterWrite, event.payload.sizeBytes);
-
-    await this.deps.usageMeterRepo.save(nextMeter, context.tx);
-
-    await this.publishLimitReached(nextMeter, context);
-  }
-
-  private async loadOrStart(
-    orgId: UuidV7,
-    period: string,
-    context: DomainEventHandlerContext,
-  ): Promise<UsageMeter> {
-    const existing = await this.deps.usageMeterRepo.loadForPeriod(
-      orgId,
-      period,
-      context.tx,
-    );
-    if (existing) {
-      return existing;
-    }
-
-    return await this.deps.usageMeterRepo.loadOrStart(
+    const added = await this.deps.usageMeterRepo.addUsage(
       orgId,
       period,
       defaultPlanId(),
+      { writes: 1, storageBytes: sizeBytes },
       context.tx,
     );
+    const before = UsageMeter.rehydrate({
+      ...added.toJSON(),
+      writes: added.writes - 1,
+      storageBytes: added.storageBytes - sizeBytes,
+    });
+
+    const afterWrite = before.recordWrite();
+    const nextMeter = this.applyBytes(afterWrite, sizeBytes);
+    if (nextMeter === afterWrite && sizeBytes > 0) {
+      await this.deps.usageMeterRepo.addUsage(
+        orgId,
+        period,
+        defaultPlanId(),
+        { storageBytes: -sizeBytes },
+        context.tx,
+      );
+    }
+
+    await this.publishLimitReached(nextMeter, context);
   }
 
   private applyBytes(meter: UsageMeter, sizeBytes: number): UsageMeter {

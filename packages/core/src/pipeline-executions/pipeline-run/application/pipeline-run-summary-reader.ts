@@ -1,7 +1,15 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import type { NodeKind, VisitStatus } from "../domain/engine/types";
+import type {
+  PipelineExecutionDisplayStatus,
+  PipelineExecutionSort,
+} from "../contracts/pipeline-run-contracts";
+import type {
+  EngineError,
+  NodeKind,
+  VisitStatus,
+} from "../domain/engine/types";
 import type { PipelineRunStatus } from "../domain/pipeline-run-entity";
 
 /** A stored error's `name` and `message`; either is "" when it isn't a string. */
@@ -21,6 +29,7 @@ export type PipelineRunSummaryVisit = {
 /** What the Runs list reads of a pipeline run: its own columns and its visits. */
 export type PipelineRunSummaryRecord = {
   id: UuidV7;
+  projectId: UuidV7;
   workItemId: UuidV7;
   pipelineGraphId: UuidV7;
   pipelineGraphVersionId: UuidV7;
@@ -29,10 +38,34 @@ export type PipelineRunSummaryRecord = {
   error: PipelineRunSummaryError | null;
   triggeredByUserId: UuidV7 | null;
   startedByAutomationId: UuidV7 | null;
+  cancelledByUserId: UuidV7 | null;
+  startedAt: Date | null;
+  completedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   /** Oldest first (`createdAt`, then `id`), as the run history orders them. */
   visits: PipelineRunSummaryVisit[];
+};
+
+/** A run of a `listPage` page: its summary plus its whole stored error. */
+export type PipelineRunListRecord = PipelineRunSummaryRecord & {
+  storedError: EngineError | null;
+};
+
+/** Which of a project's runs a page or count covers. */
+export type PipelineRunListFilter = {
+  projectId: UuidV7;
+  pipelineGraphId?: UuidV7 | undefined;
+  workItemId?: UuidV7 | undefined;
+  /** The display status: `running` and `queued` split `active` runs by their open steps' Tasks. */
+  status?: PipelineExecutionDisplayStatus | undefined;
+};
+
+export type PipelineRunListPageQuery = PipelineRunListFilter & {
+  /** By `createdAt`, then `id`. */
+  sort: PipelineExecutionSort;
+  limit: number;
+  offset: number;
 };
 
 /**
@@ -46,4 +79,29 @@ export type PipelineRunSummaryReader = {
     pipelineRunIds: readonly UuidV7[],
     dbExecutor?: DbExecutor,
   ): Promise<Map<UuidV7, PipelineRunSummaryRecord>>;
+  /**
+   * One page of the runs `query` matches, in its order, and how many match.
+   * Runs whose stored error is unreadable are left out of both.
+   */
+  listPage(
+    query: PipelineRunListPageQuery,
+    dbExecutor?: DbExecutor,
+  ): Promise<{ records: PipelineRunListRecord[]; total: number }>;
+  /** How many runs `filter` matches, as `listPage` counts them. */
+  count(
+    filter: PipelineRunListFilter,
+    dbExecutor?: DbExecutor,
+  ): Promise<number>;
+  /**
+   * The run's project and a digest of everything its detail contract reads
+   * except its immutable pinned document, with Task runs at their effective
+   * status at the reader's clock (so a lapsed lease changes it, a heartbeat
+   * doesn't); null when the run doesn't exist.
+   */
+  loadVersion(
+    pipelineRunId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<PipelineRunVersion | null>;
 };
+
+export type PipelineRunVersion = { projectId: UuidV7; digest: string };

@@ -107,7 +107,10 @@ export function WorkItemDetailClient({
   );
   const conversationsData = useWorkItemConversations(workItem.id, liveKey);
   const questionsData = useWorkItemQuestions(workItem.id, liveKey);
-  const decisionWaits = useWorkItemDecisionWaits(executionsData.executions);
+  const decisionWaits = useWorkItemDecisionWaits(
+    workItem.id,
+    executionsData.executions,
+  );
 
   const activeTasks = useMemo(
     () => tasksData.tasks.filter((task) => isTaskActive(task.status)),

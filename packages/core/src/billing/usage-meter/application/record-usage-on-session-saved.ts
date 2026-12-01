@@ -11,6 +11,7 @@ import type { SessionSavedDomainEvent } from "@scarn/core/tasks/task-run/domain/
 import { currentBillingPeriod } from "../domain/billing-period";
 import { UsageLimitReachedDomainEvent } from "../domain/usage-limit-reached.domain-event";
 import type { UsageMeter } from "../domain/usage-meter-entity";
+import { meterBeforeUsage } from "./meter-before-usage";
 import type { UsageMeterRepo } from "./usage-meter-repo";
 
 export type RecordUsageOnSessionSavedDeps = {
@@ -25,9 +26,12 @@ export type RecordUsageOnSessionSavedDeps = {
  * published by a yield that attached one). Mirrors
  * {@link RecordUsageOnLogArchived}: the upload already happened (the upload-URL
  * pre-flight was the guard), so this records one write plus the session's
- * bytes and never throws a usage limit back into the yield. When the bytes
- * would go over the storage cap it records the write without them and logs;
- * the next reconciliation counts them from `session_size_bytes`.
+ * bytes and never throws a usage limit back into the yield. Both are added in
+ * one statement (`addUsage`) and the cap checks run on the meter before the
+ * add (the returned one minus the add). A write past the write cap is taken
+ * back off and logged; bytes that would go over the storage cap are taken
+ * back off and logged, and the next reconciliation counts them from
+ * `session_size_bytes`.
  */
 export class RecordUsageOnSessionSaved implements DomainEventHandler<SessionSavedDomainEvent> {
   constructor(private readonly deps: RecordUsageOnSessionSavedDeps) {}
@@ -37,18 +41,32 @@ export class RecordUsageOnSessionSaved implements DomainEventHandler<SessionSave
     context: DomainEventHandlerContext,
   ): Promise<void> {
     const period = currentBillingPeriod(this.deps.timeProvider.now());
-    const meter = await this.deps.usageMeterRepo.loadOrStart(
-      event.payload.orgId,
+    const { orgId, sizeBytes } = event.payload;
+    const usage = { writes: 1, storageBytes: sizeBytes };
+    const added = await this.deps.usageMeterRepo.addUsage(
+      orgId,
       period,
       defaultPlanId(),
+      usage,
       context.tx,
     );
 
-    const nextMeter = this.applyBytes(
-      this.applyWrite(meter),
-      event.payload.sizeBytes,
-    );
-    await this.deps.usageMeterRepo.save(nextMeter, context.tx);
+    const before = meterBeforeUsage(added, usage);
+    const afterWrite = this.applyWrite(before);
+    const nextMeter = this.applyBytes(afterWrite, sizeBytes);
+    const takeBack = {
+      writes: afterWrite === before ? -1 : 0,
+      storageBytes: nextMeter === afterWrite && sizeBytes > 0 ? -sizeBytes : 0,
+    };
+    if (takeBack.writes !== 0 || takeBack.storageBytes !== 0) {
+      await this.deps.usageMeterRepo.addUsage(
+        orgId,
+        period,
+        defaultPlanId(),
+        takeBack,
+        context.tx,
+      );
+    }
 
     if (nextMeter.limitReached && this.deps.domainEventDispatcher) {
       await this.deps.domainEventDispatcher.publish(

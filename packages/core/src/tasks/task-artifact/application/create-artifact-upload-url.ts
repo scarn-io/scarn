@@ -9,7 +9,6 @@ import { Result } from "@scarn/core/lib/result";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { ObjectStore } from "@scarn/core/artifacts/object-store";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import { ensureUsageAllowed } from "@scarn/core/billing/usage-meter/application/ensure-usage-allowed";
 import { deriveArtifactObjectKey } from "../domain/artifact-object-key";
@@ -44,7 +43,6 @@ export const createArtifactUploadUrl = async (
     objectStore,
     objectStorageBucket,
     timeProvider,
-    orgRepo,
     usageMeterRepo,
     dbExecutor,
   }: {
@@ -55,7 +53,6 @@ export const createArtifactUploadUrl = async (
     objectStore?: ObjectStore | null | undefined;
     objectStorageBucket?: string | null | undefined;
     timeProvider: TimeProvider;
-    orgRepo?: OrgRepo | undefined;
     usageMeterRepo?: UsageMeterRepo | undefined;
     dbExecutor?: DbExecutor | undefined;
   },
@@ -75,11 +72,11 @@ export const createArtifactUploadUrl = async (
   // No transaction is needed: minting a presigned URL writes nothing to our
   // own store (the entity derives its own liveness from the repo's evaluation
   // instant), and the usage-cap pre-flight below only reads the org's meter.
-  const task = await taskRunRepo.load(taskRunId, dbExecutor);
+  const task = await taskRunRepo.loadClaim(taskRunId, dbExecutor);
   if (!task) {
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }
-  await userAuthz.requireProjectPermission({
+  const { orgId } = await userAuthz.requireProjectPermission({
     projectId: task.projectId,
     permission: "executions:write",
   });
@@ -116,19 +113,16 @@ export const createArtifactUploadUrl = async (
   // download-URL read path), so unlike `getArtifactDownloadUrl` there is no
   // anonymous/public-non-member carve-out to consider: `executions:write` is
   // never granted to a non-member, matching the precedent in
-  // `record-task-artifact.ts`, which resolves `org` unconditionally.
-  if (orgRepo && usageMeterRepo) {
-    const org = await orgRepo.findByProjectId(task.projectId, dbExecutor);
-    if (org) {
-      const allowed = await ensureUsageAllowed(
-        org.id,
-        "write",
-        { addBytes: parsedInput.sizeBytes },
-        { usageMeterRepo, timeProvider, dbExecutor },
-      );
-      if (!allowed.ok) {
-        return Result.err(allowed.error);
-      }
+  // `record-task-artifact.ts`, which meters the org unconditionally.
+  if (usageMeterRepo) {
+    const allowed = await ensureUsageAllowed(
+      orgId,
+      "write",
+      { addBytes: parsedInput.sizeBytes },
+      { usageMeterRepo, timeProvider, dbExecutor },
+    );
+    if (!allowed.ok) {
+      return Result.err(allowed.error);
     }
   }
 

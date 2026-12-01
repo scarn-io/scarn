@@ -251,7 +251,9 @@ describe("managed authority fence at the seal", () => {
       deadlineAt: new Date(now.getTime() + 60_000),
     });
     expect(
-      await appContext.managedLaunchRepo.insertOperation(operation, getDb()),
+      await getDb().transaction((tx) =>
+        appContext.managedLaunchRepo.insertOperation(operation, tx),
+      ),
     ).toBe(true);
 
     const blocked = await seal.complete(target, run);
@@ -278,13 +280,15 @@ describe("managed authority fence at the seal", () => {
     const target = await seal.project("seal-operation-unknown");
     const run = await seal.launchRun(target);
     const now = clock.now();
-    await appContext.managedLaunchRepo.insertOperation(
-      createManagedOperation({
-        launchConnectionId: run.launchConnectionId,
-        startedAt: now,
-        deadlineAt: new Date(now.getTime() + 1_000),
-      }),
-      getDb(),
+    await getDb().transaction((tx) =>
+      appContext.managedLaunchRepo.insertOperation(
+        createManagedOperation({
+          launchConnectionId: run.launchConnectionId,
+          startedAt: now,
+          deadlineAt: new Date(now.getTime() + 1_000),
+        }),
+        tx,
+      ),
     );
     clock.advance(2_000);
 
@@ -320,8 +324,11 @@ describe("managed authority fence at the seal", () => {
         appContext.managedLaunchRepo,
         "lockOperationsForSeal",
       ),
-      loadForShare: spyOn(appContext.managedConnectionRepo, "loadForShare"),
-      findById: spyOn(appContext.managedOAuthGrantRepo, "findById"),
+      loadManyForShare: spyOn(
+        appContext.managedConnectionRepo,
+        "loadManyForShare",
+      ),
+      findManyByIds: spyOn(appContext.managedOAuthGrantRepo, "findManyByIds"),
       append: spyOn(appContext.managedConnectionEventRepo, "append"),
     };
     try {
@@ -332,8 +339,8 @@ describe("managed authority fence at the seal", () => {
       expect(completed.status).toBe("succeeded");
       expect(spies.listOpenForRun).toHaveBeenCalledTimes(1);
       expect(spies.lockOperationsForSeal).not.toHaveBeenCalled();
-      expect(spies.loadForShare).not.toHaveBeenCalled();
-      expect(spies.findById).not.toHaveBeenCalled();
+      expect(spies.loadManyForShare).not.toHaveBeenCalled();
+      expect(spies.findManyByIds).not.toHaveBeenCalled();
       expect(spies.append).not.toHaveBeenCalled();
     } finally {
       for (const spy of Object.values(spies)) {

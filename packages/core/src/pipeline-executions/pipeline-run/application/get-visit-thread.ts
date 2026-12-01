@@ -21,50 +21,44 @@ export const getVisitThread = async (
   input: GetVisitThreadInput,
   deps: Pick<
     PipelineRunReadDeps,
-    "pipelineRunRepo" | "taskRunRepo" | "timeProvider" | "dbExecutor"
+    "pipelineRunRepo" | "taskRunSnapshotReader" | "timeProvider" | "dbExecutor"
   > & {
     userAuthz: UserAuthorizationService;
     taskRunHistoryReader: TaskRunHistoryReader;
   },
 ): Promise<Result<VisitThreadContract, ResourceNotFoundError>> => {
   const parsed = getVisitThreadInputSchema.parse(input);
-  const run = await deps.pipelineRunRepo.load(
+  const anchor = await deps.pipelineRunRepo.findVisitThreadAnchor(
     parsed.pipelineExecutionId,
+    parsed.visitId,
     deps.dbExecutor,
   );
-  if (!run) {
+  if (!anchor) {
     return Result.err(
       new ResourceNotFoundError("Pipeline run", parsed.pipelineExecutionId),
     );
   }
   await deps.userAuthz.requireProjectPermission({
-    projectId: run.projectId,
+    projectId: anchor.projectId,
     permission: "executions:read",
     dbExecutor: deps.dbExecutor,
   });
-  const history = await deps.pipelineRunRepo.loadHistory(
-    run.id,
-    deps.dbExecutor,
-  );
-  const visit = history.visits.find((item) => item.id === parsed.visitId);
+  const visit = anchor.visit;
   if (!visit) {
     return Result.err(new ResourceNotFoundError("Node visit", parsed.visitId));
   }
-  const latest = history.visitTasks
-    .filter((link) => link.visitId === visit.id)
-    .sort((left, right) => left.attemptNumber - right.attemptNumber)
-    .at(-1);
-  const runs = latest
+  const runs = visit.latestTaskRunId
     ? await deps.taskRunHistoryReader.loadHistory(
-        latest.taskId as typeof run.id,
+        visit.latestTaskRunId,
         deps.timeProvider.now(),
         deps.dbExecutor,
       )
     : [];
   const tasks =
     runs.length > 0
-      ? await deps.taskRunRepo.loadManyByIds(
+      ? await deps.taskRunSnapshotReader.loadMany(
           runs.map((item) => item.taskRunId),
+          [],
           deps.dbExecutor,
         )
       : [];

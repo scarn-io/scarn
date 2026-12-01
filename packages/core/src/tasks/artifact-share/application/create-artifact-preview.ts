@@ -10,7 +10,6 @@ import type { Logger } from "@scarn/observability/logging";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import { ensureUsageAllowed } from "@scarn/core/billing/usage-meter/application/ensure-usage-allowed";
 import { LogArchiveRetrievedDomainEvent } from "@scarn/core/tasks/task-log/domain/log-archive-retrieved.domain-event";
@@ -60,7 +59,6 @@ export const createArtifactPreview = async (
     artifactBundleRepo: ArtifactBundleRepo;
     artifactSharingConfig: ArtifactSharingConfig;
     timeProvider: TimeProvider;
-    orgRepo?: OrgRepo | undefined;
     usageMeterRepo?: UsageMeterRepo | undefined;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
@@ -71,7 +69,7 @@ export const createArtifactPreview = async (
   const bundleId = uuidV7Schema.parse(bundleIdInput);
   const { artifactSharingConfig: config, dbExecutor } = deps;
 
-  await requireShareManagementPermission(
+  const { orgId } = await requireShareManagementPermission(
     deps.userAuthz,
     projectId,
     "executions:read",
@@ -105,13 +103,9 @@ export const createArtifactPreview = async (
     );
   }
 
-  const org =
-    deps.orgRepo && deps.usageMeterRepo
-      ? await deps.orgRepo.findByProjectId(projectId, dbExecutor)
-      : null;
-  if (org && deps.usageMeterRepo) {
+  if (deps.usageMeterRepo) {
     const allowed = await ensureUsageAllowed(
-      org.id,
+      orgId,
       "read",
       {},
       {
@@ -133,14 +127,14 @@ export const createArtifactPreview = async (
     exp: expiresAt,
   });
 
-  if (org && deps.domainEventDispatcher) {
+  if (deps.usageMeterRepo && deps.domainEventDispatcher) {
     const dispatcher = deps.domainEventDispatcher;
     try {
       await (dbExecutor ?? getDb()).transaction(async (tx) => {
         await dispatcher.publish(
           [
             new LogArchiveRetrievedDomainEvent({
-              orgId: org.id,
+              orgId,
               projectId,
               taskRunId: bundle.taskRunId,
             }),

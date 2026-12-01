@@ -85,7 +85,6 @@ export const createTaskRunTaskReadRoutes = (appContext: AppContext) => {
               taskRunRepo: appContext.taskRunRepo,
               logFeedStore: appContext.logFeedStore,
               objectStore: appContext.objectStore,
-              orgRepo: appContext.orgRepo,
               usageMeterRepo: appContext.usageMeterRepo,
               domainEventDispatcher: appContext.domainEventDispatcher,
               logger: appContext.logger,

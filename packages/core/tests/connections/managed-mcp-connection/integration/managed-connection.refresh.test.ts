@@ -117,12 +117,17 @@ describe("managed connection refresh", () => {
 
     const token = await acquire(connected.input);
 
-    expect(token).toEqual({
+    const { accessExpiresAt, reconnectBy, ...served } = token;
+    expect(served).toEqual({
       accessToken: accessToken ?? "",
       generation: connected.ready.generation,
       grantId: parseUuidV7(connected.grantId),
       server: harness.fakeTarget.server,
     });
+    expect(accessExpiresAt.getTime()).toBeGreaterThan(
+      clock.now().getTime() + 60_000,
+    );
+    expect(reconnectBy.getTime()).toBeGreaterThan(accessExpiresAt.getTime());
     expect(Object.values(token)).not.toContain(fake.issuedTokens[1]);
     expect(fake.refreshCount).toBe(0);
   });

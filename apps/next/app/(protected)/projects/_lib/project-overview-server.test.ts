@@ -152,19 +152,15 @@ const buildStubApiClient = (options: StubOptions) => {
   };
 
   const executionsList = {
-    get: ({ query }: { query: { workItemId?: string; status?: string } }) => {
-      if (query.workItemId === undefined) {
+    get: ({ query }: { query: { workItemId?: string; status?: string } }) =>
+      Promise.resolve(listExecutions(query.workItemId)),
+    count: {
+      get: ({ query }: { query: { status?: string } }) => {
         failIfConfigured();
         return Promise.resolve({
-          data: {
-            items: [],
-            pagination: {
-              total: EXECUTION_TOTALS[query.status ?? "all"] ?? 0,
-            },
-          },
+          data: { total: EXECUTION_TOTALS[query.status ?? "all"] ?? 0 },
         });
-      }
-      return Promise.resolve(listExecutions(query.workItemId));
+      },
     },
   };
 

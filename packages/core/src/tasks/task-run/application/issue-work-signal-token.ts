@@ -2,12 +2,12 @@ import { defaultPlanId } from "@scarn/core/billing/plan/application/default-plan
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor, DbTransaction } from "@scarn/core/lib/db/db-executor";
-import { CoreError, ResourceNotFoundError } from "@scarn/core/lib/errors";
+import { CoreError } from "@scarn/core/lib/errors";
 import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
+import { meterBeforeUsage } from "@scarn/core/billing/usage-meter/application/meter-before-usage";
 import { currentBillingPeriod } from "@scarn/core/billing/usage-meter/domain/billing-period";
 import { UsageLimitReachedDomainEvent } from "@scarn/core/billing/usage-meter/domain/usage-limit-reached.domain-event";
 import {
@@ -22,8 +22,7 @@ const WORK_SIGNAL_TOKEN_TTL_SECONDS = 60 * 60;
 
 export type IssueWorkSignalTokenDeps = {
   userAuthz: UserAuthorizationService;
-  orgRepo: Pick<OrgRepo, "findByProjectId">;
-  usageMeterRepo: Pick<UsageMeterRepo, "loadOrStart" | "save">;
+  usageMeterRepo: Pick<UsageMeterRepo, "addUsage">;
   domainEventDispatcher: Pick<InMemoryDomainEventDispatcher, "publish">;
   workSignalConnection: WorkSignalConnectionConfig | null;
   timeProvider: TimeProvider;
@@ -36,10 +35,11 @@ export type IssueWorkSignalTokenDeps = {
  * project's org id so the edge Worker can limit and meter per org.
  *
  * Each issued token counts as one push session against the org's monthly
- * meter, recorded under the meter row's lock before the token is signed. At
- * the cap it throws a 402 `USAGE_LIMIT_EXCEEDED_SIGNAL` and signs nothing. 404s
- * when push is not configured, which workers read as "keep polling", and when
- * the project has no org; neither records a session.
+ * meter, added in one statement before the token is signed. At the cap it
+ * throws a 402 `USAGE_LIMIT_EXCEEDED_SIGNAL` inside the metering transaction,
+ * which rolls the add back, and signs nothing. 404s
+ * when push is not configured, which workers read as "keep polling", and
+ * records no session.
  */
 export const issueWorkSignalToken = async (
   projectId: UuidV7,
@@ -55,14 +55,14 @@ export const issueWorkSignalToken = async (
     });
   }
   const parsedInput = issueWorkSignalTokenInputSchema.parse(input);
-  await userAuthz.requireProjectPermission({
+  const { orgId } = await userAuthz.requireProjectPermission({
     projectId,
     permission: "executions:write",
   });
 
-  const orgId = await (deps.dbExecutor ?? getDb()).transaction(
-    async (tx) => await recordPushSession(projectId, deps, tx),
-  );
+  await (deps.dbExecutor ?? getDb()).transaction(async (tx) => {
+    await recordPushSession(orgId, deps, tx);
+  });
 
   const exp =
     Math.floor(timeProvider.now().getTime() / 1000) +
@@ -84,29 +84,24 @@ export const issueWorkSignalToken = async (
 };
 
 const recordPushSession = async (
-  projectId: UuidV7,
+  orgId: UuidV7,
   {
-    orgRepo,
     usageMeterRepo,
     domainEventDispatcher,
     timeProvider,
   }: IssueWorkSignalTokenDeps,
   tx: DbTransaction,
-): Promise<UuidV7> => {
-  const org = await orgRepo.findByProjectId(projectId, tx);
-  if (!org) {
-    throw new ResourceNotFoundError("Organization", `for project ${projectId}`);
-  }
-
+): Promise<void> => {
   const period = currentBillingPeriod(timeProvider.now());
-  const meter = await usageMeterRepo.loadOrStart(
-    org.id,
+  const usage = { signalTokens: 1 };
+  const added = await usageMeterRepo.addUsage(
+    orgId,
     period,
     defaultPlanId(),
+    usage,
     tx,
   );
-  const nextMeter = meter.recordSignalToken();
-  await usageMeterRepo.save(nextMeter, tx);
+  const nextMeter = meterBeforeUsage(added, usage).recordSignalToken();
 
   if (nextMeter.limitReached) {
     await domainEventDispatcher.publish(
@@ -120,5 +115,4 @@ const recordPushSession = async (
       tx,
     );
   }
-  return org.id;
 };

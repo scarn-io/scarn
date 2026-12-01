@@ -301,7 +301,11 @@ export const makeUserAuthz = (): UserAuthorizationService => ({
     throw new Error("requirePermissionOnProject is not used here");
   },
   requireProjectPermission: () =>
-    Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
+    Promise.resolve({
+      orgId: createUuidV7(),
+      membership: null,
+      isPublicNonMemberGrant: false,
+    }),
 });
 
 export const makeWorkItem = (opts: {

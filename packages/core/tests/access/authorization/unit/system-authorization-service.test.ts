@@ -25,6 +25,8 @@ const makeFakeRepo = (
 ): ProjectRepo => ({
   load: () => Promise.resolve(project),
   loadForUpdate: () => Promise.resolve(project),
+  loadAccess: (_id, userId) =>
+    Promise.resolve(project?.accessFor(userId) ?? null),
   loadMany: () => Promise.resolve([]),
   listByUser: () => Promise.resolve([]),
   loadByOrgAndSlug: () => Promise.resolve(null),

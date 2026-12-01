@@ -36,13 +36,14 @@ const setup = (onWorkItem: boolean, status: TaskStatus) => {
       save: vi.fn(),
     },
     taskRunRepo: {
-      listByTaskId: () => Promise.resolve([]),
+      listOutlinesByTaskId: () => Promise.resolve([]),
       clearSessions: () => Promise.resolve(),
     },
     conversationRepo: {
       lock: () => Promise.resolve(conversation),
       save,
-      listMessages: () => Promise.resolve([]),
+      hasPersonMessage: () => Promise.resolve(false),
+      findLastAgentMessage: () => Promise.resolve(null),
     } as unknown as ConversationRepo,
     workItemCommentRepo: { create: vi.fn() },
     timeProvider: fixedTimeProvider(LATER),

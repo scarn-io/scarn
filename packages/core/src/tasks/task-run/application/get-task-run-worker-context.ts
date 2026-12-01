@@ -51,6 +51,7 @@ import type { TaskRunEntity } from "../domain/task-run-entity";
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import type { TaskRunStepKeyReader } from "./task-run-step-key-reader";
 import { loadTaskFacts } from "./task-run-worker-context-task-facts";
+import { memoizedRunArtifacts } from "./task-run-worker-context-run-artifacts";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
 import {
@@ -195,7 +196,7 @@ export const getTaskRunWorkerContext = async (
   }: {
     userAuthz: UserAuthorizationService;
     projectRepo: ProjectRepo;
-    taskRepo: Pick<TaskRepo, "load">;
+    taskRepo: Pick<TaskRepo, "loadRunFacts">;
     taskRunRepo: TaskRunRepo;
     taskExecutionConfigRepo: TaskExecutionConfigRepo;
     environmentRepo: Pick<
@@ -227,19 +228,21 @@ export const getTaskRunWorkerContext = async (
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }
 
-  await userAuthz.requireProjectPermission({
-    projectId: task.projectId,
-    permission: "executions:write",
-  });
+  const project = await projectRepo.load(task.projectId);
+  if (!project) {
+    return Result.err(new ResourceNotFoundError("Project", task.projectId));
+  }
+  userAuthz.requirePermissionOnProject(project, "executions:write");
   const now = timeProvider.now();
   assertClaimOwnership(task, parsedInput.claimToken, now);
   const { workItemId } = task;
 
   const history = await taskRunHistoryReader.loadHistory(task.id, now);
 
-  const [project, pipelineStepKey, taskExecutionConfig, workItem, steering] =
+  const loadRunArtifacts = memoizedRunArtifacts(taskRunRepo);
+
+  const [pipelineStepKey, taskExecutionConfig, workItem, steering] =
     await Promise.all([
-      projectRepo.load(task.projectId),
       taskRunStepKeyReader.loadStepKey(task.id),
       task.taskExecutionConfigId
         ? taskExecutionConfigRepo.load(task.taskExecutionConfigId)
@@ -247,7 +250,7 @@ export const getTaskRunWorkerContext = async (
       task.name || workItemId === null
         ? Promise.resolve(null)
         : workItemRepo.load(parseWorkItemId(workItemId)),
-      loadStepSteering({ history, reason: task.reason, taskRunRepo }),
+      loadStepSteering({ history, reason: task.reason, loadRunArtifacts }),
     ]);
   const {
     turnsRemaining,
@@ -271,15 +274,14 @@ export const getTaskRunWorkerContext = async (
     ? task.baseBranch
     : (steering.continuedBranch?.workBranch ??
       (stepBaseBranch === null ? task.baseBranch : null));
-  const chat: ChatRepoContext | null =
-    isChat && project
-      ? {
-          taskRunId: task.id,
-          gitUrl: project.gitUrl,
-          baseBranch: task.baseBranch,
-          baseCommit: task.baseCommit,
-        }
-      : null;
+  const chat: ChatRepoContext | null = isChat
+    ? {
+        taskRunId: task.id,
+        gitUrl: project.gitUrl,
+        baseBranch: task.baseBranch,
+        baseCommit: task.baseCommit,
+      }
+    : null;
   const continuation = isChat
     ? await loadChatTurn(
         { task, conversationId: chatConversationId },
@@ -299,14 +301,10 @@ export const getTaskRunWorkerContext = async (
       ? await loadRestoreSession({
           task,
           message: restoreMessage,
-          taskRunRepo,
+          loadRunArtifacts,
           objectStore,
         })
       : null;
-
-  if (!project) {
-    return Result.err(new ResourceNotFoundError("Project", task.projectId));
-  }
 
   if (task.taskExecutionConfigId && !taskExecutionConfig) {
     return Result.err(

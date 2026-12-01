@@ -22,7 +22,10 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
 import { ConversationEntity } from "@scarn/core/conversations/conversation/domain/conversation-entity";
 import { ConversationMessageEntity } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
-import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
+import type {
+  TaskRunOutline,
+  TaskRunRepo,
+} from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { WorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-repo";
 import { WorkItemCommentEntity } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-entity";
 import type { EndedTaskSessions } from "@scarn/core/tasks/task-run/application/delete-task-sessions";
@@ -40,7 +43,7 @@ import type { TaskRepo } from "./task-repo";
 export type OnTaskEndedDeps = Omit<TaskRunSessionsDeps, "taskRunRepo"> & {
   taskRepo: TaskRepo;
   grantRequestRepo: Pick<GrantRequestRepo, "findPendingByTaskId" | "save">;
-  taskRunRepo: Pick<TaskRunRepo, "listByTaskId" | "clearSessions">;
+  taskRunRepo: Pick<TaskRunRepo, "listOutlinesByTaskId" | "clearSessions">;
   conversationRepo: ConversationRepo;
   workItemCommentRepo: Pick<WorkItemCommentRepo, "create">;
   timeProvider: TimeProvider;
@@ -133,7 +136,10 @@ const writeClosingMessage = async (
 };
 
 /** The summary comment's body: the agent's last message, then the branch it worked on. */
-const summaryCommentBody = (summary: string, runs: TaskRunEntity[]): string => {
+const summaryCommentBody = (
+  summary: string,
+  runs: readonly TaskRunOutline[],
+): string => {
   const branch = runs
     .filter((each) => each.workBranch)
     .sort((left, right) => right.number - left.number)[0]?.workBranch;
@@ -149,7 +155,8 @@ const summaryCommentBody = (summary: string, runs: TaskRunEntity[]): string => {
  */
 const postSummaryComment = async (
   task: TaskEntity,
-  messages: ConversationMessageEntity[],
+  conversationId: UuidV7,
+  runs: readonly TaskRunOutline[],
   deps: OnTaskEndedDeps,
   tx: DbExecutor,
 ): Promise<void> => {
@@ -158,13 +165,13 @@ const postSummaryComment = async (
     task.status !== "succeeded" ||
     task.kind !== "agent" ||
     task.resultSchemaJson !== null ||
-    !messages.some((message) => message.authorKind === "person")
+    !(await deps.conversationRepo.hasPersonMessage(conversationId, tx))
   ) {
     return;
   }
-  const summary = messages
-    .filter((message) => message.authorKind === "agent")
-    .at(-1)?.body;
+  const summary = (
+    await deps.conversationRepo.findLastAgentMessage(conversationId, tx)
+  )?.body;
   if (!summary) {
     return;
   }
@@ -173,10 +180,7 @@ const postSummaryComment = async (
       projectId: task.projectId,
       workItemId: task.workItemId,
       authoredByTaskId: task.id,
-      body: summaryCommentBody(
-        summary,
-        await deps.taskRunRepo.listByTaskId(task.id, tx),
-      ),
+      body: summaryCommentBody(summary, runs),
       createdAt: deps.timeProvider.now(),
     }),
     tx,
@@ -237,6 +241,7 @@ export const onTaskEnded = async (
     endsAsConversation(run)
       ? await writeClosingMessage(task, run, deps, tx)
       : task;
+  const runs = await deps.taskRunRepo.listOutlinesByTaskId(ended.id, tx);
   if (ended.conversationId !== null && !staysOpen(ended)) {
     const conversation = await deps.conversationRepo.lock(
       ended.conversationId,
@@ -247,19 +252,10 @@ export const onTaskEnded = async (
         conversation.close(deps.timeProvider.now()),
         tx,
       );
-      await postSummaryComment(
-        ended,
-        await deps.conversationRepo.listMessages(conversation.id, tx),
-        deps,
-        tx,
-      );
+      await postSummaryComment(ended, conversation.id, runs, deps, tx);
     }
   }
-  await releaseTaskRunSessions(
-    await deps.taskRunRepo.listByTaskId(ended.id, tx),
-    deps,
-    tx,
-  );
+  await releaseTaskRunSessions(runs, deps, tx);
   await deps.taskGroup.ended(ended, tx);
   return ended;
 };

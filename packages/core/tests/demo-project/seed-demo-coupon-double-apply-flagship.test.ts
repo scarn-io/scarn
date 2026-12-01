@@ -66,7 +66,7 @@ const loadExecution = async (): Promise<PipelineExecutionContract> => {
       workItemTitleReader: appContext.workItemTitleReader,
       usernameReader: appContext.usernameReader,
       automationRepo: appContext.automationRepo,
-      taskRunRepo: appContext.taskRunRepo,
+      taskRunSnapshotReader: appContext.taskRunSnapshotReader,
       timeProvider: appContext.timeProvider,
     }),
   );

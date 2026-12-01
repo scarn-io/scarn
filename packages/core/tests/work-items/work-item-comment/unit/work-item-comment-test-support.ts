@@ -17,6 +17,7 @@ import { createWorkItemCommentId } from "@/work-items/work-item-comment/domain/w
 export const NOW = new Date("2026-05-01T12:00:00.000Z");
 
 const grantedPermission: ProjectPermissionGrant = {
+  orgId: createUuidV7(),
   membership: null,
   isPublicNonMemberGrant: false,
 };

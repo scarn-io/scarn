@@ -17,7 +17,7 @@ export type VisitBaseBranchDeps = Pick<
   | "pipelineGraphVersionRepo"
   | "workItemRepo"
   | "nodeVisitQuestionRepo"
-  | "taskRunRepo"
+  | "taskRunSnapshotReader"
 >;
 
 /**

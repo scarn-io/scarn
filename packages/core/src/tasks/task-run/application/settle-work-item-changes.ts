@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { CoreError, InvariantViolationError } from "@scarn/core/lib/errors";
+import { CoreError } from "@scarn/core/lib/errors";
 import {
   applyWorkItemChanges,
   type ApplyWorkItemChangesDeps,
@@ -13,6 +13,7 @@ import {
   TASK_ERROR_NAMES,
   type NamedError,
 } from "@scarn/core/tasks/task/domain/run-error";
+import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 import {
   requireClaimingUserProjectPermission,
@@ -56,9 +57,10 @@ export const tooManyWorkItemChanges = (count: number): NamedError => ({
 
 /**
  * Applies a succeeded run's work item changes in `tx`, once its log is kept,
- * as the user who claimed the run: the ones its Task held from earlier
- * hand-overs, then `changes`, and the Task stops holding them. Returns null
- * when they applied, or the named error the run fails with instead:
+ * as the user who claimed the run: the ones its Task (`task`, locked by the
+ * caller) held from earlier hand-overs, then `changes`, and the Task stops
+ * holding them. Returns the Task as it now is, with a null `refusal` when
+ * they applied, or the named error the run fails with instead:
  * `Scarn.LogArchiveFailed` when the archive wasn't written,
  * `Scarn.WorkItemChangesInvalid` when there are more than
  * `MAX_WORK_ITEM_CHANGES`, or the refusal of a change
@@ -72,29 +74,26 @@ export const tooManyWorkItemChanges = (count: number): NamedError => ({
  */
 export const settleWorkItemChanges = async (
   run: TaskRunEntity,
+  task: TaskEntity,
   changes: WorkItemChange[],
   logKept: () => Promise<boolean>,
   deps: SettleWorkItemChangesDeps,
   tx: DbExecutor,
-): Promise<NamedError | null> => {
+): Promise<{ refusal: NamedError | null; task: TaskEntity }> => {
   if (!(await logKept())) {
     return {
-      name: TASK_ERROR_NAMES.logArchiveFailed,
-      message:
-        "The run's log archive wasn't written, so its work item changes weren't applied",
+      refusal: {
+        name: TASK_ERROR_NAMES.logArchiveFailed,
+        message:
+          "The run's log archive wasn't written, so its work item changes weren't applied",
+      },
+      task,
     };
   }
 
-  const task = await deps.taskRepo.lock(run.taskId, tx);
-  if (!task) {
-    throw new InvariantViolationError(
-      `Task ${run.taskId} of run ${run.id} is missing`,
-      "TASK_MISSING",
-    );
-  }
   const settled = [...task.heldWorkItemChanges, ...changes];
   if (settled.length > MAX_WORK_ITEM_CHANGES) {
-    return tooManyWorkItemChanges(settled.length);
+    return { refusal: tooManyWorkItemChanges(settled.length), task };
   }
 
   const refusal = await workItemChangesRefusal(async () => {
@@ -114,11 +113,13 @@ export const settleWorkItemChanges = async (
     });
   });
   if (refusal) {
-    return refusal;
+    return { refusal, task };
   }
-  await deps.taskRepo.save(
-    task.clearHeldWorkItemChanges(deps.timeProvider.now()),
-    tx,
-  );
-  return null;
+  return {
+    refusal: null,
+    task: await deps.taskRepo.save(
+      task.clearHeldWorkItemChanges(deps.timeProvider.now()),
+      tx,
+    ),
+  };
 };

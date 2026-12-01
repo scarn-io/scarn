@@ -1,7 +1,10 @@
 import type { z } from "zod";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { ResourceNotFoundError } from "@scarn/core/lib/errors";
+import {
+  InvariantViolationError,
+  ResourceNotFoundError,
+} from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
@@ -10,7 +13,10 @@ import {
   createUserNotificationsFromTaskResult,
   type CreateUserNotificationsDeps,
 } from "@scarn/core/notifications/user-notification/application/create-user-notifications-from-task-result";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
+import {
+  memoizeOrgByProject,
+  type OrgByProjectFinder,
+} from "@scarn/core/organizations/organization/application/memoize-org-by-project";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import type { Logger } from "@scarn/observability/logging";
 import { AnalyticsEvents } from "@scarn/observability/analytics/events";
@@ -24,6 +30,8 @@ import {
   finalizeTaskLog,
 } from "@scarn/core/tasks/task-log/application/finalize-task-log";
 import { shouldArchiveRunLog } from "@scarn/core/tasks/task/domain/log-archive";
+import type { NamedError } from "@scarn/core/tasks/task/domain/run-error";
+import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
 import {
   onRunEnded,
   type OnRunEndedDeps,
@@ -65,7 +73,7 @@ export type FinalizeLogDeps = {
   taskRunRepo: TaskRunRepo;
   logFeedStore?: LogFeedStore | undefined;
   objectStore?: ObjectStore | null | undefined;
-  orgRepo?: OrgRepo | undefined;
+  orgRepo?: OrgByProjectFinder | undefined;
   usageMeterRepo?: UsageMeterRepo | undefined;
   timeProvider: TimeProvider;
   domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
@@ -171,10 +179,13 @@ export const completeClaimedTaskRun = async (
       if (!task) {
         return Result.err(new ResourceNotFoundError("Task", taskRunId));
       }
-      await userAuthz.requireProjectPermission({
+      const { orgId } = await userAuthz.requireProjectPermission({
         projectId: task.projectId,
         permission: "executions:write",
       });
+      const orgRepo =
+        deps.orgRepo &&
+        memoizeOrgByProject(deps.orgRepo, { projectId: task.projectId, orgId });
 
       const now = timeProvider.now();
       assertClaimOwnership(task, parsedInput.claimToken, now);
@@ -186,30 +197,35 @@ export const completeClaimedTaskRun = async (
       const authorityLoss = isTimedOut
         ? null
         : await assertManagedAuthorityForSeal(task, now, deps, tx);
+      let lockedTask = await lockTask(task, deps, tx);
       const changes = parsedInput.workItemChanges ?? [];
       const settlesChanges =
         !isTimedOut &&
         authorityLoss === null &&
         parsedInput.status === "succeeded" &&
-        (changes.length > 0 || (await holdsWorkItemChanges(task, deps, tx)));
-      const archivesLog = await runLogArchiveRule(task, deps, tx);
+        (changes.length > 0 || lockedTask.heldWorkItemChanges.length > 0);
+      const archivesLog = runLogArchiveRule(task, lockedTask, deps);
       const archivesBeforeSettle = settlesChanges && archivesLog("succeeded");
-      const refusal = settlesChanges
-        ? await settleWorkItemChanges(
-            task,
-            changes,
-            async () =>
-              !archivesBeforeSettle ||
-              (await finalizeCompletedStepLog(
-                task.id,
-                task.projectId,
-                deps,
-                tx,
-              )),
-            deps,
-            tx,
-          )
-        : null;
+      let refusal: NamedError | null = null;
+      if (settlesChanges) {
+        const settled = await settleWorkItemChanges(
+          task,
+          lockedTask,
+          changes,
+          async () =>
+            !archivesBeforeSettle ||
+            (await finalizeCompletedStepLog(
+              task.id,
+              task.projectId,
+              { ...deps, orgRepo },
+              tx,
+            )),
+          deps,
+          tx,
+        );
+        refusal = settled.refusal;
+        lockedTask = settled.task;
+      }
       const branches = {
         workBranch: parsedInput.workBranch,
         createdFromBranch: parsedInput.createdFromBranch,
@@ -225,7 +241,7 @@ export const completeClaimedTaskRun = async (
               ...branches,
             })
           : task.complete(parsedInput.status, now, {
-              resultJson: await reportedResult(task, parsedInput, deps, tx),
+              resultJson: reportedResult(task, lockedTask, parsedInput),
               errorJson: parsedInput.errorJson,
               ...branches,
             });
@@ -238,11 +254,21 @@ export const completeClaimedTaskRun = async (
         tx,
       );
       if (!archivesBeforeSettle) {
-        await finalizeCompletedStepLog(saved.id, saved.projectId, deps, tx, {
-          archive: archivesLog(saved.status),
-        });
+        await finalizeCompletedStepLog(
+          saved.id,
+          saved.projectId,
+          { ...deps, orgRepo },
+          tx,
+          { archive: archivesLog(saved.status) },
+        );
       }
-      await onRunEnded(saved, { ...deps, endedTaskSessions }, tx);
+      await onRunEnded(
+        saved,
+        { ...deps, orgRepo, endedTaskSessions },
+        tx,
+        undefined,
+        lockedTask,
+      );
 
       return Result.ok(taskRunEntityToContract(saved));
     }),
@@ -259,28 +285,35 @@ export const completeClaimedTaskRun = async (
   return outcome;
 };
 
-/** Whether `run`'s Task holds work item changes from earlier hand-overs. */
-const holdsWorkItemChanges = async (
+/**
+ * `run`'s Task, locked in `tx`. The completion locks it once, after the run
+ * and the authority fence's connections, and passes it on.
+ */
+const lockTask = async (
   run: TaskRunEntity,
   deps: CompleteClaimedTaskRunDeps,
   tx: DbExecutor,
-): Promise<boolean> =>
-  ((await deps.taskRepo.load(run.taskId, tx))?.heldWorkItemChanges.length ??
-    0) > 0;
+): Promise<TaskEntity> => {
+  const task = await deps.taskRepo.lock(run.taskId, tx);
+  if (!task) {
+    throw new InvariantViolationError(
+      `Task ${run.taskId} of run ${run.id} is missing`,
+      "TASK_MISSING",
+    );
+  }
+  return task;
+};
 
 /**
  * Whether `run` keeps its log once it ends with a given status, from its
- * Task's `logArchive` and who started it (`shouldArchiveRunLog`). The Task is
- * loaded only when its log setting could skip the log.
+ * Task's `logArchive` and who started it (`shouldArchiveRunLog`).
  */
-const runLogArchiveRule = async (
+const runLogArchiveRule = (
   run: TaskRunEntity,
+  task: TaskEntity,
   deps: CompleteClaimedTaskRunDeps,
-  tx: DbExecutor,
-): Promise<(status: string) => boolean> => {
+): ((status: string) => boolean) => {
   if (!deps.logFeedStore || run.kind !== "code") return () => true;
-  const task = await deps.taskRepo.load(run.taskId, tx);
-  if (!task) return () => true;
   return (runStatus) =>
     shouldArchiveRunLog({
       logArchive: task.logArchive,
@@ -290,18 +323,14 @@ const runLogArchiveRule = async (
 };
 
 /** The result `run` stores: the reported one, or `conversationResult` for a Task with no result schema. */
-const reportedResult = async (
+const reportedResult = (
   run: TaskRunEntity,
+  task: TaskEntity,
   input: z.output<typeof completeClaimedTaskRunInputSchema>,
-  deps: CompleteClaimedTaskRunDeps,
-  tx: DbExecutor,
-): Promise<AnyJsonValue> => {
-  if (input.status !== "succeeded" || !endsAsConversation(run)) {
-    return input.resultJson;
-  }
-  const task = await deps.taskRepo.load(run.taskId, tx);
-  return task ? conversationResult(task, input.resultJson) : input.resultJson;
-};
+): AnyJsonValue =>
+  input.status !== "succeeded" || !endsAsConversation(run)
+    ? input.resultJson
+    : conversationResult(task, input.resultJson);
 
 /**
  * Captures `investigation_report_produced` when a succeeded Task's result

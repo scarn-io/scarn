@@ -17,8 +17,6 @@ import type {
 } from "@/tasks/task-artifact/application/artifact-repo";
 import type { TaskRunRepo } from "@/tasks/task-run/application/task-run-repo";
 import type { ArtifactContract } from "@/tasks/task-artifact/contracts/task-artifact-contracts";
-import type { OrgRepo } from "@/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@/organizations/organization/domain/organization-entity";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
 import { noopAnalytics } from "@/lib/analytics/analytics-port";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
@@ -58,7 +56,9 @@ const runningStep = (claimToken: string | null): TaskRunEntity =>
     startedAt: NOW,
   });
 
-const fakeAuthz = (): UserAuthorizationService => ({
+const fakeAuthz = (
+  orgId: UuidV7 = createUuidV7(),
+): UserAuthorizationService => ({
   actorId: createUuidV7(),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
@@ -66,13 +66,17 @@ const fakeAuthz = (): UserAuthorizationService => ({
     throw new Error("requirePermissionOnProject is not used here");
   },
   requireProjectPermission: vi.fn(() =>
-    Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
+    Promise.resolve({
+      orgId,
+      membership: null,
+      isPublicNonMemberGrant: false,
+    }),
   ),
 });
 
 const fakeStepRepo = (task: TaskRunEntity | null): TaskRunRepo =>
   ({
-    load: vi.fn(() => Promise.resolve(task)),
+    loadClaim: vi.fn(() => Promise.resolve(task)),
     save: vi.fn((entity: TaskRunEntity) => Promise.resolve(entity)),
   }) as unknown as TaskRunRepo;
 
@@ -111,19 +115,12 @@ const fakeArtifactRepo = (): {
   };
 };
 
-const fakeOrgRepo = (orgId: UuidV7): OrgRepo =>
-  ({
-    findByProjectId: vi.fn(() =>
-      Promise.resolve({ id: orgId } as unknown as OrganizationEntity),
-    ),
-  }) as unknown as OrgRepo;
-
 const invoke = (
   step: TaskRunEntity,
   deps: {
     artifactRepo: ArtifactRepo;
     objectStorageBucket?: string | null;
-    orgRepo?: OrgRepo;
+    orgId?: UuidV7;
     domainEventDispatcher?: InMemoryDomainEventDispatcher;
     analytics?: RecordingAnalytics;
     userAuthz?: UserAuthorizationService;
@@ -153,11 +150,10 @@ const invoke = (
       ...(input.kind ? { kind: input.kind } : {}),
     },
     {
-      userAuthz: deps.userAuthz ?? fakeAuthz(),
+      userAuthz: deps.userAuthz ?? fakeAuthz(deps.orgId),
       taskRunRepo: fakeStepRepo(step),
       artifactRepo: deps.artifactRepo,
       objectStorageBucket: deps.objectStorageBucket,
-      orgRepo: deps.orgRepo,
       timeProvider: fixedTimeProvider(NOW),
       domainEventDispatcher: deps.domainEventDispatcher,
       analytics: deps.analytics ?? noopAnalytics,
@@ -300,7 +296,7 @@ describe("recordTaskArtifact", () => {
   );
 
   concurrentTest(
-    "dispatches an ARTIFACT_STORED domain event when org + dispatcher are wired",
+    "dispatches an ARTIFACT_STORED domain event for the grant's org when a dispatcher is wired",
     async () => {
       const step = runningStep(CLAIM_TOKEN);
       const { repo } = fakeArtifactRepo();
@@ -317,7 +313,7 @@ describe("recordTaskArtifact", () => {
 
       const result = await invoke(step, {
         artifactRepo: repo,
-        orgRepo: fakeOrgRepo(orgId),
+        orgId,
         domainEventDispatcher: dispatcher,
       });
 

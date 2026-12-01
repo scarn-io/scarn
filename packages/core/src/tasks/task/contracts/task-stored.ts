@@ -240,3 +240,34 @@ export const readStoredTaskInstructions = createStoredReader<
       ) as z.ZodSafeParseResult<StoredTaskInstructions>,
   },
 });
+
+/** The grants and environment selection of a Task, in the current shapes. */
+export type StoredTaskRunFacts = {
+  grants: Grant[];
+  environmentSelection: TaskEnvironmentSelection | null;
+};
+
+/**
+ * Reads only a Task's `grants_json` and `environment_selection_json`, at the
+ * Task's `schemaVersion`, for a run's worker context.
+ */
+export const readStoredTaskRunFacts = createStoredReader<
+  { grants: unknown; environmentSelectionJson: unknown },
+  StoredTaskRunFacts,
+  1
+>({
+  current: CURRENT_TASK_SCHEMA_VERSION,
+  byVersion: {
+    1: (columns) =>
+      z
+        .object({
+          grants: storedGrantsV1,
+          environmentSelectionJson: storedTaskEnvironmentSelectionV1,
+        })
+        .transform(({ grants, environmentSelectionJson }) => ({
+          grants,
+          environmentSelection: environmentSelectionJson,
+        }))
+        .safeParse(columns) as z.ZodSafeParseResult<StoredTaskRunFacts>,
+  },
+});

@@ -34,6 +34,10 @@ import {
 import { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type {
+  TaskRunOutcome,
+  TaskRunSnapshotReader,
+} from "@scarn/core/tasks/task-run/application/task-run-snapshot-reader";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import type { TaskMessageRepo } from "@scarn/core/tasks/task-message/application/task-message-repo";
 import { TaskMessageEntity } from "@scarn/core/tasks/task-message/domain/task-message-entity";
@@ -83,6 +87,7 @@ export type AdvancePipelineRunDeps = {
   taskRepo: TaskRepo;
   grantRequestRepo: GrantRequestRepo;
   taskRunRepo: TaskRunRepo;
+  taskRunSnapshotReader: Pick<TaskRunSnapshotReader, "loadOutcomes">;
   taskMessageRepo: TaskMessageRepo;
   conversationRepo: ConversationRepo;
   workItemRepo: WorkItemRepo;
@@ -115,6 +120,19 @@ export type AdvanceError = ResourceNotFoundError | CoreValidationError;
 export type AdvanceOptions = {
   /** Quoted text stored with a `rerun_from` message. */
   messageQuoteText?: string | null | undefined;
+  /**
+   * Checks the locked run before `decide`; an error stops the advance
+   * before anything is written. Not passed on to follow-up advances.
+   */
+  check?(loaded: LoadedRun): Promise<AdvanceError | null>;
+};
+
+/** What an advance read about the run under its lock. */
+export type LoadedRun = {
+  run: PipelineRunEntity;
+  version: PipelineGraphVersionEntity;
+  history: PipelineRunHistory;
+  tx: DbExecutor;
 };
 
 const ENDED_VISIT_STATUSES: ReadonlySet<VisitStatus> = new Set([
@@ -124,7 +142,7 @@ const ENDED_VISIT_STATUSES: ReadonlySet<VisitStatus> = new Set([
   "superseded",
 ]);
 
-const toTaskInfo = (task: TaskRunEntity): TaskInfo => ({
+const toTaskInfo = (task: TaskRunOutcome): TaskInfo => ({
   id: task.id,
   status: task.status,
   result: task.resultJson,
@@ -157,6 +175,7 @@ class CommandWriter {
   private readonly visits: Map<string, NodeVisitEntity>;
   private readonly stepDefinitions = new Map<UuidV7, StepDefinitionEntity>();
   private readonly visitTaskEntities = new Map<UuidV7, TaskEntity>();
+  private readonly tasks = new Map<string, TaskRunEntity>();
   public run: PipelineRunEntity;
   public readonly messages: TaskMessageEntity[] = [];
   public readonly queuedTaskIds: UuidV7[] = [];
@@ -167,7 +186,6 @@ class CommandWriter {
   constructor(
     run: PipelineRunEntity,
     private readonly history: PipelineRunHistory,
-    private readonly tasks: Map<string, TaskRunEntity>,
     private readonly version: PipelineGraphVersionEntity,
     private readonly workItem: WorkItemEntity | null,
     private readonly now: Date,
@@ -561,13 +579,15 @@ export const loadRunState = async (
   run: PipelineRunEntity,
   deps: Pick<
     AdvancePipelineRunDeps,
-    "pipelineRunRepo" | "workItemRepo" | "nodeVisitQuestionRepo" | "taskRunRepo"
+    | "pipelineRunRepo"
+    | "workItemRepo"
+    | "nodeVisitQuestionRepo"
+    | "taskRunSnapshotReader"
   >,
   tx: DbExecutor,
 ): Promise<{
   state: RunState;
   history: PipelineRunHistory;
-  tasks: Map<string, TaskRunEntity>;
   workItem: WorkItemEntity | null;
 }> => {
   const [history, workItem, questions] = await Promise.all([
@@ -575,16 +595,12 @@ export const loadRunState = async (
     deps.workItemRepo.load(parseWorkItemId(run.workItemId), tx),
     deps.nodeVisitQuestionRepo.loadByRunId(run.id, tx),
   ]);
-  const taskEntities = await deps.taskRunRepo.loadManyByIds(
+  const outcomes = await deps.taskRunSnapshotReader.loadOutcomes(
     history.visitTasks.map((link) => parseUuidV7(link.taskId)),
     tx,
   );
-  const tasks = new Map<string, TaskRunEntity>(
-    taskEntities.map((task) => [task.id, task]),
-  );
   return {
     history,
-    tasks,
     workItem,
     state: {
       run: run.toRunInfo(),
@@ -592,7 +608,7 @@ export const loadRunState = async (
       laneGroups: history.laneGroups,
       lanes: history.lanes,
       visitTasks: history.visitTasks,
-      tasks: taskEntities.map(toTaskInfo),
+      tasks: outcomes.map(toTaskInfo),
       questions,
       workItem: {
         title: workItem?.title ?? "",
@@ -637,11 +653,16 @@ export const advancePipelineRun = async (
       );
     }
 
-    const { state, history, tasks, workItem } = await loadRunState(
-      before,
-      deps,
+    const { state, history, workItem } = await loadRunState(before, deps, tx);
+    const rejected = await options.check?.({
+      run: before,
+      version,
+      history,
       tx,
-    );
+    });
+    if (rejected) {
+      return Result.err(rejected);
+    }
     const now = deps.timeProvider.now();
     let decided;
     try {
@@ -659,7 +680,6 @@ export const advancePipelineRun = async (
     const writer = new CommandWriter(
       before,
       history,
-      tasks,
       version,
       workItem,
       now,
@@ -684,7 +704,7 @@ export const advancePipelineRun = async (
         { type: "task_dropped", ...dropped },
         deps,
         tx,
-        options,
+        { messageQuoteText: options.messageQuoteText },
       );
       if (!outcome.ok) {
         return outcome;

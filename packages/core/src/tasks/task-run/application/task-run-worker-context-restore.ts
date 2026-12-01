@@ -1,7 +1,7 @@
 import type { ObjectStore } from "@scarn/core/artifacts/object-store";
 import type { TaskRunWorkerContextContract } from "../contracts/task-run-contracts";
 import type { TaskRunEntity } from "../domain/task-run-entity";
-import type { TaskRunRepo } from "./task-run-repo";
+import type { LoadRunArtifacts } from "./task-run-worker-context-run-artifacts";
 
 /**
  * Long enough to outlast workspace preparation (clone, devcontainer build)
@@ -21,12 +21,12 @@ const DOWNLOAD_URL_EXPIRES_IN_SECONDS = 3600;
 export const loadRestoreSession = async ({
   task,
   message,
-  taskRunRepo,
+  loadRunArtifacts,
   objectStore,
 }: {
   task: TaskRunEntity;
   message: string | null;
-  taskRunRepo: TaskRunRepo;
+  loadRunArtifacts: LoadRunArtifacts;
   objectStore: ObjectStore | null | undefined;
 }): Promise<TaskRunWorkerContextContract["restoreSession"]> => {
   if (
@@ -37,7 +37,7 @@ export const loadRestoreSession = async ({
   ) {
     return null;
   }
-  const previous = await taskRunRepo.load(task.previousTaskRunId);
+  const previous = await loadRunArtifacts(task.previousTaskRunId);
   if (!previous?.sessionObjectKey) {
     return null;
   }

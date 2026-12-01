@@ -2,11 +2,10 @@ import { describe, expect, vi } from "bun:test";
 import { concurrentTest, fixedTimeProvider } from "tests/utils";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
-import type { OrgRepo } from "@/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@/organizations/organization/domain/organization-entity";
 import type { DbExecutor } from "@/lib/db/db-executor";
 import type { DomainEvent } from "@/lib/domain-events/domain-event";
 import { UsageMeter } from "@/billing/usage-meter/domain/usage-meter-entity";
+import type { UsageMeterIncrement } from "@/billing/usage-meter/application/usage-meter-repo";
 import { PLAN_LIMITS_CONFIG } from "@/billing/plan/domain/plan-limits";
 import {
   issueWorkSignalToken,
@@ -22,7 +21,7 @@ const WORK_SIGNAL = {
   tokenSecret: "work-signal-secret",
 };
 
-const fakeAuthz = (): UserAuthorizationService => ({
+const fakeAuthz = (orgId: UuidV7): UserAuthorizationService => ({
   actorId: createUuidV7(),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
@@ -30,23 +29,18 @@ const fakeAuthz = (): UserAuthorizationService => ({
     throw new Error("requirePermissionOnProject is not used here");
   },
   requireProjectPermission: vi.fn(() =>
-    Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
-  ),
-});
-
-const fakeOrgRepo = (
-  orgId: UuidV7 | null,
-): Pick<OrgRepo, "findByProjectId"> => ({
-  findByProjectId: vi.fn(() =>
-    Promise.resolve(
-      orgId ? ({ id: orgId } as unknown as OrganizationEntity) : null,
-    ),
+    Promise.resolve({
+      orgId,
+      membership: null,
+      isPublicNonMemberGrant: false,
+    }),
   ),
 });
 
 /**
  * An in-memory meter store keyed by the single org under test, plus a
- * captured-events dispatcher and an executor whose `transaction` runs inline.
+ * captured-events dispatcher and an executor whose `transaction` runs inline
+ * and puts the meter back when the callback throws, as a rollback would.
  */
 const fakeMetering = (orgId: UuidV7, signalTokens = 0) => {
   let meter = UsageMeter.rehydrate({
@@ -64,11 +58,15 @@ const fakeMetering = (orgId: UuidV7, signalTokens = 0) => {
     "usageMeterRepo" | "domainEventDispatcher" | "dbExecutor"
   > = {
     usageMeterRepo: {
-      loadOrStart: vi.fn(() => Promise.resolve(meter)),
-      save: vi.fn((next: UsageMeter) => {
-        meter = next;
-        return Promise.resolve(next);
-      }),
+      addUsage: vi.fn(
+        (_orgId, _period, _planId, usage: UsageMeterIncrement) => {
+          meter = UsageMeter.rehydrate({
+            ...meter.toJSON(),
+            signalTokens: meter.signalTokens + (usage.signalTokens ?? 0),
+          });
+          return Promise.resolve(meter);
+        },
+      ),
     },
     domainEventDispatcher: {
       publish: vi.fn((events: DomainEvent[]) => {
@@ -77,7 +75,15 @@ const fakeMetering = (orgId: UuidV7, signalTokens = 0) => {
       }),
     },
     dbExecutor: {
-      transaction: <T>(fn: (tx: never) => Promise<T>) => fn({} as never),
+      transaction: async <T>(fn: (tx: never) => Promise<T>) => {
+        const committed = meter;
+        try {
+          return await fn({} as never);
+        } catch (error) {
+          meter = committed;
+          throw error;
+        }
+      },
     } as unknown as DbExecutor,
   };
   return { deps, published, signalTokens: () => meter.signalTokens };
@@ -108,8 +114,7 @@ describe("issueWorkSignalToken", () => {
         projectId,
         { workerId: "worker-a" },
         {
-          userAuthz: fakeAuthz(),
-          orgRepo: fakeOrgRepo(orgId),
+          userAuthz: fakeAuthz(orgId),
           ...fakeMetering(orgId).deps,
           workSignalConnection: WORK_SIGNAL,
           timeProvider: fixedTimeProvider(NOW),
@@ -128,27 +133,6 @@ describe("issueWorkSignalToken", () => {
     },
   );
 
-  concurrentTest("404s when the project has no org", async () => {
-    const error = await rejectionOf(
-      issueWorkSignalToken(
-        createUuidV7(),
-        {},
-        {
-          userAuthz: fakeAuthz(),
-          orgRepo: fakeOrgRepo(null),
-          ...fakeMetering(createUuidV7()).deps,
-          workSignalConnection: WORK_SIGNAL,
-          timeProvider: fixedTimeProvider(NOW),
-        },
-      ),
-    );
-
-    expect(error).toMatchObject({
-      code: "ORGANIZATION_NOT_FOUND",
-      status: 404,
-    });
-  });
-
   concurrentTest("404s when push is not configured", async () => {
     const orgId = createUuidV7();
     const metering = fakeMetering(orgId);
@@ -157,8 +141,7 @@ describe("issueWorkSignalToken", () => {
         createUuidV7(),
         {},
         {
-          userAuthz: fakeAuthz(),
-          orgRepo: fakeOrgRepo(orgId),
+          userAuthz: fakeAuthz(orgId),
           ...metering.deps,
           workSignalConnection: null,
           timeProvider: fixedTimeProvider(NOW),
@@ -177,8 +160,7 @@ describe("issueWorkSignalToken", () => {
     const orgId = createUuidV7();
     const metering = fakeMetering(orgId);
     const deps = {
-      userAuthz: fakeAuthz(),
-      orgRepo: fakeOrgRepo(orgId),
+      userAuthz: fakeAuthz(orgId),
       ...metering.deps,
       workSignalConnection: WORK_SIGNAL,
       timeProvider: fixedTimeProvider(NOW),
@@ -192,7 +174,7 @@ describe("issueWorkSignalToken", () => {
   });
 
   concurrentTest(
-    "402s at the cap without signing or recording a session",
+    "402s at the cap without signing, and the rolled-back session is not kept",
     async () => {
       const orgId = createUuidV7();
       const metering = fakeMetering(orgId, SIGNAL_CAP);
@@ -202,8 +184,7 @@ describe("issueWorkSignalToken", () => {
           createUuidV7(),
           {},
           {
-            userAuthz: fakeAuthz(),
-            orgRepo: fakeOrgRepo(orgId),
+            userAuthz: fakeAuthz(orgId),
             ...metering.deps,
             workSignalConnection: WORK_SIGNAL,
             timeProvider: fixedTimeProvider(NOW),
@@ -216,7 +197,6 @@ describe("issueWorkSignalToken", () => {
         status: 402,
       });
       expect(metering.signalTokens()).toBe(SIGNAL_CAP);
-      expect(metering.deps.usageMeterRepo.save).not.toHaveBeenCalled();
       expect(metering.published).toEqual([]);
     },
   );
@@ -231,8 +211,7 @@ describe("issueWorkSignalToken", () => {
         createUuidV7(),
         {},
         {
-          userAuthz: fakeAuthz(),
-          orgRepo: fakeOrgRepo(orgId),
+          userAuthz: fakeAuthz(orgId),
           ...metering.deps,
           workSignalConnection: WORK_SIGNAL,
           timeProvider: fixedTimeProvider(NOW),

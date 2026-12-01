@@ -9,12 +9,12 @@ import { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
 import { claimTaskRuns } from "@/tasks/task-run/application/claim-task-runs";
 import type { DbExecutor } from "@/lib/db/db-executor";
 import type { TerminalTaskRunHandlers } from "@/tasks/task-run/application/fail-terminal-task-runs";
-import type { OrgRepo } from "@/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@/organizations/organization/domain/organization-entity";
 
 const NOW = new Date("2026-07-01T12:00:00.000Z");
 
-const fakeAuthz = (): UserAuthorizationService => ({
+const fakeAuthz = (
+  orgId: UuidV7 = createUuidV7(),
+): UserAuthorizationService => ({
   actorId: createUuidV7(),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
@@ -22,7 +22,7 @@ const fakeAuthz = (): UserAuthorizationService => ({
     throw new Error("requirePermissionOnProject is not used here");
   },
   requireProjectPermission: vi.fn(() =>
-    Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
+    Promise.resolve({ orgId, membership: null, isPublicNonMemberGrant: false }),
   ),
 });
 
@@ -58,20 +58,6 @@ const claimedCandidate = (
     updatedAt: NOW,
   });
 
-const runningPastDeadline = (projectId: UuidV7): TaskRunEntity =>
-  TaskRunEntity.rehydrate({
-    ...claimedCandidate(projectId).toJSON(),
-    id: createUuidV7(),
-    executionDeadlineAt: new Date(NOW.getTime() - 1_000),
-  });
-
-const runningPastLease = (projectId: UuidV7): TaskRunEntity =>
-  TaskRunEntity.rehydrate({
-    ...claimedCandidate(projectId).toJSON(),
-    id: createUuidV7(),
-    leaseExpiresAt: new Date(NOW.getTime() - 1_000),
-  });
-
 /** Serves a queued agent Task for any run and saves whatever it is given. */
 const fakeTaskRepo = (): TaskRepo =>
   ({
@@ -90,16 +76,6 @@ const fakeTaskRepo = (): TaskRepo =>
     ),
     save: vi.fn((task: TaskEntity) => Promise.resolve(task)),
   }) as unknown as TaskRepo;
-
-const fakeOrgRepo = (orgId: UuidV7 | null) => {
-  const findByProjectId = vi.fn(() =>
-    Promise.resolve(
-      orgId ? ({ id: orgId } as unknown as OrganizationEntity) : null,
-    ),
-  );
-  const orgRepo: Pick<OrgRepo, "findByProjectId"> = { findByProjectId };
-  return { orgRepo, findByProjectId };
-};
 
 const LOG_FEED = {
   url: "https://feed.example.com",
@@ -136,9 +112,10 @@ describe("claimTaskRuns", () => {
       const claimed = claimedCandidate(projectId);
       const loadSpy = vi.fn(() => Promise.resolve(null));
       const taskRunRepo = {
-        loadClaimableByProjectId: vi.fn(() => Promise.resolve([])),
+        listExpiredRunningIds: vi.fn(() => Promise.resolve([])),
         claimBatch: vi.fn(() => Promise.resolve([claimed])),
-        listByTaskId: vi.fn(() => Promise.resolve([claimed])),
+        hasLaterRun: vi.fn(() => Promise.resolve(false)),
+        countContinuationRuns: vi.fn(() => Promise.resolve(0)),
         load: loadSpy,
       } as unknown as TaskRunRepo;
 
@@ -146,7 +123,6 @@ describe("claimTaskRuns", () => {
         userAuthz: fakeAuthz(),
         taskRunRepo,
         taskRepo: fakeTaskRepo(),
-        orgRepo: fakeOrgRepo(createUuidV7()).orgRepo,
         timeProvider: fixedTimeProvider(NOW),
         terminalTaskHandlers: fakeHandlers().handlers,
         logFeedConnection: null,
@@ -169,19 +145,18 @@ describe("claimTaskRuns", () => {
       const claimed = claimedCandidate(projectId);
       const batch = [claimed, claimedCandidate(projectId)];
       const taskRunRepo = {
-        loadClaimableByProjectId: vi.fn(() => Promise.resolve([])),
+        listExpiredRunningIds: vi.fn(() => Promise.resolve([])),
         claimBatch: vi.fn(() => Promise.resolve(batch)),
-        listByTaskId: vi.fn(() => Promise.resolve(batch)),
+        hasLaterRun: vi.fn(() => Promise.resolve(false)),
+        countContinuationRuns: vi.fn(() => Promise.resolve(0)),
       } as unknown as TaskRunRepo;
-      const { orgRepo, findByProjectId } = fakeOrgRepo(orgId);
 
       const claims = await claimTaskRuns(
         { ...claimInput(projectId), batchSize: 2 },
         {
-          userAuthz: fakeAuthz(),
+          userAuthz: fakeAuthz(orgId),
           taskRunRepo,
           taskRepo: fakeTaskRepo(),
-          orgRepo,
           timeProvider: fixedTimeProvider(NOW),
           terminalTaskHandlers: fakeHandlers().handlers,
           logFeedConnection: LOG_FEED,
@@ -206,33 +181,6 @@ describe("claimTaskRuns", () => {
         exp,
       });
       expect(claims[1]?.logFeed).not.toBeNull();
-      expect(findByProjectId).toHaveBeenCalledTimes(1);
-    },
-  );
-
-  concurrentTest(
-    "claims without a log feed when the project has no org",
-    async () => {
-      const projectId = createUuidV7();
-      const taskRunRepo = {
-        loadClaimableByProjectId: vi.fn(() => Promise.resolve([])),
-        claimBatch: vi.fn(() => Promise.resolve([claimedCandidate(projectId)])),
-        listByTaskId: vi.fn(() => Promise.resolve([])),
-      } as unknown as TaskRunRepo;
-
-      const [claim] = await claimTaskRuns(claimInput(projectId), {
-        userAuthz: fakeAuthz(),
-        taskRunRepo,
-        taskRepo: fakeTaskRepo(),
-        orgRepo: fakeOrgRepo(null).orgRepo,
-        timeProvider: fixedTimeProvider(NOW),
-        terminalTaskHandlers: fakeHandlers().handlers,
-        logFeedConnection: LOG_FEED,
-        dbExecutor: fakeDb(),
-      });
-
-      expect(claim?.claimToken).toBeDefined();
-      expect(claim?.logFeed).toBeNull();
     },
   );
 
@@ -240,12 +188,15 @@ describe("claimTaskRuns", () => {
     "routes timed-out and abandoned candidates to the terminal handlers before claiming",
     async () => {
       const projectId = createUuidV7();
-      const timedOut = runningPastDeadline(projectId);
-      const abandoned = runningPastLease(projectId);
+      const timedOut = createUuidV7();
+      const abandoned = createUuidV7();
       const claimBatch = vi.fn(() => Promise.resolve([]));
       const taskRunRepo = {
-        loadClaimableByProjectId: vi.fn(() =>
-          Promise.resolve([timedOut, abandoned]),
+        listExpiredRunningIds: vi.fn(() =>
+          Promise.resolve([
+            { id: timedOut, status: "timeout" },
+            { id: abandoned, status: "abandoned" },
+          ]),
         ),
         claimBatch,
       } as unknown as TaskRunRepo;
@@ -256,15 +207,14 @@ describe("claimTaskRuns", () => {
         userAuthz: fakeAuthz(),
         taskRunRepo,
         taskRepo: fakeTaskRepo(),
-        orgRepo: fakeOrgRepo(createUuidV7()).orgRepo,
         timeProvider: fixedTimeProvider(NOW),
         terminalTaskHandlers: fakes.handlers,
         logFeedConnection: null,
         dbExecutor: db,
       });
 
-      expect(fakes.failTimedOut).toHaveBeenCalledWith(timedOut.id, db);
-      expect(fakes.failAbandoned).toHaveBeenCalledWith(abandoned.id, db);
+      expect(fakes.failTimedOut).toHaveBeenCalledWith(timedOut, db);
+      expect(fakes.failAbandoned).toHaveBeenCalledWith(abandoned, db);
       expect(claimBatch).toHaveBeenCalledTimes(1);
     },
   );

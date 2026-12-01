@@ -42,13 +42,17 @@ const fakeAuthz = (): UserAuthorizationService => ({
     throw new Error("requirePermissionOnProject is not used here");
   },
   requireProjectPermission: vi.fn(() =>
-    Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
+    Promise.resolve({
+      orgId: createUuidV7(),
+      membership: null,
+      isPublicNonMemberGrant: false,
+    }),
   ),
 });
 
 const fakeStepRepo = (task: TaskRunEntity | null): TaskRunRepo =>
   ({
-    load: vi.fn(() => Promise.resolve(task)),
+    loadClaim: vi.fn(() => Promise.resolve(task)),
   }) as unknown as TaskRunRepo;
 
 const anArtifact = (taskRunId: UuidV7): ArtifactContract => ({

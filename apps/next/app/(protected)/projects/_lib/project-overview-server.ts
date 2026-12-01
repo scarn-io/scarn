@@ -97,8 +97,8 @@ type RequestHeaders = Record<string, string>;
 
 /**
  * Member-facing counts, shared by the Overview member summary and the project
- * setup checklist. Mostly `total`-only reads (page size 1 where the endpoint
- * is paginated) plus the integration and automation lists — deliberately
+ * setup checklist. Mostly `total`-only reads (the runs' count endpoint, page
+ * size 1 for work items) plus the integration and automation lists — deliberately
  * unelaborate, per the plan: the member summary is not what this page is for.
  */
 export async function loadProjectOverviewCounts(
@@ -122,26 +122,16 @@ export async function loadProjectOverviewCounts(
         query: { page: 1, pageSize: 1 },
         headers: requestHeaders,
       }),
-      apiClient.api["pipeline-executions"].get({
-        query: { projectId: parsedProjectId, page: 1, pageSize: 1 },
+      apiClient.api["pipeline-executions"].count.get({
+        query: { projectId: parsedProjectId },
         headers: requestHeaders,
       }),
-      apiClient.api["pipeline-executions"].get({
-        query: {
-          projectId: parsedProjectId,
-          status: "running",
-          page: 1,
-          pageSize: 1,
-        },
+      apiClient.api["pipeline-executions"].count.get({
+        query: { projectId: parsedProjectId, status: "running" },
         headers: requestHeaders,
       }),
-      apiClient.api["pipeline-executions"].get({
-        query: {
-          projectId: parsedProjectId,
-          status: "succeeded",
-          page: 1,
-          pageSize: 1,
-        },
+      apiClient.api["pipeline-executions"].count.get({
+        query: { projectId: parsedProjectId, status: "succeeded" },
         headers: requestHeaders,
       }),
       apiClient.api
@@ -157,9 +147,9 @@ export async function loadProjectOverviewCounts(
 
     return {
       workItems: workItems.data?.pagination.total ?? 0,
-      executions: executions.data?.pagination.total ?? 0,
-      runningExecutions: running.data?.pagination.total ?? 0,
-      succeededExecutions: succeeded.data?.pagination.total ?? 0,
+      executions: executions.data?.total ?? 0,
+      runningExecutions: running.data?.total ?? 0,
+      succeededExecutions: succeeded.data?.total ?? 0,
       pipelines: pipelines.data?.length ?? 0,
       integrations: (integrations.data ?? []).map((integration) => ({
         platform: integration.platform,

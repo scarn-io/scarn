@@ -3,8 +3,7 @@ import { z } from "zod";
 import { isUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
 import { CoreError } from "@scarn/core/lib/errors";
-import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
-import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunClaim } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import {
   createManagedOperation,
   type ManagedLaunchConnectionEntity,
@@ -15,12 +14,13 @@ import {
   mcpSessionIdDigest,
   relayCapabilityDigest,
 } from "../domain/managed-launch-digests";
+import type { ManagedAccessToken } from "./acquire-managed-access-token";
+import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
 import {
-  acquireManagedAccessToken,
-  forceRefreshManagedAccessToken,
-  type AcquireManagedAccessTokenDeps,
-  type ManagedAccessToken,
-} from "./acquire-managed-access-token";
+  admittedAccessToken,
+  refreshedAccessToken,
+  type RelayAccessTokenDeps,
+} from "./relay-access-token";
 import type { ManagedLaunchRepo } from "./managed-launch-repo";
 import type {
   ManagedMcpPassthrough,
@@ -29,18 +29,13 @@ import type {
 
 /** Request bodies larger than this are refused before admission (decision 14). */
 export const MANAGED_RELAY_MAX_BODY_BYTES = 64 * 1024;
-/** How long a relayed call waits out another caller's refresh (decision 14). */
-export const MANAGED_RELAY_REFRESH_BUSY_WAIT_MS = 2_000;
 /** An operation's lease outlives its call by this much (decision 15). */
 export const MANAGED_OPERATION_DEADLINE_GRACE_MS = 5_000;
 
-const REFRESH_BUSY_POLL_MS = 200;
-
-export type RelayManagedMcpCallDeps = AcquireManagedAccessTokenDeps & {
-  taskRunRepo: Pick<TaskRunRepo, "load">;
+export type RelayManagedMcpCallDeps = RelayAccessTokenDeps & {
   managedLaunchRepo: Pick<
     ManagedLaunchRepo,
-    | "loadByCapabilityDigest"
+    | "loadAdmission"
     | "insertOperation"
     | "deleteOperation"
     | "saveSessionBinding"
@@ -48,7 +43,6 @@ export type RelayManagedMcpCallDeps = AcquireManagedAccessTokenDeps & {
   managedMcpPassthrough: ManagedMcpPassthrough;
   /** Keeps the host alive for `task`, which settles after the response is sent. */
   runAfterResponse: (task: Promise<unknown>) => void;
-  refreshBusyWaitMs?: number;
 };
 
 export type RelayManagedMcpCallInput = {
@@ -213,7 +207,7 @@ const sameDigest = (a: Buffer, b: Buffer): boolean =>
 
 /** The run is `running` under the claim that registered the launch, with a live lease. */
 const holdsLaunchClaim = (
-  run: TaskRunEntity | null,
+  run: TaskRunClaim | null,
   launch: ManagedLaunchConnectionEntity,
   now: Date,
 ): boolean =>
@@ -233,18 +227,21 @@ const admit = (
   deps: RelayManagedMcpCallDeps,
 ): Promise<{
   launch: ManagedLaunchConnectionEntity;
+  /** The connection as admission read it, holding the launch's pinned authority. */
+  connection: ManagedConnectionEntity;
   operation: ManagedOperation;
 }> =>
   getDb().transaction(async (tx) => {
-    const launch = await deps.managedLaunchRepo.loadByCapabilityDigest(
+    const now = deps.timeProvider.now();
+    const admission = await deps.managedLaunchRepo.loadAdmission(
       relayCapabilityDigest(request.capability),
+      now,
       tx,
     );
-    if (launch?.id !== request.launchConnectionId) {
+    if (admission?.launch.id !== request.launchConnectionId) {
       throw unauthorized();
     }
-    const now = deps.timeProvider.now();
-    const run = await deps.taskRunRepo.load(launch.taskRunId, tx);
+    const { launch, run, connection } = admission;
     if (launch.state !== "open" || !holdsLaunchClaim(run, launch, now)) {
       throw relayError(
         "MANAGED_LAUNCH_NOT_ACTIVE",
@@ -252,15 +249,10 @@ const admit = (
         409,
       );
     }
-    const connection = await deps.managedConnectionRepo.loadForShare(
-      launch.projectId,
-      launch.connectionId,
-      tx,
-    );
     const reason = connection
       ? launch.authorityLossReason(connection)
       : "disconnected";
-    if (reason !== null) {
+    if (reason !== null || !connection) {
       throw relayError(
         "MANAGED_CONNECTION_AUTHORITY_LOST",
         "The connection this launch uses was disconnected, replaced or needs reconnecting",
@@ -298,36 +290,8 @@ const admit = (
         429,
       );
     }
-    return { launch, operation };
+    return { launch, connection, operation };
   });
-
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
-
-/** Step 3: retries while another caller holds the refresh claim, up to the busy wait. */
-const waitingOutRefresh = async (
-  acquire: () => Promise<ManagedAccessToken>,
-  deps: RelayManagedMcpCallDeps,
-): Promise<ManagedAccessToken> => {
-  const giveUpAt =
-    Date.now() + (deps.refreshBusyWaitMs ?? MANAGED_RELAY_REFRESH_BUSY_WAIT_MS);
-  for (;;) {
-    try {
-      return await acquire();
-    } catch (error) {
-      const remaining = giveUpAt - Date.now();
-      const busy =
-        error instanceof CoreError &&
-        error.code === "MANAGED_CONNECTION_REFRESH_BUSY";
-      if (!busy || remaining <= 0) {
-        throw error;
-      }
-      await sleep(Math.min(REFRESH_BUSY_POLL_MS, remaining));
-    }
-  }
-};
 
 const initializeRequestSchema = z.union([
   z.object({ method: z.literal("initialize") }),
@@ -359,12 +323,9 @@ const isInitializeRequest = (body: Uint8Array | null): boolean => {
 const forwardAdmitted = async (
   request: RelayRequest,
   launch: ManagedLaunchConnectionEntity,
+  connection: ManagedConnectionEntity,
   deps: RelayManagedMcpCallDeps,
 ): Promise<Extract<ManagedMcpPassthroughResult, { kind: "forwarded" }>> => {
-  const target = {
-    projectId: launch.projectId,
-    connectionId: launch.connectionId,
-  };
   const forward = ({ server, accessToken }: ManagedAccessToken) =>
     deps.managedMcpPassthrough.forward({
       server,
@@ -375,21 +336,10 @@ const forwardAdmitted = async (
       signal: request.signal,
     });
 
-  const token = await waitingOutRefresh(
-    () => acquireManagedAccessToken(target, deps),
-    deps,
-  );
+  const token = await admittedAccessToken(connection, deps);
   let result = await forward(token);
   if (result.kind === "rejected" && result.status === 401) {
-    const refreshed = await waitingOutRefresh(
-      () =>
-        forceRefreshManagedAccessToken(
-          { ...target, rejectedAccessToken: token.accessToken },
-          deps,
-        ),
-      deps,
-    );
-    result = await forward(refreshed);
+    result = await forward(await refreshedAccessToken(connection, token, deps));
   }
   if (result.kind !== "forwarded") {
     throw providerFailure(result);
@@ -427,6 +377,11 @@ const forwardAdmitted = async (
  * `MANAGED_LAUNCH_NOT_ACTIVE`; a connection that moved is 409
  * `MANAGED_CONNECTION_AUTHORITY_LOST` with the launch's loss reason.
  *
+ * The access token comes from `managedAccessTokenCache` when it holds one
+ * acquired under the generation, serving grant and server admission just
+ * read; otherwise it is acquired through the database and cached. A 401
+ * drops the cached token before the forced refresh.
+ *
  * A 2xx body is streamed back unchanged (decision 8). Any other answer
  * becomes a fixed error with no provider body or header; a 401 first gets
  * one forced refresh and one resend of the buffered body. An open stream
@@ -440,13 +395,13 @@ export const relayManagedMcpCall = async (
   deps: RelayManagedMcpCallDeps,
 ): Promise<Response> => {
   const request = await readRelayRequest(input);
-  const { launch, operation } = await admit(request, deps);
+  const { launch, connection, operation } = await admit(request, deps);
   const releaseOperation = () =>
     deps.managedLaunchRepo.deleteOperation(operation.id);
 
   let result: Awaited<ReturnType<typeof forwardAdmitted>>;
   try {
-    result = await forwardAdmitted(request, launch, deps);
+    result = await forwardAdmitted(request, launch, connection, deps);
   } catch (error) {
     await releaseOperation();
     throw error;

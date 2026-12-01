@@ -6,8 +6,8 @@ import { sendVisitMessage } from "@scarn/core/pipeline-executions/pipeline-run/a
 import { decideWaitVisit } from "@scarn/core/pipeline-executions/pipeline-run/application/decide-wait-visit";
 import {
   decideWaitVisitInputSchema,
+  decideWaitVisitResultSchema,
   getPipelineExecutionInputSchema,
-  pipelineExecutionSchema,
   sendVisitMessageResultSchema,
 } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-contracts";
 import { sendStepMessageBodySchema } from "@scarn/core/tasks/task-message/contracts/task-message-contracts";
@@ -54,7 +54,7 @@ export const createPipelineExecutionStepMessageRoutes = (
         detail: {
           operationId: "sendVisitMessage",
           description:
-            "Sends a message to a step visit of a pipeline execution. Requires `executions:write`. Reruns the visit; its new Task carries the message. Code and MCP tool steps don't accept messages.",
+            "Sends a message to a step visit of a pipeline execution. Requires `executions:write`. Reruns the visit; its new Task carries the message. Code and MCP tool steps don't accept messages. Returns the message and the run's `updatedAt`; read the execution for its new state.",
           tags: ["PipelineExecutions"],
         },
       },
@@ -75,13 +75,13 @@ export const createPipelineExecutionStepMessageRoutes = (
         params: visitParamsSchema,
         body: decideWaitVisitBodySchema,
         response: responseSchemas({
-          200: pipelineExecutionSchema,
+          200: decideWaitVisitResultSchema,
           ...errorResponses,
         }),
         detail: {
           operationId: "decideWaitVisit",
           description:
-            "Records a decision on a waiting decision visit. Requires `executions:write`.",
+            "Records a decision on a waiting decision visit. Requires `executions:write`. Returns the run's `updatedAt`; read the execution for its new state.",
           tags: ["PipelineExecutions"],
         },
       },

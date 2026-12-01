@@ -28,7 +28,7 @@ export const listTaskArtifacts = async (
 ): Promise<Result<ArtifactContract[], ResourceNotFoundError>> => {
   const taskRunId = getTaskRunInputSchema.parse(taskIdInput);
 
-  const task = await taskRunRepo.load(taskRunId, dbExecutor);
+  const task = await taskRunRepo.loadClaim(taskRunId, dbExecutor);
   if (!task) {
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }

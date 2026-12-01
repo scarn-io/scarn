@@ -51,6 +51,8 @@ export const makeProjectRepo = (projectIds: string[]): ProjectRepo => {
   return {
     load: (id) => Promise.resolve(projects.get(id) ?? null),
     loadForUpdate: (id) => Promise.resolve(projects.get(id) ?? null),
+    loadAccess: (id, userId) =>
+      Promise.resolve(projects.get(id)?.accessFor(userId) ?? null),
     loadMany: notImplemented,
     listByUser: notImplemented,
     loadByOrgAndSlug: notImplemented,

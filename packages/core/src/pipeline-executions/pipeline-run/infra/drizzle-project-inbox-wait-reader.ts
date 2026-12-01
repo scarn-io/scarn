@@ -16,6 +16,7 @@ import type {
   ProjectInboxWaitReader,
   ProjectInboxWaitRecord,
   ProjectInboxWorkItemRecord,
+  WorkItemDecisionWaitRecord,
 } from "../application/project-inbox-wait-reader";
 import { readyWorkItemsOnUser } from "./project-inbox-work-items-sql";
 
@@ -122,11 +123,7 @@ const toRecord = (row: RawWaitRow): ProjectInboxWaitRecord => {
         ...base,
         kind: "decision",
         title: row.title,
-        actions: (row.actions ?? []).map((action) => ({
-          key: action.key,
-          label: action.label,
-          body: action.body ?? "optional",
-        })),
+        actions: toDecisionActions(row.actions),
       };
 };
 
@@ -143,7 +140,77 @@ const toWorkItemRecord = (row: RawWorkItemRow): ProjectInboxWorkItemRecord => ({
   waitingSince: row.waiting_since,
 });
 
+type RawWorkItemDecisionWaitRow = {
+  project_id: string;
+  pipeline_run_id: string | null;
+  visit_id: string | null;
+  node_id: string | null;
+  title: string | null;
+  actions: RawWaitRow["actions"];
+  waiting_since: string | null;
+};
+
+const toDecisionActions = (actions: RawWaitRow["actions"]) =>
+  (actions ?? []).map((action) => ({
+    key: action.key,
+    label: action.label,
+    body: action.body ?? "optional",
+  }));
+
 export class DrizzleProjectInboxWaitReader implements ProjectInboxWaitReader {
+  async listDecisionWaitsOnWorkItem(
+    workItemId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<{
+    projectId: UuidV7;
+    waits: WorkItemDecisionWaitRecord[];
+  } | null> {
+    const rows = await (dbExecutor ?? getDb())
+      .execute<RawWorkItemDecisionWaitRow>(sql`
+      select w.project_id, d.pipeline_run_id, d.visit_id, d.node_id, d.title,
+        d.actions, ${isoUtc("d.created_at")} as waiting_since
+      from ${workItems} w
+      left join lateral (
+        select r.id as pipeline_run_id, v.id as visit_id, v.node_id,
+          v.created_at,
+          gv.definition_json -> 'nodes' -> v.node_id ->> 'title' as title,
+          gv.definition_json -> 'nodes' -> v.node_id -> 'actions' as actions
+        from ${pipelineRuns} r
+        join ${nodeVisits} v on v.pipeline_run_id = r.id
+        join ${pipelineGraphVersions} gv on gv.id = r.pipeline_graph_version_id
+        where r.work_item_id = w.id and r.status in ('active', 'waiting')
+          and v.node_kind = 'wait' and v.status = 'waiting'
+          and gv.definition_json -> 'nodes' -> v.node_id ->> 'for' = 'decision'
+      ) d on true
+      where w.id = ${workItemId}
+      order by d.created_at asc, d.visit_id asc
+    `);
+    const [first] = rows.rows;
+    if (!first) {
+      return null;
+    }
+    return {
+      projectId: parseUuidV7(first.project_id),
+      waits: rows.rows.flatMap((row) =>
+        row.pipeline_run_id === null ||
+        row.visit_id === null ||
+        row.node_id === null ||
+        row.waiting_since === null
+          ? []
+          : [
+              {
+                pipelineRunId: parseUuidV7(row.pipeline_run_id),
+                visitId: parseUuidV7(row.visit_id),
+                nodeId: row.node_id,
+                title: row.title,
+                actions: toDecisionActions(row.actions),
+                waitingSince: row.waiting_since,
+              },
+            ],
+      ),
+    };
+  }
+
   async listOnUser(
     projectId: UuidV7,
     userId: UuidV7,

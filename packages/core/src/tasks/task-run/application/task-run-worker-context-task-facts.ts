@@ -1,6 +1,5 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
-import { countContinuationRuns } from "@scarn/core/tasks/task/application/on-run-ended";
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import { taskGrants, type Grant } from "@scarn/core/tasks/task/domain/grants";
 import type { ExtraConnector } from "@scarn/core/tasks/task/domain/task-environment-selection";
@@ -26,14 +25,14 @@ export type TaskFacts = {
  * selected, and the key and error names of the step definition it came from.
  */
 export const loadTaskFacts = async (
-  run: TaskRunEntity,
+  run: Pick<TaskRunEntity, "taskId" | "number" | "workItemId">,
   deps: {
-    taskRepo: Pick<TaskRepo, "load">;
-    taskRunRepo: Pick<TaskRunRepo, "listByTaskId">;
+    taskRepo: Pick<TaskRepo, "loadRunFacts">;
+    taskRunRepo: Pick<TaskRunRepo, "countContinuationRuns">;
     stepDefinitionRepo: Pick<StepDefinitionRepo, "load">;
   },
 ): Promise<TaskFacts> => {
-  const task = await deps.taskRepo.load(run.taskId);
+  const task = await deps.taskRepo.loadRunFacts(run.taskId);
   const grants = task
     ? [...task.grants]
     : taskGrants([], {
@@ -52,7 +51,10 @@ export const loadTaskFacts = async (
   const turnsRemaining =
     !task || task.maxTurns === null
       ? null
-      : turnsLeft(task, await countContinuationRuns(run, deps.taskRunRepo));
+      : turnsLeft(
+          task,
+          await deps.taskRunRepo.countContinuationRuns(run.taskId, run.number),
+        );
   return {
     turnsRemaining,
     grants,

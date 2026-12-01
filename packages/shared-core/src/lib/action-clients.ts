@@ -20,7 +20,7 @@ import type { WorkItemComment, WorkItemQuestion } from "./work-item-api-types";
 /** `POST /pipeline-executions/{id}/visits/{visitId}/messages`. */
 export type SentVisitMessage = {
   message: { id: string; taskId: string; body: string; createdAt: string };
-  pipelineExecution: RunWithVisits;
+  updatedAt: string;
 };
 
 type RunPath = { pipelineExecutionId: string };

@@ -8,8 +8,10 @@ import {
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UsernameReader } from "@scarn/core/organizations/organization/application/username-reader";
 import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
-import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
-import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type {
+  TaskRunSnapshot,
+  TaskRunSnapshotReader,
+} from "@scarn/core/tasks/task-run/application/task-run-snapshot-reader";
 import type { WorkItemTitleReader } from "@scarn/core/work-items/work-item/application/work-item-title-reader";
 import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
 import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-version-repo";
@@ -36,7 +38,7 @@ export type PipelineRunReadDeps = {
   pipelineRunRepo: PipelineRunRepo;
   pipelineGraphVersionRepo: PipelineGraphVersionRepo;
   nodeVisitQuestionRepo: NodeVisitQuestionRepo;
-  taskRunRepo: TaskRunRepo;
+  taskRunSnapshotReader: TaskRunSnapshotReader;
   workItemTitleReader: WorkItemTitleReader;
   usernameReader: UsernameReader;
   automationRepo: Pick<AutomationRepo, "loadMany">;
@@ -141,7 +143,7 @@ const visitToContract = (
 export type ProjectedRun = {
   run: PipelineRunEntity;
   history: PipelineRunHistory;
-  tasksById: ReadonlyMap<string, TaskRunEntity>;
+  tasksById: ReadonlyMap<string, TaskRunSnapshot>;
   workItemTitle: string;
   startedBy: StartedByContract;
   /** The run's pinned pipeline document; null if its version is gone. */
@@ -194,7 +196,7 @@ export const loadProjectedRuns = async (
     pipelineRunRepo,
     pipelineGraphVersionRepo,
     nodeVisitQuestionRepo,
-    taskRunRepo,
+    taskRunSnapshotReader,
     workItemTitleReader,
     usernameReader,
     automationRepo,
@@ -219,6 +221,13 @@ export const loadProjectedRuns = async (
   const taskIds = [...histories.values()].flatMap((history) =>
     history.visitTasks.map((link) => link.taskId as UuidV7),
   );
+  const resultTaskIds = [...histories.values()].flatMap((history) =>
+    history.visits.flatMap((visit) =>
+      visit.nodeKind === "step" && visit.resultTaskId
+        ? [visit.resultTaskId]
+        : [],
+    ),
+  );
   const userIds = runs.flatMap((run) =>
     run.triggeredByUserId ? [run.triggeredByUserId] : [],
   );
@@ -228,7 +237,7 @@ export const loadProjectedRuns = async (
       : [],
   );
   const [tasks, titles, usersById, automations] = await Promise.all([
-    taskRunRepo.loadManyByIds([...new Set(taskIds)], dbExecutor),
+    taskRunSnapshotReader.loadMany(taskIds, resultTaskIds, dbExecutor),
     workItemTitleReader.loadTitlesByWorkItemIds(
       [...new Set(runs.map((run) => parseWorkItemId(run.workItemId)))],
       dbExecutor,
@@ -236,7 +245,7 @@ export const loadProjectedRuns = async (
     usernameReader.loadUsernamesByUserId(userIds, dbExecutor),
     automationRepo.loadMany([...new Set(automationIds)], dbExecutor),
   ]);
-  const tasksById = new Map<string, TaskRunEntity>(
+  const tasksById = new Map<string, TaskRunSnapshot>(
     tasks.map((task) => [task.id, task]),
   );
   const automationsById = new Map(

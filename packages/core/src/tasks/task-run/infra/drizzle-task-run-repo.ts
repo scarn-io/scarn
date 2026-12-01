@@ -4,6 +4,7 @@ import {
   asc,
   desc,
   eq,
+  getColumns,
   gt,
   inArray,
   isNotNull,
@@ -33,6 +34,10 @@ import type { ProjectPermission } from "@scarn/core/projects/project/domain/proj
 import { rolesGrantingPermission } from "@scarn/core/projects/project/domain/project-role";
 import {
   TASK_RUN_SUMMARY_LIMIT,
+  type ExpiredTaskRun,
+  type TaskRunArtifacts,
+  type TaskRunClaim,
+  type TaskRunOutline,
   type TaskRunRepo,
   type TaskRunSummary,
 } from "../application/task-run-repo";
@@ -47,6 +52,10 @@ import {
 } from "./previous-task-run-id-sql";
 import { readStoredTaskRun } from "../contracts/task-run-stored";
 import { loadTaskRunWorkItemAccess } from "./drizzle-task-run-work-item-access";
+import {
+  taskRunClaimColumns,
+  taskRunClaimFromRow,
+} from "./task-run-claim-columns";
 
 /**
  * A `task_runs` row with the instructions it runs, read from its Task. The
@@ -70,6 +79,16 @@ const taskRunSelection = {
   run: taskRuns,
   task: taskInstructionColumns,
   previousTaskRunId: previousTaskRunIdSql,
+};
+
+/** What a single-row `task_runs` write returns: the row and its previous run. */
+const taskRunReturning = {
+  ...getColumns(taskRuns),
+  previousTaskRunId: previousTaskRunIdSql,
+};
+
+type TaskRunReturningRow = typeof taskRuns.$inferSelect & {
+  previousTaskRunId: string | null;
 };
 
 type TaskRunSelectRow = {
@@ -106,6 +125,82 @@ const readTaskRunRow = (
       reason: `task ${row.taskId}: ${instructions.reason}`,
     };
   }
+  return readWrittenTaskRunRow(
+    row,
+    previousTaskRunId,
+    {
+      kind: task.kind,
+      name: task.name,
+      prompt: task.prompt,
+      entrypointJson: instructions.value.entrypointJson,
+      toolCallJson: instructions.value.toolCallJson,
+      resultSchemaJson: instructions.value.resultSchemaJson,
+      inputJson: instructions.value.inputJson,
+      taskExecutionConfigId:
+        task.taskExecutionConfigId === null
+          ? null
+          : parseUuidV7(task.taskExecutionConfigId),
+      heartbeatSeconds: task.heartbeatSeconds,
+      executionTimeoutSeconds: task.executionTimeoutSeconds,
+    },
+    evaluatedAt,
+  );
+};
+
+/** The fields a run reads from its Task, already read through their readers. */
+type TaskRunInstructions = Pick<
+  TaskRunRowProps,
+  | "kind"
+  | "name"
+  | "prompt"
+  | "entrypointJson"
+  | "toolCallJson"
+  | "resultSchemaJson"
+  | "inputJson"
+  | "taskExecutionConfigId"
+  | "heartbeatSeconds"
+  | "executionTimeoutSeconds"
+>;
+
+const instructionsOf = (run: TaskRunEntity): TaskRunInstructions => {
+  const {
+    kind,
+    name,
+    prompt,
+    entrypointJson,
+    toolCallJson,
+    resultSchemaJson,
+    inputJson,
+    taskExecutionConfigId,
+    heartbeatSeconds,
+    executionTimeoutSeconds,
+  } = run.toJSON();
+  return {
+    kind,
+    name,
+    prompt,
+    entrypointJson,
+    toolCallJson,
+    resultSchemaJson,
+    inputJson,
+    taskExecutionConfigId,
+    heartbeatSeconds,
+    executionTimeoutSeconds,
+  };
+};
+
+/**
+ * Reads a `task_runs` row through `readStoredTaskRun` and joins it with
+ * Task instructions that are already read: a write's `RETURNING` row paired
+ * with the instructions the written entity carries (a run write never
+ * touches `tasks`).
+ */
+const readWrittenTaskRunRow = (
+  row: typeof taskRuns.$inferSelect,
+  previousTaskRunId: string | null,
+  instructions: TaskRunInstructions,
+  evaluatedAt: Date,
+): StoredReadResult<TaskRunEntity> => {
   const stored = readStoredTaskRun(row);
   if (!stored.success) {
     return stored;
@@ -113,22 +208,13 @@ const readTaskRunRow = (
   return {
     success: true,
     value: TaskRunEntity.rehydrate({
+      ...instructions,
       id: row.id as TaskRunRowProps["id"],
       taskId: parseUuidV7(row.taskId),
       number: row.number,
       reason: row.reason,
       projectId: row.projectId as TaskRunRowProps["projectId"],
       workItemId: row.workItemId as TaskRunRowProps["workItemId"],
-      taskExecutionConfigId:
-        task.taskExecutionConfigId === null
-          ? null
-          : parseUuidV7(task.taskExecutionConfigId),
-      name: task.name,
-      kind: task.kind,
-      prompt: task.prompt,
-      resultSchemaJson: instructions.value.resultSchemaJson,
-      entrypointJson: instructions.value.entrypointJson,
-      toolCallJson: instructions.value.toolCallJson,
       previousTaskRunId:
         previousTaskRunId === null ? null : parseUuidV7(previousTaskRunId),
       baseBranch: row.baseBranch,
@@ -137,17 +223,14 @@ const readTaskRunRow = (
         row.environmentVersionId === null
           ? null
           : parseUuidV7(row.environmentVersionId),
-      heartbeatSeconds: task.heartbeatSeconds,
       status: row.status,
       evaluatedAt,
-      inputJson: instructions.value.inputJson,
       claimedBy: row.claimedBy,
       claimedByUserId: row.claimedByUserId,
       claimToken: row.claimToken,
       claimedAt: row.claimedAt,
       lastHeartbeatAt: row.lastHeartbeatAt,
       leaseExpiresAt: row.leaseExpiresAt,
-      executionTimeoutSeconds: task.executionTimeoutSeconds,
       executionDeadlineAt: row.executionDeadlineAt,
       startedAt: row.startedAt,
       completedAt: row.completedAt,
@@ -248,6 +331,22 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     );
   }
 
+  /**
+   * The entity a single-row write returns: its `RETURNING` row with the
+   * instructions `written` carries; a run write never touches `tasks`.
+   */
+  private fromReturnedRow(
+    { previousTaskRunId, ...row }: TaskRunReturningRow,
+    written: TaskRunEntity,
+  ): StoredReadResult<TaskRunEntity> {
+    return readWrittenTaskRunRow(
+      row,
+      previousTaskRunId,
+      instructionsOf(written),
+      this.timeProvider.now(),
+    );
+  }
+
   private selectRuns(db: DbExecutor) {
     return db
       .select(taskRunSelection)
@@ -285,6 +384,79 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
       .orderBy(asc(taskRuns.number));
 
     return this.loadManyFromRows(rows);
+  }
+
+  async listOutlinesByTaskId(
+    taskId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunOutline[]> {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select({
+        id: taskRuns.id,
+        projectId: taskRuns.projectId,
+        number: taskRuns.number,
+        status: taskRuns.status,
+        leaseExpiresAt: taskRuns.leaseExpiresAt,
+        executionDeadlineAt: taskRuns.executionDeadlineAt,
+        baseBranch: taskRuns.baseBranch,
+        baseCommit: taskRuns.baseCommit,
+        environmentVersionId: taskRuns.environmentVersionId,
+        workBranch: taskRuns.workBranch,
+        sessionObjectKey: taskRuns.sessionObjectKey,
+        sessionSizeBytes: taskRuns.sessionSizeBytes,
+      })
+      .from(taskRuns)
+      .where(eq(taskRuns.taskId, taskId))
+      .orderBy(asc(taskRuns.number));
+
+    const evaluatedAt = this.timeProvider.now();
+    return rows.map(({ leaseExpiresAt, executionDeadlineAt, ...row }) => ({
+      ...row,
+      id: row.id as TaskRunOutline["id"],
+      projectId: row.projectId as TaskRunOutline["projectId"],
+      environmentVersionId:
+        row.environmentVersionId === null
+          ? null
+          : parseUuidV7(row.environmentVersionId),
+      status: effectiveTaskRunStatus(
+        { status: row.status, leaseExpiresAt, executionDeadlineAt },
+        evaluatedAt,
+      ),
+    }));
+  }
+
+  async hasLaterRun(
+    taskId: UuidV7,
+    number: number,
+    dbExecutor?: DbExecutor,
+  ): Promise<boolean> {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({ id: taskRuns.id })
+      .from(taskRuns)
+      .where(and(eq(taskRuns.taskId, taskId), gt(taskRuns.number, number)))
+      .limit(1);
+    return row !== undefined;
+  }
+
+  async countContinuationRuns(
+    taskId: UuidV7,
+    number: number,
+    dbExecutor?: DbExecutor,
+  ): Promise<number> {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(taskRuns)
+      .where(
+        and(
+          eq(taskRuns.taskId, taskId),
+          eq(taskRuns.reason, "continuation"),
+          lte(taskRuns.number, number),
+        ),
+      );
+    return row?.count ?? 0;
   }
 
   async listSummariesByTaskId(
@@ -349,6 +521,55 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
       });
   }
 
+  async loadClaim(
+    id: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunClaim | null> {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select(taskRunClaimColumns)
+      .from(taskRuns)
+      .where(eq(taskRuns.id, id))
+      .limit(1);
+    return row ? taskRunClaimFromRow(row, this.timeProvider.now()) : null;
+  }
+
+  async loadArtifacts(
+    id: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunArtifacts | null> {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({
+        id: taskRuns.id,
+        workBranch: taskRuns.workBranch,
+        sessionObjectKey: taskRuns.sessionObjectKey,
+        resultJson: taskRuns.resultJson,
+      })
+      .from(taskRuns)
+      .where(eq(taskRuns.id, id))
+      .limit(1);
+    if (!row) {
+      return null;
+    }
+    const stored = readStoredTaskRun({
+      resultJson: row.resultJson,
+      errorJson: null,
+    });
+    if (!stored.success) {
+      throw new PersistenceError(
+        `Task run ${row.id} is unreadable: ${stored.reason}`,
+        "TASK_RUN_ROW_UNREADABLE",
+      );
+    }
+    return {
+      id: parseUuidV7(row.id),
+      workBranch: row.workBranch?.trim() || null,
+      sessionObjectKey: row.sessionObjectKey?.trim() || null,
+      resultJson: stored.value.resultJson ?? null,
+    };
+  }
+
   async loadWorkItemAccess(id: UuidV7, dbExecutor?: DbExecutor) {
     return await loadTaskRunWorkItemAccess(
       dbExecutor ?? getDb(),
@@ -358,41 +579,18 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
   }
 
   async lock(id: UuidV7, dbExecutor: DbExecutor) {
-    const [locked] = await dbExecutor
-      .select({ id: taskRuns.id })
-      .from(taskRuns)
+    const [row] = await this.selectRuns(dbExecutor)
       .where(eq(taskRuns.id, id))
-      .for("update");
+      .for("update", { of: taskRuns });
 
-    return locked ? await this.load(id, dbExecutor) : null;
+    return row ? this.toEntity(row) : null;
   }
 
   async lockByConversationId(conversationId: UuidV7, dbExecutor: DbExecutor) {
-    const locked = await dbExecutor
-      .select({ id: taskRuns.id })
-      .from(taskRuns)
-      .where(
-        inArray(
-          taskRuns.taskId,
-          dbExecutor
-            .select({ id: tasks.id })
-            .from(tasks)
-            .where(eq(tasks.conversationId, conversationId)),
-        ),
-      )
-      .orderBy(asc(taskRuns.number))
-      .for("update");
-    if (locked.length === 0) {
-      return [];
-    }
     const rows = await this.selectRuns(dbExecutor)
-      .where(
-        inArray(
-          taskRuns.id,
-          locked.map((row) => row.id),
-        ),
-      )
-      .orderBy(asc(taskRuns.number));
+      .where(eq(tasks.conversationId, conversationId))
+      .orderBy(asc(taskRuns.number))
+      .for("update", { of: taskRuns });
 
     return this.loadManyFromRows(rows);
   }
@@ -407,29 +605,29 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     return this.loadManyFromRows(rows);
   }
 
-  async loadClaimableByProjectId(
-    projectId: TaskRunRowProps["projectId"],
+  async listExpiredRunningIds(
+    projectId: UuidV7,
     limit: number,
     now: Date,
     dbExecutor?: DbExecutor,
     workItemId?: string,
-  ) {
+  ): Promise<ExpiredTaskRun[]> {
     const db = dbExecutor ?? getDb();
     const safeLimit = Math.max(1, Math.min(limit, 100));
 
-    const rows = await this.selectRuns(db)
+    const rows = await db
+      .select({
+        id: taskRuns.id,
+        timedOut: sql<boolean>`coalesce(${lte(taskRuns.executionDeadlineAt, now)}, false)`,
+      })
+      .from(taskRuns)
       .where(
         and(
           eq(taskRuns.projectId, projectId),
+          eq(taskRuns.status, "running"),
           or(
-            eq(taskRuns.status, "queued"),
-            and(
-              eq(taskRuns.status, "running"),
-              or(
-                lte(taskRuns.leaseExpiresAt, now),
-                lte(taskRuns.executionDeadlineAt, now),
-              ),
-            ),
+            lte(taskRuns.leaseExpiresAt, now),
+            lte(taskRuns.executionDeadlineAt, now),
           ),
           workItemId ? eq(taskRuns.workItemId, workItemId) : undefined,
         ),
@@ -437,22 +635,41 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
       .orderBy(asc(taskRuns.createdAt), asc(taskRuns.id))
       .limit(safeLimit);
 
-    return this.loadManyFromRows(rows);
+    return rows.map((row) => ({
+      id: parseUuidV7(row.id),
+      status: row.timedOut ? "timeout" : "abandoned",
+    }));
   }
 
   async create(task: TaskRunEntity, dbExecutor?: DbExecutor) {
     const db = dbExecutor ?? getDb();
-    await db.insert(taskRuns).values(toTaskRow(task));
-
-    const createdTask = await this.load(task.id, dbExecutor);
-    if (!createdTask) {
+    const [row] = await db
+      .insert(taskRuns)
+      .values(toTaskRow(task))
+      .returning(taskRunReturning);
+    if (!row) {
       throw new PersistenceError(
         `Failed to create task ${task.id}`,
         "TASK_CREATE_FAILED",
       );
     }
 
-    return createdTask;
+    return this.writtenEntity(row, task);
+  }
+
+  /** A single-row write's result: an unreadable row throws, as `load` does. */
+  private writtenEntity(
+    row: TaskRunReturningRow,
+    written: TaskRunEntity,
+  ): TaskRunEntity {
+    const read = this.fromReturnedRow(row, written);
+    if (!read.success) {
+      throw new PersistenceError(
+        `Task run ${row.id} is unreadable: ${read.reason}`,
+        "TASK_RUN_ROW_UNREADABLE",
+      );
+    }
+    return read.value;
   }
 
   async claim(
@@ -741,7 +958,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     }
 
     const db = dbExecutor ?? getDb();
-    await db
+    const upsert = db
       .insert(taskRuns)
       .values(taskEntities.map((task) => toTaskRow(task)))
       .onConflictDoUpdate({
@@ -788,18 +1005,26 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
       });
 
     if (!reload) {
+      await upsert;
       return [];
     }
 
-    const ids = taskEntities.map((task) => task.id);
-    const rows = await this.selectRuns(db).where(inArray(taskRuns.id, ids));
-    const loaded = this.loadManyFromRows(rows);
-    const loadedById = new Map(loaded.map((task) => [task.id, task]));
-
-    return ids.flatMap((id) => {
-      const task = loadedById.get(id);
-      return task ? [task] : [];
-    });
+    const rows = await upsert.returning(taskRunReturning);
+    const rowsById = new Map(rows.map((row) => [row.id, row]));
+    return readRowsSkippingUnreadable(
+      taskEntities.flatMap((task) => {
+        const row = rowsById.get(task.id);
+        return row ? [{ row, task }] : [];
+      }),
+      ({ row, task }) => this.fromReturnedRow(row, task),
+      this.logger,
+      ({ row }) => ({
+        table: "task_runs",
+        taskRunId: row.id,
+        taskId: row.taskId,
+        projectId: row.projectId,
+      }),
+    );
   }
 
   async setLogArchive(

@@ -64,7 +64,7 @@ export const sweepStaleArtifactBundles = async (
 
     const members = await artifactBundleRepo.listMembers(bundle.id, dbExecutor);
     const deleted = await purgeProjectArtifacts(
-      bundle.projectId,
+      { projectId: bundle.projectId, orgId: null },
       members,
       deps,
     );

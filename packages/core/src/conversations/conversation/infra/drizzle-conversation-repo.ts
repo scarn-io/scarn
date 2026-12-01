@@ -165,6 +165,40 @@ export class DrizzleConversationRepo implements ConversationRepo {
     return rows.map(toMessageEntity);
   }
 
+  async findLastAgentMessage(conversationId: UuidV7, dbExecutor?: DbExecutor) {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select()
+      .from(conversationMessages)
+      .where(
+        and(
+          eq(conversationMessages.conversationId, conversationId),
+          eq(conversationMessages.authorKind, "agent"),
+        ),
+      )
+      .orderBy(
+        desc(conversationMessages.createdAt),
+        desc(conversationMessages.id),
+      )
+      .limit(1);
+    return row ? toMessageEntity(row) : null;
+  }
+
+  async hasPersonMessage(conversationId: UuidV7, dbExecutor?: DbExecutor) {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({ id: conversationMessages.id })
+      .from(conversationMessages)
+      .where(
+        and(
+          eq(conversationMessages.conversationId, conversationId),
+          eq(conversationMessages.authorKind, "person"),
+        ),
+      )
+      .limit(1);
+    return row !== undefined;
+  }
+
   async listMessagesByConversationIds(
     conversationIds: readonly UuidV7[],
     dbExecutor?: DbExecutor,

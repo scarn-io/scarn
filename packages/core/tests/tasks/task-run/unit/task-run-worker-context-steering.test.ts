@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { TaskMessageEntity } from "@/tasks/task-message/domain/task-message-entity";
 import type { TaskRunHistoryEntry } from "@/tasks/task-run/application/task-run-history-reader";
-import type { TaskRunRepo } from "@/tasks/task-run/application/task-run-repo";
+import type { LoadRunArtifacts } from "@/tasks/task-run/application/task-run-worker-context-run-artifacts";
 import {
   buildSteeringPromptLines,
   loadStepSteering,
@@ -24,7 +24,7 @@ type RunSpec = {
   messages?: { body: string; author?: UuidV7 }[];
 };
 
-/** A chain of runs plus the repo steering reads from. */
+/** A chain of runs plus the artifact lookup steering reads from. */
 const buildChain = (specs: RunSpec[]) => {
   const runs = specs.reduce<
     (RunSpec & { id: UuidV7; previousId: UuidV7 | null })[]
@@ -65,12 +65,9 @@ const buildChain = (specs: RunSpec[]) => {
     ),
   }));
   const byId = new Map(tasks.map((task) => [task.id, task]));
-  const taskRunRepo = {
-    load: (id: UuidV7) => Promise.resolve(byId.get(id) ?? null),
-    loadManyByIds: (wanted: UuidV7[]) =>
-      Promise.resolve(tasks.filter((task) => wanted.includes(task.id))),
-  } as unknown as TaskRunRepo;
-  return { history, taskRunRepo };
+  const loadRunArtifacts: LoadRunArtifacts = (id) =>
+    Promise.resolve(byId.get(id) ?? null);
+  return { history, loadRunArtifacts };
 };
 
 const promptFor = async (

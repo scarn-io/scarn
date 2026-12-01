@@ -35,7 +35,7 @@ export const getArtifactBundle = async (
   const taskRunId = getTaskRunInputSchema.parse(taskIdInput);
   const bundleId = uuidV7Schema.parse(bundleIdInput);
 
-  const task = await taskRunRepo.load(taskRunId, dbExecutor);
+  const task = await taskRunRepo.loadClaim(taskRunId, dbExecutor);
   if (!task) {
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }

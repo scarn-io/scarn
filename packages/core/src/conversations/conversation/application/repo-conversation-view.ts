@@ -148,11 +148,7 @@ export const listProjectConversations = async (
   if (!project) {
     return Result.err(new ResourceNotFoundError("Project", projectId));
   }
-  await deps.userAuthz.requireProjectPermission({
-    projectId,
-    permission: "executions:read",
-    dbExecutor: deps.dbExecutor,
-  });
+  deps.userAuthz.requirePermissionOnProject(project, "executions:read");
   const limit = query.limit ?? DEFAULT_PROJECT_CONVERSATIONS_LIMIT;
   const records = await deps.repoConversationReader.listByProject(
     projectId,

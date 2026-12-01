@@ -21,7 +21,6 @@ export const createManagedMcpRelayRoutes = (appContext: AppContext) => {
     relayManagedMcpCall(
       { launchConnectionId: params.launchConnectionId, request },
       {
-        taskRunRepo: appContext.taskRunRepo,
         managedLaunchRepo: appContext.managedLaunchRepo,
         managedConnectionRepo: appContext.managedConnectionRepo,
         managedOAuthGrantRepo: appContext.managedOAuthGrantRepo,
@@ -30,6 +29,7 @@ export const createManagedMcpRelayRoutes = (appContext: AppContext) => {
         managedOAuthProviders: appContext.managedOAuthProviders,
         managedOAuthClientRegistry: appContext.managedOAuthClientRegistry,
         managedMcpPassthrough: appContext.managedMcpPassthrough,
+        managedAccessTokenCache: appContext.managedAccessTokenCache,
         runAfterResponse: appContext.runAfterResponse,
         timeProvider: appContext.timeProvider,
       },

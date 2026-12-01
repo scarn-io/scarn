@@ -61,7 +61,6 @@ const createTaskRunWriteRoutes = (appContext: AppContext) => {
   const claimDeps = {
     taskRunRepo: appContext.taskRunRepo,
     taskRepo: appContext.taskRepo,
-    orgRepo: appContext.orgRepo,
     timeProvider: appContext.timeProvider,
     terminalTaskHandlers: terminalTaskRunHandlers,
     logFeedConnection: appContext.logFeedConnection,
@@ -386,7 +385,6 @@ const createTaskRunReadRoutes = (appContext: AppContext) =>
               taskRunRepo: appContext.taskRunRepo,
               objectStore: appContext.objectStore,
               timeProvider: appContext.timeProvider,
-              orgRepo: appContext.orgRepo,
               usageMeterRepo: appContext.usageMeterRepo,
               domainEventDispatcher: appContext.domainEventDispatcher,
               logger: appContext.logger,

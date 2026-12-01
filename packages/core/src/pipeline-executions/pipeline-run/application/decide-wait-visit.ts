@@ -1,15 +1,16 @@
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import type { Result } from "@scarn/core/lib/result";
+import { Result } from "@scarn/core/lib/result";
 import {
   decideWaitVisitInputSchema,
   type DecideWaitVisitInput,
-  type PipelineExecutionContract,
+  type DecideWaitVisitResult,
 } from "../contracts/pipeline-run-contracts";
 import type { Ignored } from "../domain/engine/types";
 import type { AdvanceError } from "./advance-pipeline-run";
 import {
-  commandPipelineRun,
+  commandUpdatedAt,
   fixedEvent,
+  runPipelineRunCommand,
   type PipelineRunCommandDeps,
 } from "./command-pipeline-run";
 
@@ -37,9 +38,9 @@ const rejectionOf = (ignored: Ignored): CoreValidationError =>
 export const decideWaitVisit = async (
   input: DecideWaitVisitInput,
   deps: PipelineRunCommandDeps,
-): Promise<Result<PipelineExecutionContract, AdvanceError>> => {
+): Promise<Result<DecideWaitVisitResult, AdvanceError>> => {
   const parsed = decideWaitVisitInputSchema.parse(input);
-  const outcome = await commandPipelineRun(
+  const outcome = await runPipelineRunCommand(
     parsed.pipelineExecutionId,
     {
       event: fixedEvent({
@@ -55,6 +56,6 @@ export const decideWaitVisit = async (
     deps,
   );
   return outcome.ok
-    ? { ok: true, value: outcome.value.pipelineExecution }
+    ? Result.ok({ updatedAt: commandUpdatedAt(outcome.value.run) })
     : outcome;
 };

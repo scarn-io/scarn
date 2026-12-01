@@ -3,6 +3,7 @@ import type { ProjectRepo } from "@scarn/core/projects/project/application/proje
 import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import type { ProjectAccess } from "@scarn/core/projects/project/domain/project-access";
 import type { ProjectEntity } from "@scarn/core/projects/project/domain/project-entity";
 import type { ProjectMembership } from "@scarn/core/projects/project/domain/project-membership";
 import { SYSTEM_ACTOR_ID } from "../system-actor";
@@ -46,17 +47,36 @@ export class SystemAuthorizationService implements UserAuthorizationService {
     permission,
     dbExecutor,
   }: RequireProjectPermissionInput): Promise<ProjectPermissionGrant> {
-    const project = await this.projectRepo.load(projectId, dbExecutor);
+    const access = await this.requireProjectExists(projectId, dbExecutor);
 
-    if (!project) {
-      throw new ResourceNotFoundError("Project", projectId);
-    }
-
-    return this.requirePermissionOnProject(project, permission);
+    return this.grantAllowedPermission(access.orgId, permission);
   }
 
   public requirePermissionOnProject(
-    _project: ProjectEntity,
+    project: ProjectEntity,
+    permission: ProjectPermission,
+  ): ProjectPermissionGrant {
+    return this.grantAllowedPermission(project.orgId, permission);
+  }
+
+  private async requireProjectExists(
+    projectId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<ProjectAccess> {
+    const access = await this.projectRepo.loadAccess(
+      projectId,
+      this.actorId,
+      dbExecutor,
+    );
+
+    if (!access) {
+      throw new ResourceNotFoundError("Project", projectId);
+    }
+    return access;
+  }
+
+  private grantAllowedPermission(
+    orgId: UuidV7,
     permission: ProjectPermission,
   ): ProjectPermissionGrant {
     if (!SYSTEM_ACTOR_ALLOWED_PERMISSIONS.has(permission)) {
@@ -68,7 +88,7 @@ export class SystemAuthorizationService implements UserAuthorizationService {
       });
     }
 
-    return { membership: null, isPublicNonMemberGrant: false };
+    return { orgId, membership: null, isPublicNonMemberGrant: false };
   }
 
   /** The system actor is never a project member. */
@@ -76,11 +96,7 @@ export class SystemAuthorizationService implements UserAuthorizationService {
     projectId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<ProjectMembership> {
-    const project = await this.projectRepo.load(projectId, dbExecutor);
-
-    if (!project) {
-      throw new ResourceNotFoundError("Project", projectId);
-    }
+    await this.requireProjectExists(projectId, dbExecutor);
 
     throw new CoreError({
       code: "PROJECT_FORBIDDEN",

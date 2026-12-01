@@ -30,13 +30,19 @@ import type { TaskRepo } from "./task-repo";
 
 export type SyncTaskWithRunDeps = {
   taskRepo: TaskRepo;
-  taskRunRepo: Pick<TaskRunRepo, "listByTaskId">;
+  taskRunRepo: Pick<TaskRunRepo, "hasLaterRun" | "countContinuationRuns">;
   timeProvider: TimeProvider;
 };
 
 export type OnRunEndedDeps = SyncTaskWithRunDeps &
   OnTaskEndedDeps & {
-    taskRunRepo: Pick<TaskRunRepo, "listByTaskId" | "create">;
+    taskRunRepo: Pick<
+      TaskRunRepo,
+      | "hasLaterRun"
+      | "countContinuationRuns"
+      | "listOutlinesByTaskId"
+      | "create"
+    >;
     taskOutcomePort: TaskOutcomePort;
     workNotifier: WorkNotifier;
     notifications: NotifyRepoConversationDeps;
@@ -45,16 +51,6 @@ export type OnRunEndedDeps = SyncTaskWithRunDeps &
       "closeAllForRun" | "listOperations"
     >;
   };
-
-/** The Task's `continuation` runs up to and including `run`. */
-export const countContinuationRuns = async (
-  run: Pick<TaskRunEntity, "taskId" | "number">,
-  taskRunRepo: Pick<TaskRunRepo, "listByTaskId">,
-  tx?: DbExecutor,
-): Promise<number> =>
-  (await taskRunRepo.listByTaskId(run.taskId, tx)).filter(
-    (each) => each.reason === "continuation" && each.number <= run.number,
-  ).length;
 
 const loadTask = async (
   run: TaskRunEntity,
@@ -76,25 +72,40 @@ const loadTask = async (
 /**
  * Brings `run`'s Task in step with `run` (see `TaskEntity.followRun`) and
  * saves it when that changed it. Returns the Task before and after.
+ * `lockedTask` is the Task as the caller already locked it in `tx`; without
+ * it the Task is locked here.
  */
 export const syncTaskWithRun = async (
   run: TaskRunEntity,
   deps: SyncTaskWithRunDeps,
   tx?: DbExecutor,
+  lockedTask?: TaskEntity,
 ): Promise<{ before: TaskEntity; after: TaskEntity }> => {
   if (!tx) {
     return await getDb().transaction((lockedTx) =>
       syncTaskWithRun(run, deps, lockedTx),
     );
   }
-  const task = await loadTask(run, deps.taskRepo, tx);
-  const runs = await deps.taskRunRepo.listByTaskId(run.taskId, tx);
-  if (runs.some((each) => each.number > run.number)) {
+  const task = lockedTask ?? (await loadTask(run, deps.taskRepo, tx));
+  if (await deps.taskRunRepo.hasLaterRun(run.taskId, run.number, tx)) {
     return { before: task, after: task };
   }
+  return await followLatestRun(run, task, deps, tx);
+};
+
+/**
+ * `syncTaskWithRun` for a `run` the caller already knows is its locked
+ * `task`'s latest.
+ */
+const followLatestRun = async (
+  run: TaskRunEntity,
+  task: TaskEntity,
+  deps: SyncTaskWithRunDeps,
+  tx: DbExecutor,
+): Promise<{ before: TaskEntity; after: TaskEntity }> => {
   const continuationRuns =
     run.status === "yielded" && task.maxTurns !== null
-      ? await countContinuationRuns(run, deps.taskRunRepo, tx)
+      ? await deps.taskRunRepo.countContinuationRuns(run.taskId, run.number, tx)
       : 0;
   const followed = task.followRun(
     run,
@@ -129,17 +140,14 @@ const hasUnknownOperation = async (
  */
 const queueRetryRun = async (
   run: TaskRunEntity,
+  task: TaskEntity,
   deps: OnRunEndedDeps,
   tx: DbExecutor,
 ): Promise<TaskRunEntity | null> => {
-  if (!FAILED_RUN_STATUSES.has(run.status)) {
+  if (!FAILED_RUN_STATUSES.has(run.status) || task.retryJson === null) {
     return null;
   }
-  const task = await loadTask(run, deps.taskRepo, tx);
-  if (task.retryJson === null) {
-    return null;
-  }
-  const runs = await deps.taskRunRepo.listByTaskId(run.taskId, tx);
+  const runs = await deps.taskRunRepo.listOutlinesByTaskId(run.taskId, tx);
   const latest = Math.max(run.number, ...runs.map((each) => each.number));
   if (latest !== run.number) {
     return null;
@@ -154,7 +162,7 @@ const queueRetryRun = async (
   if (!retryDecision(task.retryJson, failure, attempts).retry) {
     return null;
   }
-  const first = runs.reduce<TaskRunEntity>(
+  const first = runs.reduce<Pick<TaskRunEntity, "number" | "baseBranch">>(
     (earliest, each) => (each.number < earliest.number ? each : earliest),
     run,
   );
@@ -217,29 +225,35 @@ export type RunHandOver = {
  * conversation first (`handOver`). A Task that ended goes through
  * `onTaskEnded`; a chat that failed tells its creator. Then
  * `taskOutcomePort` hears of the Task in `tx` when its status changed.
- * Returns the Task as saved.
+ * `lockedTask` is the Task as the caller already locked it in `tx`; without
+ * it the Task is locked here. Returns the Task as saved.
  */
 export const onRunEnded = async (
   run: TaskRunEntity,
   deps: OnRunEndedDeps,
   tx: DbExecutor,
   yielded?: RunHandOver,
+  lockedTask?: TaskEntity,
 ): Promise<TaskEntity> => {
   await deps.managedLaunchRepo.closeAllForRun(
     run.id,
     deps.timeProvider.now(),
     tx,
   );
-  const current = await loadTask(run, deps.taskRepo, tx);
-  const runs = await deps.taskRunRepo.listByTaskId(run.taskId, tx);
-  if (runs.some((each) => each.number > run.number)) {
+  const current = lockedTask ?? (await loadTask(run, deps.taskRepo, tx));
+  if (await deps.taskRunRepo.hasLaterRun(run.taskId, run.number, tx)) {
     return current;
   }
-  const retry = await queueRetryRun(run, deps, tx);
+  const retry = await queueRetryRun(run, current, deps, tx);
   if (retry !== null) {
-    return (await syncTaskWithRun(retry, deps, tx)).after;
+    return (await followLatestRun(retry, current, deps, tx)).after;
   }
-  const { before, after: synced } = await syncTaskWithRun(run, deps, tx);
+  const { before, after: synced } = await followLatestRun(
+    run,
+    current,
+    deps,
+    tx,
+  );
   let after = synced;
   if (run.status === "yielded" && synced.status === "waiting_for_person") {
     if (!yielded) {

@@ -170,3 +170,18 @@ export const managedConnectionProviderUnavailable = () =>
     message: "The provider could not be reached. Try again shortly.",
     status: 502,
   });
+
+export const managedConnectionRefreshBusy = () =>
+  new CoreError({
+    code: "MANAGED_CONNECTION_REFRESH_BUSY",
+    message: "A refresh of this managed connection is already in progress",
+    status: 503,
+    meta: { retryAfterSeconds: 1 },
+  });
+
+export const managedConnectionChanged = () =>
+  new CoreError({
+    code: "MANAGED_CONNECTION_CHANGED",
+    message: "The managed connection changed during the refresh",
+    status: 409,
+  });

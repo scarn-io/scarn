@@ -11,8 +11,6 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import type { ObjectStore } from "@scarn/core/artifacts/object-store";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@scarn/core/organizations/organization/domain/organization-entity";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import { ensureUsageAllowed } from "@scarn/core/billing/usage-meter/application/ensure-usage-allowed";
@@ -43,14 +41,14 @@ const PRESIGN_TTL_SECONDS = 300;
 const emitArtifactRetrievedEvent = async (
   artifact: { taskRunId: UuidV7; projectId: UuidV7 },
   deps: {
-    org: OrganizationEntity | null;
+    orgId: UuidV7 | null;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<void> => {
-  const { org, domainEventDispatcher } = deps;
-  if (!org || !domainEventDispatcher) {
+  const { orgId, domainEventDispatcher } = deps;
+  if (!orgId || !domainEventDispatcher) {
     return;
   }
 
@@ -58,7 +56,7 @@ const emitArtifactRetrievedEvent = async (
     await domainEventDispatcher.publish(
       [
         new LogArchiveRetrievedDomainEvent({
-          orgId: org.id,
+          orgId,
           projectId: artifact.projectId,
           taskRunId: artifact.taskRunId,
         }),
@@ -96,7 +94,6 @@ export const getArtifactDownloadUrl = async (
     artifactRepo,
     objectStore,
     timeProvider,
-    orgRepo,
     usageMeterRepo,
     domainEventDispatcher,
     logger,
@@ -107,7 +104,6 @@ export const getArtifactDownloadUrl = async (
     artifactRepo: ArtifactRepo;
     objectStore: ObjectStore | null;
     timeProvider: TimeProvider;
-    orgRepo?: OrgRepo | undefined;
     usageMeterRepo?: UsageMeterRepo | undefined;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
@@ -122,7 +118,7 @@ export const getArtifactDownloadUrl = async (
   const taskRunId = getTaskRunInputSchema.parse(taskIdInput);
   const artifactId = getTaskRunInputSchema.parse(artifactIdInput);
 
-  const task = await taskRunRepo.load(taskRunId, dbExecutor);
+  const task = await taskRunRepo.loadClaim(taskRunId, dbExecutor);
   if (!task) {
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }
@@ -154,18 +150,16 @@ export const getArtifactDownloadUrl = async (
   }
 
   // Pre-flight READ cap enforcement: block (402) before minting a presigned URL
-  // when the org is over its read cap. The owning org is resolved here and
-  // reused for the post-read usage event, avoiding a double lookup. Skipped
+  // when the org is over its read cap. The owning org id comes from the
+  // permission grant and is reused for the post-read usage event. Skipped
   // entirely for a public-project non-member read (`grant.isPublicNonMemberGrant`)
   // — that traffic must never be able to exhaust or be blocked by the owning
   // org's quota (issue #149).
-  const org =
-    orgRepo && usageMeterRepo && !grant.isPublicNonMemberGrant
-      ? await orgRepo.findByProjectId(task.projectId, dbExecutor)
-      : null;
-  if (org && usageMeterRepo) {
+  const orgId =
+    usageMeterRepo && !grant.isPublicNonMemberGrant ? grant.orgId : null;
+  if (orgId && usageMeterRepo) {
     const allowed = await ensureUsageAllowed(
-      org.id,
+      orgId,
       "read",
       {},
       { usageMeterRepo, timeProvider, dbExecutor },
@@ -182,7 +176,7 @@ export const getArtifactDownloadUrl = async (
 
   await emitArtifactRetrievedEvent(
     { taskRunId, projectId: task.projectId },
-    { org, domainEventDispatcher, logger, dbExecutor },
+    { orgId, domainEventDispatcher, logger, dbExecutor },
   );
 
   return Result.ok(

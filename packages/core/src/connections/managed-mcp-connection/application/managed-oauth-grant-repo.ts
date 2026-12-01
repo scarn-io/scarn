@@ -19,6 +19,15 @@ export interface ManagedOAuthGrantRepo {
     grantId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<ManagedOAuthGrantEntity | null>;
+  /**
+   * `findById` for several grants in one query. Each grant is scoped to the
+   * connection it is named with; missing ones are left out.
+   */
+  findManyByIds(
+    projectId: UuidV7,
+    refs: readonly { connectionId: UuidV7; grantId: UuidV7 }[],
+    dbExecutor?: DbExecutor,
+  ): Promise<ManagedOAuthGrantEntity[]>;
   /** Writes the grant's mutable state unconditionally (e.g. a retirement or a new refresh claim). */
   save(grant: ManagedOAuthGrantEntity, dbExecutor?: DbExecutor): Promise<void>;
   /**

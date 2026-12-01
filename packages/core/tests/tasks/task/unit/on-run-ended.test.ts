@@ -272,7 +272,11 @@ describe("onRunEnded: a yield with no turns left", () => {
       const ended = await onRunEnded(run, deps, tx, yielded);
 
       expect(ended.status).toBe("waiting_for_person");
-      expect(deps.taskRunRepo.listByTaskId).toHaveBeenCalledWith(task.id, tx);
+      expect(deps.taskRunRepo.hasLaterRun).toHaveBeenCalledWith(
+        task.id,
+        run.number,
+        tx,
+      );
     },
   );
 });

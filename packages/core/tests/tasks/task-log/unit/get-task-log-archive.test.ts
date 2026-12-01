@@ -11,8 +11,6 @@ import {
 import { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
 import type { TaskRunRepo } from "@/tasks/task-run/application/task-run-repo";
 import type { ObjectStore } from "@/artifacts/object-store";
-import type { OrgRepo } from "@/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@/organizations/organization/domain/organization-entity";
 import type { UsageMeterRepo } from "@/billing/usage-meter/application/usage-meter-repo";
 import { UsageMeter } from "@/billing/usage-meter/domain/usage-meter-entity";
 import {
@@ -56,6 +54,7 @@ const runningTask = (): TaskRunEntity =>
 
 const fakeAuthz = (
   isPublicNonMemberGrant = false,
+  orgId: UuidV7 = createUuidV7(),
 ): UserAuthorizationService => ({
   actorId: createUuidV7(),
   requireProjectMember: () =>
@@ -64,7 +63,11 @@ const fakeAuthz = (
     throw new Error("requirePermissionOnProject is not used here");
   },
   requireProjectPermission: vi.fn(() =>
-    Promise.resolve({ membership: null, isPublicNonMemberGrant }),
+    Promise.resolve({
+      orgId,
+      membership: null,
+      isPublicNonMemberGrant,
+    }),
   ),
 });
 
@@ -122,13 +125,6 @@ const fakeObjectStoreWithBytes = (
     },
   };
 };
-
-const fakeOrgRepo = (orgId: UuidV7): OrgRepo =>
-  ({
-    findByProjectId: vi.fn(() =>
-      Promise.resolve({ id: orgId } as unknown as OrganizationEntity),
-    ),
-  }) as unknown as OrgRepo;
 
 /** A usage-meter repo whose meter is at/over the read cap (3000 reads). */
 const overCapUsageMeterRepo = (orgId: UuidV7): UsageMeterRepo =>
@@ -197,11 +193,10 @@ describe("getTaskLogArchive", () => {
       const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
 
       const result = await getTaskLogArchive(step.id, {
-        userAuthz: fakeAuthz(),
+        userAuthz: fakeAuthz(false, orgId),
         taskRunRepo: fakeTaskRepo(step, archive),
         objectStore: store,
         timeProvider: fixedTimeProvider(NOW),
-        orgRepo: fakeOrgRepo(orgId),
         usageMeterRepo: overCapUsageMeterRepo(orgId),
       });
 
@@ -219,7 +214,7 @@ describe("getTaskLogArchive", () => {
       const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 1024 };
       const orgId = createUuidV7();
       const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
-      const orgRepo = fakeOrgRepo(orgId);
+      const usageMeterRepo = overCapUsageMeterRepo(orgId);
       const dispatcher = new InMemoryDomainEventDispatcher();
       const seen: LogArchiveRetrievedDomainEvent[] = [];
       dispatcher.register(LOG_ARCHIVE_RETRIEVED_DOMAIN_EVENT_TYPE, {
@@ -237,8 +232,7 @@ describe("getTaskLogArchive", () => {
         taskRunRepo: fakeTaskRepo(step, archive),
         objectStore: store,
         timeProvider: fixedTimeProvider(NOW),
-        orgRepo,
-        usageMeterRepo: overCapUsageMeterRepo(orgId),
+        usageMeterRepo,
         domainEventDispatcher: dispatcher,
         dbExecutor: fakeDbExecutor(),
       });
@@ -246,7 +240,7 @@ describe("getTaskLogArchive", () => {
       expect(result.ok).toBe(true);
       expect(presignKeys).toEqual([archive.storeRef]);
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(orgRepo.findByProjectId).not.toHaveBeenCalled();
+      expect(usageMeterRepo.loadOrStart).not.toHaveBeenCalled();
       expect(seen).toHaveLength(0);
     },
   );
@@ -283,11 +277,10 @@ describe("readTaskLogArchiveBytes", () => {
       );
 
       const result = await readTaskLogArchiveBytes(step.id, {
-        userAuthz: fakeAuthz(),
+        userAuthz: fakeAuthz(false, orgId),
         taskRunRepo: fakeTaskRepo(step, archive),
         objectStore: store,
         timeProvider: fixedTimeProvider(NOW),
-        orgRepo: fakeOrgRepo(orgId),
         usageMeterRepo: overCapUsageMeterRepo(orgId),
       });
 
@@ -306,7 +299,7 @@ describe("readTaskLogArchiveBytes", () => {
       const orgId = createUuidV7();
       const body = new Uint8Array([1, 2, 3, 4]);
       const { store, getObjectKeys } = fakeObjectStoreWithBytes(body);
-      const orgRepo = fakeOrgRepo(orgId);
+      const usageMeterRepo = overCapUsageMeterRepo(orgId);
       const dispatcher = new InMemoryDomainEventDispatcher();
       const seen: LogArchiveRetrievedDomainEvent[] = [];
       dispatcher.register(LOG_ARCHIVE_RETRIEVED_DOMAIN_EVENT_TYPE, {
@@ -324,8 +317,7 @@ describe("readTaskLogArchiveBytes", () => {
         taskRunRepo: fakeTaskRepo(step, archive),
         objectStore: store,
         timeProvider: fixedTimeProvider(NOW),
-        orgRepo,
-        usageMeterRepo: overCapUsageMeterRepo(orgId),
+        usageMeterRepo,
         domainEventDispatcher: dispatcher,
         dbExecutor: fakeDbExecutor(),
       });
@@ -333,7 +325,7 @@ describe("readTaskLogArchiveBytes", () => {
       expect(result.ok).toBe(true);
       expect(getObjectKeys).toEqual([archive.storeRef]);
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(orgRepo.findByProjectId).not.toHaveBeenCalled();
+      expect(usageMeterRepo.loadOrStart).not.toHaveBeenCalled();
       expect(seen).toHaveLength(0);
     },
   );

@@ -1,6 +1,21 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { WorkItemEventsPort } from "./work-item-events-port";
+import type {
+  WorkItemEventsBatch,
+  WorkItemEventsPort,
+  WorkItemLabelWrite,
+} from "./work-item-events-port";
+
+const perEvent = (target: WorkItemEventsPort): WorkItemEventsBatch => ({
+  created: (ids, tx) => target.created(ids, tx),
+  mayHaveBecomeReady: (ids, tx) => target.mayHaveBecomeReady(ids, tx),
+  closed: (ids, tx) => target.closed(ids, tx),
+  labelsAdded: async (writes, tx) => {
+    for (const write of writes) {
+      await target.labelsAdded(write.workItemId, write.labels, tx);
+    }
+  },
+});
 
 /**
  * A `WorkItemEventsPort` that holds every event until `flush`, so a batch of
@@ -10,11 +25,12 @@ import type { WorkItemEventsPort } from "./work-item-events-port";
  * `flush` delivers, in this order: `created` (one call, every created id in
  * the order created), each `labelsAdded` in the order written, `closed` (one
  * call), then `mayHaveBecomeReady` (one call, deduplicated) — readiness
- * last, so a child created with `blockedBy` is already blocked.
+ * last, so a child created with `blockedBy` is already blocked. It delivers
+ * them through one `batch` of the target when the target offers one.
  */
 export class DeferredWorkItemEvents implements WorkItemEventsPort {
   private readonly createdIds: UuidV7[] = [];
-  private readonly labelWrites: { workItemId: UuidV7; labels: string[] }[] = [];
+  private readonly labelWrites: WorkItemLabelWrite[] = [];
   private readonly closedIds: UuidV7[] = [];
   private readonly readinessIds: UuidV7[] = [];
 
@@ -41,17 +57,18 @@ export class DeferredWorkItemEvents implements WorkItemEventsPort {
   }
 
   async flush(tx: DbExecutor): Promise<void> {
+    const batch = this.target.batch?.() ?? perEvent(this.target);
     if (this.createdIds.length > 0) {
-      await this.target.created(this.createdIds.splice(0), tx);
+      await batch.created(this.createdIds.splice(0), tx);
     }
-    for (const write of this.labelWrites.splice(0)) {
-      await this.target.labelsAdded(write.workItemId, write.labels, tx);
+    if (this.labelWrites.length > 0) {
+      await batch.labelsAdded(this.labelWrites.splice(0), tx);
     }
     if (this.closedIds.length > 0) {
-      await this.target.closed(this.closedIds.splice(0), tx);
+      await batch.closed(this.closedIds.splice(0), tx);
     }
     if (this.readinessIds.length > 0) {
-      await this.target.mayHaveBecomeReady(
+      await batch.mayHaveBecomeReady(
         [...new Set(this.readinessIds.splice(0))],
         tx,
       );

@@ -183,6 +183,35 @@ export class DrizzleManagedOAuthGrantRepo implements ManagedOAuthGrantRepo {
     return row ? toEntity(row) : null;
   }
 
+  async findManyByIds(
+    projectId: UuidV7,
+    refs: readonly { connectionId: UuidV7; grantId: UuidV7 }[],
+    dbExecutor?: DbExecutor,
+  ): Promise<ManagedOAuthGrantEntity[]> {
+    if (refs.length === 0) {
+      return [];
+    }
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select()
+      .from(managedOAuthGrants)
+      .where(
+        and(
+          inArray(managedOAuthGrants.id, [
+            ...new Set(refs.map((ref) => ref.grantId)),
+          ]),
+          eq(managedOAuthGrants.projectId, projectId),
+        ),
+      );
+    return rows
+      .filter((row) =>
+        refs.some(
+          (ref) => ref.grantId === row.id && ref.connectionId === row.connectionId,
+        ),
+      )
+      .map(toEntity);
+  }
+
   async save(
     grant: ManagedOAuthGrantEntity,
     dbExecutor?: DbExecutor,

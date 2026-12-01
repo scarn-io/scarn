@@ -115,20 +115,26 @@ describe("managed authority at the heartbeat", () => {
     );
     const run = await seal.claim(target, workItemId);
     const listOpenForRun = spyOn(appContext.managedLaunchRepo, "listOpenForRun");
-    const loadForShare = spyOn(appContext.managedConnectionRepo, "loadForShare");
-    const findById = spyOn(appContext.managedOAuthGrantRepo, "findById");
+    const loadManyForShare = spyOn(
+      appContext.managedConnectionRepo,
+      "loadManyForShare",
+    );
+    const findManyByIds = spyOn(
+      appContext.managedOAuthGrantRepo,
+      "findManyByIds",
+    );
 
     try {
       const beat = await heartbeat(target, run);
 
       expect(beat).toMatchObject({ status: "running", managedAuthority: "ok" });
       expect(listOpenForRun).toHaveBeenCalledTimes(1);
-      expect(loadForShare).not.toHaveBeenCalled();
-      expect(findById).not.toHaveBeenCalled();
+      expect(loadManyForShare).not.toHaveBeenCalled();
+      expect(findManyByIds).not.toHaveBeenCalled();
     } finally {
       listOpenForRun.mockRestore();
-      loadForShare.mockRestore();
-      findById.mockRestore();
+      loadManyForShare.mockRestore();
+      findManyByIds.mockRestore();
     }
   });
 });

@@ -155,10 +155,9 @@ describe("pipeline execution visit commands", () => {
           { headers: harness.requireSetup().headers },
         );
       expect(sent.error).toBeNull();
-      const rerunVisit = harness.visitOf(
-        sent.data?.pipelineExecution ?? (await harness.getRun(executionId)),
-        "only",
-      );
+      const afterSend = await harness.getRun(executionId);
+      expect(sent.data?.updatedAt).toBe(afterSend.updatedAt);
+      const rerunVisit = harness.visitOf(afterSend, "only");
       const rerunTaskId = rerunVisit.tasks[0]?.taskId;
       if (!rerunTaskId) {
         throw new Error("Expected the message rerun to queue a Task");
@@ -212,10 +211,10 @@ describe("pipeline execution visit commands", () => {
           { headers: harness.requireSetup().headers },
         );
       expect(resolved.error).toBeNull();
-      expect(resolved.data?.runStatus).toBe("active");
-      expect(
-        harness.visitOf(await harness.getRun(executionId), "review"),
-      ).toMatchObject({
+      const decided = await harness.getRun(executionId);
+      expect(resolved.data).toEqual({ updatedAt: decided.updatedAt });
+      expect(decided.runStatus).toBe("active");
+      expect(harness.visitOf(decided, "review")).toMatchObject({
         status: "succeeded",
         result: { action: "approve", body: "Ship it" },
       });

@@ -44,7 +44,6 @@ export const createTaskRunSessionRoutes = (appContext: AppContext) =>
               taskRunRepo: appContext.taskRunRepo,
               objectStore: appContext.objectStore,
               timeProvider: appContext.timeProvider,
-              orgRepo: appContext.orgRepo,
               usageMeterRepo: appContext.usageMeterRepo,
             },
           ),

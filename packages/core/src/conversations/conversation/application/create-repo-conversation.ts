@@ -65,15 +65,11 @@ export const createRepoConversation = async (
   const parsed = createRepoConversationInputSchema.parse(input);
   const db = deps.dbExecutor ?? getDb();
   return await db.transaction(async (tx) => {
-    await deps.userAuthz.requireProjectPermission({
-      projectId: parsed.projectId,
-      permission: "executions:write",
-      dbExecutor: tx,
-    });
     const project = await deps.projectRepo.load(parsed.projectId, tx);
     if (!project) {
       return Result.err(new ResourceNotFoundError("Project", parsed.projectId));
     }
+    deps.userAuthz.requirePermissionOnProject(project, "executions:write");
     const now = deps.timeProvider.now();
     const conversation = await deps.conversationRepo.create(
       ConversationEntity.open({ projectId: project.id, now }),

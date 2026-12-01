@@ -10,8 +10,6 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import type { ObjectStore } from "@scarn/core/artifacts/object-store";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@scarn/core/organizations/organization/domain/organization-entity";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import { ensureUsageAllowed } from "@scarn/core/billing/usage-meter/application/ensure-usage-allowed";
@@ -26,8 +24,8 @@ const PRESIGN_TTL_SECONDS = 300;
 
 /**
  * Best-effort emission of {@link LogArchiveRetrievedDomainEvent} after a
- * successful read. Publishes the event (for the org already resolved by the
- * caller's read guard) so billing handlers can account the read (Phase 4). Read
+ * successful read. Publishes the event (for the org id already taken from the
+ * caller's permission grant) so billing handlers can account the read (Phase 4). Read
  * accounting must NOT change the HTTP response, so any failure here is logged
  * and swallowed.
  *
@@ -39,14 +37,14 @@ const PRESIGN_TTL_SECONDS = 300;
 const emitLogArchiveRetrievedEvent = async (
   archive: { taskRunId: UuidV7; projectId: UuidV7 },
   deps: {
-    org: OrganizationEntity | null;
+    orgId: UuidV7 | null;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<void> => {
-  const { org, domainEventDispatcher } = deps;
-  if (!org || !domainEventDispatcher) {
+  const { orgId, domainEventDispatcher } = deps;
+  if (!orgId || !domainEventDispatcher) {
     return;
   }
 
@@ -54,7 +52,7 @@ const emitLogArchiveRetrievedEvent = async (
     await domainEventDispatcher.publish(
       [
         new LogArchiveRetrievedDomainEvent({
-          orgId: org.id,
+          orgId,
           projectId: archive.projectId,
           taskRunId: archive.taskRunId,
         }),
@@ -88,7 +86,6 @@ export const getTaskLogArchive = async (
     taskRunRepo,
     objectStore,
     timeProvider,
-    orgRepo,
     usageMeterRepo,
     domainEventDispatcher,
     logger,
@@ -98,7 +95,6 @@ export const getTaskLogArchive = async (
     taskRunRepo: TaskRunRepo;
     objectStore: ObjectStore | null;
     timeProvider: TimeProvider;
-    orgRepo?: OrgRepo | undefined;
     usageMeterRepo?: UsageMeterRepo | undefined;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
@@ -128,18 +124,16 @@ export const getTaskLogArchive = async (
   }
 
   // Pre-flight READ cap enforcement: block (402) before minting a presigned URL
-  // when the org is over its read cap. The owning org is resolved here and
-  // reused for the post-read usage event, avoiding a double lookup. Skipped
+  // when the org is over its read cap. The owning org id comes from the
+  // permission grant and is reused for the post-read usage event. Skipped
   // entirely for a public-project non-member read (`grant.isPublicNonMemberGrant`)
   // — that traffic must never be able to exhaust or be blocked by the owning
   // org's quota (issue #149).
-  const org =
-    orgRepo && usageMeterRepo && !grant.isPublicNonMemberGrant
-      ? await orgRepo.findByProjectId(task.projectId, dbExecutor)
-      : null;
-  if (org && usageMeterRepo) {
+  const orgId =
+    usageMeterRepo && !grant.isPublicNonMemberGrant ? grant.orgId : null;
+  if (orgId && usageMeterRepo) {
     const allowed = await ensureUsageAllowed(
-      org.id,
+      orgId,
       "read",
       {},
       { usageMeterRepo, timeProvider, dbExecutor },
@@ -156,7 +150,7 @@ export const getTaskLogArchive = async (
 
   await emitLogArchiveRetrievedEvent(
     { taskRunId, projectId: task.projectId },
-    { org, domainEventDispatcher, logger, dbExecutor },
+    { orgId, domainEventDispatcher, logger, dbExecutor },
   );
 
   return Result.ok({ url, sizeBytes: archive.sizeBytes });
@@ -173,7 +167,6 @@ export const readTaskLogArchiveBytes = async (
     taskRunRepo,
     objectStore,
     timeProvider,
-    orgRepo,
     usageMeterRepo,
     domainEventDispatcher,
     logger,
@@ -183,7 +176,6 @@ export const readTaskLogArchiveBytes = async (
     taskRunRepo: TaskRunRepo;
     objectStore: ObjectStore | null;
     timeProvider: TimeProvider;
-    orgRepo?: OrgRepo | undefined;
     usageMeterRepo?: UsageMeterRepo | undefined;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
@@ -210,16 +202,14 @@ export const readTaskLogArchiveBytes = async (
   }
 
   // Pre-flight READ cap enforcement: block (402) before reading bytes when the
-  // org is over its read cap. Owning org resolved once and reused for the
-  // event. Skipped entirely for a public-project non-member read (see the
+  // org is over its read cap. Owning org id comes from the grant and is
+  // reused for the event. Skipped entirely for a public-project non-member read (see the
   // sibling `getTaskLogArchive` above for the full rationale).
-  const org =
-    orgRepo && usageMeterRepo && !grant.isPublicNonMemberGrant
-      ? await orgRepo.findByProjectId(task.projectId, dbExecutor)
-      : null;
-  if (org && usageMeterRepo) {
+  const orgId =
+    usageMeterRepo && !grant.isPublicNonMemberGrant ? grant.orgId : null;
+  if (orgId && usageMeterRepo) {
     const allowed = await ensureUsageAllowed(
-      org.id,
+      orgId,
       "read",
       {},
       { usageMeterRepo, timeProvider, dbExecutor },
@@ -236,7 +226,7 @@ export const readTaskLogArchiveBytes = async (
 
   await emitLogArchiveRetrievedEvent(
     { taskRunId, projectId: task.projectId },
-    { org, domainEventDispatcher, logger, dbExecutor },
+    { orgId, domainEventDispatcher, logger, dbExecutor },
   );
 
   return Result.ok(object.body);

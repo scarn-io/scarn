@@ -53,7 +53,6 @@ export const claimNextDemoStep = async (
       userAuthz: input.userAuthz,
       taskRunRepo: appContext.taskRunRepo,
       taskRepo: appContext.taskRepo,
-      orgRepo: appContext.orgRepo,
       timeProvider: appContext.timeProvider,
       terminalTaskHandlers: pipelineTerminalTaskRunHandlers(
         advanceDeps(appContext),

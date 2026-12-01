@@ -38,7 +38,7 @@ export const appendTaskLogs = async (
   const taskRunId = taskIdInputSchema.parse(taskIdInput);
   const parsedInput = appendTaskLogsInputSchema.parse(input);
 
-  const task = await taskRunRepo.load(taskRunId, dbExecutor);
+  const task = await taskRunRepo.loadClaim(taskRunId, dbExecutor);
   if (!task) {
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }

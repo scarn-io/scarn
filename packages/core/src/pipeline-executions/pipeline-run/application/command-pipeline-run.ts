@@ -50,14 +50,14 @@ class CommandRejected extends Error {
 
 /**
  * A user's command against one run: checks `executions:write` on the run's
- * project, advances the run in one transaction, reports a completion once
- * that transaction commits, and returns the run as the API shows it.
+ * project, advances the run in one transaction, and reports a completion
+ * once that transaction commits.
  */
-export const commandPipelineRun = async (
+export const runPipelineRunCommand = async (
   pipelineRunId: UuidV7,
   command: PipelineRunCommand,
   deps: PipelineRunCommandDeps,
-): Promise<Result<PipelineRunCommandOutcome, AdvanceError>> => {
+): Promise<Result<AdvanceOutcome, AdvanceError>> => {
   const run = await deps.pipelineRunRepo.load(pipelineRunId, deps.dbExecutor);
   if (!run) {
     return Result.err(new ResourceNotFoundError("Pipeline run", pipelineRunId));
@@ -102,15 +102,34 @@ export const commandPipelineRun = async (
     await reportRunCompletion(advanced.value.completion, deps);
     await deleteTaskSessions(advanced.value.endedSessionObjectKeys, deps);
   }
+  return advanced;
+};
+
+/** Runs a command, then returns the run as the API shows it. */
+export const commandPipelineRun = async (
+  pipelineRunId: UuidV7,
+  command: PipelineRunCommand,
+  deps: PipelineRunCommandDeps,
+): Promise<Result<PipelineRunCommandOutcome, AdvanceError>> => {
+  const advanced = await runPipelineRunCommand(pipelineRunId, command, deps);
+  if (!advanced.ok) {
+    return advanced;
+  }
   const [pipelineExecution] = await projectPipelineRunsToContracts(
     [advanced.value.run],
     deps,
   );
   if (!pipelineExecution) {
-    return Result.err(new ResourceNotFoundError("Pipeline run", run.id));
+    return Result.err(
+      new ResourceNotFoundError("Pipeline run", advanced.value.run.id),
+    );
   }
   return Result.ok({ advanced: advanced.value, pipelineExecution });
 };
+
+/** The run's `updatedAt` as a command's small response reports it. */
+export const commandUpdatedAt = (run: PipelineRunEntity): string =>
+  (run.updatedAt ?? new Date(0)).toISOString();
 
 /** Wraps an event that needs no lookups. */
 export const fixedEvent =

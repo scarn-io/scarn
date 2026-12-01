@@ -65,11 +65,75 @@ export type TaskRunWorkItemAccess = {
   task: Pick<TaskEntity, "id" | "projectId" | "workItemId" | "kind" | "grants">;
 };
 
+/**
+ * A run's claim columns, enough to check a worker's claim and authorize it
+ * against the run's project. `status` has the liveness clocks applied.
+ */
+export type TaskRunClaim = Pick<
+  TaskRunEntity,
+  | "id"
+  | "projectId"
+  | "taskId"
+  | "status"
+  | "claimToken"
+  | "claimedByUserId"
+  | "leaseExpiresAt"
+  | "executionDeadlineAt"
+>;
+
+/**
+ * The few `task_runs` columns a Task's bookkeeping reads across its runs
+ * (retries, session release, the summary comment's branch). `status` has the
+ * liveness clocks applied.
+ */
+export type TaskRunOutline = Pick<
+  TaskRunEntity,
+  | "id"
+  | "projectId"
+  | "number"
+  | "status"
+  | "baseBranch"
+  | "baseCommit"
+  | "environmentVersionId"
+  | "workBranch"
+  | "sessionObjectKey"
+  | "sessionSizeBytes"
+>;
+
+/**
+ * What a later run of the same step carries on from an earlier one: its work
+ * branch, its saved agent session and its findings.
+ */
+export type TaskRunArtifacts = Pick<
+  TaskRunEntity,
+  "id" | "workBranch" | "sessionObjectKey" | "resultJson"
+>;
+
+/** A `running` run whose execution deadline (`timeout`) or lease (`abandoned`) has passed. */
+export type ExpiredTaskRun = {
+  id: UuidV7;
+  status: Extract<TaskRunStatus, "timeout" | "abandoned">;
+};
+
 /** How many runs `listSummariesByTaskId` returns by default. */
 export const TASK_RUN_SUMMARY_LIMIT = 50;
 
 export type TaskRunRepo = {
   load(id: UuidV7, dbExecutor?: DbExecutor): Promise<TaskRunEntity | null>;
+  /**
+   * The run's claim columns only, from `task_runs` alone; null when there is
+   * no such run. For claim checks that don't need the whole run.
+   */
+  loadClaim(id: UuidV7, dbExecutor?: DbExecutor): Promise<TaskRunClaim | null>;
+  /**
+   * The run's work branch, session key and result, from `task_runs` alone;
+   * null when there is no such run. Throws `TASK_RUN_ROW_UNREADABLE` when
+   * the result is unreadable.
+   */
+  loadArtifacts(
+    id: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunArtifacts | null>;
   /**
    * `load` with the run row locked until the transaction ends, so a worker
    * report racing a chat's Delete waits for it and then finds no run.
@@ -93,6 +157,23 @@ export type TaskRunRepo = {
     taskId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<TaskRunEntity[]>;
+  /** A Task's runs as outlines, oldest first, from `task_runs` alone. */
+  listOutlinesByTaskId(
+    taskId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunOutline[]>;
+  /** Whether the Task has a run numbered after `number`. */
+  hasLaterRun(
+    taskId: UuidV7,
+    number: number,
+    dbExecutor?: DbExecutor,
+  ): Promise<boolean>;
+  /** How many of the Task's runs up to and including `number` are `continuation` runs. */
+  countContinuationRuns(
+    taskId: UuidV7,
+    number: number,
+    dbExecutor?: DbExecutor,
+  ): Promise<number>;
   /**
    * The Task's newest `limit` runs (default `TASK_RUN_SUMMARY_LIMIT`) as
    * summaries, oldest first (by `number`). Reads only `task_runs`, plus the
@@ -122,16 +203,18 @@ export type TaskRunRepo = {
     dbExecutor?: DbExecutor,
   ): Promise<TaskRunEntity[]>;
   /**
-   * The front of a project's claim queue: `queued` Tasks plus `running` ones
-   * whose lease or deadline has passed, which the claim path fails first.
+   * Up to `limit` (at most 100) of the project's `running` runs whose
+   * execution deadline or lease has passed at `now`, oldest first, with the
+   * status `effectiveTaskRunStatus` gives them. The claim path fails these
+   * first.
    */
-  loadClaimableByProjectId(
+  listExpiredRunningIds(
     projectId: UuidV7,
     limit: number,
     now: Date,
     dbExecutor?: DbExecutor,
     workItemId?: string,
-  ): Promise<TaskRunEntity[]>;
+  ): Promise<ExpiredTaskRun[]>;
   create(task: TaskRunEntity, dbExecutor?: DbExecutor): Promise<TaskRunEntity>;
   claim(
     taskRunId: UuidV7,

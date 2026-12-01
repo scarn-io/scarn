@@ -30,7 +30,10 @@ export type ActOnTaskDeps = ConversationWriteDeps & {
     "load" | "findPendingByTaskId" | "save"
   >;
   workItemCommentRepo: OnTaskEndedDeps["workItemCommentRepo"];
-  taskRunRepo: Pick<TaskRunRepo, "listByTaskId" | "create" | "clearSessions">;
+  taskRunRepo: Pick<
+    TaskRunRepo,
+    "listByTaskId" | "listOutlinesByTaskId" | "create" | "clearSessions"
+  >;
   orgRepo?: OnTaskEndedDeps["orgRepo"];
   domainEventDispatcher?: OnTaskEndedDeps["domainEventDispatcher"];
   usernameReader: UsernameReader;

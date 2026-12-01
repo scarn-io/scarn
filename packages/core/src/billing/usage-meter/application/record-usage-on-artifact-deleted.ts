@@ -18,11 +18,9 @@ export type RecordUsageOnArtifactDeletedDeps = {
  * to {@link ArtifactDeletedDomainEvent} and decrements the org's monthly
  * {@link UsageMeter} storage total by the deleted artifact's size.
  *
- * Unlike the stored-side handler, there is no cap-guard/catch branch here:
- * per {@link UsageMeter.recordBytes}'s documented negative-delta behavior
- * (floors at 0, never throws — see `usage-meter-entity.ts:161-189`), a
- * negative delta can never exceed a cap or throw, so there is nothing to
- * catch.
+ * The decrement is one statement (`addUsage`); like a negative
+ * {@link UsageMeter.recordBytes} the stored total floors at 0 and it never
+ * throws, so there is no cap-guard/catch branch here.
  */
 export class RecordUsageOnArtifactDeleted implements DomainEventHandler<ArtifactDeletedDomainEvent> {
   constructor(private readonly deps: RecordUsageOnArtifactDeletedDeps) {}
@@ -32,16 +30,12 @@ export class RecordUsageOnArtifactDeleted implements DomainEventHandler<Artifact
     context: DomainEventHandlerContext,
   ): Promise<void> {
     const period = currentBillingPeriod(this.deps.timeProvider.now());
-
-    const meter = await this.deps.usageMeterRepo.loadOrStart(
+    await this.deps.usageMeterRepo.addUsage(
       event.payload.orgId,
       period,
       defaultPlanId(),
+      { storageBytes: -event.payload.sizeBytes },
       context.tx,
     );
-
-    const next = meter.recordBytes(-event.payload.sizeBytes);
-
-    await this.deps.usageMeterRepo.save(next, context.tx);
   }
 }

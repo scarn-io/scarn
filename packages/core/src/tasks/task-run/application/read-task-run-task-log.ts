@@ -6,7 +6,6 @@ import {
   UsageLimitExceededError,
 } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import { readTaskLogArchiveBytes } from "@scarn/core/tasks/task-log/application/get-task-log-archive";
 import type { LogFeedStore } from "@scarn/core/tasks/task-log/application/log-feed-store";
 import { readTaskLogs } from "@scarn/core/tasks/task-log/application/read-task-logs";
@@ -38,7 +37,6 @@ type ReadTaskRunTaskLogDeps = TaskRunTaskReadAccessDeps & {
   taskRunRepo: TaskRunRepo;
   logFeedStore: LogFeedStore;
   objectStore: ObjectStore | null;
-  orgRepo?: OrgRepo | undefined;
   usageMeterRepo?: UsageMeterRepo | undefined;
   domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
   logger?: Logger | undefined;

@@ -38,7 +38,6 @@ export const createWorkSignalTokenRoutes = (appContext: AppContext) =>
       async ({ params, body, auth }) =>
         await issueWorkSignalToken(params.projectId, body ?? {}, {
           userAuthz: auth.userAuthz,
-          orgRepo: appContext.orgRepo,
           usageMeterRepo: appContext.usageMeterRepo,
           domainEventDispatcher: appContext.domainEventDispatcher,
           workSignalConnection: appContext.workSignalConnection,

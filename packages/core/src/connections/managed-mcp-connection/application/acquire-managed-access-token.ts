@@ -4,7 +4,7 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { CoreError } from "@scarn/core/lib/errors";
+import type { CoreError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import {
   isServingManagedConnection,
@@ -24,8 +24,10 @@ import {
   ManagedConnectionNotReadyError,
   managedConnectionGrantMismatch,
   managedConnectionGrantMissing,
+  managedConnectionChanged,
   managedConnectionNotFound,
   managedConnectionProviderUnavailable,
+  managedConnectionRefreshBusy,
   managedConnectionVersionConflict,
 } from "./managed-connection-access";
 import type { ManagedConnectionEventRepo } from "./managed-connection-event-repo";
@@ -76,27 +78,15 @@ export type ManagedAccessToken = {
   generation: number;
   grantId: UuidV7;
   server: ManagedConnectionServer;
+  accessExpiresAt: Date;
+  /** The grant's hard limit: past it the token isn't handed out at all. */
+  reconnectBy: Date;
 };
 
 export const managedConnectionNotReady = (
   state: ManagedConnectionState,
   reasonCode: ManagedConnectionReasonCode | null,
 ) => new ManagedConnectionNotReadyError(state, reasonCode);
-
-export const managedConnectionRefreshBusy = () =>
-  new CoreError({
-    code: "MANAGED_CONNECTION_REFRESH_BUSY",
-    message: "A refresh of this managed connection is already in progress",
-    status: 503,
-    meta: { retryAfterSeconds: 1 },
-  });
-
-export const managedConnectionChanged = () =>
-  new CoreError({
-    code: "MANAGED_CONNECTION_CHANGED",
-    message: "The managed connection changed during the refresh",
-    status: 409,
-  });
 
 type Claimed = {
   generation: number;
@@ -118,6 +108,19 @@ const reasonCodeOf = (
   connection: ManagedConnectionEntity,
 ): ManagedConnectionReasonCode | null =>
   "reasonCode" in connection ? connection.reasonCode : null;
+
+const tokenOf = (
+  connection: ManagedConnectionEntity,
+  grant: ManagedOAuthGrantEntity,
+  credentials: Pick<ManagedGrantCredentials, "accessToken" | "accessExpiresAt">,
+): ManagedAccessToken => ({
+  accessToken: credentials.accessToken,
+  generation: connection.generation,
+  grantId: grant.id,
+  server: connection.server,
+  accessExpiresAt: credentials.accessExpiresAt,
+  reconnectBy: grant.reconnectBy,
+});
 
 const unwrap = <T>(step: Step<T>): T => {
   if (step.kind === "failed") {
@@ -264,12 +267,6 @@ const claimOrServe = async (
     credentialsTarget(grant, grant.credentialVersion),
     grant.credentials.encryptedCredentials,
   );
-  const stored: ManagedAccessToken = {
-    accessToken: credentials.accessToken,
-    generation: connection.generation,
-    grantId: grant.id,
-    server: connection.server,
-  };
   const stillValid =
     credentials.accessExpiresAt.getTime() - now.getTime() >
     MANAGED_REFRESH_SKEW_MS;
@@ -278,7 +275,10 @@ const claimOrServe = async (
       ? credentials.accessToken !== mode.rejectedAccessToken && stillValid
       : stillValid
   ) {
-    return { kind: "done", value: stored };
+    return {
+      kind: "done",
+      value: tokenOf(connection, grant, credentials),
+    };
   }
 
   const claimId = createUuidV7();
@@ -375,12 +375,7 @@ const commitRefresh = async (
     await event("refresh_succeeded");
     return {
       kind: "done",
-      value: {
-        accessToken: result.credentials.accessToken,
-        generation: connection.generation,
-        grantId: grant.id,
-        server: connection.server,
-      },
+      value: tokenOf(connection, grant, result.credentials),
     };
   }
 

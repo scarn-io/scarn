@@ -27,6 +27,7 @@ import { emptyHistory, readHistories } from "./pipeline-run-history-reader";
 import {
   findRunStarterByTaskId,
   findVisitByConversationId,
+  findVisitThreadAnchor,
 } from "./pipeline-run-task-lookups";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type { NodeVisitEntity } from "../domain/node-visit-entity";
@@ -109,8 +110,11 @@ export class DrizzlePipelineRunRepo implements PipelineRunRepo {
     dbExecutor?: DbExecutor,
   ): Promise<PipelineRunEntity> {
     const db = dbExecutor ?? getDb();
-    await db.insert(pipelineRuns).values(runEntityToRow(run));
-    return await this.reload(run.id, db, "PIPELINE_RUN_INSERT_FAILED");
+    const [row] = await db
+      .insert(pipelineRuns)
+      .values(runEntityToRow(run))
+      .returning();
+    return this.writtenRun(run.id, row, "PIPELINE_RUN_INSERT_FAILED");
   }
 
   async save(
@@ -118,36 +122,23 @@ export class DrizzlePipelineRunRepo implements PipelineRunRepo {
     dbExecutor?: DbExecutor,
   ): Promise<PipelineRunEntity> {
     const db = dbExecutor ?? getDb();
-    await db
+    const [row] = await db
       .update(pipelineRuns)
       .set(runEntityToUpdate(run))
-      .where(eq(pipelineRuns.id, run.id));
-    return await this.reload(run.id, db, "PIPELINE_RUN_UPDATE_FAILED");
+      .where(eq(pipelineRuns.id, run.id))
+      .returning();
+    return this.writtenRun(run.id, row, "PIPELINE_RUN_UPDATE_FAILED");
   }
 
-  private async reload(
+  private writtenRun(
     id: UuidV7,
-    db: DbExecutor,
+    row: typeof pipelineRuns.$inferSelect | undefined,
     code: string,
-  ): Promise<PipelineRunEntity> {
-    const run = await this.load(id, db);
-    if (!run) {
+  ): PipelineRunEntity {
+    if (!row) {
       throw new PersistenceError(`Failed to write pipeline run ${id}`, code);
     }
-    return run;
-  }
-
-  async listByProjectId(
-    projectId: UuidV7,
-    dbExecutor?: DbExecutor,
-  ): Promise<PipelineRunEntity[]> {
-    const db = dbExecutor ?? getDb();
-    const rows = await db
-      .select()
-      .from(pipelineRuns)
-      .where(eq(pipelineRuns.projectId, projectId))
-      .orderBy(desc(pipelineRuns.createdAt), desc(pipelineRuns.id));
-    return this.readRuns(rows);
+    return runRowToEntity(row);
   }
 
   async listByWorkItemAndPipelineGraphId(
@@ -228,6 +219,8 @@ export class DrizzlePipelineRunRepo implements PipelineRunRepo {
   findRunStarterByTaskId = findRunStarterByTaskId;
 
   findVisitByConversationId = findVisitByConversationId;
+
+  findVisitThreadAnchor = findVisitThreadAnchor;
 
   async findNodeIdByTaskRunId(
     taskRunId: UuidV7,

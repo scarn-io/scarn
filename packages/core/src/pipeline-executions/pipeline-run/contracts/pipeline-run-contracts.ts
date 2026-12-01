@@ -253,6 +253,19 @@ export const listPipelineExecutionsQuerySchema = z.object({
     .default(DEFAULT_PIPELINE_EXECUTIONS_PAGE_SIZE),
 });
 
+/** The list's filters, for counting the runs it would page through. */
+export const countPipelineExecutionsQuerySchema =
+  listPipelineExecutionsQuerySchema.pick({
+    projectId: true,
+    pipelineId: true,
+    workItemId: true,
+    status: true,
+  });
+
+export const pipelineExecutionCountSchema = z.object({
+  total: z.number().int(),
+});
+
 export const paginatedPipelineExecutionSummariesSchema = z.object({
   items: z.array(pipelineExecutionSummarySchema),
   pagination: z.object({
@@ -293,7 +306,13 @@ export const sendVisitMessageInputSchema = sendStepMessageBodySchema.extend(
 
 export const sendVisitMessageResultSchema = z.object({
   message: taskMessageSchema,
-  pipelineExecution: pipelineExecutionSchema,
+  /** The run's `updatedAt` after the command. */
+  updatedAt: z.iso.datetime(),
+});
+
+export const decideWaitVisitResultSchema = z.object({
+  /** The run's `updatedAt` after the command. */
+  updatedAt: z.iso.datetime(),
 });
 
 export const decideWaitVisitInputSchema = visitRefSchema.extend({
@@ -311,6 +330,22 @@ export const answerQuestionInputSchema = answerQuestionBodySchema.extend({
 });
 
 export const listWorkItemQuestionsInputSchema = uuidV7Schema;
+
+export const listWorkItemDecisionWaitsInputSchema = uuidV7Schema;
+
+/**
+ * A waiting decision visit on one of a work item's unfinished runs, with the
+ * actions its node offers, in button order.
+ */
+export const workItemDecisionWaitSchema = z.object({
+  pipelineExecutionId: uuidV7Schema,
+  visitId: uuidV7Schema,
+  nodeId: z.string(),
+  /** The node's title; null when it has none. */
+  title: z.string().nullable(),
+  actions: z.array(decisionActionContractSchema),
+  waitingSince: z.iso.datetime(),
+});
 
 export const getVisitThreadInputSchema = visitRefSchema;
 
@@ -354,6 +389,12 @@ export type ListPipelineExecutionsQueryInput = z.input<
 export type PaginatedPipelineExecutionSummariesContract = z.infer<
   typeof paginatedPipelineExecutionSummariesSchema
 >;
+export type CountPipelineExecutionsQueryInput = z.input<
+  typeof countPipelineExecutionsQuerySchema
+>;
+export type PipelineExecutionCountContract = z.infer<
+  typeof pipelineExecutionCountSchema
+>;
 export type CreatePipelineExecutionInput = z.input<
   typeof createPipelineExecutionInputSchema
 >;
@@ -372,6 +413,7 @@ export type SendVisitMessageResult = z.infer<
   typeof sendVisitMessageResultSchema
 >;
 export type DecideWaitVisitInput = z.input<typeof decideWaitVisitInputSchema>;
+export type DecideWaitVisitResult = z.infer<typeof decideWaitVisitResultSchema>;
 export type DecisionActionContract = z.infer<
   typeof decisionActionContractSchema
 >;
@@ -381,6 +423,12 @@ export type VisitQuestionContract = z.infer<typeof visitQuestionSchema>;
 export type WorkItemQuestionContract = z.infer<typeof workItemQuestionSchema>;
 export type ListWorkItemQuestionsInput = z.input<
   typeof listWorkItemQuestionsInputSchema
+>;
+export type ListWorkItemDecisionWaitsInput = z.input<
+  typeof listWorkItemDecisionWaitsInputSchema
+>;
+export type WorkItemDecisionWaitContract = z.infer<
+  typeof workItemDecisionWaitSchema
 >;
 export type GetVisitThreadInput = z.input<typeof getVisitThreadInputSchema>;
 export type VisitThreadContract = z.infer<typeof visitThreadSchema>;

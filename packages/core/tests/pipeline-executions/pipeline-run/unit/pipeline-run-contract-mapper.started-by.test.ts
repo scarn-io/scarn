@@ -40,7 +40,7 @@ const readDeps = () => {
     pipelineRunRepo: { loadHistories: () => Promise.resolve(new Map()) },
     pipelineGraphVersionRepo: { loadMany: () => Promise.resolve([]) },
     nodeVisitQuestionRepo: { loadByRunIds: () => Promise.resolve(new Map()) },
-    taskRunRepo: { loadManyByIds: () => Promise.resolve([]) },
+    taskRunSnapshotReader: { loadMany: () => Promise.resolve([]) },
     workItemTitleReader: {
       loadTitlesByWorkItemIds: () => Promise.resolve(new Map()),
     },

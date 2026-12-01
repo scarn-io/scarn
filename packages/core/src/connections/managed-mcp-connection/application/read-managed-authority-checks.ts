@@ -9,8 +9,8 @@ import type { ManagedOAuthGrantRepo } from "./managed-oauth-grant-repo";
 
 export type ReadManagedAuthorityChecksDeps = {
   managedLaunchRepo: Pick<ManagedLaunchRepo, "listOpenForRun">;
-  managedConnectionRepo: Pick<ManagedConnectionRepo, "loadForShare">;
-  managedOAuthGrantRepo: Pick<ManagedOAuthGrantRepo, "findById">;
+  managedConnectionRepo: Pick<ManagedConnectionRepo, "loadManyForShare">;
+  managedOAuthGrantRepo: Pick<ManagedOAuthGrantRepo, "findManyByIds">;
 };
 
 /**
@@ -25,39 +25,56 @@ export const readManagedAuthorityChecks = async (
   tx: DbExecutor,
 ): Promise<ManagedSealAuthorityCheck[]> => {
   const launches = await deps.managedLaunchRepo.listOpenForRun(run.id, tx);
+  if (launches.length === 0) {
+    return [];
+  }
   const connectionIds = [
     ...new Set(launches.map((launch) => launch.connectionId)),
   ].sort();
-  const connections = new Map<string, ManagedConnectionEntity | null>();
-  for (const connectionId of connectionIds) {
-    connections.set(
-      connectionId,
-      await deps.managedConnectionRepo.loadForShare(
+  const connections = new Map<string, ManagedConnectionEntity>(
+    (
+      await deps.managedConnectionRepo.loadManyForShare(
         run.projectId,
-        connectionId,
+        connectionIds,
         tx,
-      ),
-    );
-  }
-  const checks: ManagedSealAuthorityCheck[] = [];
-  for (const launch of launches) {
+      )
+    ).map((connection) => [connection.id, connection]),
+  );
+  const authorized = launches.map((launch) => {
     const connection = connections.get(launch.connectionId) ?? null;
-    if (connection === null || !launch.isAuthorizedBy(connection)) {
-      checks.push({ launch, connection, servingGrant: null });
-      continue;
+    return {
+      launch,
+      connection,
+      serving: connection !== null && launch.isAuthorizedBy(connection),
+    };
+  });
+  const grants = await deps.managedOAuthGrantRepo.findManyByIds(
+    run.projectId,
+    authorized
+      .filter(({ serving }) => serving)
+      .map(({ launch }) => ({
+        connectionId: launch.connectionId,
+        grantId: launch.grantId,
+      })),
+    tx,
+  );
+  const grantKey = (connectionId: string, grantId: string) =>
+    `${connectionId}:${grantId}`;
+  const grantsByKey = new Map(
+    grants.map((grant) => [grantKey(grant.connectionId, grant.id), grant]),
+  );
+  return authorized.map(({ launch, connection, serving }) => {
+    if (connection === null || !serving) {
+      return { launch, connection, servingGrant: null };
     }
-    const servingGrant = await deps.managedOAuthGrantRepo.findById(
-      run.projectId,
-      connection.id,
-      launch.grantId,
-      tx,
+    const servingGrant = grantsByKey.get(
+      grantKey(connection.id, launch.grantId),
     );
     if (!servingGrant) {
       throw new InvariantViolationError(
         `Managed connection ${connection.id} serves grant ${launch.grantId}, which is missing`,
       );
     }
-    checks.push({ launch, connection, servingGrant });
-  }
-  return checks;
+    return { launch, connection, servingGrant };
+  });
 };

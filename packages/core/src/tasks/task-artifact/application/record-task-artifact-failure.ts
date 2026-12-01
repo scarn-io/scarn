@@ -55,7 +55,7 @@ export const recordTaskArtifactFailure = async (
   const taskRunId = getTaskRunInputSchema.parse(taskIdInput);
   const parsedInput = recordArtifactFailureInputSchema.parse(input);
 
-  const task = await taskRunRepo.load(taskRunId, dbExecutor);
+  const task = await taskRunRepo.loadClaim(taskRunId, dbExecutor);
   if (!task) {
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }

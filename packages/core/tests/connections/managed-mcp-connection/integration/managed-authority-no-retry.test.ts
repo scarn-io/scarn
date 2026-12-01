@@ -155,13 +155,15 @@ describe("managed failures skip automatic retry", () => {
     const target = await retryAllProject("no-retry-abandoned-operation");
     const run = await seal.launchRun(target);
     const now = clock.now();
-    await appContext.managedLaunchRepo.insertOperation(
-      createManagedOperation({
-        launchConnectionId: run.launchConnectionId,
-        startedAt: now,
-        deadlineAt: new Date(now.getTime() + 30_000),
-      }),
-      getDb(),
+    await getDb().transaction((tx) =>
+      appContext.managedLaunchRepo.insertOperation(
+        createManagedOperation({
+          launchConnectionId: run.launchConnectionId,
+          startedAt: now,
+          deadlineAt: new Date(now.getTime() + 30_000),
+        }),
+        tx,
+      ),
     );
     clock.advance(LEASE_MS + 1_000);
 

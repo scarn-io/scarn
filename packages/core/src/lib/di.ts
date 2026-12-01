@@ -142,6 +142,8 @@ import type { TaskRunHistoryReader } from "@scarn/core/tasks/task-run/applicatio
 import type { RepoConversationReader } from "@scarn/core/conversations/conversation/application/repo-conversation-reader";
 import { DrizzleRepoConversationReader } from "@scarn/core/conversations/conversation/infra/drizzle-repo-conversation-reader";
 import { DrizzleTaskRunHistoryReader } from "@scarn/core/tasks/task-run/infra/drizzle-task-run-history-reader";
+import type { TaskRunSnapshotReader } from "@scarn/core/tasks/task-run/application/task-run-snapshot-reader";
+import { DrizzleTaskRunSnapshotReader } from "@scarn/core/tasks/task-run/infra/drizzle-task-run-snapshot-reader";
 import { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
@@ -173,6 +175,7 @@ import type { ManagedConnectionPresets } from "@scarn/core/connections/managed-m
 import { ManagedGrantCrypto } from "@scarn/core/connections/managed-mcp-connection/application/managed-grant-crypto";
 import type { ManagedMcpToolLister } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-tool-lister";
 import { ManagedMcpToolCache } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-tool-cache";
+import { ManagedAccessTokenCache } from "@scarn/core/connections/managed-mcp-connection/application/managed-access-token-cache";
 import { SdkManagedMcpToolLister } from "@scarn/core/connections/managed-mcp-connection/infra/sdk-managed-mcp-tool-lister";
 import type { ManagedMcpPassthrough } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-passthrough";
 import { GuardedMcpPassthrough } from "@scarn/core/connections/managed-mcp-connection/infra/guarded-mcp-passthrough";
@@ -246,6 +249,7 @@ export type CreateAppContextOverrides = {
   conversationRepo?: ConversationRepo;
   repoConversationReader?: RepoConversationReader;
   taskRunHistoryReader?: TaskRunHistoryReader;
+  taskRunSnapshotReader?: TaskRunSnapshotReader;
   domainEventDispatcher?: InMemoryDomainEventDispatcher;
   userNotificationRepo?: UserNotificationRepo;
   notificationDeliveryRepo?: NotificationDeliveryRepo;
@@ -279,6 +283,7 @@ export type CreateAppContextOverrides = {
   managedConnectionPresets?: ManagedConnectionPresets;
   managedMcpToolLister?: ManagedMcpToolLister;
   managedMcpToolCache?: ManagedMcpToolCache;
+  managedAccessTokenCache?: ManagedAccessTokenCache;
   managedMcpPassthrough?: ManagedMcpPassthrough;
   /** The app's public URL; defaults to `APP_URL`. */
   appUrl?: string | null;
@@ -400,6 +405,9 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.repoConversationReader ?? new DrizzleRepoConversationReader();
   const taskRunHistoryReader =
     overrides?.taskRunHistoryReader ?? new DrizzleTaskRunHistoryReader();
+  const taskRunSnapshotReader =
+    overrides?.taskRunSnapshotReader ??
+    new DrizzleTaskRunSnapshotReader(timeProvider, logger);
   const userNotificationRepo =
     overrides?.userNotificationRepo ?? new DrizzleUserNotificationRepo(logger);
   const notificationDeliveryRepo =
@@ -454,7 +462,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.managedConnectionRepo ??
     new DrizzleManagedConnectionRepo(logger);
   const managedLaunchRepo =
-    overrides?.managedLaunchRepo ?? new DrizzleManagedLaunchRepo();
+    overrides?.managedLaunchRepo ?? new DrizzleManagedLaunchRepo(logger);
   const managedOAuthAttemptRepo =
     overrides?.managedOAuthAttemptRepo ?? new DrizzleManagedOAuthAttemptRepo();
   const managedOAuthGrantRepo =
@@ -527,6 +535,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     new SdkManagedMcpToolLister({ guards: managedConnectionGuards });
   const managedMcpToolCache =
     overrides?.managedMcpToolCache ?? new ManagedMcpToolCache();
+  const managedAccessTokenCache =
+    overrides?.managedAccessTokenCache ?? new ManagedAccessTokenCache();
   const managedMcpPassthrough =
     overrides?.managedMcpPassthrough ??
     new GuardedMcpPassthrough({ guards: managedConnectionGuards });
@@ -550,7 +560,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     pipelineGraphVersionRepo,
     workItemRepo,
     nodeVisitQuestionRepo,
-    taskRunRepo,
+    taskRunSnapshotReader,
   });
 
   const taskGroup = new TaskGroup({
@@ -596,6 +606,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
       taskRepo,
       grantRequestRepo,
       taskRunRepo,
+      taskRunSnapshotReader,
       taskMessageRepo,
       conversationRepo,
       workItemRepo,
@@ -715,6 +726,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     conversationRepo,
     repoConversationReader,
     taskRunHistoryReader,
+    taskRunSnapshotReader,
     userNotificationRepo,
     notificationDeliveryRepo,
     notificationRuleRepo,
@@ -751,6 +763,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     managedMcpServerProber,
     managedMcpToolLister,
     managedMcpToolCache,
+    /** Decrypted access tokens the relay reuses while admission still allows them. */
+    managedAccessTokenCache,
     managedMcpPassthrough,
     /**
      * Keeps the host alive for work that settles after the response is sent;

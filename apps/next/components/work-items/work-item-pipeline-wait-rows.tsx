@@ -137,7 +137,7 @@ export function DecisionRow({
       </Typography>
       {canAct ? (
         <DecisionControls
-          actions={wait.visit.actions ?? []}
+          actions={wait.visit.actions}
           pending={pending !== null}
           onDecide={(action, body) =>
             run(action, "Could not record the decision.", () =>

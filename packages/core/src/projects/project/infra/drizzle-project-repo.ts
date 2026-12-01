@@ -3,12 +3,15 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { projectMemberships, projects } from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
-import { type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { ProjectRepo } from "../application/project-repo";
+import type { ProjectAccess } from "../domain/project-access";
 import {
   ProjectEntity,
   type ProjectEntityProps,
 } from "../domain/project-entity";
+import { ProjectMembership } from "../domain/project-membership";
+import { parseProjectVisibility } from "../domain/project-visibility";
 
 type ProjectRow = typeof projects.$inferSelect;
 type ProjectMembershipRow = typeof projectMemberships.$inferSelect;
@@ -83,6 +86,52 @@ export class DrizzleProjectRepo implements ProjectRepo {
       .where(eq(projectMemberships.projectId, id));
 
     return this.toEntity(projectRow, membershipRows);
+  }
+
+  async loadAccess(
+    id: UuidV7,
+    userId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<ProjectAccess | null> {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({
+        orgId: projects.orgId,
+        visibility: projects.visibility,
+        membership: {
+          role: projectMemberships.role,
+          createdAt: projectMemberships.createdAt,
+          updatedAt: projectMemberships.updatedAt,
+        },
+      })
+      .from(projects)
+      .leftJoin(
+        projectMemberships,
+        and(
+          eq(projectMemberships.projectId, projects.id),
+          eq(projectMemberships.userId, userId),
+        ),
+      )
+      .where(eq(projects.id, id))
+      .limit(1);
+
+    if (!row) {
+      return null;
+    }
+
+    return {
+      orgId: parseUuidV7(row.orgId),
+      visibility: parseProjectVisibility(row.visibility),
+      membership: row.membership
+        ? ProjectMembership.rehydrate({
+            projectId: id,
+            userId,
+            role: row.membership.role,
+            createdAt: row.membership.createdAt,
+            updatedAt: row.membership.updatedAt,
+          })
+        : null,
+    };
   }
 
   async loadForUpdate(

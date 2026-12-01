@@ -1141,6 +1141,9 @@ export const taskRuns = appSchema.table(
     index("task_runs_status_idx").on(table.status),
     index("task_runs_log_archived_at_idx").on(table.logArchivedAt),
     index("task_runs_work_item_id_idx").on(table.workItemId),
+    index("task_runs_project_running_created_at_idx")
+      .on(table.projectId, table.createdAt, table.id)
+      .where(sql`${table.status} = 'running'`),
     uniqueIndex("task_runs_task_id_number_unique").on(
       table.taskId,
       table.number,
@@ -1752,9 +1755,10 @@ export const pipelineRuns = appSchema.table(
   },
   (table) => [
     index("pipeline_runs_project_id_idx").on(table.projectId),
-    index("pipeline_runs_project_created_at_idx").on(
+    index("pipeline_runs_project_created_at_id_idx").on(
       table.projectId,
-      table.createdAt.desc(),
+      table.createdAt,
+      table.id,
     ),
     index("pipeline_runs_pipeline_graph_id_idx").on(table.pipelineGraphId),
     index("pipeline_runs_pipeline_graph_version_id_idx").on(

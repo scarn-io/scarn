@@ -14,8 +14,6 @@ import type { ArtifactRepo } from "@/tasks/task-artifact/application/artifact-re
 import type { TaskRunRepo } from "@/tasks/task-run/application/task-run-repo";
 import type { ArtifactContract } from "@/tasks/task-artifact/contracts/task-artifact-contracts";
 import type { ObjectStore } from "@/artifacts/object-store";
-import type { OrgRepo } from "@/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@/organizations/organization/domain/organization-entity";
 import type { UsageMeterRepo } from "@/billing/usage-meter/application/usage-meter-repo";
 import { UsageMeter } from "@/billing/usage-meter/domain/usage-meter-entity";
 import {
@@ -61,6 +59,7 @@ const runningStep = (): TaskRunEntity =>
 
 const fakeAuthz = (
   isPublicNonMemberGrant = false,
+  orgId: UuidV7 = createUuidV7(),
 ): UserAuthorizationService => ({
   actorId: createUuidV7(),
   requireProjectMember: () =>
@@ -69,13 +68,17 @@ const fakeAuthz = (
     throw new Error("requirePermissionOnProject is not used here");
   },
   requireProjectPermission: vi.fn(() =>
-    Promise.resolve({ membership: null, isPublicNonMemberGrant }),
+    Promise.resolve({
+      orgId,
+      membership: null,
+      isPublicNonMemberGrant,
+    }),
   ),
 });
 
 const fakeStepRepo = (task: TaskRunEntity | null): TaskRunRepo =>
   ({
-    load: vi.fn(() => Promise.resolve(task)),
+    loadClaim: vi.fn(() => Promise.resolve(task)),
   }) as unknown as TaskRunRepo;
 
 const anArtifact = (
@@ -127,13 +130,6 @@ const fakeObjectStore = (
     },
   };
 };
-
-const fakeOrgRepo = (orgId: UuidV7): OrgRepo =>
-  ({
-    findByProjectId: vi.fn(() =>
-      Promise.resolve({ id: orgId } as unknown as OrganizationEntity),
-    ),
-  }) as unknown as OrgRepo;
 
 /** A usage-meter repo whose meter is at/over the read cap (3000 reads). */
 const overCapUsageMeterRepo = (orgId: UuidV7): UsageMeterRepo =>
@@ -323,12 +319,11 @@ describe("getArtifactDownloadUrl", () => {
       const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
 
       const result = await getArtifactDownloadUrl(step.id, artifact.id, {
-        userAuthz: fakeAuthz(),
+        userAuthz: fakeAuthz(false, orgId),
         taskRunRepo: fakeStepRepo(step),
         artifactRepo: fakeArtifactRepo(artifact),
         objectStore: store,
         timeProvider: fixedTimeProvider(NOW),
-        orgRepo: fakeOrgRepo(orgId),
         usageMeterRepo: overCapUsageMeterRepo(orgId),
       });
 
@@ -359,12 +354,11 @@ describe("getArtifactDownloadUrl", () => {
       dispatcher.register(LOG_ARCHIVE_RETRIEVED_DOMAIN_EVENT_TYPE, handler);
 
       const result = await getArtifactDownloadUrl(step.id, artifact.id, {
-        userAuthz: fakeAuthz(),
+        userAuthz: fakeAuthz(false, orgId),
         taskRunRepo: fakeStepRepo(step),
         artifactRepo: fakeArtifactRepo(artifact),
         objectStore: store,
         timeProvider: fixedTimeProvider(NOW),
-        orgRepo: fakeOrgRepo(orgId),
         usageMeterRepo: withHeadroomUsageMeterRepo(orgId),
         domainEventDispatcher: dispatcher,
         dbExecutor: fakeDbExecutor(),
@@ -385,7 +379,7 @@ describe("getArtifactDownloadUrl", () => {
       const artifact = anArtifact(step.id);
       const orgId = createUuidV7();
       const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
-      const orgRepo = fakeOrgRepo(orgId);
+      const usageMeterRepo = overCapUsageMeterRepo(orgId);
       const dispatcher = new InMemoryDomainEventDispatcher();
       const seen: LogArchiveRetrievedDomainEvent[] = [];
       const handler: DomainEventHandler<LogArchiveRetrievedDomainEvent> = {
@@ -405,8 +399,7 @@ describe("getArtifactDownloadUrl", () => {
         artifactRepo: fakeArtifactRepo(artifact),
         objectStore: store,
         timeProvider: fixedTimeProvider(NOW),
-        orgRepo,
-        usageMeterRepo: overCapUsageMeterRepo(orgId),
+        usageMeterRepo,
         domainEventDispatcher: dispatcher,
         dbExecutor: fakeDbExecutor(),
       });
@@ -414,7 +407,7 @@ describe("getArtifactDownloadUrl", () => {
       expect(result.ok).toBe(true);
       expect(presignKeys).toEqual([OBJECT_KEY]);
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(orgRepo.findByProjectId).not.toHaveBeenCalled();
+      expect(usageMeterRepo.loadOrStart).not.toHaveBeenCalled();
       expect(seen).toHaveLength(0);
     },
   );

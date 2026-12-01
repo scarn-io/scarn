@@ -36,6 +36,16 @@ export type ConversationRepo = {
     conversationId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<ConversationMessageEntity[]>;
+  /** The newest agent message, by the order of `listMessages`. */
+  findLastAgentMessage(
+    conversationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<ConversationMessageEntity | null>;
+  /** Whether a person wrote any message in the conversation. */
+  hasPersonMessage(
+    conversationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<boolean>;
   /** The conversations' messages, oldest first, in one query. */
   listMessagesByConversationIds(
     conversationIds: readonly UuidV7[],

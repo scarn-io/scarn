@@ -12,8 +12,6 @@ import { deriveArtifactObjectKey } from "@/tasks/task-artifact/domain/artifact-o
 import { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
 import type { TaskRunRepo } from "@/tasks/task-run/application/task-run-repo";
 import type { ObjectStore } from "@/artifacts/object-store";
-import type { OrgRepo } from "@/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@/organizations/organization/domain/organization-entity";
 import type { UsageMeterRepo } from "@/billing/usage-meter/application/usage-meter-repo";
 import { UsageMeter } from "@/billing/usage-meter/domain/usage-meter-entity";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
@@ -54,7 +52,9 @@ const runningStep = (claimToken: string | null): TaskRunEntity =>
     startedAt: NOW,
   });
 
-const fakeAuthz = (): UserAuthorizationService => ({
+const fakeAuthz = (
+  orgId: UuidV7 = createUuidV7(),
+): UserAuthorizationService => ({
   actorId: createUuidV7(),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
@@ -62,13 +62,17 @@ const fakeAuthz = (): UserAuthorizationService => ({
     throw new Error("requirePermissionOnProject is not used here");
   },
   requireProjectPermission: vi.fn(() =>
-    Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
+    Promise.resolve({
+      orgId,
+      membership: null,
+      isPublicNonMemberGrant: false,
+    }),
   ),
 });
 
 const fakeRepo = (task: TaskRunEntity | null): TaskRunRepo =>
   ({
-    load: vi.fn(() => Promise.resolve(task)),
+    loadClaim: vi.fn(() => Promise.resolve(task)),
     save: vi.fn((entity: TaskRunEntity) => Promise.resolve(entity)),
   }) as unknown as TaskRunRepo;
 
@@ -98,13 +102,6 @@ const presigningStore = (): {
     },
   };
 };
-
-const fakeOrgRepo = (orgId: UuidV7): OrgRepo =>
-  ({
-    findByProjectId: vi.fn(() =>
-      Promise.resolve({ id: orgId } as unknown as OrganizationEntity),
-    ),
-  }) as unknown as OrgRepo;
 
 /**
  * A usage-meter repo whose meter is at/over the "free" plan's write-count cap
@@ -166,7 +163,7 @@ const invoke = (
     contentType?: string;
     claimToken?: string;
     sizeBytes?: number;
-    orgRepo?: OrgRepo;
+    orgId?: UuidV7;
     usageMeterRepo?: UsageMeterRepo;
   } = {},
 ) =>
@@ -179,12 +176,11 @@ const invoke = (
       sizeBytes: overrides.sizeBytes,
     },
     {
-      userAuthz: fakeAuthz(),
+      userAuthz: fakeAuthz(overrides.orgId),
       taskRunRepo: fakeRepo(step),
       objectStore: overrides.objectStore,
       objectStorageBucket: overrides.objectStorageBucket,
       timeProvider: fixedTimeProvider(NOW),
-      orgRepo: overrides.orgRepo,
       usageMeterRepo: overrides.usageMeterRepo,
       dbExecutor: fakeDbExecutor(),
     },
@@ -332,7 +328,7 @@ describe("createArtifactUploadUrl", () => {
 
       const result = await invoke(step, {
         objectStore: store,
-        orgRepo: fakeOrgRepo(orgId),
+        orgId,
         usageMeterRepo: overWriteCapUsageMeterRepo(orgId),
       });
 
@@ -354,7 +350,7 @@ describe("createArtifactUploadUrl", () => {
 
       const result = await invoke(step, {
         objectStore: store,
-        orgRepo: fakeOrgRepo(orgId),
+        orgId,
         usageMeterRepo: overStorageCapUsageMeterRepo(orgId),
         sizeBytes: 1024,
       });
@@ -380,7 +376,7 @@ describe("createArtifactUploadUrl", () => {
       // (an older worker) doesn't know the size yet.
       const result = await invoke(step, {
         objectStore: store,
-        orgRepo: fakeOrgRepo(orgId),
+        orgId,
         usageMeterRepo: overStorageCapUsageMeterRepo(orgId),
       });
 
@@ -398,7 +394,7 @@ describe("createArtifactUploadUrl", () => {
       const result = await invoke(step, {
         objectStore: store,
         objectStorageBucket: "my-bucket",
-        orgRepo: fakeOrgRepo(orgId),
+        orgId,
         usageMeterRepo: withHeadroomUsageMeterRepo(orgId),
         sizeBytes: 2048,
       });
@@ -420,12 +416,12 @@ describe("createArtifactUploadUrl", () => {
   );
 
   concurrentTest(
-    "skips the usage guard entirely when orgRepo/usageMeterRepo are not wired",
+    "skips the usage guard entirely when usageMeterRepo is not wired",
     async () => {
       const step = runningStep(CLAIM_TOKEN);
       const { store } = presigningStore();
 
-      // No orgRepo/usageMeterRepo supplied — matches every other test above
+      // No usageMeterRepo supplied — matches every other test above
       // this section, which never wires them. Asserting it explicitly here
       // documents the optional-dep contract.
       const result = await invoke(step, { objectStore: store });

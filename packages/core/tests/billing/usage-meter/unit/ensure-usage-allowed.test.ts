@@ -35,6 +35,7 @@ const freshPeriodRepo = (orgId: UuidV7, writes: number) => {
       );
     },
     save: (meter) => Promise.resolve(meter),
+    addUsage: () => Promise.reject(new Error("Unexpected addUsage")),
     reconcileStorageForPeriod: () => Promise.resolve(0),
   };
   return { repo, requestedPlans };

@@ -1,8 +1,16 @@
-import { createUuidV7, parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import {
+  createUuidV7,
+  parseUuidV7,
+  type UuidV7,
+} from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import type { ProjectAccess } from "./project-access";
 import { parseProjectGitUrl } from "./project-git-url";
 import { parseProjectSlug, type ProjectSlug } from "./project-slug";
-import { ProjectMembership, type ProjectMembershipProps } from "./project-membership";
+import {
+  ProjectMembership,
+  type ProjectMembershipProps,
+} from "./project-membership";
 import {
   parseProjectVisibility,
   type ProjectVisibility,
@@ -24,10 +32,7 @@ export type ProjectEntityProps = {
   updatedAt?: Date | string | null | undefined;
 };
 
-export type CreateProjectProps = Omit<
-  ProjectEntityProps,
-  "id"
-> & {
+export type CreateProjectProps = Omit<ProjectEntityProps, "id"> & {
   id?: UuidV7 | undefined;
 };
 
@@ -104,7 +109,18 @@ export class ProjectEntity {
   }
 
   getMembership(userId: UuidV7): ProjectMembership | null {
-    return this.memberships.find((membership) => membership.userId === userId) ?? null;
+    return (
+      this.memberships.find((membership) => membership.userId === userId) ??
+      null
+    );
+  }
+
+  accessFor(userId: UuidV7): ProjectAccess {
+    return {
+      orgId: this.orgId,
+      visibility: this.visibility,
+      membership: this.getMembership(userId),
+    };
   }
 
   withMembership(
@@ -124,7 +140,10 @@ export class ProjectEntity {
     });
   }
 
-  withVisibility(visibility: ProjectVisibility, updatedAt: Date): ProjectEntity {
+  withVisibility(
+    visibility: ProjectVisibility,
+    updatedAt: Date,
+  ): ProjectEntity {
     return new ProjectEntity({
       ...this.toJSON(),
       visibility,

@@ -119,13 +119,9 @@ export const endTask = async (
   }
   const conversation = locked.value;
   const task = await lockWaitingTask(conversation.id, deps, tx);
-  const messages = await deps.conversationRepo.listMessages(
-    conversation.id,
-    tx,
-  );
   const summary =
-    messages.filter((message) => message.authorKind === "agent").at(-1)?.body ??
-    "";
+    (await deps.conversationRepo.findLastAgentMessage(conversation.id, tx))
+      ?.body ?? "";
   const ended = task.endConversation(summary, deps.timeProvider.now());
   await postConversationSystemMessage(
     conversation,

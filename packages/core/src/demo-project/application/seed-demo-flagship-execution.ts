@@ -101,7 +101,6 @@ const writeStepArtifacts = async (
         taskRunRepo: appContext.taskRunRepo,
         artifactRepo: appContext.artifactRepo,
         objectStorageBucket: appContext.objectStorageBucket,
-        orgRepo: appContext.orgRepo,
         timeProvider: appContext.timeProvider,
         domainEventDispatcher: appContext.domainEventDispatcher,
         analytics: noopAnalytics,

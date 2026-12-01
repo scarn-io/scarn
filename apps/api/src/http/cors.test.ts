@@ -49,6 +49,7 @@ describe("cors", () => {
       "true",
     );
     expect(response.headers.get("vary")).toBe("Origin");
+    expect(response.headers.get("access-control-expose-headers")).toBe("ETag");
   });
 
   test("adds headers to handler-built responses and error responses", async () => {
@@ -109,6 +110,9 @@ describe("cors", () => {
     );
     expect(response.headers.get("access-control-allow-headers")).toContain(
       "x-scarn-client",
+    );
+    expect(response.headers.get("access-control-allow-headers")).toContain(
+      "If-None-Match",
     );
     expect(response.headers.get("access-control-max-age")).toBe("600");
   });

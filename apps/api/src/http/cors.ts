@@ -6,7 +6,8 @@ import {
 import { getTrustedOrigins, normalizeOrigin } from "./routes/trusted-origin";
 
 const ALLOWED_METHODS = "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS";
-const ALLOWED_HEADERS = `Content-Type, Authorization, ${API_CLIENT_HEADER}, ${API_CLIENT_VERSION_HEADER}`;
+const ALLOWED_HEADERS = `Content-Type, Authorization, If-None-Match, ${API_CLIENT_HEADER}, ${API_CLIENT_VERSION_HEADER}`;
+const EXPOSED_HEADERS = "ETag";
 const MAX_AGE_SECONDS = "600";
 
 /**
@@ -40,6 +41,7 @@ export const cors = () =>
     set.headers["access-control-allow-credentials"] = "true";
 
     if (!isPreflight) {
+      set.headers["access-control-expose-headers"] = EXPOSED_HEADERS;
       return;
     }
 

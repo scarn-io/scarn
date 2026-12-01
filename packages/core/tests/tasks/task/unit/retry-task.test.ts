@@ -39,7 +39,13 @@ const setup = (original = buildTask("failed"), noRuns = false) => {
   });
   const requireProjectPermission = vi.fn<
     RetryTaskDeps["userAuthz"]["requireProjectPermission"]
-  >(() => Promise.resolve({ membership: null, isPublicNonMemberGrant: false }));
+  >(() =>
+    Promise.resolve({
+      orgId: createUuidV7(),
+      membership: null,
+      isPublicNonMemberGrant: false,
+    }),
+  );
   const findForTask = vi.fn<RetryTaskDeps["taskPipelineRun"]["findForTask"]>(
     () => Promise.resolve(null),
   );

@@ -12,7 +12,6 @@ import {
 } from "@/integrations/project-integration/domain/project-integration-entity";
 import type { ProjectIntegrationRepo } from "@/integrations/project-integration/application/project-integration-repo";
 import { systemTimeProvider } from "@/lib/time-provider";
-import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
 import type { WorkItemRepo } from "@/work-items/work-item/application/work-item-repo";
 import type { SecretRepo } from "@/secrets/secret/application/secret-repo";
 import type { SecretCipher } from "@/secrets/secret/application/secret-cipher";
@@ -29,16 +28,6 @@ const { privateKey } = generateKeyPairSync("rsa", {
 
 const projectId = parseUuidV7("0196917c-532c-75aa-b7d5-0a84b71a1f02");
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-const makeUserAuthz = (): UserAuthorizationService => ({
-  actorId: projectId,
-  requireProjectMember: () => Promise.reject(new Error("unused")),
-  requirePermissionOnProject: () => {
-    throw new Error("unused");
-  },
-  requireProjectPermission: () =>
-    Promise.resolve({ membership: null, isPublicNonMemberGrant: false }),
-});
 
 /**
  * Minimal fake `WorkItemRepo`/`WorkItemBlockRepo` — this suite's fixtures
@@ -215,7 +204,7 @@ const runSync = (
       cause: overrides.cause ?? "manual",
     },
     {
-      userAuthz: makeUserAuthz(),
+      userAuthz: relationshipsSupport.makeUserAuthz(),
       projectIntegrationRepo: repo,
       workItemRepo: makeWorkItemRepo(),
       workItemBlockRepo: relationshipsSupport.makeWorkItemBlockRepo().repo,

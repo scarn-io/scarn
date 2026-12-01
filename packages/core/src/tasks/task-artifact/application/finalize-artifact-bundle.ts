@@ -12,7 +12,6 @@ import {
   uuidV7Schema,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import {
   getTaskRunInputSchema,
@@ -75,7 +74,6 @@ export const finalizeArtifactBundle = async (
     artifactBundleLimits = ARTIFACT_BUNDLE_LIMITS,
     artifactShareRepo,
     artifactSharingConfig,
-    orgRepo,
     timeProvider,
     domainEventDispatcher,
     logger,
@@ -87,7 +85,6 @@ export const finalizeArtifactBundle = async (
     artifactBundleLimits?: ArtifactBundleLimits | undefined;
     artifactShareRepo: ArtifactShareRepo;
     artifactSharingConfig: ArtifactSharingConfig;
-    orgRepo?: OrgRepo | undefined;
     timeProvider: TimeProvider;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
@@ -109,7 +106,7 @@ export const finalizeArtifactBundle = async (
     if (!task) {
       return Result.err(new ResourceNotFoundError("Task", taskRunId));
     }
-    await userAuthz.requireProjectPermission({
+    const { orgId } = await userAuthz.requireProjectPermission({
       projectId: task.projectId,
       permission: "executions:write",
     });
@@ -167,7 +164,7 @@ export const finalizeArtifactBundle = async (
         bundleId: finalized.id,
         ...totals,
       },
-      { orgRepo, domainEventDispatcher, logger, dbExecutor: tx },
+      { orgId, domainEventDispatcher, logger, dbExecutor: tx },
     );
 
     if (finalized.fieldPath !== null) {
@@ -307,8 +304,8 @@ const isSameReadyBundle = async (
  * Best-effort emission of {@link ArtifactBundleReadyDomainEvent}, mirroring
  * `emitArtifactStoredEvent` in `record-task-artifact.ts`: published in a
  * savepoint of the active transaction, with failures logged and swallowed so
- * they never undo the finalize. Only emitted when `orgRepo` and
- * `domainEventDispatcher` are wired.
+ * they never undo the finalize. Only emitted when `domainEventDispatcher` is
+ * wired.
  */
 const emitArtifactBundleReadyEvent = async (
   bundle: {
@@ -319,30 +316,25 @@ const emitArtifactBundleReadyEvent = async (
     sizeBytes: number;
   },
   {
-    orgRepo,
+    orgId,
     domainEventDispatcher,
     logger,
     dbExecutor,
   }: {
-    orgRepo?: OrgRepo | undefined;
+    orgId: UuidV7;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
     dbExecutor: DbTransaction;
   },
 ): Promise<void> => {
-  if (!orgRepo || !domainEventDispatcher) {
+  if (!domainEventDispatcher) {
     return;
   }
 
   try {
-    const org = await orgRepo.findByProjectId(bundle.projectId, dbExecutor);
-    if (!org) {
-      return;
-    }
-
     await dbExecutor.transaction(async (tx) => {
       await domainEventDispatcher.publish(
-        [new ArtifactBundleReadyDomainEvent({ orgId: org.id, ...bundle })],
+        [new ArtifactBundleReadyDomainEvent({ orgId, ...bundle })],
         tx,
       );
     });

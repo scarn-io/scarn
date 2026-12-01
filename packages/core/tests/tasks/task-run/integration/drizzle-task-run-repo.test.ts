@@ -319,15 +319,6 @@ describe("DrizzleTaskRunRepo claimBatch", () => {
         await buildQueuedTask(target, { workItemId: otherWorkItemId }),
       );
 
-      const claimable = await repo.loadClaimableByProjectId(
-        target.projectId,
-        10,
-        NOW,
-        undefined,
-        target.workItemId,
-      );
-      expect(claimable.map((task) => task.id)).toEqual([matching.id]);
-
       const claimed = await repo.claimBatch(
         target.projectId,
         10,
@@ -352,13 +343,6 @@ describe("DrizzleTaskRunRepo claimBatch", () => {
       .update(taskRuns)
       .set({ status: "yielded" })
       .where(eq(taskRuns.id, yielded.id));
-
-    const claimable = await repo.loadClaimableByProjectId(
-      target.projectId,
-      10,
-      NOW,
-    );
-    expect(claimable).toHaveLength(0);
 
     const claimed = await repo.claimBatch(
       target.projectId,
@@ -442,4 +426,51 @@ describe("DrizzleTaskRunRepo extendLease", () => {
       );
     },
   );
+});
+
+describe("DrizzleTaskRunRepo loadClaim", () => {
+  const repo = new DrizzleTaskRunRepo({
+    now: () => NOW,
+    nowIso: () => NOW.toISOString(),
+  });
+
+  concurrentTest(
+    "returns only the run's claim columns, with the liveness clocks applied",
+    async () => {
+      const target = await seedProjectAndTaskPrerequisites("load-claim");
+      await repo.create(await buildQueuedTask(target));
+      const [claimed] = await repo.claimBatch(
+        target.projectId,
+        1,
+        NOW,
+        "worker-load-claim",
+        CLAIMING_USER_ID,
+        30,
+      );
+      if (!claimed) {
+        throw new Error("Expected a claimed run");
+      }
+
+      expect(await repo.loadClaim(claimed.id)).toEqual({
+        id: claimed.id,
+        projectId: target.projectId,
+        taskId: claimed.taskId,
+        status: "running",
+        claimToken: claimed.claimToken,
+        claimedByUserId: CLAIMING_USER_ID,
+        leaseExpiresAt: new Date(NOW.getTime() + 30_000),
+        executionDeadlineAt: claimed.executionDeadlineAt ?? null,
+      });
+
+      await getDb()
+        .update(taskRuns)
+        .set({ leaseExpiresAt: new Date(NOW.getTime() - 1_000) })
+        .where(eq(taskRuns.id, claimed.id));
+      expect((await repo.loadClaim(claimed.id))?.status).toBe("abandoned");
+    },
+  );
+
+  concurrentTest("returns null for an unknown run", async () => {
+    expect(await repo.loadClaim(createUuidV7())).toBeNull();
+  });
 });

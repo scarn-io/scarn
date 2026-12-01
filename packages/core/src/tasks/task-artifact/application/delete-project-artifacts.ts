@@ -23,7 +23,6 @@ type DeleteProjectArtifactsDeps = {
   userAuthz: UserAuthorizationService;
   artifactRepo: ArtifactRepo;
   objectStore: ObjectStore | null;
-  orgRepo?: OrgRepo | undefined;
   timeProvider: TimeProvider;
   domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
   logger?: Logger | undefined;
@@ -72,7 +71,8 @@ const loadRequiredArtifacts = async (
  * artifact, for usage metering (billing accounts for freed storage). Mirrors
  * `emitArtifactStoredEvent` in `record-task-artifact.ts`, but takes
  * a batch: a project-scoped delete can cover many artifacts at once, and they
- * all share the same owning org (resolved once here rather than per artifact).
+ * all share the same owning org. A caller that already knows the org id passes
+ * it; otherwise it is resolved once here rather than per artifact.
  * Any failure is logged and swallowed — billing accounting must never block
  * or roll back an already-completed delete.
  */
@@ -84,26 +84,32 @@ const emitArtifactDeletedEvents = async (
   }>,
   {
     projectId,
+    orgId,
     orgRepo,
     domainEventDispatcher,
     logger,
     dbExecutor,
   }: {
     projectId: UuidV7;
-    orgRepo?: OrgRepo | undefined;
+    orgId: UuidV7 | null;
+    orgRepo?: Pick<OrgRepo, "findByProjectId"> | undefined;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<void> => {
-  if (artifacts.length === 0 || !orgRepo || !domainEventDispatcher) {
+  if (artifacts.length === 0 || !domainEventDispatcher) {
+    return;
+  }
+  if (orgId === null && !orgRepo) {
     return;
   }
 
   try {
     const db = dbExecutor ?? getDb();
-    const org = await orgRepo.findByProjectId(projectId, db);
-    if (!org) {
+    const ownerOrgId =
+      orgId ?? (await orgRepo?.findByProjectId(projectId, db))?.id;
+    if (!ownerOrgId) {
       return;
     }
 
@@ -112,7 +118,7 @@ const emitArtifactDeletedEvents = async (
         artifacts.map(
           (artifact) =>
             new ArtifactDeletedDomainEvent({
-              orgId: org.id,
+              orgId: ownerOrgId,
               projectId,
               taskRunId: artifact.taskRunId,
               artifactId: artifact.artifactId,
@@ -142,7 +148,7 @@ export const deleteProjectArtifacts = async (
   const projectId = uuidV7Schema.parse(projectIdInput);
   const artifactIds = deleteProjectArtifactsInputSchema.parse(artifactIdsInput);
 
-  await deps.userAuthz.requireProjectPermission({
+  const { orgId } = await deps.userAuthz.requireProjectPermission({
     projectId,
     permission: "executions:write",
   });
@@ -150,24 +156,32 @@ export const deleteProjectArtifacts = async (
   const loaded = await loadRequiredArtifacts(projectId, artifactIds, deps);
   if (!loaded.ok) return loaded;
 
-  const deletedIds = await purgeProjectArtifacts(projectId, loaded.value, deps);
+  const deletedIds = await purgeProjectArtifacts(
+    { projectId, orgId },
+    loaded.value,
+    deps,
+  );
   return Result.ok(deletedIds.length);
 };
 
 export type PurgeProjectArtifactsDeps = Omit<
   DeleteProjectArtifactsDeps,
   "userAuthz"
->;
+> & {
+  /** Resolves the owning org when the caller passes no `orgId`. */
+  orgRepo?: Pick<OrgRepo, "findByProjectId"> | undefined;
+};
 
 /**
  * Deletes already-loaded artifacts of one project, with no authorization
  * check: removes their objects (best-effort), soft-deletes their rows and
  * emits {@link ArtifactDeletedDomainEvent}s for billing. Returns the ids
  * actually deleted. Shared by the user-facing delete and the stale-bundle
- * sweep.
+ * sweep; the user-facing delete passes the org id from its permission grant,
+ * the sweep passes null and the org is looked up for metering.
  */
 export const purgeProjectArtifacts = async (
-  projectId: UuidV7,
+  { projectId, orgId }: { projectId: UuidV7; orgId: UuidV7 | null },
   artifacts: ArtifactContract[],
   deps: PurgeProjectArtifactsDeps,
 ): Promise<UuidV7[]> => {
@@ -203,7 +217,7 @@ export const purgeProjectArtifacts = async (
       artifactId: artifact.id,
       sizeBytes: artifact.sizeBytes,
     })),
-    { projectId, ...deps },
+    { ...deps, projectId, orgId },
   );
 
   return deletedIds;

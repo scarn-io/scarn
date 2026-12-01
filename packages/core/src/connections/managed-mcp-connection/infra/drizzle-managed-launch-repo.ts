@@ -1,7 +1,6 @@
 import {
   and,
   asc,
-  count,
   countDistinct,
   eq,
   exists,
@@ -13,19 +12,27 @@ import {
 } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
-import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import type { DbExecutor, DbTransaction } from "@scarn/core/lib/db/db-executor";
 import {
+  managedMcpConnections,
   managedMcpLaunchConnections,
   managedMcpOperations,
   taskRuns,
 } from "@scarn/core/lib/db/schema";
 import { InvariantViolationError } from "@scarn/core/lib/errors";
+import {
+  taskRunClaimColumns,
+  taskRunClaimFromRow,
+} from "@scarn/core/tasks/task-run/infra/task-run-claim-columns";
+import { noopLogger, type Logger } from "@scarn/observability/logging";
 import type {
+  ManagedLaunchAdmission,
   ManagedLaunchRepo,
   ManagedRunOperation,
 } from "../application/managed-launch-repo";
+import { managedConnectionFromRow } from "./drizzle-managed-connection-repo";
+import { insertManagedOperationUnderLimit } from "./insert-managed-operation-under-limit";
 import {
-  MANAGED_LAUNCH_MAX_OPEN_OPERATIONS,
   ManagedLaunchConnectionEntity,
   type ManagedOperation,
 } from "../domain/managed-launch-connection-entity";
@@ -60,6 +67,8 @@ const toEntity = (row: LaunchConnectionRow): ManagedLaunchConnectionEntity =>
   });
 
 export class DrizzleManagedLaunchRepo implements ManagedLaunchRepo {
+  constructor(private readonly logger: Logger = noopLogger) {}
+
   async upsertOpen(
     entity: ManagedLaunchConnectionEntity,
     dbExecutor: DbExecutor,
@@ -104,6 +113,48 @@ export class DrizzleManagedLaunchRepo implements ManagedLaunchRepo {
       .where(eq(managedMcpLaunchConnections.capabilityDigest, capabilityDigest))
       .limit(1);
     return row ? toEntity(row) : null;
+  }
+
+  /**
+   * Both joins follow non-null foreign keys, so every launch row finds its
+   * run and connection; the connection is still checked against the
+   * launch's project, as `loadForShare` scopes it.
+   */
+  async loadAdmission(
+    capabilityDigest: Buffer,
+    now: Date,
+    dbExecutor: DbExecutor,
+  ): Promise<ManagedLaunchAdmission | null> {
+    const [row] = await dbExecutor
+      .select({
+        launch: managedMcpLaunchConnections,
+        connection: managedMcpConnections,
+        run: taskRunClaimColumns,
+      })
+      .from(managedMcpLaunchConnections)
+      .innerJoin(
+        managedMcpConnections,
+        eq(managedMcpConnections.id, managedMcpLaunchConnections.connectionId),
+      )
+      .leftJoin(
+        taskRuns,
+        eq(taskRuns.id, managedMcpLaunchConnections.taskRunId),
+      )
+      .where(eq(managedMcpLaunchConnections.capabilityDigest, capabilityDigest))
+      .limit(1)
+      .for("share", { of: managedMcpConnections });
+    if (!row) {
+      return null;
+    }
+    const launch = toEntity(row.launch);
+    return {
+      launch,
+      run: row.run && taskRunClaimFromRow(row.run, now),
+      connection:
+        row.connection.projectId === launch.projectId
+          ? managedConnectionFromRow(row.connection, this.logger)
+          : null,
+    };
   }
 
   async listOpenForRun(
@@ -257,44 +308,29 @@ export class DrizzleManagedLaunchRepo implements ManagedLaunchRepo {
   }
 
   /**
-   * Lock, count and insert are separate statements so the count runs on a
-   * snapshot taken after the lock is held; a single `INSERT ... SELECT`
-   * would count on a snapshot from before it waited.
+   * The lock and the guarded insert are separate statements so the count
+   * runs on a snapshot taken after the lock is held; folding the lock into
+   * the insert would count on a snapshot from before it waited.
    */
   async insertOperation(
     operation: ManagedOperation,
-    dbExecutor: DbExecutor,
+    tx: DbTransaction,
   ): Promise<boolean> {
-    return dbExecutor.transaction(async (tx) => {
-      const [launch] = await tx
-        .select({ id: managedMcpLaunchConnections.id })
-        .from(managedMcpLaunchConnections)
-        .where(
-          and(
-            eq(managedMcpLaunchConnections.id, operation.launchConnectionId),
-            eq(managedMcpLaunchConnections.state, "open"),
-          ),
-        )
-        .limit(1)
-        .for("update");
-      if (!launch) {
-        return false;
-      }
-      const [open] = await tx
-        .select({ value: count() })
-        .from(managedMcpOperations)
-        .where(
-          eq(
-            managedMcpOperations.launchConnectionId,
-            operation.launchConnectionId,
-          ),
-        );
-      if ((open?.value ?? 0) >= MANAGED_LAUNCH_MAX_OPEN_OPERATIONS) {
-        return false;
-      }
-      await tx.insert(managedMcpOperations).values(operation);
-      return true;
-    });
+    const [launch] = await tx
+      .select({ id: managedMcpLaunchConnections.id })
+      .from(managedMcpLaunchConnections)
+      .where(
+        and(
+          eq(managedMcpLaunchConnections.id, operation.launchConnectionId),
+          eq(managedMcpLaunchConnections.state, "open"),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    if (!launch) {
+      return false;
+    }
+    return await insertManagedOperationUnderLimit(operation, tx);
   }
 
   async deleteOperation(

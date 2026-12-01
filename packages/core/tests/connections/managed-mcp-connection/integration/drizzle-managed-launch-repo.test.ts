@@ -1,158 +1,27 @@
 import { describe, expect } from "bun:test";
-import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
+import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
-  ManagedConnectionEntity,
-  type ServingManagedConnectionEntity,
-} from "@/connections/managed-mcp-connection/domain/managed-connection-entity";
-import {
-  createManagedOperation,
-  MANAGED_LAUNCH_MAX_OPEN_OPERATIONS,
-  ManagedLaunchConnectionEntity,
-} from "@/connections/managed-mcp-connection/domain/managed-launch-connection-entity";
-import {
-  launchClaimTokenDigest,
   mcpSessionIdDigest,
   randomRelayCapability,
   relayCapabilityDigest,
 } from "@/connections/managed-mcp-connection/domain/managed-launch-digests";
-import { ManagedOAuthGrantEntity } from "@/connections/managed-mcp-connection/domain/managed-oauth-grant-entity";
-import { DrizzleManagedConnectionRepo } from "@/connections/managed-mcp-connection/infra/drizzle-managed-connection-repo";
-import { DrizzleManagedLaunchRepo } from "@/connections/managed-mcp-connection/infra/drizzle-managed-launch-repo";
-import { DrizzleManagedOAuthGrantRepo } from "@/connections/managed-mcp-connection/infra/drizzle-managed-oauth-grant-repo";
-import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { concurrentTest } from "tests/utils";
-import { managedConnectionDefinitionFromPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
-
-const NOTION_CONNECTION = managedConnectionDefinitionFromPreset("notion");
-
-const NOW = new Date("2026-11-18T12:00:00.000Z");
-const DEADLINE = new Date("2026-11-18T12:04:05.000Z");
-
-const ciphertext = () => ({
-  ciphertext: Buffer.from("ciphertext"),
-  iv: Buffer.from("iv"),
-  authTag: Buffer.from("tag"),
-  keyVersion: 1,
-});
-
-const insertProject = async (): Promise<UuidV7> => {
-  const projectId = createUuidV7();
-  await getDb().execute(sql`
-    INSERT INTO "app"."projects"
-      ("id", "name", "slug", "git_url", "created_by_user_id", "org_id")
-    VALUES
-      (${projectId}, 'Managed launch repo project',
-       ${`managed-launch-repo-${projectId}`},
-       'https://github.com/example/managed-launch.git',
-       ${createUuidV7()}, ${createUuidV7()})
-  `);
-  return projectId;
-};
-
-const insertTaskRun = async (projectId: UuidV7): Promise<UuidV7> => {
-  const workItemId = createUuidV7();
-  const taskId = createUuidV7();
-  const taskRunId = createUuidV7();
-  await getDb().execute(sql`
-    INSERT INTO "app"."work_items"
-      ("id", "project_id", "platform", "platform_key", "title")
-    VALUES
-      (${workItemId}, ${projectId}, 'github', ${`issue-${workItemId}`},
-       'Managed launch item')
-  `);
-  await getDb().execute(sql`
-    INSERT INTO "app"."tasks"
-      ("id", "project_id", "work_item_id", "kind", "prompt", "status",
-       "schema_version")
-    VALUES
-      (${taskId}, ${projectId}, ${workItemId}, 'agent', 'Do the thing',
-       'queued', 1)
-  `);
-  await getDb().execute(sql`
-    INSERT INTO "app"."task_runs"
-      ("id", "task_id", "project_id", "work_item_id", "number", "reason",
-       "status")
-    VALUES
-      (${taskRunId}, ${taskId}, ${projectId}, ${workItemId}, 1, 'initial',
-       'pending')
-  `);
-  return taskRunId;
-};
+import {
+  connectionRepo,
+  insertOperation,
+  insertTaskRun,
+  newLaunch,
+  newOperation,
+  NOW,
+  operationCount,
+  repo,
+  seed,
+  type Seeded,
+} from "./drizzle-managed-launch-repo-test-support";
 
 describe("DrizzleManagedLaunchRepo", () => {
-  const connectionRepo = new DrizzleManagedConnectionRepo();
-  const grantRepo = new DrizzleManagedOAuthGrantRepo();
-  const repo = new DrizzleManagedLaunchRepo();
-
-  /** A project with a ready Notion connection and one run. */
-  const seed = async () => {
-    const projectId = await insertProject();
-    const taskRunId = await insertTaskRun(projectId);
-    const connecting = ManagedConnectionEntity.create({
-      projectId,
-      ...NOTION_CONNECTION,
-      now: NOW,
-    }).startConnect(NOW);
-    await connectionRepo.insert(connecting);
-    const grant = ManagedOAuthGrantEntity.create({
-      id: createUuidV7(),
-      connectionId: connecting.id,
-      projectId,
-      clientId: "https://scarn.test/api/oauth/mcp/client-metadata.json",
-      issuer: "https://mcp.notion.com",
-      resource: "https://mcp.notion.com/mcp",
-      credentialVersion: 1,
-      encryptedCredentials: ciphertext(),
-      encryptedIdentity: ciphertext(),
-      grantedScopes: ["default"],
-      authorizedAt: NOW,
-      createdByUserId: createUuidV7(),
-    });
-    await grantRepo.insert(grant);
-    const awaiting = connecting.attachCandidate(grant.id, NOW);
-    await connectionRepo.saveIfVersion(awaiting, connecting.version);
-    const ready = awaiting.confirmCandidate(grant.id, "fp", {
-      candidateFingerprint: "fp",
-      confirmedByUserId: createUuidV7(),
-      now: NOW,
-    });
-    await connectionRepo.saveIfVersion(ready, awaiting.version);
-    return {
-      projectId,
-      taskRunId,
-      connection: ready as ServingManagedConnectionEntity,
-    };
-  };
-
-  const newLaunch = (
-    seeded: Awaited<ReturnType<typeof seed>>,
-    entryKey = "notion",
-    claimToken = "claim-a",
-  ) => {
-    const capability = randomRelayCapability();
-    return {
-      capability,
-      launch: ManagedLaunchConnectionEntity.create({
-        projectId: seeded.projectId,
-        taskRunId: seeded.taskRunId,
-        claimTokenDigest: launchClaimTokenDigest(claimToken),
-        entryKey,
-        connection: seeded.connection,
-        capabilityDigest: relayCapabilityDigest(capability),
-        now: NOW,
-      }),
-    };
-  };
-
-  const newOperation = (launchConnectionId: UuidV7) =>
-    createManagedOperation({
-      launchConnectionId,
-      startedAt: NOW,
-      deadlineAt: DEADLINE,
-    });
-
-  const countOpenRuns = (seeded: Awaited<ReturnType<typeof seed>>) =>
+  const countOpenRuns = (seeded: Seeded) =>
     repo.countOpenRunsForConnection(seeded.projectId, seeded.connection.id);
 
   concurrentTest(
@@ -305,80 +174,6 @@ describe("DrizzleManagedLaunchRepo", () => {
   );
 
   concurrentTest(
-    "operations are capped per launch connection, and a deleted one frees a slot",
-    async () => {
-      const seeded = await seed();
-      const { launch } = newLaunch(seeded);
-      await repo.upsertOpen(launch, getDb());
-      const operations = Array.from(
-        { length: MANAGED_LAUNCH_MAX_OPEN_OPERATIONS },
-        () => newOperation(launch.id),
-      );
-      const admitted = await Promise.all(
-        operations.map((operation) => repo.insertOperation(operation, getDb())),
-      );
-      expect(admitted.every(Boolean)).toBe(true);
-      expect(await repo.insertOperation(newOperation(launch.id), getDb())).toBe(
-        false,
-      );
-
-      const [first] = operations;
-      if (!first) {
-        throw new Error("Expected an operation");
-      }
-      await repo.deleteOperation(first.id);
-      expect(await repo.insertOperation(newOperation(launch.id), getDb())).toBe(
-        true,
-      );
-    },
-  );
-
-  concurrentTest("concurrent admissions never exceed the cap", async () => {
-    const seeded = await seed();
-    const { launch } = newLaunch(seeded);
-    await repo.upsertOpen(launch, getDb());
-    const admitted = await Promise.all(
-      Array.from({ length: MANAGED_LAUNCH_MAX_OPEN_OPERATIONS + 4 }, () =>
-        repo.insertOperation(newOperation(launch.id), getDb()),
-      ),
-    );
-    expect(admitted.filter(Boolean)).toHaveLength(
-      MANAGED_LAUNCH_MAX_OPEN_OPERATIONS,
-    );
-  });
-
-  concurrentTest(
-    "listOperations returns the run's operations across its launch connections",
-    async () => {
-      const seeded = await seed();
-      const notion = newLaunch(seeded, "notion");
-      const second = newLaunch(seeded, "notion-2");
-      await repo.upsertOpen(notion.launch, getDb());
-      await repo.upsertOpen(second.launch, getDb());
-      const a = newOperation(notion.launch.id);
-      const b = newOperation(second.launch.id);
-      await repo.insertOperation(a, getDb());
-      await repo.insertOperation(b, getDb());
-
-      const listed = await repo.listOperations(seeded.taskRunId, getDb());
-      expect(listed.map((operation) => operation.id).sort()).toEqual(
-        [a.id, b.id].sort(),
-      );
-      expect(listed[0]).toMatchObject({
-        connectionId: seeded.connection.id,
-        startedAt: NOW,
-        deadlineAt: DEADLINE,
-      });
-      expect(
-        await repo.listOperations(
-          await insertTaskRun(seeded.projectId),
-          getDb(),
-        ),
-      ).toEqual([]);
-    },
-  );
-
-  concurrentTest(
     "closeAllForRun closes every open row and blocks new operations",
     async () => {
       const seeded = await seed();
@@ -397,9 +192,8 @@ describe("DrizzleManagedLaunchRepo", () => {
       expect(closed?.state).toBe("closed");
       expect(closed?.closedAt).toEqual(NOW);
       expect(closed?.isAuthorizedBy(seeded.connection)).toBe(false);
-      expect(
-        await repo.insertOperation(newOperation(notion.launch.id), getDb()),
-      ).toBe(false);
+      expect(await insertOperation(newOperation(notion.launch.id))).toBe(false);
+      expect(await operationCount(notion.launch.id)).toBe(0);
     },
   );
 

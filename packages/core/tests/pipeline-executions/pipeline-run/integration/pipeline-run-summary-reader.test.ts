@@ -8,6 +8,7 @@ import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
+import { deriveDisplayStatus } from "@scarn/core/pipeline-executions/pipeline-run/application/pipeline-run-display-status";
 import { DrizzlePipelineRunSummaryReader } from "@scarn/core/pipeline-executions/pipeline-run/infra/drizzle-pipeline-run-summary-reader";
 import { getDb } from "@/lib/db";
 import { nodeVisits, pipelineRuns, taskRuns } from "@/lib/db/schema";
@@ -252,4 +253,155 @@ describe("pipeline run summary reader", () => {
   concurrentTest("reads nothing for no ids", async () => {
     expect((await reader.loadMany([])).size).toBe(0);
   });
+});
+
+describe("pipeline run summary reader: display status in SQL", () => {
+  let projectId: UuidV7;
+  const runIds = {} as Record<
+    | "live"
+    | "liveAfterRetry"
+    | "lapsed"
+    | "timedOut"
+    | "failedAfterRunning"
+    | "closedVisit"
+    | "noTask",
+    UuidV7
+  >;
+
+  beforeAll(async () => {
+    const project = await createRunsProject();
+    projectId = project.projectId;
+    const pipeline = await seedPipeline(projectId);
+    const { id: workItemId } = await seedWorkItem({ projectId });
+    const activeRun = async (
+      minute: number,
+      visitStatus: "active" | "succeeded",
+      taskRunsToSeed: Omit<
+        Parameters<typeof insertTaskRun>[0],
+        "taskId" | "projectId" | "workItemId"
+      >[],
+    ) => {
+      const runId = await seedRun({
+        projectId,
+        pipeline,
+        workItemId,
+        status: "active",
+        minute,
+      });
+      const taskId =
+        taskRunsToSeed.length === 0
+          ? null
+          : await seedTask({
+              projectId,
+              workItemId,
+              status: "running",
+              minute,
+            });
+      for (const taskRun of taskRunsToSeed) {
+        await insertTaskRun({
+          ...taskRun,
+          taskId: taskId as UuidV7,
+          projectId,
+          workItemId,
+        });
+      }
+      await seedVisit({
+        runId,
+        nodeId: "build",
+        nodeKind: "step",
+        status: visitStatus,
+        taskId,
+        minute,
+      });
+      return runId;
+    };
+    runIds.live = await activeRun(1, "active", [
+      { number: 1, status: "running", leaseExpiresAt: at(60) },
+    ]);
+    runIds.liveAfterRetry = await activeRun(2, "active", [
+      { number: 1, status: "failed" },
+      { number: 2, status: "running", leaseExpiresAt: at(60) },
+    ]);
+    runIds.lapsed = await activeRun(3, "active", [
+      { number: 1, status: "running", leaseExpiresAt: at(30) },
+    ]);
+    runIds.timedOut = await activeRun(4, "active", [
+      {
+        number: 1,
+        status: "running",
+        leaseExpiresAt: at(60),
+        executionDeadlineAt: at(20),
+      },
+    ]);
+    runIds.failedAfterRunning = await activeRun(5, "active", [
+      { number: 1, status: "running", leaseExpiresAt: at(60) },
+      { number: 2, status: "failed" },
+    ]);
+    runIds.closedVisit = await activeRun(6, "succeeded", [
+      { number: 1, status: "running", leaseExpiresAt: at(60) },
+    ]);
+    runIds.noTask = await activeRun(7, "active", []);
+  });
+
+  concurrentTest(
+    "classifies active runs as deriveDisplayStatus does",
+    async () => {
+      const page = async (status: "running" | "queued") =>
+        (
+          await reader.listPage({
+            projectId,
+            status,
+            sort: "oldest",
+            limit: 100,
+            offset: 0,
+          })
+        ).records.map((record) => record.id);
+      const [running, queued, summaries] = await Promise.all([
+        page("running"),
+        page("queued"),
+        reader.loadMany(Object.values(runIds)),
+      ]);
+      const derived = Object.fromEntries(
+        Object.entries(runIds).map(([key, id]) => {
+          const run = summaries.get(id);
+          if (!run) {
+            throw new Error(`missing run ${key}`);
+          }
+          return [
+            key,
+            deriveDisplayStatus(run, (visitId) =>
+              run.visits.some(
+                (visit) =>
+                  visit.id === visitId &&
+                  visit.latestTaskRunStatus === "running",
+              ),
+            ),
+          ];
+        }),
+      );
+      const fromSql = Object.fromEntries(
+        Object.entries(runIds).map(([key, id]) => [
+          key,
+          running.includes(id)
+            ? "running"
+            : queued.includes(id)
+              ? "queued"
+              : "neither",
+        ]),
+      );
+
+      expect(fromSql).toEqual(derived);
+      expect(derived).toEqual({
+        live: "running",
+        liveAfterRetry: "running",
+        lapsed: "queued",
+        timedOut: "queued",
+        failedAfterRunning: "queued",
+        closedVisit: "queued",
+        noTask: "queued",
+      });
+      expect(await reader.count({ projectId, status: "running" })).toBe(2);
+      expect(await reader.count({ projectId, status: "queued" })).toBe(5);
+    },
+  );
 });

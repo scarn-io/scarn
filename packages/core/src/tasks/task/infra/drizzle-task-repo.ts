@@ -33,6 +33,7 @@ import {
   CURRENT_TASK_SCHEMA_VERSION,
   readStoredTask,
 } from "../contracts/task-stored";
+import { loadTaskRunFacts } from "./drizzle-task-run-facts";
 import { effectiveTaskStatusSql } from "./task-effective-status-sql";
 
 type TaskRow = typeof tasks.$inferSelect;
@@ -155,6 +156,10 @@ export class DrizzleTaskRepo implements TaskRepo {
       .where(eq(tasks.id, id))
       .limit(1);
     return row ? taskRowToEntity(row) : null;
+  }
+
+  async loadRunFacts(id: UuidV7, dbExecutor?: DbExecutor) {
+    return await loadTaskRunFacts(dbExecutor ?? getDb(), id);
   }
 
   async loadProjectId(id: UuidV7, dbExecutor?: DbExecutor) {

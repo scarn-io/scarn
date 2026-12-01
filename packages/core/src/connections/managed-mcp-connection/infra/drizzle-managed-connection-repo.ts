@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, lte, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lte, or, type SQL } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
@@ -125,7 +125,7 @@ const serverToRow = (
       : null,
 });
 
-const toEntity = (
+export const managedConnectionFromRow = (
   row: ManagedConnectionRow,
   logger: Logger,
 ): ManagedConnectionEntity =>
@@ -165,7 +165,7 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
   constructor(private readonly logger: Logger = noopLogger) {}
 
   private toEntity(row: ManagedConnectionRow): ManagedConnectionEntity {
-    return toEntity(row, this.logger);
+    return managedConnectionFromRow(row, this.logger);
   }
 
   async findById(
@@ -236,6 +236,28 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
       .limit(1)
       .for("share");
     return row ? this.toEntity(row) : null;
+  }
+
+  async loadManyForShare(
+    projectId: UuidV7,
+    connectionIds: readonly UuidV7[],
+    dbExecutor: DbExecutor,
+  ): Promise<ManagedConnectionEntity[]> {
+    if (connectionIds.length === 0) {
+      return [];
+    }
+    const rows = await dbExecutor
+      .select()
+      .from(managedMcpConnections)
+      .where(
+        and(
+          inArray(managedMcpConnections.id, [...connectionIds]),
+          eq(managedMcpConnections.projectId, projectId),
+        ),
+      )
+      .orderBy(asc(managedMcpConnections.id))
+      .for("share");
+    return rows.map((row) => this.toEntity(row));
   }
 
   async loadByName(

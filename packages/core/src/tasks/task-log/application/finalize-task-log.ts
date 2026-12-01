@@ -5,8 +5,7 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { ObjectStore } from "@scarn/core/artifacts/object-store";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
-import type { OrganizationEntity } from "@scarn/core/organizations/organization/domain/organization-entity";
+import type { OrgByProjectFinder } from "@scarn/core/organizations/organization/application/memoize-org-by-project";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import { ensureUsageAllowed } from "@scarn/core/billing/usage-meter/application/ensure-usage-allowed";
@@ -74,7 +73,7 @@ export const finalizeTaskLog = async (
     taskRunRepo: TaskRunRepo;
     logFeedStore: LogFeedStore;
     objectStore: ObjectStore | null;
-    orgRepo?: OrgRepo | undefined;
+    orgRepo?: OrgByProjectFinder | undefined;
     usageMeterRepo?: UsageMeterRepo | undefined;
     timeProvider?: TimeProvider | undefined;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
@@ -196,7 +195,7 @@ const emitLogArchivedEvent = async (
     logger,
     dbExecutor,
   }: {
-    org: OrganizationEntity | null;
+    org: { id: UuidV7 } | null;
     domainEventDispatcher?: InMemoryDomainEventDispatcher | undefined;
     logger?: Logger | undefined;
     dbExecutor?: DbExecutor | undefined;

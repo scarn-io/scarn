@@ -36,6 +36,18 @@ const FAST_REFRESH_INTERVAL_MS = 5000;
 const MAX_REFRESH_INTERVAL_MS = 20000;
 const REFRESH_BACKOFF_FACTOR = 2;
 
+const readExecution = async (
+  response: Parameters<typeof unwrapTreatyResponse>[0],
+): Promise<PipelineExecutionContract> => {
+  const parsed = pipelineExecutionSchema.safeParse(
+    await unwrapTreatyResponse(response),
+  );
+  if (!parsed.success) {
+    throw new Error("Received invalid pipeline execution payload");
+  }
+  return parsed.data;
+};
+
 const ACTIVE_EXECUTION_STATUSES = new Set<PipelineExecutionContract["status"]>([
   "queued",
   "running",
@@ -134,6 +146,10 @@ export function useExecutionDetail(
     // whatever delay a previous execution's backoff had reached.
     pollDelayRef.current = FAST_REFRESH_INTERVAL_MS;
     progressSignatureRef.current = null;
+    // The last full read of this loop and its ETag: a 304 against the tag
+    // means the run is unchanged. The initial load sends no tag.
+    let polled: PipelineExecutionContract | null = null;
+    let polledEtag: string | null = null;
     const isFirstLoad = loadedExecutionIdRef.current !== executionId;
 
     const load = async (isInitial: boolean) => {
@@ -143,22 +159,28 @@ export function useExecutionDetail(
       }
       try {
         const parsedExecutionId = parseUuidV7(executionId);
-        const executionData = await unwrapTreatyResponse(
-          apiClient.api["pipeline-executions"]({
-            pipelineExecutionId: parsedExecutionId,
-          }).get(),
+        const heldEtag = isInitial ? null : polledEtag;
+        const response = await apiClient.api["pipeline-executions"]({
+          pipelineExecutionId: parsedExecutionId,
+        }).get(
+          heldEtag === null
+            ? undefined
+            : { headers: { "if-none-match": heldEtag } },
         );
         if (isCancelled()) return;
 
-        const executionResult =
-          pipelineExecutionSchema.safeParse(executionData);
-        if (!executionResult.success) {
-          throw new Error("Received invalid pipeline execution payload");
+        const held = response.status === 304 ? polled : null;
+        const nextExecution =
+          held ?? (await readExecution(Promise.resolve(response)));
+        if (!held) {
+          polled = nextExecution;
+          polledEtag = new Headers(response.headers).get("etag");
+          setExecution(nextExecution);
         }
-        const nextExecution = executionResult.data;
-        setExecution(nextExecution);
 
-        const signature = buildExecutionProgressSignature(nextExecution);
+        const signature = held
+          ? progressSignatureRef.current
+          : buildExecutionProgressSignature(nextExecution);
         if (isInitial) {
           // Nothing to compare against yet — just record it and leave the
           // delay at the fast interval for the first subsequent poll.
@@ -362,17 +384,11 @@ export function useExecutionDetail(
         startTransition(async () => {
           setPendingActionLabel("Sending message");
           try {
-            const result = await unwrapTreatyResponse(
+            await unwrapTreatyResponse(
               visitRoute(visitId).messages.post(
                 quoteText ? { body, quoteText } : { body },
               ),
             );
-            const parsedExecution = pipelineExecutionSchema.safeParse(
-              result.pipelineExecution,
-            );
-            if (parsedExecution.success) {
-              setExecution(parsedExecution.data);
-            }
             setReloadNonce((current) => current + 1);
             resolve({ ok: true });
           } catch (sendError) {

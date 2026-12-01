@@ -3,7 +3,6 @@ import { CoreError, ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import { assertClaimOwnership } from "@scarn/core/tasks/task-run/application/task-run-claim-helpers";
 import { taskIdInputSchema } from "../contracts/task-log-contracts";
@@ -71,7 +70,6 @@ const requireLogFeedConnection = (
 type IssueLogFeedTokenDeps = {
   userAuthz: UserAuthorizationService;
   taskRunRepo: TaskRunRepo;
-  orgRepo: Pick<OrgRepo, "findByProjectId">;
   logFeedConnection: LogFeedConnectionConfig | null;
   timeProvider: TimeProvider;
   dbExecutor?: DbExecutor | undefined;
@@ -80,8 +78,8 @@ type IssueLogFeedTokenDeps = {
 /**
  * Worker-only: refresh the write token for a task run's live log feed. Same
  * auth as appending logs: `executions:write` plus the current claim token.
- * 404s when the feed is not configured or the project has no org, which
- * workers read as "append over HTTP".
+ * 404s when the feed is not configured, which workers read as "append over
+ * HTTP".
  */
 export const issueLogFeedWriteToken = async (
   taskIdInput: string,
@@ -89,7 +87,6 @@ export const issueLogFeedWriteToken = async (
   {
     userAuthz,
     taskRunRepo,
-    orgRepo,
     logFeedConnection,
     timeProvider,
     dbExecutor,
@@ -99,28 +96,19 @@ export const issueLogFeedWriteToken = async (
   const taskRunId = taskIdInputSchema.parse(taskIdInput);
   const parsedInput = issueLogFeedWriteTokenInputSchema.parse(input);
 
-  const task = await taskRunRepo.load(taskRunId, dbExecutor);
+  const task = await taskRunRepo.loadClaim(taskRunId, dbExecutor);
   if (!task) {
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }
 
-  await userAuthz.requireProjectPermission({
+  const { orgId } = await userAuthz.requireProjectPermission({
     projectId: task.projectId,
     permission: "executions:write",
   });
   assertClaimOwnership(task, parsedInput.claimToken, timeProvider.now());
-  const org = await orgRepo.findByProjectId(task.projectId, dbExecutor);
-  if (!org) {
-    return Result.err(
-      new ResourceNotFoundError(
-        "Organization",
-        `for project ${task.projectId}`,
-      ),
-    );
-  }
 
   return Result.ok(
-    await buildLogFeedToken(task, org.id, "write", {
+    await buildLogFeedToken(task, orgId, "write", {
       logFeedConnection: connection,
       timeProvider,
     }),
@@ -130,15 +118,13 @@ export const issueLogFeedWriteToken = async (
 /**
  * UI read path: a read token for a task run's live log feed. Requires
  * `executions:read`, which public projects grant to anyone. 404s when the feed
- * is not configured or the project has no org, which the UI reads as "poll
- * over HTTP".
+ * is not configured, which the UI reads as "poll over HTTP".
  */
 export const issueLogFeedReadToken = async (
   taskIdInput: string,
   {
     userAuthz,
     taskRunRepo,
-    orgRepo,
     logFeedConnection,
     timeProvider,
     dbExecutor,
@@ -147,27 +133,18 @@ export const issueLogFeedReadToken = async (
   const connection = requireLogFeedConnection(logFeedConnection);
   const taskRunId = taskIdInputSchema.parse(taskIdInput);
 
-  const task = await taskRunRepo.load(taskRunId, dbExecutor);
+  const task = await taskRunRepo.loadClaim(taskRunId, dbExecutor);
   if (!task) {
     return Result.err(new ResourceNotFoundError("Task", taskRunId));
   }
 
-  await userAuthz.requireProjectPermission({
+  const { orgId } = await userAuthz.requireProjectPermission({
     projectId: task.projectId,
     permission: "executions:read",
   });
-  const org = await orgRepo.findByProjectId(task.projectId, dbExecutor);
-  if (!org) {
-    return Result.err(
-      new ResourceNotFoundError(
-        "Organization",
-        `for project ${task.projectId}`,
-      ),
-    );
-  }
 
   return Result.ok(
-    await buildLogFeedToken(task, org.id, "read", {
+    await buildLogFeedToken(task, orgId, "read", {
       logFeedConnection: connection,
       timeProvider,
     }),

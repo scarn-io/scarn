@@ -37,6 +37,15 @@ export const listPipelineExecutionsRouteQuerySchema = z.object({
     .optional(),
 });
 
+/** Query params for `GET /pipeline-executions/count`: the list's filters. */
+export const countPipelineExecutionsRouteQuerySchema =
+  listPipelineExecutionsRouteQuerySchema.pick({
+    projectId: true,
+    pipelineId: true,
+    workItemId: true,
+    status: true,
+  });
+
 export type ListPipelineExecutionsRouteQueryParams = z.infer<
   typeof listPipelineExecutionsRouteQuerySchema
 >;
