@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { noopLogger } from "@scarn/observability/logging";
+import { Writable } from "node:stream";
+import { createLogger, noopLogger } from "@scarn/observability/logging";
 import { HttpWorkSignal } from "@/tasks/task-run/infra/http-work-signal";
 
 type ReceivedRequest = {
@@ -8,9 +9,29 @@ type ReceivedRequest = {
   authorization: string | null;
 };
 
+type LogLine = Record<string, unknown> & { level: number; msg: string };
+
+const captureLogger = () => {
+  const lines: LogLine[] = [];
+  const dest = new Writable({
+    write(chunk: Buffer, _encoding, callback) {
+      lines.push(JSON.parse(chunk.toString("utf8")) as LogLine);
+      callback();
+    },
+  });
+  return { lines, logger: createLogger({ name: "test" }, dest) };
+};
+
+const delayed = (ms: number, response: () => Response) =>
+  new Promise<Response>((resolve) => {
+    setTimeout(() => {
+      resolve(response());
+    }, ms);
+  });
+
 describe("HttpWorkSignal", () => {
   const received: ReceivedRequest[] = [];
-  let respond: () => Response | Promise<Response> = () =>
+  let respond: (attempt: number) => Response | Promise<Response> = () =>
     Response.json({ notified: 1 });
   let server: ReturnType<typeof Bun.serve>;
 
@@ -23,7 +44,7 @@ describe("HttpWorkSignal", () => {
           path: new URL(request.url).pathname,
           authorization: request.headers.get("authorization"),
         });
-        return respond();
+        return respond(received.length);
       },
     });
   });
@@ -32,19 +53,29 @@ describe("HttpWorkSignal", () => {
     await server.stop(true);
   });
 
-  const signalFor = (url: string, timeoutMs?: number) =>
+  const signalFor = (
+    url: string,
+    options: { timeoutMs?: number; logger?: typeof noopLogger } = {},
+  ) =>
     new HttpWorkSignal({
       url,
       notifySecret: "notify-secret",
-      logger: noopLogger,
-      ...(timeoutMs === undefined ? {} : { timeoutMs }),
+      logger: options.logger ?? noopLogger,
+      ...(options.timeoutMs === undefined
+        ? {}
+        : { timeoutMs: options.timeoutMs }),
     });
 
-  test("posts to the project's notify URL with the bearer secret", async () => {
+  const reset = (next: typeof respond) => {
     received.length = 0;
-    respond = () => Response.json({ notified: 1 });
+    respond = next;
+  };
 
-    await signalFor(`${server.url.origin}/`).notify("project-1");
+  test("posts to the project's notify URL with the bearer secret", async () => {
+    reset(() => Response.json({ notified: 1 }));
+    const { lines, logger } = captureLogger();
+
+    await signalFor(`${server.url.origin}/`, { logger }).notify("project-1");
 
     expect(received).toEqual([
       {
@@ -53,29 +84,80 @@ describe("HttpWorkSignal", () => {
         authorization: "Bearer notify-secret",
       },
     ]);
+    expect(lines).toEqual([]);
   });
 
-  test("swallows a 5xx response", async () => {
-    received.length = 0;
-    respond = () => new Response("boom", { status: 503 });
+  test("retries a timed-out notify once and logs the recovery", async () => {
+    reset((attempt) =>
+      attempt === 1
+        ? delayed(500, () => Response.json({ notified: 1 }))
+        : Response.json({ notified: 1 }),
+    );
+    const { lines, logger } = captureLogger();
 
-    await signalFor(server.url.origin).notify("project-1");
+    await signalFor(server.url.origin, { timeoutMs: 50, logger }).notify(
+      "project-1",
+    );
+
+    expect(received).toHaveLength(2);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      level: 30,
+      msg: "work-signal notify succeeded after retry",
+      projectId: "project-1",
+      attempts: 2,
+      timeoutMs: 50,
+      notified: 1,
+    });
+    expect(lines[0]?.["durationsMs"]).toHaveLength(2);
+  });
+
+  test("retries a 5xx response and warns with every attempt's duration", async () => {
+    reset(() => new Response("boom", { status: 503 }));
+    const { lines, logger } = captureLogger();
+
+    await signalFor(server.url.origin, { logger }).notify("project-1");
+
+    expect(received).toHaveLength(2);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      level: 40,
+      msg: "work-signal notify failed",
+      projectId: "project-1",
+      workSignalHost: server.url.host,
+      attempts: 2,
+      status: 503,
+    });
+    expect(lines[0]?.["durationsMs"]).toHaveLength(2);
+  });
+
+  test("does not retry a rejected secret", async () => {
+    reset(() => new Response("unauthorized", { status: 401 }));
+    const { lines, logger } = captureLogger();
+
+    await signalFor(server.url.origin, { logger }).notify("project-1");
 
     expect(received).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ level: 40, attempts: 1, status: 401 });
   });
 
-  test("swallows a timeout without waiting for the response", async () => {
-    respond = () =>
-      new Promise((resolve) => {
-        setTimeout(() => {
-          resolve(new Response(null, { status: 200 }));
-        }, 2000);
-      });
+  test("gives up after two timeouts without waiting for the responses", async () => {
+    reset(() => delayed(2000, () => new Response(null, { status: 200 })));
+    const { lines, logger } = captureLogger();
 
     const startedAt = performance.now();
-    await signalFor(server.url.origin, 50).notify("project-1");
+    await signalFor(server.url.origin, { timeoutMs: 50, logger }).notify(
+      "project-1",
+    );
 
     expect(performance.now() - startedAt).toBeLessThan(1000);
+    expect(received).toHaveLength(2);
+    expect(lines[0]).toMatchObject({
+      level: 40,
+      msg: "work-signal notify failed",
+      attempts: 2,
+      err: { type: "DOMException" },
+    });
   });
 
   test("swallows a refused connection", async () => {

@@ -75,7 +75,14 @@ async function notify(
   if (!bearerMatches(auth, env.WORK_SIGNAL_NOTIFY_SECRET)) {
     return rejectAuth(request, env, { pid: projectId });
   }
+  const startedAt = Date.now();
   const notified = await projectStub(env, projectId).notify();
+  // eslint-disable-next-line no-console -- Workers Logs is the Worker's log sink.
+  console.log("work signal notify", {
+    pid: projectId,
+    notified,
+    durationMs: Date.now() - startedAt,
+  });
   record(env, { event: "notify", pid: projectId, notified });
   return Response.json({ notified });
 }
