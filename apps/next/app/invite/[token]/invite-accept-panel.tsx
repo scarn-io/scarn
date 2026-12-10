@@ -89,16 +89,13 @@ export function InviteAcceptPanel({
       setIsAccepting(false);
       return;
     }
-    // Restore the pre-migration UX: land the new member on the project's
-    // work-items page at its pretty URL `/{ownerUsername}/{projectSlug}`,
-    // built from the live read-model data on the invite (never a cached
-    // string). Fall back to the dashboard if the owner username could not be
+    // Land the new member on the project root (the New task page) at its
+    // pretty URL `/{ownerUsername}/{projectSlug}`, built from the live
+    // read-model data on the invite (never a cached string). Fall back to the dashboard if the owner username could not be
     // resolved, so nothing crashes. Leave `isAccepting` set so the button
     // stays busy through the navigation.
     if (invite.ownerUsername) {
-      router.push(
-        projectSubPath(invite.ownerUsername, invite.projectSlug, "work-items"),
-      );
+      router.push(projectSubPath(invite.ownerUsername, invite.projectSlug));
     } else {
       router.push("/");
     }

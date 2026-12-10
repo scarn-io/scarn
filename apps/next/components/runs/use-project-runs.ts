@@ -40,26 +40,25 @@ type Loaded = {
  * A refresh re-reads as many rows as are on screen, so a poll after "Load
  * more" keeps the extra pages, up to the API's page limit; past that the
  * list shrinks back to that limit and the cursor picks up from there.
+ * `pageSize` is how many rows the first page and each "Load more" read.
  */
 export function useProjectRuns(
   projectId: string,
   query: RunsQuery,
   pollIntervalMs: number = RUNS_POLL_MS,
+  pageSize: number = RUNS_PAGE_SIZE,
 ): ProjectRunsData {
   const key = runsQueryKey(query);
   const stableQuery = useMemo(() => runsQueryFromKey(key), [key]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const shownRef = useRef({ key, count: RUNS_PAGE_SIZE });
+  const shownRef = useRef({ key, count: pageSize });
 
   const load = useCallback(
     async (isCancelled: () => boolean) => {
       const shown =
-        shownRef.current.key === key ? shownRef.current.count : RUNS_PAGE_SIZE;
-      const limit = Math.min(
-        Math.max(shown, RUNS_PAGE_SIZE),
-        MAX_PROJECT_RUNS_LIMIT,
-      );
+        shownRef.current.key === key ? shownRef.current.count : pageSize;
+      const limit = Math.min(Math.max(shown, pageSize), MAX_PROJECT_RUNS_LIMIT);
       try {
         const page = await fetchProjectRuns(projectId, stableQuery, {
           limit,
@@ -83,7 +82,7 @@ export function useProjectRuns(
         }));
       }
     },
-    [projectId, key, stableQuery],
+    [projectId, key, stableQuery, pageSize],
   );
 
   const refresh = usePolledLoad(load, true, pollIntervalMs);
@@ -95,7 +94,10 @@ export function useProjectRuns(
   const loadMore = useCallback(() => {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
-    fetchProjectRuns(projectId, stableQuery, { before: cursor })
+    fetchProjectRuns(projectId, stableQuery, {
+      before: cursor,
+      limit: pageSize,
+    })
       .then((page) => {
         shownRef.current = { key, count: shownCount + page.runs.length };
         setLoaded((previous) =>
@@ -119,7 +121,7 @@ export function useProjectRuns(
       .finally(() => {
         setLoadingMore(false);
       });
-  }, [cursor, loadingMore, projectId, key, stableQuery, shownCount]);
+  }, [cursor, loadingMore, projectId, key, stableQuery, shownCount, pageSize]);
 
   return {
     runs: current?.runs ?? [],

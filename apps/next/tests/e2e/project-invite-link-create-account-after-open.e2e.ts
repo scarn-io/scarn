@@ -19,7 +19,7 @@ test("accepts an invite link when the invitee creates an account after opening t
       "https://github.com/example/invite-flow-create-account-after-open-e2e",
     description: "Covers invite flow when invitee signs up after opening link.",
   });
-  const settingsPage = await projectPage.projectTabs.goToSettings();
+  const settingsPage = await projectPage.projectNav.goToSettings();
   const successPanel = await (
     await settingsPage.openInviteDialog()
   ).createRestrictedInvite({

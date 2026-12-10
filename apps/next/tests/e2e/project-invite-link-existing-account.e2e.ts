@@ -22,7 +22,7 @@ test("accepts an invite link when the invitee already has an account", async ({
     gitUrl: "https://github.com/example/invite-flow-existing-account-e2e",
     description: "Covers invite link acceptance flow.",
   });
-  const settingsPage = await projectPage.projectTabs.goToSettings();
+  const settingsPage = await projectPage.projectNav.goToSettings();
   const inviteDialog = await settingsPage.openInviteDialog();
   const successPanel = await inviteDialog.createRestrictedInvite({
     email: inviteeEmail,

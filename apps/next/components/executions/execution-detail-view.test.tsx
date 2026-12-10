@@ -1,5 +1,13 @@
 /* eslint max-lines: off */
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  onTestFinished,
+  test,
+} from "bun:test";
 import {
   parseUuidV7,
   type PipelineExecutionContract,
@@ -430,6 +438,7 @@ const { __resetPipelineGraphSpecCacheForTests } =
   await import("@/components/pipeline-graph/use-pipeline-graph-spec");
 const { ProjectRouteProvider } =
   await import("@/components/project-route-context");
+const { INBOX_CHANGED_EVENT } = await import("@/components/inbox/inbox-api");
 
 const WRITER = ["executions:write"];
 
@@ -1578,9 +1587,17 @@ describe("ExecutionDetailView", () => {
       await flushAsyncWork();
     });
 
-    test("Ask starts a Chat about the step's Task and opens it", async () => {
+    test("Ask starts a Chat about the step's Task, tells run lists to refresh, and opens it", async () => {
       currentExecution = buildExecution("succeeded", {
         workBranch: "scarn/review-abc123",
+      });
+      let changes = 0;
+      const onChanged = () => {
+        changes += 1;
+      };
+      window.addEventListener(INBOX_CHANGED_EVENT, onChanged);
+      onTestFinished(() => {
+        window.removeEventListener(INBOX_CHANGED_EVENT, onChanged);
       });
       const view = renderDetailView(WRITER);
 
@@ -1611,6 +1628,7 @@ describe("ExecutionDetailView", () => {
           ].join("\n"),
         },
       ]);
+      expect(changes).toBe(1);
       expect(postMessageMock).not.toHaveBeenCalled();
       await flushAsyncWork();
     });

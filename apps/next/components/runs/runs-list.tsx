@@ -10,7 +10,7 @@
 
 import { Alert, Box, Button, LinearProgress } from "@mui/material";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchProjectAutomations } from "@/app/(protected)/projects/_lib/project-work-items";
 import { authClient } from "@/app/_lib/auth-client";
 import { CONTENT_MAX_WIDTH } from "@/components/theme-provider";
@@ -71,15 +71,6 @@ export function RunsList({ projectId }: { projectId: string }) {
     [searchParamsString],
   );
   const query = useMemo(() => runsQueryOf(nav), [nav]);
-  const [composeRequested] = useState(
-    () => searchParams.get("compose") === "1",
-  );
-  const composeCleared = useRef(false);
-  useEffect(() => {
-    if (!composeRequested || composeCleared.current) return;
-    composeCleared.current = true;
-    router.replace(runsNavHref(pathname, nav), { scroll: false });
-  }, [composeRequested, router, pathname, nav]);
   useEffect(() => {
     rememberRunsQuery(projectId, searchParamsString);
   }, [projectId, searchParamsString]);
@@ -156,11 +147,7 @@ export function RunsList({ projectId }: { projectId: string }) {
       />
       <Box component="section" sx={{ flex: 1, minWidth: 0, overflowY: "auto" }}>
         <Box sx={{ maxWidth: 1080, mx: "auto", px: { xs: 2, md: 4 }, py: 3 }}>
-          <RunsHeader
-            projectId={projectId}
-            title={title}
-            initialComposing={composeRequested}
-          />
+          <RunsHeader title={title} />
           <RunsToolbar
             nav={nav}
             counts={counts}

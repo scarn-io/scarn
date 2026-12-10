@@ -129,9 +129,19 @@ export const workItemConversationSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 
+/** The named environment a repo conversation's Task runs in, instead of the repo default. */
+const repoConversationEnvironmentSchema = z
+  .object({ name: z.string().min(1) })
+  .strict()
+  .nullable()
+  .optional();
+
 /** A person's first question, opening a repo conversation on the project. */
 export const createRepoConversationInputSchema =
-  sendConversationMessageBodySchema.extend({ projectId: uuidV7Schema });
+  sendConversationMessageBodySchema.extend({
+    projectId: uuidV7Schema,
+    environment: repoConversationEnvironmentSchema,
+  });
 
 export const createdRepoConversationSchema = z.object({
   conversationId: uuidV7Schema,
@@ -139,9 +149,15 @@ export const createdRepoConversationSchema = z.object({
   taskRunId: uuidV7Schema,
 });
 
-/** Opening a chat takes the question only: no branch, commit, grants or work item. */
+/**
+ * Opening a chat takes the question and, optionally, a named environment:
+ * no branch, commit, grants or work item.
+ */
 export const createRepoConversationBodySchema =
-  sendConversationMessageBodySchema.pick({ body: true }).strict();
+  sendConversationMessageBodySchema
+    .pick({ body: true })
+    .extend({ environment: repoConversationEnvironmentSchema })
+    .strict();
 
 export const retryRepoConversationBodySchema = z
   .object({ expectedLatestRunId: uuidV7Schema.nullable() })

@@ -11,6 +11,10 @@ import type { ProjectRepo } from "@scarn/core/projects/project/application/proje
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import {
+  applyEnvironmentSelection,
+  type ApplyEnvironmentSelectionDeps,
+} from "@scarn/core/tasks/task/application/apply-environment-selection";
+import {
   promptTaskSpec,
   startTask,
   type StartTaskDeps,
@@ -30,6 +34,7 @@ export type CreateRepoConversationDeps = StartTaskDeps & {
   projectRepo: Pick<ProjectRepo, "load">;
   conversationRepo: Pick<ConversationRepo, "create" | "insertMessage">;
   taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "findOrCreate">;
+  environmentRepo: ApplyEnvironmentSelectionDeps["environmentRepo"];
   dbExecutor?: DbExecutor | undefined;
 };
 
@@ -55,8 +60,11 @@ const repoAskExecutionConfig = (projectId: UuidV7) =>
  * a queued `initial` run. The question reaches the agent from the
  * conversation, never from the Task's prompt. Needs `executions:write`. The
  * repo is the project's `gitUrl`, which every project has: a project row
- * without a valid one fails to load (422 `INVALID_PROJECT_GIT_URL`). Wakes
- * workers once the caller's notify scope ends.
+ * without a valid one fails to load (422 `INVALID_PROJECT_GIT_URL`). With
+ * `environment`, the Task runs in that live named environment (still
+ * `readOnly`); an unknown name throws 422 `ENVIRONMENT_NOT_FOUND`, one that
+ * doesn't fit an agent Task 422 `ENVIRONMENT_OVERRIDE_INCOMPATIBLE`, and
+ * nothing is created. Wakes workers once the caller's notify scope ends.
  */
 export const createRepoConversation = async (
   input: CreateRepoConversationInput,
@@ -88,9 +96,22 @@ export const createRepoConversation = async (
       repoAskExecutionConfig(project.id),
       tx,
     );
+    const { taskExecutionConfigId } = Result.unwrap(
+      await applyEnvironmentSelection(
+        {
+          projectId: project.id,
+          baseConfig: config,
+          stepKind: "agent",
+          override: parsed.environment ?? null,
+          extraConnectors: [],
+        },
+        deps,
+        tx,
+      ),
+    );
     const { task, run } = Result.unwrap(
       await startTask(
-        promptTaskSpec(REPO_ASK_PROMPT, config.id),
+        promptTaskSpec(REPO_ASK_PROMPT, taskExecutionConfigId),
         {
           projectId: project.id,
           workItemId: null,

@@ -143,6 +143,8 @@ file changes. You can also open it on its own. See
 ## Dashboard
 
 The dashboard, at [app.scarn.io](https://app.scarn.io), is where runs,
-logs, and traces live. It's also where you can start a run by hand from a
-work item's executions drawer, and where you connect GitHub, Bitbucket or Jira under
-**Project → Settings → Integrations**.
+logs, and traces live. A project opens on its _New task_ page, where you
+type what Scarn should look into and start a Task. You can also start a run
+by hand from a work item's executions drawer, and connect GitHub, Bitbucket
+or Jira under **Project → Settings → Integrations**. A sidebar on the left
+links the project's pages.

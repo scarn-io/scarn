@@ -24,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ConversationContract } from "@scarn/api/frontend-contracts";
 import type { ConversationData } from "@/components/conversations/use-conversation";
+import { notifyInboxChanged } from "@/components/inbox/inbox-api";
 import { useRunsBackTarget } from "@/components/runs/runs-back-target";
 
 /** What the Delete confirmation says, word for word. */
@@ -117,7 +118,10 @@ export function ChatActions({
       setActionError(outcome.error);
       return;
     }
-    if (action === "delete") onDeleted();
+    if (action === "delete") {
+      notifyInboxChanged();
+      onDeleted();
+    }
   };
 
   if (!canEnd && !canDelete && !actionError) return null;

@@ -20,12 +20,13 @@ import { alpha } from "@mui/material/styles";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { notifyInboxChanged } from "@/components/inbox/inbox-api";
 import {
   useProjectPath,
   useProjectRoute,
 } from "@/components/project-route-context";
 import { createRepoConversation } from "@/components/repo-conversations/repo-conversation-api";
-import { newTaskError } from "@/components/runs/runs-header";
+import { newTaskError } from "@/components/new-task/new-task-error";
 import {
   askAboutTaskMessage,
   askQuestionMaxLength,
@@ -56,6 +57,7 @@ export function StepAskComposer({
         projectId,
         askAboutTaskMessage({ ...context, question: trimmed }),
       );
+      notifyInboxChanged();
       router.push(
         conversation.taskId
           ? projectPath("runs", "tasks", conversation.taskId)

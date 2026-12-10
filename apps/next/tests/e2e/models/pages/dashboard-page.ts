@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ProjectsPage } from "./projects-page";
 import { ProjectSettingsPage } from "./project-settings-page";
-import { ProjectWorkItemsPage } from "./project-work-items-page";
+import { ProjectNewTaskPage } from "./project-new-task-page";
 import { type ProjectRouteLocation, projectRoutePath } from "./project-route";
 import { assertPageUrl } from "./page-url";
 
@@ -31,7 +31,7 @@ export class DashboardPage {
     name: string;
     gitUrl: string;
     description: string;
-  }): Promise<ProjectWorkItemsPage> {
+  }): Promise<ProjectNewTaskPage> {
     // Zero-projects dashboards no longer auto-redirect (#154) — they show an
     // empty-state alongside the demo project link instead. Click through to
     // project creation explicitly.
@@ -50,6 +50,6 @@ export class DashboardPage {
     await detailsStep.getByRole("button", { name: "Continue" }).click();
 
     await this.page.getByRole("button", { name: "Skip for now" }).click();
-    return ProjectWorkItemsPage.fromPage(this.page);
+    return ProjectNewTaskPage.fromPage(this.page);
   }
 }

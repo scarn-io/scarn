@@ -130,7 +130,7 @@ Publishing keeps a schedule by its rule key. Changing its cron or timezone recom
 
 ### Run now
 
-Run a schedule once, immediately, to test it: select **Run now** next to the schedule on the _Pipelines & Automations_ tab, or run:
+Run a schedule once, immediately, to test it: select **Run now** next to the schedule on the _Pipelines & Automations_ page, or run:
 
 ```bash
 scarn automations run acme-intake poll-acme
@@ -212,7 +212,7 @@ An agent step can create items too, with `Features.workItems.create({ scope: "pr
 
 ### Following a schedule
 
-On the _Pipelines & Automations_ tab, each schedule shows its cron and timezone, the next run, when it last fired, its last Task's status, the number of failures in a row (cancelled Tasks don't count or break the streak), its last skip and its last error. While the automation is disabled there is no next run. **History** opens the schedule's Tasks on the _Runs_ tab, whose **Scheduled** filter lists the runs of every schedule.
+On the _Pipelines & Automations_ page, each schedule shows its cron and timezone, the next run, when it last fired, its last Task's status, the number of failures in a row (cancelled Tasks don't count or break the streak), its last skip and its last error. While the automation is disabled there is no next run. **History** opens the schedule's Tasks on the _Runs_ page, whose **Scheduled** filter lists the runs of every schedule.
 
 From a terminal, [`scarn automations list`](/scarn/reference/cli/#scarn-automations-list) prints the same summary.
 

@@ -17025,6 +17025,9 @@ export type GetApiProjectsByProjectIdConversationsResponse = GetApiProjectsByPro
 export type PostApiProjectsByProjectIdConversationsData = {
     body: {
         body: string;
+        environment?: {
+            name: string;
+        } | null;
     };
     path: {
         projectId: string;

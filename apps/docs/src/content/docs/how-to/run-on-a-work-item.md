@@ -17,8 +17,8 @@ queued, the worker just polls. Queue the run first.
 ## Queue it from the dashboard
 
 1. Open your project in the
-   [dashboard](/scarn/getting-started/concepts/#dashboard) and go to the
-   _Work Items_ tab.
+   [dashboard](/scarn/getting-started/concepts/#dashboard) and select
+   _Work Items_ in the sidebar.
 2. Open the work item and select the _Pipeline executions_ button at the top
    right. A drawer lists the item's runs so far.
 3. Select **New**, pick the pipeline, and select **Create**.

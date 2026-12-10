@@ -1,12 +1,12 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { ProjectTabsBar } from "../components/project-tabs-bar";
+import { ProjectNav } from "../components/project-nav";
 import { assertPageUrl } from "./page-url";
 import { type ProjectRouteLocation, parseProjectRoute } from "./project-route";
 
 const PROJECT_WORK_ITEMS_URL_PATTERN = /\/[^/]+\/[^/]+\/work-items(?:$|[/?#])/;
 
 export class ProjectWorkItemsPage {
-  readonly projectTabs: ProjectTabsBar;
+  readonly projectNav: ProjectNav;
   /** The chip line's free-text box. Chips share this input's container. */
   readonly searchInput: Locator;
   readonly clearFiltersButton: Locator;
@@ -29,7 +29,7 @@ export class ProjectWorkItemsPage {
     readonly page: Page,
     readonly location: ProjectRouteLocation,
   ) {
-    this.projectTabs = new ProjectTabsBar(page, location);
+    this.projectNav = new ProjectNav(page, location);
     this.searchInput = page.getByLabel("Search work items");
     this.clearFiltersButton = page.getByRole("button", {
       name: "Clear filters",

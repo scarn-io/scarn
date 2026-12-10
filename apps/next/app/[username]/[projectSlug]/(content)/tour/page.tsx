@@ -18,12 +18,12 @@ import { ProjectOverviewMemberSummary } from "@/components/projects/project-over
 /**
  * The project Overview (`docs/demo-showcase-implementation-plan.md` Phase 5a).
  *
- * Lives at `/tour` rather than the project root: the root now always
- * redirects (`(content)/page.tsx`), landing members straight on Work Items.
- * Only the seeded demo project's root redirects here instead, since this is
+ * Lives at `/tour` rather than the project root: the root is the New task
+ * page for members (`(content)/page.tsx`). Only the seeded demo project's
+ * root redirects here instead, since this is
  * still the landing site's highest-intent CTA target and the demo's guest
- * tour needs a real page to live at (see `project-tabs-bar.tsx`, which only
- * shows the Overview tab for the demo project, and `project-conversion-banner.tsx`
+ * tour needs a real page to live at (see `project-sidebar-nav.tsx`, which only
+ * shows the Overview link for the demo project, and `project-conversion-banner.tsx`
  * and `login-card.tsx`, which link straight here for the demo).
  *
  * Deliberately demo-only: this hard-404s any other project rather than
@@ -43,10 +43,7 @@ export default async function ProjectTourPage({
 }) {
   const { username, projectSlug } = await params;
 
-  if (
-    username !== DEMO_ACCOUNT_USERNAME ||
-    projectSlug !== DEMO_PROJECT_SLUG
-  ) {
+  if (username !== DEMO_ACCOUNT_USERNAME || projectSlug !== DEMO_PROJECT_SLUG) {
     notFound();
   }
 

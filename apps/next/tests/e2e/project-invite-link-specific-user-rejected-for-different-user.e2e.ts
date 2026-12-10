@@ -20,7 +20,7 @@ test("rejects a restricted invite link for a different signed-in user", async ({
     gitUrl: "https://github.com/example/invite-flow-restricted-wrong-user-e2e",
     description: "Covers restricted invite rejection for a different user.",
   });
-  const settingsPage = await projectPage.projectTabs.goToSettings();
+  const settingsPage = await projectPage.projectNav.goToSettings();
   const successPanel = await (
     await settingsPage.openInviteDialog()
   ).createRestrictedInvite({

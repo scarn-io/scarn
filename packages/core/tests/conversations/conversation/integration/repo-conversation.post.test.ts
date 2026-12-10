@@ -7,11 +7,12 @@ import { serialTest, unwrapAsync } from "tests/utils";
 import { createRepoConversationHarness } from "../repo-conversation-test-support";
 
 describe("POST /projects/:projectId/conversations", () => {
-  const { h, created, member, headersFor } = createRepoConversationHarness();
+  const { h, created, member, headersFor, publishEnvironment } =
+    createRepoConversationHarness();
 
   /** Posts `body` as is, including fields the contract refuses. */
   const post = async (
-    body: Record<string, string | string[]>,
+    body: Record<string, unknown>,
     actorId?: Parameters<typeof headersFor>[0],
   ) =>
     await h.apiClient.api
@@ -93,6 +94,43 @@ describe("POST /projects/:projectId/conversations", () => {
 
     expect(error?.status).toBe(422);
   });
+
+  serialTest("accepts an optional named environment", async () => {
+    const name = await publishEnvironment();
+    const withName = await post({ body: "Here?", environment: { name } });
+    expect(withName.status).toBe(201);
+    const withNull = await post({ body: "Here?", environment: null });
+    expect(withNull.status).toBe(201);
+  });
+
+  serialTest(
+    "refuses an empty environment name or extra environment fields with 422",
+    async () => {
+      expect(
+        (await post({ body: "Here?", environment: { name: "" } })).error
+          ?.status,
+      ).toBe(422);
+      const name = await publishEnvironment();
+      const { error } = await post({
+        body: "Here?",
+        environment: { name, extraConnectors: [] },
+      });
+      expect(error?.status).toBe(422);
+      expect(JSON.stringify(error?.value)).toContain("extraConnectors");
+    },
+  );
+
+  serialTest(
+    "returns 422 ENVIRONMENT_NOT_FOUND for an unknown environment",
+    async () => {
+      const { error } = await post({
+        body: "Here?",
+        environment: { name: `missing-${crypto.randomUUID().slice(0, 8)}` },
+      });
+      expect(error?.status).toBe(422);
+      expect(error?.value).toMatchObject({ code: "ENVIRONMENT_NOT_FOUND" });
+    },
+  );
 
   serialTest("a created chat can be read back", async () => {
     const chat = await created("Read me back");

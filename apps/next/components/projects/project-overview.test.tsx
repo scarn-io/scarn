@@ -10,8 +10,8 @@ import type {
 } from "@/app/(protected)/projects/_lib/project-overview-server";
 // Deliberately no `mock.module("next/navigation", …)`: both components are
 // server-renderable and reach for nothing but `next/link`. `mock.module` is
-// process-global, so a mock here would fight `project-tabs-bar.test.tsx`'s when
-// bun runs both files in one process.
+// process-global, so a mock here would fight other component tests' (e.g.
+// `project-sidebar-nav.test.tsx`) when bun runs them in one process.
 import { ProjectOverviewGuestTour } from "./project-overview-guest-tour";
 import { ProjectOverviewMemberSummary } from "./project-overview-member-summary";
 import { installDom } from "@/tests/support/install-dom";

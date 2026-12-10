@@ -26,6 +26,9 @@ void mock.module("next/navigation", () => ({
   notFound: () => {
     throw new NotFoundSignal("notFound");
   },
+  useRouter: () => ({}),
+  usePathname: () => "",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 void mock.module("@/app/_lib/scarn-api-client", () => ({
@@ -86,6 +89,7 @@ const pages = {
   runChat: (
     await import("@/app/[username]/[projectSlug]/runs/chats/[conversationId]/page")
   ).default,
+  runs: (await import("@/app/[username]/[projectSlug]/runs/page")).default,
 };
 
 const isNotFound = async (render: () => Promise<unknown>): Promise<boolean> => {
@@ -195,12 +199,23 @@ describe("legacy run redirect pages", () => {
     ).toBe("/alice/demo/runs?whatRan=task");
   });
 
-  test("conversations/new → runs?whatRan=task&compose=1", async () => {
+  test("conversations/new → the project root", async () => {
     expect(
       await redirectOf(() =>
         pages.newConversation({ params: Promise.resolve(project) }),
       ),
-    ).toBe("/alice/demo/runs?whatRan=task&compose=1");
+    ).toBe("/alice/demo");
+  });
+
+  test("runs?compose=1 → the project root", async () => {
+    expect(
+      await redirectOf(() =>
+        pages.runs({
+          params: Promise.resolve(project),
+          searchParams: Promise.resolve({ whatRan: "task", compose: "1" }),
+        }),
+      ),
+    ).toBe("/alice/demo");
   });
 
   for (const [name, page] of [

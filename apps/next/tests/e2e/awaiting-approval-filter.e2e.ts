@@ -75,15 +75,17 @@ test("filters and badges work items by a pending agent-drafted comment", async (
   await workItems.expectQueryParam("awaitingApproval", "true");
   await expect(workItems.chip("awaiting approval")).toBeVisible();
   await expect(
-    workItems.page.getByText("Retry logic drops the last job"),
+    workItems.page
+      .getByRole("main")
+      .getByText("Retry logic drops the last job"),
   ).toBeVisible();
   await expect(
-    workItems.page.getByText("Unrelated housekeeping item"),
+    workItems.page.getByRole("main").getByText("Unrelated housekeeping item"),
   ).toBeHidden();
 
   await workItems.removeChipButton("awaiting approval").click();
   await workItems.expectNoQueryParam("awaitingApproval");
   await expect(
-    workItems.page.getByText("Unrelated housekeeping item"),
+    workItems.page.getByRole("main").getByText("Unrelated housekeeping item"),
   ).toBeVisible();
 });

@@ -3,7 +3,10 @@
  * now live under `runs`. Pure: the redirect pages resolve params, call one of
  * these, and `redirect()` to the result.
  */
-import { projectSubPath } from "@/app/(protected)/projects/_lib/project-routing";
+import {
+  projectPath,
+  projectSubPath,
+} from "@/app/(protected)/projects/_lib/project-routing";
 import type { ProjectRunStatusFilter } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
 import { parseRunsNav, runsNavHref } from "./runs-params";
@@ -183,11 +186,11 @@ export const legacyConversationsHref = (
   projectSlug: string,
 ): string => runsListHref(username, projectSlug, { whatRan: "task" });
 
-/** `conversations/new` → `runs?whatRan=task&compose=1` (the list opens its composer). */
+/** `conversations/new` and `runs?compose=1` → the project root, the New task page. */
 export const legacyNewConversationHref = (
   username: string,
   projectSlug: string,
-): string => `${legacyConversationsHref(username, projectSlug)}&compose=1`;
+): string => projectPath(username, projectSlug);
 
 /**
  * `conversations/[id]` and `runs/chats/[id]` → the chat's Task page,

@@ -21,11 +21,14 @@ const conversationRoute = (conversationId: string) =>
 export async function createRepoConversation(
   projectId: string,
   body: string,
+  environment?: { name: string } | null,
 ): Promise<RepoConversation> {
   return await unwrapTreatyResponse(
     getBrowserScarnApiClient()
       .api.projects({ projectId: parseUuidV7(projectId) })
-      .conversations.post({ body }),
+      .conversations.post(
+        environment === undefined ? { body } : { body, environment },
+      ),
   );
 }
 

@@ -116,12 +116,16 @@ export const createRepoConversationHarness = (
     body = "How does checkout work?",
     actorId?: UuidV7,
     projectId: UuidV7 = h.requireSetup().projectId,
+    environment?: { name: string } | null,
   ) => {
     const detail = Result.unwrap(
       await resultOf(
         h.apiClient.api
           .projects({ projectId })
-          .conversations.post({ body }, headersFor(actorId)),
+          .conversations.post(
+            environment === undefined ? { body } : { body, environment },
+            headersFor(actorId),
+          ),
       ),
     );
     if (!detail.taskId || !detail.latestRun) {
@@ -137,6 +141,23 @@ export const createRepoConversationHarness = (
 
   const created = async (body?: string, actorId?: UuidV7) =>
     await create(body, actorId);
+
+  /** Publishes a named environment on the project; returns its name. */
+  const publishEnvironment = async (
+    name = `env-${crypto.randomUUID().slice(0, 8)}`,
+  ) => {
+    const { projectId, headers } = h.requireSetup();
+    await unwrapAsync(
+      h.apiClient.api
+        .projects({ projectId })
+        .environments({ name })
+        .put(
+          { content: { runtime: { kind: "devcontainer" }, vars: [] } },
+          { headers },
+        ),
+    );
+    return name;
+  };
 
   const statusOf = async (promise: Promise<unknown>) => {
     try {
@@ -376,6 +397,7 @@ export const createRepoConversationHarness = (
     setRole,
     create,
     created,
+    publishEnvironment,
     statusOf,
     claim,
     answer,

@@ -23,8 +23,6 @@ const state = {
   counts: null as RunsCounts | null,
   replaced: [] as string[],
   pushed: [] as string[],
-  chatBodies: [] as string[],
-  createdTaskId: undefined as string | undefined,
   batchCancels: [] as string[][],
   taskCancels: [] as string[],
 };
@@ -102,15 +100,6 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
               error: null,
             }),
         },
-        conversations: {
-          post: ({ body }: { body: string }) => {
-            state.chatBodies.push(body);
-            return Promise.resolve({
-              data: { id: id("800"), taskId: state.createdTaskId },
-              error: null,
-            });
-          },
-        },
       }),
     },
   }),
@@ -151,8 +140,6 @@ describe("RunsList", () => {
     state.counts = buildCounts();
     state.replaced = [];
     state.pushed = [];
-    state.chatBodies = [];
-    state.createdTaskId = undefined;
     state.batchCancels = [];
     state.taskCancels = [];
   });
@@ -298,44 +285,16 @@ describe("RunsList", () => {
     expect(state.replaced).toEqual(["/alice/demo/runs?status=all&q=login"]);
   });
 
-  const startTask = async () => {
+  test("＋ New task links to the project root's New task page, members only", async () => {
     await renderList("");
-    fireEvent.click(page().getByRole("button", { name: "＋ New task" }));
-    fireEvent.change(page().getByLabelText("Your question"), {
-      target: { value: "How does auth work?" },
-    });
-    fireEvent.click(page().getByLabelText("Start task"));
-  };
-
-  test("starts a Task from the inline composer and opens its Task page, members only", async () => {
-    state.createdTaskId = id("900");
-    await startTask();
-    expect(page().getByText("＋ New task about this project")).toBeTruthy();
-    await waitFor(() => {
-      expect(state.pushed).toEqual([`/alice/demo/runs/tasks/${id("900")}`]);
-    });
-    expect(state.chatBodies).toEqual(["How does auth work?"]);
+    expect(
+      page().getByRole("link", { name: "＋ New task" }).getAttribute("href"),
+    ).toBe("/alice/demo");
+    expect(page().queryByLabelText("Your question")).toBeNull();
     cleanup();
 
     await renderList("", false);
-    expect(page().queryByRole("button", { name: "＋ New task" })).toBeNull();
-  });
-
-  test("goes through the conversation redirect when the new Task has no id", async () => {
-    await startTask();
-    await waitFor(() => {
-      expect(state.pushed).toEqual([`/alice/demo/conversations/${id("800")}`]);
-    });
-  });
-
-  test("opens the composer for ?compose=1 and drops it from the URL, members only", async () => {
-    await renderList(`whatRan=task&compose=1`);
-    expect(page().getByLabelText("Your question")).toBeTruthy();
-    expect(state.replaced).toEqual(["/alice/demo/runs?whatRan=task"]);
-    cleanup();
-
-    await renderList(`whatRan=task&compose=1`, false);
-    expect(page().queryByLabelText("Your question")).toBeNull();
+    expect(page().queryByRole("link", { name: "＋ New task" })).toBeNull();
   });
 
   describe("batch cancel", () => {

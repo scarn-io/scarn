@@ -4,9 +4,9 @@ import { projectRoutePath } from "./models/pages/project-route";
 import { goToPage } from "./support/go-to-page";
 
 /**
- * A member starts a Task about the project from the Runs tab's Tasks and
- * deletes it. No worker runs here, so its conversation stays queued with its
- * commit unresolved.
+ * A member starts a Task about the project from the New task page at the
+ * project root, where a new project lands, and deletes it. No worker runs
+ * here, so its conversation stays queued with its commit unresolved.
  */
 test("a member starts a Task about the project, sees it queued, then deletes it", async ({
   page,
@@ -24,15 +24,8 @@ test("a member starts a Task about the project, sees it queued, then deletes it"
   });
   const runsPath = `${projectRoutePath(project.location)}/runs`;
   const tasksUrl = `${runsPath}?whatRan=task`;
-  const isTasksList = (url: URL) =>
-    url.pathname === runsPath && url.searchParams.get("whatRan") === "task";
 
-  await project.projectTabs.goToRuns();
-  await page.getByRole("link", { name: /^Tasks/u }).click();
-  await page.waitForURL(isTasksList);
-  await page.getByRole("button", { name: /New task/u }).click();
-  await page.getByLabel("Your question").fill(question);
-  await page.getByRole("button", { name: "Start task" }).click();
+  await project.startTask(question);
 
   await page.waitForURL(new RegExp(`${runsPath}/tasks/[0-9a-f-]{36}$`, "u"));
   const taskPath = new URL(page.url()).pathname;
@@ -46,7 +39,7 @@ test("a member starts a Task about the project, sees it queued, then deletes it"
   ).toBeVisible();
 
   await page.goto(tasksUrl);
-  const row = page.getByRole("link", { name: question });
+  const row = page.getByRole("main").getByRole("link", { name: question });
   await expect(row).toBeVisible();
 
   await page.goto(taskPath);

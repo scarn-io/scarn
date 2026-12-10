@@ -5,13 +5,13 @@ import {
   DEMO_PROJECT_SLUG,
 } from "@scarn/core/demo-project/demo-account";
 import { AppShell } from "@/components/app-shell";
-import { ProjectTabsBar } from "@/components/project-tabs-bar";
+import {
+  ProjectSidebarFooter,
+  ProjectSidebarNav,
+} from "@/components/project-sidebar-nav";
 import { ProjectConversionBanner } from "@/components/project-conversion-banner";
 import { ProjectRouteProvider } from "@/components/project-route-context";
-import { resolveProjectAccessBySlug } from "@/app/(protected)/projects/_lib/project-work-items-server";
-import { getScarnApiRequestHeaders } from "@/app/_lib/scarn-api-client";
-import { getServerSession } from "@/app/_lib/auth";
-import { isProjectMember } from "@/app/_lib/project-membership";
+import { loadProjectViewer } from "./_lib/project-viewer";
 import {
   loginRedirectPath,
   onboardingRedirectPath,
@@ -35,20 +35,16 @@ export default async function ProjectLayout({
   params: Promise<{ username: string; projectSlug: string }>;
 }) {
   const { username, projectSlug } = await params;
-  const session = await getServerSession();
+  const { session, resolution, isMember } = await loadProjectViewer(
+    username,
+    projectSlug,
+  );
 
   // Mirrors `(protected)/layout.tsx`: a signed-in user who hasn't chosen a
   // username yet is sent to onboarding on every page, project pages included.
   if (session && !session.user.usernameChosen) {
     redirect(await onboardingRedirectPath());
   }
-
-  const requestHeaders = await getScarnApiRequestHeaders();
-  const resolution = await resolveProjectAccessBySlug(
-    username,
-    projectSlug,
-    requestHeaders,
-  );
 
   // No session at all, and the project didn't grant a public-read fallback
   // (i.e. it's private, or doesn't exist) — same outcome as today, where
@@ -65,7 +61,6 @@ export default async function ProjectLayout({
   }
 
   const { project } = resolution;
-  const isMember = isProjectMember(project, session?.user.id);
   const viewerMembership = project.memberships.find(
     (m) => m.userId === session?.user.id,
   );
@@ -75,7 +70,32 @@ export default async function ProjectLayout({
     username === DEMO_ACCOUNT_USERNAME && project.slug === DEMO_PROJECT_SLUG;
 
   return (
-    <AppShell initialUser={session?.user ?? null}>
+    <AppShell
+      initialUser={session?.user ?? null}
+      title={project.name}
+      currentProject={{
+        name: project.name,
+        ownerUsername: username,
+        slug: project.slug,
+      }}
+      sidebarContent={
+        <ProjectSidebarNav
+          username={username}
+          projectSlug={project.slug}
+          projectId={project.id}
+          isMember={isMember}
+          isDemoProject={isDemoProject}
+        />
+      }
+      sidebarFooter={
+        isMember ? (
+          <ProjectSidebarFooter
+            username={username}
+            projectSlug={project.slug}
+          />
+        ) : undefined
+      }
+    >
       <ProjectRouteProvider
         username={username}
         projectSlug={project.slug}
@@ -84,15 +104,6 @@ export default async function ProjectLayout({
         role={role}
         permissions={permissions}
       >
-        <ProjectTabsBar
-          username={username}
-          projectSlug={project.slug}
-          projectName={project.name}
-          orgId={project.orgId}
-          projectId={project.id}
-          isMember={isMember}
-          isDemoProject={isDemoProject}
-        />
         <ProjectConversionBanner />
         <Box
           sx={{

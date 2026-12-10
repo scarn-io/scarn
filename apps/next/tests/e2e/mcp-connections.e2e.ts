@@ -36,7 +36,7 @@ test.fixme("an admin connects Notion, confirms the candidate, then disconnects",
     gitUrl: "https://github.com/example/mcp-connections-e2e",
     description: "Connects a project to the fake Notion provider.",
   });
-  await projectPage.projectTabs.goToSettings();
+  await projectPage.projectNav.goToSettings();
 
   await page.getByRole("button", { name: "Add connection" }).click();
   await page.getByRole("menuitem", { name: "Notion" }).click();
@@ -94,7 +94,7 @@ test("a member without secrets:write sees the connections panel read-only", asyn
     gitUrl: "https://github.com/example/mcp-connections-readonly-e2e",
     description: "A writer sees the connections panel without actions.",
   });
-  const settingsPage = await projectPage.projectTabs.goToSettings();
+  const settingsPage = await projectPage.projectNav.goToSettings();
   await expect(
     page.getByRole("button", { name: "Add connection" }),
   ).toBeVisible();

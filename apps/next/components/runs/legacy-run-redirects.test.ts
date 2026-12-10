@@ -175,9 +175,7 @@ describe("conversations", () => {
     expect(legacyConversationHref("alice", "demo", {})).toBeNull();
   });
 
-  test("new → Tasks in Runs with the composer open", () => {
-    expect(legacyNewConversationHref("alice", "demo")).toBe(
-      "/alice/demo/runs?whatRan=task&compose=1",
-    );
+  test("new → the project root (New task page)", () => {
+    expect(legacyNewConversationHref("alice", "demo")).toBe("/alice/demo");
   });
 });

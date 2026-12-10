@@ -1026,7 +1026,7 @@ export class Conversations extends HeyApiClient {
     }
     
     /**
-     * Opens a chat about the project's repo with the person's first question (`{ body }` only; any other field is refused with 422) and queues the agent's first turn. Returns 201 with the conversation. Requires `executions:write`.
+     * Opens a chat about the project's repo with the person's first question and queues the agent's first turn. The body takes `body` and an optional `environment: { name }`; any other field is refused with 422. `environment.name` runs the chat's Task in that named environment instead of the repo default; git stays read-only. Responds 422 `ENVIRONMENT_NOT_FOUND` when no live environment has that name and `ENVIRONMENT_OVERRIDE_INCOMPATIBLE` when it doesn't fit the Task; nothing is created. Returns 201 with the conversation. Requires `executions:write`.
      */
     public createProjectConversation<ThrowOnError extends boolean = false>(options: Options<PostApiProjectsByProjectIdConversationsData, ThrowOnError>) {
         return (options.client ?? this.client).post<PostApiProjectsByProjectIdConversationsResponses, PostApiProjectsByProjectIdConversationsErrors, ThrowOnError>({

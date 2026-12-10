@@ -20,7 +20,7 @@ test("accepts a single-use unrestricted invite link with the first authenticated
     gitUrl: "https://github.com/example/invite-flow-unrestricted-e2e",
     description: "Covers unrestricted single-use invite acceptance flow.",
   });
-  const settingsPage = await projectPage.projectTabs.goToSettings();
+  const settingsPage = await projectPage.projectNav.goToSettings();
   const successPanel = await (
     await settingsPage.openInviteDialog()
   ).createUnrestrictedInvite({ role: "write" });

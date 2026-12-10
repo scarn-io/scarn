@@ -2,18 +2,18 @@ import { expect, type Page } from "@playwright/test";
 import { assertPageUrl } from "./page-url";
 import { type ProjectRouteLocation, parseProjectRoute } from "./project-route";
 import { InviteCollaboratorDialog } from "../components/invite-collaborator-dialog";
-import { ProjectTabsBar } from "../components/project-tabs-bar";
+import { ProjectNav } from "../components/project-nav";
 
 const PROJECT_SETTINGS_URL_PATTERN = /\/[^/]+\/[^/]+\/settings(?:$|[/?#])/;
 
 export class ProjectSettingsPage {
-  readonly projectTabs: ProjectTabsBar;
+  readonly projectNav: ProjectNav;
 
   constructor(
     readonly page: Page,
     readonly location: ProjectRouteLocation,
   ) {
-    this.projectTabs = new ProjectTabsBar(page, location);
+    this.projectNav = new ProjectNav(page, location);
   }
 
   static async fromPage(page: Page): Promise<ProjectSettingsPage> {

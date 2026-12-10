@@ -1,34 +1,34 @@
 "use client";
 
-import LogoutIcon from "@mui/icons-material/Logout";
-import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
-import Image from "next/image";
+/**
+ * Global chrome: a left sidebar (brand, a page-supplied middle section, the
+ * profile menu and the collapse toggle) next to `main`. The sidebar collapses
+ * to an icon rail on desktop and becomes a temporary drawer below `md`.
+ */
+
+import MenuIcon from "@mui/icons-material/Menu";
+import ViewSidebarOutlinedIcon from "@mui/icons-material/ViewSidebarOutlined";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
-  AppBar,
-  Avatar,
   Box,
-  Button,
-  Divider,
+  ButtonBase,
+  Drawer,
   IconButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
   Stack,
-  Toolbar,
+  Tooltip,
   Typography,
 } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import * as analytics from "@scarn/observability/analytics/browser";
 import { authClient } from "@/app/_lib/auth-client";
-import {
-  AppShellProvider,
-  useAppShellOrgId,
-  useAppShellOwnerUsername,
-  useAppShellTitle,
-} from "./app-shell-context";
-import { getUserInitials } from "./user-initials";
+import { AppShellProfileMenu } from "./app-shell-profile-menu";
+import { type CurrentProject, ProjectSwitcher } from "./project-switcher";
+import { SidebarRailContext } from "./sidebar-nav";
+
+export const SIDEBAR_WIDTH = 248;
+export const RAIL_WIDTH = 56;
+export const SIDEBAR_COLLAPSED_STORAGE_KEY = "scarn.sidebar.collapsed";
 
 type AppShellUser = {
   id: string;
@@ -39,132 +39,217 @@ type AppShellUser = {
   image?: string | null | undefined;
 };
 
-function AppShellProfileMenu({
-  userName,
-  userUsername,
-  userEmail,
-  userImage,
-}: {
-  userName: string | null | undefined;
-  userUsername: string | null | undefined;
-  userEmail: string | null | undefined;
-  userImage: string | null | undefined;
-}) {
-  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const [isSigningOut, setIsSigningOut] = useState(false);
+const collapsedListeners = new Set<() => void>();
 
-  const handleSignOut = async () => {
-    setIsSigningOut(true);
-    try {
-      await authClient.signOut();
-      analytics.reset();
-      window.location.assign("/login");
-    } finally {
-      setIsSigningOut(false);
-      setAnchorEl(null);
-    }
+function subscribeCollapsed(listener: () => void) {
+  collapsedListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    collapsedListeners.delete(listener);
+    window.removeEventListener("storage", listener);
   };
+}
 
+function readCollapsed() {
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeCollapsed(collapsed: boolean) {
+  try {
+    window.localStorage.setItem(
+      SIDEBAR_COLLAPSED_STORAGE_KEY,
+      collapsed ? "1" : "0",
+    );
+  } catch {
+    // Storage can be unavailable (private mode); the toggle still works
+    // for this page view through the listeners below.
+  }
+  for (const listener of collapsedListeners) listener();
+}
+
+/** The server snapshot is always "expanded", so hydration never mismatches;
+ * the stored choice is applied right after mount. */
+function useSidebarCollapsed(): [boolean, (collapsed: boolean) => void] {
+  const collapsed = useSyncExternalStore(
+    subscribeCollapsed,
+    readCollapsed,
+    () => false,
+  );
+  return [collapsed, writeCollapsed];
+}
+
+function SidebarFrame({
+  rail,
+  user,
+  currentProject,
+  onToggleCollapsed,
+  footer,
+  children,
+}: {
+  rail: boolean;
+  user: AppShellUser | null;
+  currentProject: CurrentProject | undefined;
+  /** Omitted in the mobile drawer, which is never a rail. */
+  onToggleCollapsed?: () => void;
+  footer?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
-    <>
-      <IconButton
-        color="inherit"
-        aria-label="Open profile menu"
-        aria-controls={anchorEl ? "app-shell-profile-menu" : undefined}
-        aria-expanded={anchorEl ? "true" : undefined}
-        aria-haspopup="menu"
-        onClick={(event) => {
-          setAnchorEl(event.currentTarget);
+    <SidebarRailContext.Provider value={rail}>
+      <Box
+        component="nav"
+        aria-label="Main"
+        sx={{
+          width: rail ? RAIL_WIDTH : SIDEBAR_WIDTH,
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          bgcolor: "var(--color-bg-header)",
+          px: rail ? 1 : 1.25,
+          py: 1.25,
+          gap: 0.5,
+          transition: "width 160ms ease",
+          overflow: "hidden",
         }}
       >
-        <Avatar
-          src={userImage ?? undefined}
-          alt={userName ?? userUsername ?? "User profile"}
+        <ProjectSwitcher
+          rail={rail}
+          currentProject={currentProject}
+          viewerUsername={user?.username}
+          anonymous={!user}
+        />
+
+        <Box
           sx={{
-            bgcolor: "color-mix(in srgb, var(--color-accent) 22%, transparent)",
-            color: "primary.main",
-            width: 28,
-            height: 28,
-            fontSize: 12,
-            fontWeight: 600,
-            border: "1px solid rgba(240, 246, 252, 0.12)",
+            flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
+            overflowX: "hidden",
+            display: "flex",
+            flexDirection: "column",
+            gap: 0.5,
           }}
         >
-          {userImage ? null : getUserInitials(userUsername, userName)}
-        </Avatar>
-      </IconButton>
-      <Menu
-        id="app-shell-profile-menu"
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={() => {
-          if (!isSigningOut) setAnchorEl(null);
-        }}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "right" }}
-      >
-        {userName || userEmail ? (
-          <Box sx={{ px: 2, py: 1.25, minWidth: 220 }}>
-            {userName ? (
-              <Typography sx={{ fontWeight: 600, fontSize: 14 }}>
-                {userName}
-              </Typography>
-            ) : null}
-            {userEmail ? (
-              <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
-                {userEmail}
-              </Typography>
-            ) : null}
+          {children}
+        </Box>
+
+        {footer ? (
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 0.5,
+              pt: 1,
+              borderTop: 1,
+              borderColor: "divider",
+            }}
+          >
+            {footer}
           </Box>
         ) : null}
-        {userName || userEmail ? <Divider /> : null}
-        <MenuItem
-          component={Link}
-          href="/account/settings"
-          onClick={() => {
-            setAnchorEl(null);
-          }}
+
+        <Stack
+          direction={rail ? "column" : "row"}
+          alignItems="center"
+          spacing={0.5}
+          sx={{ pt: 1, borderTop: 1, borderColor: "divider" }}
         >
-          <ListItemIcon>
-            <ManageAccountsIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Account settings</ListItemText>
-        </MenuItem>
-        <MenuItem
-          disabled={isSigningOut}
-          onClick={() => {
-            void handleSignOut();
-          }}
-        >
-          <ListItemIcon>
-            <LogoutIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>
-            {isSigningOut ? "Signing out…" : "Sign out"}
-          </ListItemText>
-        </MenuItem>
-      </Menu>
-    </>
+          {user ? (
+            <AppShellProfileMenu
+              rail={rail}
+              userName={user.name}
+              userUsername={user.username}
+              userEmail={user.email}
+              userImage={user.image}
+            />
+          ) : (
+            // A non-member public-project viewer (issue #150) has no session
+            // at all — there's nothing for a profile menu to show, and
+            // "Sign out" would be nonsensical.
+            <ButtonBase
+              component={Link}
+              href="/login"
+              sx={{
+                flex: rail ? "none" : 1,
+                width: rail ? "100%" : undefined,
+                py: 0.75,
+                borderRadius: 1.5,
+                border: 1,
+                borderColor: "divider",
+                fontSize: 13,
+              }}
+            >
+              Log in
+            </ButtonBase>
+          )}
+          {onToggleCollapsed ? (
+            <Tooltip
+              title={rail ? "Expand sidebar" : "Collapse sidebar"}
+              placement="right"
+            >
+              <IconButton
+                size="small"
+                aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
+                onClick={onToggleCollapsed}
+                sx={{ color: "text.secondary" }}
+              >
+                <ViewSidebarOutlinedIcon sx={{ fontSize: 18 }} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+        </Stack>
+      </Box>
+    </SidebarRailContext.Provider>
   );
 }
 
-function AppShellContent({
+const PAGE_NAMES: Record<string, string> = {
+  account: "Account",
+  admin: "Admin",
+  dashboard: "Dashboard",
+  organizations: "Organization",
+  projects: "Projects",
+};
+
+/** Fallback for the mobile bar's label when the layout passes no `title`. */
+function pageNameFromPathname(pathname: string) {
+  const segment = pathname.split("/")[1] ?? "";
+  return PAGE_NAMES[segment] ?? "Projects";
+}
+
+export function AppShell({
   children,
+  currentProject,
   initialUser,
+  sidebarContent,
+  sidebarFooter,
+  title,
 }: {
   children: React.ReactNode;
+  /** The project being viewed; the sidebar top shows "scarn" without it. */
+  currentProject?: CurrentProject;
   initialUser?: AppShellUser | null;
+  /** The middle of the sidebar, between the brand and the profile menu. */
+  sidebarContent?: React.ReactNode;
+  /** Rows just above the profile menu, e.g. the project's Settings link. */
+  sidebarFooter?: React.ReactNode;
+  /** The current page's name, shown in the mobile top bar. */
+  title?: string;
 }) {
-  const title = useAppShellTitle();
-  const orgId = useAppShellOrgId();
-  const ownerUsername = useAppShellOwnerUsername();
   const { data: session } = authClient.useSession();
   const user = session?.user ?? initialUser ?? null;
   const userId = user?.id;
   const userEmail = user?.email;
-  const userUsername = user?.username;
-  const userName = user?.name;
-  const userImage = user?.image;
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useSidebarCollapsed();
+  // The drawer remembers the path it was opened on, so any navigation
+  // closes it without an effect.
+  const [drawerOpenedAt, setDrawerOpenedAt] = useState<string | null>(null);
+  const mobileOpen = drawerOpenedAt !== null && drawerOpenedAt === pathname;
 
   useEffect(() => {
     if (!userId) return;
@@ -175,156 +260,85 @@ function AppShellContent({
     <Box
       sx={{
         display: "flex",
-        flexDirection: "column",
         height: "100dvh",
         overflow: "hidden",
       }}
     >
-      <AppBar position="static" elevation={0} sx={{ flexShrink: 0 }}>
-        <Toolbar sx={{ minHeight: { xs: 56, sm: 56 } }}>
-          <Stack
-            direction="row"
-            spacing={1.25}
-            alignItems="center"
-            sx={{ flexGrow: 1, minWidth: 0 }}
-          >
-            <Image
-              src="/brand-icon.svg"
-              alt="scarn logo"
-              width={26}
-              height={26}
-              style={{
-                display: "block",
-                borderRadius: "18%",
-                boxShadow:
-                  "0 4px 12px -2px color-mix(in srgb, var(--color-accent) 30%, transparent)",
-              }}
-            />
-            <Typography
-              component={Link}
-              href="/"
-              sx={{
-                fontWeight: 600,
-                fontSize: 14,
-                color: "inherit",
-                textDecoration: "none",
-                borderRadius: 1,
-                px: 0.75,
-                py: 0.5,
-                "&:hover": { backgroundColor: "var(--color-bg-hover)" },
-              }}
-            >
-              scarn
-            </Typography>
-            {ownerUsername && orgId && (
-              <>
-                <Typography
-                  component="span"
-                  aria-hidden
-                  sx={{
-                    color: "text.disabled",
-                    fontSize: 14,
-                    userSelect: "none",
-                  }}
-                >
-                  /
-                </Typography>
-                <Typography
-                  component={Link}
-                  href={`/organizations/${orgId}/settings`}
-                  sx={{
-                    fontWeight: 400,
-                    fontSize: 14,
-                    color: "text.primary",
-                    textDecoration: "none",
-                    borderRadius: 1,
-                    px: 0.75,
-                    py: 0.5,
-                    whiteSpace: "nowrap",
-                    "&:hover": { backgroundColor: "var(--color-bg-hover)" },
-                  }}
-                >
-                  {ownerUsername}
-                </Typography>
-              </>
-            )}
-            {title && (
-              <>
-                <Typography
-                  component="span"
-                  aria-hidden
-                  sx={{
-                    color: "text.disabled",
-                    fontSize: 14,
-                    userSelect: "none",
-                  }}
-                >
-                  /
-                </Typography>
-                <Typography
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: 14,
-                    color: "text.primary",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {title}
-                </Typography>
-              </>
-            )}
-          </Stack>
-          {user ? (
-            <AppShellProfileMenu
-              userName={userName}
-              userUsername={userUsername}
-              userEmail={userEmail}
-              userImage={userImage}
-            />
-          ) : (
-            // A non-member public-project viewer (issue #150) has no session
-            // at all — there's nothing for a profile menu to show, and
-            // "Sign out" would be nonsensical.
-            <Button
-              component={Link}
-              href="/login"
-              color="inherit"
-              variant="outlined"
-              size="small"
-              sx={{ borderColor: "rgba(240, 246, 252, 0.24)" }}
-            >
-              Log in
-            </Button>
-          )}
-        </Toolbar>
-      </AppBar>
+      <Box
+        sx={{
+          display: { xs: "none", md: "flex" },
+          flexShrink: 0,
+          borderRight: 1,
+          borderColor: "divider",
+        }}
+      >
+        <SidebarFrame
+          rail={collapsed}
+          user={user}
+          currentProject={currentProject}
+          onToggleCollapsed={() => {
+            setCollapsed(!collapsed);
+          }}
+          footer={sidebarFooter}
+        >
+          {sidebarContent}
+        </SidebarFrame>
+      </Box>
+      <Drawer
+        variant="temporary"
+        open={mobileOpen}
+        onClose={() => {
+          setDrawerOpenedAt(null);
+        }}
+        sx={{ display: { xs: "block", md: "none" } }}
+      >
+        <SidebarFrame
+          rail={false}
+          user={user}
+          currentProject={currentProject}
+          footer={sidebarFooter}
+        >
+          {sidebarContent}
+        </SidebarFrame>
+      </Drawer>
       <Box
         component="main"
         sx={{
           flex: 1,
+          minWidth: 0,
+          minHeight: 0,
           display: "flex",
           flexDirection: "column",
-          minHeight: 0,
         }}
       >
+        <Box
+          sx={{
+            display: { xs: "flex", md: "none" },
+            alignItems: "center",
+            gap: 1,
+            height: 48,
+            flexShrink: 0,
+            px: 1,
+            borderBottom: 1,
+            borderColor: "divider",
+            bgcolor: "var(--color-bg-header)",
+          }}
+        >
+          <IconButton
+            size="small"
+            aria-label="Open navigation"
+            onClick={() => {
+              setDrawerOpenedAt(pathname);
+            }}
+          >
+            <MenuIcon fontSize="small" />
+          </IconButton>
+          <Typography sx={{ fontSize: 14, fontWeight: 600 }} noWrap>
+            {title ?? pageNameFromPathname(pathname)}
+          </Typography>
+        </Box>
         {children}
       </Box>
     </Box>
-  );
-}
-
-export function AppShell({
-  children,
-  initialUser,
-}: {
-  children: React.ReactNode;
-  initialUser?: AppShellUser | null;
-}) {
-  return (
-    <AppShellProvider>
-      <AppShellContent initialUser={initialUser}>{children}</AppShellContent>
-    </AppShellProvider>
   );
 }

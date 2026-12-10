@@ -17,8 +17,16 @@ import { serialTest, unwrapAsync } from "tests/utils";
 import { createRepoConversationHarness } from "./repo-conversation-test-support";
 
 describe("repo conversations: creating", () => {
-  const { h, create, created, member, statusOf, runsOf, conversationOf } =
-    createRepoConversationHarness();
+  const {
+    h,
+    create,
+    created,
+    member,
+    publishEnvironment,
+    statusOf,
+    runsOf,
+    conversationOf,
+  } = createRepoConversationHarness();
 
   serialTest(
     "opens a pending conversation with the question and a queued chat Task, without a work item or pipeline",
@@ -107,6 +115,75 @@ describe("repo conversations: creating", () => {
     ]);
     expect(two?.taskExecutionConfigId).toBe(one?.taskExecutionConfigId ?? "");
   });
+
+  const configOfTask = async (taskId: string) => {
+    const task = await h.loadTask(parseUuidV7(taskId));
+    return await h.appContext.taskExecutionConfigRepo.load(
+      parseUuidV7(task?.taskExecutionConfigId ?? ""),
+    );
+  };
+
+  serialTest(
+    "without an environment the chat Task runs on the repo default",
+    async () => {
+      const chat = await created();
+      const config = await configOfTask(chat.taskId);
+      expect(config?.environment).toBeNull();
+      expect(config?.git).toEqual({
+        mode: "readOnly",
+        gitCredentials: "none",
+        baseBranch: null,
+      });
+    },
+  );
+
+  serialTest(
+    "with a named environment the chat Task runs in it, still read-only with no credentials",
+    async () => {
+      const name = await publishEnvironment();
+      const chat = await create("Which env am I in?", undefined, undefined, {
+        name,
+      });
+      const config = await configOfTask(chat.taskId);
+      expect(config?.environment).toEqual({ kind: "named", name });
+      expect(config?.git).toEqual({
+        mode: "readOnly",
+        gitCredentials: "none",
+        baseBranch: null,
+      });
+
+      const plain = await created();
+      const plainTask = await h.loadTask(parseUuidV7(plain.taskId));
+      const namedTask = await h.loadTask(parseUuidV7(chat.taskId));
+      expect(namedTask?.taskExecutionConfigId).not.toBe(
+        plainTask?.taskExecutionConfigId ?? "",
+      );
+    },
+  );
+
+  serialTest(
+    "an unknown environment is refused with 422 and creates nothing",
+    async () => {
+      const { ownerId } = h.requireSetup();
+      const question = `Unknown env ${crypto.randomUUID()}`;
+      const countMessages = async () =>
+        (
+          await getDb()
+            .select()
+            .from(conversationMessages)
+            .where(eq(conversationMessages.authorUserId, ownerId))
+        ).filter((each) => each.body === question).length;
+
+      expect(
+        await statusOf(
+          create(question, undefined, undefined, {
+            name: `missing-${crypto.randomUUID().slice(0, 8)}`,
+          }),
+        ),
+      ).toEqual({ status: 422, code: "ENVIRONMENT_NOT_FOUND" });
+      expect(await countMessages()).toBe(0);
+    },
+  );
 
   serialTest(
     "with no worker, the question stays queued with nothing delivered",

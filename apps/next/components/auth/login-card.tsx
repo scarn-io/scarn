@@ -29,9 +29,9 @@ import {
   type EmailPasswordSubmission,
 } from "./email-password-form";
 
-// Links straight at `/tour` rather than the project root, which now always
-// redirects (`(content)/page.tsx`) — skipping that hop for the landing
-// site's highest-intent CTA.
+// Links straight at `/tour` rather than the project root, which redirects
+// here for the demo project (`(content)/page.tsx`) — skipping that hop for
+// the landing site's highest-intent CTA.
 const DEMO_TOUR_PATH = projectSubPath(
   DEMO_ACCOUNT_USERNAME,
   DEMO_PROJECT_SLUG,

@@ -145,7 +145,7 @@ describe("ProjectsNewPageClient", () => {
     fireEvent.click(view.getByRole("button", { name: "Create project" }));
 
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith("/connor/api/work-items");
+      expect(pushMock).toHaveBeenCalledWith("/connor/api");
     });
     expect(createCalls).toEqual([
       {
@@ -188,7 +188,7 @@ describe("ProjectsNewPageClient", () => {
     fireEvent.click(await view.findByRole("button", { name: "Skip for now" }));
 
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith("/connor/api/work-items");
+      expect(pushMock).toHaveBeenCalledWith("/connor/api");
     });
     expect(createCalls).toEqual([
       {

@@ -213,7 +213,7 @@ describe("InviteAcceptPanel", () => {
     });
 
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith("/owner/acme-platform/work-items");
+      expect(pushMock).toHaveBeenCalledWith("/owner/acme-platform");
     });
   });
 
@@ -247,7 +247,7 @@ describe("InviteAcceptPanel", () => {
     });
 
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith("/owner/acme-platform/work-items");
+      expect(pushMock).toHaveBeenCalledWith("/owner/acme-platform");
     });
   });
 

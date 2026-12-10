@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   projectRoutePath,
   type ProjectRouteLocation,
@@ -6,26 +6,33 @@ import {
 import { ProjectSettingsPage } from "../pages/project-settings-page";
 import { ProjectWorkItemsPage } from "../pages/project-work-items-page";
 
-export class ProjectTabsBar {
+/** The project's links in the app sidebar (Settings sits in its footer). */
+export class ProjectNav {
   constructor(
     readonly page: Page,
     readonly location: ProjectRouteLocation,
   ) {}
 
+  private link(name: string): Locator {
+    return this.page
+      .getByRole("navigation", { name: "Main", exact: true })
+      .getByRole("link", { name, exact: true });
+  }
+
   async goToSettings(): Promise<ProjectSettingsPage> {
-    await this.page.getByRole("tab", { name: "Settings" }).click();
+    await this.link("Settings").click();
     return ProjectSettingsPage.fromPage(this.page);
   }
 
-  /** Opens the Runs tab (pipeline runs and Tasks) and waits for its URL. */
+  /** Opens Runs (pipeline runs and Tasks) and waits for its URL. */
   async goToRuns(): Promise<void> {
     const runsPath = `${projectRoutePath(this.location)}/runs`;
-    await this.page.getByRole("tab", { name: "Runs" }).click();
+    await this.link("Runs").click();
     await this.page.waitForURL((url) => url.pathname === runsPath);
   }
 
   async goToWorkItems(): Promise<ProjectWorkItemsPage> {
-    await this.page.getByRole("tab", { name: "Work Items" }).click();
+    await this.link("Work Items").click();
     return ProjectWorkItemsPage.fromPage(this.page);
   }
 }

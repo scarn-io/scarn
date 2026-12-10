@@ -1,12 +1,16 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
+import { ProjectsSidebarNav } from "@/components/sidebar-nav";
 import { getServerSession } from "@/app/_lib/auth";
-import { loginRedirectPath, onboardingRedirectPath } from "@/app/_lib/callback-url";
+import {
+  loginRedirectPath,
+  onboardingRedirectPath,
+} from "@/app/_lib/callback-url";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProtectedLayout({
-  children
+  children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
@@ -24,5 +28,12 @@ export default async function ProtectedLayout({
     redirect(await onboardingRedirectPath());
   }
 
-  return <AppShell initialUser={session.user}>{children}</AppShell>;
+  return (
+    <AppShell
+      initialUser={session.user}
+      sidebarContent={<ProjectsSidebarNav />}
+    >
+      {children}
+    </AppShell>
+  );
 }

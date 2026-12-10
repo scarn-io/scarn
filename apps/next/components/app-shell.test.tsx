@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { JSDOM } from "jsdom";
 import { posthogTestMock } from "@scarn/observability/analytics/test-mocks/posthog-browser";
 import { installDom } from "@/tests/support/install-dom";
@@ -14,6 +20,8 @@ let mockSession: {
   };
 } | null = null;
 
+let mockPathname = "/";
+
 const signOutMock = mock(async () => {});
 const identifyMock = mock(() => {});
 const resetMock = mock(() => {});
@@ -26,6 +34,12 @@ void mock.module("next/image", () => ({
       data-testid="mock-next-image"
     />
   ),
+}));
+
+void mock.module("next/navigation", () => ({
+  usePathname: () => mockPathname,
+  useRouter: () => ({ push() {}, replace() {}, prefetch() {} }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 void mock.module("@/app/_lib/auth-client", () => ({
@@ -61,7 +75,8 @@ void mock.module("@scarn/observability/analytics/browser", () => ({
   reset: resetMock,
 }));
 
-const { AppShell } = await import("./app-shell");
+const { AppShell, SIDEBAR_COLLAPSED_STORAGE_KEY } = await import("./app-shell");
+const { ProjectsSidebarNav } = await import("./sidebar-nav");
 const { getUserInitials } = await import("./user-initials");
 
 describe("AppShell", () => {
@@ -97,6 +112,7 @@ describe("AppShell", () => {
       writable: true,
     });
 
+    mockPathname = "/";
     identifyMock.mockClear();
     resetMock.mockClear();
     signOutMock.mockClear();
@@ -113,6 +129,7 @@ describe("AppShell", () => {
 
   afterEach(() => {
     cleanup();
+    window.localStorage.clear();
   });
 
   test("falls back to user initials and opens the sign-out menu from the profile button", async () => {
@@ -192,6 +209,91 @@ describe("AppShell", () => {
     expect(
       view.queryByRole("button", { name: "Open profile menu" }),
     ).toBeNull();
+  });
+
+  test("collapses the sidebar to a rail and remembers the choice", () => {
+    const view = render(
+      <AppShell sidebarContent={<ProjectsSidebarNav />}>
+        <div>content</div>
+      </AppShell>,
+    );
+
+    const nav = view.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByText("Projects")).toBeTruthy();
+
+    fireEvent.click(view.getByRole("button", { name: "Collapse sidebar" }));
+
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY)).toBe(
+      "1",
+    );
+    expect(within(nav).queryByText("Projects")).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Projects" })).toBeTruthy();
+
+    fireEvent.click(view.getByRole("button", { name: "Expand sidebar" }));
+
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY)).toBe(
+      "0",
+    );
+    expect(within(nav).getByText("Projects")).toBeTruthy();
+  });
+
+  test("starts collapsed when the stored choice says so", () => {
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, "1");
+
+    const view = render(
+      <AppShell sidebarContent={<ProjectsSidebarNav />}>
+        <div>content</div>
+      </AppShell>,
+    );
+
+    expect(view.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+    expect(
+      within(view.getByRole("navigation", { name: "Main" })).queryByText(
+        "Projects",
+      ),
+    ).toBeNull();
+  });
+
+  test("opens the mobile drawer from the top bar and closes it on navigation", async () => {
+    mockPathname = "/pam-beesly/dunder";
+
+    const view = render(
+      <AppShell title="Dunder Mifflin" sidebarContent={<ProjectsSidebarNav />}>
+        <div>content</div>
+      </AppShell>,
+    );
+
+    expect(view.getByText("Dunder Mifflin")).toBeTruthy();
+    // The open drawer is a modal that marks the rest of the page aria-hidden,
+    // so count sidebars including hidden ones.
+    expect(
+      view.getAllByRole("navigation", { name: "Main", hidden: true }),
+    ).toHaveLength(1);
+
+    fireEvent.click(view.getByRole("button", { name: "Open navigation" }));
+
+    expect(
+      within(document.body).getAllByRole("navigation", {
+        name: "Main",
+        hidden: true,
+      }),
+    ).toHaveLength(2);
+
+    mockPathname = "/pam-beesly/dunder/runs";
+    view.rerender(
+      <AppShell title="Dunder Mifflin" sidebarContent={<ProjectsSidebarNav />}>
+        <div>content</div>
+      </AppShell>,
+    );
+
+    await waitFor(() => {
+      expect(
+        within(document.body).getAllByRole("navigation", {
+          name: "Main",
+          hidden: true,
+        }),
+      ).toHaveLength(1);
+    });
   });
 });
 

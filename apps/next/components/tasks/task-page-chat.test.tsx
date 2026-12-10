@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  onTestFinished,
+  test,
+} from "bun:test";
 import type { ConversationContract } from "@scarn/api/frontend-contracts";
 import {
   buildChat,
@@ -12,9 +19,12 @@ import {
   serve,
 } from "./task-page-chat-test-support";
 
+Object.assign(globalThis, { Event: window.Event });
+
 const { act, cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
 const { DELETE_CONFIRMATION_TEXT } = await import("./task-chat-extras");
+const { INBOX_CHANGED_EVENT } = await import("@/components/inbox/inbox-api");
 
 const renderPage = async () => {
   const view = await act(async () => render(await chatTaskPage()));
@@ -282,7 +292,15 @@ describe("TaskPage for a chat", () => {
       expect(view.queryByLabelText("Message Scarn")).toBeNull();
     });
 
-    test("Delete shows the exact warning, then goes back to Runs", async () => {
+    test("Delete shows the exact warning, tells run lists to refresh, then goes back to Runs", async () => {
+      let changes = 0;
+      const onChanged = () => {
+        changes += 1;
+      };
+      window.addEventListener(INBOX_CHANGED_EVENT, onChanged);
+      onTestFinished(() => {
+        window.removeEventListener(INBOX_CHANGED_EVENT, onChanged);
+      });
       const view = await renderPage();
 
       fireEvent.click(view.getByRole("button", { name: "Delete" }));
@@ -302,6 +320,7 @@ describe("TaskPage for a chat", () => {
         expect(chatApi.pushes).toEqual(["/alice/demo/runs"]);
       });
       expect(chatApi.deleteCalls).toBe(1);
+      expect(changes).toBe(1);
     });
   });
 });
