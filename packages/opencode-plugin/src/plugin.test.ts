@@ -7,7 +7,7 @@ import {
   SCARN_RPC_ID,
   type ScarnListToolsOutput,
 } from "./scarn-rpc";
-import { SCARN_END_CONVERSATION_TOOL } from "./tools/scarn-end-conversation";
+import { SCARN_FINISH_TASK_TOOL } from "./tools/scarn-finish-task";
 import { SCARN_SUBMIT_ARTIFACT_TOOL } from "./tools/scarn-submit-artifact";
 import { SCARN_SUBMIT_STEP_FINDINGS_TOOL } from "./tools/scarn-submit-step-findings";
 import {
@@ -30,10 +30,20 @@ import {
 
 const BASE_TOOLS = [
   "playwright-trace-analyzer",
-  SCARN_END_CONVERSATION_TOOL,
   SCARN_SUBMIT_ARTIFACT_TOOL,
   SCARN_SUBMIT_STEP_FINDINGS_TOOL,
 ];
+
+const TASK_READ_TOOLS = [SCARN_GET_TASK_TOOL, SCARN_GET_TASK_TRANSCRIPT_TOOL];
+
+/** A run's tools without API access, when its Task takes turns. */
+const OFFLINE_RUN_TOOLS = [...BASE_TOOLS, SCARN_FINISH_TASK_TOOL];
+
+/**
+ * A run's tools when its Task takes turns and it can reach the API, as
+ * `workItemTestWorkspace`'s does.
+ */
+const RUN_TOOLS = [...OFFLINE_RUN_TOOLS, ...TASK_READ_TOOLS];
 
 const ALL_WORK_ITEM_TOOLS = [
   SCARN_BLOCK_WORK_ITEM_TOOL,
@@ -129,17 +139,35 @@ describe("ScarnOpencodePlugin", () => {
     });
   });
 
+  test("setup registers scarn-finish-task only when the Task takes turns", async () => {
+    const withTurns = await workItemTestWorkspace({ grants: [] });
+    const lastTurn = await workItemTestWorkspace({
+      grants: [],
+      turnsRemaining: 0,
+    });
+    const defaultMode = await workItemTestWorkspace({
+      grants: [],
+      turnsRemaining: null,
+    });
+
+    expect(await registeredToolNames(withTurns)).toEqual(RUN_TOOLS.sort());
+    expect(await registeredToolNames(lastTurn)).toEqual(RUN_TOOLS.sort());
+    expect(await registeredToolNames(defaultMode)).toEqual(
+      [...BASE_TOOLS, ...TASK_READ_TOOLS].sort(),
+    );
+  });
+
   test("setup registers no work item tools for a run not on a work item", async () => {
     const directory = await workItemTestWorkspace({ workItemId: null });
 
-    expect(await registeredToolNames(directory)).toEqual(BASE_TOOLS.sort());
+    expect(await registeredToolNames(directory)).toEqual(RUN_TOOLS.sort());
   });
 
   test("setup registers every work item tool with every grant", async () => {
     const directory = await workItemTestWorkspace({ grants: ALL_GRANTS });
 
     expect(await registeredToolNames(directory)).toEqual(
-      [...BASE_TOOLS, ...ALL_WORK_ITEM_TOOLS].sort(),
+      [...RUN_TOOLS, ...ALL_WORK_ITEM_TOOLS].sort(),
     );
   });
 
@@ -154,12 +182,12 @@ describe("ScarnOpencodePlugin", () => {
     });
 
     expect(await registeredToolNames(allowed)).toEqual(
-      [...BASE_TOOLS, SCARN_REQUEST_ACCESS_TOOL].sort(),
+      [...RUN_TOOLS, SCARN_REQUEST_ACCESS_TOOL].sort(),
     );
-    expect(await registeredToolNames(refused)).toEqual(BASE_TOOLS.sort());
+    expect(await registeredToolNames(refused)).toEqual(RUN_TOOLS.sort());
   });
 
-  test("setup registers the Task read tools only on a Chat that can reach the API", async () => {
+  test("setup registers the Task read tools on every run that can reach the API", async () => {
     const chat = await workItemTestWorkspace({
       workItemId: null,
       grants: [],
@@ -172,24 +200,26 @@ describe("ScarnOpencodePlugin", () => {
       api: null,
     });
     const step = await workItemTestWorkspace({ workItemId: null, grants: [] });
+    const stepWithoutApi = await workItemTestWorkspace({
+      workItemId: null,
+      grants: [],
+      api: null,
+    });
 
-    expect(await registeredToolNames(chat)).toEqual(
-      [
-        ...BASE_TOOLS,
-        SCARN_GET_TASK_TOOL,
-        SCARN_GET_TASK_TRANSCRIPT_TOOL,
-      ].sort(),
-    );
+    expect(await registeredToolNames(chat)).toEqual(RUN_TOOLS.sort());
+    expect(await registeredToolNames(step)).toEqual(RUN_TOOLS.sort());
     expect(await registeredToolNames(chatWithoutApi)).toEqual(
-      BASE_TOOLS.sort(),
+      OFFLINE_RUN_TOOLS.sort(),
     );
-    expect(await registeredToolNames(step)).toEqual(BASE_TOOLS.sort());
+    expect(await registeredToolNames(stepWithoutApi)).toEqual(
+      OFFLINE_RUN_TOOLS.sort(),
+    );
   });
 
   test("setup registers no work item tools without grants", async () => {
     const directory = await workItemTestWorkspace({ grants: [] });
 
-    expect(await registeredToolNames(directory)).toEqual(BASE_TOOLS.sort());
+    expect(await registeredToolNames(directory)).toEqual(RUN_TOOLS.sort());
   });
 
   const SINGLE_GRANT_CASES = [
@@ -224,7 +254,7 @@ describe("ScarnOpencodePlugin", () => {
       const directory = await workItemTestWorkspace({ grants: [granted] });
 
       expect(await registeredToolNames(directory)).toEqual(
-        [...BASE_TOOLS, ...tools].sort(),
+        [...RUN_TOOLS, ...tools].sort(),
       );
     });
   }

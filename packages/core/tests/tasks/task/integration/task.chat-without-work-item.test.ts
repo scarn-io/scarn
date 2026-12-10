@@ -1,11 +1,16 @@
 import { describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
+import {
+  BUILT_IN_CHAT_CONFIG,
+  type ChatConfig,
+} from "@/conversations/chat-config/domain/chat-config";
 import { ConversationEntity } from "@/conversations/conversation/domain/conversation-entity";
 import { DrizzleConversationRepo } from "@/conversations/conversation/infra/drizzle-conversation-repo";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { userNotifications } from "@/lib/db/schema";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
+import { followUpOf } from "@/tasks/task/domain/task-follow-up";
 import { DrizzleTaskRepo } from "@/tasks/task/infra/drizzle-task-repo";
 import { DrizzleTaskRunRepo } from "@/tasks/task-run/infra/drizzle-task-run-repo";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
@@ -23,7 +28,10 @@ describe("a chat: a Task without a work item", () => {
     createHandOverHarness();
 
   /** A queued chat Task started by `startedByUserId`, with its first run. */
-  const seedChat = async (startedByUserId = requireSetup().ownerId) => {
+  const seedChat = async (
+    startedByUserId = requireSetup().ownerId,
+    chatConfig: ChatConfig | null = BUILT_IN_CHAT_CONFIG,
+  ) => {
     const { projectId } = requireSetup();
     const conversation = await conversationRepo.create(
       ConversationEntity.start({ projectId, workItemId: null, now: NOW }),
@@ -33,6 +41,7 @@ describe("a chat: a Task without a work item", () => {
         projectId,
         workItemId: null,
         conversationId: conversation.id,
+        chatConfig,
         kind: "agent",
         prompt: "How does checkout work?",
         grants: [{ resource: "workItem", action: "read", scope: "self" }],
@@ -42,9 +51,7 @@ describe("a chat: a Task without a work item", () => {
       }),
     );
     const run = await taskRunRepo.create(
-      task.newRun({
-        number: 1,
-        reason: "initial",
+      task.startRun({
         status: "queued",
         now: NOW,
       }),
@@ -121,32 +128,93 @@ describe("a chat: a Task without a work item", () => {
     },
   );
 
-  serialTest("a hand-over notifies only the Task's starter", async () => {
-    const other = await createTestUserAndSession({
-      email: `chat-starter-${crypto.randomUUID()}@example.com`,
-    });
-    const { task, run, conversationId } = await seedChat(
-      parseUuidV7(other.userId),
-    );
-    const claimToken = await claimRun(run.id);
-    await unwrapAsync(
-      apiClient.api["task-runs"]({ taskRunId: run.id }).yields.post(
-        { claimToken, message: "It goes through the cart service." },
-        { headers: requireSetup().headers },
-      ),
-    );
+  serialTest(
+    "a hand-over ends the chat and tells only its starter the answer is ready",
+    async () => {
+      const other = await createTestUserAndSession({
+        email: `chat-starter-${crypto.randomUUID()}@example.com`,
+      });
+      const { task, run, conversationId } = await seedChat(
+        parseUuidV7(other.userId),
+      );
+      const claimToken = await claimRun(run.id);
+      await unwrapAsync(
+        apiClient.api["task-runs"]({ taskRunId: run.id }).yields.post(
+          { claimToken, message: "It goes through the cart service." },
+          { headers: requireSetup().headers },
+        ),
+      );
 
-    expect((await loadTask(task.id))?.status).toBe("waiting_for_person");
-    const notified = await getDb()
-      .select()
-      .from(userNotifications)
-      .where(eq(userNotifications.taskId, task.id));
-    expect(notified).toHaveLength(1);
-    expect(notified[0]).toMatchObject({
-      kind: "result_ready",
-      recipientUserId: other.userId,
-      workItemId: null,
-      payloadJson: { conversationId },
-    });
+      expect(await loadTask(task.id)).toMatchObject({
+        status: "succeeded",
+        resultJson: {
+          conversationId,
+          summary: "It goes through the cart service.",
+        },
+      });
+      const notified = await getDb()
+        .select()
+        .from(userNotifications)
+        .where(eq(userNotifications.taskId, task.id));
+      expect(notified).toHaveLength(1);
+      expect(notified[0]).toMatchObject({
+        kind: "result_ready",
+        recipientUserId: other.userId,
+        workItemId: null,
+        payloadJson: { conversationId },
+      });
+    },
+  );
+
+  serialTest("a chat's worker context has the chat preamble", async () => {
+    const { run } = await seedChat();
+
+    const context = await workerContext(run.id, await claimRun(run.id));
+
+    expect(context.agentPrompt.promptText).toContain(
+      "You are answering questions in a Scarn repo conversation",
+    );
   });
+
+  serialTest(
+    "a follow-up without a work item that isn't marked a chat gets the step framing",
+    async () => {
+      const { projectId, ownerId } = requireSetup();
+      const conversation = await conversationRepo.create(
+        ConversationEntity.start({ projectId, workItemId: null, now: NOW }),
+      );
+      const first = await taskRepo.create(
+        TaskEntity.create({
+          projectId,
+          workItemId: null,
+          conversationId: conversation.id,
+          kind: "agent",
+          prompt: "Summarize the release notes.",
+          startedByUserId: ownerId,
+          status: "succeeded",
+          createdAt: NOW,
+        }),
+      );
+      const followUp = await taskRepo.create(
+        followUpOf(first, { status: "queued", now: NOW }),
+      );
+      const run = await taskRunRepo.create(
+        followUp.startRun({ status: "queued", now: NOW }),
+      );
+
+      const context = await workerContext(run.id, await claimRun(run.id));
+
+      expect(followUp).toMatchObject({
+        workItemId: null,
+        startedByScheduleId: null,
+        chatConfig: null,
+      });
+      expect(context.agentPrompt.promptText).toContain(
+        "You are executing a Scarn step",
+      );
+      expect(context.agentPrompt.promptText).not.toContain(
+        "Scarn repo conversation",
+      );
+    },
+  );
 });

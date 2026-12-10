@@ -20,6 +20,7 @@ describe("repo conversations: retrying", () => {
     fail,
     cancel,
     runsOf,
+    latestOf,
     reply,
     retry,
     conversationOf,
@@ -35,13 +36,15 @@ describe("repo conversations: retrying", () => {
       const retried = await retry(chat.taskId, chat.taskRunId);
       expect(retried.status).toBe(200);
       const runs = await runsOf(chat.taskId);
-      expect(runs.map(({ reason, status }) => ({ reason, status }))).toEqual([
-        { reason: "initial", status: "failed" },
-        { reason: "retry", status: "queued" },
+      expect(
+        runs.map(({ turn, attempt, status }) => ({ turn, attempt, status })),
+      ).toEqual([
+        { turn: 1, attempt: 1, status: "failed" },
+        { turn: 1, attempt: 2, status: "queued" },
       ]);
       expect(runs[1]?.sessionObjectKey ?? null).toBeNull();
       const conversation = await conversationOf(conversationId);
-      expect(conversation.status).toBe("reply_pending");
+      expect(conversation.status).toBe("queued");
       expect(conversation.messages.map((each) => each.authorKind)).toEqual([
         "person",
       ]);
@@ -49,23 +52,25 @@ describe("repo conversations: retrying", () => {
   );
 
   serialTest(
-    "a failed later turn reopens the conversation for the agent with no system message",
+    "a failed follow-up gives the agent the floor again with no system message",
     async () => {
       const chat = await created();
       const conversationId = parseUuidV7(chat.conversationId);
       await answer(chat.taskRunId, "First answer.");
       await reply(conversationId, "Follow-up?");
-      const continuationId = (await runsOf(chat.taskId))[1]?.id ?? "";
-      const claimToken = await claim(continuationId);
-      await h.workerContext(continuationId, claimToken);
-      await h.completeRun(continuationId, claimToken, {
+      const followUp = await latestOf(chat.conversationId);
+      const claimToken = await claim(followUp.taskRunId);
+      await h.workerContext(followUp.taskRunId, claimToken);
+      await h.completeRun(followUp.taskRunId, claimToken, {
         status: "failed",
         errorJson: FAILURE,
       });
 
-      expect((await retry(chat.taskId, continuationId)).status).toBe(200);
+      expect((await retry(followUp.taskId, followUp.taskRunId)).status).toBe(
+        200,
+      );
       const conversation = await conversationOf(conversationId);
-      expect(conversation.status).toBe("agent_turn");
+      expect(conversation.status).toBe("working");
       expect(
         conversation.messages.some((each) => each.authorKind === "system"),
       ).toBe(false);
@@ -95,21 +100,30 @@ describe("repo conversations: retrying", () => {
     expect(await runsOf(chat.taskId)).toHaveLength(2);
   });
 
-  serialTest("the generic Task retry can't reopen an ended chat", async () => {
+  serialTest("a cancelled chat's Task is retried", async () => {
     const chat = await created();
-    const conversationId = parseUuidV7(chat.conversationId);
     await cancel(chat.taskId);
-    const before = await conversationOf(conversationId);
-    expect(before.status).toBe("closed");
+
+    expect((await retry(chat.taskId, chat.taskRunId)).status).toBe(200);
+    expect(
+      (await runsOf(chat.taskId)).map(({ turn, attempt }) => [turn, attempt]),
+    ).toEqual([
+      [1, 1],
+      [1, 2],
+    ]);
+  });
+
+  serialTest("a succeeded chat's Task isn't retried", async () => {
+    const chat = await created();
+    await h.completeRun(chat.taskRunId, await claim(chat.taskRunId), {
+      status: "succeeded",
+      resultJson: { summary: "Checkout posts to /orders." },
+    });
 
     expect(await retry(chat.taskId, chat.taskRunId)).toEqual({
-      status: 409,
-      code: "CONVERSATION_ENDED",
+      status: 422,
+      code: "TASK_NOT_RETRYABLE",
     });
-    expect(await conversationOf(conversationId)).toEqual(before);
     expect(await runsOf(chat.taskId)).toHaveLength(1);
-    expect((await h.loadTask(parseUuidV7(chat.taskId)))?.status).toBe(
-      "cancelled",
-    );
   });
 });

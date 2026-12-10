@@ -59,7 +59,7 @@ const parseArchive = (bytes: Uint8Array): LogLineContract[] =>
     });
 
 /**
- * A running Chat's read of one run's log lines (`scarn-get-task-transcript`),
+ * A running run's read of one run's log lines (`scarn-get-task-transcript`),
  * under the same rule as `readTaskRunTask`: the durable archive once the run
  * is terminal (metered as a log read, as the UI's archive read is), the live
  * feed while it runs, or a terminal run's live feed while its archive isn't
@@ -79,19 +79,20 @@ export const readTaskRunTaskLog = async (
   }
   const { task, userAuthz } = access.value;
   const target = (await deps.taskRunRepo.listByTaskId(task.id)).find(
-    (run) => run.number === parsed.runNumber,
+    (run) => run.turn === parsed.turn && run.attempt === parsed.attempt,
   );
   if (!target) {
     return Result.err(
       new ResourceNotFoundError(
         "Task run",
-        `${task.id} #${String(parsed.runNumber)}`,
+        `${task.id} turn ${String(parsed.turn)} attempt ${String(parsed.attempt)}`,
       ),
     );
   }
   const summary = {
     taskRunId: target.id,
-    runNumber: target.number,
+    turn: target.turn,
+    attempt: target.attempt,
     status: target.status,
   };
 

@@ -15,6 +15,7 @@ import { Box, Button, Stack, Tab, Tabs } from "@mui/material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { AutomationMapPanel } from "../automation-graph/automation-map-panel";
+import { ConcurrencyGroupsPanel } from "../concurrency-groups/concurrency-groups-panel";
 import { PageHeader } from "../page-header";
 import {
   useHasProjectPermission,
@@ -29,12 +30,12 @@ import { useProjectLiveCounts } from "./use-pipeline-live-counts";
 
 const stepDefinitionsArraySchema = z.array(stepDefinitionSchema);
 
-type LibraryTab = "step-library" | "automation-map";
+type LibraryTab = "step-library" | "automation-map" | "concurrency-groups";
 
 /**
  * The Pipelines & Automations page body: automations (what starts work)
  * with their switches, the pipelines (what runs) as cards with live counts,
- * then the Step Library and the automation map.
+ * then the Step Library, the automation map and the concurrency groups.
  */
 export function PipelinePageTabs({
   projectId,
@@ -148,17 +149,22 @@ export function PipelinePageTabs({
               onChange={(_, value: LibraryTab) => {
                 setLibraryTab(value);
               }}
-              aria-label="Step library and automation map"
+              aria-label="Step library, automation map and concurrency groups"
             >
               <Tab label="Step Library" value="step-library" />
               <Tab label="Automation map" value="automation-map" />
+              <Tab label="Concurrency groups" value="concurrency-groups" />
             </Tabs>
           </Box>
           {libraryTab === "step-library" ? (
             <StepLibraryTab projectId={projectId} canManage={canManage} />
-          ) : (
+          ) : null}
+          {libraryTab === "automation-map" ? (
             <AutomationMapPanel projectId={projectId} />
-          )}
+          ) : null}
+          {libraryTab === "concurrency-groups" ? (
+            <ConcurrencyGroupsPanel projectId={projectId} />
+          ) : null}
         </Box>
       </Stack>
 

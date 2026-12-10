@@ -90,6 +90,11 @@ export type ProjectRunLatestTaskRun = {
 export type ProjectRunTaskConversation = {
   status: ConversationStatus;
   firstPersonMessage: string | null;
+  /**
+   * The Task's own latest agent message; for the conversation's latest Task
+   * with none (one written before messages carried their run), the
+   * conversation's.
+   */
   lastAgentMessage: string | null;
 };
 

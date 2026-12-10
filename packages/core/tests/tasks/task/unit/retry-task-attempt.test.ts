@@ -21,16 +21,12 @@ describe("a person's Task retry", () => {
         4,
         [{ on: ["Scarn.All"], maxAttempts: 1 }],
       );
-      const first = task.newRun({
-        number: 1,
-        reason: "initial",
+      const first = task.startRun({
         status: "failed",
         baseBranch: "main",
         now: NOW,
       });
-      const latest = task.newRun({
-        number: 2,
-        reason: "retry",
+      const latest = task.retry(first, {
         status,
         baseBranch: "different",
         now: NOW,
@@ -53,8 +49,8 @@ describe("a person's Task retry", () => {
       });
       expect(retried.run).toMatchObject({
         taskId: task.id,
-        number: 3,
-        reason: "retry",
+        turn: 1,
+        attempt: 3,
         baseBranch: "main",
         inputJson: task.inputJson,
         status: "queued",
@@ -70,6 +66,43 @@ describe("a person's Task retry", () => {
     },
   );
 
+  test.concurrent(
+    "a retry pins turn m's commit, not a later turn's or an earlier one's",
+    () => {
+      const task = buildTask("failed");
+      const turn1 = task.startRun({
+        status: "yielded",
+        baseBranch: "main",
+        baseCommit: "aaa",
+        now: NOW,
+      });
+      const turn2 = task.nextTurn(turn1, {
+        status: "failed",
+        baseBranch: "work",
+        baseCommit: "bbb",
+        now: NOW,
+      });
+      const unpinned = task.retry(turn2, {
+        status: "failed",
+        baseBranch: "work",
+        now: NOW,
+      });
+      const retried = retryTaskAttempt(
+        task,
+        [turn1, turn2, unpinned],
+        unpinned.id,
+        false,
+        LATER,
+      );
+      expect(retried.run).toMatchObject({
+        turn: 2,
+        attempt: 3,
+        baseBranch: "work",
+        baseCommit: "bbb",
+      });
+    },
+  );
+
   test.concurrent.each<TaskStatus>([
     "waiting_for_work",
     "waiting_for_concurrency_slot",
@@ -79,9 +112,7 @@ describe("a person's Task retry", () => {
     "succeeded",
   ])("rejects a %s Task", (status) => {
     const task = buildTask(status);
-    const run = task.newRun({
-      number: 1,
-      reason: "initial",
+    const run = task.startRun({
       status: "failed",
       now: NOW,
     });
@@ -97,19 +128,15 @@ describe("a person's Task retry", () => {
     "cancelled",
     "yielded",
   ])(
-    "a cancelled Task with a %s latest run retries from the first base branch with a fresh session",
+    "a cancelled Task with a %s turn-2 run retries turn 2 from its base branch with a fresh session",
     (status) => {
       const task = buildTask("cancelled");
-      const first = task.newRun({
-        number: 1,
-        reason: "initial",
+      const first = task.startRun({
         status: "yielded",
         baseBranch: "main",
         now: NOW,
       });
-      const latest = task.newRun({
-        number: 2,
-        reason: "continuation",
+      const latest = task.nextTurn(first, {
         status,
         baseBranch: "previous-work",
         now: NOW,
@@ -123,9 +150,9 @@ describe("a person's Task retry", () => {
       );
       expect(retried.task.status).toBe("queued");
       expect(retried.run).toMatchObject({
-        number: 3,
-        reason: "retry",
-        baseBranch: "main",
+        turn: 2,
+        attempt: 2,
+        baseBranch: "previous-work",
         sessionObjectKey: null,
         sessionRestored: null,
         previousTaskRunId: null,
@@ -137,9 +164,7 @@ describe("a person's Task retry", () => {
     "rejects a cancelled Task with a %s latest run",
     (status) => {
       const task = buildTask("cancelled");
-      const run = task.newRun({
-        number: 1,
-        reason: "initial",
+      const run = task.startRun({
         status,
         now: NOW,
       });
@@ -153,9 +178,7 @@ describe("a person's Task retry", () => {
     "retry accepts cancellation while waiting for a person",
     () => {
       const task = buildTask("waiting_for_person");
-      const yielded = task.newRun({
-        number: 1,
-        reason: "initial",
+      const yielded = task.startRun({
         status: "yielded",
         baseBranch: "main",
         now: NOW,
@@ -171,8 +194,8 @@ describe("a person's Task retry", () => {
       );
       expect(retried.task.status).toBe("queued");
       expect(retried.run).toMatchObject({
-        number: 2,
-        reason: "retry",
+        turn: 1,
+        attempt: 2,
         baseBranch: "main",
       });
     },
@@ -182,9 +205,7 @@ describe("a person's Task retry", () => {
     "rejects a failed Task with a yielded latest run (max-turns failure)",
     () => {
       const task = buildTask("failed", 0);
-      const run = task.newRun({
-        number: 1,
-        reason: "initial",
+      const run = task.startRun({
         status: "yielded",
         now: NOW,
       });
@@ -198,9 +219,7 @@ describe("a person's Task retry", () => {
     "rejects a stale latest run, including a stale no-runs expectation",
     () => {
       const task = buildTask("failed");
-      const run = task.newRun({
-        number: 1,
-        reason: "initial",
+      const run = task.startRun({
         status: "failed",
         now: NOW,
       });
@@ -225,8 +244,8 @@ describe("a person's Task retry", () => {
         expect(retried.run).toBeNull();
       } else {
         expect(retried.run).toMatchObject({
-          number: 1,
-          reason: "initial",
+          turn: 1,
+          attempt: 1,
           baseBranch: null,
         });
       }
@@ -237,9 +256,7 @@ describe("a person's Task retry", () => {
     "a lapsed running Task can be retried before the next worker poll",
     () => {
       const task = buildTask("running");
-      const run = task.newRun({
-        number: 1,
-        reason: "initial",
+      const run = task.startRun({
         status: "timeout",
         now: NOW,
       });
@@ -258,9 +275,7 @@ describe("a person's Task retry", () => {
       status: "failed",
       createdAt: NOW,
     });
-    const run = task.newRun({
-      number: 1,
-      reason: "initial",
+    const run = task.startRun({
       status: "failed",
       now: NOW,
     });

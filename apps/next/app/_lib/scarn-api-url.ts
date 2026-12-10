@@ -45,3 +45,14 @@ export const githubInstallHref = (
   query: { returnTo: string } | { projectId: string },
 ): string =>
   `${scarnApiUrl("/integrations/github/install")}?${new URLSearchParams(query).toString()}`;
+
+/**
+ * `GET /integrations/slack/install` on the API: adds the Slack app to a
+ * workspace for `projectId`, then the callback returns to `returnTo` with
+ * `slack=connected|cancelled|error`.
+ */
+export const slackInstallHref = (query: {
+  projectId: string;
+  returnTo: string;
+}): string =>
+  `${scarnApiUrl("/integrations/slack/install")}?${new URLSearchParams(query).toString()}`;

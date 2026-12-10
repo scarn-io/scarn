@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * What a settled step's chat ends with: "Retry with steering", which opens
- * the rerun-with-message composer in place, and "Ask a question about this",
- * which opens the composer that starts a Chat about the step (`onAsk`).
+ * A step's pills under its transcript (decision 23): "Retry with steering",
+ * which opens the rerun-with-message composer in place, and "Ask a question
+ * about this", which opens the composer that starts a Chat about the step
+ * (`onAsk`).
  */
 
 import { Button, Stack } from "@mui/material";

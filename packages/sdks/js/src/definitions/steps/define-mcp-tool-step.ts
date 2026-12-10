@@ -27,7 +27,7 @@ import {
 } from "./args-template";
 import { assertNoConnectorMcpCollisions, compileMcps } from "./compile-mcps";
 import { resolveMcpChecks, type McpHandle } from "./define-mcp";
-import type { StepConcurrency, StepDefinitionSpec } from "./define-step";
+import type { StepConcurrencySetting, StepDefinitionSpec } from "./define-step";
 import type { EnvRecord, PromptEnvContext } from "./env";
 import { hasGrantRequests, type AnyStepFeature } from "./step-features";
 import {
@@ -104,8 +104,12 @@ type McpToolStepCommonOptions<
     on: readonly (BuiltInError | TErrors)[];
     maxAttempts: number;
   }[];
-  /** As `codeStep()`'s `concurrency`. */
-  concurrency?: StepConcurrency;
+  /**
+   * As `codeStep()`'s `concurrency`: an inline limit, a
+   * `defineConcurrencyGroup` handle, or an array of at most one limit and
+   * two handles; a Task starts only when every group has room.
+   */
+  concurrency?: StepConcurrencySetting;
 };
 
 /** A pass-through step: its input is the tool's arguments. */
@@ -340,6 +344,7 @@ function defineMcpToolStep(
   const mcps = { [handle.name]: handle };
   assertNoConnectorMcpCollisions(key, options.environment, mcps);
   const compiled = compileMcps(mcps, key);
+  const concurrency = compileStepConcurrency(key, options.concurrency);
 
   const spec: StepDefinitionSpec = {
     key,
@@ -364,9 +369,7 @@ function defineMcpToolStep(
     ...(repo !== undefined ? { repo } : {}),
     errors: compileStepErrors(key, options.errors),
     retryJson: compileStepRetry(key, options.retry, options.errors ?? []),
-    ...(options.concurrency !== undefined
-      ? { concurrency: compileStepConcurrency(key, options.concurrency) }
-      : {}),
+    ...concurrency.fields,
     toolCall: {
       server: handle.name,
       tool: tool.name,
@@ -380,5 +383,8 @@ function defineMcpToolStep(
       },
     },
   };
-  return toStepHandle(spec, environmentHandle);
+  return toStepHandle(spec, {
+    environmentHandle,
+    concurrencyGroupHandles: concurrency.handles,
+  });
 }

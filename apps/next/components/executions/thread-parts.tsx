@@ -14,9 +14,6 @@ import { ReasoningBlock, ToolCard } from "./conversation-parts";
 import { formatElapsedMs } from "./elapsed";
 import { activitySummary, type ActivityItem } from "./thread-items";
 
-/** Text under a section header lines up with the header text (past the chevron). */
-export const SECTION_INDENT = 3;
-
 const linkSx = {
   all: "unset",
   cursor: "pointer",

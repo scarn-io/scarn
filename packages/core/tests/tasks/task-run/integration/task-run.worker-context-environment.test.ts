@@ -49,6 +49,7 @@ describe("task worker context: named environment version", () => {
       projectId,
       `uses-${name}-${crypto.randomUUID().slice(0, 8)}`,
       name,
+      2,
     );
 
   const startTask = async (step: { id: string; version: number }) => {
@@ -204,7 +205,7 @@ describe("task worker context: named environment version", () => {
         await getDb()
           .select({ id: taskRuns.id })
           .from(taskRuns)
-          .where(and(eq(taskRuns.taskId, taskId), eq(taskRuns.number, 2)))
+          .where(and(eq(taskRuns.taskId, taskId), eq(taskRuns.turn, 2)))
       )[0]?.id;
       if (!continuationId) {
         throw new Error("Expected the continuation run");

@@ -11,13 +11,17 @@ export type GrantRequestsSubject = {
   startedByUserId: string | null;
   startedByAutomationId: string | null;
   startedByScheduleId: string | null;
+  /** The Task's `maxTurns`: null in default mode, which can't pause. */
+  maxTurns: number | null;
 };
 
 /**
  * Whether a new Task's agent may ask a person for more grants: only an
- * `agent` Task on a work item, started by a person (no automation or
- * schedule), that is a prompt Task or whose step declares `grantRequests`.
- * Code and MCP tool Tasks and chats never may. The work item's platform
+ * `agent` Task with turns on a work item, started by a person (no
+ * automation or schedule), that is a prompt Task or whose step declares
+ * `grantRequests`. A request pauses the Task, so a default-mode Task
+ * (`maxTurns` null, every prompt Task today) never may, nor may code and MCP
+ * tool Tasks or chats. The work item's platform
  * doesn't matter here: a change to an item synced from another tracker is
  * refused when it applies (`validateWorkItemChanges`).
  */
@@ -27,4 +31,5 @@ export const taskMayRequestGrants = (subject: GrantRequestsSubject): boolean =>
   subject.startedByUserId !== null &&
   subject.startedByAutomationId === null &&
   subject.startedByScheduleId === null &&
+  subject.maxTurns !== null &&
   (subject.stepDefinitionId === null || subject.stepGrantRequests === true);

@@ -68,11 +68,11 @@ export const insertTaskRun = async (projectId: UuidV7): Promise<UuidV7> => {
   `);
   await getDb().execute(sql`
     INSERT INTO "app"."task_runs"
-      ("id", "task_id", "project_id", "work_item_id", "number", "reason",
-       "status")
+      ("id", "task_id", "project_id", "work_item_id",
+       "turn", "attempt", "status")
     VALUES
-      (${taskRunId}, ${taskId}, ${projectId}, ${workItemId}, 1, 'initial',
-       'pending')
+      (${taskRunId}, ${taskId}, ${projectId}, ${workItemId},
+        1, 1, 'pending')
   `);
   return taskRunId;
 };

@@ -1,7 +1,8 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import { isLaterRun } from "./task-run-place";
 
-type PinnedRun = Pick<TaskRunEntity, "number" | "environmentVersionId">;
+type PinnedRun = Pick<TaskRunEntity, "turn" | "attempt" | "environmentVersionId">;
 
 /**
  * The named environment version a new run of a Task starts pinned to: the
@@ -15,6 +16,6 @@ export const latestEnvironmentVersion = (
     .filter((run) => run.environmentVersionId !== null)
     .reduce<PinnedRun | null>(
       (latest, run) =>
-        latest === null || run.number > latest.number ? run : latest,
+        latest === null || isLaterRun(run, latest) ? run : latest,
       null,
     )?.environmentVersionId ?? null;

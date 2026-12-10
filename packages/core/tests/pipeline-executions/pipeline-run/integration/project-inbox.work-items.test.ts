@@ -113,7 +113,7 @@ describe("project inbox work items", () => {
         id: conversationId,
         projectId,
         workItemId,
-        status: "waiting_for_person",
+        status: "idle",
       });
     }
     await getDb().insert(tasks).values({

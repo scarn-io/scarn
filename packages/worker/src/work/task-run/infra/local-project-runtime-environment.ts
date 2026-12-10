@@ -122,6 +122,7 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
         createdFromBranch,
         submoduleWorkBranch,
         devcontainerLookupBranch,
+        readPushedChatBranch,
         resolvedEnvironment,
         environmentDiagnostics,
         stepEnv,
@@ -234,6 +235,7 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
           },
           workspacePath,
           devcontainerConfigPath,
+          allowPush: input.repoContext !== undefined,
           logger: input.logger,
           onSecretValues: input.onSecretValues,
         });
@@ -348,6 +350,7 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
         resolvedBranch: cloneResult.resolvedBranch,
         workBranch,
         createdFromBranch,
+        readPushedChatBranch,
         commitAndPushWorkBranch:
           capturedWorkBranch && repo.mode === "readWrite"
             ? buildCommitAndPushWorkBranch({

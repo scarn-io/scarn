@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "kind": "code",
+  "prompt": null,
+  "entrypointJson": { "sourceFile": ".scarn/example/jira-sync.ts" },
+  "toolCallJson": null,
+  "inputSchemaJson": {
+    "type": "object",
+    "properties": { "issueKey": { "type": "string" } }
+  },
+  "resultSchemaJson": {
+    "type": "object",
+    "properties": { "synced": { "type": "number" } }
+  },
+  "errorsJson": [],
+  "retryJson": [],
+  "grantsJson": [],
+  "concurrencyJson": { "max": 1, "waiting": 0, "per": "project" },
+  "concurrencyGroupsJson": ["example-api", "example-branch"]
+}

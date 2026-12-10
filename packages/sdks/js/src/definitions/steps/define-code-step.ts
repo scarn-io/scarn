@@ -3,7 +3,7 @@ import type { $ZodType } from "zod/v4/core";
 import type { ZodObject, ZodRawShape, ZodType } from "zod";
 import type {
   EffectiveResult,
-  StepConcurrency,
+  StepConcurrencySetting,
   StepDefinitionSpec,
   StepLogs,
   StepRetryEntry,
@@ -201,8 +201,13 @@ export type DefineCodeStepInput<
   errors?: readonly TErrors[];
   /** As `defineStep()`'s `retry`: how a standalone Task of this step retries. */
   retry?: readonly StepRetryEntry[];
-  /** As `defineStep()`'s `concurrency`: the per-work-item concurrency limit. */
-  concurrency?: StepConcurrency;
+  /**
+   * As `defineStep()`'s `concurrency`: per work item by default, or one
+   * limit for the whole project with `per: "project"`. Also takes a
+   * `defineConcurrencyGroup` handle, or an array of at most one inline limit
+   * and two handles; a Task starts only when every group has room.
+   */
+  concurrency?: StepConcurrencySetting;
   /**
    * When the step's run logs are archived. `{ archive: "on-failure" }` skips
    * the log of a succeeded run that no person started, such as a scheduled
@@ -332,6 +337,7 @@ export function codeStep<
     healthChecks: null,
     envJson: null,
   });
+  const concurrency = compileStepConcurrency(config.key, config.concurrency);
 
   const spec: StepDefinitionSpec = {
     key: config.key,
@@ -353,17 +359,16 @@ export function codeStep<
     ...(repo !== undefined ? { repo } : {}),
     errors: compileStepErrors(config.key, config.errors),
     retryJson: compileStepRetry(config.key, config.retry, config.errors ?? []),
-    ...(config.concurrency !== undefined
-      ? {
-          concurrency: compileStepConcurrency(config.key, config.concurrency),
-        }
-      : {}),
+    ...concurrency.fields,
     ...compileStepLogs(config.key, config.logs),
     ...(grants.length > 0 ? { grants } : {}),
     entrypoint: { fn: entrypointFn(config.fn, config.mcps, grants) },
   };
 
-  return toStepHandle(spec, environmentHandle) as StepHandle<
+  return toStepHandle(spec, {
+    environmentHandle,
+    concurrencyGroupHandles: concurrency.handles,
+  }) as StepHandle<
     TInput["_output"],
     EffectiveResult<TResult["_output"], TFeatures>,
     TErrors

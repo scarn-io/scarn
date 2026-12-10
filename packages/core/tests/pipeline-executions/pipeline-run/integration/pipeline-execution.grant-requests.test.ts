@@ -31,7 +31,11 @@ describe("pipeline step visits and grant requests", () => {
     const { projectId, headers } = harness.requireSetup();
     const step = await unwrapAsync(
       harness.apiClient.api["step-definitions"].post(
-        { ...buildAgentStepDefinitionPayload(projectId), grantRequests },
+        {
+          ...buildAgentStepDefinitionPayload(projectId),
+          grantRequests,
+          maxTurns: 2,
+        },
         { headers },
       ),
     );

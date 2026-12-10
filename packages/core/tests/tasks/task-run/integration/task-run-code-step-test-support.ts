@@ -88,6 +88,7 @@ const seedSchedule = async (appContext: AppContext, projectId: UuidV7) => {
         cron: "*/15 * * * *",
         timezone: "UTC",
         concurrency: { max: 1, waiting: 0 },
+        concurrencyGroups: [],
       },
       CODE_STEP_NOW,
     ),
@@ -128,8 +129,8 @@ export const startClaimedScheduledRun = async (
     .values({
       id: runId,
       taskId: task.id,
-      number: 1,
-      reason: "initial",
+      turn: 1,
+      attempt: 1,
       projectId: input.projectId,
       workItemId: null,
       status: "running",

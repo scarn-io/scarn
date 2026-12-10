@@ -27,7 +27,10 @@ const repo = new DrizzleTaskRunRepo({
 });
 const taskRepo = new DrizzleTaskRepo();
 
-const firstRun = async (label: string) => {
+const firstRun = async (
+  label: string,
+  status: "queued" | "yielded" = "queued",
+) => {
   const projectId = createUuidV7();
   await getDb()
     .insert(projects)
@@ -50,20 +53,16 @@ const firstRun = async (label: string) => {
       createdAt: NOW,
     }),
   );
-  return task.newRun({
-    number: 1,
-    reason: "initial",
-    status: "queued",
-    now: NOW,
-  });
+  return task.startRun({ status, now: NOW });
 };
 
 const continuationOf = (run: TaskRunEntity) =>
   TaskRunEntity.rehydrate({
     ...run.toJSON(),
     id: createUuidV7(),
-    number: run.number + 1,
-    reason: "continuation",
+    turn: run.turn + 1,
+    attempt: 1,
+    status: "queued",
   });
 
 const loadJSON = async (id: UuidV7) => {
@@ -78,7 +77,7 @@ describe("DrizzleTaskRunRepo single-statement writes and locks", () => {
   concurrentTest(
     "create returns the run a load reads, including its previous run",
     async () => {
-      const first = await repo.create(await firstRun("create"));
+      const first = await repo.create(await firstRun("create", "yielded"));
       const second = await repo.create(continuationOf(first));
 
       expect(second.previousTaskRunId).toBe(first.id);
@@ -107,12 +106,12 @@ describe("DrizzleTaskRunRepo single-statement writes and locks", () => {
   concurrentTest(
     "saveMany returns each run as a load reads it, in input order",
     async () => {
-      const first = await repo.create(await firstRun("save-many"));
+      const first = await repo.create(await firstRun("save-many", "yielded"));
       const second = await repo.create(continuationOf(first));
 
       const saved = await repo.saveMany([
         second.markRunning(NOW),
-        first.markRunning(NOW),
+        TaskRunEntity.rehydrate({ ...first.toJSON(), workBranch: "scarn/a" }),
       ]);
 
       expect(saved.map((run) => run.toJSON())).toEqual([

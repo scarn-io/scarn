@@ -55,7 +55,7 @@ describe("handing over", () => {
         .where(eq(conversations.id, conversationId));
       expect(conversation).toMatchObject({
         workItemId,
-        status: "waiting_for_person",
+        status: "idle",
       });
       expect(await taskView(taskId)).toMatchObject({
         waitingOnYou: true,
@@ -107,7 +107,7 @@ describe("handing over", () => {
           .select()
           .from(conversations)
           .where(eq(conversations.id, conversationId)),
-      ).toMatchObject([{ status: "reply_pending" }]);
+      ).toMatchObject([{ status: "queued" }]);
       expect(await taskView(taskId)).toMatchObject({
         waitingOnYou: false,
         waitingOn: [],
@@ -116,7 +116,7 @@ describe("handing over", () => {
         await getDb()
           .select()
           .from(taskRuns)
-          .where(and(eq(taskRuns.taskId, taskId), eq(taskRuns.number, 2)))
+          .where(and(eq(taskRuns.taskId, taskId), eq(taskRuns.turn, 2)))
       )[0]?.id;
       if (!continuationId) {
         throw new Error("Expected the continuation run");
@@ -143,7 +143,7 @@ describe("handing over", () => {
           .select()
           .from(conversations)
           .where(eq(conversations.workItemId, workItemId)),
-      ).toMatchObject([{ status: "waiting_for_person" }]);
+      ).toMatchObject([{ status: "idle" }]);
       expect(await waitingOnIds(taskId)).toEqual([requireSetup().ownerId]);
     },
   );

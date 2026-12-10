@@ -162,6 +162,7 @@ const renderPanel = (
   permissions: string[] = ["work-items:read", "integrations:write"],
   automations: AutomationListItemContract[] = [],
   stepGrants: ReadonlyMap<string, readonly Grant[]> = new Map(),
+  slackConfigured = false,
 ) =>
   render(
     <ProjectRouteProvider
@@ -176,6 +177,7 @@ const renderPanel = (
         projectGitUrl="https://github.com/acme/widgets"
         initialIntegrations={integrations}
         githubAppConfigured
+        slackConfigured={slackConfigured}
         automations={automations}
         stepGrants={stepGrants}
         flashMessage={null}
@@ -330,5 +332,25 @@ describe("ProjectIntegrationsPanel sync", () => {
     );
     expect(view.getByText("3 failures in a row")).toBeTruthy();
     expect(view.queryByText(/To import on a schedule/)).toBeNull();
+  });
+
+  test("Add to Slack is hidden when Slack isn't configured", () => {
+    const view = renderPanel([]);
+
+    expect(view.queryByRole("link", { name: /Add to Slack/ })).toBeNull();
+  });
+
+  test("Add to Slack starts the install and returns to this settings page", () => {
+    const view = renderPanel([], undefined, [], new Map(), true);
+
+    const href = view
+      .getByRole("link", { name: /Add to Slack/ })
+      .getAttribute("href");
+    const url = new URL(href ?? "", "http://localhost");
+    expect(url.pathname).toBe("/api/integrations/slack/install");
+    expect(url.searchParams.get("projectId")).toBe(
+      "01966a2c-9494-7db5-aa46-0f8f5cbbe000",
+    );
+    expect(url.searchParams.get("returnTo")).toBe("/tester/demo/settings");
   });
 });

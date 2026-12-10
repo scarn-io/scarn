@@ -1,23 +1,42 @@
 import { Elysia } from "elysia";
 import { z } from "zod";
 import type { AppContext } from "@scarn/core/lib/di";
-import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
+import {
+  parseUuidV7,
+  uuidV7Schema,
+} from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import { isSlackIntegration } from "@scarn/core/integrations/project-integration/domain/project-integration-entity";
 import { createProjectIntegration } from "@scarn/core/integrations/project-integration/application/create-project-integration";
 import { listProjectIntegrations } from "@scarn/core/integrations/project-integration/application/list-project-integrations";
 import { deleteProjectIntegration } from "@scarn/core/integrations/project-integration/application/delete-project-integration";
-import { projectIntegrationEntityToContract } from "@scarn/core/integrations/project-integration/application/project-integration-contract-mapper";
+import {
+  issueTrackerIntegrationToContract,
+  projectIntegrationEntityToContract,
+} from "@scarn/core/integrations/project-integration/application/project-integration-contract-mapper";
 import {
   createProjectIntegrationInputSchema,
+  issueTrackerProjectIntegrationSchema,
   projectIntegrationSchema,
 } from "@scarn/core/integrations/project-integration/contracts/project-integration-contracts";
 import { runProjectIntegrationSync } from "@scarn/core/integrations/github-ingest/application/run-project-integration-sync";
 import { upsertWorkItems } from "@scarn/core/work-items/work-item/application/upsert-work-item";
 import { integrationCredentialChoiceSchema } from "@scarn/core/secrets/secret/contracts/secret-contracts";
-import { getGitHubAppConfig } from "@scarn/identity";
+import { deleteSlackIntegration } from "@scarn/core/integrations/slack-installation/application/delete-slack-integration";
+import { getDb } from "@scarn/core/lib/db";
+import { getGitHubAppConfig, getSlackAppConfig } from "@scarn/identity";
 import { apiErrorResponseSchema } from "../../contracts";
 import { createAuthenticated } from "./authenticated";
 import { responseSchemas } from "../response-schemas";
+
+/**
+ * `slackUninstall`: removing the workspace's last Slack integration also
+ * removes the app from the workspace, best effort: `confirmed` when Slack
+ * removed it, `unconfirmed` when that couldn't be confirmed; null otherwise.
+ */
+const deleteProjectIntegrationResultSchema = z.object({
+  slackUninstall: z.enum(["confirmed", "unconfirmed"]).nullable(),
+});
 
 const projectIntegrationListParamsSchema = z.object({
   projectId: uuidV7Schema,
@@ -59,9 +78,29 @@ export const createProjectIntegrationRoutes = (appContext: AppContext) =>
           projectId,
           appContext.projectIntegrationRepo,
         );
+        const installations = new Map(
+          (
+            await appContext.slackInstallationRepo.findByIds(
+              integrations
+                .filter(isSlackIntegration)
+                .map((integration) => parseUuidV7(integration.installationRef)),
+            )
+          ).map((installation) => [installation.id as string, installation]),
+        );
+        const withThreads =
+          await appContext.slackThreadRepo.listIntegrationIdsWithThreads(
+            integrations
+              .filter(isSlackIntegration)
+              .map((integration) => integration.id),
+          );
         const now = appContext.timeProvider.now();
         return integrations.map((integration) =>
-          projectIntegrationEntityToContract(integration, now),
+          projectIntegrationEntityToContract(integration, now, {
+            installation: isSlackIntegration(integration)
+              ? (installations.get(integration.installationRef) ?? null)
+              : null,
+            firstMentionAccepted: withThreads.has(integration.id),
+          }),
         );
       },
     )
@@ -71,7 +110,7 @@ export const createProjectIntegrationRoutes = (appContext: AppContext) =>
         params: projectIntegrationListParamsSchema,
         body: z.any(),
         response: responseSchemas({
-          200: projectIntegrationSchema,
+          200: issueTrackerProjectIntegrationSchema,
           400: apiErrorResponseSchema,
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
@@ -104,7 +143,7 @@ export const createProjectIntegrationRoutes = (appContext: AppContext) =>
           appContext.projectIntegrationRepo,
         );
 
-        return projectIntegrationEntityToContract(
+        return issueTrackerIntegrationToContract(
           created,
           appContext.timeProvider.now(),
         );
@@ -193,7 +232,7 @@ export const createProjectIntegrationRoutes = (appContext: AppContext) =>
       {
         params: projectIntegrationItemParamsSchema,
         response: responseSchemas({
-          200: z.null(),
+          200: deleteProjectIntegrationResultSchema,
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
           404: apiErrorResponseSchema,
@@ -213,12 +252,32 @@ export const createProjectIntegrationRoutes = (appContext: AppContext) =>
           permission: "integrations:write",
         });
 
+        const integration =
+          await appContext.projectIntegrationRepo.findById(integrationId);
+        if (
+          integration?.projectId === projectId &&
+          isSlackIntegration(integration)
+        ) {
+          const { uninstall } = await deleteSlackIntegration(integration, {
+            projectIntegrationRepo: appContext.projectIntegrationRepo,
+            slackInstallationRepo: appContext.slackInstallationRepo,
+            slackBotTokens: appContext.slackBotTokens,
+            slackWebApi: appContext.slackWebApi,
+            slackApp: appContext.slackAppConfig
+              ? appContext.slackAppConfig()
+              : getSlackAppConfig(),
+            transaction: (run) => getDb().transaction(run),
+            logger: appContext.logger,
+          });
+          return { slackUninstall: uninstall };
+        }
+
         await deleteProjectIntegration(
           integrationId,
           projectId,
           appContext.projectIntegrationRepo,
         );
 
-        return Response.json(null);
+        return { slackUninstall: null };
       },
     );

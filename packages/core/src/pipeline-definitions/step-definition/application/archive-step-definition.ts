@@ -1,3 +1,4 @@
+import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
@@ -9,6 +10,8 @@ import {
   type StepDefinitionContract,
 } from "../contracts/step-definition-contracts";
 import type { StepDefinitionRepo } from "./step-definition-repo";
+import { syncStepConcurrencyGroup } from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
+import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
 import {
   type StepDefinitionContractDeps,
   loadStepDefinitionContract,
@@ -19,12 +22,14 @@ export const archiveStepDefinition = async (
   {
     userAuthz,
     stepDefinitionRepo,
+    concurrencyGroupRepo,
     taskExecutionConfigRepo,
     timeProvider,
     dbExecutor,
   }: StepDefinitionContractDeps & {
     userAuthz: UserAuthorizationService;
     stepDefinitionRepo: StepDefinitionRepo;
+    concurrencyGroupRepo: ConcurrencyGroupRepo;
     timeProvider: TimeProvider;
     dbExecutor?: DbExecutor | undefined;
   },
@@ -46,10 +51,23 @@ export const archiveStepDefinition = async (
     permission: "pipelines:write",
   });
 
-  const archivedStepDefinition = await stepDefinitionRepo.save(
-    existingStepDefinition.archive(timeProvider.now()),
-    dbExecutor,
-  );
+  const archive = async (tx: DbExecutor) => {
+    const now = timeProvider.now();
+    const archived = await stepDefinitionRepo.save(
+      existingStepDefinition.archive(now),
+      tx,
+    );
+    await syncStepConcurrencyGroup(
+      archived,
+      now,
+      { concurrencyGroupRepo, stepDefinitionRepo },
+      tx,
+    );
+    return archived;
+  };
+  const archivedStepDefinition = dbExecutor
+    ? await archive(dbExecutor)
+    : await getDb().transaction(archive);
 
   return Result.ok(
     await loadStepDefinitionContract(

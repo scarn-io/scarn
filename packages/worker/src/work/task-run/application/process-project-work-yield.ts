@@ -5,6 +5,7 @@
  * along with the saved agent session (see `saveAgentSession`). No artifacts
  * are collected: the attempt has no result for them to belong to.
  */
+import { endOfRunBranchFields } from "./decide-pushed-chat-branch";
 import {
   readGrantRequest,
   removeGrantRequest,
@@ -46,9 +47,10 @@ async function prepareYield(input: YieldInput, logMessage: string) {
   return {
     taskRunId: startedTask.taskRunId,
     claimToken: startedTask.claimToken,
-    workBranch:
-      pushOutcome?.pushed === false ? null : startedTask.environment.workBranch,
-    createdFromBranch: startedTask.environment.createdFromBranch,
+    ...(await endOfRunBranchFields(
+      startedTask.environment,
+      pushOutcome?.pushed === false,
+    )),
     sessionObjectKey: session?.objectKey ?? null,
     sessionSizeBytes: session?.sizeBytes ?? null,
     sessionRestored: startedTask.sessionRestored ?? null,

@@ -211,6 +211,8 @@ describe("pushFromDirectory publishing built pipelines", () => {
     expect(result).toEqual({
       publishedEnvironments: [],
       unchangedEnvironments: [],
+      publishedConcurrencyGroups: [],
+      unchangedConcurrencyGroups: [],
       pushedSteps: 1,
       publishedPipelines: ["escalate", "triage"],
       unchangedPipelines: [],

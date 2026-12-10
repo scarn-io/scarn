@@ -1,6 +1,5 @@
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
-import { ConversationEndedError } from "@scarn/core/conversations/conversation/domain/conversation-entity";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
@@ -10,7 +9,12 @@ import {
 } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
+import {
+  buildAbandonedTaskRunError,
+  buildTimedOutTaskRunError,
+} from "@scarn/core/tasks/task-run/application/task-run-claim-helpers";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
+import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import {
@@ -23,6 +27,7 @@ import {
   retryTaskAttempt,
   taskForRetry,
 } from "../domain/retry-task-attempt";
+import { compareRunPlace } from "../domain/task-run-place";
 import type { TaskGroup } from "./task-group";
 import type { TaskPipelineRunPort } from "./task-pipeline-run-port";
 import type { TaskRepo } from "./task-repo";
@@ -30,7 +35,7 @@ import type { TaskRepo } from "./task-repo";
 export type RetryTaskDeps = {
   userAuthz: UserAuthorizationService;
   taskRepo: TaskRepo;
-  taskRunRepo: Pick<TaskRunRepo, "listByTaskId" | "create">;
+  taskRunRepo: Pick<TaskRunRepo, "listByTaskId" | "create" | "save">;
   conversationRepo: Pick<ConversationRepo, "lock" | "save">;
   taskPipelineRun: Pick<TaskPipelineRunPort, "findForTask">;
   taskGroup: Pick<TaskGroup, "reacquire">;
@@ -41,10 +46,42 @@ export type RetryTaskDeps = {
 };
 
 /**
- * A person's retry of an ended standalone Task, atomically reacquiring its
- * slot. A chat (no work item) whose conversation is closed has ended and is
- * refused with 409 `CONVERSATION_ENDED`; a failed chat's conversation stays
- * open, so it can be retried. The retry writes no conversation message.
+ * Saves a run whose deadline or lease lapsed while its row still says
+ * `running` as `timeout` or `abandoned` (timeout wins ties, as when read),
+ * so the stored row matches what people see and frees the one-live-run
+ * index for the retry. Returns any other run unchanged.
+ */
+const storeLapse = async (
+  run: TaskRunEntity,
+  taskRunRepo: Pick<TaskRunRepo, "save">,
+  now: Date,
+  tx: DbExecutor,
+): Promise<TaskRunEntity> => {
+  if (run.persistedStatus !== "running" || run.hasOutcome()) {
+    return run;
+  }
+  if (run.status === "timeout") {
+    return await taskRunRepo.save(
+      run.failWith("timeout", buildTimedOutTaskRunError(run, now), now),
+      tx,
+    );
+  }
+  if (run.status === "abandoned") {
+    return await taskRunRepo.save(
+      run.failWith("abandoned", buildAbandonedTaskRunError(run, now), now),
+      tx,
+    );
+  }
+  return run;
+};
+
+/**
+ * A person's Retry (decision 6 of `docs/plans/conversations-never-end.md`):
+ * attempt n+1 of a failed or cancelled standalone Task's last turn,
+ * atomically reacquiring its concurrency group places. A succeeded Task
+ * isn't retried (`TASK_NOT_RETRYABLE`); a person writes again instead, which
+ * starts a follow-up. A pipeline-owned Task is rerun or steered
+ * (`TASK_RETRY_PIPELINE_OWNED`). The retry writes no conversation message.
  */
 export const retryTask = async (
   input: RetryTaskInput,
@@ -68,14 +105,17 @@ export const retryTask = async (
         "TASK_RETRY_PIPELINE_OWNED",
       );
     }
-    const runs = await deps.taskRunRepo.listByTaskId(task.id, tx);
-    const latest = [...runs].sort((a, b) => b.number - a.number)[0] ?? null;
+    const listed = await deps.taskRunRepo.listByTaskId(task.id, tx);
+    const seen = [...listed].sort(compareRunPlace).at(-1) ?? null;
     const now = deps.timeProvider.now();
     assertTaskRetryable(
-      taskForRetry(task, latest, now),
-      latest,
+      taskForRetry(task, seen, now),
+      seen,
       expectedLatestRunId,
     );
+    const latest =
+      seen === null ? null : await storeLapse(seen, deps.taskRunRepo, now, tx);
+    const runs = listed.map((run) => (run.id === latest?.id ? latest : run));
     await deps.taskGroup.reacquire(task, tx);
     const blocked =
       runs.length === 0 &&
@@ -103,9 +143,6 @@ export const retryTask = async (
           `Conversation ${task.conversationId} of Task ${task.id} is missing`,
           "TASK_CONVERSATION_MISSING",
         );
-      }
-      if (task.workItemId === null && conversation.isClosed) {
-        throw new ConversationEndedError(conversation.id);
       }
       await deps.conversationRepo.save(conversation.reopenForRetry(now), tx);
     }

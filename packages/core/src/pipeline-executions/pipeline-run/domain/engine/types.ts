@@ -8,10 +8,7 @@ import type {
   JsonValue,
 } from "@scarn/sdk/contracts/pipeline-document";
 import type { ConditionRecord, MissingArg } from "@scarn/shared-core/pipelines";
-import type {
-  TaskRunReason,
-  TaskRunStatus,
-} from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 
 export type RunStatus =
   "active" | "waiting" | "succeeded" | "failed" | "cancelled";
@@ -163,7 +160,7 @@ export type LanePatch = Partial<
   >
 >;
 
-/** A run on a step visit's Task; `attemptNumber` is the run's `number` and `taskId` its run id. */
+/** A run on a step visit's Task; `attemptNumber` is its 1-based place among the Task's runs and `taskId` its run id. */
 export interface VisitTask {
   visitId: string;
   attemptNumber: number;
@@ -238,11 +235,17 @@ export type EngineEvent =
   | { type: "task_resumed"; taskId: string; taskRunId: string }
   /**
    * The step visit's first run created no Task: its step's concurrency group
-   * on the work item was full. The visit fails with `error`.
+   * on the work item was full. The visit fails with `error`. `group` names
+   * the first full group in lock order (`scope` null when project-wide).
    */
   | {
       type: "task_dropped";
       visitId: string;
+      group?: {
+        kind: "step" | "named" | "schedule" | "chat";
+        name: string;
+        scope: string | null;
+      };
       error: { name: string; message: string; cause?: JsonValue };
     }
   /** A person chose `action` on a waiting decision visit; `body` is their text, already trimmed (null when empty). */
@@ -279,8 +282,6 @@ export interface QueuedTask {
   /** The visit's Task; a new id when this is the visit's first run. */
   taskId: string;
   visitId: string;
-  attemptNumber: number;
-  reason: TaskRunReason;
   stepKey: string;
   input: JsonObject;
   previousTaskId: string | null;

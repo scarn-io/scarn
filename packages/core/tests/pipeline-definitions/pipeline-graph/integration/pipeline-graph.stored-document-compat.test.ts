@@ -25,6 +25,7 @@ import {
 } from "tests/pipeline-executions/project-runs/integration/project-runs-test-support";
 import v1MultiNodeFixture from "../fixtures/v1-multi-node.json";
 import v1WayfinderFixture from "../fixtures/v1-wayfinder.json";
+import v2MultiNodeFixture from "../fixtures/v2-multi-node.json";
 
 const versionRepo = new DrizzlePipelineGraphVersionRepo();
 const graphRepo = new DrizzlePipelineGraphRepo();
@@ -46,6 +47,7 @@ const insertVersion = async (
   pipelineGraphId: UuidV7,
   version: number,
   { definitionJson }: StoredPipelineGraphVersionColumns,
+  schemaVersion = 1,
 ): Promise<UuidV7> => {
   const id = createUuidV7();
   await getDb().insert(pipelineGraphVersions).values({
@@ -53,7 +55,7 @@ const insertVersion = async (
     pipelineGraphId,
     version,
     definitionJson,
-    schemaVersion: 1,
+    schemaVersion,
     contentHash: crypto.randomUUID(),
   });
   return id;
@@ -77,17 +79,21 @@ describe("pipeline graph version stored document compatibility", () => {
     ({ projectId } = await createRunsProject());
   });
 
-  for (const [name, fixture] of [
-    ["multi-node", v1MultiNodeFixture],
-    ["wayfinder", v1WayfinderFixture],
+  for (const [name, fixture, expected] of [
+    ["v1 multi-node", v1MultiNodeFixture, v2MultiNodeFixture.definitionJson],
+    ["v1 wayfinder", v1WayfinderFixture, v1WayfinderFixture.definitionJson],
+    ["v2 multi-node", v2MultiNodeFixture, v2MultiNodeFixture.definitionJson],
   ] as const) {
-    serialTest(`reads the v1 ${name} fixture through the repo`, async () => {
+    serialTest(`reads the ${name} fixture through the repo`, async () => {
       const graphId = await insertGraph(projectId);
-      const versionId = await insertVersion(graphId, 1, fixture);
-      const version = await versionRepo.load(versionId);
-      expect<object | undefined>(version?.definitionJson).toEqual(
-        fixture.definitionJson,
+      const versionId = await insertVersion(
+        graphId,
+        1,
+        fixture,
+        fixture.schemaVersion,
       );
+      const version = await versionRepo.load(versionId);
+      expect<object | undefined>(version?.definitionJson).toEqual(expected);
     });
   }
 

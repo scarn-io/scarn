@@ -8,7 +8,7 @@ export const CURRENT_EXECUTION_INFO_RELATIVE_PATH =
 export type CurrentExecutionInfo = {
   taskRunId: string;
   resultSchemaJson: Record<string, unknown> | null;
-  /** How many more turns this step allows; `null` outside a run. */
+  /** How many more turns this Task allows; `null` for a Task without turns. */
   turnsRemaining: number | null;
   /** Whether the agent may ask for more grants when it hands over; absent before Phase 3. */
   grantRequests?: boolean;

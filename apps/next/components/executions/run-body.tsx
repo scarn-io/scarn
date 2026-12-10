@@ -4,8 +4,7 @@
  * One run's work, read from its `conversation` log stream: what the agent
  * said and did, live while the run runs. Mounting it reads the run's logs, so
  * hosts mount it only for runs the person has open. `chrome="thread"` is the
- * run section's body, with the steering messages, the start line and the
- * Output/Logs footer; `chrome="timeline"` leaves those to the step timeline.
+ * run section's body, with the start line and the Output/Logs footer; `chrome="timeline"` leaves those to the step timeline.
  */
 
 import { Box, Button, Stack, Typography } from "@mui/material";
@@ -33,7 +32,7 @@ import {
   StartLine,
   TextLink,
 } from "./thread-parts";
-import { RunMessages, SessionNoteLine } from "./thread-question-parts";
+import { SessionNoteLine } from "./thread-question-parts";
 import { useFollowScroll } from "./use-follow-scroll";
 import { useTaskRunLogs } from "./use-task-run-logs";
 
@@ -123,7 +122,6 @@ export function RunBody({
     <Stack spacing={2.5} sx={{ pt: inThread ? 1.5 : 0 }}>
       {inThread ? (
         <>
-          <RunMessages run={run} />
           <StartLine prompt={prompt}>
             {runCause(run)}
             {startedAt ? ` · ${startedAt}` : ""}

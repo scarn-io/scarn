@@ -82,5 +82,6 @@ export const getTask = async (
     source,
     pipelineRunId,
     nodeId,
+    visitId: record.visitId,
   });
 };

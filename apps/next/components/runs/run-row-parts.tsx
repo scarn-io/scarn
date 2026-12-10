@@ -182,6 +182,9 @@ export const runNowByText = (
     ? "you"
     : (user.username ?? "Unknown user");
 
+const integrationLabel = (provider: string): string =>
+  provider === "slack" ? "Slack" : "Integration";
+
 /** Who started a run, from the viewer's side: their own runs read "you". */
 export function startedByText(
   startedBy: ProjectRun["startedBy"],
@@ -202,6 +205,8 @@ export function startedByText(
       if (startedBy.user === null) return label;
       return `Run now by ${runNowByText(startedBy.user, viewerUserId)} · ${label}`;
     }
+    case "integration":
+      return integrationLabel(startedBy.provider);
     case "system":
       return "System";
   }

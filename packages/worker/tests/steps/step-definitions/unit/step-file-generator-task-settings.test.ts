@@ -60,7 +60,7 @@ const GRANTED = {
 } satisfies Partial<StepDefContract>;
 
 describe("generateStepsFileContent task settings", () => {
-  test("emits errors, retry and maxTurns", () => {
+  test("emits errors, retry and turns", () => {
     const content = generateStepsFileContent([makeStep(TASK_SETTINGS)]);
 
     expect(content).toMatchInlineSnapshot(`
@@ -77,7 +77,7 @@ describe("generateStepsFileContent task settings", () => {
         result: z.unknown(),
         errors: ["map_missing"],
         retry: [{ on: ["map_missing","Scarn.StepFailed"], maxAttempts: 2 }],
-        maxTurns: 40,
+        turns: { until: "finished", max: 40 },
       });
       "
     `);
@@ -165,7 +165,7 @@ describe("generateStepsFileContent task settings", () => {
 
   test("emits Features.grantRequests() when the step has it", () => {
     const content = generateStepsFileContent([
-      makeStep({ grantRequests: true }),
+      makeStep({ grantRequests: true, maxTurns: 5 }),
     ]);
 
     expect(content).toMatchInlineSnapshot(`
@@ -180,6 +180,7 @@ describe("generateStepsFileContent task settings", () => {
         agentPrompt: "Find the way.",
         input: z.unknown(),
         result: z.unknown(),
+        turns: { until: "finished", max: 5 },
         features: [
           Features.grantRequests(),
         ],
@@ -198,7 +199,7 @@ describe("generateStepsFileContent task settings", () => {
 
   test("a pulled file compiles back to the same grants, grantRequests and prompt", async () => {
     const content = generateStepsFileContent([
-      makeStep({ ...GRANTED, grantRequests: true }),
+      makeStep({ ...GRANTED, grantRequests: true, maxTurns: 5 }),
     ]);
 
     const dir = await mkdtemp(path.join(import.meta.dir, ".roundtrip-"));
@@ -213,7 +214,8 @@ describe("generateStepsFileContent task settings", () => {
         prompt: loaded.wayfinder.prompt,
         grants: loaded.wayfinder.grants,
         grantRequests: loaded.wayfinder.grantRequests,
-      }).toEqual({ ...GRANTED, grantRequests: true });
+        maxTurns: loaded.wayfinder.maxTurns,
+      }).toEqual({ ...GRANTED, grantRequests: true, maxTurns: 5 });
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

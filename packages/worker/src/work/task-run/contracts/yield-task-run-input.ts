@@ -8,6 +8,8 @@ export type YieldTaskRunInput = {
   claimToken: string;
   workBranch: string | null;
   createdFromBranch: string | null;
+  /** A chat run's pushed `workBranch` commit, as on completion. */
+  headCommit?: string | null | undefined;
   sessionObjectKey: string | null;
   sessionSizeBytes: number | null;
   sessionRestored: boolean | null;

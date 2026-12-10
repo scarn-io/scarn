@@ -12,7 +12,7 @@ import {
   recordWorkItemChange,
 } from "./_shared/work-item-tool-support";
 import { SCARN_CREATE_WORK_ITEM_TOOL } from "./scarn-create-work-item";
-import { getWorkItem } from "./scarn-get-work-item";
+import { getWorkItem, SCARN_GET_WORK_ITEM_TOOL } from "./scarn-get-work-item";
 import {
   buildBlockChange,
   buildCommentChange,
@@ -125,6 +125,24 @@ describe("work item tools follow the grants", () => {
     expect(Object.keys(input.properties)).not.toContain("blockedBy");
     expect(input.required).toEqual(["platformKey", "title", "description"]);
     expect(tools[0]?.description).toContain("`platformKey` is required.");
+  });
+
+  test("a chat run with read and create grants on project gets the read and create tools", () => {
+    const tools = createWorkItemTools("/unused", {
+      taskRunId: "task-run-1",
+      resultSchemaJson: null,
+      turnsRemaining: null,
+      workItemId: null,
+      grants: [grant("read", "project"), grant("create", "project")],
+      api: null,
+      workItemLinks: null,
+      conversationId: "conversation-1",
+    });
+
+    expect(tools.map((tool) => tool.name)).toEqual([
+      SCARN_GET_WORK_ITEM_TOOL,
+      SCARN_CREATE_WORK_ITEM_TOOL,
+    ]);
   });
 
   test("a create grant on children only offers blockedBy, not platformKey", () => {

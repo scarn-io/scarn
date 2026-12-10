@@ -44,7 +44,7 @@ describe("manual retry admission", () => {
       );
       expect(await read(created.task.id)).toMatchObject({
         task: { status: "queued" },
-        runs: [{ number: 1, reason: "initial", status: "queued" }],
+        runs: [{ turn: 1, attempt: 1, status: "queued" }],
       });
     },
   );
@@ -74,7 +74,7 @@ describe("manual retry admission", () => {
       expect(retried.taskRunId).not.toBeNull();
       expect(await read(created.task.id)).toMatchObject({
         task: { status: "queued" },
-        runs: [{ id: retried.taskRunId, number: 1, reason: "initial" }],
+        runs: [{ id: retried.taskRunId, turn: 1, attempt: 1 }],
       });
     },
   );
@@ -113,7 +113,7 @@ describe("manual retry admission", () => {
         task: { status: "queued" },
         runs: [
           { status: "cancelled" },
-          { id: retried.taskRunId, reason: "retry", status: "queued" },
+          { id: retried.taskRunId, turn: 1, attempt: 2, status: "queued" },
         ],
       });
       const next = await h.startTask(workItemId, step);

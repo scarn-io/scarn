@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "document": {
+    "kind": "automation",
+    "schemaVersion": 1,
+    "key": "jira-sync",
+    "title": "Jira sync",
+    "scope": "project",
+    "rules": [
+      {
+        "key": "jira-poll",
+        "event": "schedule",
+        "cron": "0 * * * *",
+        "concurrency": { "max": 1, "waiting": 0 },
+        "concurrencyGroups": ["jira"],
+        "next": {
+          "routes": [
+            {
+              "kind": "step",
+              "to": "jira-poll",
+              "args": { "since": "event.schedule.previousScheduledFor" }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

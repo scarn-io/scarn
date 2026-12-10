@@ -32,15 +32,6 @@ export const taskKindValues = ["agent", "code", "mcp_tool"] as const;
 
 export type TaskKind = (typeof taskKindValues)[number];
 
-/** Why a TaskRun was started: its Task's first run, a retry, or a continuation after a hand-over. */
-export const taskRunReasonValues = [
-  "initial",
-  "retry",
-  "continuation",
-] as const;
-
-export type TaskRunReason = (typeof taskRunReasonValues)[number];
-
 /** The outcome a worker reports when it completes a Task. */
 export const taskRunResultStatusValues = ["succeeded", "failed"] as const;
 
@@ -52,7 +43,12 @@ export type TaskRunCompletion = {
   errorJson?: AnyJsonValue | null | undefined;
   workBranch?: string | null | undefined;
   createdFromBranch?: string | null | undefined;
+  /** A chat run's `workBranch` commit, as pushed; see the `headCommit` prop. */
+  headCommit?: string | null | undefined;
   sessionRestored?: boolean | null | undefined;
+  /** Object-storage key of the agent session the worker saved at the end. */
+  sessionObjectKey?: string | null | undefined;
+  sessionSizeBytes?: number | null | undefined;
 };
 
 /**
@@ -64,6 +60,7 @@ export type TaskRunYield = {
   message: string;
   workBranch?: string | null | undefined;
   createdFromBranch?: string | null | undefined;
+  headCommit?: string | null | undefined;
   sessionObjectKey?: string | null | undefined;
   /** Size in bytes of the exported session, as the worker uploaded it. */
   sessionSizeBytes?: number | null | undefined;
@@ -101,9 +98,9 @@ export type TaskRunEntityBaseProps = {
   id: UuidV7;
   /** The Task this run is an attempt at. */
   taskId: UuidV7;
-  /** 1-based, in the order the Task's runs were started. */
-  number: number;
-  reason: TaskRunReason;
+  /** This run is attempt `attempt` of turn `turn`, both 1-based. */
+  turn: number;
+  attempt: number;
   projectId: UuidV7;
   /** Null for a run of a chat Task, which has no work item. */
   workItemId: UuidV7 | null;
@@ -113,8 +110,8 @@ export type TaskRunEntityBaseProps = {
   name?: string | null | undefined;
   resultSchemaJson?: AnyJsonObject | null | undefined;
   /**
-   * Read-only, derived by the repo: the Task's run `number - 1`, else the
-   * last run of the Task's `previousTaskId`.
+   * Read-only, derived by the repo: the Task's run before this one (by turn,
+   * then attempt), else the last run of the Task's `previousTaskId`.
    */
   previousTaskRunId?: UuidV7 | null | undefined;
   /** The branch to start from, set by whoever creates the Task. */
@@ -153,6 +150,13 @@ export type TaskRunEntityBaseProps = {
   errorJson?: AnyJsonValue | null | undefined;
   workBranch?: string | null | undefined;
   createdFromBranch?: string | null | undefined;
+  /**
+   * A chat run's `workBranch` commit, which its worker saw on the remote at
+   * the end of the run; the next turn pins to it. Kept apart from
+   * `baseCommit`, the commit the run started from. Null without a
+   * `workBranch`.
+   */
+  headCommit?: string | null | undefined;
   /** Object-storage key of the agent session exported on yield. */
   sessionObjectKey?: string | null | undefined;
   /** Size in bytes of that session; null when unknown (saved before metering). */
@@ -194,6 +198,26 @@ export const taskRunStatusForResult = (
 ): Extract<TaskRunStatus, "succeeded" | "failed"> =>
   resultStatus === "succeeded" ? "succeeded" : "failed";
 
+const POSITIVE_INTEGER_FIELDS = [
+  ["executionTimeoutSeconds", "Task", "TASK_TIMEOUT_INVALID"],
+  ["heartbeatSeconds", "Task", "TASK_HEARTBEAT_INVALID"],
+  ["turn", "TaskRun", "TASK_RUN_TURN_INVALID"],
+  ["attempt", "TaskRun", "TASK_RUN_ATTEMPT_INVALID"],
+] as const;
+
+/** Throws unless each of these props that is set is a positive integer. */
+const assertPositiveIntegers = (props: TaskRunEntityBaseProps): void => {
+  for (const [field, owner, code] of POSITIVE_INTEGER_FIELDS) {
+    const value = props[field];
+    if (value != null && (!Number.isInteger(value) || value <= 0)) {
+      throw new CoreValidationError(
+        `${owner} ${field} must be a positive integer`,
+        code,
+      );
+    }
+  }
+};
+
 /**
  * Shared base for every `TaskRunEntity` leaf class (see `domain/task-entity.ts`
  * for the union these classes make up): the claim/lease, liveness, status
@@ -205,8 +229,8 @@ export abstract class TaskRunEntityBase {
   public abstract readonly kind: TaskKind;
   public readonly id: UuidV7;
   public readonly taskId: UuidV7;
-  public readonly number: number;
-  public readonly reason: TaskRunReason;
+  public readonly turn: number;
+  public readonly attempt: number;
   public readonly projectId: UuidV7;
   public readonly workItemId: UuidV7 | null;
   public readonly taskExecutionConfigId: UuidV7 | null;
@@ -240,6 +264,7 @@ export abstract class TaskRunEntityBase {
   public readonly errorJson: AnyJsonValue | null;
   public readonly workBranch: string | null;
   public readonly createdFromBranch: string | null;
+  public readonly headCommit: string | null;
   public readonly sessionObjectKey: string | null;
   public readonly sessionSizeBytes: number | null;
   public readonly sessionRestored: boolean | null;
@@ -247,39 +272,12 @@ export abstract class TaskRunEntityBase {
   public readonly updatedAt: Date | null | undefined;
 
   protected constructor(props: TaskRunEntityBaseProps) {
-    if (
-      props.executionTimeoutSeconds !== undefined &&
-      props.executionTimeoutSeconds !== null &&
-      (!Number.isInteger(props.executionTimeoutSeconds) ||
-        props.executionTimeoutSeconds <= 0)
-    ) {
-      throw new CoreValidationError(
-        "Task executionTimeoutSeconds must be a positive integer",
-        "TASK_TIMEOUT_INVALID",
-      );
-    }
-    if (
-      props.heartbeatSeconds !== undefined &&
-      props.heartbeatSeconds !== null &&
-      (!Number.isInteger(props.heartbeatSeconds) || props.heartbeatSeconds <= 0)
-    ) {
-      throw new CoreValidationError(
-        "Task heartbeatSeconds must be a positive integer",
-        "TASK_HEARTBEAT_INVALID",
-      );
-    }
-
-    if (!Number.isInteger(props.number) || props.number <= 0) {
-      throw new CoreValidationError(
-        "TaskRun number must be a positive integer",
-        "TASK_RUN_NUMBER_INVALID",
-      );
-    }
+    assertPositiveIntegers(props);
 
     this.id = parseUuidV7(props.id);
     this.taskId = parseUuidV7(props.taskId);
-    this.number = props.number;
-    this.reason = props.reason;
+    this.turn = props.turn;
+    this.attempt = props.attempt;
     this.projectId = parseUuidV7(props.projectId);
     this.workItemId =
       props.workItemId === null ? null : parseUuidV7(props.workItemId);
@@ -318,6 +316,9 @@ export abstract class TaskRunEntityBase {
     this.errorJson = props.errorJson ?? null;
     this.workBranch = props.workBranch?.trim() || null;
     this.createdFromBranch = props.createdFromBranch?.trim() || null;
+    this.headCommit = this.workBranch
+      ? props.headCommit?.trim() || null
+      : null;
     this.sessionObjectKey = props.sessionObjectKey?.trim() || null;
     this.sessionSizeBytes = this.sessionObjectKey
       ? (props.sessionSizeBytes ?? null)
@@ -453,6 +454,7 @@ export abstract class TaskRunEntityBase {
       }).baseJSON(),
       workBranch: taskYield.workBranch ?? null,
       createdFromBranch: taskYield.createdFromBranch ?? null,
+      headCommit: taskYield.headCommit ?? null,
       sessionObjectKey: taskYield.sessionObjectKey ?? null,
       sessionSizeBytes: taskYield.sessionSizeBytes ?? null,
       sessionRestored: taskYield.sessionRestored ?? null,
@@ -489,7 +491,10 @@ export abstract class TaskRunEntityBase {
       errorJson: completion.errorJson ?? null,
       workBranch: completion.workBranch ?? null,
       createdFromBranch: completion.createdFromBranch ?? null,
+      headCommit: completion.headCommit ?? null,
       sessionRestored: completion.sessionRestored ?? null,
+      sessionObjectKey: completion.sessionObjectKey ?? null,
+      sessionSizeBytes: completion.sessionSizeBytes ?? null,
       updatedAt: now,
     });
   }
@@ -498,8 +503,8 @@ export abstract class TaskRunEntityBase {
     return {
       id: this.id,
       taskId: this.taskId,
-      number: this.number,
-      reason: this.reason,
+      turn: this.turn,
+      attempt: this.attempt,
       projectId: this.projectId,
       workItemId: this.workItemId,
       taskExecutionConfigId: this.taskExecutionConfigId,
@@ -530,6 +535,7 @@ export abstract class TaskRunEntityBase {
       errorJson: this.errorJson,
       workBranch: this.workBranch,
       createdFromBranch: this.createdFromBranch,
+      headCommit: this.headCommit,
       sessionObjectKey: this.sessionObjectKey,
       sessionSizeBytes: this.sessionSizeBytes,
       sessionRestored: this.sessionRestored,

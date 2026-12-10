@@ -2,7 +2,6 @@
 import type { ProjectRunsPageContract } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import {
   seedAutomation,
-  seedChat,
   seedOpenQuestion,
   seedPipeline,
   seedRun,
@@ -13,6 +12,7 @@ import {
   seedWorkItem,
   type RunsProject,
 } from "./project-runs-test-support";
+import { seedChat } from "./project-runs-chat-support";
 
 /** The rows of a page by id. */
 export const byId = (page: ProjectRunsPageContract) =>
@@ -257,10 +257,9 @@ export const seedTaskAndChatCases = async (project: RunsProject) => {
     answer: "They run   in CI.\nAnything else?",
   });
   const chatEnded = await chat({
-    taskStatus: "waiting_for_person",
+    taskStatus: "succeeded",
     minute: 9,
     createdByUserId: owner.userId,
-    closed: true,
   });
   const chatFailed = await chat({
     taskStatus: "failed",

@@ -2,15 +2,17 @@ import { vi } from "bun:test";
 import { fixedTimeProvider } from "tests/utils";
 import { recordingWorkNotifier } from "tests/tasks/task-run/recording-work-notifier";
 import type { DbExecutor } from "@/lib/db/db-executor";
-import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
+import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { ConversationRepo } from "@/conversations/conversation/application/conversation-repo";
 import type { ConversationEntity } from "@/conversations/conversation/domain/conversation-entity";
 import type { UserNotificationEntity } from "@/notifications/user-notification/domain/user-notification-entity";
 import type { HandOverDeps } from "@/tasks/task/application/hand-over";
 import type { RunHandOver } from "@/tasks/task/application/on-run-ended";
+import { noopSlackThreadReplyPort } from "@/tasks/task/application/slack-thread-reply-port";
 import type { TaskOutcomePort } from "@/tasks/task/application/task-outcome-port";
 import type { TaskRepo } from "@/tasks/task/application/task-repo";
 import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
+import { isLaterRun } from "@/tasks/task/domain/task-run-place";
 import type { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
 
 export const NOW = new Date("2026-10-28T12:00:00.000Z");
@@ -35,15 +37,14 @@ export const buildTask = (
   });
 
 export const runningRun = (task: TaskEntity): TaskRunEntity =>
-  task
-    .newRun({ number: 1, reason: "initial", status: "queued", now: NOW })
-    .markRunning(NOW);
+  task.startRun({ status: "queued", now: NOW }).markRunning(NOW);
 
 export const setup = (task: TaskEntity, runs: TaskRunEntity[] = []) => {
   const saved: TaskEntity[] = [];
   const taskRepo = {
     lock: vi.fn(() => Promise.resolve(task)),
     load: vi.fn(() => Promise.resolve(task)),
+    listLiveByConversationId: vi.fn(() => Promise.resolve([])),
     save: vi.fn((next: TaskEntity) => {
       saved.push(next);
       return Promise.resolve(next);
@@ -55,21 +56,15 @@ export const setup = (task: TaskEntity, runs: TaskRunEntity[] = []) => {
   const created: TaskRunEntity[] = [];
   const taskRunRepo = {
     listOutlinesByTaskId: vi.fn(() => Promise.resolve(runs)),
-    hasLaterRun: vi.fn((_taskId: UuidV7, number: number) =>
-      Promise.resolve(runs.some((each) => each.number > number)),
-    ),
-    countContinuationRuns: vi.fn((_taskId: UuidV7, number: number) =>
-      Promise.resolve(
-        runs.filter(
-          (each) => each.reason === "continuation" && each.number <= number,
-        ).length,
-      ),
+    hasLaterRun: vi.fn((run: Pick<TaskRunEntity, "turn" | "attempt">) =>
+      Promise.resolve(runs.some((each) => isLaterRun(each, run))),
     ),
     create: vi.fn((run: TaskRunEntity) => {
       created.push(run);
       return Promise.resolve(run);
     }),
     clearSessions: vi.fn(() => Promise.resolve()),
+    listSavedSessions: vi.fn(() => Promise.resolve([])),
   };
   const insertMessage = vi.fn(() => Promise.resolve());
   const conversationRepo = {
@@ -77,6 +72,7 @@ export const setup = (task: TaskEntity, runs: TaskRunEntity[] = []) => {
       Promise.resolve(conversation),
     ),
     lock: vi.fn(() => Promise.resolve(null)),
+    listUndeliveredInbound: vi.fn(() => Promise.resolve([])),
     save: vi.fn((conversation: ConversationEntity) =>
       Promise.resolve(conversation),
     ),
@@ -115,6 +111,7 @@ export const setup = (task: TaskEntity, runs: TaskRunEntity[] = []) => {
     },
     timeProvider: fixedTimeProvider(LATER),
     taskGroup: { ended: vi.fn(() => Promise.resolve()) },
+    slackThreadReply: noopSlackThreadReplyPort,
     workNotifier,
     notifications,
     managedLaunchRepo: {

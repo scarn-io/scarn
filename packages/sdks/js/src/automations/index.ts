@@ -22,6 +22,7 @@ export type {
   RuleTarget,
   RuleTargetArg,
   RuleToOptions,
+  ScheduleConcurrencySetting,
   ScheduleOptions,
   ScheduleRuleTarget,
   ScopeOf,

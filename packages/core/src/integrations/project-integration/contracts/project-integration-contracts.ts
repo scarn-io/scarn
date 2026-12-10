@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
+import { chatConfigLayerSchema } from "@scarn/core/conversations/chat-config/contracts/chat-defaults-contracts";
 
 export const projectIntegrationStatusValues = [
   "active",
@@ -12,6 +13,7 @@ export const projectIntegrationKindValues = [
   "github_token",
   "bitbucket",
   "jira",
+  "slack",
 ] as const;
 
 export const projectIntegrationAuthModeValues = [
@@ -51,15 +53,19 @@ export const jiraIntegrationScopeSchema = z
   })
   .strict();
 
-const projectIntegrationBaseSchema = z.object({
+const sharedProjectIntegrationSchema = z.object({
   id: uuidV7Schema,
   projectId: uuidV7Schema,
   status: z.enum(projectIntegrationStatusValues),
-  lastSyncedAt: z.iso.datetime().nullable(),
   lastError: z.string().nullable(),
-  firstSyncHorizonDays: z.number().int().nonnegative().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+});
+
+const projectIntegrationBaseSchema = sharedProjectIntegrationSchema.extend({
+  category: z.literal("issue_tracker"),
+  lastSyncedAt: z.iso.datetime().nullable(),
+  firstSyncHorizonDays: z.number().int().nonnegative().nullable(),
 });
 
 export const githubAppProjectIntegrationSchema =
@@ -96,11 +102,59 @@ export const jiraProjectIntegrationSchema = projectIntegrationBaseSchema.extend(
   },
 );
 
+export const issueTrackerProjectIntegrationSchema = z.discriminatedUnion(
+  "kind",
+  [
+    githubAppProjectIntegrationSchema,
+    githubTokenProjectIntegrationSchema,
+    bitbucketProjectIntegrationSchema,
+    jiraProjectIntegrationSchema,
+  ],
+);
+
+/**
+ * A channel the integration listens in. `isMember`, `isPrivate` and
+ * `isArchived` are what Slack said when it was last asked; `null` when this
+ * response didn't ask (the integration list doesn't call Slack).
+ */
+export const slackChannelSchema = z.object({
+  channelId: z.string(),
+  name: z.string(),
+  isMember: z.boolean().nullable(),
+  isPrivate: z.boolean().nullable(),
+  isArchived: z.boolean().nullable(),
+});
+
+/**
+ * The setup checklist (decision 8 of `docs/plans/slack-integration.md`),
+ * each step from real state. `null` is "not known": the step needs the
+ * installation or a Slack call to answer.
+ */
+export const slackIntegrationSetupSchema = z.object({
+  installed: z.boolean(),
+  channelsChosen: z.boolean(),
+  botInChannels: z.boolean().nullable(),
+  firstMentionAccepted: z.boolean().nullable(),
+});
+
+/** A Slack integration as the API returns it: never its token. */
+export const slackProjectIntegrationSchema =
+  sharedProjectIntegrationSchema.extend({
+    kind: z.literal("slack"),
+    category: z.literal("chat"),
+    teamId: z.string(),
+    teamName: z.string().nullable(),
+    channels: z.array(slackChannelSchema),
+    settings: chatConfigLayerSchema,
+    setup: slackIntegrationSetupSchema,
+  });
+
 export const projectIntegrationSchema = z.discriminatedUnion("kind", [
   githubAppProjectIntegrationSchema,
   githubTokenProjectIntegrationSchema,
   bitbucketProjectIntegrationSchema,
   jiraProjectIntegrationSchema,
+  slackProjectIntegrationSchema,
 ]);
 
 const firstSyncHorizonDaysInputSchema = z
@@ -161,6 +215,12 @@ export type BitbucketIntegrationScopeContract = z.infer<
 >;
 export type JiraProjectIntegrationContract = z.infer<
   typeof jiraProjectIntegrationSchema
+>;
+export type IssueTrackerProjectIntegrationContract = z.infer<
+  typeof issueTrackerProjectIntegrationSchema
+>;
+export type SlackProjectIntegrationContract = z.infer<
+  typeof slackProjectIntegrationSchema
 >;
 export type GitHubIntegrationScopeContract = z.infer<
   typeof githubIntegrationScopeSchema

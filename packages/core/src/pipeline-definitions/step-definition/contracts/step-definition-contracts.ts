@@ -59,8 +59,9 @@ export const toolCallJsonSchema = z.strictObject({
 });
 
 /**
- * One `retry` entry a step definition gives its standalone Tasks: retry
- * errors named in `on` up to `maxAttempts` times. The same shape as a
+ * One `retry` entry a step definition gives its standalone Tasks: a turn
+ * that fails with an error named in `on` gets up to `maxAttempts` attempts
+ * in total, the first included (`1` never retries). The same shape as a
  * pipeline node's `retry`, without the delay fields v1 doesn't support.
  */
 export const stepRetryEntrySchema = z.strictObject({
@@ -69,13 +70,24 @@ export const stepRetryEntrySchema = z.strictObject({
 });
 
 /**
- * A step's per-work-item concurrency limit: at most `max` live Tasks of the
- * step run on one work item, and up to `waiting` more wait for a slot.
+ * A step's concurrency limit: at most `max` live Tasks of the step hold a
+ * place in its group, and up to `waiting` more wait for one. `per` scopes the
+ * group: `workItem` (the default, omitted when read back) keeps one group per
+ * work item and doesn't apply to Tasks with no work item; `project` keeps one
+ * group for the whole project, which every Task of the step joins.
  */
 export const stepConcurrencySchema = z.strictObject({
   max: z.number().int().min(1),
   waiting: z.number().int().min(0),
+  per: z.enum(["workItem", "project"]).optional(),
 });
+
+/**
+ * The named concurrency groups a step joins, by key. The limit and
+ * uniqueness rules are `validatedStepConcurrency`'s, so they answer with
+ * their own codes.
+ */
+export const stepConcurrencyGroupsSchema = z.array(nonEmptyStringSchema);
 
 /**
  * When the step's run logs are archived. `on-failure` (code steps only) skips
@@ -110,6 +122,8 @@ export const stepDefinitionSchema = z.object({
   maxTurns: z.number().int().positive().nullable(),
   /** The per-work-item concurrency limit; null for no limit. */
   concurrency: stepConcurrencySchema.nullable(),
+  /** Keys of the named concurrency groups every Task of this version joins. */
+  concurrencyGroups: z.array(z.string()),
   logs: stepLogsSchema,
   /** Whether a Task of this step may ask a person for more grants. */
   grantRequests: z.boolean(),
@@ -242,6 +256,12 @@ export const createStepDefinitionInputSchema = z
     maxTurns: z.number().int().positive().nullable().optional(),
     /** The per-work-item concurrency limit; null for no limit. */
     concurrency: stepConcurrencySchema.nullable().optional(),
+    /**
+     * Keys of named concurrency groups (at most two, no repeats) every Task
+     * of this version joins, besides the step's own group. Each must exist
+     * in the project. Omitted means none.
+     */
+    concurrencyGroups: stepConcurrencyGroupsSchema.optional(),
     /** Omitted means `{ archive: "always" }`. */
     logs: stepLogsSchema.optional(),
     /** Whether a Task of this step may ask a person for more grants; omitted means `false`. */

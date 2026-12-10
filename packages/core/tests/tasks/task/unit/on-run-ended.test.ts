@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { nthRun } from "tests/tasks/task/task-run-sequence";
 import { onRunEnded } from "@/tasks/task/application/on-run-ended";
 import type { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { turnsLeft } from "@/tasks/task/domain/task-turns";
@@ -145,9 +146,7 @@ describe("onRunEnded", () => {
 
   test.concurrent("a queued run puts an ended Task back in the queue", () => {
     const task = buildTask("failed");
-    const run = task.newRun({
-      number: 2,
-      reason: "retry",
+    const run = nthRun(task, 2, "retry", {
       status: "queued",
       now: LATER,
     });
@@ -190,14 +189,15 @@ describe("turnsLeft", () => {
 
 describe("onRunEnded: a yield with no turns left", () => {
   const runsUpTo = (task: TaskEntity, continuations: number) => {
-    const runs = Array.from({ length: continuations + 1 }, (_, index) =>
-      task.newRun({
-        number: index + 1,
-        reason: index === 0 ? "initial" : "continuation",
-        status: "queued",
-        now: NOW,
-      }),
-    );
+    const props = { status: "queued" as const, now: NOW };
+    const runs = [task.startRun(props)];
+    for (let turn = 2; turn <= continuations + 1; turn += 1) {
+      const after = runs[runs.length - 1];
+      if (!after) {
+        throw new Error("no runs");
+      }
+      runs.push(task.nextTurn(after, props));
+    }
     const latest = runs[runs.length - 1];
     if (!latest) {
       throw new Error("no runs");
@@ -272,11 +272,7 @@ describe("onRunEnded: a yield with no turns left", () => {
       const ended = await onRunEnded(run, deps, tx, yielded);
 
       expect(ended.status).toBe("waiting_for_person");
-      expect(deps.taskRunRepo.hasLaterRun).toHaveBeenCalledWith(
-        task.id,
-        run.number,
-        tx,
-      );
+      expect(deps.taskRunRepo.hasLaterRun).toHaveBeenCalledWith(run, tx);
     },
   );
 });

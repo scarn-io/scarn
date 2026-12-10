@@ -47,7 +47,9 @@ describe("work item changes held across a hand-over", () => {
     const run = (
       await getDb().select().from(taskRuns).where(eq(taskRuns.taskId, taskId))
     )
-      .sort((left, right) => left.number - right.number)
+      .sort(
+        (left, right) => left.turn - right.turn || left.attempt - right.attempt,
+      )
       .at(-1);
     if (!run) {
       throw new Error("Expected a run");
@@ -187,7 +189,7 @@ describe("work item changes held across a hand-over", () => {
     expect(await heldOf(taskId)).toHaveLength(1);
 
     const retry = await claimLatest(workItemId, taskId);
-    expect(retry.run.reason).toBe("retry");
+    expect([retry.run.turn, retry.run.attempt]).toEqual([2, 2]);
     await completeRun(retry.run.id, retry.claimToken, {
       status: "succeeded",
       resultJson: { summary: "Done." },

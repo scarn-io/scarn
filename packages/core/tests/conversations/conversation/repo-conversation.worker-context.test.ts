@@ -34,6 +34,7 @@ describe("repo conversations: worker context", () => {
     pinBaseCommit,
     fail,
     runsOf,
+    latestOf,
     reply,
     retry,
   } = createRepoConversationHarness({
@@ -55,9 +56,10 @@ describe("repo conversations: worker context", () => {
       expect(context.previousRun).toBeNull();
       expect(context.restoreSession).toBeNull();
       const prompt = context.agentPrompt.promptText;
-      expect(prompt).toContain("This conversation is advisory.");
-      expect(prompt).toContain("Don't call `scarn-end-conversation`");
-      expect(prompt).toContain("`scarn-get-task`");
+      expect(prompt).toContain("Do not create, change or close work items.");
+      expect(prompt).toContain("can't be pushed, so propose them instead");
+      expect(prompt).not.toContain("scarn-finish-task");
+      expect(prompt.split("`scarn-get-task`")).toHaveLength(2);
       expect(prompt).toContain("`scarn-get-task-transcript`");
       expect(prompt).not.toContain("Your work item is the one");
       expect(prompt).toContain("    How does checkout work?");
@@ -66,7 +68,7 @@ describe("repo conversations: worker context", () => {
       const conversation = await h
         .conversationRoutes(parseUuidV7(chat.conversationId))
         .get({ headers: h.requireSetup().headers });
-      expect(conversation.data?.status).toBe("agent_turn");
+      expect(conversation.data?.status).toBe("working");
       const delivered = await getDb()
         .select({ deliveredTo: conversationMessages.deliveredToTaskRunId })
         .from(conversationMessages)
@@ -93,7 +95,7 @@ describe("repo conversations: worker context", () => {
         claimToken,
       );
       await reply(parseUuidV7(chat.conversationId), "Which file?");
-      const continuationId = (await runsOf(chat.taskId))[1]?.id ?? "";
+      const continuationId = (await latestOf(chat.conversationId)).taskRunId;
 
       const context = await h.workerContext(
         continuationId,
@@ -107,8 +109,10 @@ describe("repo conversations: worker context", () => {
       expect(message).toContain(`task run ${continuationId}`);
       expect(message).toContain(context.gitUrl);
       expect(message).toContain(`branch main, commit ${COMMIT}`);
-      expect(message).toContain("This conversation is advisory.");
-      expect(message).toContain("fresh checkout at the same commit");
+      expect(message).toContain("can't be pushed, so propose them instead");
+      expect(message).toContain(
+        "fresh checkout of the branch and commit above",
+      );
       expect(message).toMatch(/Reply from .*: Which file\?$/);
       expect(message).not.toContain("How does checkout work?");
       const prompt = context.agentPrompt.promptText;
@@ -124,7 +128,7 @@ describe("repo conversations: worker context", () => {
       const chat = await created();
       await answer(chat.taskRunId, "It goes through the cart service.");
       await reply(parseUuidV7(chat.conversationId), "Which file?");
-      const continuationId = (await runsOf(chat.taskId))[1]?.id ?? "";
+      const continuationId = (await latestOf(chat.conversationId)).taskRunId;
 
       const context = await h.workerContext(
         continuationId,
@@ -177,7 +181,7 @@ describe("repo conversations: worker context", () => {
         undefined,
         org.id,
       );
-      const continuationId = (await runsOf(chat.taskId))[1]?.id ?? "";
+      const continuationId = (await latestOf(chat.conversationId)).taskRunId;
 
       const context = await h.workerContext(
         continuationId,
@@ -194,7 +198,7 @@ describe("repo conversations: worker context", () => {
     await answer(chat.taskRunId, "It goes through the cart service.");
     await reply(parseUuidV7(chat.conversationId), "Which file?");
     await reply(parseUuidV7(chat.conversationId), "And the tests?");
-    const continuationId = (await runsOf(chat.taskId))[1]?.id ?? "";
+    const continuationId = (await latestOf(chat.conversationId)).taskRunId;
     const claimToken = await claim(continuationId);
 
     const first = await h.workerContext(continuationId, claimToken);
@@ -212,7 +216,8 @@ describe("repo conversations: worker context", () => {
       const delivered = await created("How does checkout work?");
       await answer(delivered.taskRunId, "Through the cart service.");
       await reply(parseUuidV7(delivered.conversationId), "Which file?");
-      const deliveredRunId = (await runsOf(delivered.taskId))[1]?.id ?? "";
+      const deliveredFollowUp = await latestOf(delivered.conversationId);
+      const deliveredRunId = deliveredFollowUp.taskRunId;
       const claimToken = await claim(deliveredRunId);
       await h.workerContext(deliveredRunId, claimToken);
       await h.completeRun(deliveredRunId, claimToken, {
@@ -223,16 +228,17 @@ describe("repo conversations: worker context", () => {
       const undelivered = await created("How does checkout work?");
       await answer(undelivered.taskRunId, "Through the cart service.");
       await reply(parseUuidV7(undelivered.conversationId), "Which file?");
-      const undeliveredRunId = (await runsOf(undelivered.taskId))[1]?.id ?? "";
+      const undeliveredFollowUp = await latestOf(undelivered.conversationId);
+      const undeliveredRunId = undeliveredFollowUp.taskRunId;
       await fail(undeliveredRunId);
 
       const prompts = [];
-      for (const [chat, failedRunId] of [
-        [delivered, deliveredRunId],
-        [undelivered, undeliveredRunId],
+      for (const [followUp, failedRunId] of [
+        [deliveredFollowUp, deliveredRunId],
+        [undeliveredFollowUp, undeliveredRunId],
       ] as const) {
-        expect((await retry(chat.taskId, failedRunId)).status).toBe(200);
-        const retryId = (await runsOf(chat.taskId))[2]?.id ?? "";
+        expect((await retry(followUp.taskId, failedRunId)).status).toBe(200);
+        const retryId = (await runsOf(followUp.taskId))[1]?.id ?? "";
         const context = await h.workerContext(retryId, await claim(retryId));
         expect(context.restoreSession).toBeNull();
         prompts.push(context.agentPrompt.promptText);
@@ -290,7 +296,7 @@ describe("repo conversations: worker context", () => {
 });
 
 describe("repo conversations: worker context when presigning fails", () => {
-  const { h, created, claim, answerWithSession, runsOf, reply } =
+  const { h, created, claim, answerWithSession, latestOf, reply } =
     createRepoConversationHarness({ objectStore: new FailingGetObjectStore() });
 
   serialTest(
@@ -299,7 +305,7 @@ describe("repo conversations: worker context when presigning fails", () => {
       const chat = await created();
       await answerWithSession(chat.taskRunId, "Through the cart service.");
       await reply(parseUuidV7(chat.conversationId), "Which file?");
-      const continuationId = (await runsOf(chat.taskId))[1]?.id ?? "";
+      const continuationId = (await latestOf(chat.conversationId)).taskRunId;
 
       const context = await h.workerContext(
         continuationId,

@@ -40,8 +40,8 @@ const runningStep = (claimToken: string | null): TaskRunEntity =>
   TaskRunEntity.rehydrate({
     id: createUuidV7(),
     taskId: createUuidV7(),
-    number: 1,
-    reason: "initial",
+    turn: 1,
+    attempt: 1,
     projectId: createUuidV7(),
     workItemId: createUuidV7(),
     taskExecutionConfigId: createUuidV7(),

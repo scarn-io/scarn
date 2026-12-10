@@ -20,7 +20,7 @@ export type TaskStatusColumns = {
 const TASKS_TABLE: TaskStatusColumns = { id: tasks.id, status: tasks.status };
 
 const latestRun = (task: TaskStatusColumns) =>
-  sql`(select lr.id from ${taskRuns} lr where lr.task_id = ${task.id} order by lr.number desc limit 1)`;
+  sql`(select lr.id from ${taskRuns} lr where lr.task_id = ${task.id} order by lr.turn desc, lr.attempt desc limit 1)`;
 
 /**
  * The lapsed run's own status (`timeout` wins ties, as on the entity), or

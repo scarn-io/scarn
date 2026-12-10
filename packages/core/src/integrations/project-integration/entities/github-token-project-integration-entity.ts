@@ -5,19 +5,19 @@ import {
   type GitHubProjectIntegrationScope,
 } from "./github-repo-scoped-project-integration-base";
 import {
-  createBaseProps,
-  type CreateProjectIntegrationEntityBaseProps,
-  type ProjectIntegrationEntityBaseProps,
-  type ProjectIntegrationRowProps,
-} from "./project-integration-entity-base";
+  createIssueTrackerBaseProps,
+  type CreateIssueTrackerIntegrationBaseProps,
+  type IssueTrackerIntegrationBaseProps,
+} from "./issue-tracker-integration-base";
+import type { ProjectIntegrationRowProps } from "./project-integration-entity-base";
 
 export type GitHubTokenProjectIntegrationProps =
-  ProjectIntegrationEntityBaseProps & {
+  IssueTrackerIntegrationBaseProps & {
     scope: GitHubProjectIntegrationScope;
   };
 
 export type CreateGitHubTokenProjectIntegrationProps =
-  CreateProjectIntegrationEntityBaseProps & {
+  CreateIssueTrackerIntegrationBaseProps & {
     scope: GitHubProjectIntegrationScope;
   };
 
@@ -37,7 +37,10 @@ export class GitHubTokenProjectIntegration extends GitHubRepoScopedProjectIntegr
     props: CreateGitHubTokenProjectIntegrationProps,
   ): GitHubTokenProjectIntegration {
     return new GitHubTokenProjectIntegration({
-      ...createBaseProps({ ...props, id: props.id ?? createUuidV7() }),
+      ...createIssueTrackerBaseProps({
+        ...props,
+        id: props.id ?? createUuidV7(),
+      }),
       scope: normalizeGitHubScope(props.scope),
     });
   }
@@ -48,7 +51,7 @@ export class GitHubTokenProjectIntegration extends GitHubRepoScopedProjectIntegr
     return new GitHubTokenProjectIntegration(props);
   }
 
-  protected withBaseProps(props: ProjectIntegrationEntityBaseProps): this {
+  protected withBaseProps(props: IssueTrackerIntegrationBaseProps): this {
     return new GitHubTokenProjectIntegration({
       ...props,
       scope: this.scope,

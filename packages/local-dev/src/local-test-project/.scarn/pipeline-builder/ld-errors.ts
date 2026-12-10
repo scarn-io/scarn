@@ -22,7 +22,7 @@ export default definePipeline({
   flow: [
     flaky
       .settings({ title: "Flaky step", timeoutSeconds: 120 })
-      .retry({ on: ["Scarn.StepFailed"], maxAttempts: 2 })
+      .retry({ on: ["Scarn.StepFailed"], maxAttempts: 3 })
       .catch(["Scarn.StepFailed"], (r) =>
         recover({ errorName: r.error.name, message: r.error.message }),
       )

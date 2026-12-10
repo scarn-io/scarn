@@ -168,7 +168,7 @@ describe("fireSchedule", () => {
         grant("create", "project", ["x"]),
       ]);
       expect(await appContext.taskRunRepo.listByTaskId(task.id)).toMatchObject([
-        { number: 1, reason: "initial", status: "queued" },
+        { turn: 1, attempt: 1, status: "queued" },
       ]);
       expect(await reload(target.schedule)).toMatchObject({
         lastFiredAt: NOW,
@@ -279,6 +279,7 @@ describe("fireSchedule", () => {
       const holder = firedTaskId(first);
       expect(await fire(target, at(15))).toEqual({
         outcome: "skipped",
+        group: { kind: "schedule", name: target.schedule.id, scope: "" },
         heldBy: [holder],
       });
       expect(await fire(target, at(30))).toMatchObject({

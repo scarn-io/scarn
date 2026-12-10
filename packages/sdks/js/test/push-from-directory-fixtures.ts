@@ -116,6 +116,7 @@ export function makeMockFetch(
   const environments = new Map<string, string[]>(
     (options.serverEnvironments ?? []).map((name) => [name, ["{}"]]),
   );
+  const concurrencyGroups = new Map<string, ServerConcurrencyGroup>();
   let nextId = 1;
 
   const environmentContract = (name: string) => ({
@@ -236,12 +237,101 @@ export function makeMockFetch(
         published,
       });
     }
+    const groupResponse = concurrencyGroupResponse(
+      req,
+      path,
+      concurrencyGroups,
+    );
+    if (groupResponse !== undefined) return groupResponse;
     if (req.method === "GET") {
       return json([]);
     }
     return json({ id: "x" });
   }) as unknown as typeof globalThis.fetch;
 }
+
+type ServerConcurrencyGroup = {
+  per: string;
+  max: number;
+  waiting: number;
+  description?: string;
+};
+
+/** The mock server's named concurrency-group routes: list and full-replace upsert. */
+function concurrencyGroupResponse(
+  req: CapturedRequest,
+  path: string,
+  groups: Map<string, ServerConcurrencyGroup>,
+): Response | undefined {
+  const contract = (key: string, group: ServerConcurrencyGroup) => ({
+    id: `cg-${key}`,
+    projectId: "proj",
+    kind: "named",
+    name: key,
+    per: group.per,
+    max: group.max,
+    waiting: group.waiting,
+    description: group.description ?? null,
+    liveTasks: 0,
+    waitingTasks: 0,
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  if (
+    req.method === "GET" &&
+    /^\/api\/projects\/[^/]+\/concurrency-groups$/.test(path)
+  ) {
+    return json([...groups].map(([key, group]) => contract(key, group)));
+  }
+  const match = /^\/api\/projects\/[^/]+\/concurrency-groups\/([^/]+)$/.exec(
+    path,
+  );
+  if (req.method !== "PUT" || !match) return undefined;
+  const key = match[1] ?? "";
+  const body = req.body as Omit<ServerConcurrencyGroup, "per"> & {
+    per?: string;
+  };
+  const group = { ...body, per: body.per ?? "workItem" };
+  groups.set(key, group);
+  return json(contract(key, group));
+}
+
+const CONCURRENCY_GROUPS_ENTRY = JSON.stringify(
+  new URL("../src/definitions/concurrency-groups/index.ts", import.meta.url)
+    .href,
+);
+
+/** An exported group, re-exported under a second name. */
+export const BRANCH_GROUP_JS = `
+import { defineConcurrencyGroup } from ${CONCURRENCY_GROUPS_ENTRY};
+export const branch = defineConcurrencyGroup({ key: "branch", max: 1, waiting: 5 });
+export const branchAgain = branch;
+`;
+
+/** Steps reaching the exported \`branch\` and a group no file exports. */
+export const GROUP_STEPS_JS = `
+import { defineConcurrencyGroup } from ${CONCURRENCY_GROUPS_ENTRY};
+import { defineStep } from ${STEPS_ENTRY};
+import { branch } from "./concurrency.js";
+const jira = defineConcurrencyGroup({ key: "jira", per: "project", max: 1, waiting: 0 });
+export const proposeFix = defineStep({
+  key: "propose-fix",
+  name: "Propose fix",
+  agentPrompt: "Fix it",
+  concurrency: [{ max: 1, waiting: 0 }, branch],
+});
+export const jiraSync = defineStep({
+  key: "jira-sync",
+  name: "Jira sync",
+  agentPrompt: "Sync",
+  concurrency: jira,
+});
+`;
+
+/** A second, different \`branch\`. */
+export const CONFLICTING_BRANCH_JS = `
+import { defineConcurrencyGroup } from ${CONCURRENCY_GROUPS_ENTRY};
+export const otherBranch = defineConcurrencyGroup({ key: "branch", max: 2, waiting: 5 });
+`;
 
 export const STEP_A_JS = `
 export const stepA = {

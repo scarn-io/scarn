@@ -77,11 +77,13 @@ export const readTaskRunWorkItem = async (
     return Result.err(new ResourceNotFoundError("WorkItem", parsed.workItemId));
   }
   const scope: GrantScope =
-    (workItem.id as string) === task.workItemId
-      ? "self"
-      : (workItem.parentWorkItemId as string | null) === task.workItemId
-        ? "children"
-        : "project";
+    task.workItemId === null
+      ? "project"
+      : (workItem.id as string) === task.workItemId
+        ? "self"
+        : (workItem.parentWorkItemId as string | null) === task.workItemId
+          ? "children"
+          : "project";
   if (
     !findGrant(task.grants, "read", scope) &&
     !findGrant(task.grants, "read", "project")

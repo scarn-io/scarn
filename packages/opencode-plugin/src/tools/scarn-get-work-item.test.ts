@@ -346,14 +346,37 @@ describe("getWorkItem", () => {
     },
   );
 
-  test.concurrent("refuses outside a run on a work item", async () => {
-    const workspacePath = await workItemTestWorkspace({ workItemId: null });
-    const { fetch } = fakeFetch(new Response("{}"));
+  test.concurrent(
+    "refuses outside a run on a work item without read on project",
+    async () => {
+      const workspacePath = await workItemTestWorkspace({ workItemId: null });
+      const { fetch } = fakeFetch(new Response("{}"));
 
-    expect(
-      await getWorkItem({ workItemId: "item-self" }, workspacePath, fetch),
-    ).toBe(NO_WORK_ITEM_MESSAGE);
-  });
+      expect(
+        await getWorkItem({ workItemId: "item-self" }, workspacePath, fetch),
+      ).toBe(NO_WORK_ITEM_MESSAGE);
+    },
+  );
+
+  test.concurrent(
+    "a chat run with read on project reads a named item, and needs its id",
+    async () => {
+      const workspacePath = await workItemTestWorkspace({
+        workItemId: null,
+        grants: [grant("read", "project")],
+      });
+      const { fetch, calls } = fakeFetch(
+        new Response(JSON.stringify({ id: "item-any", title: "A" })),
+      );
+
+      expect(await getWorkItem({}, workspacePath, fetch)).toContain(
+        "`workItemId` is required",
+      );
+      await getWorkItem({ workItemId: "item-any" }, workspacePath, fetch);
+
+      expect(calls).toHaveLength(1);
+    },
+  );
 });
 
 describe("createScarnGetWorkItemTool", () => {

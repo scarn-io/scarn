@@ -90,6 +90,7 @@ const storedRuleV1Schema = z.discriminatedUnion("event", [
     cron: z.string(),
     timezone: z.string().optional(),
     concurrency: z.object({ max: z.number(), waiting: z.number() }).optional(),
+    concurrencyGroups: z.array(z.string()).optional(),
     next: storedNextV1Schema,
   }),
 ]);

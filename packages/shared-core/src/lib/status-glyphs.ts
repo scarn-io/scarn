@@ -28,6 +28,7 @@ const LOOSE_STATUS_GLYPHS: Readonly<Record<string, string>> = {
   waiting_for_person: "‼",
   needs_person: "‼",
   waiting_for_work: "○",
+  waiting_for_turn: "○",
   waiting_for_concurrency_slot: "○",
   ready: "○",
   open: "○",

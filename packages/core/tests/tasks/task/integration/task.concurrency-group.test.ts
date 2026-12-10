@@ -59,7 +59,11 @@ describe("Task concurrency groups", () => {
       expect(third.status).toBe(409);
       expect(third.error?.value).toMatchObject({
         code: "Scarn.ConcurrencyGroupFull",
-        meta: { stepKey: step.key, heldBy: [first.task.id] },
+        meta: {
+          stepKey: step.key,
+          group: { kind: "step", name: step.key, scope: workItemId },
+          heldBy: [first.task.id],
+        },
       });
       expect(await tasksOn(workItemId)).toHaveLength(2);
 
@@ -67,7 +71,7 @@ describe("Task concurrency groups", () => {
 
       expect(await stateOf(second.task.id)).toEqual({
         status: "queued",
-        runs: [{ number: 1, reason: "initial", status: "queued" }],
+        runs: [{ turn: 1, attempt: 1, status: "queued" }],
       });
     },
   );
@@ -229,7 +233,7 @@ describe("Task concurrency groups", () => {
         holding.task.id,
       ]);
       expect(await h.activityOf(workItemId)).toEqual([
-        `Automation ${key} · workItem.label.added · rule 1: skipped: concurrency group full`,
+        `Automation ${key} · workItem.label.added · rule 1: skipped: concurrency group full (step group ${step.key})`,
       ]);
     },
   );

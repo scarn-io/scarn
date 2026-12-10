@@ -3,6 +3,7 @@ import {
   parseUuidV7,
   type ConversationContract,
 } from "@scarn/api/frontend-contracts";
+import type { TaskConcurrencyGroupContract } from "@scarn/core/tasks/task/contracts/task-concurrency-group-contracts";
 import {
   api,
   buildTask,
@@ -19,6 +20,7 @@ const viewerId = "019e9a92-b432-73e8-9341-3519156fa700";
 const pathname = `/alice/demo/runs/tasks/${taskId}`;
 
 let conversation: ConversationContract | null = null;
+let concurrencyGroups: TaskConcurrencyGroupContract[] = [];
 let search = "";
 let session: { user: { id: string } } | null = null;
 const replaced: string[] = [];
@@ -30,6 +32,12 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
         members: {
           get: () => Promise.resolve({ data: api.members, error: null }),
         },
+        tasks: () => ({
+          "concurrency-groups": {
+            get: () =>
+              Promise.resolve({ data: concurrencyGroups, error: null }),
+          },
+        }),
       }),
       tasks: () => ({
         get: () =>
@@ -103,12 +111,12 @@ function buildConversation(
     id: conversationId,
     projectId,
     workItemId: null,
-    status: "waiting_for_person",
+    status: "idle",
+    latestTaskStatus: "waiting_for_person",
     messages: [],
     visit: null,
     endsWith: null,
     createdAt: "2026-10-01T12:00:00.000Z",
-    closedAt: null,
     ...overrides,
   };
 }
@@ -131,6 +139,7 @@ describe("TaskPage", () => {
   beforeEach(() => {
     resetApi();
     conversation = null;
+    concurrencyGroups = [];
     search = "";
     session = null;
     replaced.length = 0;
@@ -178,22 +187,19 @@ describe("TaskPage", () => {
     expect(view.getAllByText("Waiting on you").length).toBeGreaterThan(0);
   });
 
-  test("a closed conversation shows no reply box", async () => {
+  test("a conversation whose Task ended still shows the reply box", async () => {
     api.taskDetail = buildTask({ status: "succeeded", conversationId });
     api.taskRuns = [buildTaskRun({ status: "succeeded" })];
-    conversation = buildConversation({
-      status: "closed",
-      closedAt: "2026-10-01T13:00:00.000Z",
-    });
+    conversation = buildConversation({ latestTaskStatus: "succeeded" });
     const view = await renderPage();
 
     expect(
       await view.findAllByText("This conversation has ended."),
     ).toHaveLength(1);
-    expect(view.queryByRole("textbox", { name: "Message Scarn" })).toBeNull();
+    expect(view.getByRole("textbox", { name: "Message Scarn" })).toBeTruthy();
   });
 
-  test("a pipeline step's Task shows a notice linking its step", async () => {
+  test("a pipeline step's Task shows the reply box, not a link to its step", async () => {
     api.taskDetail = buildTask({
       status: "waiting_for_person",
       pipelineRunId,
@@ -204,12 +210,11 @@ describe("TaskPage", () => {
     conversation = buildConversation();
     const view = await renderPage();
 
-    const link = view.getByRole("link", { name: "Open step" });
-    expect(link.getAttribute("href")).toBe(
-      `/alice/demo/runs/${pipelineRunId}?step=implement`,
-    );
-    expect(view.getByText(/This Task is a pipeline step/)).toBeTruthy();
-    expect(view.queryByRole("textbox", { name: "Message Scarn" })).toBeNull();
+    expect(
+      await view.findByRole("textbox", { name: "Message Scarn" }),
+    ).toBeTruthy();
+    expect(view.queryByRole("link", { name: "Open step" })).toBeNull();
+    expect(view.queryByText(/This Task is a pipeline step/)).toBeNull();
   });
 
   test("a run's Output link opens Logs on that run", async () => {
@@ -218,8 +223,8 @@ describe("TaskPage", () => {
       buildTaskRun({ status: "failed" }),
       buildTaskRun({
         id: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa812"),
-        number: 2,
-        reason: "retry",
+        turn: 1,
+        attempt: 2,
         status: "succeeded",
       }),
     ];
@@ -240,6 +245,56 @@ describe("TaskPage", () => {
       ).toContain("Run 1");
     });
     expect(toggle(view, "Logs")?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("a Task waiting for a concurrency slot names the full group and its holders", async () => {
+    const holderId = parseUuidV7("019e9a92-b432-73e8-9341-3519156fa850");
+    api.taskDetail = buildTask({ status: "waiting_for_concurrency_slot" });
+    concurrencyGroups = [
+      {
+        groupId: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa860"),
+        kind: "named",
+        name: "jira",
+        per: "project",
+        scope: null,
+        max: 1,
+        waiting: 5,
+        liveTasks: 1,
+        waitingTasks: 1,
+        full: true,
+        heldBy: [{ id: holderId, name: "Sync Jira", status: "running" }],
+      },
+      {
+        groupId: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa861"),
+        kind: "step",
+        name: "implement",
+        per: "workItem",
+        scope: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa901"),
+        max: null,
+        waiting: null,
+        liveTasks: 0,
+        waitingTasks: 1,
+        full: false,
+        heldBy: [],
+      },
+    ];
+    const view = await renderPage();
+
+    const [group] = await view.findAllByTestId("task-full-concurrency-group");
+    expect(group?.textContent).toContain("jira");
+    expect(group?.textContent).toContain("Named group, project, max 1");
+    expect(group?.textContent).not.toContain("implement");
+    const [holder] = view.getAllByRole("link", { name: "Sync Jira" });
+    expect(holder?.getAttribute("href")).toBe(
+      `/alice/demo/runs/tasks/${holderId}`,
+    );
+  });
+
+  test("a running Task reads no concurrency groups", async () => {
+    api.taskDetail = buildTask({ status: "running" });
+    const view = await renderPage();
+
+    expect(view.queryByText("Waiting for a concurrency slot")).toBeNull();
   });
 
   test('"Started by" reads "you" for the viewer\'s own Task', async () => {
@@ -277,5 +332,49 @@ describe("TaskPage", () => {
     expect(view.getByTestId("task-started-by").textContent).toBe(
       "Run now by bob · Poller · hourly (removed)",
     );
+  });
+
+  test("a Slack chat names its sender and channel and links to the thread", async () => {
+    const permalink =
+      "https://app.slack.com/client/T1/C1/thread/C1-1700000000.000100";
+    api.taskDetail = buildTask({
+      status: "running",
+      workItem: null,
+      startedBy: {
+        kind: "integration",
+        integrationId: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa931"),
+        provider: "slack",
+        slack: {
+          senderName: "Dana",
+          channelId: "C1",
+          channelName: "support",
+          permalink,
+        },
+      },
+    });
+    const view = await renderPage();
+
+    expect(view.getByTestId("task-started-by").textContent).toBe(
+      "Started from Slack by Dana in #support",
+    );
+    expect(
+      view
+        .getByRole("link", { name: "Started from Slack" })
+        .getAttribute("href"),
+    ).toBe(permalink);
+  });
+
+  test("an integration Task without Slack details reads its provider", async () => {
+    api.taskDetail = buildTask({
+      workItem: null,
+      startedBy: {
+        kind: "integration",
+        integrationId: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa932"),
+        provider: "slack",
+      },
+    });
+    const view = await renderPage();
+
+    expect(view.getByTestId("task-started-by").textContent).toBe("Slack");
   });
 });

@@ -25,6 +25,7 @@ const CHAT_FIELDS = [
 describe("GET /conversations/:conversationId for a chat", () => {
   const {
     h,
+    create,
     created,
     claim,
     answer,
@@ -78,13 +79,18 @@ describe("GET /conversations/:conversationId for a chat", () => {
         latestRun: {
           id: queued.taskRunId,
           status: "queued",
-          reason: "initial",
+          turn: 1,
+          attempt: 1,
         },
         error: null,
       });
 
-      const waiting = await created();
-      await answer(waiting.taskRunId, "Here is the answer.");
+      const answered = await created();
+      await answer(answered.taskRunId, "Here is the answer.");
+      expect((await detail(answered.conversationId)).state).toBe("ended");
+
+      const waiting = await create(undefined, undefined, undefined, 5);
+      await answer(waiting.taskRunId, "Which part?");
       expect((await detail(waiting.conversationId)).state).toBe("waiting");
 
       const failed = await created();
@@ -94,13 +100,12 @@ describe("GET /conversations/:conversationId for a chat", () => {
       await unwrapAsync(retryChat(failed.conversationId, failed.taskRunId));
       expect(await detail(failed.conversationId)).toMatchObject({
         state: "retry_queued",
-        latestRun: { status: "queued", reason: "retry" },
+        latestRun: { status: "queued", turn: 1, attempt: 2 },
         error: null,
       });
 
       await end(failed.conversationId);
       expect(await detail(failed.conversationId)).toMatchObject({
-        status: "closed",
         state: "ended",
       });
     },

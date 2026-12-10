@@ -18,8 +18,8 @@ const toolCall = (overrides: Partial<TaskToolCall> = {}): TaskToolCall => ({
 
 const baseProps = () => ({
   taskId: createUuidV7(),
-  number: 1,
-  reason: "initial" as const,
+  turn: 1,
+  attempt: 1,
   projectId: createUuidV7(),
   workItemId: createUuidV7(),
   taskExecutionConfigId: createUuidV7(),

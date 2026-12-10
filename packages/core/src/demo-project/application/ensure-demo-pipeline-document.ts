@@ -46,6 +46,7 @@ export const ensureDemoStepDefinitions = async (
       {
         userAuthz,
         stepDefinitionRepo: appContext.stepDefinitionRepo,
+        concurrencyGroupRepo: appContext.concurrencyGroupRepo,
         taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
         environmentRepo: appContext.environmentRepo,
         timeProvider: appContext.timeProvider,
@@ -70,6 +71,7 @@ export const ensureDemoPipelineDocument = async (
     pipelineGraphRepo: appContext.pipelineGraphRepo,
     pipelineGraphVersionRepo: appContext.pipelineGraphVersionRepo,
     stepDefinitionRepo: appContext.stepDefinitionRepo,
+    concurrencyGroupRepo: appContext.concurrencyGroupRepo,
     timeProvider: appContext.timeProvider,
   };
   const existing = await appContext.pipelineGraphRepo.findHandleByKey(

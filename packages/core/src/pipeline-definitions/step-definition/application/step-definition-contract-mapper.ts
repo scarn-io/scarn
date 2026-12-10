@@ -55,6 +55,7 @@ export const stepDefinitionEntityToContract = (
     grants: [...stepDefinition.grants],
     maxTurns: stepDefinition.maxTurns,
     concurrency: stepDefinition.concurrency,
+    concurrencyGroups: [...stepDefinition.concurrencyGroups],
     logs: { archive: stepDefinition.logArchive },
     grantRequests: stepDefinition.grantRequests,
     opencodeMcpJson: inline.opencodeMcpJson,

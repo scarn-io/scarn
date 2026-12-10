@@ -21,7 +21,10 @@ import { IntegrationCredentialDialog } from "@/components/integrations/integrati
 import { CREDENTIAL_PLATFORMS } from "@/components/integrations/credential-platforms";
 import { parseJiraProjectKeys } from "@/components/integrations/jira-site-fields";
 import { importSchedulesFor } from "@/components/integrations/import-schedules";
-import { githubInstallHref } from "@/app/_lib/scarn-api-url";
+import { githubInstallHref, slackInstallHref } from "@/app/_lib/scarn-api-url";
+import type { ProjectChatDefaults } from "@scarn/core/conversations/chat-config/contracts/chat-defaults-contracts";
+import type { SlackProjectIntegrationContract } from "@scarn/core/integrations/project-integration/contracts/project-integration-contracts";
+import { useProjectPath } from "@/components/project-route-context";
 import {
   ConnectBitbucketDialog,
   ConnectGitHubTokenDialog,
@@ -32,6 +35,9 @@ import {
   credentialPlatformFor,
   type ProjectIntegrationView,
 } from "./project-integration-card";
+import { ProjectSlackIntegrationCard } from "./project-slack-integration-card";
+import { BUILT_IN_PROJECT_CHAT_CONFIG } from "./slack-settings-form";
+import { slackUninstallFlash } from "./slack-install-flash";
 
 export type { ProjectIntegrationView } from "./project-integration-card";
 
@@ -45,6 +51,9 @@ export function ProjectIntegrationsPanel({
   projectGitUrl,
   initialIntegrations,
   githubAppConfigured,
+  slackConfigured = false,
+  initialSlackIntegrations = [],
+  projectChatConfig = BUILT_IN_PROJECT_CHAT_CONFIG,
   automations,
   stepGrants,
   flashMessage,
@@ -53,6 +62,11 @@ export function ProjectIntegrationsPanel({
   projectGitUrl: string;
   initialIntegrations: ProjectIntegrationView[];
   githubAppConfigured: boolean;
+  /** Whether the server has the Slack app's credentials; hides Add to Slack when not. */
+  slackConfigured?: boolean;
+  initialSlackIntegrations?: readonly SlackProjectIntegrationContract[];
+  /** The project's chat defaults, resolved: what a Slack setting's "Use project default" shows. */
+  projectChatConfig?: ProjectChatDefaults["effective"];
   /** The project's automations, to find each token integration's import schedule. */
   automations: readonly AutomationListItemContract[];
   /** Each step key's grants, from its highest active version. */
@@ -60,9 +74,14 @@ export function ProjectIntegrationsPanel({
   flashMessage: FlashMessage | null;
 }) {
   const router = useRouter();
+  const projectPath = useProjectPath();
   const [integrations, setIntegrations] = useState(initialIntegrations);
+  const [slackIntegrations, setSlackIntegrations] = useState(
+    initialSlackIntegrations,
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [syncSummary, setSyncSummary] = useState<string | null>(null);
+  const [removalNotice, setRemovalNotice] = useState<FlashMessage | null>(null);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -81,9 +100,10 @@ export function ProjectIntegrationsPanel({
 
   const handleRemove = (integrationId: string) => {
     setErrorMessage(null);
+    setRemovalNotice(null);
     startTransition(async () => {
       const client = getBrowserScarnApiClient();
-      const { error } = await client.api
+      const { data, error } = await client.api
         .projects({ projectId })
         .integrations({ integrationId })
         .delete();
@@ -93,7 +113,11 @@ export function ProjectIntegrationsPanel({
         );
         return;
       }
+      setRemovalNotice(slackUninstallFlash(data.slackUninstall));
       setIntegrations((current) =>
+        current.filter((entry) => entry.id !== integrationId),
+      );
+      setSlackIntegrations((current) =>
         current.filter((entry) => entry.id !== integrationId),
       );
     });
@@ -177,6 +201,10 @@ export function ProjectIntegrationsPanel({
   };
 
   const connectHref = githubInstallHref({ projectId });
+  const slackHref = slackInstallHref({
+    projectId,
+    returnTo: projectPath("settings"),
+  });
 
   return (
     <Stack spacing={2}>
@@ -185,6 +213,9 @@ export function ProjectIntegrationsPanel({
       ) : null}
       {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
       {syncSummary ? <Alert severity="success">{syncSummary}</Alert> : null}
+      {removalNotice ? (
+        <Alert severity={removalNotice.severity}>{removalNotice.text}</Alert>
+      ) : null}
 
       <Stack
         direction="row"
@@ -212,6 +243,15 @@ export function ProjectIntegrationsPanel({
         >
           Connect GitHub with a token
         </Button>
+        {slackConfigured ? (
+          <Button
+            variant="outlined"
+            endIcon={<OpenInNewIcon />}
+            href={slackHref}
+          >
+            Add to Slack
+          </Button>
+        ) : null}
         <Button
           variant="outlined"
           onClick={() => {
@@ -239,7 +279,24 @@ export function ProjectIntegrationsPanel({
         </Alert>
       ) : null}
 
-      {integrations.length === 0 ? (
+      {slackIntegrations.length > 0 ? (
+        <Stack spacing={1.5}>
+          {slackIntegrations.map((integration) => (
+            <ProjectSlackIntegrationCard
+              key={integration.id}
+              projectId={projectId}
+              initialIntegration={integration}
+              projectChatConfig={projectChatConfig}
+              disabled={isPending}
+              onRemove={() => {
+                handleRemove(integration.id);
+              }}
+            />
+          ))}
+        </Stack>
+      ) : null}
+
+      {integrations.length === 0 && slackIntegrations.length === 0 ? (
         <Card variant="outlined">
           <CardContent>
             <Typography variant="body2">
@@ -248,7 +305,7 @@ export function ProjectIntegrationsPanel({
             </Typography>
           </CardContent>
         </Card>
-      ) : (
+      ) : integrations.length === 0 ? null : (
         <Stack spacing={1.5}>
           {integrations.map((integration) => (
             <ProjectIntegrationCard

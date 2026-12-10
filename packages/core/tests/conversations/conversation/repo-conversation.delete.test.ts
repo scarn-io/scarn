@@ -41,6 +41,7 @@ describe("repo conversations: deleting", () => {
     answerWithSession,
     fail,
     runsOf,
+    latestOf,
     reply,
     retainedSessionBytes,
   } = createRepoConversationHarness({ objectStore });
@@ -258,13 +259,23 @@ describe("repo conversations: deleting", () => {
     const chat = await created();
     await answer(chat.taskRunId, "First answer.");
     await reply(parseUuidV7(chat.conversationId), "And then?");
+    const followUp = {
+      taskId: (await latestOf(chat.conversationId)).taskId,
+      conversationId: chat.conversationId,
+    };
+    expect(followUp.taskId).not.toBe(chat.taskId);
     await seed(chat);
-    const runIds = await runIdsOf(chat.taskId);
+    await seed(followUp);
+    const runIds = [
+      ...(await runIdsOf(chat.taskId)),
+      ...(await runIdsOf(followUp.taskId)),
+    ];
     expect(runIds).toHaveLength(2);
 
     await deleted(chat.conversationId);
 
     await expectGone(chat, runIds);
+    await expectGone(followUp, runIds);
   });
 
   serialTest("keeps other chats' notifications", async () => {

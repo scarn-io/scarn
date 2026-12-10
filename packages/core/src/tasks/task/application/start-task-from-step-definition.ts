@@ -1,3 +1,5 @@
+import type { ChatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
+import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -19,7 +21,7 @@ import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-e
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import type { ScheduleConcurrency } from "@scarn/sdk/contracts/automation-document";
 import { TaskEntity, type TaskStatus } from "../domain/task-entity";
-import { DEFAULT_STANDALONE_MAX_TURNS } from "../domain/task-turns";
+import { taskMaxTurns } from "../domain/task-turns";
 import type { Grant } from "../domain/grants";
 import type { TaskEnvironmentSelection } from "../domain/task-environment-selection";
 import { ConcurrencyGroupFullError, type TaskGroup } from "./task-group";
@@ -29,24 +31,29 @@ export type StartTaskDeps = {
   taskRepo: TaskRepo;
   taskRunRepo: TaskRunRepo;
   workItemBlockRepo: WorkItemBlockRepo;
-  taskGroup: Pick<TaskGroup, "arrive">;
+  taskGroup: Pick<TaskGroup, "arrive" | "groupsOf">;
   timeProvider: TimeProvider;
   workNotifier: WorkNotifier;
 };
 
 export type StartTaskFromStepDefinitionDeps = StartTaskDeps;
 
-/** The step key and limit of a step-definition Task's concurrency group. */
+/**
+ * The step key and limit of a step-definition Task's own concurrency group,
+ * and the named groups its version joins.
+ */
 export type TaskConcurrencyGroup = {
   stepKey: string;
   concurrency: StepConcurrency | null;
+  namedGroups: readonly string[];
 };
 
 export type StandaloneTaskSpec = TaskInstructions & {
   stepDefinitionId: UuidV7 | null;
   retryJson: AnyJsonValue | null;
   grants: readonly Grant[];
-  maxTurns: number;
+  /** The step's `turns.max`; null (default mode) for a step without turns or a prompt Task. */
+  maxTurns: number | null;
   /** Omitted means `always`; see `shouldArchiveRunLog`. */
   logArchive?: LogArchive | undefined;
   /** null for a prompt Task, which skips concurrency groups. */
@@ -57,17 +64,30 @@ export type StandaloneTaskSpec = TaskInstructions & {
   stepGrantRequests?: boolean | undefined;
 };
 
-/** The schedule that owns a scheduled Task, the cron time it runs for, and the schedule's concurrency limit. */
+/**
+ * The schedule that owns a scheduled Task, the cron time it runs for, the
+ * schedule's concurrency limit and the named groups its rule joins.
+ */
 export type TaskSchedule = {
   scheduleId: UuidV7;
   scheduledFor: Date;
   concurrency: ScheduleConcurrency;
+  concurrencyGroupKeys: readonly string[];
 };
 
-/** What a standalone Task runs on: a work item, a chat's conversation, or nothing but its schedule. */
+/**
+ * What a standalone Task runs on: a work item, a conversation (a chat when
+ * `chatConfig` marks it one), or nothing but its schedule.
+ */
 export type StandaloneTaskSubject =
   | { workItemId: UuidV7 }
-  | { workItemId: null; conversationId: UuidV7 }
+  | {
+      workItemId: null;
+      conversationId: UuidV7;
+      chatConfig?: ChatConfig | null | undefined;
+      /** The groups a starting chat's config declares (`chatConcurrencyDeclarer`). */
+      chatConcurrency?: ChatConcurrencyDeclarer | null | undefined;
+    }
   | { workItemId: null; schedule: TaskSchedule };
 
 export type StandaloneTaskStart = StandaloneTaskSubject & {
@@ -77,13 +97,16 @@ export type StandaloneTaskStart = StandaloneTaskSubject & {
   startedByUserId: UuidV7 | null;
   /** The automation starting the Task; omitted for a person's start. */
   startedByAutomationId?: UuidV7 | null | undefined;
+  /** The project integration starting the Task (a Slack chat); omitted otherwise. */
+  startedByIntegrationId?: UuidV7 | null | undefined;
 };
 
 export type StartedTask = { task: TaskEntity; run: TaskRunEntity | null };
 
 /**
  * Creates a standalone Task on `workItemId`, a chat's Task on its
- * conversation (no blockers or concurrency group), or a schedule's Task (no
+ * conversation (no blockers; the groups its chat config declares, and a
+ * full one's 409 names every holder), or a schedule's Task (no
  * blockers; the schedule's concurrency group instead of the step's), in
  * `tx`. Its input is the caller's input as given; the agent reads the work
  * item live. A step-definition or scheduled Task first arrives at its
@@ -103,28 +126,19 @@ export const startTask = async (
   const { concurrencyGroup, ...instructions } = spec;
   const { workItemId } = start;
   const schedule = "schedule" in start ? start.schedule : null;
-  const arrival = schedule
-    ? await deps.taskGroup.arrive(
-        {
-          projectId: start.projectId,
-          scheduleId: schedule.scheduleId,
-          concurrency: schedule.concurrency,
-        },
-        tx,
-      )
-    : concurrencyGroup && workItemId !== null
-      ? await deps.taskGroup.arrive(
-          { projectId: start.projectId, workItemId, ...concurrencyGroup },
-          tx,
-        )
-      : ({ decision: "admit" } as const);
+  const chat = "conversationId" in start ? start.chatConcurrency : null;
+  const memberships = await deps.taskGroup.groupsOf(
+    { projectId: start.projectId, workItemId },
+    { step: concurrencyGroup, schedule, chat },
+    tx,
+  );
+  const arrival = await deps.taskGroup.arrive(memberships, tx);
   if (arrival.decision === "drop") {
     return Result.err(
       new ConcurrencyGroupFullError(
-        schedule
-          ? { scheduleId: schedule.scheduleId }
-          : { stepKey: concurrencyGroup?.stepKey ?? "" },
+        arrival.group,
         arrival.heldBy,
+        "conversationId" in start ? arrival.holders : [],
       ),
     );
   }
@@ -144,21 +158,24 @@ export const startTask = async (
       projectId: start.projectId,
       workItemId,
       conversationId: "conversationId" in start ? start.conversationId : null,
+      chatConfig: "conversationId" in start ? start.chatConfig : null,
       ...instructions,
       inputJson: start.inputJson,
       executionTimeoutSeconds: start.executionTimeoutSeconds,
       status,
       startedByUserId: start.startedByUserId,
       startedByAutomationId: start.startedByAutomationId ?? null,
+      startedByIntegrationId: start.startedByIntegrationId ?? null,
       startedByScheduleId: schedule?.scheduleId ?? null,
       scheduledFor: schedule?.scheduledFor ?? null,
       createdAt: now,
     }),
     tx,
   );
+  await deps.taskRepo.addMemberships(task, memberships, tx);
   if (status !== "queued") return Result.ok({ task, run: null });
   const run = await deps.taskRunRepo.create(
-    task.newRun({ number: 1, reason: "initial", status: "queued", now }),
+    task.startRun({ status: "queued", now }),
     tx,
   );
   deps.workNotifier.enqueued(run.projectId);
@@ -189,7 +206,7 @@ export const promptTaskExecutionConfig = (
 
 /**
  * A prompt Task's spec: an agent with no step definition, result schema,
- * retry policy, grants or concurrency group, and `DEFAULT_STANDALONE_MAX_TURNS`.
+ * retry policy, grants, turns or concurrency group: a hand-over ends it.
  */
 export const promptTaskSpec = (
   prompt: string,
@@ -203,13 +220,13 @@ export const promptTaskSpec = (
   stepDefinitionId: null,
   retryJson: null,
   grants: [],
-  maxTurns: DEFAULT_STANDALONE_MAX_TURNS,
+  maxTurns: null,
   concurrencyGroup: null,
 });
 
 /**
  * A step-definition version's instructions, name, execution config, `retry`
- * policy, grants, `maxTurns` (else `DEFAULT_STANDALONE_MAX_TURNS`), log
+ * policy, grants, `maxTurns` (null without turns), log
  * setting and concurrency group, as a standalone Task copies them.
  */
 export const stepDefinitionTaskSpec = (
@@ -226,11 +243,12 @@ export const stepDefinitionTaskSpec = (
         })),
   grants: stepDefinition.grants,
   stepGrantRequests: stepDefinition.grantRequests,
-  maxTurns: stepDefinition.maxTurns ?? DEFAULT_STANDALONE_MAX_TURNS,
+  maxTurns: taskMaxTurns(stepDefinition.maxTurns),
   logArchive: stepDefinition.logArchive,
   concurrencyGroup: {
     stepKey: stepDefinition.key,
     concurrency: stepDefinition.concurrency,
+    namedGroups: stepDefinition.concurrencyGroups,
   },
 });
 

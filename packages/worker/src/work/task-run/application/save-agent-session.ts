@@ -1,11 +1,14 @@
 /**
- * Saves a yielding Task's agent session so the Task that answers can restore
- * it: exports the OpenCode session, masks secrets in it like any other log
+ * Saves a Task's agent session, when it yields or (`savesSession`) completes,
+ * so the run that answers or follows up can restore it: exports the OpenCode session, masks secrets in it like any other log
  * output, and uploads it to the presigned URL the API mints. Resolves the
  * object key and the uploaded size, which the yield reports so the API can
- * meter it. Best-effort: a failure is logged and resolves null, and the Task yields without a session
- * (the answer then starts a fresh session from the transcript).
+ * meter it. Best-effort: a failure is logged and resolves null, and the Task
+ * yields or completes without a session (the next run then starts a fresh
+ * session from the transcript).
  */
+import { toOpencodeServerHandle } from "../../../runtime/runtime-service/infra/opencode-server-contract";
+import type { MonitorAgentContext } from "./process-project-work-monitor-agent";
 import type {
   OpencodeServerHandle,
   ProcessProjectWorkDeps,
@@ -71,7 +74,7 @@ export async function saveAgentSession(input: {
   } catch (error) {
     logger.error(
       "worker",
-      "Could not save the agent session; yielding without it",
+      "Could not save the agent session; going on without it",
       {
         taskRunId: startedTask.taskRunId,
         error: error instanceof Error ? error.message : String(error),
@@ -79,4 +82,48 @@ export async function saveAgentSession(input: {
     );
     return null;
   }
+}
+
+/** The session fields a completion reports; empty when nothing was saved. */
+export type CompletedSessionFields = {
+  sessionObjectKey?: string;
+  sessionSizeBytes?: number;
+};
+
+/**
+ * Saves the agent session before a completion when the Task asks for it
+ * (`startedTask.savesSession`), as {@link saveAgentSession} does, and
+ * resolves the fields `completeTaskRun` reports.
+ */
+export async function saveSessionOnComplete(
+  input: Parameters<typeof saveAgentSession>[0],
+): Promise<CompletedSessionFields> {
+  if (!input.startedTask.savesSession) return {};
+  const saved = await saveAgentSession(input);
+  return saved
+    ? { sessionObjectKey: saved.objectKey, sessionSizeBytes: saved.sizeBytes }
+    : {};
+}
+
+/**
+ * {@link saveSessionOnComplete} for the run the monitor watches; saves
+ * nothing for a run without an agent.
+ */
+export async function saveMonitoredSession(
+  deps: ProcessProjectWorkDeps,
+  startedTask: StartedClaimedTask,
+  agentContext: MonitorAgentContext,
+  options: { mask(text: string): string; logger: ProjectWorkLogger },
+): Promise<CompletedSessionFields> {
+  if (agentContext.mode !== "agent") return {};
+  return await saveSessionOnComplete({
+    deps,
+    startedTask,
+    server: toOpencodeServerHandle(
+      agentContext.agent,
+      startedTask.environment.workspaceFolder,
+    ),
+    agentSessionId: agentContext.agentSessionId,
+    ...options,
+  });
 }

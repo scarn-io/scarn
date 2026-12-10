@@ -5,7 +5,6 @@ import {
 import { assertNever } from "@scarn/core/lib/assert-never";
 import { Result } from "@scarn/core/lib/result";
 import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
-import { taskMessageEntityToContract } from "@scarn/core/tasks/task-message/application/task-message-contract-mapper";
 import {
   sendVisitMessageInputSchema,
   type SendVisitMessageInput,
@@ -14,10 +13,15 @@ import {
 import type { AdvanceError, LoadedRun } from "./advance-pipeline-run";
 import {
   commandUpdatedAt,
-  fixedEvent,
   runPipelineRunCommand,
   type PipelineRunCommandDeps,
 } from "./command-pipeline-run";
+import { conversationMessageContract } from "./get-conversation";
+import {
+  lockSteeredConversation,
+  prepareSteer,
+  type SteeredConversation,
+} from "./steer-visit";
 
 /**
  * The step kinds that run no agent, and so have no one to read a message,
@@ -65,25 +69,43 @@ const rejectMessagelessStep = async (
 };
 
 /**
- * Reruns a step visit with a user's message: the rerun visit's new Task
- * carries the message, in the same transaction as the rerun. Only step
- * visits of agent steps accept messages; code and MCP tool steps are
- * rejected with `PIPELINE_RUN_MESSAGE_CODE_STEP`.
+ * Steers a step visit (decisions 19–21 of
+ * `docs/plans/conversations-never-end.md`): reruns it with a user's message,
+ * in one transaction. The rerun's Task joins the steered Task's
+ * conversation (opened if it never handed over), following its newest Task,
+ * and the message is stored there as an undelivered `kind: steer` message.
+ * The conversation's running or waiting turn is cancelled. A group of the
+ * step that's full refuses it with `ConcurrencyGroupFullError` (409) before
+ * anything changes. Only step visits of agent steps accept messages; code
+ * and MCP tool steps are rejected with `PIPELINE_RUN_MESSAGE_CODE_STEP`.
  */
 export const sendVisitMessage = async (
   input: SendVisitMessageInput,
   deps: PipelineRunCommandDeps,
 ): Promise<Result<SendVisitMessageResult, AdvanceError>> => {
   const parsed = sendVisitMessageInputSchema.parse(input);
+  let steered: SteeredConversation | null = null;
   const outcome = await runPipelineRunCommand(
     parsed.pipelineExecutionId,
     {
-      event: fixedEvent({
-        type: "rerun_from",
-        visitId: parsed.visitId,
-        userId: deps.userAuthz.actorId,
-        message: parsed.body,
-      }),
+      event: async (run, tx) => {
+        const locked = await lockSteeredConversation(
+          run,
+          parsed.visitId,
+          deps,
+          tx,
+        );
+        if (!locked.ok) {
+          return locked;
+        }
+        steered = locked.value;
+        return Result.ok({
+          type: "rerun_from",
+          visitId: parsed.visitId,
+          userId: deps.userAuthz.actorId,
+          message: parsed.body,
+        });
+      },
       verify: (advanced) =>
         advanced.messages.length > 0
           ? null
@@ -92,8 +114,11 @@ export const sendVisitMessage = async (
               "PIPELINE_RUN_MESSAGE_NOT_QUEUED",
             ),
       options: {
-        messageQuoteText: parsed.quoteText ?? null,
         check: (loaded) => rejectMessagelessStep(loaded, parsed.visitId, deps),
+        steer: (loaded) =>
+          steered
+            ? prepareSteer(loaded, steered, parsed.quoteText ?? null, deps)
+            : Promise.resolve(null),
       },
     },
     deps,
@@ -108,8 +133,12 @@ export const sendVisitMessage = async (
       "PIPELINE_RUN_MESSAGE_MISSING",
     );
   }
+  const usernames = await deps.usernameReader.loadUsernamesByUserId(
+    message.authorUserId ? [message.authorUserId] : [],
+    deps.dbExecutor,
+  );
   return Result.ok({
-    message: taskMessageEntityToContract(message),
+    message: conversationMessageContract(message, usernames),
     updatedAt: commandUpdatedAt(outcome.value.run),
   });
 };

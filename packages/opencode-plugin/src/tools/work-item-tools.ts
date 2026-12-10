@@ -16,9 +16,9 @@ import {
 
 /**
  * The work item tools a run's Task may use: one per action the Task has a
- * grant for (on any scope). Outside a run on a work item, only the create
- * tool, and only with a `create` grant on `project` (a scheduled Task). The
- * server re-checks every change.
+ * grant for (on any scope). Outside a run on a work item (a scheduled Task
+ * or a chat), only the read and create tools, each with its grant on
+ * `project`. The server re-checks every change.
  */
 export function createWorkItemTools(
   directory: string,
@@ -29,9 +29,14 @@ export function createWorkItemTools(
   }
   const { grants } = info;
   if (info.workItemId === null) {
-    return findGrant(grants, "create", "project")
-      ? [createScarnCreateWorkItemTool(directory, grants)]
-      : [];
+    return [
+      ...(findGrant(grants, "read", "project")
+        ? [createScarnGetWorkItemTool(directory, grants)]
+        : []),
+      ...(findGrant(grants, "create", "project")
+        ? [createScarnCreateWorkItemTool(directory, grants)]
+        : []),
+    ];
   }
   const tools: ToolInfo[] = [];
   if (hasGrantFor(grants, "read")) {

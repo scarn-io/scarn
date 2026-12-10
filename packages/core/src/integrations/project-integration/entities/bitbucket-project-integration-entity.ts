@@ -1,12 +1,12 @@
 import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import {
-  createBaseProps,
-  ProjectIntegrationEntityBase,
-  type CreateProjectIntegrationEntityBaseProps,
-  type ProjectIntegrationEntityBaseProps,
-  type ProjectIntegrationRowProps,
-} from "./project-integration-entity-base";
+  createIssueTrackerBaseProps,
+  IssueTrackerIntegrationBase,
+  type CreateIssueTrackerIntegrationBaseProps,
+  type IssueTrackerIntegrationBaseProps,
+} from "./issue-tracker-integration-base";
+import type { ProjectIntegrationRowProps } from "./project-integration-entity-base";
 
 export type BitbucketRepoRef = {
   workspace: string;
@@ -19,12 +19,12 @@ export type BitbucketProjectIntegrationScope = {
 };
 
 export type BitbucketProjectIntegrationProps =
-  ProjectIntegrationEntityBaseProps & {
+  IssueTrackerIntegrationBaseProps & {
     scope: BitbucketProjectIntegrationScope;
   };
 
 export type CreateBitbucketProjectIntegrationProps =
-  CreateProjectIntegrationEntityBaseProps & {
+  CreateIssueTrackerIntegrationBaseProps & {
     scope: BitbucketProjectIntegrationScope;
   };
 
@@ -66,7 +66,7 @@ const normalizeRepos = (
  * installation, and isn't synced on a schedule because a scheduled run has
  * no user to supply a token.
  */
-export class BitbucketProjectIntegration extends ProjectIntegrationEntityBase {
+export class BitbucketProjectIntegration extends IssueTrackerIntegrationBase {
   public readonly kind = "bitbucket" as const;
   public readonly platform = "bitbucket" as const;
   public readonly authMode = "user_credential" as const;
@@ -82,7 +82,10 @@ export class BitbucketProjectIntegration extends ProjectIntegrationEntityBase {
     props: CreateBitbucketProjectIntegrationProps,
   ): BitbucketProjectIntegration {
     return new BitbucketProjectIntegration({
-      ...createBaseProps({ ...props, id: props.id ?? createUuidV7() }),
+      ...createIssueTrackerBaseProps({
+        ...props,
+        id: props.id ?? createUuidV7(),
+      }),
       scope: { repos: normalizeRepos(props.scope.repos) },
     });
   }
@@ -93,7 +96,7 @@ export class BitbucketProjectIntegration extends ProjectIntegrationEntityBase {
     return new BitbucketProjectIntegration(props);
   }
 
-  protected withBaseProps(props: ProjectIntegrationEntityBaseProps): this {
+  protected withBaseProps(props: IssueTrackerIntegrationBaseProps): this {
     return new BitbucketProjectIntegration({
       ...props,
       scope: this.scope,

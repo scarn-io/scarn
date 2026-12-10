@@ -149,6 +149,7 @@ describe("DrizzleArtifactRepo", () => {
         workItemId: scope.workItemId,
         ...parent,
         number: index + 1,
+        attempt: index + 1,
         status: "succeeded" as const,
       })),
     );

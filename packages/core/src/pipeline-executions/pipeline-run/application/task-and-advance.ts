@@ -5,6 +5,7 @@ import {
   InvariantViolationError,
   type ResourceNotFoundError,
 } from "@scarn/core/lib/errors";
+import type { Outbox } from "@scarn/core/lib/outbox/outbox";
 import { Result } from "@scarn/core/lib/result";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { TaskOutcomePort } from "@scarn/core/tasks/task/application/task-outcome-port";
@@ -60,7 +61,10 @@ import {
 
 export type TaskAndAdvanceDeps = AdvancePipelineRunDeps &
   RunCompletionReportingDeps &
-  SessionCleanupDeps;
+  SessionCleanupDeps & {
+    /** Kicked after a Task operation commits, for the Slack replies it enqueued. */
+    outbox: Pick<Outbox, "kickAfterCommit">;
+  };
 
 /** The run an operation's outcome advances, and with which event. */
 export type AdvanceTarget = { pipelineRunId: UuidV7; event: EngineEvent };
@@ -166,6 +170,7 @@ const eventForTask = (
       return { type: "task_cancelled", ...ids };
     case "waiting_for_concurrency_slot":
     case "waiting_for_work":
+    case "waiting_for_turn":
     case "queued":
     case "running":
       return null;
@@ -230,9 +235,9 @@ export const pipelineTaskOutcomePort = (
 
 /**
  * Runs a Task operation with `pipelineTaskOutcomePort` in a transaction,
- * collecting the sessions of the Tasks it ends in `endedTaskSessions`. A run
- * that finished is reported, and those sessions are deleted, after it
- * commits, if this call opened it (no `dbExecutor`).
+ * collecting the sessions of the Tasks it ends in `endedTaskSessions`. The
+ * outbox is kicked, a run that finished is reported, and those sessions are
+ * deleted, after it commits, if this call opened it (no `dbExecutor`).
  */
 const withTaskOutcome = async <T, E>(
   operation: (
@@ -256,6 +261,7 @@ const withTaskOutcome = async <T, E>(
     ),
   );
   if (!dbExecutor) {
+    deps.outbox.kickAfterCommit();
     await reportRunCompletion(effects.completion, deps);
     await deleteTaskSessions(effects.endedTaskSessions, deps);
   }
@@ -283,22 +289,29 @@ export const completeTaskAndAdvance = async (
   );
 
 /**
- * A person's action on a Task's conversation (`replyToTask` or `endTask`)
+ * A person's action on a Task's conversation (`sendMessage` or `finishTask`)
  * with the pipeline port, which advances the run of the
  * visit that owns the Task. Returns the conversation.
  */
-export const actOnTaskAndAdvance = async <I>(
+export const actOnTaskAndAdvance = async <
+  I,
+  D extends ActOnTaskDeps = ActOnTaskDeps,
+>(
   action: (
     input: I,
-    deps: ActOnTaskDeps,
+    deps: D,
     tx: DbExecutor,
   ) => Promise<Result<ActedOnTask, ResourceNotFoundError>>,
   input: I,
-  deps: WithoutPort<ActOnTaskDeps> & TaskAndAdvanceDeps & ConversationReadDeps,
+  deps: WithoutPort<D> & TaskAndAdvanceDeps & ConversationReadDeps,
 ) => {
   const outcome = await withTaskOutcome(
     (taskOutcomePort, endedTaskSessions, tx) =>
-      action(input, { ...deps, taskOutcomePort, endedTaskSessions }, tx),
+      action(
+        input,
+        { ...deps, taskOutcomePort, endedTaskSessions } as unknown as D,
+        tx,
+      ),
     deps,
     deps.dbExecutor,
   );

@@ -37,7 +37,9 @@
  *   and `child.*`, project automations to `workItem.*` and `schedule`.
  * - A `schedule` rule also has `cron` (5 fields or an `@` alias, see
  *   `cron.ts`), an optional IANA `timezone` (default `UTC`) and an optional
- *   `concurrency` (`{ max, waiting }`, default `{ max: 1, waiting: 0 }`).
+ *   `concurrency` (`{ max, waiting }`, default `{ max: 1, waiting: 0 }`), its
+ *   own group, and optional `concurrencyGroups`, keys of named
+ *   `per: "project"` groups its runs also join (at most one).
  * - `next` has the shape of a pipeline node's `next`: `match` (`"first"`, the
  *   default, or `"all"`), `routes`, each with an optional `when`, and
  *   `otherwise`. A rule with one target compiles to one route without `when`.
@@ -238,8 +240,17 @@ export const scheduleRuleSchema = z.strictObject({
   timezone: timezoneSchema.optional(),
   /** Defaults to {@link DEFAULT_SCHEDULE_CONCURRENCY}. */
   concurrency: scheduleConcurrencySchema.optional(),
+  /**
+   * Keys of named concurrency groups (`per: "project"`) every run also
+   * joins. Publishing allows at most {@link MAX_SCHEDULE_CONCURRENCY_GROUPS}
+   * and checks each exists.
+   */
+  concurrencyGroups: z.array(z.string().min(1)).optional(),
   next: automationNextSchema,
 });
+
+/** The most named concurrency groups one schedule rule may join. */
+export const MAX_SCHEDULE_CONCURRENCY_GROUPS = 1;
 
 export const automationRuleSchema = z.discriminatedUnion("event", [
   eventRuleSchema,
@@ -254,6 +265,7 @@ export interface ScheduleSettings {
   cron: string;
   timezone: string;
   concurrency: ScheduleConcurrency;
+  concurrencyGroups: string[];
 }
 
 export function scheduleSettingsOf(rule: ScheduleRule): ScheduleSettings {
@@ -262,6 +274,7 @@ export function scheduleSettingsOf(rule: ScheduleRule): ScheduleSettings {
     cron: rule.cron,
     timezone: rule.timezone ?? DEFAULT_SCHEDULE_TIMEZONE,
     concurrency: rule.concurrency ?? DEFAULT_SCHEDULE_CONCURRENCY,
+    concurrencyGroups: [...(rule.concurrencyGroups ?? [])],
   };
 }
 

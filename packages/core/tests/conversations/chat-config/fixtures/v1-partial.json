@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "chatDefaultsJson": {
+    "git": { "gitCredentials": "auto" },
+    "concurrency": null,
+    "timeoutSeconds": 600
+  }
+}

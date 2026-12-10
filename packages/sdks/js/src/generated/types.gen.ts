@@ -1459,6 +1459,566 @@ export type PutApiProjectsByProjectIdMembersByUserIdRoleResponses = {
 
 export type PutApiProjectsByProjectIdMembersByUserIdRoleResponse = PutApiProjectsByProjectIdMembersByUserIdRoleResponses[keyof PutApiProjectsByProjectIdMembersByUserIdRoleResponses];
 
+export type GetApiProjectsByProjectIdChatDefaultsData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/chat-defaults';
+};
+
+export type GetApiProjectsByProjectIdChatDefaultsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdChatDefaultsError = GetApiProjectsByProjectIdChatDefaultsErrors[keyof GetApiProjectsByProjectIdChatDefaultsErrors];
+
+export type GetApiProjectsByProjectIdChatDefaultsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        chatDefaults: {
+            instructions?: string | null;
+            environment?: {
+                name: string;
+            } | null;
+            git?: {
+                baseBranch?: string | null;
+                gitCredentials?: 'auto' | 'none';
+            };
+            concurrency?: {
+                limit: {
+                    max: number;
+                    waiting: number;
+                } | null;
+                group: string | null;
+            } | null;
+            timeoutSeconds?: number | null;
+            features?: {
+                workItems: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                }>;
+            };
+        } | null;
+        effective: {
+            instructions: string | null;
+            environment: {
+                name: string;
+            } | null;
+            git: {
+                baseBranch: string | null;
+                gitCredentials: 'auto' | 'none';
+            };
+            concurrency: {
+                limit: {
+                    max: number;
+                    waiting: number;
+                } | null;
+                group: string | null;
+            } | null;
+            timeoutSeconds: number | null;
+            features: {
+                workItems: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                }>;
+            };
+        };
+        inheritedBy: Array<{
+            kind: 'web';
+        }>;
+    };
+};
+
+export type GetApiProjectsByProjectIdChatDefaultsResponse = GetApiProjectsByProjectIdChatDefaultsResponses[keyof GetApiProjectsByProjectIdChatDefaultsResponses];
+
+export type PatchApiProjectsByProjectIdChatDefaultsData = {
+    body: {
+        chatDefaults: {
+            instructions?: string | null;
+            environment?: {
+                name: string;
+            } | null;
+            git?: {
+                baseBranch?: string | null;
+                gitCredentials?: 'auto' | 'none';
+            };
+            concurrency?: {
+                limit: {
+                    max: number;
+                    waiting: number;
+                } | null;
+                group: string | null;
+            } | null;
+            timeoutSeconds?: number | null;
+            features?: {
+                workItems: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                }>;
+            };
+        } | null;
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/chat-defaults';
+};
+
+export type PatchApiProjectsByProjectIdChatDefaultsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PatchApiProjectsByProjectIdChatDefaultsError = PatchApiProjectsByProjectIdChatDefaultsErrors[keyof PatchApiProjectsByProjectIdChatDefaultsErrors];
+
+export type PatchApiProjectsByProjectIdChatDefaultsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        chatDefaults: {
+            instructions?: string | null;
+            environment?: {
+                name: string;
+            } | null;
+            git?: {
+                baseBranch?: string | null;
+                gitCredentials?: 'auto' | 'none';
+            };
+            concurrency?: {
+                limit: {
+                    max: number;
+                    waiting: number;
+                } | null;
+                group: string | null;
+            } | null;
+            timeoutSeconds?: number | null;
+            features?: {
+                workItems: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                }>;
+            };
+        } | null;
+        effective: {
+            instructions: string | null;
+            environment: {
+                name: string;
+            } | null;
+            git: {
+                baseBranch: string | null;
+                gitCredentials: 'auto' | 'none';
+            };
+            concurrency: {
+                limit: {
+                    max: number;
+                    waiting: number;
+                } | null;
+                group: string | null;
+            } | null;
+            timeoutSeconds: number | null;
+            features: {
+                workItems: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                }>;
+            };
+        };
+        inheritedBy: Array<{
+            kind: 'web';
+        }>;
+    };
+};
+
+export type PatchApiProjectsByProjectIdChatDefaultsResponse = PatchApiProjectsByProjectIdChatDefaultsResponses[keyof PatchApiProjectsByProjectIdChatDefaultsResponses];
+
 export type GetApiStepDefinitionsData = {
     body?: never;
     path?: never;
@@ -1673,7 +2233,9 @@ export type GetApiStepDefinitionsResponses = {
         concurrency: {
             max: number;
             waiting: number;
+            per?: 'workItem' | 'project';
         } | null;
+        concurrencyGroups: Array<string>;
         logs: {
             archive: 'always' | 'on-failure';
         };
@@ -1962,7 +2524,9 @@ export type PostApiStepDefinitionsData = {
         concurrency?: {
             max: number;
             waiting: number;
+            per?: 'workItem' | 'project';
         } | null;
+        concurrencyGroups?: Array<string>;
         logs?: {
             archive: 'always' | 'on-failure';
         };
@@ -2392,7 +2956,9 @@ export type PostApiStepDefinitionsResponses = {
         concurrency: {
             max: number;
             waiting: number;
+            per?: 'workItem' | 'project';
         } | null;
+        concurrencyGroups: Array<string>;
         logs: {
             archive: 'always' | 'on-failure';
         };
@@ -2681,7 +3247,9 @@ export type PutApiStepDefinitionsData = {
         concurrency?: {
             max: number;
             waiting: number;
+            per?: 'workItem' | 'project';
         } | null;
+        concurrencyGroups?: Array<string>;
         logs?: {
             archive: 'always' | 'on-failure';
         };
@@ -2908,6 +3476,25 @@ export type PutApiStepDefinitionsErrors = {
         };
     };
     /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
      * Response for status 422
      */
     422: {
@@ -3073,7 +3660,9 @@ export type PutApiStepDefinitionsResponses = {
         concurrency: {
             max: number;
             waiting: number;
+            per?: 'workItem' | 'project';
         } | null;
+        concurrencyGroups: Array<string>;
         logs: {
             archive: 'always' | 'on-failure';
         };
@@ -3475,7 +4064,9 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
         concurrency: {
             max: number;
             waiting: number;
+            per?: 'workItem' | 'project';
         } | null;
+        concurrencyGroups: Array<string>;
         logs: {
             archive: 'always' | 'on-failure';
         };
@@ -3712,6 +4303,25 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveErrors = {
         };
     };
     /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
      * Response for status 422
      */
     422: {
@@ -3877,7 +4487,9 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
         concurrency: {
             max: number;
             waiting: number;
+            per?: 'workItem' | 'project';
         } | null;
+        concurrencyGroups: Array<string>;
         logs: {
             archive: 'always' | 'on-failure';
         };
@@ -4298,7 +4910,7 @@ export type PostApiTasksResponses = {
             maxTurns: number | null;
             heartbeatSeconds: number | null;
             executionTimeoutSeconds: number | null;
-            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
             resultJson: unknown | null;
             errorJson: unknown | null;
             startedByUserId: string | null;
@@ -4309,8 +4921,8 @@ export type PostApiTasksResponses = {
         run: {
             id: string;
             taskId: string;
-            number: number;
-            reason: 'initial' | 'retry' | 'continuation';
+            turn: number;
+            attempt: number;
             projectId: string;
             workItemId: string | null;
             taskExecutionConfigId: string | null;
@@ -4605,6 +5217,189 @@ export type PostApiTasksByTaskIdRetryResponses = {
 
 export type PostApiTasksByTaskIdRetryResponse = PostApiTasksByTaskIdRetryResponses[keyof PostApiTasksByTaskIdRetryResponses];
 
+export type PostApiTasksByTaskIdFinishData = {
+    body?: never;
+    path: {
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}/finish';
+};
+
+export type PostApiTasksByTaskIdFinishErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTasksByTaskIdFinishError = PostApiTasksByTaskIdFinishErrors[keyof PostApiTasksByTaskIdFinishErrors];
+
+export type PostApiTasksByTaskIdFinishResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        projectId: string;
+        workItemId: string | null;
+        status: 'working' | 'queued' | 'idle';
+        latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
+        messages: Array<{
+            id: string;
+            authorKind: 'agent' | 'person' | 'system';
+            authorName: string | null;
+            authorProvider?: string | null;
+            taskRunId: string | null;
+            grantRequestId?: string | null;
+            kind: 'reply' | 'steer';
+            quoteText: string | null;
+            body: string;
+            createdAt: string;
+        }>;
+        tasks?: Array<{
+            id: string;
+            origin: 'initial' | 'follow_up' | 'steer';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            name: string | null;
+            takesTurns: boolean;
+            hasResultSchema: boolean;
+            visitId: string | null;
+            createdAt: string;
+        }>;
+        visit: {
+            pipelineExecutionId: string;
+            visitId: string;
+            nodeId: string;
+        } | null;
+        endsWith: 'findings' | 'conversation' | null;
+        createdAt: string;
+        taskId?: string;
+        creator?: {
+            userId: string;
+            username: string | null;
+            image: string | null;
+        } | null;
+        context?: {
+            kind: 'project_repo';
+            repository: string;
+            branch: string | null;
+            commit: string | null;
+            pinnedAt: string | null;
+        };
+        state?: 'queued' | 'running' | 'retry_queued' | 'waiting' | 'failed' | 'ended';
+        latestRun?: {
+            id: string;
+            status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
+            turn: number;
+            attempt: number;
+        } | null;
+        error?: {
+            code: string;
+            message: string;
+        } | null;
+        capabilities?: {
+            canReply: boolean;
+            canRetry: boolean;
+            canEnd: boolean;
+            canDelete: boolean;
+        };
+    };
+};
+
+export type PostApiTasksByTaskIdFinishResponse = PostApiTasksByTaskIdFinishResponses[keyof PostApiTasksByTaskIdFinishResponses];
+
 export type GetApiTasksByTaskIdData = {
     body?: never;
     path: {
@@ -4784,7 +5579,7 @@ export type GetApiTasksByTaskIdResponses = {
         maxTurns: number | null;
         heartbeatSeconds: number | null;
         executionTimeoutSeconds: number | null;
-        status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+        status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
         resultJson: unknown | null;
         errorJson: unknown | null;
         startedByUserId: string | null;
@@ -4830,6 +5625,16 @@ export type GetApiTasksByTaskIdResponses = {
                 username: string | null;
             } | null;
         } | {
+            kind: 'integration';
+            integrationId: string;
+            provider: string;
+            slack?: {
+                senderName: string | null;
+                channelId: string;
+                channelName: string | null;
+                permalink: string;
+            };
+        } | {
             kind: 'system';
         };
         scheduledFor: string | null;
@@ -4851,6 +5656,7 @@ export type GetApiTasksByTaskIdResponses = {
         };
         pipelineRunId: string | null;
         nodeId: string | null;
+        visitId: string | null;
     };
 };
 
@@ -4972,8 +5778,8 @@ export type GetApiTasksByTaskIdRunsResponses = {
     200: Array<{
         id: string;
         taskId: string;
-        number: number;
-        reason: 'initial' | 'retry' | 'continuation';
+        turn: number;
+        attempt: number;
         projectId: string;
         workItemId: string | null;
         previousTaskRunId: string | null;
@@ -4997,13 +5803,148 @@ export type GetApiTasksByTaskIdRunsResponses = {
 
 export type GetApiTasksByTaskIdRunsResponse = GetApiTasksByTaskIdRunsResponses[keyof GetApiTasksByTaskIdRunsResponses];
 
+export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsData = {
+    body?: never;
+    path: {
+        projectId: string;
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/tasks/{taskId}/concurrency-groups';
+};
+
+export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsError = GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsErrors[keyof GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsErrors];
+
+export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: Array<{
+        groupId: string;
+        kind: 'step' | 'schedule' | 'named' | 'chat';
+        name: string;
+        per: 'workItem' | 'project';
+        scope: string | null;
+        max: number | null;
+        waiting: number | null;
+        liveTasks: number;
+        waitingTasks: number;
+        full: boolean;
+        heldBy: Array<{
+            id: string;
+            name: string | null;
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+        }>;
+    }>;
+};
+
+export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsResponse = GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsResponses[keyof GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsResponses];
+
 export type GetApiProjectsByProjectIdTasksData = {
     body?: never;
     path: {
         projectId: string;
     };
     query?: {
-        status?: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | Array<'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled'>;
+        status?: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | Array<'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled'>;
         kind?: 'agent' | 'code' | 'mcp_tool';
         waitingOnMe?: boolean | string;
         startedByMe?: boolean | string;
@@ -5126,10 +6067,13 @@ export type GetApiProjectsByProjectIdTasksResponses = {
             projectId: string;
             kind: 'agent' | 'code' | 'mcp_tool';
             name: string | null;
-            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
             createdAt: string;
             updatedAt: string;
-            runNumber: number | null;
+            latestRun: {
+                turn: number;
+                attempt: number;
+            } | null;
             durationMs: number | null;
             latest: {
                 kind: 'error' | 'message' | 'log';
@@ -5177,6 +6121,16 @@ export type GetApiProjectsByProjectIdTasksResponses = {
                     userId: string;
                     username: string | null;
                 } | null;
+            } | {
+                kind: 'integration';
+                integrationId: string;
+                provider: string;
+                slack?: {
+                    senderName: string | null;
+                    channelId: string;
+                    channelName: string | null;
+                    permalink: string;
+                };
             } | {
                 kind: 'system';
             };
@@ -5330,8 +6284,8 @@ export type PostApiTaskRunsClaimsResponses = {
         task: {
             id: string;
             taskId: string;
-            number: number;
-            reason: 'initial' | 'retry' | 'continuation';
+            turn: number;
+            attempt: number;
             projectId: string;
             workItemId: string | null;
             taskExecutionConfigId: string | null;
@@ -5877,6 +6831,7 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
             grantRequests: boolean;
             workItemId: string | null;
             conversationId: string | null;
+            savesSession: boolean;
             grants: Array<{
                 resource: 'workItem';
                 action: 'read';
@@ -6192,7 +7147,10 @@ export type PostApiTaskRunsByTaskRunIdCompletionsData = {
         errorJson: unknown | null;
         workBranch?: string | null;
         createdFromBranch?: string | null;
+        headCommit?: string | null;
         sessionRestored?: boolean | null;
+        sessionObjectKey?: string | null;
+        sessionSizeBytes?: number | null;
         workItemChanges?: Array<{
             kind: 'label';
             workItemId: string;
@@ -6352,8 +7310,8 @@ export type PostApiTaskRunsByTaskRunIdCompletionsResponses = {
     200: {
         id: string;
         taskId: string;
-        number: number;
-        reason: 'initial' | 'retry' | 'continuation';
+        turn: number;
+        attempt: number;
         projectId: string;
         workItemId: string | null;
         taskExecutionConfigId: string | null;
@@ -6391,6 +7349,7 @@ export type PostApiTaskRunsByTaskRunIdYieldsData = {
         message: string;
         workBranch?: string | null;
         createdFromBranch?: string | null;
+        headCommit?: string | null;
         sessionObjectKey?: string | null;
         sessionSizeBytes?: number | null;
         sessionRestored?: boolean | null;
@@ -6599,8 +7558,8 @@ export type PostApiTaskRunsByTaskRunIdYieldsResponses = {
     200: {
         id: string;
         taskId: string;
-        number: number;
-        reason: 'initial' | 'retry' | 'continuation';
+        turn: number;
+        attempt: number;
         projectId: string;
         workItemId: string | null;
         taskExecutionConfigId: string | null;
@@ -6748,8 +7707,8 @@ export type PutApiTaskRunsByTaskRunIdRunningResponses = {
     200: {
         id: string;
         taskId: string;
-        number: number;
-        reason: 'initial' | 'retry' | 'continuation';
+        turn: number;
+        attempt: number;
         projectId: string;
         workItemId: string | null;
         taskExecutionConfigId: string | null;
@@ -7214,8 +8173,8 @@ export type GetApiTaskRunsByTaskRunIdResponses = {
     200: {
         id: string;
         taskId: string;
-        number: number;
-        reason: 'initial' | 'retry' | 'continuation';
+        turn: number;
+        attempt: number;
         projectId: string;
         workItemId: string | null;
         taskExecutionConfigId: string | null;
@@ -7344,8 +8303,8 @@ export type GetApiTaskRunsResponses = {
     200: Array<{
         id: string;
         taskId: string;
-        number: number;
-        reason: 'initial' | 'retry' | 'continuation';
+        turn: number;
+        attempt: number;
         projectId: string;
         workItemId: string | null;
         taskExecutionConfigId: string | null;
@@ -7840,7 +8799,7 @@ export type PostApiTaskRunsByTaskRunIdWorkItemReadsResponses = {
             closeReason: 'completed' | 'out_of_scope' | 'superseded' | null;
             resolution: string | null;
             blockedBy: Array<string>;
-            latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
+            latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
         }>;
         children: Array<{
             id: string;
@@ -7850,7 +8809,7 @@ export type PostApiTaskRunsByTaskRunIdWorkItemReadsResponses = {
             closeReason: 'completed' | 'out_of_scope' | 'superseded' | null;
             resolution: string | null;
             blockedBy: Array<string>;
-            latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
+            latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
         }>;
         comments: {
             items: Array<{
@@ -8497,14 +9456,14 @@ export type PostApiTaskRunsByTaskRunIdTaskReadsResponses = {
     200: {
         id: string;
         name: string | null;
-        status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+        status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
         previousTaskId: string | null;
         workItemId: string | null;
         runs: Array<{
             id: string;
-            number: number;
+            turn: number;
+            attempt: number;
             status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-            reason: 'initial' | 'retry' | 'continuation';
             resultJson: unknown | null;
             error: {
                 code: string;
@@ -8516,6 +9475,8 @@ export type PostApiTaskRunsByTaskRunIdTaskReadsResponses = {
             messages: Array<{
                 authorKind: 'agent' | 'person' | 'system';
                 author: string | null;
+                kind: 'reply' | 'steer';
+                quoteText: string | null;
                 body: string;
                 createdAt: string | null;
             }>;
@@ -8523,6 +9484,8 @@ export type PostApiTaskRunsByTaskRunIdTaskReadsResponses = {
         pendingMessages: Array<{
             authorKind: 'agent' | 'person' | 'system';
             author: string | null;
+            kind: 'reply' | 'steer';
+            quoteText: string | null;
             body: string;
             createdAt: string | null;
         }>;
@@ -8535,7 +9498,8 @@ export type PostApiTaskRunsByTaskRunIdTaskLogReadsData = {
     body: {
         claimToken: string;
         taskId: string;
-        runNumber: number;
+        turn: number;
+        attempt: number;
     };
     path: {
         taskRunId: string;
@@ -8670,7 +9634,8 @@ export type PostApiTaskRunsByTaskRunIdTaskLogReadsResponses = {
     200: {
         kind: 'lines';
         taskRunId: string;
-        runNumber: number;
+        turn: number;
+        attempt: number;
         status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
         source: 'archive' | 'live';
         lines: Array<{
@@ -8683,7 +9648,8 @@ export type PostApiTaskRunsByTaskRunIdTaskLogReadsResponses = {
     } | {
         kind: 'unavailable';
         taskRunId: string;
-        runNumber: number;
+        turn: number;
+        attempt: number;
         status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
         unavailable: {
             code: string;
@@ -11673,7 +12639,7 @@ export type GetApiProjectsByProjectIdAutomationsResponses = {
             lastFiredAt: string | null;
             lastTask: {
                 id: string;
-                status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+                status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
                 scheduledFor: string;
             } | null;
             failureStreak: number;
@@ -12933,6 +13899,16 @@ export type GetApiPipelineExecutionsResponses = {
                     username: string | null;
                 } | null;
             } | {
+                kind: 'integration';
+                integrationId: string;
+                provider: string;
+                slack?: {
+                    senderName: string | null;
+                    channelId: string;
+                    channelName: string | null;
+                    permalink: string;
+                };
+            } | {
                 kind: 'system';
             };
             cancelledByUserId: string | null;
@@ -13146,6 +14122,16 @@ export type PostApiPipelineExecutionsResponses = {
                 userId: string;
                 username: string | null;
             } | null;
+        } | {
+            kind: 'integration';
+            integrationId: string;
+            provider: string;
+            slack?: {
+                senderName: string | null;
+                channelId: string;
+                channelName: string | null;
+                permalink: string;
+            };
         } | {
             kind: 'system';
         };
@@ -13419,6 +14405,16 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunRe
                 userId: string;
                 username: string | null;
             } | null;
+        } | {
+            kind: 'integration';
+            integrationId: string;
+            provider: string;
+            slack?: {
+                senderName: string | null;
+                channelId: string;
+                channelName: string | null;
+                permalink: string;
+            };
         } | {
             kind: 'system';
         };
@@ -13706,6 +14702,16 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteRe
                 userId: string;
                 username: string | null;
             } | null;
+        } | {
+            kind: 'integration';
+            integrationId: string;
+            provider: string;
+            slack?: {
+                senderName: string | null;
+                channelId: string;
+                channelName: string | null;
+                permalink: string;
+            };
         } | {
             kind: 'system';
         };
@@ -14168,6 +15174,16 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelResponses = {
                 username: string | null;
             } | null;
         } | {
+            kind: 'integration';
+            integrationId: string;
+            provider: string;
+            slack?: {
+                senderName: string | null;
+                channelId: string;
+                channelName: string | null;
+                permalink: string;
+            };
+        } | {
             kind: 'system';
         };
         cancelledByUserId: string | null;
@@ -14451,6 +15467,16 @@ export type GetApiProjectsByProjectIdRunsResponses = {
                     username: string | null;
                 } | null;
             } | {
+                kind: 'integration';
+                integrationId: string;
+                provider: string;
+                slack?: {
+                    senderName: string | null;
+                    channelId: string;
+                    channelName: string | null;
+                    permalink: string;
+                };
+            } | {
                 kind: 'system';
             };
             createdAt: string;
@@ -14668,6 +15694,16 @@ export type GetApiProjectsByProjectIdRunsByTypeByIdResponses = {
                 userId: string;
                 username: string | null;
             } | null;
+        } | {
+            kind: 'integration';
+            integrationId: string;
+            provider: string;
+            slack?: {
+                senderName: string | null;
+                channelId: string;
+                channelName: string | null;
+                permalink: string;
+            };
         } | {
             kind: 'system';
         };
@@ -15478,10 +16514,14 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdMessage
     200: {
         message: {
             id: string;
-            taskId: string;
-            authorUserId: string;
-            body: string;
+            authorKind: 'agent' | 'person' | 'system';
+            authorName: string | null;
+            authorProvider?: string | null;
+            taskRunId: string | null;
+            grantRequestId?: string | null;
+            kind: 'reply' | 'steer';
             quoteText: string | null;
+            body: string;
             createdAt: string;
         };
         updatedAt: string;
@@ -15891,6 +16931,16 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdResponses = {
                 username: string | null;
             } | null;
         } | {
+            kind: 'integration';
+            integrationId: string;
+            provider: string;
+            slack?: {
+                senderName: string | null;
+                channelId: string;
+                channelName: string | null;
+                permalink: string;
+            };
+        } | {
             kind: 'system';
         };
         cancelledByUserId: string | null;
@@ -16112,14 +17162,6 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdThreadRe
             previousTaskRunId: string | null;
             status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
             createdAt: string;
-            messages: Array<{
-                id: string;
-                taskId: string;
-                authorUserId: string;
-                body: string;
-                quoteText: string | null;
-                createdAt: string;
-            }>;
             sessionRestored: boolean | null;
         }>;
     };
@@ -16660,14 +17702,28 @@ export type GetApiConversationsByConversationIdResponses = {
         id: string;
         projectId: string;
         workItemId: string | null;
-        status: 'agent_turn' | 'waiting_for_person' | 'reply_pending' | 'closed';
+        status: 'working' | 'queued' | 'idle';
+        latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
         messages: Array<{
             id: string;
             authorKind: 'agent' | 'person' | 'system';
             authorName: string | null;
+            authorProvider?: string | null;
             taskRunId: string | null;
             grantRequestId?: string | null;
+            kind: 'reply' | 'steer';
+            quoteText: string | null;
             body: string;
+            createdAt: string;
+        }>;
+        tasks?: Array<{
+            id: string;
+            origin: 'initial' | 'follow_up' | 'steer';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            name: string | null;
+            takesTurns: boolean;
+            hasResultSchema: boolean;
+            visitId: string | null;
             createdAt: string;
         }>;
         visit: {
@@ -16677,7 +17733,6 @@ export type GetApiConversationsByConversationIdResponses = {
         } | null;
         endsWith: 'findings' | 'conversation' | null;
         createdAt: string;
-        closedAt: string | null;
         taskId?: string;
         creator?: {
             userId: string;
@@ -16695,7 +17750,8 @@ export type GetApiConversationsByConversationIdResponses = {
         latestRun?: {
             id: string;
             status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-            reason: 'initial' | 'retry' | 'continuation';
+            turn: number;
+            attempt: number;
         } | null;
         error?: {
             code: string;
@@ -16846,7 +17902,8 @@ export type GetApiWorkItemsByWorkItemIdConversationsResponses = {
      */
     200: Array<{
         id: string;
-        status: 'agent_turn' | 'waiting_for_person' | 'reply_pending' | 'closed';
+        status: 'working' | 'queued' | 'idle';
+        latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
         nodeId: string | null;
         pipelineExecutionId: string | null;
         visitId: string | null;
@@ -16855,8 +17912,11 @@ export type GetApiWorkItemsByWorkItemIdConversationsResponses = {
             id: string;
             authorKind: 'agent' | 'person' | 'system';
             authorName: string | null;
+            authorProvider?: string | null;
             taskRunId: string | null;
             grantRequestId?: string | null;
+            kind: 'reply' | 'steer';
+            quoteText: string | null;
             body: string;
             createdAt: string;
         }>;
@@ -17025,9 +18085,15 @@ export type GetApiProjectsByProjectIdConversationsResponse = GetApiProjectsByPro
 export type PostApiProjectsByProjectIdConversationsData = {
     body: {
         body: string;
-        environment?: {
-            name: string;
-        } | null;
+        overrides?: {
+            environment?: {
+                name: string;
+            } | null;
+            git?: {
+                baseBranch?: string | null;
+                gitCredentials?: 'auto' | 'none';
+            };
+        };
     };
     path: {
         projectId: string;
@@ -17163,14 +18229,28 @@ export type PostApiProjectsByProjectIdConversationsResponses = {
         id: string;
         projectId: string;
         workItemId: string | null;
-        status: 'agent_turn' | 'waiting_for_person' | 'reply_pending' | 'closed';
+        status: 'working' | 'queued' | 'idle';
+        latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
         messages: Array<{
             id: string;
             authorKind: 'agent' | 'person' | 'system';
             authorName: string | null;
+            authorProvider?: string | null;
             taskRunId: string | null;
             grantRequestId?: string | null;
+            kind: 'reply' | 'steer';
+            quoteText: string | null;
             body: string;
+            createdAt: string;
+        }>;
+        tasks?: Array<{
+            id: string;
+            origin: 'initial' | 'follow_up' | 'steer';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            name: string | null;
+            takesTurns: boolean;
+            hasResultSchema: boolean;
+            visitId: string | null;
             createdAt: string;
         }>;
         visit: {
@@ -17180,7 +18260,6 @@ export type PostApiProjectsByProjectIdConversationsResponses = {
         } | null;
         endsWith: 'findings' | 'conversation' | null;
         createdAt: string;
-        closedAt: string | null;
         taskId?: string;
         creator?: {
             userId: string;
@@ -17198,7 +18277,8 @@ export type PostApiProjectsByProjectIdConversationsResponses = {
         latestRun?: {
             id: string;
             status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-            reason: 'initial' | 'retry' | 'continuation';
+            turn: number;
+            attempt: number;
         } | null;
         error?: {
             code: string;
@@ -17353,14 +18433,28 @@ export type PostApiConversationsByConversationIdMessagesResponses = {
         id: string;
         projectId: string;
         workItemId: string | null;
-        status: 'agent_turn' | 'waiting_for_person' | 'reply_pending' | 'closed';
+        status: 'working' | 'queued' | 'idle';
+        latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
         messages: Array<{
             id: string;
             authorKind: 'agent' | 'person' | 'system';
             authorName: string | null;
+            authorProvider?: string | null;
             taskRunId: string | null;
             grantRequestId?: string | null;
+            kind: 'reply' | 'steer';
+            quoteText: string | null;
             body: string;
+            createdAt: string;
+        }>;
+        tasks?: Array<{
+            id: string;
+            origin: 'initial' | 'follow_up' | 'steer';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            name: string | null;
+            takesTurns: boolean;
+            hasResultSchema: boolean;
+            visitId: string | null;
             createdAt: string;
         }>;
         visit: {
@@ -17370,7 +18464,6 @@ export type PostApiConversationsByConversationIdMessagesResponses = {
         } | null;
         endsWith: 'findings' | 'conversation' | null;
         createdAt: string;
-        closedAt: string | null;
         taskId?: string;
         creator?: {
             userId: string;
@@ -17388,7 +18481,8 @@ export type PostApiConversationsByConversationIdMessagesResponses = {
         latestRun?: {
             id: string;
             status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-            reason: 'initial' | 'retry' | 'continuation';
+            turn: number;
+            attempt: number;
         } | null;
         error?: {
             code: string;
@@ -17404,194 +18498,6 @@ export type PostApiConversationsByConversationIdMessagesResponses = {
 };
 
 export type PostApiConversationsByConversationIdMessagesResponse = PostApiConversationsByConversationIdMessagesResponses[keyof PostApiConversationsByConversationIdMessagesResponses];
-
-export type PostApiConversationsByConversationIdDoneData = {
-    body?: never;
-    path: {
-        conversationId: string;
-    };
-    query?: never;
-    url: '/api/conversations/{conversationId}/done';
-};
-
-export type PostApiConversationsByConversationIdDoneErrors = {
-    /**
-     * Response for status 401
-     */
-    401: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 403
-     */
-    403: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 404
-     */
-    404: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 409
-     */
-    409: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 422
-     */
-    422: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 500
-     */
-    500: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-};
-
-export type PostApiConversationsByConversationIdDoneError = PostApiConversationsByConversationIdDoneErrors[keyof PostApiConversationsByConversationIdDoneErrors];
-
-export type PostApiConversationsByConversationIdDoneResponses = {
-    /**
-     * Response for status 200
-     */
-    200: {
-        id: string;
-        projectId: string;
-        workItemId: string | null;
-        status: 'agent_turn' | 'waiting_for_person' | 'reply_pending' | 'closed';
-        messages: Array<{
-            id: string;
-            authorKind: 'agent' | 'person' | 'system';
-            authorName: string | null;
-            taskRunId: string | null;
-            grantRequestId?: string | null;
-            body: string;
-            createdAt: string;
-        }>;
-        visit: {
-            pipelineExecutionId: string;
-            visitId: string;
-            nodeId: string;
-        } | null;
-        endsWith: 'findings' | 'conversation' | null;
-        createdAt: string;
-        closedAt: string | null;
-        taskId?: string;
-        creator?: {
-            userId: string;
-            username: string | null;
-            image: string | null;
-        } | null;
-        context?: {
-            kind: 'project_repo';
-            repository: string;
-            branch: string | null;
-            commit: string | null;
-            pinnedAt: string | null;
-        };
-        state?: 'queued' | 'running' | 'retry_queued' | 'waiting' | 'failed' | 'ended';
-        latestRun?: {
-            id: string;
-            status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-            reason: 'initial' | 'retry' | 'continuation';
-        } | null;
-        error?: {
-            code: string;
-            message: string;
-        } | null;
-        capabilities?: {
-            canReply: boolean;
-            canRetry: boolean;
-            canEnd: boolean;
-            canDelete: boolean;
-        };
-    };
-};
-
-export type PostApiConversationsByConversationIdDoneResponse = PostApiConversationsByConversationIdDoneResponses[keyof PostApiConversationsByConversationIdDoneResponses];
 
 export type PostApiConversationsByConversationIdRetryData = {
     body: {
@@ -17731,14 +18637,28 @@ export type PostApiConversationsByConversationIdRetryResponses = {
         id: string;
         projectId: string;
         workItemId: string | null;
-        status: 'agent_turn' | 'waiting_for_person' | 'reply_pending' | 'closed';
+        status: 'working' | 'queued' | 'idle';
+        latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
         messages: Array<{
             id: string;
             authorKind: 'agent' | 'person' | 'system';
             authorName: string | null;
+            authorProvider?: string | null;
             taskRunId: string | null;
             grantRequestId?: string | null;
+            kind: 'reply' | 'steer';
+            quoteText: string | null;
             body: string;
+            createdAt: string;
+        }>;
+        tasks?: Array<{
+            id: string;
+            origin: 'initial' | 'follow_up' | 'steer';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            name: string | null;
+            takesTurns: boolean;
+            hasResultSchema: boolean;
+            visitId: string | null;
             createdAt: string;
         }>;
         visit: {
@@ -17748,7 +18668,6 @@ export type PostApiConversationsByConversationIdRetryResponses = {
         } | null;
         endsWith: 'findings' | 'conversation' | null;
         createdAt: string;
-        closedAt: string | null;
         taskId?: string;
         creator?: {
             userId: string;
@@ -17766,7 +18685,8 @@ export type PostApiConversationsByConversationIdRetryResponses = {
         latestRun?: {
             id: string;
             status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-            reason: 'initial' | 'retry' | 'continuation';
+            turn: number;
+            attempt: number;
         } | null;
         error?: {
             code: string;
@@ -17782,194 +18702,6 @@ export type PostApiConversationsByConversationIdRetryResponses = {
 };
 
 export type PostApiConversationsByConversationIdRetryResponse = PostApiConversationsByConversationIdRetryResponses[keyof PostApiConversationsByConversationIdRetryResponses];
-
-export type PostApiConversationsByConversationIdEndData = {
-    body?: never;
-    path: {
-        conversationId: string;
-    };
-    query?: never;
-    url: '/api/conversations/{conversationId}/end';
-};
-
-export type PostApiConversationsByConversationIdEndErrors = {
-    /**
-     * Response for status 401
-     */
-    401: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 403
-     */
-    403: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 404
-     */
-    404: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 409
-     */
-    409: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 422
-     */
-    422: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 500
-     */
-    500: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-};
-
-export type PostApiConversationsByConversationIdEndError = PostApiConversationsByConversationIdEndErrors[keyof PostApiConversationsByConversationIdEndErrors];
-
-export type PostApiConversationsByConversationIdEndResponses = {
-    /**
-     * Response for status 200
-     */
-    200: {
-        id: string;
-        projectId: string;
-        workItemId: string | null;
-        status: 'agent_turn' | 'waiting_for_person' | 'reply_pending' | 'closed';
-        messages: Array<{
-            id: string;
-            authorKind: 'agent' | 'person' | 'system';
-            authorName: string | null;
-            taskRunId: string | null;
-            grantRequestId?: string | null;
-            body: string;
-            createdAt: string;
-        }>;
-        visit: {
-            pipelineExecutionId: string;
-            visitId: string;
-            nodeId: string;
-        } | null;
-        endsWith: 'findings' | 'conversation' | null;
-        createdAt: string;
-        closedAt: string | null;
-        taskId?: string;
-        creator?: {
-            userId: string;
-            username: string | null;
-            image: string | null;
-        } | null;
-        context?: {
-            kind: 'project_repo';
-            repository: string;
-            branch: string | null;
-            commit: string | null;
-            pinnedAt: string | null;
-        };
-        state?: 'queued' | 'running' | 'retry_queued' | 'waiting' | 'failed' | 'ended';
-        latestRun?: {
-            id: string;
-            status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-            reason: 'initial' | 'retry' | 'continuation';
-        } | null;
-        error?: {
-            code: string;
-            message: string;
-        } | null;
-        capabilities?: {
-            canReply: boolean;
-            canRetry: boolean;
-            canEnd: boolean;
-            canDelete: boolean;
-        };
-    };
-};
-
-export type PostApiConversationsByConversationIdEndResponse = PostApiConversationsByConversationIdEndResponses[keyof PostApiConversationsByConversationIdEndResponses];
 
 export type DeleteApiWorkItemsByWorkItemIdData = {
     body?: never;
@@ -18583,7 +19315,7 @@ export type GetApiWorkItemsByWorkItemIdChildrenResponses = {
         }>;
         latestTask: {
             id: string;
-            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
             step: {
                 key: string;
                 name: string;
@@ -22082,14 +22814,28 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionResponses = {
         id: string;
         projectId: string;
         workItemId: string | null;
-        status: 'agent_turn' | 'waiting_for_person' | 'reply_pending' | 'closed';
+        status: 'working' | 'queued' | 'idle';
+        latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
         messages: Array<{
             id: string;
             authorKind: 'agent' | 'person' | 'system';
             authorName: string | null;
+            authorProvider?: string | null;
             taskRunId: string | null;
             grantRequestId?: string | null;
+            kind: 'reply' | 'steer';
+            quoteText: string | null;
             body: string;
+            createdAt: string;
+        }>;
+        tasks?: Array<{
+            id: string;
+            origin: 'initial' | 'follow_up' | 'steer';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            name: string | null;
+            takesTurns: boolean;
+            hasResultSchema: boolean;
+            visitId: string | null;
             createdAt: string;
         }>;
         visit: {
@@ -22099,7 +22845,6 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionResponses = {
         } | null;
         endsWith: 'findings' | 'conversation' | null;
         createdAt: string;
-        closedAt: string | null;
         taskId?: string;
         creator?: {
             userId: string;
@@ -22117,7 +22862,8 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionResponses = {
         latestRun?: {
             id: string;
             status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
-            reason: 'initial' | 'retry' | 'continuation';
+            turn: number;
+            attempt: number;
         } | null;
         error?: {
             code: string;
@@ -22723,7 +23469,8 @@ export type GetApiProjectsByProjectIdArtifactsByArtifactIdResponses = {
         createdAt: string;
         status: 'available' | 'expired' | 'deleted';
         pipelineRunId: string | null;
-        attemptNumber: number | null;
+        turn: number | null;
+        attempt: number | null;
         nodeKey: string | null;
     };
 };
@@ -24917,11 +25664,12 @@ export type GetApiProjectsByProjectIdIntegrationsResponses = {
         id: string;
         projectId: string;
         status: 'active' | 'paused' | 'error';
-        lastSyncedAt: string | null;
         lastError: string | null;
-        firstSyncHorizonDays: number | null;
         createdAt: string;
         updatedAt: string;
+        category: 'issue_tracker';
+        lastSyncedAt: string | null;
+        firstSyncHorizonDays: number | null;
         kind: 'github_app';
         platform: 'github';
         authMode: 'github_app';
@@ -24936,11 +25684,12 @@ export type GetApiProjectsByProjectIdIntegrationsResponses = {
         id: string;
         projectId: string;
         status: 'active' | 'paused' | 'error';
-        lastSyncedAt: string | null;
         lastError: string | null;
-        firstSyncHorizonDays: number | null;
         createdAt: string;
         updatedAt: string;
+        category: 'issue_tracker';
+        lastSyncedAt: string | null;
+        firstSyncHorizonDays: number | null;
         kind: 'github_token';
         platform: 'github';
         authMode: 'user_credential';
@@ -24954,11 +25703,12 @@ export type GetApiProjectsByProjectIdIntegrationsResponses = {
         id: string;
         projectId: string;
         status: 'active' | 'paused' | 'error';
-        lastSyncedAt: string | null;
         lastError: string | null;
-        firstSyncHorizonDays: number | null;
         createdAt: string;
         updatedAt: string;
+        category: 'issue_tracker';
+        lastSyncedAt: string | null;
+        firstSyncHorizonDays: number | null;
         kind: 'bitbucket';
         platform: 'bitbucket';
         authMode: 'user_credential';
@@ -24973,17 +25723,105 @@ export type GetApiProjectsByProjectIdIntegrationsResponses = {
         id: string;
         projectId: string;
         status: 'active' | 'paused' | 'error';
-        lastSyncedAt: string | null;
         lastError: string | null;
-        firstSyncHorizonDays: number | null;
         createdAt: string;
         updatedAt: string;
+        category: 'issue_tracker';
+        lastSyncedAt: string | null;
+        firstSyncHorizonDays: number | null;
         kind: 'jira';
         platform: 'jira';
         authMode: 'user_credential';
         externalScope: {
             baseUrl: string;
             projectKeys: Array<string>;
+        };
+    } | {
+        id: string;
+        projectId: string;
+        status: 'active' | 'paused' | 'error';
+        lastError: string | null;
+        createdAt: string;
+        updatedAt: string;
+        kind: 'slack';
+        category: 'chat';
+        teamId: string;
+        teamName: string | null;
+        channels: Array<{
+            channelId: string;
+            name: string;
+            isMember: boolean | null;
+            isPrivate: boolean | null;
+            isArchived: boolean | null;
+        }>;
+        settings: {
+            instructions?: string | null;
+            environment?: {
+                name: string;
+            } | null;
+            git?: {
+                baseBranch?: string | null;
+                gitCredentials?: 'auto' | 'none';
+            };
+            concurrency?: {
+                limit: {
+                    max: number;
+                    waiting: number;
+                } | null;
+                group: string | null;
+            } | null;
+            timeoutSeconds?: number | null;
+            features?: {
+                workItems: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                }>;
+            };
+        };
+        setup: {
+            installed: boolean;
+            channelsChosen: boolean;
+            botInChannels: boolean | null;
+            firstMentionAccepted: boolean | null;
         };
     }>;
 };
@@ -25126,11 +25964,12 @@ export type PostApiProjectsByProjectIdIntegrationsResponses = {
         id: string;
         projectId: string;
         status: 'active' | 'paused' | 'error';
-        lastSyncedAt: string | null;
         lastError: string | null;
-        firstSyncHorizonDays: number | null;
         createdAt: string;
         updatedAt: string;
+        category: 'issue_tracker';
+        lastSyncedAt: string | null;
+        firstSyncHorizonDays: number | null;
         kind: 'github_app';
         platform: 'github';
         authMode: 'github_app';
@@ -25145,11 +25984,12 @@ export type PostApiProjectsByProjectIdIntegrationsResponses = {
         id: string;
         projectId: string;
         status: 'active' | 'paused' | 'error';
-        lastSyncedAt: string | null;
         lastError: string | null;
-        firstSyncHorizonDays: number | null;
         createdAt: string;
         updatedAt: string;
+        category: 'issue_tracker';
+        lastSyncedAt: string | null;
+        firstSyncHorizonDays: number | null;
         kind: 'github_token';
         platform: 'github';
         authMode: 'user_credential';
@@ -25163,11 +26003,12 @@ export type PostApiProjectsByProjectIdIntegrationsResponses = {
         id: string;
         projectId: string;
         status: 'active' | 'paused' | 'error';
-        lastSyncedAt: string | null;
         lastError: string | null;
-        firstSyncHorizonDays: number | null;
         createdAt: string;
         updatedAt: string;
+        category: 'issue_tracker';
+        lastSyncedAt: string | null;
+        firstSyncHorizonDays: number | null;
         kind: 'bitbucket';
         platform: 'bitbucket';
         authMode: 'user_credential';
@@ -25182,11 +26023,12 @@ export type PostApiProjectsByProjectIdIntegrationsResponses = {
         id: string;
         projectId: string;
         status: 'active' | 'paused' | 'error';
-        lastSyncedAt: string | null;
         lastError: string | null;
-        firstSyncHorizonDays: number | null;
         createdAt: string;
         updatedAt: string;
+        category: 'issue_tracker';
+        lastSyncedAt: string | null;
+        firstSyncHorizonDays: number | null;
         kind: 'jira';
         platform: 'jira';
         authMode: 'user_credential';
@@ -25491,8 +26333,12 @@ export type DeleteApiProjectsByProjectIdIntegrationsByIntegrationIdResponses = {
     /**
      * Response for status 200
      */
-    200: unknown;
+    200: {
+        slackUninstall: 'confirmed' | 'unconfirmed' | null;
+    };
 };
+
+export type DeleteApiProjectsByProjectIdIntegrationsByIntegrationIdResponse = DeleteApiProjectsByProjectIdIntegrationsByIntegrationIdResponses[keyof DeleteApiProjectsByProjectIdIntegrationsByIntegrationIdResponses];
 
 export type GetApiIntegrationsGithubInstallData = {
     body?: never;
@@ -25705,6 +26551,810 @@ export type PostApiIntegrationsGithubInstallationsByInstallationIdRefreshRespons
 };
 
 export type PostApiIntegrationsGithubInstallationsByInstallationIdRefreshResponse = PostApiIntegrationsGithubInstallationsByInstallationIdRefreshResponses[keyof PostApiIntegrationsGithubInstallationsByInstallationIdRefreshResponses];
+
+export type GetApiIntegrationsSlackInstallData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/integrations/slack/install';
+};
+
+export type GetApiIntegrationsSlackCallbackData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/integrations/slack/callback';
+};
+
+export type GetApiProjectsByProjectIdIntegrationsSlackChannelsData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: {
+        integrationId?: string;
+    };
+    url: '/api/projects/{projectId}/integrations/slack/channels';
+};
+
+export type GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdIntegrationsSlackChannelsError = GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors[keyof GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors];
+
+export type GetApiProjectsByProjectIdIntegrationsSlackChannelsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        teamId: string;
+        channels: Array<{
+            channelId: string;
+            name: string;
+            isMember: boolean;
+            isPrivate: boolean;
+            isArchived: boolean;
+            mappedElsewhere: boolean;
+        }>;
+    };
+};
+
+export type GetApiProjectsByProjectIdIntegrationsSlackChannelsResponse = GetApiProjectsByProjectIdIntegrationsSlackChannelsResponses[keyof GetApiProjectsByProjectIdIntegrationsSlackChannelsResponses];
+
+export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackData = {
+    body?: never;
+    path: {
+        projectId: string;
+        integrationId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/integrations/{integrationId}/slack';
+};
+
+export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackError = GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors[keyof GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors];
+
+export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        integration: {
+            id: string;
+            projectId: string;
+            status: 'active' | 'paused' | 'error';
+            lastError: string | null;
+            createdAt: string;
+            updatedAt: string;
+            kind: 'slack';
+            category: 'chat';
+            teamId: string;
+            teamName: string | null;
+            channels: Array<{
+                channelId: string;
+                name: string;
+                isMember: boolean | null;
+                isPrivate: boolean | null;
+                isArchived: boolean | null;
+            }>;
+            settings: {
+                instructions?: string | null;
+                environment?: {
+                    name: string;
+                } | null;
+                git?: {
+                    baseBranch?: string | null;
+                    gitCredentials?: 'auto' | 'none';
+                };
+                concurrency?: {
+                    limit: {
+                        max: number;
+                        waiting: number;
+                    } | null;
+                    group: string | null;
+                } | null;
+                timeoutSeconds?: number | null;
+                features?: {
+                    workItems: Array<{
+                        resource: 'workItem';
+                        action: 'read';
+                        scope: 'self' | 'children' | 'project';
+                    } | {
+                        resource: 'workItem';
+                        action: 'update';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'update';
+                        scope: 'project';
+                        keyPrefix?: string;
+                        labels?: Array<string>;
+                    } | {
+                        resource: 'workItem';
+                        action: 'comment';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'label';
+                        scope: 'self' | 'children';
+                        labels: Array<string>;
+                    } | {
+                        resource: 'workItem';
+                        action: 'block';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'close';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'create';
+                        scope: 'children';
+                        labels: Array<string>;
+                    } | {
+                        resource: 'workItem';
+                        action: 'create';
+                        scope: 'project';
+                        labels: Array<string>;
+                        keyPrefix?: string;
+                    }>;
+                };
+            };
+            setup: {
+                installed: boolean;
+                channelsChosen: boolean;
+                botInChannels: boolean | null;
+                firstMentionAccepted: boolean | null;
+            };
+        };
+        effective: {
+            instructions: string | null;
+            environment: {
+                name: string;
+            } | null;
+            git: {
+                baseBranch: string | null;
+                gitCredentials: 'auto' | 'none';
+            };
+            concurrency: {
+                limit: {
+                    max: number;
+                    waiting: number;
+                } | null;
+                group: string | null;
+            } | null;
+            timeoutSeconds: number | null;
+            features: {
+                workItems: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                }>;
+            };
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponse = GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses[keyof GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses];
+
+export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackData = {
+    body: {
+        channels?: Array<{
+            channelId: string;
+            join?: boolean;
+        }>;
+        settings?: {
+            instructions?: string | null;
+            environment?: {
+                name: string;
+            } | null;
+            git?: {
+                baseBranch?: string | null;
+                gitCredentials?: 'auto' | 'none';
+            };
+            concurrency?: {
+                limit: {
+                    max: number;
+                    waiting: number;
+                } | null;
+                group: string | null;
+            } | null;
+            timeoutSeconds?: number | null;
+            features?: {
+                workItems: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                }>;
+            };
+        };
+    };
+    path: {
+        projectId: string;
+        integrationId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/integrations/{integrationId}/slack';
+};
+
+export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackError = PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors[keyof PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors];
+
+export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        integration: {
+            id: string;
+            projectId: string;
+            status: 'active' | 'paused' | 'error';
+            lastError: string | null;
+            createdAt: string;
+            updatedAt: string;
+            kind: 'slack';
+            category: 'chat';
+            teamId: string;
+            teamName: string | null;
+            channels: Array<{
+                channelId: string;
+                name: string;
+                isMember: boolean | null;
+                isPrivate: boolean | null;
+                isArchived: boolean | null;
+            }>;
+            settings: {
+                instructions?: string | null;
+                environment?: {
+                    name: string;
+                } | null;
+                git?: {
+                    baseBranch?: string | null;
+                    gitCredentials?: 'auto' | 'none';
+                };
+                concurrency?: {
+                    limit: {
+                        max: number;
+                        waiting: number;
+                    } | null;
+                    group: string | null;
+                } | null;
+                timeoutSeconds?: number | null;
+                features?: {
+                    workItems: Array<{
+                        resource: 'workItem';
+                        action: 'read';
+                        scope: 'self' | 'children' | 'project';
+                    } | {
+                        resource: 'workItem';
+                        action: 'update';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'update';
+                        scope: 'project';
+                        keyPrefix?: string;
+                        labels?: Array<string>;
+                    } | {
+                        resource: 'workItem';
+                        action: 'comment';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'label';
+                        scope: 'self' | 'children';
+                        labels: Array<string>;
+                    } | {
+                        resource: 'workItem';
+                        action: 'block';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'close';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'create';
+                        scope: 'children';
+                        labels: Array<string>;
+                    } | {
+                        resource: 'workItem';
+                        action: 'create';
+                        scope: 'project';
+                        labels: Array<string>;
+                        keyPrefix?: string;
+                    }>;
+                };
+            };
+            setup: {
+                installed: boolean;
+                channelsChosen: boolean;
+                botInChannels: boolean | null;
+                firstMentionAccepted: boolean | null;
+            };
+        };
+        effective: {
+            instructions: string | null;
+            environment: {
+                name: string;
+            } | null;
+            git: {
+                baseBranch: string | null;
+                gitCredentials: 'auto' | 'none';
+            };
+            concurrency: {
+                limit: {
+                    max: number;
+                    waiting: number;
+                } | null;
+                group: string | null;
+            } | null;
+            timeoutSeconds: number | null;
+            features: {
+                workItems: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                }>;
+            };
+        };
+        joins: Array<{
+            channelId: string;
+            joined: boolean;
+            reason: string | null;
+        }>;
+    };
+};
+
+export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponse = PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses[keyof PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses];
+
+export type PostApiIntegrationsSlackEventsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/integrations/slack/events';
+};
 
 export type PostApiProjectsRepoCheckData = {
     body: {
@@ -28865,6 +30515,443 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameResponses = {
 };
 
 export type PutApiProjectsByProjectIdEnvironmentsByNameResponse = PutApiProjectsByProjectIdEnvironmentsByNameResponses[keyof PutApiProjectsByProjectIdEnvironmentsByNameResponses];
+
+export type GetApiProjectsByProjectIdConcurrencyGroupsData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: {
+        kind?: 'named' | 'step' | 'schedule' | 'chat' | 'all';
+    };
+    url: '/api/projects/{projectId}/concurrency-groups';
+};
+
+export type GetApiProjectsByProjectIdConcurrencyGroupsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdConcurrencyGroupsError = GetApiProjectsByProjectIdConcurrencyGroupsErrors[keyof GetApiProjectsByProjectIdConcurrencyGroupsErrors];
+
+export type GetApiProjectsByProjectIdConcurrencyGroupsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: Array<{
+        id: string;
+        projectId: string;
+        kind: 'step' | 'schedule' | 'named' | 'chat';
+        name: string;
+        per: 'workItem' | 'project';
+        max: number | null;
+        waiting: number | null;
+        description: string | null;
+        liveTasks: number;
+        waitingTasks: number;
+        usedBy: {
+            stepKeys: Array<string>;
+            scheduleIds: Array<string>;
+            chatConfigs: Array<string>;
+        };
+        updatedAt: string;
+    }>;
+};
+
+export type GetApiProjectsByProjectIdConcurrencyGroupsResponse = GetApiProjectsByProjectIdConcurrencyGroupsResponses[keyof GetApiProjectsByProjectIdConcurrencyGroupsResponses];
+
+export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyData = {
+    body?: never;
+    path: {
+        projectId: string;
+        key: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/concurrency-groups/{key}';
+};
+
+export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyError = DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyErrors[keyof DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyErrors];
+
+export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        deleted: true;
+    };
+};
+
+export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyResponse = DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyResponses[keyof DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyResponses];
+
+export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyData = {
+    body: {
+        per?: 'workItem' | 'project';
+        max: number;
+        waiting: number;
+        description?: string;
+    };
+    path: {
+        projectId: string;
+        key: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/concurrency-groups/{key}';
+};
+
+export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyError = PutApiProjectsByProjectIdConcurrencyGroupsByKeyErrors[keyof PutApiProjectsByProjectIdConcurrencyGroupsByKeyErrors];
+
+export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        projectId: string;
+        kind: 'step' | 'schedule' | 'named' | 'chat';
+        name: string;
+        per: 'workItem' | 'project';
+        max: number | null;
+        waiting: number | null;
+        description: string | null;
+        liveTasks: number;
+        waitingTasks: number;
+        usedBy: {
+            stepKeys: Array<string>;
+            scheduleIds: Array<string>;
+            chatConfigs: Array<string>;
+        };
+        updatedAt: string;
+    };
+};
+
+export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponse = PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses[keyof PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses];
 
 export type PostApiTaskRunsByTaskRunIdEnvironmentData = {
     body: {

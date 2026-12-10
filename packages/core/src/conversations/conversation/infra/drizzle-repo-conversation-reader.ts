@@ -43,7 +43,7 @@ const lastActivityAt = sql<Date>`greatest(
 
 const latestRunId = sql<
   string | null
->`(select r.id from ${taskRuns} r where r.task_id = ${tasks.id} order by r.number desc limit 1)`;
+>`(select r.id from ${taskRuns} r where r.task_id = ${tasks.id} order by r.turn desc, r.attempt desc limit 1)`;
 
 /** A run's status with its liveness clocks applied, as `TaskRunEntityBase.status`. */
 const effectiveRunStatus = sql<TaskRunStatus>`(case
@@ -52,12 +52,17 @@ const effectiveRunStatus = sql<TaskRunStatus>`(case
   else ${taskRuns.status}::text
 end)`;
 
+/** A conversation's latest Task: its newest by `created_at`, then id. */
+const isLatestTask = sql`${tasks.id} = (
+  select l.id from ${tasks} l where l.conversation_id = ${conversations.id}
+  order by l.created_at desc, l.id desc limit 1
+)`;
+
 const selectChats = (db: DbExecutor) =>
   db
     .select({
       conversationId: conversations.id,
       projectId: conversations.projectId,
-      conversationStatus: conversations.status,
       taskId: tasks.id,
       taskStatus,
       startedByUserId: tasks.startedByUserId,
@@ -67,11 +72,17 @@ const selectChats = (db: DbExecutor) =>
       lastActivityAt,
     })
     .from(conversations)
-    .innerJoin(tasks, eq(tasks.conversationId, conversations.id));
+    .innerJoin(
+      tasks,
+      and(eq(tasks.conversationId, conversations.id), isLatestTask),
+    );
 
 type ChatRow = Awaited<ReturnType<typeof selectChats>>[number];
 
-const isChat = and(isNull(tasks.workItemId), isNull(conversations.workItemId));
+const isChat = and(
+  isNotNull(tasks.chatConfigJson),
+  isNull(conversations.workItemId),
+);
 
 const beforeCursor = (beforeConversationId: UuidV7): SQL =>
   sql`(${conversations.createdAt}, ${conversations.id}) < (select c.created_at, c.id from ${conversations} c where c.id = ${beforeConversationId})`;
@@ -88,7 +99,8 @@ const loadRuns = async (rows: ChatRow[], db: DbExecutor) => {
           .select({
             id: taskRuns.id,
             status: effectiveRunStatus,
-            reason: taskRuns.reason,
+            turn: taskRuns.turn,
+            attempt: taskRuns.attempt,
             errorJson: taskRuns.errorJson,
           })
           .from(taskRuns)
@@ -111,7 +123,7 @@ const loadRuns = async (rows: ChatRow[], db: DbExecutor) => {
               isNotNull(taskRuns.baseCommit),
             ),
           )
-          .orderBy(taskRuns.taskId, asc(taskRuns.number)),
+          .orderBy(taskRuns.taskId, asc(taskRuns.turn), asc(taskRuns.attempt)),
   ]);
   return {
     latestById: new Map(latest.map((run) => [run.id, run])),
@@ -144,7 +156,6 @@ const toRecords = async (
     return {
       conversationId: parseUuidV7(row.conversationId),
       projectId: parseUuidV7(row.projectId),
-      conversationStatus: row.conversationStatus,
       taskId: parseUuidV7(row.taskId),
       taskStatus: row.taskStatus,
       startedByUserId:
@@ -154,7 +165,8 @@ const toRecords = async (
         ? {
             id: parseUuidV7(latest.id),
             status: latest.status,
-            reason: latest.reason,
+            turn: latest.turn,
+            attempt: latest.attempt,
             errorJson: latest.errorJson as AnyJsonValue | null,
           }
         : null,

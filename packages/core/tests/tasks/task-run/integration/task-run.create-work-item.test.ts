@@ -113,7 +113,7 @@ describe("task run work item create", () => {
           ...(options.retryOnMergeConflict
             ? {
                 errors: [MERGE_CONFLICT.name],
-                retry: [{ on: [MERGE_CONFLICT.name], maxAttempts: 1 }],
+                retry: [{ on: [MERGE_CONFLICT.name], maxAttempts: 2 }],
               }
             : {}),
         },
@@ -376,7 +376,7 @@ describe("task run work item create", () => {
         const runs = await unwrapAsync(
           apiClient.api.tasks({ taskId }).runs.get({ headers }),
         );
-        const retry = runs.find((run) => run.number === 2);
+        const retry = runs.find((run) => run.attempt === 2);
         if (!retry) {
           throw new Error("Expected a retry run");
         }

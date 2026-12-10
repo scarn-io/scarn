@@ -37,6 +37,11 @@ const storedJiraScopeV1Schema = z.object({
   projectKeys: z.array(z.string()),
 });
 
+const storedSlackScopeV1Schema = z.object({
+  teamId: z.string(),
+  channels: z.array(z.object({ channelId: z.string(), name: z.string() })),
+});
+
 const storedProjectIntegrationScopeV1Schema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("github_app"),
@@ -53,6 +58,10 @@ const storedProjectIntegrationScopeV1Schema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("jira"),
     scope: storedJiraScopeV1Schema,
+  }),
+  z.object({
+    kind: z.literal("slack"),
+    scope: storedSlackScopeV1Schema,
   }),
 ]);
 

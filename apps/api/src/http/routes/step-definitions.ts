@@ -52,6 +52,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
         return await createStepDefinition(input, {
           userAuthz: auth.userAuthz,
           stepDefinitionRepo: appContext.stepDefinitionRepo,
+          concurrencyGroupRepo: appContext.concurrencyGroupRepo,
           taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
           environmentRepo: appContext.environmentRepo,
           timeProvider: appContext.timeProvider,
@@ -119,6 +120,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
           400: apiErrorResponseSchema,
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
+          409: apiErrorResponseSchema,
           422: apiErrorResponseSchema,
           500: apiErrorResponseSchema,
         }),
@@ -133,6 +135,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
           {
             userAuthz: auth.userAuthz,
             stepDefinitionRepo: appContext.stepDefinitionRepo,
+            concurrencyGroupRepo: appContext.concurrencyGroupRepo,
             taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
             environmentRepo: appContext.environmentRepo,
             timeProvider: appContext.timeProvider,
@@ -148,6 +151,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
           404: apiErrorResponseSchema,
+          409: apiErrorResponseSchema,
           422: apiErrorResponseSchema,
           500: apiErrorResponseSchema,
         }),
@@ -163,6 +167,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
             {
               userAuthz: auth.userAuthz,
               stepDefinitionRepo: appContext.stepDefinitionRepo,
+              concurrencyGroupRepo: appContext.concurrencyGroupRepo,
               taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
               timeProvider: appContext.timeProvider,
             },

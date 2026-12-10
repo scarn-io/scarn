@@ -1,14 +1,15 @@
 /**
  * What happens when a Task ends (succeeded, failed after its retries, or
- * cancelled), in or out of a pipeline: its conversation closes and its runs'
+ * cancelled), in or out of a pipeline: its conversation settles and its runs'
  * saved sessions are released (columns cleared, bytes taken off the meter)
- * and collected for deletion once the transaction commits.
+ * and collected for deletion once the transaction commits, except its
+ * conversation's newest, which a follow-up restores (decision 24 of
+ * `docs/plans/conversations-never-end.md`).
  * A Task with no result schema whose run succeeded ends its conversation
- * with the run's `{ conversationId, summary }` first. A Task with no result
- * schema that succeeded after talking to a person also posts its summary on
- * the work item, as an agent comment authored by the Task's name. A chat
- * (a Task with no work item) posts no summary comment, and a failed one keeps
- * its conversation open.
+ * with the run's `{ conversationId, summary }` first. Nothing is posted on
+ * the work item: a step that wants a summary comment asks its agent to
+ * write one. A failed chat (a Task with no work item) keeps its conversation
+ * open.
  */
 import { z } from "zod";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
@@ -22,33 +23,39 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
 import { ConversationEntity } from "@scarn/core/conversations/conversation/domain/conversation-entity";
 import { ConversationMessageEntity } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
-import type {
-  TaskRunOutline,
-  TaskRunRepo,
-} from "@scarn/core/tasks/task-run/application/task-run-repo";
-import type { WorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-repo";
-import { WorkItemCommentEntity } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-entity";
+import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { EndedTaskSessions } from "@scarn/core/tasks/task-run/application/delete-task-sessions";
 import {
+  releaseSupersededSessions,
   releaseTaskRunSessions,
+  sessionScope,
   type TaskRunSessionsDeps,
 } from "@scarn/core/tasks/task-run/application/task-run-sessions";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
 import { withdrawGrantRequest } from "@scarn/core/tasks/grant-request/domain/grant-request";
 import type { TaskEntity, TaskStatus } from "../domain/task-entity";
+import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
+import { startConversationWaitingTurn } from "./follow-up";
+import type { SlackThreadReplyPort } from "./slack-thread-reply-port";
 import type { TaskGroup } from "./task-group";
 import type { TaskRepo } from "./task-repo";
 
 export type OnTaskEndedDeps = Omit<TaskRunSessionsDeps, "taskRunRepo"> & {
   taskRepo: TaskRepo;
   grantRequestRepo: Pick<GrantRequestRepo, "findPendingByTaskId" | "save">;
-  taskRunRepo: Pick<TaskRunRepo, "listOutlinesByTaskId" | "clearSessions">;
+  taskRunRepo: Pick<
+    TaskRunRepo,
+    "listOutlinesByTaskId" | "clearSessions" | "listSavedSessions" | "create"
+  >;
+  /** Told when the conversation's waiting follow-up starts its turn. */
+  workNotifier: WorkNotifier;
   conversationRepo: ConversationRepo;
-  workItemCommentRepo: Pick<WorkItemCommentRepo, "create">;
   timeProvider: TimeProvider;
   /** Lets the next waiting Task of the ended Task's concurrency group in. */
   taskGroup: Pick<TaskGroup, "ended">;
+  /** Posts the agent's answer to the Slack thread the conversation is bound to, if any. */
+  slackThreadReply: Pick<SlackThreadReplyPort, "answered">;
   /** Collects the ended Tasks' sessions; the transaction's owner deletes them after commit. */
   endedTaskSessions?: EndedTaskSessions | undefined;
 };
@@ -98,10 +105,10 @@ const writeClosingMessage = async (
   run: TaskRunEntity,
   deps: OnTaskEndedDeps,
   tx: DbExecutor,
-): Promise<TaskEntity> => {
+): Promise<{ task: TaskEntity; agentMessageId: UuidV7 | null }> => {
   const parsed = conversationResultSchema.safeParse(run.resultJson);
   if (!parsed.success) {
-    return task;
+    return { task, agentMessageId: null };
   }
   const now = deps.timeProvider.now();
   const conversationId = parseUuidV7(parsed.data.conversationId);
@@ -121,70 +128,19 @@ const writeClosingMessage = async (
       tx,
     );
   }
-  if (parsed.data.summary) {
-    await deps.conversationRepo.insertMessage(
-      ConversationMessageEntity.agent({
-        conversationId,
-        taskRunId: run.id,
-        body: parsed.data.summary,
-        createdAt: now,
-      }),
-      tx,
-    );
+  if (!parsed.data.summary) {
+    return { task: ended, agentMessageId: null };
   }
-  return ended;
-};
-
-/** The summary comment's body: the agent's last message, then the branch it worked on. */
-const summaryCommentBody = (
-  summary: string,
-  runs: readonly TaskRunOutline[],
-): string => {
-  const branch = runs
-    .filter((each) => each.workBranch)
-    .sort((left, right) => right.number - left.number)[0]?.workBranch;
-  return branch ? `${summary}\n\nBranch: \`${branch}\`` : summary;
-};
-
-/**
- * Posts the summary of a succeeded Task with no result schema whose
- * conversation had a person in it on the work item: its last agent message
- * (the summary it closed with, or the one a person ended on with Done) and
- * the branch it worked on. Posted directly, not as a draft. A Task that never
- * talked to a person posts nothing.
- */
-const postSummaryComment = async (
-  task: TaskEntity,
-  conversationId: UuidV7,
-  runs: readonly TaskRunOutline[],
-  deps: OnTaskEndedDeps,
-  tx: DbExecutor,
-): Promise<void> => {
-  if (
-    task.workItemId === null ||
-    task.status !== "succeeded" ||
-    task.kind !== "agent" ||
-    task.resultSchemaJson !== null ||
-    !(await deps.conversationRepo.hasPersonMessage(conversationId, tx))
-  ) {
-    return;
-  }
-  const summary = (
-    await deps.conversationRepo.findLastAgentMessage(conversationId, tx)
-  )?.body;
-  if (!summary) {
-    return;
-  }
-  await deps.workItemCommentRepo.create(
-    WorkItemCommentEntity.createAgentComment({
-      projectId: task.projectId,
-      workItemId: task.workItemId,
-      authoredByTaskId: task.id,
-      body: summaryCommentBody(summary, runs),
-      createdAt: deps.timeProvider.now(),
+  const message = await deps.conversationRepo.insertMessage(
+    ConversationMessageEntity.agent({
+      conversationId,
+      taskRunId: run.id,
+      body: parsed.data.summary,
+      createdAt: now,
     }),
     tx,
   );
+  return { task: ended, agentMessageId: message.id };
 };
 
 /** `task` holding no work item changes, saved, when it failed or was cancelled. */
@@ -212,16 +168,12 @@ const withdrawPendingRequest = async (
   }
 };
 
-/** A failed chat (no work item or schedule) keeps its conversation open so it can be retried. */
-const staysOpen = (task: TaskEntity): boolean =>
-  task.workItemId === null &&
-  task.startedByScheduleId === null &&
-  task.status === "failed";
-
 /**
  * `task` just ended because `run` ended (or a person ended it, or it was
- * cancelled): closes its conversation (posting its summary comment, see
- * `postSummaryComment`), releases its runs' sessions and frees its place in
+ * cancelled): starts its conversation's follow-up waiting for the turn
+ * (rule 4), if any, leaves its conversation `idle` unless a next turn waits,
+ * releases its runs' sessions (all of them without a conversation, else
+ * all but the conversation's newest) and frees its place in
  * its concurrency group (`TaskGroup.ended`). A Task that failed or was
  * cancelled drops the work item changes it held from hand-overs, and a
  * grant request still pending is withdrawn. Returns the Task as saved.
@@ -234,28 +186,39 @@ export const onTaskEnded = async (
 ): Promise<TaskEntity> => {
   const task = await dropHeldWorkItemChanges(endedTask, deps, tx);
   await withdrawPendingRequest(task, deps, tx);
-  const ended =
+  const closed =
     run &&
     task.status === "succeeded" &&
     run.status === "succeeded" &&
     endsAsConversation(run)
       ? await writeClosingMessage(task, run, deps, tx)
-      : task;
-  const runs = await deps.taskRunRepo.listOutlinesByTaskId(ended.id, tx);
-  if (ended.conversationId !== null && !staysOpen(ended)) {
+      : { task, agentMessageId: null };
+  const ended = closed.task;
+  if (closed.agentMessageId !== null) {
+    await deps.slackThreadReply.answered(ended, closed.agentMessageId, tx);
+  }
+  if (ended.conversationId !== null) {
+    await startConversationWaitingTurn(ended.conversationId, deps, tx);
     const conversation = await deps.conversationRepo.lock(
       ended.conversationId,
       tx,
     );
-    if (conversation && !conversation.isClosed) {
+    if (conversation) {
       await deps.conversationRepo.save(
-        conversation.close(deps.timeProvider.now()),
+        conversation.settle(deps.timeProvider.now()),
         tx,
       );
-      await postSummaryComment(ended, conversation.id, runs, deps, tx);
     }
+    await releaseSupersededSessions(sessionScope(ended), deps, tx, {
+      endedTaskId: ended.id,
+    });
+  } else {
+    await releaseTaskRunSessions(
+      await deps.taskRunRepo.listOutlinesByTaskId(ended.id, tx),
+      deps,
+      tx,
+    );
   }
-  await releaseTaskRunSessions(runs, deps, tx);
   await deps.taskGroup.ended(ended, tx);
   return ended;
 };

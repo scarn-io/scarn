@@ -5,7 +5,7 @@ import {
   createStartedTask,
   createWorkspace,
   runMonitor,
-  writeEndConversationMarker,
+  writeFinishTaskMarker,
   writeExecutionInfo,
 } from "./helpers/monitor-turn-end-harness";
 
@@ -85,13 +85,13 @@ describe("monitorStartedClaimedTaskRun — the agent's turn failed", () => {
   );
 
   test.concurrent(
-    "still ends a conversation the agent ended before the turn failed",
+    "still ends a Task the agent finished before the turn failed",
     async () => {
       const { workspacePath, startedTask } = await startTask({
         conversation: true,
         turnsRemaining: 2,
       });
-      await writeEndConversationMarker(workspacePath);
+      await writeFinishTaskMarker(workspacePath);
       const harness = createHarness(startedTask, {
         finalText: "All done.",
         turnError: MODEL_NOT_FOUND,

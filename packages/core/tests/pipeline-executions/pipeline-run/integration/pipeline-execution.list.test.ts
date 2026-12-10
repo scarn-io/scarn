@@ -69,8 +69,8 @@ const seedStepRunning = async (input: {
     .values({
       id: createUuidV7(),
       taskId,
-      number: 1,
-      reason: "initial",
+      turn: 1,
+      attempt: 1,
       projectId: input.project.projectId,
       workItemId: input.workItemId,
       status: "running",

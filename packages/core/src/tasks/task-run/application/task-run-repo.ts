@@ -2,11 +2,7 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
 import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
-import type {
-  TaskRunEntity,
-  TaskRunReason,
-  TaskRunStatus,
-} from "../domain/task-run-entity";
+import type { TaskRunEntity, TaskRunStatus } from "../domain/task-run-entity";
 
 /** The lease fields of a run, as `extendLease` leaves them. */
 export type TaskRunLease = {
@@ -25,8 +21,8 @@ export type TaskRunLease = {
 export type TaskRunSummary = {
   id: UuidV7;
   taskId: UuidV7;
-  number: number;
-  reason: TaskRunReason;
+  turn: number;
+  attempt: number;
   projectId: UuidV7;
   workItemId: UuidV7 | null;
   previousTaskRunId: UuidV7 | null;
@@ -90,15 +86,34 @@ export type TaskRunOutline = Pick<
   TaskRunEntity,
   | "id"
   | "projectId"
-  | "number"
+  | "turn"
+  | "attempt"
   | "status"
   | "baseBranch"
   | "baseCommit"
   | "environmentVersionId"
   | "workBranch"
+  | "headCommit"
   | "sessionObjectKey"
   | "sessionSizeBytes"
 >;
+
+/**
+ * A run that holds a saved agent session, with its Task and whether that
+ * Task is live (hasn't succeeded, failed or been cancelled).
+ */
+export type SavedTaskRunSession = Pick<
+  TaskRunOutline,
+  | "id"
+  | "projectId"
+  | "turn"
+  | "attempt"
+  | "sessionObjectKey"
+  | "sessionSizeBytes"
+> & { taskId: UuidV7; taskLive: boolean };
+
+/** Whose saved sessions `listSavedSessions` reads: a conversation's Tasks, or one Task. */
+export type SavedSessionScope = { conversationId: UuidV7 } | { taskId: UuidV7 };
 
 /**
  * What a later run of the same step carries on from an earlier one: its work
@@ -140,8 +155,8 @@ export type TaskRunRepo = {
    */
   lock(id: UuidV7, dbExecutor: DbExecutor): Promise<TaskRunEntity | null>;
   /**
-   * The runs of the Task whose conversation is `conversationId`, oldest
-   * first, their rows locked until the transaction ends. Taken before the
+   * The runs of every Task in the conversation `conversationId`, oldest
+   * first (by Task, then turn and attempt), their rows locked until the transaction ends. Taken before the
    * Task's own lock, the order worker calls (claim, yield, complete) take.
    */
   lockByConversationId(
@@ -152,7 +167,7 @@ export type TaskRunRepo = {
     projectId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<TaskRunEntity[]>;
-  /** A Task's runs, oldest first (by `number`). */
+  /** A Task's runs, oldest first (by turn, then attempt). */
   listByTaskId(
     taskId: UuidV7,
     dbExecutor?: DbExecutor,
@@ -162,21 +177,14 @@ export type TaskRunRepo = {
     taskId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<TaskRunOutline[]>;
-  /** Whether the Task has a run numbered after `number`. */
+  /** Whether `run`'s Task has a run after it (a later turn, or a later attempt of its turn). */
   hasLaterRun(
-    taskId: UuidV7,
-    number: number,
+    run: Pick<TaskRunEntity, "taskId" | "turn" | "attempt">,
     dbExecutor?: DbExecutor,
   ): Promise<boolean>;
-  /** How many of the Task's runs up to and including `number` are `continuation` runs. */
-  countContinuationRuns(
-    taskId: UuidV7,
-    number: number,
-    dbExecutor?: DbExecutor,
-  ): Promise<number>;
   /**
    * The Task's newest `limit` runs (default `TASK_RUN_SUMMARY_LIMIT`) as
-   * summaries, oldest first (by `number`). Reads only `task_runs`, plus the
+   * summaries, oldest first (by turn, then attempt). Reads only `task_runs`, plus the
    * previous Task's last run when the first run is in the page.
    */
   listSummariesByTaskId(
@@ -356,6 +364,14 @@ export type TaskRunRepo = {
    * so they stop being restored and counted. Does not touch object storage.
    */
   clearSessions(ids: UuidV7[], dbExecutor?: DbExecutor): Promise<void>;
+  /**
+   * The runs in `scope` that hold a saved session, oldest first (by Task
+   * creation, then turn and attempt), from `task_runs` and `tasks`.
+   */
+  listSavedSessions(
+    scope: SavedSessionScope,
+    dbExecutor?: DbExecutor,
+  ): Promise<SavedTaskRunSession[]>;
   /**
    * Null out the session columns of every run whose saved session has aged
    * past the retention window as of `now` (`completed_at` at or before

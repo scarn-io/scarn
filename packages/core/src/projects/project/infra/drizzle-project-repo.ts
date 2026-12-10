@@ -3,6 +3,15 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { projectMemberships, projects } from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
+import {
+  readRowsSkippingUnreadable,
+  type StoredReadResult,
+} from "@scarn/core/lib/db/stored-json";
+import {
+  CURRENT_CHAT_DEFAULTS_SCHEMA_VERSION,
+  readStoredChatDefaults,
+} from "@scarn/core/conversations/chat-config/contracts/chat-config-stored";
+import { noopLogger, type Logger } from "@scarn/observability/logging";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { ProjectRepo } from "../application/project-repo";
 import type { ProjectAccess } from "../domain/project-access";
@@ -16,6 +25,8 @@ import { parseProjectVisibility } from "../domain/project-visibility";
 type ProjectRow = typeof projects.$inferSelect;
 type ProjectMembershipRow = typeof projectMemberships.$inferSelect;
 
+const PROJECT_ROW_UNREADABLE = "PROJECT_ROW_UNREADABLE";
+
 const toProjectRow = (project: ProjectEntity) => ({
   id: project.id,
   name: project.name,
@@ -25,6 +36,8 @@ const toProjectRow = (project: ProjectEntity) => ({
   createdByUserId: project.createdByUserId,
   orgId: project.orgId,
   visibility: project.visibility,
+  chatDefaultsJson: project.chatDefaults,
+  schemaVersion: CURRENT_CHAT_DEFAULTS_SCHEMA_VERSION,
   createdAt: project.createdAt ?? new Date(),
   updatedAt: project.updatedAt ?? new Date(),
 });
@@ -38,31 +51,80 @@ const toMembershipRows = (project: ProjectEntity) =>
     updatedAt: membership.updatedAt ?? new Date(),
   }));
 
+/**
+ * `projects.chat_defaults_json` is read at `schema_version`. Single-row
+ * reads throw `PROJECT_ROW_UNREADABLE` on a row that doesn't read; list
+ * reads log it and leave the project out.
+ */
 export class DrizzleProjectRepo implements ProjectRepo {
+  constructor(private readonly logger: Logger = noopLogger) {}
+
+  private readEntity(
+    projectRow: ProjectRow,
+    membershipRows: ProjectMembershipRow[],
+  ): StoredReadResult<ProjectEntity> {
+    const chatDefaults = readStoredChatDefaults(
+      projectRow.schemaVersion,
+      projectRow,
+    );
+    if (!chatDefaults.success) return chatDefaults;
+    return {
+      success: true,
+      value: ProjectEntity.rehydrate({
+        id: projectRow.id as ProjectEntityProps["id"],
+        name: projectRow.name,
+        slug: projectRow.slug,
+        description: projectRow.description,
+        gitUrl: projectRow.gitUrl,
+        createdByUserId:
+          projectRow.createdByUserId as ProjectEntityProps["createdByUserId"],
+        orgId: projectRow.orgId as ProjectEntityProps["orgId"],
+        memberships: membershipRows.map((membershipRow) => ({
+          projectId: membershipRow.projectId as ProjectEntityProps["id"],
+          userId: membershipRow.userId as ProjectEntityProps["createdByUserId"],
+          role: membershipRow.role,
+          createdAt: membershipRow.createdAt,
+          updatedAt: membershipRow.updatedAt,
+        })),
+        visibility: projectRow.visibility,
+        chatDefaults: chatDefaults.value,
+        createdAt: projectRow.createdAt,
+        updatedAt: projectRow.updatedAt,
+      }),
+    };
+  }
+
   private toEntity(
     projectRow: ProjectRow,
     membershipRows: ProjectMembershipRow[],
   ): ProjectEntity {
-    return ProjectEntity.rehydrate({
-      id: projectRow.id as ProjectEntityProps["id"],
-      name: projectRow.name,
-      slug: projectRow.slug,
-      description: projectRow.description,
-      gitUrl: projectRow.gitUrl,
-      createdByUserId:
-        projectRow.createdByUserId as ProjectEntityProps["createdByUserId"],
-      orgId: projectRow.orgId as ProjectEntityProps["orgId"],
-      memberships: membershipRows.map((membershipRow) => ({
-        projectId: membershipRow.projectId as ProjectEntityProps["id"],
-        userId: membershipRow.userId as ProjectEntityProps["createdByUserId"],
-        role: membershipRow.role,
-        createdAt: membershipRow.createdAt,
-        updatedAt: membershipRow.updatedAt,
-      })),
-      visibility: projectRow.visibility,
-      createdAt: projectRow.createdAt,
-      updatedAt: projectRow.updatedAt,
-    });
+    const read = this.readEntity(projectRow, membershipRows);
+    if (!read.success) {
+      throw new PersistenceError(
+        `project ${projectRow.id} is unreadable: ${read.reason}`,
+        PROJECT_ROW_UNREADABLE,
+      );
+    }
+    return read.value;
+  }
+
+  /** Every readable project of `projectRows`, logging and leaving out the rest. */
+  private toEntities(
+    projectRows: readonly ProjectRow[],
+    membershipRows: readonly ProjectMembershipRow[],
+  ): ProjectEntity[] {
+    return readRowsSkippingUnreadable(
+      projectRows,
+      (projectRow) =>
+        this.readEntity(
+          projectRow,
+          membershipRows.filter(
+            (membershipRow) => membershipRow.projectId === projectRow.id,
+          ),
+        ),
+      this.logger,
+      (projectRow) => ({ table: "projects", projectId: projectRow.id }),
+    );
   }
 
   async load(
@@ -218,7 +280,7 @@ export class DrizzleProjectRepo implements ProjectRepo {
           .where(inArray(projectMemberships.projectId, projectIds))
       : [];
 
-    return projectIds.map((projectId) => {
+    const projectRows = projectIds.map((projectId) => {
       const projectRow = rows.find(
         (row) => row.project.id === projectId,
       )?.project;
@@ -230,13 +292,10 @@ export class DrizzleProjectRepo implements ProjectRepo {
         );
       }
 
-      return this.toEntity(
-        projectRow,
-        membershipRows.filter(
-          (membershipRow) => membershipRow.projectId === projectId,
-        ),
-      );
+      return projectRow;
     });
+
+    return this.toEntities(projectRows, membershipRows);
   }
 
   async loadMany(
@@ -263,12 +322,7 @@ export class DrizzleProjectRepo implements ProjectRepo {
         ),
       );
 
-    return projectRows.map((projectRow) =>
-      this.toEntity(
-        projectRow,
-        membershipRows.filter((m) => m.projectId === projectRow.id),
-      ),
-    );
+    return this.toEntities(projectRows, membershipRows);
   }
 
   async create(
@@ -321,6 +375,8 @@ export class DrizzleProjectRepo implements ProjectRepo {
             createdByUserId: project.createdByUserId,
             orgId: project.orgId,
             visibility: project.visibility,
+            chatDefaultsJson: project.chatDefaults,
+            schemaVersion: CURRENT_CHAT_DEFAULTS_SCHEMA_VERSION,
             updatedAt: project.updatedAt ?? new Date(),
           },
         })

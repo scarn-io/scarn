@@ -319,7 +319,7 @@ describe("session metering: a yield's saved session is stored with its size and 
   );
 
   serialTest(
-    "the Task ending clears its runs' session columns and takes their bytes off the meter",
+    "the Task ending keeps its conversation's latest session and its bytes on the meter",
     async () => {
       const {
         executionId,
@@ -337,13 +337,13 @@ describe("session metering: a yield's saved session is stored with its size and 
         "succeeded",
       );
       expect(await sessions.sessionColumnsOf(first.taskId)).toEqual({
-        key: null,
-        size: null,
+        key: sessionKeyOf(first.taskId),
+        size: 400,
       });
       expect(before.storageBytes - (await sessions.meter()).storageBytes).toBe(
-        400,
+        0,
       );
-      expect(sessions.objectStore.deletedKeys).toContain(
+      expect(sessions.objectStore.deletedKeys).not.toContain(
         sessionKeyOf(first.taskId),
       );
     },

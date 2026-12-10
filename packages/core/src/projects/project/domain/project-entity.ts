@@ -4,6 +4,7 @@ import {
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import type { ChatConfigLayer } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import type { ProjectAccess } from "./project-access";
 import { parseProjectGitUrl } from "./project-git-url";
 import { parseProjectSlug, type ProjectSlug } from "./project-slug";
@@ -28,6 +29,8 @@ export type ProjectEntityProps = {
   // `private` when omitted/null. Only ever set to `public` internally (e.g.
   // the demo-project seed script) — there is no HTTP route that toggles it.
   visibility?: ProjectVisibility | null | undefined;
+  /** The project's chat defaults; null or omitted means every field is built in. */
+  chatDefaults?: ChatConfigLayer | null | undefined;
   createdAt?: Date | string | null | undefined;
   updatedAt?: Date | string | null | undefined;
 };
@@ -68,6 +71,7 @@ export class ProjectEntity {
   public readonly orgId: UuidV7;
   public readonly memberships: ProjectMembership[];
   public readonly visibility: ProjectVisibility;
+  public readonly chatDefaults: ChatConfigLayer | null;
   public readonly createdAt: Date | null | undefined;
   public readonly updatedAt: Date | null | undefined;
 
@@ -93,6 +97,7 @@ export class ProjectEntity {
     this.orgId = parseUuidV7(props.orgId);
     this.memberships = memberships;
     this.visibility = parseProjectVisibility(props.visibility);
+    this.chatDefaults = props.chatDefaults ?? null;
     this.createdAt = normalizeDate(props.createdAt);
     this.updatedAt = normalizeDate(props.updatedAt);
   }
@@ -151,6 +156,21 @@ export class ProjectEntity {
     });
   }
 
+  /**
+   * The project with `chatDefaults` as its chat defaults. Validate them
+   * first (`validateChatConfigLayer`).
+   */
+  withChatDefaults(
+    chatDefaults: ChatConfigLayer | null,
+    updatedAt: Date,
+  ): ProjectEntity {
+    return new ProjectEntity({
+      ...this.toJSON(),
+      chatDefaults,
+      updatedAt,
+    });
+  }
+
   toJSON(): ProjectEntityProps {
     return {
       id: this.id,
@@ -162,6 +182,7 @@ export class ProjectEntity {
       orgId: this.orgId,
       memberships: this.memberships.map((membership) => membership.toJSON()),
       visibility: this.visibility,
+      chatDefaults: this.chatDefaults,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

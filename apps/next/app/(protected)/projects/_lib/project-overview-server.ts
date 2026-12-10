@@ -151,10 +151,11 @@ export async function loadProjectOverviewCounts(
       runningExecutions: running.data?.total ?? 0,
       succeededExecutions: succeeded.data?.total ?? 0,
       pipelines: pipelines.data?.length ?? 0,
-      integrations: (integrations.data ?? []).map((integration) => ({
-        platform: integration.platform,
-        status: integration.status,
-      })),
+      integrations: (integrations.data ?? []).flatMap((integration) =>
+        integration.category === "issue_tracker"
+          ? [{ platform: integration.platform, status: integration.status }]
+          : [],
+      ),
       hasEnabledProjectAutomation: (automations.data ?? []).some(
         (automation) => automation.scope === "project" && automation.enabled,
       ),

@@ -45,8 +45,6 @@ export const chatApi = {
   reply: (): Promise<EdenReply> => ok(buildChat()),
   retryBodies: [] as { expectedLatestRunId: string | null }[],
   retry: (): Promise<EdenReply> => ok(buildChat()),
-  endCalls: 0,
-  end: (): Promise<EdenReply> => ok(buildChat({ state: "ended" })),
   deleteCalls: 0,
   pushes: [] as string[],
 };
@@ -85,12 +83,6 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
             return chatApi.retry();
           },
         },
-        end: {
-          post: () => {
-            chatApi.endCalls += 1;
-            return chatApi.end();
-          },
-        },
         delete: () => {
           chatApi.deleteCalls += 1;
           return ok(null);
@@ -127,13 +119,16 @@ export function buildChat(
     id: conversationId,
     projectId,
     workItemId: null,
-    status: "agent_turn",
+    status: "working",
+    latestTaskStatus: "running",
     messages: [
       {
         id: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa931"),
         authorKind: "person",
         authorName: "alice",
         taskRunId: null,
+        kind: "reply",
+        quoteText: null,
         body: "Where is auth handled?",
         createdAt: "2026-10-01T12:00:00.000Z",
       },
@@ -141,7 +136,6 @@ export function buildChat(
     visit: null,
     endsWith: null,
     createdAt: "2026-10-01T12:00:00.000Z",
-    closedAt: null,
     taskId: parseUuidV7(taskId),
     creator: null,
     context: {
@@ -152,7 +146,7 @@ export function buildChat(
       pinnedAt: "2026-10-01T12:00:05.000Z",
     },
     state: "waiting",
-    latestRun: { id: runId, status: "succeeded", reason: "initial" },
+    latestRun: { id: runId, status: "succeeded", turn: 1, attempt: 1 },
     error: null,
     capabilities: {
       canReply: true,
@@ -192,8 +186,6 @@ export function resetChatPage() {
   chatApi.reply = () => ok(buildChat());
   chatApi.retryBodies.length = 0;
   chatApi.retry = () => ok(buildChat());
-  chatApi.endCalls = 0;
-  chatApi.end = () => ok(buildChat({ state: "ended" }));
   chatApi.deleteCalls = 0;
   chatApi.pushes.length = 0;
   setHidden(false);

@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
@@ -55,7 +55,7 @@ export const findVisitThreadAnchor = async (
       latestTaskRunId: sql<string | null>`(
         select ${taskRuns.id} from ${taskRuns}
         where ${taskRuns.taskId} = ${nodeVisits.taskId}
-        order by ${taskRuns.number} desc
+        order by ${taskRuns.turn} desc, ${taskRuns.attempt} desc
         limit 1
       )`,
     })
@@ -85,7 +85,7 @@ export const findVisitThreadAnchor = async (
   };
 };
 
-/** The step visit whose Task owns `conversationId` (`tasks.conversation_id`). */
+/** The step visit of the latest Task in `conversationId` (`tasks.conversation_id`). */
 export const findVisitByConversationId = async (
   conversationId: UuidV7,
   dbExecutor?: DbExecutor,
@@ -101,6 +101,7 @@ export const findVisitByConversationId = async (
     .innerJoin(nodeVisits, eq(nodeVisits.taskId, tasks.id))
     .innerJoin(pipelineRuns, eq(pipelineRuns.id, nodeVisits.pipelineRunId))
     .where(eq(tasks.conversationId, conversationId))
+    .orderBy(desc(tasks.createdAt), desc(tasks.id))
     .limit(1);
   return row
     ? {

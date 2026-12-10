@@ -44,6 +44,8 @@ export async function prepareGitCredentialRelay(input: {
   };
   workspacePath: string;
   devcontainerConfigPath: string;
+  /** A chat run: its agent pushes its own branches, so push isn't disabled. */
+  allowPush?: boolean | undefined;
   logger?: ProjectWorkLogger | undefined;
   onSecretValues?: ((values: readonly string[]) => void) | undefined;
 }): Promise<GitCredentialRelaySession | null> {
@@ -71,6 +73,7 @@ export async function prepareGitCredentialRelay(input: {
       taskRunId: parseUuidV7(input.runContext.taskRunId),
     },
     rewriteSshUrls: !("SSH_AUTH_SOCK" in config.containerEnv),
+    allowPush: input.allowPush,
     logger: input.logger,
     onSecretValues: input.onSecretValues ?? (() => undefined),
   });

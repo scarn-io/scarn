@@ -33,7 +33,7 @@ describe("stopping a standalone Task", () => {
   });
 
   concurrentTest(
-    "a Task waiting for a person ends cancelled and closes its conversation",
+    "a Task waiting for a person ends cancelled and leaves its conversation idle",
     async () => {
       const { taskId, conversationId } = await handedOver("conversation");
 
@@ -44,7 +44,7 @@ describe("stopping a standalone Task", () => {
         .select()
         .from(conversations)
         .where(eq(conversations.id, conversationId));
-      expect(conversation?.status).toBe("closed");
+      expect(conversation?.status).toBe("idle");
     },
   );
 

@@ -13,7 +13,7 @@ export {
   type FakeAiRecordedRequest,
 } from "./fake-ai-server";
 export {
-  buildForcedEndConversationPrompt,
+  buildForcedFinishTaskPrompt,
   buildForcedEndTurnPrompt,
 } from "./forced-turn-end-marker";
 export {

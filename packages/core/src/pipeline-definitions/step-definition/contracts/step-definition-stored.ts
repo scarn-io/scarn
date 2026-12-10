@@ -11,10 +11,11 @@ import type {
 
 /**
  * Read-side schemas for the JSON columns of `step_definitions`, one per
- * `schema_version`. The version covers all eight columns together:
+ * `schema_version`. The version covers all nine columns together:
  * `entrypoint_json`, `tool_call_json`, `input_schema_json`,
- * `result_schema_json`, `errors_json`, `retry_json`, `grants_json` and
- * `concurrency_json`.
+ * `result_schema_json`, `errors_json`, `retry_json`, `grants_json`,
+ * `concurrency_json` and `concurrency_groups_json` (named group keys; a
+ * missing one reads as none).
  *
  * Structural only: the write-side rules (`StepDefinitionEntity.create`, the
  * step-definition contracts, `grantsSchema`) are not re-applied, so
@@ -57,12 +58,23 @@ export const storedToolCallV1 = z.looseObject({
   }),
 });
 
+/**
+ * `retry_json` entries. In v1 `maxAttempts` counts the retries after the
+ * first attempt; in v2 it counts every attempt of a turn, the first
+ * included. The shape is the same in both.
+ */
 export const storedRetryV1 = z.array(
   z.object({
     on: z.array(z.string()),
     maxAttempts: z.number(),
   }),
 );
+
+/** v1 → v2 of a `retry` list: each `maxAttempts` gets +1. */
+export const retryV1ToV2 = <Entry extends { maxAttempts: number }>(
+  retry: Entry[],
+): Entry[] =>
+  retry.map((entry) => ({ ...entry, maxAttempts: entry.maxAttempts + 1 }));
 
 export const storedGrantV1 = z.object({
   resource: z.string(),
@@ -74,9 +86,14 @@ export const storedGrantV1 = z.object({
 
 export const storedGrantsV1 = z.array(storedGrantV1);
 
+/**
+ * A missing `per` (every row written before `per` existed, and every
+ * per-work-item limit since) means per work item.
+ */
 export const storedStepConcurrencyV1 = z.object({
   max: z.number(),
   waiting: z.number(),
+  per: z.enum(["workItem", "project"]).optional(),
 });
 
 const storedStepDefinitionV1Schema = z.object({
@@ -88,6 +105,7 @@ const storedStepDefinitionV1Schema = z.object({
   retryJson: storedRetryV1,
   grantsJson: storedGrantsV1,
   concurrencyJson: storedStepConcurrencyV1.nullable(),
+  concurrencyGroupsJson: z.array(z.string()).optional().default([]),
 });
 
 /** A step definition's JSON columns, read into the current domain shapes. */
@@ -100,9 +118,13 @@ export type StoredStepDefinitionDocument = {
   retryJson: RetryPolicyEntry[];
   grantsJson: Grant[];
   concurrencyJson: StepConcurrency | null;
+  concurrencyGroupsJson: string[];
 };
 
-export const CURRENT_STEP_DEFINITION_SCHEMA_VERSION = 1;
+/** v2: v1 with `retry_json`'s `maxAttempts` counting every attempt. */
+const storedStepDefinitionV2Schema = storedStepDefinitionV1Schema;
+
+export const CURRENT_STEP_DEFINITION_SCHEMA_VERSION = 2;
 
 /** The JSON columns of a `step_definitions` row. */
 export type StoredStepDefinitionColumns = {
@@ -114,6 +136,7 @@ export type StoredStepDefinitionColumns = {
   retryJson: unknown;
   grantsJson: unknown;
   concurrencyJson: unknown;
+  concurrencyGroupsJson?: unknown;
 };
 
 /**
@@ -123,12 +146,21 @@ export type StoredStepDefinitionColumns = {
 export const readStoredStepDefinition = createStoredReader<
   StoredStepDefinitionColumns,
   StoredStepDefinitionDocument,
-  1
+  1 | 2
 >({
   current: CURRENT_STEP_DEFINITION_SCHEMA_VERSION,
   byVersion: {
     1: (columns) =>
-      storedStepDefinitionV1Schema.safeParse(
+      storedStepDefinitionV1Schema
+        .transform(({ retryJson, ...rest }) => ({
+          ...rest,
+          retryJson: retryV1ToV2(retryJson),
+        }))
+        .safeParse(
+          columns,
+        ) as z.ZodSafeParseResult<StoredStepDefinitionDocument>,
+    2: (columns) =>
+      storedStepDefinitionV2Schema.safeParse(
         columns,
       ) as z.ZodSafeParseResult<StoredStepDefinitionDocument>,
   },

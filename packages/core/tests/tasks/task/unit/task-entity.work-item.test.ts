@@ -31,9 +31,7 @@ describe("a Task's work item", () => {
       expect(task.workItemId).toBeNull();
       expect(task.conversationId).toBe(conversationId);
       expect(
-        task.newRun({
-          number: 1,
-          reason: "initial",
+        task.startRun({
           status: "queued",
           now: NOW,
         }).workItemId,

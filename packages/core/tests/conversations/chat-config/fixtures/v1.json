@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "chatDefaultsJson": {
+    "instructions": "Answer questions about the example service. Keep answers short.",
+    "environment": { "name": "backend" },
+    "git": { "baseBranch": "release/{{env.TRAIN}}", "gitCredentials": "auto" },
+    "concurrency": {
+      "limit": { "max": 3, "waiting": 5 },
+      "group": "worker-capacity"
+    },
+    "timeoutSeconds": 1800,
+    "features": {
+      "workItems": [
+        { "resource": "workItem", "action": "read", "scope": "project" },
+        {
+          "resource": "workItem",
+          "action": "create",
+          "scope": "project",
+          "labels": ["from-chat"],
+          "keyPrefix": "CHAT-"
+        }
+      ]
+    }
+  }
+}

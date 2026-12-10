@@ -1,4 +1,5 @@
 import Ajv from "ajv/dist/2020";
+import { endOfRunBranchFields } from "./decide-pushed-chat-branch";
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Grant } from "@scarn/sdk";
@@ -20,6 +21,7 @@ import type {
   StartedClaimedTask,
 } from "../contracts/process-project-work-types";
 import type { CommitAndPushWorkBranchResult } from "../contracts/launched-runtime";
+import type { CompletedSessionFields } from "./save-agent-session";
 
 const STEP_FINDINGS_SUBMISSION_RELATIVE_PATH =
   ".scarn/step-findings-submission.json";
@@ -241,7 +243,7 @@ async function validateFindingsAgainstSchema(
     return {
       ok: false,
       reason:
-        "This step is a conversation and has no result schema, so it takes no findings; it ends through scarn-end-conversation.",
+        "This Task has no result schema, so it takes no findings; it ends with its final message.",
     };
   }
 
@@ -305,6 +307,11 @@ export type TryPersistAgentFindingsOptions = {
   onBeforeComplete?: (ctx: {
     findingsJson: AnyJsonValue;
   }) => Promise<CommitAndPushWorkBranchResult | undefined>;
+  /**
+   * Saves the agent session just before completion when the Task keeps it
+   * (`saveSessionOnComplete`); resolves the session fields to report.
+   */
+  saveSession?: () => Promise<CompletedSessionFields>;
 };
 
 export async function tryPersistAgentFindings(
@@ -347,6 +354,7 @@ export async function tryPersistAgentFindings(
   // starts rejecting uploads with TASK_OWNERSHIP_CONFLICT.
   const beforeComplete = await options?.onBeforeComplete?.({ findingsJson });
   const pushFailed = beforeComplete?.pushed === false;
+  const session = (await options?.saveSession?.()) ?? {};
 
   await deps.workerClient.completeTaskRun({
     taskRunId: startedTask.taskRunId,
@@ -357,10 +365,11 @@ export async function tryPersistAgentFindings(
     // committed to and the branch it was created off of. The work branch is
     // null for no_workspace runs, runs without a step key, and when its push
     // failed under onPushFailure "warn" (the next step would otherwise be
-    // handed a base that is not on the remote).
-    workBranch: pushFailed ? null : startedTask.environment.workBranch,
-    createdFromBranch: startedTask.environment.createdFromBranch,
+    // handed a base that is not on the remote). A chat run reports the
+    // branch its agent pushed, with its commit.
+    ...(await endOfRunBranchFields(startedTask.environment, pushFailed)),
     sessionRestored: startedTask.sessionRestored ?? null,
+    ...session,
     workItemChanges: await readWorkItemChanges(
       startedTask.environment.workspacePath,
     ),

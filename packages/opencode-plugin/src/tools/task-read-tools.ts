@@ -4,15 +4,14 @@ import { createScarnGetTaskTool } from "./scarn-get-task";
 import { createScarnGetTaskTranscriptTool } from "./scarn-get-task-transcript";
 
 /**
- * The tools a Chat uses to read other Tasks in its project: only on a Chat's
- * run (one with a `conversationId`) that can reach the API. Pipeline steps
- * never get them.
+ * The tools a run uses to read other Tasks in its project: on every run that
+ * can reach the API, chat or pipeline step alike.
  */
 export function createTaskReadTools(
   directory: string,
   info: CurrentExecutionInfo | null,
 ): ToolInfo[] {
-  if (info === null || info.conversationId === null || info.api === null) {
+  if (info === null || info.api === null) {
     return [];
   }
   return [

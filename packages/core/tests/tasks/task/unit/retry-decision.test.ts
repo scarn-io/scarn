@@ -17,29 +17,45 @@ describe("errorMatches", () => {
 
 describe("retryDecision", () => {
   const policy = [
-    { on: ["MergeConflict"], maxAttempts: 2 },
-    { on: ["Scarn.All"], maxAttempts: 1 },
+    { on: ["MergeConflict"], maxAttempts: 3 },
+    { on: ["Scarn.All"], maxAttempts: 2 },
   ];
 
   test.concurrent("no policy never retries", () => {
-    expect(retryDecision(null, { name: "MergeConflict" }, 0)).toEqual({
+    expect(retryDecision(null, { name: "MergeConflict" }, 1)).toEqual({
       retry: false,
     });
   });
 
-  test.concurrent("a matching entry retries until maxAttempts", () => {
-    const error = { name: "MergeConflict" };
-    expect(retryDecision(policy, error, 0).retry).toBe(true);
-    expect(retryDecision(policy, error, 1).retry).toBe(true);
-    expect(retryDecision(policy, error, 2).retry).toBe(false);
+  test.concurrent(
+    "maxAttempts counts every attempt: a failed attempt retries while attempt < maxAttempts",
+    () => {
+      const error = { name: "MergeConflict" };
+      expect(retryDecision(policy, error, 1).retry).toBe(true);
+      expect(retryDecision(policy, error, 2).retry).toBe(true);
+      expect(retryDecision(policy, error, 3).retry).toBe(false);
+    },
+  );
+
+  test.concurrent("maxAttempts 1 never retries", () => {
+    expect(
+      retryDecision([{ on: ["Scarn.All"], maxAttempts: 1 }], { name: "X" }, 1)
+        .retry,
+    ).toBe(false);
+  });
+
+  test.concurrent("maxAttempts 2 retries once", () => {
+    const once = [{ on: ["Scarn.All"], maxAttempts: 2 }];
+    expect(retryDecision(once, { name: "X" }, 1).retry).toBe(true);
+    expect(retryDecision(once, { name: "X" }, 2).retry).toBe(false);
   });
 
   test.concurrent(
     "the first matching entry decides; Scarn.All catches the rest",
     () => {
       const error = { name: "Scarn.Timeout" };
-      expect(retryDecision(policy, error, 0).retry).toBe(true);
-      expect(retryDecision(policy, error, 1).retry).toBe(false);
+      expect(retryDecision(policy, error, 1).retry).toBe(true);
+      expect(retryDecision(policy, error, 2).retry).toBe(false);
     },
   );
 
@@ -48,15 +64,8 @@ describe("retryDecision", () => {
       retryDecision(
         [{ on: ["MergeConflict"], maxAttempts: 3 }],
         { name: "Scarn.StepFailed" },
-        0,
+        1,
       ).retry,
-    ).toBe(false);
-  });
-
-  test.concurrent("maxAttempts 0 never retries", () => {
-    expect(
-      retryDecision([{ on: ["Scarn.All"], maxAttempts: 0 }], { name: "X" }, 0)
-        .retry,
     ).toBe(false);
   });
 
@@ -65,21 +74,21 @@ describe("retryDecision", () => {
     "ManagedConnectionNotReady",
   ])("a Scarn.All or named policy never retries %s", (name) => {
     expect(
-      retryDecision([{ on: ["Scarn.All"], maxAttempts: 3 }], { name }, 0),
+      retryDecision([{ on: ["Scarn.All"], maxAttempts: 3 }], { name }, 1),
     ).toEqual({ retry: false });
     expect(
-      retryDecision([{ on: [name], maxAttempts: 3 }], { name }, 0).retry,
+      retryDecision([{ on: [name], maxAttempts: 3 }], { name }, 1).retry,
     ).toBe(false);
   });
 
   test.concurrent("a run left with an unknown operation never retries", () => {
     const all = [{ on: ["Scarn.All"], maxAttempts: 3 }];
     expect(
-      retryDecision(all, { name: "Scarn.Timeout", operationUnknown: true }, 0)
+      retryDecision(all, { name: "Scarn.Timeout", operationUnknown: true }, 1)
         .retry,
     ).toBe(false);
     expect(
-      retryDecision(all, { name: "Scarn.Timeout", operationUnknown: false }, 0)
+      retryDecision(all, { name: "Scarn.Timeout", operationUnknown: false }, 1)
         .retry,
     ).toBe(true);
   });

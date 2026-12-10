@@ -12,8 +12,8 @@ const optionalUuid = (value: string | null): UuidV7 | null =>
 
 /**
  * Reads what a Task contributes to its runs' worker context in one query
- * over `tasks`, taking only those columns and reading its grants and
- * environment selection through `readStoredTaskRunFacts`.
+ * over `tasks`, taking only those columns and reading its grants,
+ * environment selection and chat config through `readStoredTaskRunFacts`.
  */
 export const loadTaskRunFacts = async (
   db: DbExecutor,
@@ -25,11 +25,13 @@ export const loadTaskRunFacts = async (
       workItemId: tasks.workItemId,
       stepDefinitionId: tasks.stepDefinitionId,
       conversationId: tasks.conversationId,
+      previousTaskId: tasks.previousTaskId,
       startedByScheduleId: tasks.startedByScheduleId,
       grants: tasks.grants,
       grantRequests: tasks.grantRequests,
       maxTurns: tasks.maxTurns,
       environmentSelectionJson: tasks.environmentSelectionJson,
+      chatConfigJson: tasks.chatConfigJson,
       schemaVersion: tasks.schemaVersion,
     })
     .from(tasks)
@@ -50,6 +52,7 @@ export const loadTaskRunFacts = async (
     workItemId: optionalUuid(row.workItemId),
     stepDefinitionId: optionalUuid(row.stepDefinitionId),
     conversationId: optionalUuid(row.conversationId),
+    previousTaskId: optionalUuid(row.previousTaskId),
     startedByScheduleId: optionalUuid(row.startedByScheduleId),
     grants: read.value.grants,
     grantRequests: row.grantRequests,
@@ -60,5 +63,6 @@ export const loadTaskRunFacts = async (
         : taskEnvironmentSelection(
             read.value.environmentSelection.extraConnectors,
           ),
+    chatConfig: read.value.chatConfig,
   };
 };

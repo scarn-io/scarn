@@ -21,6 +21,7 @@ const ANSWER = "Checkout goes through the cart service, then payments.";
 describe("repo conversations: notifications", () => {
   const {
     h,
+    create,
     created,
     member,
     answer,
@@ -29,7 +30,7 @@ describe("repo conversations: notifications", () => {
     end,
     remove,
     reply,
-    runsOf,
+    latestOf,
   } = createRepoConversationHarness();
 
   const notificationsOf = async (taskId: string) =>
@@ -61,21 +62,40 @@ describe("repo conversations: notifications", () => {
     },
   );
 
-  serialTest("each answered turn notifies once", async () => {
+  serialTest("each answer, the follow-up's too, notifies once", async () => {
     const chat = await created();
     const conversationId = parseUuidV7(chat.conversationId);
     await answer(chat.taskRunId, ANSWER);
     await reply(conversationId, "And refunds?");
-    const continuationId = (await runsOf(chat.taskId))[1]?.id ?? "";
+    const followUp = await latestOf(chat.conversationId);
 
-    await answer(continuationId, "Refunds go through payments.");
+    await answer(followUp.taskRunId, "Refunds go through payments.");
 
-    const notified = await notificationsOf(chat.taskId);
-    expect(notified.map((each) => each.kind)).toEqual([
-      "result_ready",
-      "result_ready",
-    ]);
+    expect(followUp.taskId).not.toBe(chat.taskId);
+    for (const taskId of [chat.taskId, followUp.taskId]) {
+      expect((await notificationsOf(taskId)).map((each) => each.kind)).toEqual([
+        "result_ready",
+      ]);
+    }
   });
+
+  serialTest(
+    "a paused turns chat tells its creator Scarn waits on them",
+    async () => {
+      const chat = await create(undefined, undefined, undefined, 5);
+
+      await answer(chat.taskRunId, ANSWER);
+
+      const notified = await notificationsOf(chat.taskId);
+      expect(notified).toHaveLength(1);
+      expect(notified[0]).toMatchObject({
+        kind: "feedback_request",
+        recipientUserId: h.requireSetup().ownerId,
+        workItemId: null,
+        payloadJson: { conversationId: chat.conversationId },
+      });
+    },
+  );
 
   serialTest(
     "a repeated yield of the same run doesn't notify again",

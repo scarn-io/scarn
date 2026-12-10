@@ -25,6 +25,8 @@ export interface StepSource {
   errors?: readonly string[];
   /** A code step always has a result schema, so only an agent step without one is a conversation step. */
   kind?: "built_in" | "user_defined" | "code" | "mcp_tool";
+  /** The step's `turns.max`; omitted for a default-mode step. */
+  maxTurns?: number | null;
 }
 
 function checkArgs(node: NodeDef, args: RawArgs | undefined): void {
@@ -125,6 +127,7 @@ export function stepNode(source: StepSource, local = true): NodeDef {
     conversation:
       local && kindCanConverse(source.kind) && source.resultSchemaJson === null,
     errors: [...(source.errors ?? [])],
+    turns: local ? source.maxTurns != null : null,
     site: captureSite(),
   };
 }

@@ -22,7 +22,9 @@ const requestsOf = async (taskId: UuidV7) =>
 const runsOf = async (taskId: UuidV7) =>
   (
     await getDb().select().from(taskRuns).where(eq(taskRuns.taskId, taskId))
-  ).sort((left, right) => left.number - right.number);
+  ).sort(
+    (left, right) => left.turn - right.turn || left.attempt - right.attempt,
+  );
 
 const conversationStatus = async (conversationId: UuidV7) =>
   (
@@ -88,15 +90,15 @@ describe("deciding a grant request", () => {
   const expectResumed = async (taskId: UuidV7, conversationId: UuidV7) => {
     expect((await loadTask(taskId))?.status).toBe("queued");
     expect(await runsOf(taskId)).toMatchObject([
-      { number: 1, status: "yielded" },
+      { turn: 1, attempt: 1, status: "yielded" },
       {
-        number: 2,
-        reason: "continuation",
+        turn: 2,
+        attempt: 1,
         status: "queued",
         baseBranch: "scarn/grants-1",
       },
     ]);
-    expect(await conversationStatus(conversationId)).toBe("reply_pending");
+    expect(await conversationStatus(conversationId)).toBe("queued");
   };
 
   concurrentTest(

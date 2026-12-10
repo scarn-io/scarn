@@ -5,7 +5,9 @@ import {
   PersistenceError,
   ResourceNotFoundError,
 } from "@scarn/core";
+import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { managedConnectionNotReady } from "@scarn/core/connections/managed-mcp-connection/application/acquire-managed-access-token";
+import { ConcurrencyGroupFullError } from "@scarn/core/tasks/task/application/task-group";
 import {
   InternalServerError,
   InvalidCookie,
@@ -74,6 +76,51 @@ describe("createProblemDetails", () => {
     expect(problem.meta).toEqual({
       state: "reconnect_required",
       reasonCode: "refresh_failed",
+    });
+  });
+
+  test("names the full concurrency group and its holders in meta", () => {
+    const heldBy = [
+      parseUuidV7("019a0000-0000-7000-8000-000000000001"),
+      parseUuidV7("019a0000-0000-7000-8000-000000000002"),
+    ];
+    const named = createProblemDetails({
+      error: new ConcurrencyGroupFullError(
+        { kind: "named", name: "jira", scope: "" },
+        heldBy,
+      ),
+      request,
+    });
+    const step = createProblemDetails({
+      error: new ConcurrencyGroupFullError(
+        { kind: "step", name: "review", scope: "work-item-1" },
+        heldBy,
+      ),
+      request,
+    });
+    const schedule = createProblemDetails({
+      error: new ConcurrencyGroupFullError(
+        { kind: "schedule", name: "schedule-1", scope: "" },
+        heldBy,
+      ),
+      request,
+    });
+
+    expect(named.status).toBe(409);
+    expect(named.code).toBe("Scarn.ConcurrencyGroupFull");
+    expect(named.meta).toEqual({
+      group: { kind: "named", name: "jira", scope: null },
+      heldBy,
+    });
+    expect(step.meta).toEqual({
+      stepKey: "review",
+      group: { kind: "step", name: "review", scope: "work-item-1" },
+      heldBy,
+    });
+    expect(schedule.meta).toEqual({
+      scheduleId: "schedule-1",
+      group: { kind: "schedule", name: "schedule-1", scope: null },
+      heldBy,
     });
   });
 

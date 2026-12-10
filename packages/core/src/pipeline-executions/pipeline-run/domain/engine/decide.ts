@@ -4,7 +4,6 @@
  * that move it on, in an order that can be applied in one transaction.
  */
 import {
-  DEFAULT_MAX_TURNS,
   isJsonObject,
   type JsonValue,
   type PipelineDocument,
@@ -131,11 +130,19 @@ function taskError(
   return cause === undefined ? { name, message } : { name, message, cause };
 }
 
-/** The error a visit fails with when its Task hands over with no turns left. */
-function maxTurnsExceeded(ctx: EngineContext, visit: Visit): EngineError {
+/**
+ * The error a visit fails with when its Task hands over with no turns left,
+ * named after the node when the node sets `maxTurns`. Otherwise the max is
+ * the step's, which only the Task's own error knows.
+ */
+function maxTurnsExceeded(
+  ctx: EngineContext,
+  visit: Visit,
+  taskError: EngineError,
+): EngineError {
   const node = nodeOf(ctx, visit.nodeId);
-  const maxTurns =
-    node.kind === "step" ? (node.maxTurns ?? DEFAULT_MAX_TURNS) : 0;
+  const maxTurns = node.kind === "step" ? node.maxTurns : undefined;
+  if (maxTurns === undefined) return taskError;
   return {
     name: ENGINE_ERRORS.maxTurnsExceeded,
     message: `"${visit.nodeId}" can't hand over more than ${String(maxTurns)} times`,
@@ -201,7 +208,7 @@ function onTaskEvent(ctx: EngineContext, event: TaskEvent): Ignored | null {
         ctx,
         visit,
         error.name === ENGINE_ERRORS.maxTurnsExceeded
-          ? maxTurnsExceeded(ctx, visit)
+          ? maxTurnsExceeded(ctx, visit, error)
           : error,
       );
       return null;

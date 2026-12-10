@@ -4,12 +4,16 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { conversationMessages, conversations } from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
+import { readStoredConversationMessageExternalAuthor } from "../contracts/conversation-message-author-stored";
 import type {
   ConversationRepo,
   WorkItemConversationSummary,
 } from "../application/conversation-repo";
 import { ConversationEntity } from "../domain/conversation-entity";
-import { ConversationMessageEntity } from "../domain/conversation-message-entity";
+import {
+  ConversationMessageEntity,
+  type ConversationMessageKind,
+} from "../domain/conversation-message-entity";
 
 type ConversationRow = typeof conversations.$inferSelect;
 type ConversationMessageRow = typeof conversationMessages.$inferSelect;
@@ -22,7 +26,6 @@ const toEntity = (row: ConversationRow): ConversationEntity =>
     status: row.status,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    closedAt: row.closedAt,
   });
 
 const toRow = (conversation: ConversationEntity) => ({
@@ -32,32 +35,47 @@ const toRow = (conversation: ConversationEntity) => ({
   status: conversation.status,
   createdAt: conversation.createdAt ?? new Date(),
   updatedAt: conversation.updatedAt ?? new Date(),
-  closedAt: conversation.closedAt ?? null,
 });
 
 const toMessageEntity = (
   row: ConversationMessageRow,
-): ConversationMessageEntity =>
-  ConversationMessageEntity.rehydrate({
+): ConversationMessageEntity => {
+  const authorExternal = readStoredConversationMessageExternalAuthor(
+    row.authorExternalJson,
+  );
+  if (!authorExternal.success) {
+    throw new PersistenceError(
+      `Conversation message ${row.id} is unreadable: ${authorExternal.reason}`,
+      "CONVERSATION_MESSAGES_ROW_UNREADABLE",
+    );
+  }
+  return ConversationMessageEntity.rehydrate({
     id: row.id as UuidV7,
     conversationId: row.conversationId as UuidV7,
     authorKind: row.authorKind,
     authorUserId: row.authorUserId as UuidV7 | null,
+    authorExternal: authorExternal.value,
     taskRunId: row.taskRunId as UuidV7 | null,
     deliveredToTaskRunId: row.deliveredToTaskRunId as UuidV7 | null,
     grantRequestId: row.grantRequestId as UuidV7 | null,
+    kind: row.kind as ConversationMessageKind,
+    quoteText: row.quoteText,
     body: row.body,
     createdAt: row.createdAt,
   });
+};
 
 const toMessageRow = (message: ConversationMessageEntity) => ({
   id: message.id,
   conversationId: message.conversationId,
   authorKind: message.authorKind,
   authorUserId: message.authorUserId,
+  authorExternalJson: message.authorExternal,
   taskRunId: message.taskRunId,
   deliveredToTaskRunId: message.deliveredToTaskRunId,
   grantRequestId: message.grantRequestId,
+  kind: message.kind,
+  quoteText: message.quoteText,
   body: message.body,
   createdAt: message.createdAt ?? new Date(),
 });
@@ -100,10 +118,10 @@ export class DrizzleConversationRepo implements ConversationRepo {
 
   async save(conversation: ConversationEntity, dbExecutor?: DbExecutor) {
     const db = dbExecutor ?? getDb();
-    const { status, updatedAt, closedAt } = toRow(conversation);
+    const { status, updatedAt } = toRow(conversation);
     const [row] = await db
       .update(conversations)
-      .set({ status, updatedAt, closedAt })
+      .set({ status, updatedAt })
       .where(eq(conversations.id, conversation.id))
       .returning();
     if (!row) {

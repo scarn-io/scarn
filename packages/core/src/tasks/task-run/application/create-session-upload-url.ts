@@ -28,9 +28,9 @@ const UPLOAD_URL_EXPIRES_IN_SECONDS = 900;
 
 /**
  * Mints a presigned PUT URL the worker uploads a Task's exported agent
- * session to, before it yields. Works like `createArtifactUploadUrl`: the
+ * session to, before it yields or completes. Works like `createArtifactUploadUrl`: the
  * caller must hold the Task's claim, and the org's write quota is checked
- * first. The key is derived from the Task id; the yield records it.
+ * first. The key is derived from the run id; the yield or completion records it.
  */
 export const createSessionUploadUrl = async (
   taskIdInput: GetTaskRunInput,

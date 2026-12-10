@@ -48,6 +48,7 @@ export type WorkItemListPage = {
 export type ProjectTaskStatus =
   | "waiting_for_concurrency_slot"
   | "waiting_for_work"
+  | "waiting_for_turn"
   | "queued"
   | "running"
   | "waiting_for_person"

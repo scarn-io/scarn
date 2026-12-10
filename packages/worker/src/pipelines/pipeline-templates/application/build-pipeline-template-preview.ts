@@ -54,7 +54,8 @@ export type TemplateStepPreview = {
   /** `null` when the step uses the shared read-write default. */
   repo: StepDefinitionSpec["repo"] | null;
   grants: Grant[];
-  maxTurns: number | null;
+  /** The step's `turns`; null in default mode, where a hand-over ends it. */
+  turns: { until: "finished"; max: number } | null;
   inputSchema: Record<string, unknown> | null;
   resultSchema: Record<string, unknown> | null;
 };
@@ -86,7 +87,8 @@ function toStepPreview(step: StepDefinitionSpec): TemplateStepPreview {
     environment: step.environment,
     repo: step.repo ?? null,
     grants: (step.grants ?? []).map((grant) => ({ ...grant })),
-    maxTurns: step.maxTurns ?? null,
+    turns:
+      step.maxTurns == null ? null : { until: "finished", max: step.maxTurns },
     inputSchema: step.inputSchemaJson,
     resultSchema: step.resultSchemaJson,
   };

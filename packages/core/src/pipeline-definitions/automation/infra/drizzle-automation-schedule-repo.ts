@@ -41,6 +41,7 @@ const rowToEntity = (row: ScheduleRow): AutomationScheduleEntity =>
     cron: row.cron,
     timezone: row.timezone,
     concurrency: { max: row.concurrencyMax, waiting: row.concurrencyWaiting },
+    concurrencyGroupKeys: row.concurrencyGroupKeys,
     nextRunAt: row.nextRunAt,
     lastFiredAt: row.lastFiredAt,
     lastSkippedAt: row.lastSkippedAt,
@@ -231,6 +232,7 @@ export class DrizzleAutomationScheduleRepo implements AutomationScheduleRepo {
         cron: schedule.cron,
         timezone: schedule.timezone,
         ...concurrencyColumns(schedule.concurrency),
+        concurrencyGroupKeys: [...schedule.concurrencyGroupKeys],
         nextRunAt: schedule.nextRunAt,
         removedAt: schedule.removedAt,
       })
@@ -254,6 +256,7 @@ export class DrizzleAutomationScheduleRepo implements AutomationScheduleRepo {
         cron: schedule.cron,
         timezone: schedule.timezone,
         ...concurrencyColumns(schedule.concurrency),
+        concurrencyGroupKeys: [...schedule.concurrencyGroupKeys],
         nextRunAt: schedule.nextRunAt,
         removedAt: schedule.removedAt,
         updatedAt: new Date(),

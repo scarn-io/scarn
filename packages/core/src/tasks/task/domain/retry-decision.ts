@@ -10,7 +10,10 @@ import { MANAGED_CONNECTION_AUTHORITY_LOST } from "@scarn/core/connections/manag
 
 export const ALL_ERRORS = "Scarn.All";
 
-/** One `retry` entry: retry errors named in `on` up to `maxAttempts` times. */
+/**
+ * One `retry` entry: a turn whose run fails with an error named in `on` gets
+ * up to `maxAttempts` attempts in total, the first included.
+ */
 export type RetryPolicyEntry = { on: string[]; maxAttempts: number };
 
 export type RetryDecision = { retry: true } | { retry: false };
@@ -73,14 +76,15 @@ export function isNeverRetried(failure: RunFailure): boolean {
 /**
  * Whether a run that failed with `failure` is retried. A failure the server
  * never retries (`isNeverRetried`) isn't, before any entry is matched.
- * Otherwise the first entry whose `on` matches decides; it allows
- * `maxAttempts` retries, and `attempts` is how many of the Task's earlier
- * runs already failed (each was retried).
+ * Otherwise the first entry whose `on` matches decides: `maxAttempts`
+ * counts every attempt of a turn, the first included, so the failed run
+ * (attempt `attempt` of its turn) is retried while `attempt < maxAttempts`.
+ * `maxAttempts: 1` never retries.
  */
 export function retryDecision(
   retry: AnyJsonValue | null,
   failure: RunFailure,
-  attempts: number,
+  attempt: number,
 ): RetryDecision {
   if (isNeverRetried(failure)) {
     return { retry: false };
@@ -88,7 +92,7 @@ export function retryDecision(
   const entry = retryPolicy(retry).find((candidate) =>
     errorMatches(candidate.on, failure.name),
   );
-  return entry !== undefined && attempts < entry.maxAttempts
+  return entry !== undefined && attempt < entry.maxAttempts
     ? { retry: true }
     : { retry: false };
 }

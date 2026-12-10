@@ -4,7 +4,7 @@ import {
   FakeAiServer,
 } from "../../../../src/work/task-run/infra/fake-ai/fake-ai-server";
 import {
-  buildForcedEndConversationPrompt,
+  buildForcedFinishTaskPrompt,
   buildForcedEndTurnPrompt,
 } from "../../../../src/work/task-run/infra/fake-ai/forced-turn-end-marker";
 
@@ -188,19 +188,19 @@ describe("FakeAiServer — final text", () => {
     expect(textOf(response)).toBe("Should I drop the column?");
   });
 
-  test("an end-conversation prompt forces scarn-end-conversation, then ends with its final text", async () => {
+  test("a finish-task prompt forces scarn-finish-task, then ends with its final text", async () => {
     server = new FakeAiServer({ initialToolUseDelayMs: 0 });
     const port = await server.start();
     const prompt = {
       role: "user",
-      content: buildForcedEndConversationPrompt("Thanks, all done."),
+      content: buildForcedFinishTaskPrompt("Thanks, all done."),
     };
 
     const first = await postMessages(port, [prompt]);
     const second = await postMessages(port, [prompt, toolResultTurn]);
 
     expect(first.content.find((b) => b.type === "tool_use")?.name).toBe(
-      "scarn-end-conversation",
+      "scarn-finish-task",
     );
     expect(textOf(second)).toBe("Thanks, all done.");
   });

@@ -348,6 +348,8 @@ describe("launch environment diagnostics", () => {
       setUpRepoContext({
         workspacePath,
         resolvedBranch: "main",
+        baseWorkBranch: null,
+        configuredBaseBranch: null,
         repoContextGit: new GitCliRepoContext(),
         repoContext: {
           baseCommit: null,

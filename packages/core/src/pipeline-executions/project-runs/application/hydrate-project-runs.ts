@@ -60,7 +60,6 @@ const hydrateTasks = async (
         waitingOnYou:
           viewerUserId !== null &&
           record.waitingOnUserIds.includes(viewerUserId),
-        conversationClosed: conversation?.status === "closed",
       });
       const waitingOnUserIds =
         status === "needs-you" || status === "waiting"
@@ -104,6 +103,7 @@ const hydrateTasks = async (
               userId: starterUserId,
               automation: record.startedByAutomation,
               schedule: record.startedBySchedule,
+              integration: record.startedByIntegration,
             },
             usernames,
           ),

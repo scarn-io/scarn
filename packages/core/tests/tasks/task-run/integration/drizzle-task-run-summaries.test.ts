@@ -1,4 +1,5 @@
 import { describe, expect } from "bun:test";
+import { nthRun } from "tests/tasks/task/task-run-sequence";
 import { eq } from "drizzle-orm";
 import { concurrentTest, fixedTimeProvider } from "tests/utils";
 import { getDb } from "@/lib/db";
@@ -62,9 +63,7 @@ describe("DrizzleTaskRunRepo listSummariesByTaskId", () => {
     for (let number = 1; number <= runCount; number += 1) {
       runs.push(
         await repo.create(
-          task.newRun({
-            number,
-            reason: number === 1 ? "initial" : "retry",
+          nthRun(task, number, "retry", {
             status: number === runCount ? "queued" : "failed",
             now: NOW,
           }),
@@ -87,7 +86,7 @@ describe("DrizzleTaskRunRepo listSummariesByTaskId", () => {
 
       const summaries = await repo.listSummariesByTaskId(task.id);
 
-      expect(summaries.map((run) => run.number)).toEqual([1, 2, 3]);
+      expect(summaries.map((run) => run.attempt)).toEqual([1, 2, 3]);
       expect(summaries.map((run) => run.previousTaskRunId)).toEqual([
         earlier.runs[1]?.id ?? null,
         runs[0]?.id ?? null,
@@ -98,6 +97,7 @@ describe("DrizzleTaskRunRepo listSummariesByTaskId", () => {
           "baseBranch",
           "baseCommit",
           "claimedAt",
+          "attempt",
           "claimedBy",
           "completedAt",
           "createdAt",
@@ -106,14 +106,13 @@ describe("DrizzleTaskRunRepo listSummariesByTaskId", () => {
           "id",
           "lastHeartbeatAt",
           "leaseExpiresAt",
-          "number",
           "previousTaskRunId",
           "projectId",
-          "reason",
           "sessionRestored",
           "startedAt",
           "status",
           "taskId",
+          "turn",
           "updatedAt",
           "workBranch",
           "workItemId",
@@ -123,7 +122,8 @@ describe("DrizzleTaskRunRepo listSummariesByTaskId", () => {
         id: runs[2]?.id,
         taskId: task.id,
         projectId: target.projectId,
-        reason: "retry",
+        turn: 1,
+        attempt: 3,
         status: "queued",
       });
     },
@@ -139,7 +139,7 @@ describe("DrizzleTaskRunRepo listSummariesByTaskId", () => {
 
       const ids = runs.map((run) => run.id);
       expect(summaries.map((run) => run.id)).toEqual(ids.slice(2));
-      expect(summaries.map((run) => run.number)).toEqual([3, 4]);
+      expect(summaries.map((run) => run.attempt)).toEqual([3, 4]);
       expect(summaries.map((run) => run.previousTaskRunId)).toEqual(
         ids.slice(1, 3),
       );

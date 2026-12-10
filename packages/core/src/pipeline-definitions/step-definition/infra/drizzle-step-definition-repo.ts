@@ -45,6 +45,7 @@ const toStepDefinitionRow = (stepDefinition: StepDefinitionEntity) => ({
   grantsJson: [...stepDefinition.grants],
   maxTurns: stepDefinition.maxTurns,
   concurrencyJson: stepDefinition.concurrency,
+  concurrencyGroupsJson: [...stepDefinition.concurrencyGroups],
   logArchive: stepDefinition.logArchive,
   grantRequests: stepDefinition.grantRequests,
   schemaVersion: CURRENT_STEP_DEFINITION_SCHEMA_VERSION,
@@ -89,6 +90,7 @@ export const readStepDefinitionRow = (
         grants: document.grantsJson,
         maxTurns: row.maxTurns,
         concurrency: document.concurrencyJson,
+        concurrencyGroups: document.concurrencyGroupsJson,
         logArchive: row.logArchive,
         grantRequests: row.grantRequests,
         taskExecutionConfigId:
@@ -335,6 +337,7 @@ export class DrizzleStepDefinitionRepo implements StepDefinitionRepo {
             grantsJson: [...stepDefinition.grants],
             maxTurns: stepDefinition.maxTurns,
             concurrencyJson: stepDefinition.concurrency,
+            concurrencyGroupsJson: [...stepDefinition.concurrencyGroups],
             logArchive: stepDefinition.logArchive,
             grantRequests: stepDefinition.grantRequests,
             schemaVersion: CURRENT_STEP_DEFINITION_SCHEMA_VERSION,

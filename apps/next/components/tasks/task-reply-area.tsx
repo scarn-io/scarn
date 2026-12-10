@@ -1,58 +1,42 @@
 "use client";
 
 /**
- * The bottom of a Task's transcript: where a reply goes (`ReplyTarget`). A
- * pipeline step's Task links to its step; a chat gets the reply box or why
- * it's closed, under a failed turn's reason and Retry; a work-item Task's
- * conversation gets the reply box only while it takes replies, the
- * transcript's status line saying why otherwise. A conversation the viewer
- * can no longer read (deleted, or access lost) says so instead.
+ * The bottom of a Task's transcript: a step Task's "Retry with steering" and
+ * "Ask a question about this" pills, then the composer (`ReplyTarget`). The
+ * composer shows whatever the conversation's state, pipeline step Tasks
+ * included (decision 15); a chat's failed turn shows its reason and Retry
+ * above it. A 409 (a full concurrency group) shows above the composer and
+ * keeps the text. A conversation the viewer can no longer read (deleted, or
+ * access lost) says so instead.
  */
 
-import { Alert, Button, Stack } from "@mui/material";
-import Link from "next/link";
+import { Alert, Stack } from "@mui/material";
 import { ConversationMessageBox } from "@/components/conversations/conversation-panel";
-import type { ConversationData } from "@/components/conversations/use-conversation";
 import { ChatFailure } from "./task-chat-failure";
-import type { ReplyTarget } from "./use-task-page";
+import { TaskStepActions } from "./task-step-actions";
+import type { TaskPageData } from "./use-task-page";
 
-export function TaskReplyArea({
-  reply,
-  conversation,
-}: {
-  reply: ReplyTarget;
-  conversation: ConversationData;
-}) {
+export function TaskReplyArea({ data }: { data: TaskPageData }) {
+  const { reply, conversation, controls, task } = data;
+  const pills =
+    controls.steer || controls.ask ? <TaskStepActions data={data} /> : null;
+  const workItemLabel = task.workItem?.platformKey ?? null;
+
   switch (reply.kind) {
     case "none":
-      return conversation.unavailable ? (
-        <Alert
-          severity="info"
-          variant="outlined"
-          data-testid="chat-unavailable"
-        >
-          {conversation.error}
-        </Alert>
-      ) : null;
-    case "step":
       return (
-        <Alert
-          severity="info"
-          variant="outlined"
-          action={
-            <Button
-              component={Link}
-              href={reply.href}
-              size="small"
-              color="inherit"
+        <>
+          {pills}
+          {conversation.unavailable ? (
+            <Alert
+              severity="info"
+              variant="outlined"
+              data-testid="chat-unavailable"
             >
-              Open step
-            </Button>
-          }
-        >
-          This Task is a pipeline step. Reply or retry with steering from the
-          step, so the rest of the run re-runs with it.
-        </Alert>
+              {conversation.error}
+            </Alert>
+          ) : null}
+        </>
       );
     case "chat":
       return (
@@ -63,12 +47,24 @@ export function TaskReplyArea({
               conversation={conversation.conversation}
             />
           ) : null}
-          <ConversationMessageBox data={conversation} mode="chat" />
+          <ConversationMessageBox
+            data={conversation}
+            mode="chat"
+            alwaysOpen
+            workItemLabel={workItemLabel}
+          />
         </Stack>
       );
     case "conversation":
-      return reply.acceptsReplies ? (
-        <ConversationMessageBox data={conversation} />
-      ) : null;
+      return (
+        <>
+          {pills}
+          <ConversationMessageBox
+            data={conversation}
+            alwaysOpen
+            workItemLabel={workItemLabel}
+          />
+        </>
+      );
   }
 }

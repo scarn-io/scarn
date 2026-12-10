@@ -1,8 +1,8 @@
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import {
-  ProjectIntegrationEntityBase,
-  type ProjectIntegrationEntityBaseProps,
-} from "./project-integration-entity-base";
+  IssueTrackerIntegrationBase,
+  type IssueTrackerIntegrationBaseProps,
+} from "./issue-tracker-integration-base";
 
 export type ProjectIntegrationRepoRef = {
   id: number;
@@ -55,12 +55,12 @@ export const normalizeGitHubScope = (
  * repositories: the "at least one repo / no duplicate repo / id + fullName"
  * checks and `withRepos`. The variants differ only in how they authenticate.
  */
-export abstract class GitHubRepoScopedProjectIntegrationBase extends ProjectIntegrationEntityBase {
+export abstract class GitHubRepoScopedProjectIntegrationBase extends IssueTrackerIntegrationBase {
   public readonly platform = "github" as const;
   public readonly scope: GitHubProjectIntegrationScope;
 
   protected constructor(
-    props: ProjectIntegrationEntityBaseProps & {
+    props: IssueTrackerIntegrationBaseProps & {
       scope: GitHubProjectIntegrationScope;
     },
   ) {

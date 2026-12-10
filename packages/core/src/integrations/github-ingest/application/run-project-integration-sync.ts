@@ -68,6 +68,12 @@ export const runProjectIntegrationSync = async (
       "PROJECT_INTEGRATION_NOT_FOUND",
     );
   }
+  if (integration.category !== "issue_tracker") {
+    throw new CoreValidationError(
+      `A ${integration.kind} integration does not sync`,
+      "PROJECT_INTEGRATION_NOT_SYNCABLE",
+    );
+  }
 
   try {
     switch (integration.kind) {

@@ -91,6 +91,7 @@ const buildStepDefinitionsClient = (stepDefinitions: StepDefinitions) => {
         })),
         maxTurns: spec.maxTurns ?? null,
         concurrency: spec.concurrency ?? null,
+        concurrencyGroups: [...(spec.concurrencyGroups ?? [])],
         ...(spec.logs !== undefined
           ? { logs: { archive: spec.logs.archive } }
           : {}),

@@ -21,6 +21,7 @@ import v1Failed from "../fixtures/v1-failed.json";
 import v1HeldChanges from "../fixtures/v1-held-changes.json";
 import v1McpTool from "../fixtures/v1-mcp-tool.json";
 import v1Scheduled from "../fixtures/v1-scheduled.json";
+import v2Agent from "../fixtures/v2-agent.json";
 
 export type StoredTaskFixture = {
   schemaVersion: number;
@@ -49,7 +50,20 @@ export const storedTaskFixtures = {
   scheduled: v1Scheduled,
   failed: v1Failed,
   "held-changes": v1HeldChanges,
+  "v2-agent": v2Agent,
 } as const satisfies Record<string, StoredTaskFixture>;
+
+/**
+ * The `retryJson` a fixture reads as: a v1 row's `maxAttempts` counted
+ * retries, so each reads +1 (v2 counts every attempt).
+ */
+export const currentRetryJson = (fixture: StoredTaskFixture): unknown =>
+  fixture.schemaVersion === 1 && Array.isArray(fixture.retryJson)
+    ? (fixture.retryJson as { maxAttempts: number }[]).map((entry) => ({
+        ...entry,
+        maxAttempts: entry.maxAttempts + 1,
+      }))
+    : fixture.retryJson;
 
 export const v1FailedTask: StoredTaskFixture = v1Failed;
 

@@ -282,7 +282,7 @@ export class DrizzleProjectRunsReader implements ProjectRunsReader {
         end) as status, r.error_json
       from ${taskRuns} r
       where r.task_id in (${uuidList(taskIds)})
-      order by r.task_id, r.number desc
+      order by r.task_id, r.turn desc, r.attempt desc
     `);
     return new Map(
       rows.rows.map((row) => [
@@ -309,9 +309,19 @@ export class DrizzleProjectRunsReader implements ProjectRunsReader {
         (select left(m.body, ${MESSAGE_TEXT_LENGTH}) from ${conversationMessages} m
           where m.conversation_id = c.id and m.author_kind = 'person'
           order by m.created_at asc, m.id asc limit 1) as first_person_message,
-        (select left(m.body, ${MESSAGE_TEXT_LENGTH}) from ${conversationMessages} m
-          where m.conversation_id = c.id and m.author_kind = 'agent'
-          order by m.created_at desc, m.id desc limit 1) as last_agent_message
+        coalesce(
+          (select left(m.body, ${MESSAGE_TEXT_LENGTH}) from ${conversationMessages} m
+            join ${taskRuns} r on r.id = m.task_run_id
+            where m.conversation_id = c.id and m.author_kind = 'agent' and r.task_id = t.id
+            order by m.created_at desc, m.id desc limit 1),
+          (select left(m.body, ${MESSAGE_TEXT_LENGTH}) from ${conversationMessages} m
+            where m.conversation_id = c.id and m.author_kind = 'agent'
+              and not exists (
+                select 1 from ${tasks} n
+                where n.conversation_id = c.id and (n.created_at, n.id) > (t.created_at, t.id)
+              )
+            order by m.created_at desc, m.id desc limit 1)
+        ) as last_agent_message
       from ${tasks} t
       join ${conversations} c on c.id = t.conversation_id
       where t.id in (${uuidList(taskIds)})

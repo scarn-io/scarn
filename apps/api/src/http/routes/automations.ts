@@ -130,6 +130,7 @@ export const createAutomationRoutes = (appContext: AppContext) =>
                   automationRepo: appContext.automationRepo,
                   automationScheduleRepo: appContext.automationScheduleRepo,
                   stepDefinitionRepo: appContext.stepDefinitionRepo,
+                  concurrencyGroupRepo: appContext.concurrencyGroupRepo,
                   pipelineGraphRepo: appContext.pipelineGraphRepo,
                   timeProvider: appContext.timeProvider,
                 },
@@ -184,7 +185,7 @@ export const createAutomationRoutes = (appContext: AppContext) =>
             detail: {
               operationId: "runAutomationSchedule",
               description:
-                "Run now: fires the schedule rule `ruleKey` of the project automation `key` once, for `scheduledFor` = now, through the same path and concurrency check as the minutely tick. Requires `executions:write`. Works while the automation is disabled and does not change the schedule's next run. `taskId` is null when the rule routed to `skip`. Responds 409 `Scarn.ConcurrencyGroupFull` when the schedule's concurrency group is full: no Task is created, `meta.heldBy` names the Tasks that hold the group, and the schedule summary does not count a skip. Responds 409 `AUTOMATION_SCHEDULE_RUN_CONFLICT` when another Run now landed on the same instant.",
+                "Run now: fires the schedule rule `ruleKey` of the project automation `key` once, for `scheduledFor` = now, through the same path and concurrency check as the minutely tick. Requires `executions:write`. Works while the automation is disabled and does not change the schedule's next run. `taskId` is null when the rule routed to `skip`. Responds 409 `Scarn.ConcurrencyGroupFull` when a concurrency group of the Task (the schedule's, a named group its rule or step joins, or its step's project-wide group) is full: no Task is created, `meta.group` (`{ kind, name, scope }`, `scope` null for a project-wide group) names the first full group, `meta.heldBy` lists the IDs of the Tasks holding it, `meta.scheduleId` is set when that group is the schedule's own, and the schedule summary does not count a skip. Responds 409 `AUTOMATION_SCHEDULE_RUN_CONFLICT` when another Run now landed on the same instant.",
               tags,
             },
           },

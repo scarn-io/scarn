@@ -130,7 +130,7 @@ describe("POST /projects — GitHub token issue tracker", () => {
         .projects({ projectId: project.id })
         .integrations.get({ headers: owner.authHeaders }),
     );
-    expect(integrations[0]?.firstSyncHorizonDays).toBe(7);
+    expect(integrations[0]).toMatchObject({ firstSyncHorizonDays: 7 });
     const issueRequest = requests.find((request) =>
       new URL(request.url).pathname.endsWith("/issues"),
     );

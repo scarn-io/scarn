@@ -96,8 +96,13 @@ export const taskSummarySchema = z
     status: z.enum(taskStatusValues),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
-    /** The latest run's number; `null` before the first run. */
-    runNumber: z.number().int().positive().nullable(),
+    /** Where the latest run sits: attempt `attempt` of turn `turn`; `null` before the first run. */
+    latestRun: z
+      .object({
+        turn: z.number().int().positive(),
+        attempt: z.number().int().positive(),
+      })
+      .nullable(),
     /**
      * From the first run's start to the latest run's end, or to the read
      * while a run is live; `null` before any run starts.
@@ -112,15 +117,17 @@ export const taskSummarySchema = z
   .extend(taskSummaryFieldsSchema.shape);
 
 /** A Task with what its view header shows. */
-export const taskDetailSchema = taskSchema.extend(
-  taskSummaryFieldsSchema.shape,
-);
+export const taskDetailSchema = taskSchema.extend({
+  ...taskSummaryFieldsSchema.shape,
+  /** The step visit that created the Task; `null` outside a pipeline. */
+  visitId: uuidV7Schema.nullable(),
+});
 
 /** The Tasks tab's status presets; together they cover every status once. */
 export const TASK_STATUS_PRESETS = {
   needs_attention: ["waiting_for_person", "failed"],
   running: ["running"],
-  queued: ["queued"],
+  queued: ["queued", "waiting_for_turn"],
   waiting_on_blockers: ["waiting_for_work", "waiting_for_concurrency_slot"],
   finished: ["succeeded", "cancelled"],
 } as const satisfies Record<string, readonly TaskStatus[]>;

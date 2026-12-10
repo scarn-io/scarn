@@ -23,6 +23,8 @@ export type NodeDef =
       /** A local agent step with no result schema: its result is `CONVERSATION_RESULT_SCHEMA`. */
       readonly conversation: boolean;
       readonly errors: readonly string[];
+      /** Whether the step declares `turns`; null for `stepRef` steps, which the server checks. */
+      readonly turns: boolean | null;
       readonly site: SourceSite | null;
     }
   | {

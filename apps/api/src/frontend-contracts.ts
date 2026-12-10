@@ -56,10 +56,6 @@ export {
   taskRunSummarySchema,
 } from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
 export {
-  TASK_MESSAGE_BODY_MAX_LENGTH,
-  TASK_MESSAGE_QUOTE_TEXT_MAX_LENGTH,
-} from "@scarn/core/tasks/task-message/domain/task-message-entity";
-export {
   conversationSchema,
   workItemConversationSchema,
   projectConversationsPageSchema,
@@ -71,7 +67,10 @@ export {
   REPO_CONVERSATION_PREVIEW_LENGTH,
   SHORT_COMMIT_LENGTH,
 } from "@scarn/core/conversations/conversation/domain/repo-conversation-state";
-export { CONVERSATION_MESSAGE_BODY_MAX_LENGTH } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
+export {
+  CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
+  CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH,
+} from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
 export { CHILD_WORK_ITEM_STATUSES } from "@scarn/core/work-items/work-item/domain/child-work-item-status";
 export { MAX_WORK_ITEM_STATUS_IDS } from "@scarn/core/work-items/work-item/contracts/child-work-item-contracts";
 export { WORK_ITEM_FIELD_FILTER_PREFIX } from "@scarn/core/work-items/work-item/contracts/work-item-contracts";
@@ -175,7 +174,6 @@ export type {
   ArtifactShareCreatedVia,
 } from "@scarn/core/tasks/artifact-share/domain/artifact-share";
 export type { ArtifactBundleStatus } from "@scarn/core/tasks/task-artifact/domain/artifact-bundle";
-export type { TaskMessageContract } from "@scarn/core/tasks/task-message/contracts/task-message-contracts";
 export type { ArtifactFailureContract } from "@scarn/core/tasks/task-artifact/contracts/task-artifact-failure-contracts";
 export type { StepDefinitionContract } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 export type {
@@ -218,6 +216,7 @@ export type {
   ConversationErrorContract,
   ConversationLatestRunContract,
   ConversationMessageContract,
+  ConversationTaskContract,
   CreateRepoConversationBody,
   ProjectConversationSummaryContract,
   ProjectConversationsPageContract,

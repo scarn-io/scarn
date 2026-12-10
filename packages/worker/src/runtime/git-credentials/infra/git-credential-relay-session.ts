@@ -59,6 +59,8 @@ export type OpenGitCredentialRelaySessionInput = {
   runContext: GitCredentialRunContext;
   /** Rewrite SSH URLs on allowed hosts to HTTPS; off when the container has its own SSH agent. */
   rewriteSshUrls: boolean;
+  /** Leave out the `pushInsteadOf` guardrail, so container git can push (a chat run). */
+  allowPush?: boolean | undefined;
   logger?: ProjectWorkLogger | undefined;
   onSecretValues: (values: readonly string[]) => void;
 };
@@ -139,6 +141,7 @@ export function createGitCredentialRelaySessionOpener(
         helperPath: CONTAINER_GIT_CREDENTIAL_HELPER_PATH,
         allowedHosts: policy.allowedHosts,
         rewriteSshUrls: input.rewriteSshUrls,
+        allowPush: input.allowPush,
       }),
       runArgs: HOST_GATEWAY_RUN_ARGS,
       stop,

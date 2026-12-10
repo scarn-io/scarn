@@ -155,8 +155,8 @@ describe("manual retry worker lifecycle", () => {
       );
       expect(runs[1]).toMatchObject({
         id: retried.taskRunId,
-        number: 2,
-        reason: "retry",
+        turn: 1,
+        attempt: 2,
         status: "succeeded",
       });
       expect(runs[1]?.previousTaskRunId).toBe(oldId);
@@ -219,15 +219,14 @@ describe("manual retry worker lifecycle", () => {
       const conversation = h.conversationRoutes(conversationId);
       await unwrapAsync(endpoint.cancel.post(undefined, { headers }));
       expect(await unwrapAsync(conversation.get({ headers }))).toMatchObject({
-        status: "closed",
+        status: "idle",
       });
       const retried = await unwrapAsync(
         endpoint.retry.post({ expectedLatestRunId: taskRunId }, { headers }),
       );
       if (!retried.taskRunId) throw new Error("Expected retry run");
       expect(await unwrapAsync(conversation.get({ headers }))).toMatchObject({
-        status: "agent_turn",
-        closedAt: null,
+        status: "working",
       });
       await h.yieldRun(workItemId, retried.taskRunId, {
         message: "Second question?",
@@ -237,7 +236,7 @@ describe("manual retry worker lifecycle", () => {
         conversationId,
       });
       expect(await unwrapAsync(conversation.get({ headers }))).toMatchObject({
-        status: "waiting_for_person",
+        status: "idle",
       });
       const conversationView = await unwrapAsync(conversation.get({ headers }));
       expect(conversationView.messages.map((message) => message.body)).toEqual([
@@ -245,10 +244,14 @@ describe("manual retry worker lifecycle", () => {
         "Second question?",
       ]);
       expect(
-        (await unwrapAsync(endpoint.runs.get({ headers }))).map(
-          (run) => run.reason,
-        ),
-      ).toEqual(["initial", "retry"]);
+        (await unwrapAsync(endpoint.runs.get({ headers }))).map((run) => [
+          run.turn,
+          run.attempt,
+        ]),
+      ).toEqual([
+        [1, 1],
+        [1, 2],
+      ]);
     },
   );
 

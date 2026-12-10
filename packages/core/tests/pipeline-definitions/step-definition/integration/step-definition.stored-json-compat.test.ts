@@ -10,13 +10,17 @@ import type { Logger } from "@scarn/observability/logging";
 import { getDb } from "@/lib/db";
 import { projects, stepDefinitions } from "@/lib/db/schema";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
+import { stepConcurrencyPer } from "@/pipeline-definitions/step-definition/domain/step-concurrency";
 import { DrizzleStepDefinitionRepo } from "@/pipeline-definitions/step-definition/infra/drizzle-step-definition-repo";
 import { concurrentTest } from "tests/utils";
 import v1AgentFixture from "../fixtures/v1-agent.json";
 import v1AgentBundleFieldFixture from "../fixtures/v1-agent-bundle-field.json";
 import v1CodeFixture from "../fixtures/v1-code.json";
+import v1CodeProjectConcurrencyFixture from "../fixtures/v1-code-project-concurrency.json";
+import v1ConcurrencyGroupsFixture from "../fixtures/v1-concurrency-groups.json";
 import v1McpToolFixture from "../fixtures/v1-mcp-tool.json";
 import v1RetryGrantsConcurrencyFixture from "../fixtures/v1-retry-grants-concurrency.json";
+import v2RetryGrantsConcurrencyFixture from "../fixtures/v2-retry-grants-concurrency.json";
 
 type StoredRow = {
   schemaVersion: number;
@@ -30,6 +34,7 @@ type StoredRow = {
   retryJson: unknown;
   grantsJson: unknown;
   concurrencyJson: unknown;
+  concurrencyGroupsJson?: unknown;
 };
 
 const recordingLogger = () => {
@@ -78,6 +83,7 @@ const insertRow = async (
       retryJson: row.retryJson,
       grantsJson: row.grantsJson,
       concurrencyJson: row.concurrencyJson,
+      concurrencyGroupsJson: row.concurrencyGroupsJson,
       schemaVersion: row.schemaVersion,
       taskExecutionConfigId: null,
       status: "active",
@@ -110,8 +116,11 @@ describe("step definition stored json compatibility", () => {
     ["code", v1CodeFixture],
     ["mcp-tool", v1McpToolFixture],
     ["retry-grants-concurrency", v1RetryGrantsConcurrencyFixture],
+    ["code-project-concurrency", v1CodeProjectConcurrencyFixture],
+    ["concurrency-groups", v1ConcurrencyGroupsFixture],
+    ["v2 retry-grants-concurrency", v2RetryGrantsConcurrencyFixture],
   ] as const) {
-    concurrentTest(`reads the v1 ${name} fixture through the repo`, () =>
+    concurrentTest(`reads the ${name} fixture through the repo`, () =>
       withProject(async (projectId) => {
         const id = await insertRow(projectId, fixture as StoredRow);
         const repo = new DrizzleStepDefinitionRepo();
@@ -134,13 +143,64 @@ describe("step definition stored json compatibility", () => {
             fixture.resultSchemaJson,
           );
           expect(stepDefinition?.errors).toEqual(fixture.errorsJson);
-          expect(stepDefinition?.retry).toEqual(fixture.retryJson);
+          expect(stepDefinition?.retry).toEqual(
+            fixture.schemaVersion === 1
+              ? fixture.retryJson.map((entry) => ({
+                  ...entry,
+                  maxAttempts: entry.maxAttempts + 1,
+                }))
+              : fixture.retryJson,
+          );
           expect(stepDefinition?.grants as unknown).toEqual(fixture.grantsJson);
-          expect(stepDefinition?.concurrency).toEqual(fixture.concurrencyJson);
+          expect(stepDefinition?.concurrency as unknown).toEqual(
+            fixture.concurrencyJson,
+          );
+          expect(stepDefinition?.concurrencyGroups).toEqual(
+            "concurrencyGroupsJson" in fixture
+              ? fixture.concurrencyGroupsJson
+              : [],
+          );
         }
       }),
     );
   }
+
+  for (const [name, fixture, per] of [
+    ["retry-grants-concurrency", v1RetryGrantsConcurrencyFixture, "workItem"],
+    ["code-project-concurrency", v1CodeProjectConcurrencyFixture, "project"],
+  ] as const) {
+    concurrentTest(`the v1 ${name} fixture's limit is per ${per}`, () =>
+      withProject(async (projectId) => {
+        const id = await insertRow(projectId, fixture as StoredRow);
+
+        const loaded = await new DrizzleStepDefinitionRepo().load(id);
+
+        expect(stepConcurrencyPer(loaded?.concurrency ?? null)).toBe(per);
+      }),
+    );
+  }
+
+  concurrentTest(
+    "a v1 row reads with each retry maxAttempts +1, as the v2 fixture",
+    () =>
+      withProject(async (projectId) => {
+        const repo = new DrizzleStepDefinitionRepo();
+        const v1 = await repo.load(
+          await insertRow(
+            projectId,
+            v1RetryGrantsConcurrencyFixture as StoredRow,
+          ),
+        );
+        const v2 = await repo.load(
+          await insertRow(
+            projectId,
+            v2RetryGrantsConcurrencyFixture as StoredRow,
+          ),
+        );
+        expect(v1?.retry).toEqual(v2RetryGrantsConcurrencyFixture.retryJson);
+        expect(v2?.retry).toEqual(v2RetryGrantsConcurrencyFixture.retryJson);
+      }),
+  );
 
   concurrentTest("reads a row that today's write rules would refuse", () =>
     withProject(async (projectId) => {
@@ -155,16 +215,18 @@ describe("step definition stored json compatibility", () => {
         retryJson: [{ on: ["Never.Declared"], maxAttempts: 0 }],
         grantsJson,
         concurrencyJson: { max: 0, waiting: -1 },
+        concurrencyGroupsJson: ["a", "a", "b"],
       });
 
       const loaded = await new DrizzleStepDefinitionRepo().load(id);
 
       expect(loaded?.errors).toEqual([" Padded.Error ", "Dup", "Dup"]);
       expect(loaded?.retry).toEqual([
-        { on: ["Never.Declared"], maxAttempts: 0 },
+        { on: ["Never.Declared"], maxAttempts: 1 },
       ]);
       expect(loaded?.grants as unknown).toEqual(grantsJson);
       expect(loaded?.concurrency).toEqual({ max: 0, waiting: -1 });
+      expect(loaded?.concurrencyGroups).toEqual(["a", "a", "b"]);
     }),
   );
 

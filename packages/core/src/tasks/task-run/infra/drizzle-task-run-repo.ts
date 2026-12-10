@@ -35,6 +35,8 @@ import { rolesGrantingPermission } from "@scarn/core/projects/project/domain/pro
 import {
   TASK_RUN_SUMMARY_LIMIT,
   type ExpiredTaskRun,
+  type SavedSessionScope,
+  type SavedTaskRunSession,
   type TaskRunArtifacts,
   type TaskRunClaim,
   type TaskRunOutline,
@@ -47,6 +49,7 @@ import {
   type TaskRunRowProps,
 } from "../domain/task-run-entity";
 import {
+  isFirstRunSql,
   previousTaskRunIdSql,
   rerunPredecessorRunIdSql,
 } from "./previous-task-run-id-sql";
@@ -211,8 +214,8 @@ const readWrittenTaskRunRow = (
       ...instructions,
       id: row.id as TaskRunRowProps["id"],
       taskId: parseUuidV7(row.taskId),
-      number: row.number,
-      reason: row.reason,
+      turn: row.turn,
+      attempt: row.attempt,
       projectId: row.projectId as TaskRunRowProps["projectId"],
       workItemId: row.workItemId as TaskRunRowProps["workItemId"],
       previousTaskRunId:
@@ -238,6 +241,7 @@ const readWrittenTaskRunRow = (
       errorJson: stored.value.errorJson,
       workBranch: row.workBranch,
       createdFromBranch: row.createdFromBranch,
+      headCommit: row.headCommit,
       sessionObjectKey: row.sessionObjectKey,
       sessionSizeBytes: row.sessionSizeBytes,
       sessionRestored: row.sessionRestored,
@@ -263,8 +267,8 @@ const describeTaskRunRow = ({ run }: TaskRunSelectRow) => ({
 const toTaskRow = (task: TaskRunEntity) => ({
   id: task.id,
   taskId: task.taskId,
-  number: task.number,
-  reason: task.reason,
+  turn: task.turn,
+  attempt: task.attempt,
   projectId: task.projectId,
   workItemId: task.workItemId,
   status: task.persistedStatus,
@@ -278,6 +282,7 @@ const toTaskRow = (task: TaskRunEntity) => ({
   environmentVersionId: task.environmentVersionId,
   workBranch: task.workBranch,
   createdFromBranch: task.createdFromBranch,
+  headCommit: task.headCommit,
   claimedBy: task.claimedBy,
   claimedByUserId: task.claimedByUserId,
   claimToken: task.claimToken,
@@ -381,7 +386,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     const db = dbExecutor ?? getDb();
     const rows = await this.selectRuns(db)
       .where(eq(taskRuns.taskId, taskId))
-      .orderBy(asc(taskRuns.number));
+      .orderBy(asc(taskRuns.turn), asc(taskRuns.attempt));
 
     return this.loadManyFromRows(rows);
   }
@@ -395,7 +400,8 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
       .select({
         id: taskRuns.id,
         projectId: taskRuns.projectId,
-        number: taskRuns.number,
+        turn: taskRuns.turn,
+        attempt: taskRuns.attempt,
         status: taskRuns.status,
         leaseExpiresAt: taskRuns.leaseExpiresAt,
         executionDeadlineAt: taskRuns.executionDeadlineAt,
@@ -403,12 +409,13 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         baseCommit: taskRuns.baseCommit,
         environmentVersionId: taskRuns.environmentVersionId,
         workBranch: taskRuns.workBranch,
+        headCommit: taskRuns.headCommit,
         sessionObjectKey: taskRuns.sessionObjectKey,
         sessionSizeBytes: taskRuns.sessionSizeBytes,
       })
       .from(taskRuns)
       .where(eq(taskRuns.taskId, taskId))
-      .orderBy(asc(taskRuns.number));
+      .orderBy(asc(taskRuns.turn), asc(taskRuns.attempt));
 
     const evaluatedAt = this.timeProvider.now();
     return rows.map(({ leaseExpiresAt, executionDeadlineAt, ...row }) => ({
@@ -427,36 +434,21 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
   }
 
   async hasLaterRun(
-    taskId: UuidV7,
-    number: number,
+    run: Pick<TaskRunEntity, "taskId" | "turn" | "attempt">,
     dbExecutor?: DbExecutor,
   ): Promise<boolean> {
     const db = dbExecutor ?? getDb();
     const [row] = await db
       .select({ id: taskRuns.id })
       .from(taskRuns)
-      .where(and(eq(taskRuns.taskId, taskId), gt(taskRuns.number, number)))
-      .limit(1);
-    return row !== undefined;
-  }
-
-  async countContinuationRuns(
-    taskId: UuidV7,
-    number: number,
-    dbExecutor?: DbExecutor,
-  ): Promise<number> {
-    const db = dbExecutor ?? getDb();
-    const [row] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(taskRuns)
       .where(
         and(
-          eq(taskRuns.taskId, taskId),
-          eq(taskRuns.reason, "continuation"),
-          lte(taskRuns.number, number),
+          eq(taskRuns.taskId, run.taskId),
+          sql`(${taskRuns.turn}, ${taskRuns.attempt}) > (${run.turn}, ${run.attempt})`,
         ),
-      );
-    return row?.count ?? 0;
+      )
+      .limit(1);
+    return row !== undefined;
   }
 
   async listSummariesByTaskId(
@@ -469,8 +461,8 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
       .select({
         id: taskRuns.id,
         taskId: taskRuns.taskId,
-        number: taskRuns.number,
-        reason: taskRuns.reason,
+        turn: taskRuns.turn,
+        attempt: taskRuns.attempt,
         projectId: taskRuns.projectId,
         workItemId: taskRuns.workItemId,
         baseBranch: taskRuns.baseBranch,
@@ -490,23 +482,19 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         updatedAt: taskRuns.updatedAt,
         rerunPredecessorRunId: sql<
           string | null
-        >`case when ${taskRuns.number} = 1 then ${rerunPredecessorRunIdSql} end`,
+        >`case when ${isFirstRunSql} then ${rerunPredecessorRunIdSql} end`,
       })
       .from(taskRuns)
       .where(eq(taskRuns.taskId, taskId))
-      .orderBy(desc(taskRuns.number))
+      .orderBy(desc(taskRuns.turn), desc(taskRuns.attempt))
       .limit(limit + 1);
 
     const evaluatedAt = this.timeProvider.now();
-    const idByNumber = new Map(rows.map((row) => [row.number, row.id]));
     return rows
       .slice(0, limit)
-      .reverse()
-      .map(({ rerunPredecessorRunId, ...row }) => {
+      .map(({ rerunPredecessorRunId, ...row }, index) => {
         const previousTaskRunId =
-          row.number === 1
-            ? rerunPredecessorRunId
-            : (idByNumber.get(row.number - 1) ?? null);
+          rerunPredecessorRunId ?? rows[index + 1]?.id ?? null;
         return {
           ...row,
           id: parseUuidV7(row.id),
@@ -518,7 +506,8 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
             previousTaskRunId === null ? null : parseUuidV7(previousTaskRunId),
           status: effectiveTaskRunStatus(row, evaluatedAt),
         };
-      });
+      })
+      .reverse();
   }
 
   async loadClaim(
@@ -589,7 +578,12 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
   async lockByConversationId(conversationId: UuidV7, dbExecutor: DbExecutor) {
     const rows = await this.selectRuns(dbExecutor)
       .where(eq(tasks.conversationId, conversationId))
-      .orderBy(asc(taskRuns.number))
+      .orderBy(
+        asc(tasks.createdAt),
+        asc(tasks.id),
+        asc(taskRuns.turn),
+        asc(taskRuns.attempt),
+      )
       .for("update", { of: taskRuns });
 
     return this.loadManyFromRows(rows);
@@ -965,8 +959,8 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         target: taskRuns.id,
         set: {
           taskId: sql.raw(`excluded.${taskRuns.taskId.name}`),
-          number: sql.raw(`excluded.${taskRuns.number.name}`),
-          reason: sql.raw(`excluded.${taskRuns.reason.name}`),
+          turn: sql.raw(`excluded.${taskRuns.turn.name}`),
+          attempt: sql.raw(`excluded.${taskRuns.attempt.name}`),
           projectId: sql.raw(`excluded.${taskRuns.projectId.name}`),
           workItemId: sql.raw(`excluded.${taskRuns.workItemId.name}`),
           status: sql.raw(`excluded.${taskRuns.status.name}`),
@@ -988,6 +982,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
           createdFromBranch: sql.raw(
             `excluded.${taskRuns.createdFromBranch.name}`,
           ),
+          headCommit: sql.raw(`excluded.${taskRuns.headCommit.name}`),
           claimedBy: sql.raw(`excluded.${taskRuns.claimedBy.name}`),
           claimedByUserId: sql.raw(`excluded.${taskRuns.claimedByUserId.name}`),
           claimToken: sql.raw(`excluded.${taskRuns.claimToken.name}`),
@@ -1109,6 +1104,46 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
       .update(taskRuns)
       .set({ sessionObjectKey: null, sessionSizeBytes: null })
       .where(inArray(taskRuns.id, ids));
+  }
+
+  async listSavedSessions(
+    scope: SavedSessionScope,
+    dbExecutor?: DbExecutor,
+  ): Promise<SavedTaskRunSession[]> {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select({
+        id: taskRuns.id,
+        projectId: taskRuns.projectId,
+        taskId: taskRuns.taskId,
+        turn: taskRuns.turn,
+        attempt: taskRuns.attempt,
+        sessionObjectKey: taskRuns.sessionObjectKey,
+        sessionSizeBytes: taskRuns.sessionSizeBytes,
+        taskLive: sql<boolean>`${tasks.status} not in ('succeeded', 'failed', 'cancelled')`,
+      })
+      .from(taskRuns)
+      .innerJoin(tasks, eq(tasks.id, taskRuns.taskId))
+      .where(
+        and(
+          isNotNull(taskRuns.sessionObjectKey),
+          "conversationId" in scope
+            ? eq(tasks.conversationId, scope.conversationId)
+            : eq(taskRuns.taskId, scope.taskId),
+        ),
+      )
+      .orderBy(
+        asc(tasks.createdAt),
+        asc(tasks.id),
+        asc(taskRuns.turn),
+        asc(taskRuns.attempt),
+      );
+    return rows.map((row) => ({
+      ...row,
+      id: parseUuidV7(row.id),
+      projectId: parseUuidV7(row.projectId),
+      taskId: parseUuidV7(row.taskId),
+    }));
   }
 
   async clearExpiredSessions(

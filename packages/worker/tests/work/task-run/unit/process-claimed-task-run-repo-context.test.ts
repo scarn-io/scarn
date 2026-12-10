@@ -102,15 +102,15 @@ describe("startProcessClaimedTaskRun repo context", () => {
     });
   });
 
-  test("a retried chat run that already pinned passes the pin through", async () => {
+  test("a chat run that already pinned passes the pin and its branch through", async () => {
     const { launchInput, reportTaskRunBaseCommit } = await launchClaim({
       conversationId: "01966a2c-9494-7db5-aa46-0f8f5cbbe0c0",
       baseCommit: COMMIT_A,
-      baseWorkBranch: "main",
+      baseWorkBranch: "feat/a",
     });
 
     expect(launchInput.repoContext?.baseCommit).toBe(COMMIT_A);
-    expect(launchInput.baseWorkBranch).toBeNull();
+    expect(launchInput.baseWorkBranch).toBe("feat/a");
     expect(reportTaskRunBaseCommit).not.toHaveBeenCalled();
   });
 

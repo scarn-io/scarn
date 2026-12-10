@@ -88,11 +88,12 @@ server, so its worker, logs and saved settings stay apart from an installed
    checkout, and vendors the local SDK as a tgz.
 8. **Pipelines.** Runs `pipelines build`, commits and pushes to
    `acme-shop.git`, then runs `pipelines push`, which publishes the
-   `local-secrets` environment before the steps and also publishes the
-   pipelines and the `default`, `ld-schedule` and `ld-github-import` project
-   automations, then enables `ld-schedule` with `automations enable`.
+   `local-secrets` environment and the `branch` and `inventory` concurrency
+   groups before the steps and also publishes the pipelines and the
+   `default`, `ld-schedule`, `ld-concurrency-sync` and `ld-github-import`
+   project automations, then enables `ld-schedule` with `automations enable`.
    `default` is disabled unless you pass `--queue-all`.
-9. **Work items.** Upserts 29 work items. Without `--queue-all` nothing is
+9. **Work items.** Upserts 32 work items. Without `--queue-all` nothing is
    queued; with it, the default automation routes and queues each one as it
    becomes ready.
 10. **Prints** the project URL and a table of each item's key, pipeline,
@@ -112,10 +113,11 @@ bun run --filter @scarn/local-dev work
 Sources are in `src/local-test-project/.scarn/pipeline-builder/`. The shared
 steps are in `steps.ts`, `ld-routes-all`'s in `routes-all-steps.ts`,
 `ld-merges`'s in `merges-steps.ts`, `ld-secrets`'s in `secrets-steps.ts`,
-`ld-codestep-with-mcp`'s in `mcp-steps.ts` and `ld-bundles`'s in
-`bundles-steps.ts`.
+`ld-codestep-with-mcp`'s in `mcp-steps.ts`, `ld-bundles`'s in
+`bundles-steps.ts` and `ld-concurrency`'s in `concurrency-steps.ts`.
 The `local-secrets` environment `ld-secrets` runs in is defined in
-`secrets-environment.ts`, and push publishes it before the steps. `shop.ts`
+`secrets-environment.ts`, and the `branch` and `inventory` concurrency groups
+in `concurrency-groups.ts`; push publishes both before the steps. `shop.ts`
 holds what the AI steps share.
 `fields.demo` (the pipeline key without `ld-`) picks the pipeline, and the
 other fields pick the branch.
@@ -127,8 +129,8 @@ Where an AI step decides a branch, the work item's field reaches it as a hint
 its prompt tells it to honor, and the seeded description agrees with it. So
 `expect` is the usual outcome, not a guaranteed one. Steps that only exist to
 exercise engine mechanics (`attempt`, `flaky`, `recover`, `edit-file`,
-`collect-edits`, `grill-stopped` and everything in `merges-steps.ts`) stay code
-steps, so those branches are exact.
+`collect-edits`, `grill-stopped` and everything in `merges-steps.ts` and
+`concurrency-steps.ts`) stay code steps, so those branches are exact.
 
 | Pipeline               | Mechanics                                                                         | Branch driven by                                              |
 | ---------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -145,10 +147,11 @@ steps, so those branches are exact.
 | `ld-secrets`           | Named environment (`local-secrets`) with a `secret` var, log masking              | The `LOCAL_DEV_API_KEY` project secret seed saves             |
 | `ld-codestep-with-mcp` | Typed MCP tool step, code step calling `context.mcp`, declared error caught       | `sku`: `MUG-01`, `TEE-02` (short), `SCARF-09` (unknown)       |
 | `ld-bundles`           | Auto-shared bundle field, undeclared agent bundle, comment linking both           | —                                                             |
+| `ld-concurrency`       | Named, stacked and project-wide concurrency groups, `catch(ConcurrencyGroupFull)` | `holdSeconds`, and how many items run at once                 |
 
-`ld-schedule.ts` and `ld-github-import.ts` are project automations rather
-than pipelines; see [Schedules](#schedules) and
-[GitHub import](#github-import).
+`ld-schedule.ts`, `ld-concurrency-sync.ts` and `ld-github-import.ts` are
+project automations rather than pipelines; see [Schedules](#schedules),
+[Concurrency groups](#concurrency-groups) and [GitHub import](#github-import).
 
 ### Typed MCP calls
 
@@ -262,6 +265,59 @@ either:
 
 Follow it with **History** on the _Pipelines & Automations_ tab, the
 **Scheduled** filter on _Runs_, or `automations list`.
+
+### Concurrency groups
+
+A concurrency group limits how many Tasks are live at once: `max` hold a
+place, `waiting` more show as **Waiting for slot**, and anything beyond is
+dropped. Limits belong to steps and schedule rules, so they apply however a
+Task starts. Every step in `concurrency-steps.ts` is a code step that sleeps
+for `holdSeconds` (20 by default), so you have time to watch.
+
+| Step / rule         | `concurrency`                                   | Shows                                  |
+| ------------------- | ----------------------------------------------- | -------------------------------------- |
+| `write-change`      | `branch` (named, per work item, 1 + 1 waiting)  | Steps sharing a named group            |
+| `write-change-test` | `[{ max: 1, waiting: 0 }, branch]`              | Stacking its own limit with a group    |
+| `deploy-preview`    | `{ per: "project", max: 1, waiting: 1 }`        | A project-wide limit, waiting and drop |
+| `sync-inventory`    | `inventory` (named, per project, 1 + 0 waiting) | A step joining a project-wide group    |
+| `audit-stock` rule  | `[{ max: 2, waiting: 0 }, inventory]`           | A schedule rule joining a named group  |
+
+**`ld-concurrency`** (`fields.demo: "concurrency"`). Seed creates three items.
+With `--queue-all` and the worker running several Tasks (`work -- -c 4`):
+
+1. On each item, `write-change` and `write-change-test` start together and
+   share that item's `branch` group, so one runs while the other waits. The
+   Task page of the waiting one names `branch` and links the Task holding
+   it; the item's Tasks tab says "Will start when branch has room". Items
+   don't block each other: `branch` is per work item.
+2. Every item's `deploy-preview` shares one project-wide group: one runs, one
+   waits, and the third is dropped. The pipeline catches
+   `Scarn.ConcurrencyGroupFull` into `skip-preview`, whose result names the
+   group, and the item ends at `preview-skipped`. Which item gets dropped
+   depends on timing; raise `holdSeconds` if all three reach `deployed`.
+
+**`ld-concurrency-sync`** is a project automation with two hourly rules in
+the project-wide `inventory` group. `sync-inventory`'s step declares the
+group, while `audit-stock`'s step doesn't, so its rule adds it. Each run holds
+the group for 60 seconds. Seed leaves the automation disabled; Run now works
+anyway:
+
+```sh
+bun apps/cli/src/index.ts automations run ld-concurrency-sync sync-inventory
+bun apps/cli/src/index.ts automations run ld-concurrency-sync audit-stock
+```
+
+The second answers 409 `Scarn.ConcurrencyGroupFull` naming `inventory`,
+because the first holds it with no room to wait. Starting `sync-inventory` as
+a standalone Task (**Start task** on _Runs_) while either runs is dropped the
+same way. With the automation enabled and the tick running (see
+[Schedules](#schedules)), a rule that comes due while the other holds
+`inventory` records `skipped: concurrency group full (named group inventory)`
+in its History.
+
+The **Concurrency groups** tab on the _Pipelines & Automations_ page lists
+every group with its limit, the steps and schedules that use it, and its live
+and waiting counts.
 
 ### GitHub import
 

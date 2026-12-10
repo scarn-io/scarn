@@ -152,12 +152,14 @@ describe("step completion usage metering queries", () => {
 
       const after = await meter();
       expect(after.writes - before.writes).toBe(1);
-      expect(after.storageBytes - before.storageBytes).toBe(120 - 400);
+      // The yield's session is the conversation's latest; ending the Task keeps it.
+      expect(after.storageBytes - before.storageBytes).toBe(120);
       expect(queries.filter((text) => ORG_READ.test(text))).toEqual([]);
       expect(
         queries.filter((text) => USAGE_METER_LOCK.test(text)),
       ).toHaveLength(1);
-      expect(queries.filter((text) => USAGE_METER.test(text))).toHaveLength(3);
+      expect(queries.filter((text) => USAGE_METER.test(text))).toHaveLength(2);
+      // Includes rule 5's read of the messages waiting for a next turn.
       expect(queries).toHaveLength(34);
     },
     30_000,

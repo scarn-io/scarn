@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect } from "bun:test";
+import { eq } from "drizzle-orm";
 import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
 import type { ObjectStore } from "@/artifacts/object-store";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
+import { getDb } from "@/lib/db";
+import { taskRuns } from "@/lib/db/schema";
 import { serialTest, unwrapAsync } from "tests/utils";
 import type { Claim } from "./pipeline-run-test-support";
 import { createQuestionHarness } from "./question-test-support";
@@ -37,7 +40,7 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
     await harness.setUp();
   });
 
-  const yieldDocument = (): PipelineDocument => ({
+  const yieldDocument = ({ retry = false } = {}): PipelineDocument => ({
     schemaVersion: 1,
     key: harness.uniqueKey("saved-sessions"),
     start: { to: "evaluate" },
@@ -45,6 +48,9 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
       evaluate: {
         kind: "step",
         step: harness.requireSetup().stepKey,
+        ...(retry
+          ? { retry: [{ on: ["Scarn.StepFailed"], maxAttempts: 2 }] }
+          : {}),
         next: {
           routes: [{ to: "done" }],
         },
@@ -112,9 +118,27 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
     return conversationId;
   };
 
+  /** Yields `claimed` with a saved session; returns its object key. */
+  const yieldWithSession = async (claimed: Claim) => {
+    const upload = await unwrapAsync(sessionUploadUrl(claimed));
+    await unwrapAsync(yieldTask(claimed, upload.objectKey));
+    return upload.objectKey;
+  };
+
+  const reply = async (conversationId: UuidV7, body: string) =>
+    await unwrapAsync(
+      conversationRoutes(conversationId).messages.post(
+        { body },
+        { headers: headers() },
+      ),
+    );
+
   /** Starts a run whose first attempt yields, saving its session when `saveSession`. */
-  const startYieldedRun = async ({ saveSession = true } = {}) => {
-    const started = await harness.startRun(yieldDocument());
+  const startYieldedRun = async ({
+    saveSession = true,
+    retry = false,
+  } = {}) => {
+    const started = await harness.startRun(yieldDocument({ retry }));
     const workItemId = parseUuidV7(started.workItemId);
     const claimed = await harness.claimOne(workItemId);
     const upload = await unwrapAsync(sessionUploadUrl(claimed));
@@ -169,7 +193,7 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
   );
 
   serialTest(
-    "the reply's continuation restores the saved session, and the session is deleted when the visit ends",
+    "the reply's continuation restores the saved session, and the session outlives the visit as the conversation's latest",
     async () => {
       const { executionId, workItemId, upload, conversationId } =
         await startYieldedRun();
@@ -201,15 +225,16 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
 
       await harness.complete(next, "succeeded");
       expect((await harness.getRun(executionId)).runStatus).toBe("succeeded");
-      expect(objectStore.deletedKeys).toContain(upload.objectKey);
+      expect(objectStore.deletedKeys).not.toContain(upload.objectKey);
     },
     30_000,
   );
 
   serialTest(
-    "a steer starts a fresh session and the superseded visit's session is deleted",
+    "a steer restores the steered Task's session and tells it the steer",
     async () => {
-      const { executionId, workItemId, upload } = await startYieldedRun();
+      const { executionId, workItemId, upload, conversationId } =
+        await startYieldedRun();
       const visit = harness.visitOf(
         await harness.getRun(executionId),
         "evaluate",
@@ -223,10 +248,14 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
             { headers: headers() },
           ),
       );
-      expect(objectStore.deletedKeys).toContain(upload.objectKey);
+      expect(objectStore.deletedKeys).not.toContain(upload.objectKey);
 
+      const author = await personNameOf(conversationId);
       const context = await workerContext(await harness.claimOne(workItemId));
-      expect(context.restoreSession).toBeNull();
+      expect(context.restoreSession).toEqual({
+        downloadUrl: `https://store.test/get/${upload.objectKey}`,
+        message: `Steering from ${author}: Start over against v3 instead.`,
+      });
     },
     30_000,
   );
@@ -246,6 +275,57 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
       );
       const context = await workerContext(await harness.claimOne(workItemId));
       expect(context.restoreSession).toBeNull();
+    },
+    30_000,
+  );
+
+  serialTest(
+    "a retry of turn 3 restores turn 2's session and gets turn 3's messages again",
+    async () => {
+      const { workItemId, conversationId } = await startYieldedRun({
+        retry: true,
+      });
+      await reply(conversationId, "Target v2.");
+      const turnTwo = await harness.claimOne(workItemId);
+      await workerContext(turnTwo);
+      const turnTwoKey = await yieldWithSession(turnTwo);
+      await reply(conversationId, "Keep the old flag.");
+      const author = await personNameOf(conversationId);
+      const turnThree = await harness.claimOne(workItemId);
+      const expectedRestore = {
+        downloadUrl: `https://store.test/get/${turnTwoKey}`,
+        message: `Reply from ${author}: Keep the old flag.`,
+      };
+      expect((await workerContext(turnThree)).restoreSession).toEqual(
+        expectedRestore,
+      );
+      await harness.complete(turnThree, "failed", null, { message: "flaked" });
+
+      const retry = await harness.claimOne(workItemId);
+      const [place] = await getDb()
+        .select({ turn: taskRuns.turn, attempt: taskRuns.attempt })
+        .from(taskRuns)
+        .where(eq(taskRuns.id, retry.taskId));
+      expect(place).toEqual({ turn: 3, attempt: 2 });
+      const context = await workerContext(retry);
+      expect(context.restoreSession).toEqual(expectedRestore);
+      expect(context.previousRun?.status).toBe("yielded");
+    },
+    30_000,
+  );
+
+  serialTest(
+    "a retry of turn 1 restores nothing",
+    async () => {
+      const started = await harness.startRun(yieldDocument({ retry: true }));
+      const workItemId = parseUuidV7(started.workItemId);
+      const first = await harness.claimOne(workItemId);
+      await unwrapAsync(sessionUploadUrl(first));
+      await harness.complete(first, "failed", null, { message: "flaked" });
+
+      const context = await workerContext(await harness.claimOne(workItemId));
+      expect(context.restoreSession).toBeNull();
+      expect(context.previousRun).toBeNull();
     },
     30_000,
   );

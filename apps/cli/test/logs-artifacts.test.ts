@@ -35,8 +35,8 @@ const notFound = () =>
 const taskRun = {
   id: TASK_RUN_ID,
   taskId: TASK_ID,
-  number: 2,
-  reason: "retry",
+  turn: 1,
+  attempt: 2,
   workItemId: null,
   name: null,
   kind: "agent",
@@ -121,8 +121,7 @@ function fakeDependencies(calls: Calls): TaskRunDebugDependencies {
     },
   };
   return {
-    connect: () =>
-      Promise.resolve({ client }),
+    connect: () => Promise.resolve({ client }),
     saveFullLog: createFullLogSaver(tempDir),
     sleep: (ms) => {
       calls.sleeps.push(ms);
@@ -194,7 +193,8 @@ describe("scarn logs", () => {
       "--grep",
       "--since-line",
       "--follow",
-      "--run",
+      "--turn",
+      "--attempt",
     ]) {
       expect(result.stdout).toContain(flag);
     }
@@ -241,13 +241,16 @@ describe("scarn logs", () => {
     ).toBe(true);
   });
 
-  test("rejects --follow with --json, and --run past the last run", async () => {
+  test("rejects --follow with --json, --attempt without --turn, and --turn past the last turn", async () => {
     expect(
       (await rejection(runLogs([TASK_RUN_ID, "--follow", "--json"]))).message,
     ).toContain("--follow cannot be combined with --json");
     expect(
-      (await rejection(runLogs([TASK_ID, "--run", "7"]))).message,
-    ).toContain("has no run #7");
+      (await rejection(runLogs([TASK_ID, "--attempt", "1"]))).message,
+    ).toContain("--attempt needs --turn");
+    expect(
+      (await rejection(runLogs([TASK_ID, "--turn", "7"]))).message,
+    ).toContain("has no run of turn 7");
   });
 });
 

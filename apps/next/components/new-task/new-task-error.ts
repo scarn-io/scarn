@@ -1,7 +1,8 @@
 import { apiErrorCode, parseApiError } from "@/app/_lib/api-error";
 
 const ENVIRONMENT_CODES = new Set([
-  "ENVIRONMENT_NOT_FOUND",
+  "CHAT_CONFIG_ENVIRONMENT_NOT_FOUND",
+  "CHAT_CONFIG_BASE_BRANCH_INVALID",
   "ENVIRONMENT_OVERRIDE_INCOMPATIBLE",
 ]);
 
@@ -19,7 +20,7 @@ export function newTaskError(error: unknown): string {
   if (code !== undefined && ENVIRONMENT_CODES.has(code)) {
     return parseApiError(
       error,
-      "That environment can't be used here. Pick another one.",
+      "Those chat options can't be used here. Pick another environment or base branch.",
     );
   }
   if (status === 422) {

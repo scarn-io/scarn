@@ -1,0 +1,4208 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fe7a176d-4e3f-4c84-8b5d-598790f82070",
+  "prevIds": [
+    "8ed86345-8132-4e39-9ae2-569ea08df6a6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "concurrency_group_kind"
+      ],
+      "writes": [
+        "s|enum|public.concurrency_group_kind",
+        "n|enum|public.concurrency_group_kind",
+        "e|enum|public.concurrency_group_kind",
+        "n|type|public.concurrency_group_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "concurrency_group_per"
+      ],
+      "writes": [
+        "s|enum|public.concurrency_group_per",
+        "n|enum|public.concurrency_group_per",
+        "e|enum|public.concurrency_group_per",
+        "n|type|public.concurrency_group_per"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "outbox_message_status"
+      ],
+      "writes": [
+        "s|enum|public.outbox_message_status",
+        "n|enum|public.outbox_message_status",
+        "e|enum|public.outbox_message_status",
+        "n|type|public.outbox_message_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "slack_inbound_event_status"
+      ],
+      "writes": [
+        "s|enum|public.slack_inbound_event_status",
+        "n|enum|public.slack_inbound_event_status",
+        "e|enum|public.slack_inbound_event_status",
+        "n|type|public.slack_inbound_event_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "slack_installation_status"
+      ],
+      "writes": [
+        "s|enum|public.slack_installation_status",
+        "n|enum|public.slack_installation_status",
+        "e|enum|public.slack_installation_status",
+        "n|type|public.slack_installation_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "project_integration_kind"
+      ],
+      "writes": [
+        "s|enum|public.project_integration_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "task_lifecycle_status"
+      ],
+      "writes": [
+        "s|enum|public.task_lifecycle_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "concurrency_groups"
+      ],
+      "writes": [
+        "s|tbl|app.concurrency_groups",
+        "n|tbl|app.concurrency_groups",
+        "e|tbl|app.concurrency_groups",
+        "n|rel|app.concurrency_groups",
+        "n|type|app.concurrency_groups",
+        "n|rel|app.concurrency_groups_pkey"
+      ],
+      "reads": [
+        "n|sch|app",
+        "n|enum|public.concurrency_group_kind",
+        "n|enum|public.concurrency_group_per"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "outbox_messages"
+      ],
+      "writes": [
+        "s|tbl|app.outbox_messages",
+        "n|tbl|app.outbox_messages",
+        "e|tbl|app.outbox_messages",
+        "n|rel|app.outbox_messages",
+        "n|type|app.outbox_messages",
+        "n|rel|app.outbox_messages_pkey"
+      ],
+      "reads": [
+        "n|sch|app",
+        "n|enum|public.outbox_message_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_channels"
+      ],
+      "writes": [
+        "s|tbl|app.slack_channels",
+        "n|tbl|app.slack_channels",
+        "e|tbl|app.slack_channels",
+        "n|rel|app.slack_channels",
+        "n|type|app.slack_channels",
+        "n|rel|app.slack_channels_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_inbound_events"
+      ],
+      "writes": [
+        "s|tbl|app.slack_inbound_events",
+        "n|tbl|app.slack_inbound_events",
+        "e|tbl|app.slack_inbound_events",
+        "n|rel|app.slack_inbound_events",
+        "n|type|app.slack_inbound_events",
+        "n|rel|app.slack_inbound_events_pkey"
+      ],
+      "reads": [
+        "n|sch|app",
+        "n|enum|public.slack_inbound_event_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_install_state_nonces"
+      ],
+      "writes": [
+        "s|tbl|app.slack_install_state_nonces",
+        "n|tbl|app.slack_install_state_nonces",
+        "e|tbl|app.slack_install_state_nonces",
+        "n|rel|app.slack_install_state_nonces",
+        "n|type|app.slack_install_state_nonces",
+        "n|rel|app.slack_install_state_nonces_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_installations"
+      ],
+      "writes": [
+        "s|tbl|app.slack_installations",
+        "n|tbl|app.slack_installations",
+        "e|tbl|app.slack_installations",
+        "n|rel|app.slack_installations",
+        "n|type|app.slack_installations",
+        "n|rel|app.slack_installations_pkey"
+      ],
+      "reads": [
+        "n|sch|app",
+        "n|enum|public.slack_installation_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_threads"
+      ],
+      "writes": [
+        "s|tbl|app.slack_threads",
+        "n|tbl|app.slack_threads",
+        "e|tbl|app.slack_threads",
+        "n|rel|app.slack_threads",
+        "n|type|app.slack_threads",
+        "n|rel|app.slack_threads_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "task_concurrency_groups"
+      ],
+      "writes": [
+        "s|tbl|app.task_concurrency_groups",
+        "n|tbl|app.task_concurrency_groups",
+        "e|tbl|app.task_concurrency_groups",
+        "n|rel|app.task_concurrency_groups",
+        "n|type|app.task_concurrency_groups",
+        "n|rel|app.task_concurrency_groups_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "task_messages"
+      ],
+      "writes": [
+        "s|tbl|app.task_messages",
+        "n|tbl|app.task_messages",
+        "e|tbl|app.task_messages",
+        "n|rel|app.task_messages",
+        "n|type|app.task_messages"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "task_runs",
+        "task_runs_task_id_number_unique"
+      ],
+      "writes": [
+        "s|idx|app.task_runs_task_id_number_unique",
+        "n|idx|app.task_runs_task_id_number_unique",
+        "e|idx|app.task_runs_task_id_number_unique",
+        "n|rel|app.task_runs_task_id_number_unique"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "e|col|app.task_runs.task_id",
+        "e|col|app.task_runs.number"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|app.task_runs.number.task_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "tasks",
+        "tasks_conversation_id_unique"
+      ],
+      "writes": [
+        "s|idx|app.tasks_conversation_id_unique",
+        "n|idx|app.tasks_conversation_id_unique",
+        "e|idx|app.tasks_conversation_id_unique",
+        "n|rel|app.tasks_conversation_id_unique"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "e|col|app.tasks.conversation_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|app.tasks.conversation_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_schedules",
+        "concurrency_group_keys"
+      ],
+      "writes": [
+        "s|col|app.automation_schedules.concurrency_group_keys",
+        "n|col|app.automation_schedules.concurrency_group_keys",
+        "e|col|app.automation_schedules.concurrency_group_keys"
+      ],
+      "reads": [
+        "n|tbl|app.automation_schedules",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "conversation_messages",
+        "author_external_json"
+      ],
+      "writes": [
+        "s|col|app.conversation_messages.author_external_json",
+        "n|col|app.conversation_messages.author_external_json",
+        "e|col|app.conversation_messages.author_external_json"
+      ],
+      "reads": [
+        "n|tbl|app.conversation_messages",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "conversation_messages",
+        "kind"
+      ],
+      "writes": [
+        "s|col|app.conversation_messages.kind",
+        "n|col|app.conversation_messages.kind",
+        "e|col|app.conversation_messages.kind"
+      ],
+      "reads": [
+        "n|tbl|app.conversation_messages",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "conversation_messages",
+        "quote_text"
+      ],
+      "writes": [
+        "s|col|app.conversation_messages.quote_text",
+        "n|col|app.conversation_messages.quote_text",
+        "e|col|app.conversation_messages.quote_text"
+      ],
+      "reads": [
+        "n|tbl|app.conversation_messages",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "project_integrations",
+        "slack_installation_id"
+      ],
+      "writes": [
+        "s|col|app.project_integrations.slack_installation_id",
+        "n|col|app.project_integrations.slack_installation_id",
+        "e|col|app.project_integrations.slack_installation_id"
+      ],
+      "reads": [
+        "n|tbl|app.project_integrations",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "project_integrations",
+        "settings_json"
+      ],
+      "writes": [
+        "s|col|app.project_integrations.settings_json",
+        "n|col|app.project_integrations.settings_json",
+        "e|col|app.project_integrations.settings_json"
+      ],
+      "reads": [
+        "n|tbl|app.project_integrations",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "projects",
+        "chat_defaults_json"
+      ],
+      "writes": [
+        "s|col|app.projects.chat_defaults_json",
+        "n|col|app.projects.chat_defaults_json",
+        "e|col|app.projects.chat_defaults_json"
+      ],
+      "reads": [
+        "n|tbl|app.projects",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "projects",
+        "schema_version"
+      ],
+      "writes": [
+        "s|col|app.projects.schema_version",
+        "n|col|app.projects.schema_version",
+        "e|col|app.projects.schema_version"
+      ],
+      "reads": [
+        "n|tbl|app.projects",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "concurrency_groups_json"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.concurrency_groups_json",
+        "n|col|app.step_definitions.concurrency_groups_json",
+        "e|col|app.step_definitions.concurrency_groups_json"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "turn"
+      ],
+      "writes": [
+        "s|col|app.task_runs.turn",
+        "n|col|app.task_runs.turn",
+        "e|col|app.task_runs.turn"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "attempt"
+      ],
+      "writes": [
+        "s|col|app.task_runs.attempt",
+        "n|col|app.task_runs.attempt",
+        "e|col|app.task_runs.attempt"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "head_commit"
+      ],
+      "writes": [
+        "s|col|app.task_runs.head_commit",
+        "n|col|app.task_runs.head_commit",
+        "e|col|app.task_runs.head_commit"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "tasks",
+        "started_by_integration_id"
+      ],
+      "writes": [
+        "s|col|app.tasks.started_by_integration_id",
+        "n|col|app.tasks.started_by_integration_id",
+        "e|col|app.tasks.started_by_integration_id"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "tasks",
+        "chat_config_json"
+      ],
+      "writes": [
+        "s|col|app.tasks.chat_config_json",
+        "n|col|app.tasks.chat_config_json",
+        "e|col|app.tasks.chat_config_json"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "conversation_status"
+      ],
+      "writes": [
+        "s|enum|public.conversation_status",
+        "n|enum|public.conversation_status",
+        "e|enum|public.conversation_status",
+        "n|type|public.conversation_status",
+        "s|colprop|app.conversations.status.type",
+        "s|colprop|app.conversations.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.conversations.status"
+      ],
+      "sqlHash": "c82298bf83afb809"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "number"
+      ],
+      "writes": [
+        "s|col|app.task_runs.number",
+        "n|col|app.task_runs.number",
+        "e|col|app.task_runs.number"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "reason"
+      ],
+      "writes": [
+        "s|col|app.task_runs.reason",
+        "n|col|app.task_runs.reason",
+        "e|col|app.task_runs.reason"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "conversations",
+        "closed_at"
+      ],
+      "writes": [
+        "s|col|app.conversations.closed_at",
+        "n|col|app.conversations.closed_at",
+        "e|col|app.conversations.closed_at"
+      ],
+      "reads": [
+        "n|tbl|app.conversations",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "concurrency_groups",
+        "concurrency_groups_project_kind_name_unique"
+      ],
+      "writes": [
+        "s|idx|app.concurrency_groups_project_kind_name_unique",
+        "n|idx|app.concurrency_groups_project_kind_name_unique",
+        "e|idx|app.concurrency_groups_project_kind_name_unique",
+        "n|rel|app.concurrency_groups_project_kind_name_unique"
+      ],
+      "reads": [
+        "n|tbl|app.concurrency_groups",
+        "n|sch|app",
+        "n|col|app.concurrency_groups.project_id",
+        "n|col|app.concurrency_groups.kind",
+        "n|col|app.concurrency_groups.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "outbox_messages",
+        "outbox_messages_topic_dedupe_key_unique"
+      ],
+      "writes": [
+        "s|idx|app.outbox_messages_topic_dedupe_key_unique",
+        "n|idx|app.outbox_messages_topic_dedupe_key_unique",
+        "e|idx|app.outbox_messages_topic_dedupe_key_unique",
+        "n|rel|app.outbox_messages_topic_dedupe_key_unique"
+      ],
+      "reads": [
+        "n|tbl|app.outbox_messages",
+        "n|sch|app",
+        "n|col|app.outbox_messages.topic",
+        "n|col|app.outbox_messages.dedupe_key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "outbox_messages",
+        "outbox_messages_status_next_attempt_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.outbox_messages_status_next_attempt_at_idx",
+        "n|idx|app.outbox_messages_status_next_attempt_at_idx",
+        "e|idx|app.outbox_messages_status_next_attempt_at_idx",
+        "n|rel|app.outbox_messages_status_next_attempt_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.outbox_messages",
+        "n|sch|app",
+        "n|col|app.outbox_messages.status",
+        "n|col|app.outbox_messages.next_attempt_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "outbox_messages",
+        "outbox_messages_ordering_key_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.outbox_messages_ordering_key_created_at_idx",
+        "n|idx|app.outbox_messages_ordering_key_created_at_idx",
+        "e|idx|app.outbox_messages_ordering_key_created_at_idx",
+        "n|rel|app.outbox_messages_ordering_key_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.outbox_messages",
+        "n|sch|app",
+        "n|col|app.outbox_messages.ordering_key",
+        "n|col|app.outbox_messages.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "outbox_messages",
+        "outbox_messages_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.outbox_messages_project_id_idx",
+        "n|idx|app.outbox_messages_project_id_idx",
+        "e|idx|app.outbox_messages_project_id_idx",
+        "n|rel|app.outbox_messages_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.outbox_messages",
+        "n|sch|app",
+        "n|col|app.outbox_messages.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_integrations",
+        "project_integrations_slack_installation_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_integrations_slack_installation_id_idx",
+        "n|idx|app.project_integrations_slack_installation_id_idx",
+        "e|idx|app.project_integrations_slack_installation_id_idx",
+        "n|rel|app.project_integrations_slack_installation_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_integrations",
+        "n|sch|app",
+        "n|col|app.project_integrations.slack_installation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_channels",
+        "slack_channels_team_channel_unique"
+      ],
+      "writes": [
+        "s|idx|app.slack_channels_team_channel_unique",
+        "n|idx|app.slack_channels_team_channel_unique",
+        "e|idx|app.slack_channels_team_channel_unique",
+        "n|rel|app.slack_channels_team_channel_unique"
+      ],
+      "reads": [
+        "n|tbl|app.slack_channels",
+        "n|sch|app",
+        "n|col|app.slack_channels.team_id",
+        "n|col|app.slack_channels.channel_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_inbound_events",
+        "slack_inbound_events_event_id_unique"
+      ],
+      "writes": [
+        "s|idx|app.slack_inbound_events_event_id_unique",
+        "n|idx|app.slack_inbound_events_event_id_unique",
+        "e|idx|app.slack_inbound_events_event_id_unique",
+        "n|rel|app.slack_inbound_events_event_id_unique"
+      ],
+      "reads": [
+        "n|tbl|app.slack_inbound_events",
+        "n|sch|app",
+        "n|col|app.slack_inbound_events.event_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_inbound_events",
+        "slack_inbound_events_received_idx"
+      ],
+      "writes": [
+        "s|idx|app.slack_inbound_events_received_idx",
+        "n|idx|app.slack_inbound_events_received_idx",
+        "e|idx|app.slack_inbound_events_received_idx",
+        "n|rel|app.slack_inbound_events_received_idx"
+      ],
+      "reads": [
+        "n|tbl|app.slack_inbound_events",
+        "n|sch|app",
+        "n|col|app.slack_inbound_events.received_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_inbound_events",
+        "slack_inbound_events_received_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.slack_inbound_events_received_at_idx",
+        "n|idx|app.slack_inbound_events_received_at_idx",
+        "e|idx|app.slack_inbound_events_received_at_idx",
+        "n|rel|app.slack_inbound_events_received_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.slack_inbound_events",
+        "n|sch|app",
+        "n|col|app.slack_inbound_events.received_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_install_state_nonces",
+        "slack_install_state_nonces_expires_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.slack_install_state_nonces_expires_at_idx",
+        "n|idx|app.slack_install_state_nonces_expires_at_idx",
+        "e|idx|app.slack_install_state_nonces_expires_at_idx",
+        "n|rel|app.slack_install_state_nonces_expires_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.slack_install_state_nonces",
+        "n|sch|app",
+        "n|col|app.slack_install_state_nonces.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_installations",
+        "slack_installations_team_id_unique"
+      ],
+      "writes": [
+        "s|idx|app.slack_installations_team_id_unique",
+        "n|idx|app.slack_installations_team_id_unique",
+        "e|idx|app.slack_installations_team_id_unique",
+        "n|rel|app.slack_installations_team_id_unique"
+      ],
+      "reads": [
+        "n|tbl|app.slack_installations",
+        "n|sch|app",
+        "n|col|app.slack_installations.team_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_threads",
+        "slack_threads_team_channel_thread_unique"
+      ],
+      "writes": [
+        "s|idx|app.slack_threads_team_channel_thread_unique",
+        "n|idx|app.slack_threads_team_channel_thread_unique",
+        "e|idx|app.slack_threads_team_channel_thread_unique",
+        "n|rel|app.slack_threads_team_channel_thread_unique"
+      ],
+      "reads": [
+        "n|tbl|app.slack_threads",
+        "n|sch|app",
+        "n|col|app.slack_threads.team_id",
+        "n|col|app.slack_threads.channel_id",
+        "n|col|app.slack_threads.thread_ts"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_threads",
+        "slack_threads_conversation_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.slack_threads_conversation_id_idx",
+        "n|idx|app.slack_threads_conversation_id_idx",
+        "e|idx|app.slack_threads_conversation_id_idx",
+        "n|rel|app.slack_threads_conversation_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.slack_threads",
+        "n|sch|app",
+        "n|col|app.slack_threads.conversation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_threads",
+        "slack_threads_slack_integration_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.slack_threads_slack_integration_id_idx",
+        "n|idx|app.slack_threads_slack_integration_id_idx",
+        "e|idx|app.slack_threads_slack_integration_id_idx",
+        "n|rel|app.slack_threads_slack_integration_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.slack_threads",
+        "n|sch|app",
+        "n|col|app.slack_threads.slack_integration_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "task_concurrency_groups",
+        "task_concurrency_groups_group_scope_idx"
+      ],
+      "writes": [
+        "s|idx|app.task_concurrency_groups_group_scope_idx",
+        "n|idx|app.task_concurrency_groups_group_scope_idx",
+        "e|idx|app.task_concurrency_groups_group_scope_idx",
+        "n|rel|app.task_concurrency_groups_group_scope_idx"
+      ],
+      "reads": [
+        "n|tbl|app.task_concurrency_groups",
+        "n|sch|app",
+        "n|col|app.task_concurrency_groups.concurrency_group_id",
+        "n|col|app.task_concurrency_groups.scope"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "task_runs",
+        "task_runs_task_id_turn_attempt_unique"
+      ],
+      "writes": [
+        "s|idx|app.task_runs_task_id_turn_attempt_unique",
+        "n|idx|app.task_runs_task_id_turn_attempt_unique",
+        "e|idx|app.task_runs_task_id_turn_attempt_unique",
+        "n|rel|app.task_runs_task_id_turn_attempt_unique"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.task_runs.task_id",
+        "n|col|app.task_runs.turn",
+        "n|col|app.task_runs.attempt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "task_runs",
+        "task_runs_task_id_live_unique"
+      ],
+      "writes": [
+        "s|idx|app.task_runs_task_id_live_unique",
+        "n|idx|app.task_runs_task_id_live_unique",
+        "e|idx|app.task_runs_task_id_live_unique",
+        "n|rel|app.task_runs_task_id_live_unique"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.task_runs.task_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "tasks",
+        "tasks_conversation_id_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.tasks_conversation_id_created_at_idx",
+        "n|idx|app.tasks_conversation_id_created_at_idx",
+        "e|idx|app.tasks_conversation_id_created_at_idx",
+        "n|rel|app.tasks_conversation_id_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.tasks.conversation_id",
+        "n|col|app.tasks.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "tasks",
+        "tasks_conversation_id_live_unique"
+      ],
+      "writes": [
+        "s|idx|app.tasks_conversation_id_live_unique",
+        "n|idx|app.tasks_conversation_id_live_unique",
+        "e|idx|app.tasks_conversation_id_live_unique",
+        "n|rel|app.tasks_conversation_id_live_unique"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.tasks.conversation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "tasks",
+        "tasks_conversation_id_waiting_unique"
+      ],
+      "writes": [
+        "s|idx|app.tasks_conversation_id_waiting_unique",
+        "n|idx|app.tasks_conversation_id_waiting_unique",
+        "e|idx|app.tasks_conversation_id_waiting_unique",
+        "n|rel|app.tasks_conversation_id_waiting_unique"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.tasks.conversation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "tasks",
+        "tasks_started_by_integration_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.tasks_started_by_integration_id_idx",
+        "n|idx|app.tasks_started_by_integration_id_idx",
+        "e|idx|app.tasks_started_by_integration_id_idx",
+        "n|rel|app.tasks_started_by_integration_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.tasks.started_by_integration_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "concurrency_groups"
+      ],
+      "writes": [
+        "s|fk|app.concurrency_groups.concurrency_groups_project_id_projects_id_fkey",
+        "n|fk|app.concurrency_groups.concurrency_groups_project_id_projects_id_fkey",
+        "e|fk|app.concurrency_groups.concurrency_groups_project_id_projects_id_fkey",
+        "n|con|app.concurrency_groups.concurrency_groups_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.concurrency_groups",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.concurrency_groups.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "outbox_messages"
+      ],
+      "writes": [
+        "s|fk|app.outbox_messages.outbox_messages_project_id_projects_id_fkey",
+        "n|fk|app.outbox_messages.outbox_messages_project_id_projects_id_fkey",
+        "e|fk|app.outbox_messages.outbox_messages_project_id_projects_id_fkey",
+        "n|con|app.outbox_messages.outbox_messages_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.outbox_messages",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.outbox_messages.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_integrations"
+      ],
+      "writes": [
+        "s|fk|app.project_integrations.project_integrations_qXeE840mAlNY_fkey",
+        "n|fk|app.project_integrations.project_integrations_qXeE840mAlNY_fkey",
+        "e|fk|app.project_integrations.project_integrations_qXeE840mAlNY_fkey",
+        "n|con|app.project_integrations.project_integrations_qXeE840mAlNY_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.project_integrations",
+        "n|sch|app",
+        "n|tbl|app.slack_installations",
+        "n|sch|app",
+        "n|col|app.project_integrations.slack_installation_id",
+        "n|col|app.slack_installations.id",
+        "e|uniqueness|app.slack_installations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_channels"
+      ],
+      "writes": [
+        "s|fk|app.slack_channels.slack_channels_sohFXUq8Qgrp_fkey",
+        "n|fk|app.slack_channels.slack_channels_sohFXUq8Qgrp_fkey",
+        "e|fk|app.slack_channels.slack_channels_sohFXUq8Qgrp_fkey",
+        "n|con|app.slack_channels.slack_channels_sohFXUq8Qgrp_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.slack_channels",
+        "n|sch|app",
+        "n|tbl|app.project_integrations",
+        "n|sch|app",
+        "n|col|app.slack_channels.slack_integration_id",
+        "n|col|app.project_integrations.id",
+        "e|uniqueness|app.project_integrations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_inbound_events"
+      ],
+      "writes": [
+        "s|fk|app.slack_inbound_events.slack_inbound_events_task_id_tasks_id_fkey",
+        "n|fk|app.slack_inbound_events.slack_inbound_events_task_id_tasks_id_fkey",
+        "e|fk|app.slack_inbound_events.slack_inbound_events_task_id_tasks_id_fkey",
+        "n|con|app.slack_inbound_events.slack_inbound_events_task_id_tasks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.slack_inbound_events",
+        "n|sch|app",
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.slack_inbound_events.task_id",
+        "n|col|app.tasks.id",
+        "e|uniqueness|app.tasks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_threads"
+      ],
+      "writes": [
+        "s|fk|app.slack_threads.slack_threads_conversation_id_conversations_id_fkey",
+        "n|fk|app.slack_threads.slack_threads_conversation_id_conversations_id_fkey",
+        "e|fk|app.slack_threads.slack_threads_conversation_id_conversations_id_fkey",
+        "n|con|app.slack_threads.slack_threads_conversation_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.slack_threads",
+        "n|sch|app",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.slack_threads.conversation_id",
+        "n|col|app.conversations.id",
+        "e|uniqueness|app.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_threads"
+      ],
+      "writes": [
+        "s|fk|app.slack_threads.slack_threads_slack_integration_id_project_integrations_id_fkey",
+        "n|fk|app.slack_threads.slack_threads_slack_integration_id_project_integrations_id_fkey",
+        "e|fk|app.slack_threads.slack_threads_slack_integration_id_project_integrations_id_fkey",
+        "n|con|app.slack_threads.slack_threads_slack_integration_id_project_integrations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.slack_threads",
+        "n|sch|app",
+        "n|tbl|app.project_integrations",
+        "n|sch|app",
+        "n|col|app.slack_threads.slack_integration_id",
+        "n|col|app.project_integrations.id",
+        "e|uniqueness|app.project_integrations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "task_concurrency_groups"
+      ],
+      "writes": [
+        "s|fk|app.task_concurrency_groups.task_concurrency_groups_task_id_tasks_id_fkey",
+        "n|fk|app.task_concurrency_groups.task_concurrency_groups_task_id_tasks_id_fkey",
+        "e|fk|app.task_concurrency_groups.task_concurrency_groups_task_id_tasks_id_fkey",
+        "n|con|app.task_concurrency_groups.task_concurrency_groups_task_id_tasks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.task_concurrency_groups",
+        "n|sch|app",
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.task_concurrency_groups.task_id",
+        "n|col|app.tasks.id",
+        "e|uniqueness|app.tasks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "task_concurrency_groups"
+      ],
+      "writes": [
+        "s|fk|app.task_concurrency_groups.task_concurrency_groups_project_id_projects_id_fkey",
+        "n|fk|app.task_concurrency_groups.task_concurrency_groups_project_id_projects_id_fkey",
+        "e|fk|app.task_concurrency_groups.task_concurrency_groups_project_id_projects_id_fkey",
+        "n|con|app.task_concurrency_groups.task_concurrency_groups_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.task_concurrency_groups",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.task_concurrency_groups.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "task_concurrency_groups"
+      ],
+      "writes": [
+        "s|fk|app.task_concurrency_groups.task_concurrency_groups_TGr5tzLi8MBz_fkey",
+        "n|fk|app.task_concurrency_groups.task_concurrency_groups_TGr5tzLi8MBz_fkey",
+        "e|fk|app.task_concurrency_groups.task_concurrency_groups_TGr5tzLi8MBz_fkey",
+        "n|con|app.task_concurrency_groups.task_concurrency_groups_TGr5tzLi8MBz_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.task_concurrency_groups",
+        "n|sch|app",
+        "n|tbl|app.concurrency_groups",
+        "n|sch|app",
+        "n|col|app.task_concurrency_groups.concurrency_group_id",
+        "n|col|app.concurrency_groups.id",
+        "e|uniqueness|app.concurrency_groups.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "tasks"
+      ],
+      "writes": [
+        "s|fk|app.tasks.tasks_started_by_integration_id_project_integrations_id_fkey",
+        "n|fk|app.tasks.tasks_started_by_integration_id_project_integrations_id_fkey",
+        "e|fk|app.tasks.tasks_started_by_integration_id_project_integrations_id_fkey",
+        "n|con|app.tasks.tasks_started_by_integration_id_project_integrations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|tbl|app.project_integrations",
+        "n|sch|app",
+        "n|col|app.tasks.started_by_integration_id",
+        "n|col|app.project_integrations.id",
+        "e|uniqueness|app.project_integrations.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "conversation_messages"
+      ],
+      "writes": [
+        "s|ck|app.conversation_messages.conversation_messages_kind_check",
+        "n|ck|app.conversation_messages.conversation_messages_kind_check",
+        "e|ck|app.conversation_messages.conversation_messages_kind_check",
+        "n|con|app.conversation_messages.conversation_messages_kind_check"
+      ],
+      "reads": [
+        "n|tbl|app.conversation_messages",
+        "n|sch|app",
+        "n|col|app.conversation_messages.kind"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "conversation_messages"
+      ],
+      "writes": [
+        "s|ck|app.conversation_messages.conversation_messages_author_check",
+        "n|ck|app.conversation_messages.conversation_messages_author_check",
+        "e|ck|app.conversation_messages.conversation_messages_author_check",
+        "n|con|app.conversation_messages.conversation_messages_author_check"
+      ],
+      "reads": [
+        "n|tbl|app.conversation_messages",
+        "n|sch|app",
+        "n|col|app.conversation_messages.author_kind",
+        "n|col|app.conversation_messages.author_user_id",
+        "n|col|app.conversation_messages.author_external_json"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "projects"
+      ],
+      "writes": [
+        "s|ck|app.projects.projects_schema_version_check",
+        "n|ck|app.projects.projects_schema_version_check",
+        "e|ck|app.projects.projects_schema_version_check",
+        "n|con|app.projects.projects_schema_version_check"
+      ],
+      "reads": [
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.projects.schema_version"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "tasks"
+      ],
+      "writes": [
+        "s|ck|app.tasks.tasks_chat_config_conversation_check",
+        "n|ck|app.tasks.tasks_chat_config_conversation_check",
+        "e|ck|app.tasks.tasks_chat_config_conversation_check",
+        "n|con|app.tasks.tasks_chat_config_conversation_check"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.tasks.chat_config_json",
+        "n|col|app.tasks.conversation_id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_integrations"
+      ],
+      "writes": [
+        "s|ck|app.project_integrations.project_integrations_kind_installation_check"
+      ],
+      "reads": [
+        "n|tbl|app.project_integrations",
+        "n|sch|app",
+        "n|col|app.project_integrations.kind",
+        "n|col|app.project_integrations.installation_id",
+        "n|col|app.project_integrations.slack_installation_id",
+        "e|col|app.project_integrations.kind",
+        "e|col|app.project_integrations.installation_id"
+      ],
+      "sqlHash": "00ad03efe1267df7"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "tasks"
+      ],
+      "writes": [
+        "s|ck|app.tasks.tasks_owner_check"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.tasks.work_item_id",
+        "n|col|app.tasks.conversation_id",
+        "n|col|app.tasks.started_by_schedule_id",
+        "n|col|app.tasks.started_by_integration_id",
+        "e|col|app.tasks.work_item_id",
+        "e|col|app.tasks.conversation_id",
+        "e|col|app.tasks.started_by_schedule_id"
+      ],
+      "sqlHash": "e89fffe7e3e2c5ee"
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "task_run_reason"
+      ],
+      "writes": [
+        "s|enum|public.task_run_reason",
+        "n|enum|public.task_run_reason",
+        "e|enum|public.task_run_reason",
+        "n|type|public.task_run_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "concurrency_groups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "outbox_messages",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "slack_channels",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "slack_inbound_events",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "slack_install_state_nonces",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "slack_installations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "slack_threads",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "task_concurrency_groups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "concurrency_group_kind",
+        "values": [
+          "step",
+          "schedule",
+          "named",
+          "chat"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "concurrency_group_per",
+        "values": [
+          "workItem",
+          "project"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "outbox_message_status",
+        "values": [
+          "pending",
+          "sending",
+          "sent",
+          "failed",
+          "cancelled"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "slack_inbound_event_status",
+        "values": [
+          "received",
+          "started",
+          "followed_up",
+          "ignored",
+          "rejected",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "slack_installation_status",
+        "values": [
+          "active",
+          "revoked"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_schedules",
+        "name": "concurrency_group_keys",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "kind",
+        "type": "concurrency_group_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "per",
+        "type": "concurrency_group_per",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "max",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "waiting",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "conversation_messages",
+        "name": "author_external_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "conversation_messages",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'reply'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "conversation_messages",
+        "name": "quote_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "topic",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "payload_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "dedupe_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "ordering_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "status",
+        "type": "outbox_message_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "next_attempt_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "claimed_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "last_error_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "last_error_message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "result_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "sent_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_integrations",
+        "name": "slack_installation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_integrations",
+        "name": "settings_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "projects",
+        "name": "chat_defaults_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "projects",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_channels",
+        "name": "slack_integration_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_channels",
+        "name": "team_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_channels",
+        "name": "channel_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "team_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "slack_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "payload_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "status",
+        "type": "slack_inbound_event_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'received'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "task_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "received_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "processed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_install_state_nonces",
+        "name": "nonce",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_install_state_nonces",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_install_state_nonces",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "team_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "team_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "bot_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "app_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "scopes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "bot_token_ciphertext",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "bot_token_iv",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "bot_token_auth_tag",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "bot_token_key_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "credential_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "installed_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "status",
+        "type": "slack_installation_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "team_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "channel_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "thread_ts",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "conversation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "slack_integration_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "ack_ts",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "concurrency_groups_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_concurrency_groups",
+        "name": "task_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_concurrency_groups",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_concurrency_groups",
+        "name": "concurrency_group_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_concurrency_groups",
+        "name": "scope",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "turn",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "attempt",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "head_commit",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "started_by_integration_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "chat_config_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "concurrency_groups_project_kind_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "outbox_messages_topic_dedupe_key_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "topic",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "dedupe_key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "outbox_messages_status_next_attempt_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "next_attempt_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "outbox_messages_ordering_key_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ordering_key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"ordering_key\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "outbox_messages_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_integrations",
+        "name": "project_integrations_slack_installation_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "slack_installation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_channels",
+        "name": "slack_channels_team_channel_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "team_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "channel_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "slack_inbound_events_event_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "slack_inbound_events_received_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "received_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"status\" = 'received'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "slack_inbound_events_received_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "received_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_install_state_nonces",
+        "name": "slack_install_state_nonces_expires_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "slack_installations_team_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "team_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "slack_threads_team_channel_thread_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "team_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "channel_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "thread_ts",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "slack_threads_conversation_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "slack_threads_slack_integration_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "slack_integration_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_concurrency_groups",
+        "name": "task_concurrency_groups_group_scope_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "concurrency_group_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "scope",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "task_runs_task_id_turn_attempt_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "task_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "turn",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "attempt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "task_runs_task_id_live_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "task_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" in ('queued', 'running')",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "tasks_conversation_id_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "tasks_conversation_id_live_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" in ('waiting_for_work', 'queued', 'running', 'waiting_for_person')",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "tasks_conversation_id_waiting_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" not in ('waiting_for_work', 'queued', 'running', 'waiting_for_person', 'succeeded', 'failed', 'cancelled')",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "tasks_started_by_integration_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "started_by_integration_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "concurrency_groups_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "outbox_messages_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_integrations",
+        "name": "project_integrations_qXeE840mAlNY_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "slack_installation_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "slack_installations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_channels",
+        "name": "slack_channels_sohFXUq8Qgrp_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "slack_integration_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "project_integrations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "slack_inbound_events_task_id_tasks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "task_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "tasks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "slack_threads_conversation_id_conversations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "conversation_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "conversations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "slack_threads_slack_integration_id_project_integrations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "slack_integration_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "project_integrations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_concurrency_groups",
+        "name": "task_concurrency_groups_task_id_tasks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "task_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "tasks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_concurrency_groups",
+        "name": "task_concurrency_groups_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_concurrency_groups",
+        "name": "task_concurrency_groups_TGr5tzLi8MBz_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "concurrency_group_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "concurrency_groups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "tasks_started_by_integration_id_project_integrations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "started_by_integration_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "project_integrations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_channels",
+        "name": "slack_channels_pkey",
+        "columns": [
+          "slack_integration_id",
+          "channel_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_concurrency_groups",
+        "name": "task_concurrency_groups_pkey",
+        "columns": [
+          "task_id",
+          "concurrency_group_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "concurrency_groups",
+        "name": "concurrency_groups_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "outbox_messages_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "slack_inbound_events_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_install_state_nonces",
+        "name": "slack_install_state_nonces_pkey",
+        "columns": [
+          "nonce"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "slack_installations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_threads",
+        "name": "slack_threads_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "conversation_messages",
+        "name": "conversation_messages_kind_check",
+        "value": "\"kind\" in ('reply', 'steer')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "conversation_messages",
+        "name": "conversation_messages_author_check",
+        "value": "case \"author_kind\"\n        when 'agent' then \"author_user_id\" is null and \"author_external_json\" is null\n        when 'person' then (\"author_user_id\" is null) <> (\"author_external_json\" is null)\n        else \"author_user_id\" is not null and \"author_external_json\" is null\n      end",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "outbox_messages_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "outbox_messages",
+        "name": "outbox_messages_attempts_check",
+        "value": "\"attempts\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "projects",
+        "name": "projects_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "slack_inbound_events_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_installations",
+        "name": "slack_installations_token_shape_check",
+        "value": "(\"status\" = 'active' and num_nonnulls(\"bot_token_ciphertext\", \"bot_token_iv\", \"bot_token_auth_tag\", \"bot_token_key_version\") = 4)\n        or (\"status\" = 'revoked' and num_nonnulls(\"bot_token_ciphertext\", \"bot_token_iv\", \"bot_token_auth_tag\", \"bot_token_key_version\") = 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "tasks_chat_config_conversation_check",
+        "value": "\"chat_config_json\" IS NULL OR \"conversation_id\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"app\",\"task_messages\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"task_run_reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"conversations\",\"closed_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"task_messages\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"task_messages\",\"task_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"task_messages\",\"author_user_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"task_messages\",\"body\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"task_messages\",\"quote_text\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"task_messages\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"task_runs\",\"number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"task_runs\",\"reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"task_messages_task_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"task_runs_task_id_number_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"tasks_conversation_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"app\",\"task_messages\",\"task_messages_task_id_tasks_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"app\",\"task_messages\",\"task_messages_pkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"conversation_status\"]",
+      "set": {
+        "values": [
+          "working",
+          "queued",
+          "idle"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"project_integration_kind\"]",
+      "set": {
+        "values": [
+          "github_app",
+          "github_token",
+          "bitbucket",
+          "jira",
+          "slack"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"task_lifecycle_status\"]",
+      "set": {
+        "values": [
+          "waiting_for_concurrency_slot",
+          "waiting_for_work",
+          "waiting_for_turn",
+          "queued",
+          "running",
+          "waiting_for_person",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"app\",\"project_integrations\",\"project_integrations_kind_installation_check\"]",
+      "set": {
+        "value": "(\"kind\" = 'github_app') = (\"installation_id\" IS NOT NULL) AND (\"kind\"::text = 'slack') = (\"slack_installation_id\" IS NOT NULL)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"app\",\"tasks\",\"tasks_owner_check\"]",
+      "set": {
+        "value": "\"work_item_id\" IS NOT NULL OR \"conversation_id\" IS NOT NULL OR \"started_by_schedule_id\" IS NOT NULL OR \"started_by_integration_id\" IS NOT NULL"
+      }
+    }
+  ]
+}

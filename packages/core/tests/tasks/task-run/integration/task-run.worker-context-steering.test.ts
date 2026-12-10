@@ -46,10 +46,13 @@ describe("task worker context: step steering", () => {
     projectId = parseUuidV7(project.id);
     const stepDefinition = await unwrapAsync(
       apiClient.api["step-definitions"].post(
-        buildStepDefinitionPayload(
-          projectId,
-          `steering_step_${crypto.randomUUID()}`,
-        ),
+        {
+          ...buildStepDefinitionPayload(
+            projectId,
+            `steering_step_${crypto.randomUUID()}`,
+          ),
+          maxTurns: 2,
+        },
         { headers: { ...owner.authHeaders } },
       ),
     );
@@ -206,6 +209,7 @@ describe("task worker context: step steering", () => {
       .replaceAll(taskRunId, "<taskRunId>")
       .replaceAll(workItemId, "<workItemId>")
       .replaceAll(stepDefinitionKey, "<stepKey>")
+      .replace(/\buser-[0-9a-f]{12}\b/g, "<user>")
       .replace(/"workItemId": "[^"]+"/g, '"workItemId": "<workItemId>"')
       .replace(/"platformKey": "[^"]+"/g, '"platformKey": "<platformKey>"');
   };

@@ -5,6 +5,8 @@
  * dropped and never created. The group is the step key on the work item, so
  * every version of the step, and every way its Tasks were started (`POST
  * /tasks`, default assignment, an automation, a pipeline visit), share it.
+ * With `per: "project"` the group is the step key across the project, and
+ * every Task of the step joins it, with a work item or without.
  *
  * Every Task of the group that hasn't ended holds a place, including one
  * waiting for a person or for its work item's blockers: it's still live and
@@ -13,196 +15,488 @@
  * Steps without `concurrency`, and prompt Tasks (no step definition), skip
  * the group.
  *
- * A Task a schedule started belongs to the schedule's group instead: every
- * Task the schedule started, limited by the schedule rule's `concurrency`.
- * Its step's own per-work-item `concurrency` doesn't apply to it, and it
- * doesn't count against that step's group on any work item.
+ * A step version can also name up to two named groups
+ * (`concurrencyGroups`), which every Task of that version joins when it has
+ * a value for the group's `per`; groups of different steps that name the
+ * same group are shared.
  *
- * Arrivals and promotions take the group's advisory lock
- * (`TaskRepo.lockConcurrencyGroup`) for the rest of their transaction, so
- * two of them in parallel take turns and see each other's Tasks.
+ * A Task a schedule started also belongs to the schedule's group: every
+ * Task the schedule started, limited by the schedule rule's `concurrency`,
+ * and to the named groups the rule joins (`concurrencyGroups`).
+ * It has no work item, so its step's per-work-item group doesn't apply to
+ * it; a project-wide step group does.
+ *
+ * A chat joins the own group of the chat config source its concurrency
+ * came from (`kind: "chat"`, named by the source, project-wide) and the
+ * named group the config names (`chatConcurrencyDeclarer`).
+ *
+ * A Task can be in several groups; it's admitted only when every one has
+ * room, and otherwise waits (holding a place in none) or is dropped.
+ * Arrivals, retries and promotions take their groups' advisory locks
+ * (`TaskRepo.lockConcurrencyGroups`), sorted by lock key, for the rest of
+ * their transaction, so two of them in parallel take turns, see each other's
+ * Tasks and never deadlock.
  */
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
-import type { AutomationScheduleRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-schedule-repo";
-import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
+import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
+import {
+  ConcurrencyGroupEntity,
+  type ConcurrencyGroupPer,
+} from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-entity";
+import {
+  stepConcurrencyLimit,
+  stepConcurrencyPer,
+} from "@scarn/core/pipeline-definitions/step-definition/domain/step-concurrency";
 import type { StepConcurrency } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
+import type { ChatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
 import type { TaskEntity } from "../domain/task-entity";
+import { limitedInLockOrder } from "./concurrency-group-lock-order";
 import type { TaskPipelineRunPort } from "./task-pipeline-run-port";
+import { followUpRunBase, holdsFloor } from "./follow-up";
+import { takePromotable } from "./task-group-promotion";
 import {
-  isScheduleConcurrencyGroup,
+  concurrencyGroupKeyOf,
   type ConcurrencyGroupKey,
-  type ScheduleConcurrencyGroupKey,
-  type StepConcurrencyGroupKey,
+  type TaskMembership,
   type TaskRepo,
 } from "./task-repo";
 
 export const CONCURRENCY_GROUP_FULL = "Scarn.ConcurrencyGroupFull";
 
+/**
+ * Which group instance was full: its kind, name and scope (a work item ID,
+ * or `''` project-wide).
+ */
+export type FullConcurrencyGroup = Pick<
+  ConcurrencyGroupKey,
+  "kind" | "name" | "scope"
+>;
+
+/**
+ * How an error or outcome names a full group: `scope` is the work item ID
+ * the instance is keyed by, or null for a project-wide group.
+ */
+export type FullConcurrencyGroupRef = {
+  kind: ConcurrencyGroupKey["kind"];
+  name: string;
+  scope: string | null;
+};
+
+export const fullConcurrencyGroupRef = (
+  group: FullConcurrencyGroup,
+): FullConcurrencyGroupRef => ({
+  kind: group.kind,
+  name: group.name,
+  scope: group.scope === "" ? null : group.scope,
+});
+
+/**
+ * A live Task in a full group instance, as the 409 names it (decision 18 of
+ * `docs/plans/conversations-never-end.md`): its name (null for a prompt
+ * Task), whether it holds a place or waits for one, and its page relative
+ * to the project.
+ */
+export type ConcurrencyGroupHolder = {
+  taskId: UuidV7;
+  name: string | null;
+  state: "running" | "waiting";
+  href: string;
+};
+
+const isSlotWaiting = (task: TaskEntity): boolean =>
+  task.status === "waiting_for_concurrency_slot";
+
+const holderOf = (task: TaskEntity): ConcurrencyGroupHolder => ({
+  taskId: task.id,
+  name: task.name,
+  state: isSlotWaiting(task) ? "waiting" : "running",
+  href: `runs/tasks/${task.id}`,
+});
+
 /** Where a Task that arrives at its group goes. */
 export type Arrival =
   | { decision: "admit" }
   | { decision: "wait" }
-  /** `heldBy` are the Tasks holding the group's places, oldest first. */
-  | { decision: "drop"; heldBy: UuidV7[] };
+  /**
+   * `heldBy` are the Tasks holding the full `group`'s places, oldest first;
+   * `holders` every live Task in it, the waiting ones too.
+   */
+  | {
+      decision: "drop";
+      group: ConcurrencyGroupKey;
+      heldBy: UuidV7[];
+      holders: ConcurrencyGroupHolder[];
+    };
 
-/** A Task's group and the limit its step version or schedule sets; null skips the group. */
-export type TaskGroupArrival = ConcurrencyGroupKey & {
-  concurrency: StepConcurrency | null;
+const fullGroupText = (group: FullConcurrencyGroup) => {
+  switch (group.kind) {
+    case "step":
+      return {
+        message: `The concurrency group of step "${group.name}" on this work item is full`,
+        meta: { stepKey: group.name },
+      };
+    case "schedule":
+      return {
+        message: `The concurrency group of schedule ${group.name} is full`,
+        meta: { scheduleId: group.name },
+      };
+    case "named":
+      return {
+        message: `The concurrency group "${group.name}" is full`,
+        meta: {},
+      };
+    case "chat":
+      return {
+        message: `The chat concurrency group of ${group.name} is full`,
+        meta: {},
+      };
+  }
 };
 
-/** Which group was full: a step key on a work item, or a schedule. */
-export type FullConcurrencyGroup =
-  | Pick<StepConcurrencyGroupKey, "stepKey">
-  | Pick<ScheduleConcurrencyGroupKey, "scheduleId">;
+const holderText = (holder: ConcurrencyGroupHolder) =>
+  `${holder.name ?? `Task ${holder.taskId}`} is ${holder.state}`;
 
-/** A new Task was dropped because its concurrency group is full (409). */
+const groupLabel = (group: FullConcurrencyGroup) =>
+  group.scope === "" ? group.name : `${group.name} on this work item`;
+
+/**
+ * Decision 18's copy: who holds the group and what to do, e.g. "Grilling is
+ * running and Plan is waiting in plan on this work item. Try again when one
+ * of them ends."
+ */
+const holdersMessage = (
+  group: FullConcurrencyGroup,
+  holders: readonly ConcurrencyGroupHolder[],
+) => {
+  const named = holders.map(holderText);
+  const who =
+    named.length <= 2
+      ? named.join(" and ")
+      : `${named.slice(0, -1).join(", ")} and ${String(named.at(-1))}`;
+  const which = holders.length === 1 ? "it" : "one of them";
+  return `${who} in ${groupLabel(group)}. Try again when ${which} ends.`;
+};
+
+/**
+ * A new Task was dropped because a concurrency group of it is full (409).
+ * `meta.group` names the first full group in lock order and `meta.heldBy`
+ * lists the Tasks holding its places, oldest first; `meta.stepKey` /
+ * `meta.scheduleId` are also set when that group is a step's / schedule's.
+ * With `holders`, `meta.holders` names every live Task in the group (name,
+ * whether it runs or waits, and its page) and the message says who to wait
+ * for.
+ */
 export class ConcurrencyGroupFullError extends CoreError {
+  readonly group: FullConcurrencyGroup;
   readonly heldBy: UuidV7[];
+  readonly holders: ConcurrencyGroupHolder[];
 
-  constructor(group: FullConcurrencyGroup, heldBy: readonly UuidV7[]) {
+  constructor(
+    group: FullConcurrencyGroup,
+    heldBy: readonly UuidV7[],
+    holders: readonly ConcurrencyGroupHolder[] = [],
+  ) {
     const held = `it is held by Task${heldBy.length === 1 ? "" : "s"} ${heldBy.join(", ")}`;
+    const { message, meta } = fullGroupText(group);
     super({
       code: CONCURRENCY_GROUP_FULL,
-      ...("scheduleId" in group
-        ? {
-            message: `The concurrency group of schedule ${group.scheduleId} is full; ${held}`,
-            meta: { scheduleId: group.scheduleId, heldBy: [...heldBy] },
-          }
-        : {
-            message: `The concurrency group of step "${group.stepKey}" on this work item is full; ${held}`,
-            meta: { stepKey: group.stepKey, heldBy: [...heldBy] },
-          }),
+      message:
+        holders.length > 0
+          ? holdersMessage(group, holders)
+          : `${message}; ${held}`,
+      meta: {
+        ...meta,
+        group: fullConcurrencyGroupRef(group),
+        heldBy: [...heldBy],
+        ...(holders.length > 0 ? { holders: [...holders] } : {}),
+      },
       status: 409,
     });
+    this.group = { kind: group.kind, name: group.name, scope: group.scope };
     this.heldBy = [...heldBy];
+    this.holders = [...holders];
   }
 }
 
-/** A Task's group and the limit to apply to it; null when it has none. */
-type ResolvedGroup = {
-  key: ConcurrencyGroupKey;
-  concurrency: StepConcurrency | null;
+/**
+ * What declares a new Task's groups: the step version it starts (its key,
+ * limit and named groups), and the schedule that started it. Null when there
+ * is none.
+ */
+export type TaskDeclarers = {
+  /** For a follow-up, the Task it follows: the follow-up joins its group instances. */
+  followed?: { taskId: UuidV7 } | undefined;
+  step: {
+    stepKey: string;
+    concurrency: StepConcurrency | null;
+    namedGroups: readonly string[];
+  } | null;
+  schedule: {
+    scheduleId: UuidV7;
+    concurrency: StepConcurrency | null;
+    concurrencyGroupKeys: readonly string[];
+  } | null;
+  /** A starting chat's config source: its own group (`kind: "chat"`) and named group. */
+  chat?: ChatConcurrencyDeclarer | null | undefined;
 };
+
+/** The values of a new Task that a group's `per` can be keyed by. */
+export type TaskScopeValues = Pick<TaskEntity, "projectId" | "workItemId">;
+
+const scopeOf = (
+  per: ConcurrencyGroupPer,
+  task: TaskScopeValues,
+): string | null => (per === "project" ? "" : task.workItemId);
 
 export type TaskGroupDeps = {
   taskRepo: TaskRepo;
-  taskRunRepo: Pick<TaskRunRepo, "create">;
-  stepDefinitionRepo: Pick<
-    StepDefinitionRepo,
-    "load" | "listLatestActiveByKeys"
+  concurrencyGroupRepo: Pick<
+    ConcurrencyGroupRepo,
+    "findOrCreate" | "findNamedForShare" | "loadMany"
   >;
-  automationScheduleRepo: Pick<AutomationScheduleRepo, "load">;
+  taskRunRepo: Pick<TaskRunRepo, "create" | "listOutlinesByTaskId">;
   workItemBlockRepo: Pick<WorkItemBlockRepo, "listIdsWithOpenBlockers">;
   taskPipelineRun: Pick<TaskPipelineRunPort, "findVisitBaseBranch">;
   timeProvider: TimeProvider;
   workNotifier: WorkNotifier;
 };
 
-const isSlotWaiting = (task: TaskEntity): boolean =>
-  task.status === "waiting_for_concurrency_slot";
-
 export class TaskGroup {
   constructor(private readonly deps: TaskGroupDeps) {}
 
-  /** An ended Task reacquires a place, never joining the waiting queue. */
-  async reacquire(task: TaskEntity, tx: DbExecutor): Promise<void> {
-    const group = await this.reacquiredGroup(task, tx);
-    if (group === null || group.concurrency === null) {
-      return;
-    }
-    await this.deps.taskRepo.lockConcurrencyGroup(group.key, tx);
-    const live = await this.deps.taskRepo.listLiveInConcurrencyGroup(
-      group.key,
-      tx,
-    );
-    const holding = live.filter(
-      (each) => each.id !== task.id && !isSlotWaiting(each),
-    );
-    if (holding.length >= group.concurrency.max) {
-      throw new ConcurrencyGroupFullError(
-        group.key,
-        holding.map((each) => each.id),
+  /**
+   * The groups a new Task joins: every group its declarers declare for
+   * which the Task has a value of the stored group's `per`, each once.
+   * A step declares its own group (`per` from its limit, per work item by
+   * default) and its version's named groups; a schedule its own (`per:
+   * "project"`) and its rule's named groups; a chat's config source its
+   * own (`per: "project"`, with a limit) and its named group; a followed Task the group
+   * instances it's in, since its follow-up runs the same config (ADR 0024,
+   * decision 5). A missing group row is created with the declarer's `per`
+   * and limit; an existing row's `per` wins over the declarer's. A named
+   * group is never created here: publishing checked it exists, and one
+   * deleted since still applies, since the version still declares it.
+   */
+  async groupsOf(
+    task: TaskScopeValues,
+    declarers: TaskDeclarers,
+    tx: DbExecutor,
+  ): Promise<TaskMembership[]> {
+    const now = this.deps.timeProvider.now();
+    const declared: ConcurrencyGroupEntity[] = [];
+    if (declarers.step) {
+      declared.push(
+        ConcurrencyGroupEntity.create({
+          projectId: task.projectId,
+          kind: "step",
+          name: declarers.step.stepKey,
+          per: stepConcurrencyPer(declarers.step.concurrency),
+          limit: stepConcurrencyLimit(declarers.step.concurrency),
+          now,
+        }),
       );
     }
+    if (declarers.schedule) {
+      declared.push(
+        ConcurrencyGroupEntity.create({
+          projectId: task.projectId,
+          kind: "schedule",
+          name: declarers.schedule.scheduleId,
+          per: "project",
+          limit: stepConcurrencyLimit(declarers.schedule.concurrency),
+          now,
+        }),
+      );
+    }
+    if (declarers.chat?.limit) {
+      declared.push(
+        ConcurrencyGroupEntity.create({
+          projectId: task.projectId,
+          kind: "chat",
+          name: declarers.chat.source,
+          per: "project",
+          limit: declarers.chat.limit,
+          now,
+        }),
+      );
+    }
+    const groups = [];
+    for (const candidate of declared) {
+      groups.push(
+        await this.deps.concurrencyGroupRepo.findOrCreate(candidate, tx),
+      );
+    }
+    const namedGroups = [
+      ...new Set([
+        ...(declarers.step?.namedGroups ?? []),
+        ...(declarers.schedule?.concurrencyGroupKeys ?? []),
+        ...(declarers.chat?.namedGroup ? [declarers.chat.namedGroup] : []),
+      ]),
+    ];
+    if (namedGroups.length > 0) {
+      groups.push(
+        ...(await this.deps.concurrencyGroupRepo.findNamedForShare(
+          { projectId: task.projectId, names: namedGroups },
+          tx,
+        )),
+      );
+    }
+    const memberships: TaskMembership[] = declarers.followed
+      ? await this.membershipsOf(declarers.followed.taskId, tx)
+      : [];
+    for (const group of groups) {
+      const scope = scopeOf(group.per, task);
+      if (
+        scope === null ||
+        memberships.some((each) => each.group.id === group.id)
+      ) {
+        continue;
+      }
+      memberships.push({ group, scope });
+    }
+    return memberships;
   }
 
-  /**
-   * Decides, under the group's lock, whether a new Task of the group is let
-   * in (`admit`), waits for a place (`wait`) or is dropped (`drop`). The
-   * caller creates the Task in the same transaction, so the lock covers it.
-   */
-  async arrive(arrival: TaskGroupArrival, tx: DbExecutor): Promise<Arrival> {
-    const { concurrency } = arrival;
-    if (concurrency === null) {
-      return { decision: "admit" };
-    }
-    await this.deps.taskRepo.lockConcurrencyGroup(arrival, tx);
-    const live = await this.deps.taskRepo.listLiveInConcurrencyGroup(
-      arrival,
+  /** The group instances `taskId` is in, as memberships a new Task can join. */
+  private async membershipsOf(
+    taskId: UuidV7,
+    tx: DbExecutor,
+  ): Promise<TaskMembership[]> {
+    const keys = await this.deps.taskRepo.listMemberships(taskId, tx);
+    const rows = await this.deps.concurrencyGroupRepo.loadMany(
+      keys.map((key) => key.groupId),
       tx,
     );
-    const holding = live.filter((task) => !isSlotWaiting(task));
-    if (holding.length < concurrency.max) {
-      return { decision: "admit" };
-    }
-    if (live.length - holding.length < concurrency.waiting) {
-      return { decision: "wait" };
-    }
-    return { decision: "drop", heldBy: holding.map((task) => task.id) };
+    return keys.flatMap((key) => {
+      const group = rows.find((row) => row.id === key.groupId);
+      return group ? [{ group, scope: key.scope }] : [];
+    });
   }
 
   /**
-   * `task` ended (or was cancelled while it waited): under the group's lock,
-   * admits the oldest waiting Tasks into the places now free (`admit`). The
-   * limit is the latest active version's of the step key, else the ended
-   * Task's version's; with no limit left every waiting Task is admitted.
-   * A schedule's limit is the schedule's. A pipeline visit's Task starts from
-   * its visit's base branch and, as on arrival, doesn't wait for the work
-   * item's blockers; a scheduled Task has no work item to wait for.
+   * An ended Task reacquires a place in every group it's in, all or nothing,
+   * never joining a waiting queue; throws `ConcurrencyGroupFullError` naming
+   * the first full group in lock order.
+   */
+  async reacquire(task: TaskEntity, tx: DbExecutor): Promise<void> {
+    const groups = limitedInLockOrder(
+      await this.deps.taskRepo.listMemberships(task.id, tx),
+    );
+    if (groups.length === 0) {
+      return;
+    }
+    await this.deps.taskRepo.lockConcurrencyGroups(groups, tx);
+    for (const group of groups) {
+      const live = await this.deps.taskRepo.listLiveInConcurrencyGroup(
+        group,
+        tx,
+      );
+      const holding = live.filter(
+        (each) => each.id !== task.id && !isSlotWaiting(each),
+      );
+      if (holding.length >= (group.max ?? Infinity)) {
+        throw new ConcurrencyGroupFullError(
+          group,
+          holding.map((each) => each.id),
+        );
+      }
+    }
+  }
+
+  /**
+   * Decides, under its groups' locks (taken in lock order), whether a new
+   * Task with these memberships (from `groupsOf`) is let in (`admit`: every
+   * group has room), waits (`wait`: some group is full but has waiting room
+   * left in every full one) or is dropped (`drop`: some full group has no
+   * waiting room; it names the first in lock order), under the limits stored
+   * on the group rows. A waiting Task holds a place in none of its groups.
+   * The caller creates the Task and its memberships in the same transaction,
+   * so the locks cover them. `leaving` are live Tasks the caller is about to
+   * end in the same transaction: they're counted as gone.
+   */
+  async arrive(
+    memberships: readonly TaskMembership[],
+    tx: DbExecutor,
+    { leaving = [] }: { leaving?: readonly UuidV7[] } = {},
+  ): Promise<Arrival> {
+    const groups = limitedInLockOrder(memberships.map(concurrencyGroupKeyOf));
+    if (groups.length === 0) {
+      return { decision: "admit" };
+    }
+    await this.deps.taskRepo.lockConcurrencyGroups(groups, tx);
+    const gone = new Set<string>(leaving);
+    let arrival: Arrival = { decision: "admit" };
+    for (const group of groups) {
+      const live = (
+        await this.deps.taskRepo.listLiveInConcurrencyGroup(group, tx)
+      ).filter((task) => !gone.has(task.id));
+      const holding = live.filter((task) => !isSlotWaiting(task));
+      if (holding.length < (group.max ?? Infinity)) {
+        continue;
+      }
+      if (live.length - holding.length >= (group.waiting ?? 0)) {
+        return {
+          decision: "drop",
+          group,
+          heldBy: holding.map((task) => task.id),
+          holders: live.map(holderOf),
+        };
+      }
+      arrival = { decision: "wait" };
+    }
+    return arrival;
+  }
+
+  /**
+   * `task` ended (or was cancelled while it waited): admits, oldest first,
+   * the waiting Tasks in its groups that now have room in every group
+   * they're in (`takePromotable`), under the limits stored on the group rows,
+   * which a deleted group keeps; a group with no limit has room for all. A
+   * pipeline visit's Task starts from its visit's base branch and, as on
+   * arrival, doesn't wait for its work item's blockers; a Task with no work
+   * item has none to wait for.
    */
   async ended(task: TaskEntity, tx: DbExecutor): Promise<void> {
-    const resolved = await this.endedGroup(task, tx);
-    if (resolved === null) {
-      return;
-    }
-    const { key: group, concurrency } = resolved;
-    await this.deps.taskRepo.lockConcurrencyGroup(group, tx);
-    const live = await this.deps.taskRepo.listLiveInConcurrencyGroup(group, tx);
-    const holding = live.filter((each) => !isSlotWaiting(each)).length;
-    const free =
-      concurrency === null ? Infinity : Math.max(0, concurrency.max - holding);
-    if (free === 0) {
-      return;
-    }
-    const waiting = await this.deps.taskRepo.lockWaitingInConcurrencyGroup(
-      group,
-      tx,
-    );
-    const promoted = waiting.slice(0, free);
+    const promoted = await takePromotable(task, this.deps, tx);
     if (promoted.length === 0) {
       return;
     }
-    const blocked =
-      !isScheduleConcurrencyGroup(group) &&
-      (
-        await this.deps.workItemBlockRepo.listIdsWithOpenBlockers(
-          [group.workItemId],
-          tx,
-        )
-      ).length > 0;
+    const workItemIds = [
+      ...new Set(
+        promoted.flatMap((each) =>
+          each.workItemId === null ? [] : [each.workItemId],
+        ),
+      ),
+    ];
+    const blocked = new Set(
+      workItemIds.length === 0
+        ? []
+        : await this.deps.workItemBlockRepo.listIdsWithOpenBlockers(
+            workItemIds,
+            tx,
+          ),
+    );
     const now = this.deps.timeProvider.now();
     for (const each of promoted) {
-      const visit = isScheduleConcurrencyGroup(group)
-        ? null
-        : await this.deps.taskPipelineRun.findVisitBaseBranch(each.id, tx);
+      if (each.isFollowUp) {
+        await this.admitFollowUp(each, now, tx);
+        continue;
+      }
+      const visit =
+        each.workItemId === null
+          ? null
+          : await this.deps.taskPipelineRun.findVisitBaseBranch(each.id, tx);
       const admitted = each.admit({
-        blocked: visit === null && blocked,
+        blocked:
+          visit === null &&
+          each.workItemId !== null &&
+          blocked.has(each.workItemId),
         baseBranch: visit?.baseBranch ?? null,
         now,
       });
@@ -215,87 +509,36 @@ export class TaskGroup {
   }
 
   /**
-   * The schedule group of a Task a schedule started, with the schedule's
-   * last concurrency even once it's removed, so its open Tasks still finish
-   * and its waiting ones are still promoted.
+   * A follow-up let in by promotion: it never waits for its work item
+   * (decision 28 of `docs/plans/conversations-never-end.md`), and waits for
+   * its turn (`waiting_for_turn`) while another Task of its conversation
+   * has the floor; otherwise its first run starts where the Task it
+   * follows left off.
    */
-  private async scheduleGroup(
+  private async admitFollowUp(
     task: TaskEntity,
-    scheduleId: UuidV7,
+    now: Date,
     tx: DbExecutor,
-  ): Promise<ResolvedGroup | null> {
-    const schedule = await this.deps.automationScheduleRepo.load(
-      scheduleId,
-      tx,
+  ): Promise<void> {
+    const live =
+      task.conversationId === null
+        ? []
+        : await this.deps.taskRepo.listLiveByConversationId(
+            task.conversationId,
+            tx,
+          );
+    const turnRunning = live.some(
+      (each) => each.id !== task.id && holdsFloor(each),
     );
-    if (!schedule) {
-      return null;
+    const base =
+      task.previousTaskId === null || turnRunning
+        ? {}
+        : await followUpRunBase(task.previousTaskId, this.deps, tx);
+    const admitted = task.admit({ blocked: false, turnRunning, ...base, now });
+    await this.deps.taskRepo.save(admitted.task, tx);
+    if (admitted.run) {
+      const run = await this.deps.taskRunRepo.create(admitted.run, tx);
+      this.deps.workNotifier.enqueued(run.projectId);
     }
-    return {
-      key: { projectId: task.projectId, scheduleId },
-      concurrency: schedule.concurrency,
-    };
-  }
-
-  /** The group an ended Task reacquires a place in: its own step version's limit. */
-  private async reacquiredGroup(
-    task: TaskEntity,
-    tx: DbExecutor,
-  ): Promise<ResolvedGroup | null> {
-    if (task.startedByScheduleId !== null) {
-      return await this.scheduleGroup(task, task.startedByScheduleId, tx);
-    }
-    const { workItemId } = task;
-    if (task.stepDefinitionId === null || workItemId === null) {
-      return null;
-    }
-    const step = await this.deps.stepDefinitionRepo.load(
-      task.stepDefinitionId,
-      tx,
-    );
-    if (!step) {
-      return null;
-    }
-    return {
-      key: { projectId: task.projectId, workItemId, stepKey: step.key },
-      concurrency: step.concurrency,
-    };
-  }
-
-  /**
-   * The group an ended Task frees a place in, and the limit to promote
-   * under; null when neither the latest nor the Task's own version set one.
-   */
-  private async endedGroup(
-    task: TaskEntity,
-    tx: DbExecutor,
-  ): Promise<ResolvedGroup | null> {
-    if (task.startedByScheduleId !== null) {
-      return await this.scheduleGroup(task, task.startedByScheduleId, tx);
-    }
-    const { workItemId } = task;
-    if (task.stepDefinitionId === null || workItemId === null) {
-      return null;
-    }
-    const own = await this.deps.stepDefinitionRepo.load(
-      task.stepDefinitionId,
-      tx,
-    );
-    if (!own) {
-      return null;
-    }
-    const [latest] = await this.deps.stepDefinitionRepo.listLatestActiveByKeys(
-      task.projectId,
-      [own.key],
-      tx,
-    );
-    const concurrency = latest ? latest.concurrency : own.concurrency;
-    if (concurrency === null && own.concurrency === null) {
-      return null;
-    }
-    return {
-      key: { projectId: task.projectId, stepKey: own.key, workItemId },
-      concurrency,
-    };
   }
 }

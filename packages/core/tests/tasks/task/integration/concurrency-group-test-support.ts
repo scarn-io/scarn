@@ -5,7 +5,12 @@ import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
-import { taskRuns, tasks } from "@/lib/db/schema";
+import {
+  concurrencyGroups,
+  taskConcurrencyGroups,
+  taskRuns,
+  tasks,
+} from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import type { WorkNotifier } from "@/tasks/task-run/application/work-notifier";
 import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
@@ -13,7 +18,28 @@ import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 
-export type Concurrency = { max: number; waiting: number } | null;
+/** A Task's stored memberships as `{ kind, name, per, scope }`. */
+export const membershipsOf = async (taskId: string) =>
+  await getDb()
+    .select({
+      kind: concurrencyGroups.kind,
+      name: concurrencyGroups.name,
+      per: concurrencyGroups.per,
+      scope: taskConcurrencyGroups.scope,
+    })
+    .from(taskConcurrencyGroups)
+    .innerJoin(
+      concurrencyGroups,
+      eq(concurrencyGroups.id, taskConcurrencyGroups.concurrencyGroupId),
+    )
+    .where(eq(taskConcurrencyGroups.taskId, taskId))
+    .orderBy(asc(concurrencyGroups.kind));
+
+export type Concurrency = {
+  max: number;
+  waiting: number;
+  per?: "workItem" | "project";
+} | null;
 export type Step = { id: UuidV7; version: number; key: string };
 
 /**
@@ -57,31 +83,65 @@ export const createConcurrencyGroupHarness = (
     return { projectId: parseUuidV7(project.id), headers: { ...authHeaders } };
   };
 
+  /**
+   * `POST /step-definitions` for version `version` of step `key` with
+   * `concurrency` and named `concurrencyGroups`; the raw response, so a
+   * rejection can be checked.
+   */
+  const postStep = async (
+    concurrency: Concurrency,
+    {
+      key,
+      version = 1,
+      concurrencyGroups,
+      maxTurns = null,
+    }: {
+      key: string;
+      version?: number;
+      concurrencyGroups?: string[];
+      maxTurns?: number | null;
+    },
+  ) => {
+    const { projectId, headers } = requireSetup();
+    return await apiClient.api["step-definitions"].post(
+      {
+        projectId,
+        key,
+        name: "Limited step",
+        description: "Step for concurrency group tests",
+        prompt: "Do the work.",
+        version,
+        kind: "user_defined",
+        inputSchemaJson: { type: "object" },
+        resultSchemaJson: { type: "object" },
+        concurrency,
+        ...(concurrencyGroups ? { concurrencyGroups } : {}),
+        maxTurns,
+        grants: [],
+        status: "active",
+        repo: { mode: "readOnly" },
+      },
+      { headers },
+    );
+  };
+
   /** Creates version `version` of step `key` (a new key by default) with `concurrency`. */
   const createStep = async (
     concurrency: Concurrency,
-    { key = `limited_${crypto.randomUUID()}`, version = 1 } = {},
+    {
+      key = `limited_${crypto.randomUUID()}`,
+      version = 1,
+      concurrencyGroups,
+      maxTurns,
+    }: {
+      key?: string;
+      version?: number;
+      concurrencyGroups?: string[];
+      maxTurns?: number | null;
+    } = {},
   ): Promise<Step> => {
-    const { projectId, headers } = requireSetup();
     const created = await unwrapAsync(
-      apiClient.api["step-definitions"].post(
-        {
-          projectId,
-          key,
-          name: "Limited step",
-          description: "Step for concurrency group tests",
-          prompt: "Do the work.",
-          version,
-          kind: "user_defined",
-          inputSchemaJson: { type: "object" },
-          resultSchemaJson: { type: "object" },
-          concurrency,
-          grants: [],
-          status: "active",
-          repo: { mode: "readOnly" },
-        },
-        { headers },
-      ),
+      postStep(concurrency, { key, version, concurrencyGroups, maxTurns }),
     );
     return { id: parseUuidV7(created.id), version: created.version, key };
   };
@@ -113,8 +173,8 @@ export const createConcurrencyGroupHarness = (
       }),
     );
 
-  /** Claims run `taskRunId` and completes it. */
-  const succeedRun = async (workItemId: UuidV7, taskRunId: string) => {
+  /** Claims run `taskRunId`; returns its claim token. */
+  const claimRun = async (workItemId: UuidV7, taskRunId: string) => {
     const { projectId, headers } = requireSetup();
     const claims = await unwrapAsync(
       apiClient.api["task-runs"].claims.post(
@@ -134,6 +194,28 @@ export const createConcurrencyGroupHarness = (
     if (!claimToken) {
       throw new Error(`Expected to claim run ${taskRunId}`);
     }
+    return claimToken;
+  };
+
+  /** Claims run `taskRunId` and hands it over with `message`. */
+  const yieldRun = async (
+    workItemId: UuidV7,
+    taskRunId: string,
+    message: string,
+  ) => {
+    const claimToken = await claimRun(workItemId, taskRunId);
+    return await unwrapAsync(
+      apiClient.api["task-runs"]({ taskRunId }).yields.post(
+        { claimToken, message },
+        { headers: requireSetup().headers },
+      ),
+    );
+  };
+
+  /** Claims run `taskRunId` and completes it. */
+  const succeedRun = async (workItemId: UuidV7, taskRunId: string) => {
+    const { headers } = requireSetup();
+    const claimToken = await claimRun(workItemId, taskRunId);
     return await unwrapAsync(
       apiClient.api["task-runs"]({ taskRunId }).completions.post(
         {
@@ -158,7 +240,7 @@ export const createConcurrencyGroupHarness = (
       ),
     );
 
-  /** A Task's status and its runs' `{ number, reason, status }`. */
+  /** A Task's status and its runs' `{ turn, attempt, status }`. */
   const stateOf = async (taskId: string) => {
     const [task] = await getDb()
       .select()
@@ -168,12 +250,12 @@ export const createConcurrencyGroupHarness = (
       .select()
       .from(taskRuns)
       .where(eq(taskRuns.taskId, taskId))
-      .orderBy(asc(taskRuns.number));
+      .orderBy(asc(taskRuns.turn), asc(taskRuns.attempt));
     return {
       status: task?.status,
-      runs: runs.map(({ number, reason, status }) => ({
-        number,
-        reason,
+      runs: runs.map(({ turn, attempt, status }) => ({
+        turn,
+        attempt,
         status,
       })),
     };
@@ -188,14 +270,17 @@ export const createConcurrencyGroupHarness = (
 
   return {
     appContext,
+    membershipsOf,
     apiClient,
     requireSetup,
+    postStep,
     createStep,
     seedItem,
     postTask,
     startTask,
     cancel,
     succeedRun,
+    yieldRun,
     block,
     stateOf,
     tasksOn,

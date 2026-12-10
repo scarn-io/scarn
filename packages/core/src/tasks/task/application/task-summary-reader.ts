@@ -1,5 +1,6 @@
 import type {
   StartingAutomation,
+  StartingIntegration,
   StartingSchedule,
 } from "@scarn/core/common/contracts/started-by";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -20,6 +21,8 @@ export type TaskSummaryRecord = {
   startedByAutomation: StartingAutomation | null;
   /** The schedule rule that started the Task; `null` for an unscheduled Task. */
   startedBySchedule: StartingSchedule | null;
+  /** The project integration that started the Task; `null` for most Tasks, and once deleted. */
+  startedByIntegration?: StartingIntegration | null | undefined;
   /** The cron time a scheduled Task runs for; `null` for an unscheduled Task. */
   scheduledFor: Date | null;
   conversationId: UuidV7 | null;
@@ -39,11 +42,13 @@ export type TaskSummaryRecord = {
     version: number;
   } | null;
   pipelineRunId: UuidV7 | null;
+  /** The step visit that created the Task; `null` outside a pipeline. */
+  visitId: UuidV7 | null;
   nodeId: string | null;
   /** The step visit's pipeline name and its execution's 1-based number on the work item. */
   pipelineRun: { name: string; number: number } | null;
-  /** The latest run's number; `null` before the first run. */
-  runNumber: number | null;
+  /** Where the latest run sits: attempt `attempt` of turn `turn`; `null` before the first run. */
+  latestRun: { turn: number; attempt: number } | null;
   /** See `taskSummarySchema.durationMs`. */
   durationMs: number | null;
   /** The Task's error message, else its latest run's. */
@@ -66,7 +71,7 @@ export type ProjectTaskSummaryScope = {
   workItemIds?: readonly UuidV7[] | undefined;
   /** Only each work item's newest Task, whatever the other filters; every chat Task stays. */
   latestPerWorkItem?: boolean | undefined;
-  /** Leave out chat Tasks whose chat has ended (its conversation is closed). */
+  /** Leave out chat Tasks that ended or that a follow-up took over. */
   excludeEndedChats?: boolean | undefined;
 };
 
@@ -112,7 +117,7 @@ export type TaskSummaryReader = {
   ): Promise<InboxTaskCounts>;
 };
 
-/** Tasks of ended chats (conversation closed) are never counted. */
+/** Chat Tasks that ended or that a follow-up took over are never counted. */
 export type InboxTaskCounts = {
   /** Agent Tasks `waiting_for_person` that wait on the person. */
   agentWaitingOnUser: number;

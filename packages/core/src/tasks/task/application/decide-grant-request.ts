@@ -12,7 +12,7 @@ import {
   ResourceNotFoundError,
 } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
-import { postConversationSystemMessage } from "@scarn/core/conversations/conversation/application/send-conversation-message";
+import { postConversationSystemMessage } from "@scarn/core/conversations/conversation/application/conversation-messages";
 import {
   decideGrantRequestInputSchema,
   type DecideGrantRequestInput,

@@ -31,8 +31,8 @@ export const seedTaskRun = async (input: {
     .values({
       id,
       taskId: input.taskId,
-      number: input.number,
-      reason: input.number === 1 ? "initial" : "retry",
+      turn: 1,
+      attempt: input.number,
       projectId: input.projectId,
       workItemId: input.workItemId,
       status: input.status,

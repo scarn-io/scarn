@@ -6,6 +6,7 @@ import {
   startTaskFromStepDefinition,
   type StartTaskDeps,
 } from "@scarn/core/tasks/task/application/start-task-from-step-definition";
+import type { FullConcurrencyGroup } from "@scarn/core/tasks/task/application/task-group";
 import type {
   AutomationTargetJson,
   ScheduleRule,
@@ -46,8 +47,11 @@ export type FireScheduleInput = {
 export type FireScheduleResult =
   /** The rule ran: `taskId` is the Task it started, null when it routed to `skip` or to nothing. */
   | { outcome: "fired"; taskId: UuidV7 | null }
-  /** The schedule's concurrency group is full; `heldBy` are the Tasks holding it, oldest first. */
-  | { outcome: "skipped"; heldBy: UuidV7[] };
+  /**
+   * A concurrency group of the Task is full (the schedule's, or its step's
+   * project-wide one); `heldBy` are the Tasks holding it, oldest first.
+   */
+  | { outcome: "skipped"; group: FullConcurrencyGroup; heldBy: UuidV7[] };
 
 const scheduleRuleOf = (
   { automation, latestVersion }: ResolvedAutomation,
@@ -150,6 +154,7 @@ export const fireSchedule = async (
         scheduleId: schedule.id,
         scheduledFor,
         concurrency: schedule.concurrency,
+        concurrencyGroupKeys: schedule.concurrencyGroupKeys,
       },
       inputJson: resolveTargetArgs(target.args, context),
       executionTimeoutSeconds: null,
@@ -163,7 +168,11 @@ export const fireSchedule = async (
     if (recordSkip) {
       await deps.automationScheduleRepo.recordSkipped(schedule.id, now, tx);
     }
-    return { outcome: "skipped", heldBy: started.error.heldBy };
+    return {
+      outcome: "skipped",
+      group: started.error.group,
+      heldBy: started.error.heldBy,
+    };
   }
   await deps.automationScheduleRepo.recordFired(schedule.id, now, tx);
   return { outcome: "fired", taskId: started.value.task.id };

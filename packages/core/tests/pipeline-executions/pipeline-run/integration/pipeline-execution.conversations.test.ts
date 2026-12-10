@@ -15,7 +15,7 @@ describe("pipeline execution conversations: a step visit talks with people", () 
     routes,
     getConversation,
     reply,
-    done,
+    finish,
     startHandedOverRun,
   } = createConversationHarness("pipeline-run-conversations");
 
@@ -43,23 +43,25 @@ describe("pipeline execution conversations: a step visit talks with people", () 
         id: conversationId,
         projectId: harness.requireSetup().projectId,
         workItemId,
-        status: "waiting_for_person",
+        status: "idle",
         visit: {
           pipelineExecutionId: executionId,
           visitId,
           nodeId: "evaluate",
         },
         endsWith: "findings",
-        closedAt: null,
       });
       expect(conversation.messages).toEqual([
         {
           id: expect.any(String) as UuidV7,
           authorKind: "agent",
           authorName: null,
+          authorProvider: null,
           taskRunId: claimed.taskId,
           body: "Should the fix target v1 or v2 of the client?",
           grantRequestId: null,
+          kind: "reply",
+          quoteText: null,
           createdAt: expect.any(String) as string,
         },
       ]);
@@ -76,12 +78,12 @@ describe("pipeline execution conversations: a step visit talks with people", () 
       const first = await unwrapAsync(
         reply(conversationId, "Target v2; v1 is deprecated."),
       );
-      expect(first.status).toBe("reply_pending");
+      expect(first.status).toBe("queued");
       expect((await harness.getRun(executionId)).runStatus).toBe("active");
       const second = await unwrapAsync(
         reply(conversationId, "And keep the old flag working."),
       );
-      expect(second.status).toBe("reply_pending");
+      expect(second.status).toBe("queued");
 
       expect(await queuedTasks(executionId)).toHaveLength(1);
       expect(
@@ -98,7 +100,7 @@ describe("pipeline execution conversations: a step visit talks with people", () 
   );
 
   serialTest(
-    "ending the visit closes the conversation, and a later reply is refused",
+    "ending the visit ends its Task, and a later reply starts a follow-up that doesn't advance the run",
     async () => {
       const { executionId, workItemId, conversationId } =
         await startHandedOverRun();
@@ -107,19 +109,17 @@ describe("pipeline execution conversations: a step visit talks with people", () 
       await harness.complete(await harness.claimOne(workItemId), "succeeded");
       expect((await harness.getRun(executionId)).runStatus).toBe("succeeded");
       const conversation = await getConversation(conversationId);
-      expect(conversation.status).toBe("closed");
-      expect(conversation.closedAt).not.toBeNull();
+      // The run ended without fetching its context, so the reply stays undelivered.
+      expect(conversation.status).toBe("queued");
 
       const late = await reply(conversationId, "One more thing.");
-      expect(late.status).toBe(409);
-      expect(late.error?.value).toMatchObject({
-        code: "CONVERSATION_NOT_WAITING",
-      });
+      expect(late.status).toBe(200);
       expect(
         (await getConversation(conversationId)).messages.map(
           (message) => message.body,
         ),
-      ).not.toContain("One more thing.");
+      ).toContain("One more thing.");
+      expect((await harness.getRun(executionId)).runStatus).toBe("succeeded");
     },
     30_000,
   );
@@ -141,7 +141,7 @@ describe("pipeline execution conversations: a step visit talks with people", () 
       );
       expect(visit.conversationId).toBe(conversationId);
       const conversation = await getConversation(conversationId);
-      expect(conversation.status).toBe("waiting_for_person");
+      expect(conversation.status).toBe("idle");
       expect(conversation.messages.map((message) => message.body)).toEqual([
         "Should the fix target v1 or v2 of the client?",
         "Target v2.",
@@ -167,7 +167,8 @@ describe("pipeline execution conversations: a step visit talks with people", () 
       expect(listed).toEqual([
         {
           id: conversationId,
-          status: "reply_pending",
+          status: "queued",
+          latestTaskStatus: "queued",
           nodeId: "evaluate",
           pipelineExecutionId: executionId,
           visitId,
@@ -190,15 +191,13 @@ describe("pipeline execution conversations: a step visit talks with people", () 
       const commenter = await memberWith("write");
 
       expect((await reply(conversationId, "Hi.", reader)).status).toBe(403);
-      expect((await done(conversationId, reader)).status).toBe(403);
-      expect((await getConversation(conversationId)).status).toBe(
-        "waiting_for_person",
-      );
+      expect((await finish(conversationId, reader)).status).toBe(403);
+      expect((await getConversation(conversationId)).status).toBe("idle");
 
       const replied = await unwrapAsync(
         reply(conversationId, "Target v2.", commenter),
       );
-      expect(replied.status).toBe("reply_pending");
+      expect(replied.status).toBe("queued");
     },
     30_000,
   );

@@ -31,6 +31,7 @@ const step = {
   grants: [],
   maxTurns: null,
   concurrency: null,
+  concurrencyGroups: [],
   logs: { archive: "always" },
   opencodeMcpJson: null,
   healthChecksJson: null,

@@ -87,6 +87,7 @@ describe("task run project work item create", () => {
           cron: "*/15 * * * *",
           timezone: "UTC",
           concurrency: { max: 1, waiting: 0 },
+          concurrencyGroups: [],
         },
         NOW,
       ),
@@ -128,8 +129,8 @@ describe("task run project work item create", () => {
       .values({
         id: runId,
         taskId: task.id,
-        number: 1,
-        reason: "initial",
+        turn: 1,
+        attempt: 1,
         projectId,
         workItemId: task.workItemId,
         status: "running",

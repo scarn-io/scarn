@@ -95,6 +95,7 @@ describe("launch with gitCredentials", () => {
       "fake-credential-secret",
       "relay-password",
     ]);
+    expect(opened?.allowPush).toBe(false);
     expect(deps.gitCredentialRelay.stopCalls).toBe(0);
 
     await environment.cleanup();
@@ -150,5 +151,23 @@ describe("launch with gitCredentials", () => {
 
     expect(deps.gitCredentialRelay.openInputs).toHaveLength(0);
     expect(log).not.toContain("openGitCredentialRelay");
+  });
+
+  test("a chat run with auto opens a session that leaves push enabled", async () => {
+    const { deps, orchestrator } = setup();
+    deps.repoContextGit.branchCommits.set("main", "a".repeat(40));
+
+    const environment = await orchestrator.launch({
+      ...buildLaunchInput(),
+      repo: { mode: "readOnly", gitCredentials: "auto", baseBranch: null },
+      repoContext: {
+        baseCommit: null,
+        pinBaseCommit: (pin) => Promise.resolve(pin.baseCommit),
+      },
+    });
+    await environment.cleanup();
+
+    expect(deps.gitCredentialRelay.openInputs).toHaveLength(1);
+    expect(deps.gitCredentialRelay.openInputs[0]?.allowPush).toBe(true);
   });
 });

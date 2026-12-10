@@ -30,6 +30,10 @@ describe("AnalyticsEvents", () => {
     expect(AnalyticsEvents.PipelineRunCompleted).toBe("pipeline_run_completed");
     expect(AnalyticsEvents.InviteAccepted).toBe("invite_accepted");
     expect(AnalyticsEvents.GithubAppInstalled).toBe("github_app_installed");
+    expect(AnalyticsEvents.SlackAppInstalled).toBe("slack_app_installed");
+    expect(AnalyticsEvents.SlackChannelsUpdated).toBe("slack_channels_updated");
+    expect(AnalyticsEvents.SlackMentionReceived).toBe("slack_mention_received");
+    expect(AnalyticsEvents.SlackReplySent).toBe("slack_reply_sent");
   });
 
   test("evidence milestones use the snake_case wire name", () => {

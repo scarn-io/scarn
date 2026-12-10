@@ -23,6 +23,7 @@ import {
   buildStepDefinitionPayload,
   createTestWorkItem,
 } from "./task-run-test-support";
+import { fanOutMergeDocument } from "./task-run-base-branch-test-support";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 
 describe("task worker context: base work branch", () => {
@@ -56,10 +57,13 @@ describe("task worker context: base work branch", () => {
     projectId = parseUuidV7(project.id);
     const stepDefinition = await unwrapAsync(
       apiClient.api["step-definitions"].post(
-        buildStepDefinitionPayload(
-          projectId,
-          `base_branch_step_${crypto.randomUUID()}`,
-        ),
+        {
+          ...buildStepDefinitionPayload(
+            projectId,
+            `base_branch_step_${crypto.randomUUID()}`,
+          ),
+          maxTurns: 2,
+        },
         { headers: { ...owner.authHeaders } },
       ),
     );
@@ -73,6 +77,7 @@ describe("task worker context: base work branch", () => {
             `with_base_branch_step_${crypto.randomUUID()}`,
           ),
           repo: { mode: "readWrite", baseBranch: "ephemeral-main" },
+          maxTurns: 2,
         },
         { headers: { ...owner.authHeaders } },
       ),
@@ -324,41 +329,9 @@ describe("task worker context: base work branch", () => {
     "a merge of lanes on different work branches has no base work branch and records why",
     async () => {
       const { stepKey } = requireSetup();
-      const { executionId, workItemId } = await startPipelineRun({
-        schemaVersion: 1,
-        key: `base-branch-lanes-${crypto.randomUUID()}`,
-        start: { to: "entry" },
-        nodes: {
-          entry: {
-            kind: "step",
-            step: stepKey,
-            next: {
-              routes: [
-                {
-                  to: "lane",
-                  each: { over: "result.items" },
-                  args: { item: "item" },
-                },
-              ],
-            },
-          },
-          lane: {
-            kind: "step",
-            step: stepKey,
-            next: {
-              routes: [{ to: "after", partial: true }],
-            },
-          },
-          after: {
-            kind: "step",
-            step: stepKey,
-            next: {
-              routes: [{ to: "done" }],
-            },
-          },
-          done: { kind: "succeed" },
-        },
-      });
+      const { executionId, workItemId } = await startPipelineRun(
+        fanOutMergeDocument(stepKey),
+      );
 
       const entry = await claimOne(workItemId);
       await complete(entry, "scarn/entry-work", { items: ["a", "b"] });

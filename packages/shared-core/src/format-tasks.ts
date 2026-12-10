@@ -12,6 +12,7 @@ import type {
 import { shortId } from "./lib/short-id";
 import { formatTaskAccess, pendingGrantRequest } from "./task-access";
 import { looseStatusGlyph } from "./lib/status-glyphs";
+import { formatRunPlace } from "./run-place";
 
 /** Text renderings for `tasks list` and `tasks view`. */
 
@@ -76,7 +77,7 @@ function formatDuration(ms: number): string {
 
 function describeSummaryTiming(task: TaskSummary): string {
   const run =
-    task.runNumber === null ? "no runs yet" : `run ${String(task.runNumber)}`;
+    task.latestRun === null ? "no runs yet" : formatRunPlace(task.latestRun);
   const duration =
     task.durationMs === null ? "" : `  took ${formatDuration(task.durationMs)}`;
   return `${run}${duration}  created ${task.createdAt}`;
@@ -122,7 +123,7 @@ function firstLine(text: string): string {
   return rest.length === 0 ? first : `${first} …`;
 }
 
-/** One line per run: number, status, reason, ids and timing. */
+/** One line per run: turn and attempt, status, ids and timing. */
 export function describeRunRow(run: TaskRunSummary): string {
   const timing =
     run.completedAt !== null
@@ -130,7 +131,7 @@ export function describeRunRow(run: TaskRunSummary): string {
       : run.startedAt !== null
         ? `started ${run.startedAt}`
         : `created ${run.createdAt}`;
-  return `#${String(run.number)} ${looseStatusGlyph(run.status)} ${run.status}  ${run.reason}  ${run.id}  ${timing}`;
+  return `${formatRunPlace(run)} ${looseStatusGlyph(run.status)} ${run.status}  ${run.id}  ${timing}`;
 }
 
 function headerLines(task: TaskDetail): string[] {

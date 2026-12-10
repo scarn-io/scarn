@@ -53,6 +53,9 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
         environments: {
           get: () => Promise.resolve({ data: state.environments, error: null }),
         },
+        "chat-defaults": {
+          get: () => Promise.resolve({ data: null, error: null }),
+        },
         conversations: {
           post: (body: Record<string, unknown>) => {
             state.posts.push(body);
@@ -217,7 +220,10 @@ describe("NewTaskComposer", () => {
 
     await waitFor(() => {
       expect(state.posts).toEqual([
-        { body: "Check the deploy", environment: { name: "staging" } },
+        {
+          body: "Check the deploy",
+          overrides: { environment: { name: "staging" } },
+        },
       ]);
     });
   });
@@ -277,7 +283,7 @@ describe("NewTaskComposer", () => {
     await failsWith(
       {
         status: 422,
-        code: "ENVIRONMENT_NOT_FOUND",
+        code: "CHAT_CONFIG_ENVIRONMENT_NOT_FOUND",
         detail: 'Environment "staging" was not found',
       },
       'Environment "staging" was not found',

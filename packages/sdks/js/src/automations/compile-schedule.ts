@@ -4,17 +4,23 @@
  */
 import {
   cronExpressionError,
+  MAX_SCHEDULE_CONCURRENCY_GROUPS,
   scheduleConcurrencySchema,
   timezoneError,
   type AutomationEvent,
+  type ScheduleConcurrency,
 } from "../contracts/automation-document";
+import {
+  isConcurrencyGroupHandle,
+  type ConcurrencyGroupHandle,
+} from "../definitions/concurrency-groups/define-concurrency-group";
 import {
   issue,
   type CompileState,
   type Segment,
 } from "../pipelines/compile-state";
 import type { SourceSite } from "../pipelines/source";
-import type { ScheduleOptions } from "./types";
+import type { ScheduleConcurrencySetting, ScheduleOptions } from "./types";
 
 /** The schedule options in `onEvent`'s options, if any were given. */
 export function scheduleOptionsOf(
@@ -71,14 +77,78 @@ export function compileSchedule(
     out["timezone"] = schedule.timezone;
   }
   if (schedule.concurrency !== undefined) {
-    const parsed = scheduleConcurrencySchema.safeParse(schedule.concurrency);
-    if (!parsed.success) {
+    Object.assign(
+      out,
+      compileScheduleConcurrency(schedule.concurrency, (message) => {
+        report("concurrency", message);
+      }),
+    );
+  }
+  return out;
+}
+
+const entriesOf = (
+  setting: ScheduleConcurrencySetting,
+): readonly (ScheduleConcurrency | ConcurrencyGroupHandle)[] =>
+  Array.isArray(setting)
+    ? (setting as readonly (ScheduleConcurrency | ConcurrencyGroupHandle)[])
+    : [setting as ScheduleConcurrency | ConcurrencyGroupHandle];
+
+/**
+ * Splits a schedule's `concurrency` into its own limit (`concurrency`) and
+ * named group keys (`concurrencyGroups`): at most one of each, and the
+ * inline limit takes no `per` (a schedule's own group is per project).
+ */
+function compileScheduleConcurrency(
+  setting: ScheduleConcurrencySetting,
+  report: (message: string) => void,
+): Record<string, unknown> {
+  const limits: unknown[] = [];
+  const handles: ConcurrencyGroupHandle[] = [];
+  for (const entry of entriesOf(setting)) {
+    if (isConcurrencyGroupHandle(entry)) {
+      handles.push(entry);
+    } else {
+      limits.push(entry);
+    }
+  }
+  if (limits.length > 1) {
+    report("concurrency may have at most one inline limit");
+  }
+  if (handles.length > MAX_SCHEDULE_CONCURRENCY_GROUPS) {
+    report(
+      `a schedule rule can join at most ${String(MAX_SCHEDULE_CONCURRENCY_GROUPS)} named concurrency group`,
+    );
+  }
+  const [limit] = limits;
+  const out: Record<string, unknown> = {};
+  if (limit !== undefined) {
+    if (
+      typeof limit === "object" &&
+      limit !== null &&
+      "per" in limit &&
+      limit.per !== undefined
+    ) {
       report(
-        "concurrency",
+        'a schedule\'s own concurrency is always per project, so it takes no "per"; use a defineConcurrencyGroup handle to share a limit',
+      );
+    } else if (!scheduleConcurrencySchema.safeParse(limit).success) {
+      report(
         "concurrency needs max, an integer of at least 1, and waiting, a non-negative integer",
       );
     }
-    out["concurrency"] = schedule.concurrency;
+    out["concurrency"] = limit;
+  }
+  if (handles.length > 0) {
+    out["concurrencyGroups"] = handles.map((handle) => handle.key);
   }
   return out;
+}
+
+/** The `defineConcurrencyGroup` handles a rule's schedule options name. */
+export function scheduleConcurrencyHandles(
+  schedule: ScheduleOptions | undefined,
+): ConcurrencyGroupHandle[] {
+  if (schedule?.concurrency === undefined) return [];
+  return entriesOf(schedule.concurrency).filter(isConcurrencyGroupHandle);
 }

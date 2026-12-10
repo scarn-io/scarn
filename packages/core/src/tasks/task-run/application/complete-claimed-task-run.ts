@@ -67,6 +67,17 @@ import {
   type AssertManagedAuthorityForSealDeps,
 } from "@scarn/core/connections/managed-mcp-connection/application/assert-managed-authority-for-seal";
 import { withTaskSessionCleanup } from "./delete-task-sessions";
+import { chatHeadCommit } from "./chat-head-commit";
+import {
+  recordSessionSaved,
+  releaseSupersededSessions,
+  sessionScope,
+} from "./task-run-sessions";
+import { finishWaitsForTurn } from "@scarn/core/tasks/task/application/take-waiting-turn";
+import {
+  completeIntoWaitingTurn,
+  keptSession,
+} from "./complete-into-waiting-turn";
 
 /** Dependencies needed to flush a completed step's log feed to the durable archive. */
 export type FinalizeLogDeps = {
@@ -160,8 +171,17 @@ export type CompleteClaimedTaskRunDeps = FinalizeLogDeps &
  * instead, applies nothing, and goes through the Task's retry policy.
  *
  * A succeeded run of a Task with no result schema stores
- * `{ conversationId, summary }`; `onRunEnded` posts the summary and closes
+ * `{ conversationId, summary }`; `onRunEnded` posts the summary and settles
  * the conversation.
+ *
+ * A `turns` Task whose agent finishes while a person's message waits for
+ * its next turn takes that turn instead (rule 5, `completeIntoWaitingTurn`):
+ * the run is recorded `yielded` and its result isn't stored.
+ *
+ * A succeeded run keeps the agent session the worker saved at the end of it
+ * (`keptSession`) and meters it (`recordSessionSaved`); any other outcome's
+ * session is deleted once the transaction commits. Keeping one releases the
+ * sessions it supersedes in the conversation (`releaseSupersededSessions`).
  */
 export const completeClaimedTaskRun = async (
   taskIdInput: GetTaskRunInput,
@@ -198,6 +218,29 @@ export const completeClaimedTaskRun = async (
         ? null
         : await assertManagedAuthorityForSeal(task, now, deps, tx);
       let lockedTask = await lockTask(task, deps, tx);
+      const tookTurn =
+        !isTimedOut &&
+        authorityLoss === null &&
+        parsedInput.status === "succeeded" &&
+        (await finishWaitsForTurn(task, lockedTask, deps, tx))
+          ? await completeIntoWaitingTurn(
+              task,
+              lockedTask,
+              parsedInput,
+              (saved) =>
+                finalizeCompletedStepLog(
+                  saved.id,
+                  saved.projectId,
+                  { ...deps, orgRepo },
+                  tx,
+                ),
+              { ...deps, orgRepo, endedTaskSessions },
+              tx,
+            )
+          : null;
+      if (tookTurn) {
+        return Result.ok(taskRunEntityToContract(tookTurn));
+      }
       const changes = parsedInput.workItemChanges ?? [];
       const settlesChanges =
         !isTimedOut &&
@@ -229,6 +272,7 @@ export const completeClaimedTaskRun = async (
       const branches = {
         workBranch: parsedInput.workBranch,
         createdFromBranch: parsedInput.createdFromBranch,
+        headCommit: chatHeadCommit(lockedTask, parsedInput),
         sessionRestored: parsedInput.sessionRestored,
       };
       const failure = authorityLoss ?? refusal;
@@ -244,8 +288,20 @@ export const completeClaimedTaskRun = async (
               resultJson: reportedResult(task, lockedTask, parsedInput),
               errorJson: parsedInput.errorJson,
               ...branches,
+              ...keptSession(task, parsedInput),
             });
       const saved = await taskRunRepo.save(completed, tx);
+      if (parsedInput.sessionObjectKey && !saved.sessionObjectKey) {
+        endedTaskSessions.add(parsedInput.sessionObjectKey);
+      }
+      if (saved.sessionObjectKey) {
+        await recordSessionSaved(saved, { ...deps, orgRepo }, tx);
+        await releaseSupersededSessions(
+          sessionScope(lockedTask),
+          { ...deps, orgRepo, endedTaskSessions },
+          tx,
+        );
+      }
 
       await resolveTaskArtifacts(saved, deps, tx);
       await createUserNotificationsFromTaskResult(

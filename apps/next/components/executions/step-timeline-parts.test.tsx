@@ -36,7 +36,6 @@ const run = {
   previousTaskRunId: null,
   status: "succeeded",
   createdAt: "2026-01-01T12:00:00.000Z",
-  messages: [],
   sessionRestored: null,
   runNumber: 1,
   visitId: "v1",

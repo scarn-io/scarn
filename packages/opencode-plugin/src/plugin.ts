@@ -1,5 +1,5 @@
 import type { Plugin } from "@opencode/plugin";
-import { createScarnEndConversationTool } from "./tools/scarn-end-conversation";
+import { createScarnFinishTaskTool } from "./tools/scarn-finish-task";
 import { createScarnSubmitArtifactTool } from "./tools/scarn-submit-artifact";
 import { createScarnSubmitStepFindingsTool } from "./tools/scarn-submit-step-findings";
 import { createPlaywrightTraceAnalyzerTool } from "./tools/playwright-trace-analyzer";
@@ -12,7 +12,8 @@ import { SCARN_RPC_DEFINITION, describeRegisteredTools } from "./scarn-rpc";
 
 /**
  * The Scarn OpenCode plugin: registers Scarn's tools (the work item tools,
- * `scarn-request-access` and a Chat's Task read tools only as the run's
+ * `scarn-finish-task` (only for a Task that takes turns),
+ * `scarn-request-access` and the Task read tools only as the run's
  * execution info at setup permits), and exposes a
  * `scarn.listTools` RPC so the worker can enumerate registered tool ids and
  * input schemas (v2 has no server route for that).
@@ -37,7 +38,9 @@ const ScarnOpencodePlugin: Plugin.Plugin = {
     );
     await ctx.tool.transform((editor) => {
       editor.add(createScarnSubmitStepFindingsTool(ctx.location.directory));
-      editor.add(createScarnEndConversationTool(ctx.location.directory));
+      if (executionInfo !== null && executionInfo.turnsRemaining !== null) {
+        editor.add(createScarnFinishTaskTool(ctx.location.directory));
+      }
       editor.add(submitArtifactTool);
       editor.add(createPlaywrightTraceAnalyzerTool());
       for (const tool of workItemTools) {

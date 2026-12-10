@@ -1,24 +1,24 @@
 import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import {
-  createBaseProps,
-  ProjectIntegrationEntityBase,
-  type CreateProjectIntegrationEntityBaseProps,
-  type ProjectIntegrationEntityBaseProps,
-  type ProjectIntegrationRowProps,
-} from "./project-integration-entity-base";
+  createIssueTrackerBaseProps,
+  IssueTrackerIntegrationBase,
+  type CreateIssueTrackerIntegrationBaseProps,
+  type IssueTrackerIntegrationBaseProps,
+} from "./issue-tracker-integration-base";
+import type { ProjectIntegrationRowProps } from "./project-integration-entity-base";
 
 export type JiraProjectIntegrationScope = {
   baseUrl: string;
   projectKeys: string[];
 };
 
-export type JiraProjectIntegrationProps = ProjectIntegrationEntityBaseProps & {
+export type JiraProjectIntegrationProps = IssueTrackerIntegrationBaseProps & {
   scope: JiraProjectIntegrationScope;
 };
 
 export type CreateJiraProjectIntegrationProps =
-  CreateProjectIntegrationEntityBaseProps & {
+  CreateIssueTrackerIntegrationBaseProps & {
     scope: JiraProjectIntegrationScope;
   };
 
@@ -45,7 +45,7 @@ const normalizeJiraScope = (
  * A Jira site integration, scoped to a base URL and a set of project keys.
  * It authenticates with a user credential, so it has no installation.
  */
-export class JiraProjectIntegration extends ProjectIntegrationEntityBase {
+export class JiraProjectIntegration extends IssueTrackerIntegrationBase {
   public readonly kind = "jira" as const;
   public readonly platform = "jira" as const;
   public readonly authMode = "user_credential" as const;
@@ -61,7 +61,10 @@ export class JiraProjectIntegration extends ProjectIntegrationEntityBase {
     props: CreateJiraProjectIntegrationProps,
   ): JiraProjectIntegration {
     return new JiraProjectIntegration({
-      ...createBaseProps({ ...props, id: props.id ?? createUuidV7() }),
+      ...createIssueTrackerBaseProps({
+        ...props,
+        id: props.id ?? createUuidV7(),
+      }),
       scope: normalizeJiraScope(props.scope),
     });
   }
@@ -70,7 +73,7 @@ export class JiraProjectIntegration extends ProjectIntegrationEntityBase {
     return new JiraProjectIntegration(props);
   }
 
-  protected withBaseProps(props: ProjectIntegrationEntityBaseProps): this {
+  protected withBaseProps(props: IssueTrackerIntegrationBaseProps): this {
     return new JiraProjectIntegration({ ...props, scope: this.scope }) as this;
   }
 

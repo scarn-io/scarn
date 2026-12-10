@@ -8,9 +8,9 @@ import {
   decideWaitVisitInputSchema,
   decideWaitVisitResultSchema,
   getPipelineExecutionInputSchema,
+  sendStepMessageBodySchema,
   sendVisitMessageResultSchema,
 } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-contracts";
-import { sendStepMessageBodySchema } from "@scarn/core/tasks/task-message/contracts/task-message-contracts";
 import { apiErrorResponseSchema } from "../../contracts";
 import { createAuthenticated } from "./authenticated";
 import { responseSchemas } from "../response-schemas";

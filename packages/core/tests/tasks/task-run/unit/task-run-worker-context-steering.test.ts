@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { TaskMessageEntity } from "@/tasks/task-message/domain/task-message-entity";
 import type { TaskRunHistoryEntry } from "@/tasks/task-run/application/task-run-history-reader";
 import type { LoadRunArtifacts } from "@/tasks/task-run/application/task-run-worker-context-run-artifacts";
 import {
@@ -9,19 +8,16 @@ import {
 } from "@/tasks/task-run/application/task-run-worker-context-steering";
 import {
   AgentTaskRunEntity,
-  type TaskRunReason,
   type TaskRunStatus,
 } from "@/tasks/task-run/domain/task-run-entity";
 import { concurrentTest, serialTest } from "tests/utils";
 
 const projectId = createUuidV7();
 const workItemId = createUuidV7();
-const alex = createUuidV7();
 
 type RunSpec = {
   status: TaskRunStatus;
   workBranch?: string | null;
-  messages?: { body: string; author?: UuidV7 }[];
 };
 
 /** A chain of runs plus the artifact lookup steering reads from. */
@@ -39,8 +35,8 @@ const buildChain = (specs: RunSpec[]) => {
     AgentTaskRunEntity.rehydrate({
       id: run.id,
       taskId: createUuidV7(),
-      number: 1,
-      reason: "initial",
+      turn: 1,
+      attempt: 1,
       projectId,
       workItemId,
       prompt: "Fix the export.",
@@ -56,13 +52,6 @@ const buildChain = (specs: RunSpec[]) => {
     previousTaskRunId: run.previousId,
     status: run.status,
     createdAt: new Date("2026-10-26T09:00:00.000Z"),
-    messages: (run.messages ?? []).map((message) =>
-      TaskMessageEntity.create({
-        taskId: run.id,
-        authorUserId: message.author ?? alex,
-        body: message.body,
-      }),
-    ),
   }));
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const loadRunArtifacts: LoadRunArtifacts = (id) =>
@@ -70,15 +59,23 @@ const buildChain = (specs: RunSpec[]) => {
   return { history, loadRunArtifacts };
 };
 
+type RunPlace = { turn: number; attempt: number };
+
+const FIRST: RunPlace = { turn: 1, attempt: 1 };
+const NEXT_TURN: RunPlace = { turn: 2, attempt: 1 };
+
 const promptFor = async (
   specs: RunSpec[],
-  reason: TaskRunReason = "initial",
+  run: RunPlace = FIRST,
   baseWorkBranch: string | null = "main",
   stepBaseBranch: string | null = null,
+  steered = false,
 ) => {
-  const steering = await loadStepSteering({ ...buildChain(specs), reason });
+  const chain = buildChain(specs);
+  const steering = await loadStepSteering({ ...chain, run, steered });
   return {
     steering,
+    history: chain.history,
     text: buildSteeringPromptLines({
       steering,
       baseWorkBranch,
@@ -96,9 +93,8 @@ describe("task worker context steering: continuing a yielded run", () => {
           { status: "yielded", workBranch: "scarn/propose-fix-1" },
           { status: "running" },
         ],
-        "continuation",
+        NEXT_TURN,
       );
-      expect(steering.hasOwnMessage).toBe(false);
       expect(steering.continuedBranch).toEqual({
         from: "previous_run",
         workBranch: "scarn/propose-fix-1",
@@ -114,14 +110,10 @@ describe("task worker context steering: continuing a yielded run", () => {
       const { steering } = await promptFor(
         [
           { status: "succeeded", workBranch: "scarn/propose-fix-1" },
-          {
-            status: "yielded",
-            workBranch: null,
-            messages: [{ body: "Look at the CSV job." }],
-          },
+          { status: "yielded", workBranch: null },
           { status: "running" },
         ],
-        "continuation",
+        NEXT_TURN,
       );
       expect(steering.continuedBranch).toEqual({
         from: "earlier_run",
@@ -131,14 +123,14 @@ describe("task worker context steering: continuing a yielded run", () => {
   );
 
   concurrentTest(
-    "a retry after a yielded run with no message of its own has no previous run",
+    "a retry of turn 1 that isn't a steer has no previous run",
     async () => {
       const { steering } = await promptFor(
         [
           { status: "yielded", workBranch: "scarn/propose-fix-1" },
           { status: "running" },
         ],
-        "retry",
+        { turn: 1, attempt: 2 },
       );
       expect(steering.previousRun).toBeNull();
       expect(steering.continuedBranch).toBeNull();
@@ -146,39 +138,68 @@ describe("task worker context steering: continuing a yielded run", () => {
   );
 
   concurrentTest(
-    "a run after a succeeded run with no message of its own has no previous run",
+    "a retry of turn 2 continues the turn before, not the failed attempt",
     async () => {
-      const { steering, text } = await promptFor([
-        {
-          status: "succeeded",
-          workBranch: "scarn/propose-fix-1",
-          messages: [{ body: "Look at the CSV job." }],
-        },
-        { status: "running" },
-      ]);
-      expect(steering.previousRun).toBeNull();
-      expect(text).toContain(
-        "Earlier instructions from the user to this step, oldest first:",
+      const { steering, history } = await promptFor(
+        [
+          { status: "yielded", workBranch: "scarn/propose-fix-1" },
+          { status: "failed", workBranch: "scarn/propose-fix-2" },
+          { status: "running" },
+        ],
+        { turn: 2, attempt: 2 },
+      );
+      expect(steering.previousRun?.taskRunId).toBe(history[0]?.taskRunId);
+      expect(steering.continuedBranch).toEqual({
+        from: "previous_run",
+        workBranch: "scarn/propose-fix-1",
+      });
+      expect(steering.currentTurnRunIds).toEqual(
+        history.slice(1).map((entry) => entry.taskRunId),
       );
     },
   );
 
   concurrentTest(
-    "a steer after a succeeded run keeps the findings line",
+    "a later turn whose turn before failed has no previous run",
     async () => {
-      const { text } = await promptFor([
+      const { steering } = await promptFor(
+        [{ status: "failed" }, { status: "running" }],
+        NEXT_TURN,
+      );
+      expect(steering.previousRun).toBeNull();
+    },
+  );
+
+  concurrentTest(
+    "a rerun after a succeeded run that isn't a steer starts fresh with no prompt lines",
+    async () => {
+      const { steering, text } = await promptFor([
         { status: "succeeded", workBranch: "scarn/propose-fix-1" },
-        {
-          status: "running",
-          messages: [{ body: "Release the lock." }],
-        },
+        { status: "running" },
       ]);
-      expect(text).toContain(
-        "Messages from the user to this step, oldest first:",
+      expect(steering.previousRun).toBeNull();
+      expect(text).toBe("");
+    },
+  );
+
+  concurrentTest(
+    "a steer after a succeeded run continues it and keeps the findings line",
+    async () => {
+      const { steering, text } = await promptFor(
+        [
+          { status: "succeeded", workBranch: "scarn/propose-fix-1" },
+          { status: "running" },
+        ],
+        FIRST,
+        "main",
+        null,
+        true,
       );
-      expect(text).toContain(
-        "[1] Sent before attempt 2 (the latest; act on this one now):\n    Release the lock.",
-      );
+      expect(steering.continuedBranch).toEqual({
+        from: "previous_run",
+        workBranch: "scarn/propose-fix-1",
+      });
+      expect(text).not.toContain("Messages from the user");
       expect(text).toContain("Its findings: .scarn/previous-run/findings.json");
       expect(text).not.toContain("so it has no findings");
     },
@@ -188,13 +209,11 @@ describe("task worker context steering: continuing a yielded run", () => {
     "a step that sets a base branch says so, not the upstream branch",
     async () => {
       const { text } = await promptFor(
-        [
-          { status: "failed", messages: [{ body: "Try again." }] },
-          { status: "running", messages: [{ body: "Release the lock." }] },
-        ],
-        "initial",
+        [{ status: "failed" }, { status: "running" }],
+        FIRST,
         null,
         "ephemeral-{{env.TICKET_NUMBER}}",
+        true,
       );
       expect(text).toContain(
         "so your work branch starts from the step's base branch.",

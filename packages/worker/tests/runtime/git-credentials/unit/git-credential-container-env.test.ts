@@ -47,4 +47,17 @@ describe("buildGitCredentialContainerEnv", () => {
     expect(env["GIT_CONFIG_COUNT"]).toBe("3");
     expect(Object.values(env)).not.toContain("git@github.com:");
   });
+
+  test("leaves out the push guardrail with allowPush", () => {
+    const env = buildGitCredentialContainerEnv({
+      helperPath: CONTAINER_GIT_CREDENTIAL_HELPER_PATH,
+      allowedHosts: ["github.com"],
+      rewriteSshUrls: false,
+      allowPush: true,
+    });
+    expect(env["GIT_CONFIG_COUNT"]).toBe("2");
+    expect(Object.values(env)).not.toContain(
+      "url.scarn-push-disabled://.pushInsteadOf",
+    );
+  });
 });

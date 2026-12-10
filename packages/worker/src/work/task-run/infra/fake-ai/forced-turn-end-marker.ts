@@ -4,9 +4,8 @@
  *   - {@link buildForcedEndTurnPrompt}: end the turn straight away with the
  *     given text as the final message, calling no tool (the message the
  *     worker hands over to the person).
- *   - {@link buildForcedEndConversationPrompt}: force a
- *     `scarn-end-conversation` call, then end the turn with the given text
- *     (the closing message).
+ *   - {@link buildForcedFinishTaskPrompt}: force a `scarn-finish-task`
+ *     call, then end the turn with the given text (the closing message).
  *
  * The tool is forced through the regular forced-tool-call marker. The final
  * text has its own marker because it is needed on the NEXT request, whose
@@ -20,7 +19,7 @@ import {
   type MarkerCarryingMessage,
 } from "./forced-tool-call-marker";
 
-export const SCARN_END_CONVERSATION_TOOL = "scarn-end-conversation";
+export const SCARN_FINISH_TASK_TOOL = "scarn-finish-task";
 
 const FINAL_TEXT_MARKER_START = "<<scarn-fake-final-text>>";
 const FINAL_TEXT_MARKER_END = "<</scarn-fake-final-text>>";
@@ -41,9 +40,9 @@ export function buildForcedEndTurnPrompt(finalText: string): string {
   return buildFinalTextMarker({ finalText, withoutToolCall: true });
 }
 
-/** Prompt text that makes the fake agent call `scarn-end-conversation`, then say `finalText`. */
-export function buildForcedEndConversationPrompt(finalText: string): string {
-  return `${buildForcedToolCallPrompt(SCARN_END_CONVERSATION_TOOL, {})} ${buildFinalTextMarker({ finalText, withoutToolCall: false })}`;
+/** Prompt text that makes the fake agent call `scarn-finish-task`, then say `finalText`. */
+export function buildForcedFinishTaskPrompt(finalText: string): string {
+  return `${buildForcedToolCallPrompt(SCARN_FINISH_TASK_TOOL, {})} ${buildFinalTextMarker({ finalText, withoutToolCall: false })}`;
 }
 
 function parseTurnEnd(text: string): ForcedTurnEnd | undefined {

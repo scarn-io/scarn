@@ -5,9 +5,16 @@ import { nextRunAt, planJobs, scheduledJobs, triggerJob } from "./jobs";
 
 const infraDir = resolve(import.meta.dir, "../../../../infra");
 
-const allSecrets = Object.fromEntries(
-  scheduledJobs.map((job) => [job.secretEnv, "secret"]),
-);
+const slackApp = {
+  SLACK_CLIENT_ID: "id",
+  SLACK_CLIENT_SECRET: "secret",
+  SLACK_SIGNING_SECRET: "signing",
+};
+
+const allSecrets = {
+  ...Object.fromEntries(scheduledJobs.map((job) => [job.secretEnv, "secret"])),
+  ...slackApp,
+};
 
 describe("scheduledJobs", () => {
   test("every job has a unique name and an internal API path", () => {
@@ -36,6 +43,14 @@ describe("planJobs", () => {
     expect(plan.skipped.map(({ job, reason }) => [job.name, reason])).toEqual([
       ["demo-project-refresh", "disabled by configuration"],
     ]);
+  });
+
+  test("skips the Slack events sweep unless the Slack app is configured", () => {
+    const plan = planJobs({ ...allSecrets, SLACK_SIGNING_SECRET: "" });
+    expect(
+      plan.skipped.find((entry) => entry.job.name === "slack-events-sweep")
+        ?.reason,
+    ).toBe("disabled by configuration");
   });
 
   test("runs the demo refresh when the demo project is enabled", () => {

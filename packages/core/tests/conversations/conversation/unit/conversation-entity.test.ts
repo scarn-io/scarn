@@ -2,7 +2,6 @@ import { describe, expect } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   ConversationEntity,
-  ConversationNotWaitingError,
   type ConversationStatus,
 } from "@/conversations/conversation/domain/conversation-entity";
 import {
@@ -23,12 +22,7 @@ const conversationIn = (status: ConversationStatus) =>
     status,
     createdAt: earlier,
     updatedAt: earlier,
-    closedAt: status === "closed" ? earlier : null,
   });
-
-const expectNotWaiting = (fn: () => unknown) => {
-  expect(fn).toThrow(ConversationNotWaitingError);
-};
 
 const expectValidationCode = (fn: () => unknown, code: string) => {
   try {
@@ -42,103 +36,68 @@ const expectValidationCode = (fn: () => unknown, code: string) => {
 };
 
 describe("conversation entity", () => {
-  concurrentTest("starts waiting for a person", () => {
+  concurrentTest("starts idle", () => {
     const conversation = ConversationEntity.start({
       projectId: createUuidV7(),
       workItemId: null,
       now,
     });
     expect(conversation).toMatchObject({
-      status: "waiting_for_person",
+      status: "idle",
       workItemId: null,
       createdAt: now,
-      closedAt: null,
     });
   });
 
-  concurrentTest(
-    "accepts person messages while waiting or with a reply pending",
-    () => {
-      expect(
-        conversationIn("waiting_for_person").acceptPersonMessage(now),
-      ).toMatchObject({ status: "reply_pending", updatedAt: now });
-      expect(
-        conversationIn("reply_pending").acceptPersonMessage(now).status,
-      ).toBe("reply_pending");
-    },
-  );
-
-  concurrentTest.each(["agent_turn", "closed"] as const)(
-    "refuses a person message in %s",
+  concurrentTest.each(["idle", "queued", "working"] as const)(
+    "a person message in %s queues the next turn",
     (status) => {
-      expectNotWaiting(() => conversationIn(status).acceptPersonMessage(now));
-    },
-  );
-
-  concurrentTest.each(["agent_turn", "reply_pending", "closed"] as const)(
-    "refuses an action without writing in %s",
-    (status) => {
-      expectNotWaiting(() => {
-        conversationIn(status).assertWaitingForPerson();
+      expect(conversationIn(status).acceptPersonMessage(now)).toMatchObject({
+        status: "queued",
+        updatedAt: now,
       });
     },
   );
 
   concurrentTest("delivery gives the agent the floor", () => {
-    expect(conversationIn("reply_pending").deliver(now).status).toBe(
-      "agent_turn",
-    );
-    expect(conversationIn("closed").deliver(now).status).toBe("closed");
+    expect(conversationIn("queued").deliver(now).status).toBe("working");
+  });
+
+  concurrentTest("the agent ending its turn leaves it idle", () => {
+    expect(conversationIn("working").awaitPerson(now)).toMatchObject({
+      status: "idle",
+      updatedAt: now,
+    });
+  });
+
+  concurrentTest.each([
+    ["working", "idle"],
+    ["idle", "idle"],
+    ["queued", "queued"],
+  ] as const)("its Task ending settles %s to %s", (status, settled) => {
+    expect(conversationIn(status).settle(now).status).toBe(settled);
+  });
+
+  concurrentTest("retry gives the agent the floor", () => {
+    expect(conversationIn("idle").reopenForRetry(now)).toMatchObject({
+      status: "working",
+      updatedAt: now,
+    });
+  });
+
+  concurrentTest("retry keeps a turn that was never delivered queued", () => {
+    expect(conversationIn("queued").reopenForRetry(now).status).toBe("queued");
   });
 
   concurrentTest(
-    "the agent ending its turn waits for a person, unless closed",
-    () => {
-      expect(conversationIn("agent_turn").awaitPerson(now)).toMatchObject({
-        status: "waiting_for_person",
-        updatedAt: now,
-      });
-      expectNotWaiting(() => conversationIn("closed").awaitPerson(now));
-    },
-  );
-
-  concurrentTest("closing is idempotent", () => {
-    const closed = conversationIn("reply_pending").close(now);
-    expect(closed).toMatchObject({ status: "closed", closedAt: now });
-    expect(closed.close(new Date("2026-06-02T00:00:00.000Z")).closedAt).toEqual(
-      now,
-    );
-  });
-
-  concurrentTest(
-    "retry reopens a closed conversation and allows the next hand-over",
-    () => {
-      const reopened = conversationIn("closed").reopenForRetry(now);
-      expect(reopened).toMatchObject({
-        status: "agent_turn",
-        closedAt: null,
-        updatedAt: now,
-      });
-      expect(reopened.awaitPerson(now).status).toBe("waiting_for_person");
-    },
-  );
-
-  concurrentTest("retry keeps a turn that was never delivered pending", () => {
-    expect(conversationIn("reply_pending").reopenForRetry(now).status).toBe(
-      "reply_pending",
-    );
-  });
-
-  concurrentTest(
-    "a repo conversation opens with its first turn pending and no work item",
+    "a repo conversation opens with its first turn queued and no work item",
     () => {
       const projectId = createUuidV7();
       expect(ConversationEntity.open({ projectId, now })).toMatchObject({
         projectId,
         workItemId: null,
-        status: "reply_pending",
+        status: "queued",
         createdAt: now,
-        closedAt: null,
       });
     },
   );

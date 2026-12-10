@@ -15,9 +15,9 @@ import type { EnvironmentRepo } from "./environment-repo";
 /**
  * `DELETE /projects/:projectId/environments/:name`: soft-deletes the
  * environment. Refused with `EnvironmentInUseError` (409) while any
- * non-archived step definition names it. Its versions are kept, so
- * publishing the name again carries on the version numbers. Requires
- * `executions:write`.
+ * non-archived step definition or the project's chat defaults name it. Its
+ * versions are kept, so publishing the name again carries on the version
+ * numbers. Requires `settings:write`.
  */
 export const deleteEnvironment = async (
   input: DeleteEnvironmentInput,
@@ -58,8 +58,15 @@ export const deleteEnvironment = async (
       name,
       tx,
     );
-    if (stepKeys.length > 0) {
-      return Result.err(new EnvironmentInUseError(name, stepKeys));
+    const chatConfigs = await environmentRepo.listChatConfigsUsing(
+      projectId,
+      name,
+      tx,
+    );
+    if (stepKeys.length > 0 || chatConfigs.length > 0) {
+      return Result.err(
+        new EnvironmentInUseError(name, { stepKeys, chatConfigs }),
+      );
     }
     await environmentRepo.save(environment.delete(timeProvider.now()), tx);
     return Result.ok({ deleted: true });

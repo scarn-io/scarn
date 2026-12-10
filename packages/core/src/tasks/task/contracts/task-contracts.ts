@@ -33,7 +33,7 @@ export const taskSchema = z.object({
   retryJson: anyJsonValueSchema.nullable(),
   /** What the agent may do: the step definition's grants plus `read` on `self`. */
   grants: grantsSchema,
-  /** How many times the agent may hand over: the pipeline node's `maxTurns`, or a standalone Task's step definition's (default 20). */
+  /** How many times the agent may hand over: the step's `turns.max`, or the pipeline node's `maxTurns` override; null when the step has no `turns`. */
   maxTurns: z.number().int().nonnegative().nullable(),
   heartbeatSeconds: z.number().int().positive().nullable(),
   executionTimeoutSeconds: z.number().int().positive().nullable(),
@@ -86,7 +86,7 @@ export const createdTaskSchema = z.object({
   run: taskRunSchema.nullable(),
 });
 
-/** A Task's latest runs as summaries, oldest first (by `number`). */
+/** A Task's latest runs as summaries, oldest first (by turn, then attempt). */
 export const taskRunsListSchema = z.array(taskRunSummarySchema);
 
 export const getTaskInputSchema = uuidV7Schema;

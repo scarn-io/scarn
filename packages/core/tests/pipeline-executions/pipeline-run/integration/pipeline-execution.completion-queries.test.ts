@@ -2,7 +2,8 @@
  * What a step's completion (`POST /task-runs/:id/completions`) reads from
  * `tasks`: the completion locks the step's Task once and passes it on. The
  * pipeline engine then reads that Task once as it advances, creates the next
- * step's Task and locks it as it queues its run. Checking the Task's other
+ * step's Task (reading its step's concurrency group row and storing its
+ * membership) and locks it as it queues its run. Checking the Task's other
  * runs reads `task_runs` alone, never every run joined to its Task, and so
  * does the engine's read of the run's visit Tasks.
  */
@@ -98,7 +99,7 @@ describe("pipeline step completion queries", () => {
       expect(
         queries.filter((text) => RUN_OUTCOMES_BY_IDS.test(text)),
       ).toHaveLength(1);
-      expect(queries).toHaveLength(30);
+      expect(queries).toHaveLength(32);
     },
     30_000,
   );

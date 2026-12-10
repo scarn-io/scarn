@@ -265,6 +265,33 @@ export const WORK_ITEMS: LocalWorkItem[] = [
     expect: "succeed: done",
   },
   {
+    key: "concurrency-first",
+    title: "Preview the new coupon banner",
+    note: "ld-concurrency: write-change and write-change-test take turns on the branch group; this item's deploy-preview usually takes the project's one preview place.",
+    description:
+      "Add a banner above the product grid announcing SAVE10 and deploy a preview.",
+    fields: { demo: "concurrency", holdSeconds: 20 },
+    expect: "succeed: deployed",
+  },
+  {
+    key: "concurrency-second",
+    title: "Preview the cart badge colour",
+    note: "ld-concurrency: its deploy-preview usually waits for the first item's preview, then runs.",
+    description:
+      "Change the cart badge to the brand colour and deploy a preview.",
+    fields: { demo: "concurrency", holdSeconds: 20 },
+    expect: "succeed: deployed",
+  },
+  {
+    key: "concurrency-third",
+    title: "Preview the checkout spacing fix",
+    note: "ld-concurrency: with one preview running and one waiting, its deploy-preview is dropped with Scarn.ConcurrencyGroupFull and caught into skip-preview. Depends on timing; run the worker with -c 4.",
+    description:
+      "Tighten the spacing in the checkout totals and deploy a preview.",
+    fields: { demo: "concurrency", holdSeconds: 20 },
+    expect: "succeed: preview-skipped (with -c 4; timing-dependent)",
+  },
+  {
     key: "routing-closed",
     title: "Closed: old header bug",
     note: "Closed, so it is never ready and nothing runs.",

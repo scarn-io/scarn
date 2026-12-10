@@ -74,11 +74,12 @@ export type GrantRequestDecisions = {
 
 /**
  * The decisions on `run`'s Task's grant requests. The latest is the newest
- * `decided` or `unanswered` request whose `taskRunId` is the run this one
- * continues.
+ * `decided` or `unanswered` request whose `taskRunId` is `continues`: the
+ * turn before's last attempt, for any attempt of a turn past 1.
  */
 export const loadGrantRequestDecisions = async (
-  run: TaskRunEntity,
+  run: Pick<TaskRunEntity, "taskId" | "turn">,
+  continues: UuidV7 | null,
   deps: {
     grantRequestRepo: Pick<GrantRequestRepo, "listByTaskId">;
     usernameReader: UsernameReader;
@@ -101,9 +102,9 @@ export const loadGrantRequestDecisions = async (
       request.status === "decided" || request.status === "unanswered",
   );
   const latest =
-    run.reason === "continuation" && run.previousTaskRunId
+    run.turn > 1 && continues
       ? answered
-          .filter((request) => request.taskRunId === run.previousTaskRunId)
+          .filter((request) => request.taskRunId === continues)
           .at(-1)
       : undefined;
   return {

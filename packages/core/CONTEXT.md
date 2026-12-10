@@ -18,11 +18,18 @@ _Avoid_: context link, subject id
 The code that turns one kind of context reference into the summary, files and branch a run receives.
 
 **Concurrency group**:
-The live Tasks that share a limit on how many can run at once and how many may wait behind them. It is keyed either by one step on one work item, when that step sets the limit, or by one schedule, whose rule sets it (see **Schedule**); a step's own limit doesn't apply when a schedule starts it, and a chat is never in one. A Task holds its place from when it's let in until it ends, including while it waits for a person, for work or for a retry. Tasks beyond both limits are dropped. It limits only live Tasks: whether the work is done is decided by its work item closing, not by an earlier Task succeeding.
+A limit on how many live Tasks can run at once and how many may wait behind them, stored as a row and declared by a step (its own limit), by a schedule (see **Schedule**) or by name (see **Named concurrency group**). It is scoped `per` work item (one instance per work item) or `per` project (one for the whole project); a schedule's own group is always per project. A Task joins every group declared by what started it (its step, the schedule that started it, or for a follow-up the Task it follows) when it has a value for the group's `per`, and starts only when all of them have room. A Task holds its place from when it's let in until it ends, including while it waits for work or for a retry; it holds it while it waits for a person only in `turns` mode, since by default a hand-over ends the Task. Tasks beyond both limits are dropped. It limits only live Tasks: whether the work is done is decided by its work item closing, not by an earlier Task succeeding. See `docs/adr/0024-concurrency-groups-are-declared-rows.md`.
 _Avoid_: lock, mutex, queue, singleton, claim
 
+**Named concurrency group**:
+A concurrency group defined once by key with `defineConcurrencyGroup` and referenced by the steps and schedule rules that share it, such as two steps that commit onto one branch, or a step and a schedule that call one rate-limited API. A step or schedule never restates its limit.
+_Avoid_: shared limit, global group
+
+**Membership**:
+That a Task is in one instance of a concurrency group: the group and the Task's `per` value (its work item, or none for a per-project group). A Task's memberships are stored when it's created and never change; retries, continuations and promotions reuse them.
+
 **Grant request**:
-A Task's agent asking a person for more step grants during the Task. The Task waits for a person as for any hand-over, and the person approves all of the requested grants, some or none. Its outcome is `approved` (all or some), `denied`, `unanswered` (the person replied or continued without deciding) or `withdrawn` (the Task was cancelled). Approved grants are added to that Task's grants for the rest of the Task, never to the step. User-facing copy says "access": "The agent is asking for more access". See `docs/adr/0019-tasks-gain-grants-by-approval.md`.
+A Task's agent asking a person for more step grants during the Task. The Task waits for a person as for any hand-over, and the person approves all of the requested grants, some or none. Its outcome is `approved` (all or some), `denied`, `unanswered` (the person replied without deciding) or `withdrawn` (the Task was cancelled). Approved grants are added to that Task's grants for the rest of the Task, never to the step. User-facing copy says "access": "The agent is asking for more access". See `docs/adr/0019-tasks-gain-grants-by-approval.md`.
 _Avoid_: permission request (a permission is the user's, see **Project permission**), escalation
 
 **Requested grant** / **approved grant**:
@@ -30,8 +37,15 @@ The grants a grant request asks for, and the subset of them a person approved.
 _Avoid_: pending grant, candidate grant (those are about a managed connection's **Grant**)
 
 **Task page**:
-The one page every Task opens on in the Runs tab (`runs/tasks/<id>`): a chat, a Task on a work item, a scheduled Task and a pipeline step's Task alike. Its transcript (or, for a Task with none, its logs) fills the height, with where a reply goes pinned under it: the reply box while the conversation takes replies, a link to the step for a pipeline step's Task (replies and retries go through the step there), or why it's closed. A sidebar holds the back link to Runs, the Transcript / Logs switch, retry, a chat's actions, the Task's properties and its access; on narrow screens a summary bar opens it as a drawer. It has no run header. The old `runs/chats/<id>` and `conversations/<id>` links redirect to it.
+The one page every Task opens on in the Runs tab (`runs/tasks/<id>`): a chat, a Task on a work item, a scheduled Task and a pipeline step's Task alike. Its transcript (or, for a Task with none, its logs) fills the height, with the reply box always pinned under it, since a conversation never ends. A sidebar holds the back link to Runs, the Transcript / Logs switch, retry, a chat's actions, the Task's properties and its access; on narrow screens a summary bar opens it as a drawer. It has no run header. The old `runs/chats/<id>` and `conversations/<id>` links redirect to it.
 _Avoid_: Task view, chat view, conversation view (one page now serves all three)
+
+**Turn**:
+The agent's work from a person's message up to its next hand-over. A Task has one turn by default; only a step that declares `turns` has more. See `docs/adr/0022-conversations-never-end.md`.
+
+**Attempt**:
+One try at a turn; a retry is the next attempt of the same turn. A run is "attempt _n_ of turn _m_".
+_Avoid_: run number, continuation (a later turn is a turn, not a continuation)
 
 ### Environments
 
@@ -76,7 +90,7 @@ _Avoid_: token, credential (credential means a user's integration secret)
 
 **Connector**:
 A pre-built MCP server an environment turns on by id. It names the variables it needs, and the environment's variables provide them.
-_Avoid_: integration (integration means Scarn's own sync)
+_Avoid_: integration (that's a project's link to an outside service, such as an issue tracker or Slack)
 
 **Connector catalog**:
 The fixed list of connectors Scarn ships in code. An environment can only turn on connectors from it.
@@ -94,7 +108,7 @@ _Avoid_: health check (that's a step's own declared check)
 
 **Managed connection**:
 A project's link to a hosted MCP server that a project admin authorized through OAuth, such as Notion. Scarn keeps its grant on its own servers and never hands a token to a route, a worker or an agent. A project has at most one per provider. See `docs/adr/0013-managed-mcp-connections.md`.
-_Avoid_: project secret, OAuth secret, secret kind (a managed connection isn't a project secret: it has no name, no value anyone can read and isn't delivered to runs), integration (that's Scarn's own sync), connector (that's a catalog MCP server an environment turns on)
+_Avoid_: project secret, OAuth secret, secret kind (a managed connection isn't a project secret: it has no name, no value anyone can read and isn't delivered to runs), integration (that's a project's link to an issue tracker or a chat workspace), connector (that's a catalog MCP server an environment turns on)
 
 **Grant**:
 The tokens, identity and granted scopes a provider issued to a managed connection, stored encrypted. The connection's active grant is the one it uses; it is replaced only when someone confirms a candidate grant, and deleted on disconnect.
@@ -248,7 +262,7 @@ _Avoid_: reference, mention, short id, `#N` (for a work item created in Scarn)
 
 **Source**:
 Where a project's imported work items come from, named by a platform and a key prefix, such as `{ platform: "jira", keyPrefix: "ABC-" }` or `{ platform: "custom", keyPrefix: "acme:" }`. Every work item whose `platformKey` starts with the prefix on that platform belongs to it. An import step writes one or more sources, and its `update` feature's `keyPrefix` keeps it inside them. See `docs/adr/0018-user-built-issue-import.md`.
-_Avoid_: integration (that's a project's configured tracker), connection (that's a managed connection), feed
+_Avoid_: integration (that's a project's issue-tracker integration), connection (that's a managed connection), feed
 
 **Source cursor**:
 The newest `sourceUpdatedAt` among a project's work items in one source, or null when it has none, returned by `workItems.latestSourceUpdate`. It is derived from what was saved, never stored, and is in the source's clock, so an import asks the source for what changed since it, minus a small overlap. It is a safe resume point only when the import reads in ascending update order and saves page by page.
@@ -335,13 +349,81 @@ _Avoid_: orchestrator, scheduler
 
 **Aside**:
 A Chat a person starts from a step to ask about it, with the step's Task named in its first message. It never changes the step.
-_Avoid_: side question, side chat, sub work item, step message
+_Avoid_: side question, side chat, sub work item, step message, follow-up (that continues the same conversation)
 
 **Conversation**:
-The back-and-forth between a Task's agent and people. It holds turns and messages only, never what it is about.
-_Avoid_: thread (in the UI, "thread" means a step's runs and messages)
+The thread between agents and people. It never ends: it holds a series of Tasks, at most one of them live, and their messages, never what it is about. See `docs/adr/0022-conversations-never-end.md`.
+_Avoid_: thread (in the UI, "thread" means a step's runs and messages); end, close (for conversations)
+
+**Follow-up Task**:
+A Task started in the same conversation by a person's message after the latest Task ended, or while it runs in default mode. It carries on from the Task it follows with the same access and config, but has no result schema, never pauses and never advances a pipeline.
+_Avoid_: aside (that's a fresh Chat), continuation, reopen
+
+**Steer**:
+Redoing a pipeline step with a person's message: a new visit of the step whose Task continues the steered Task's conversation. It interrupts the turn running in that conversation, where a reply waits for it.
+_Avoid_: retry (that tries the last turn again), follow-up
+
+**Finish**:
+Ending a paused `turns` Task successfully, by its agent or by a person. Only a Task in `turns` mode can finish; any other Task ends when it hands over.
+_Avoid_: end, done, close (for conversations)
 
 **Chat**:
-A project-level conversation in which a person asks an agent about the project's repo, without a work item or a pipeline. It is a Task with no work item, tied to its conversation from the start; each turn is a run of that Task. Having no work item, it gets none of a work item's behavior: no grants (not even `read` on `self`), no blockers, no concurrency group, no summary comment and no work item to notify about; its starter is the only person it waits on. See `docs/adr/0002-chat-is-a-task-without-work-item.md`.
+A Task marked as a chat, whose input is its Conversation and whose behaviour comes from its chat config. It has no work item, step, result schema or `turns`; each message after its answer is a follow-up Task, not a run of the same Task. Being a chat is read from the mark, never inferred from a missing work item or schedule. Having no work item, it gets none of a work item's behavior (no blockers, no summary comment, no `self` grants); its grants, groups and git come from its chat config. It may be started by a person or by an integration (Slack), and with no person starting it, nobody is notified when it answers. See `docs/adr/0002-chat-is-a-task-without-work-item.md` and `docs/adr/0025-chats-are-configured.md`.
 Shown to users as a Task; the UI never says chat.
 _Avoid_: repo conversation (that's the feature's name), thread, aside (that's a Chat started from a step), ask
+
+**Chat config**:
+How a chat runs: its prompt (`instructions`, or Scarn's built-in chat prompt), environment, git (base branch and whether it gets credentials), concurrency, timeout and work item tools. It is resolved field by field when a conversation starts (what the person starting it chose, then the surface's override, then the project's chat defaults, then the built-in defaults) and copied onto the chat Task; a follow-up copies it from the Task it follows. With credentials, the agent pushes its own branch and Scarn records it for the next turn. See `docs/adr/0025-chats-are-configured.md`.
+_Avoid_: chat settings (that's the page), chat kind, execution config (that's a step's)
+
+**Chat defaults**:
+A project's chat config, used by every chat the project starts unless a surface or the person starting it overrides a field. Fields left unset fall back to the built-in defaults, which match the original repo chat: built-in prompt, the repo's default environment and branch, read-only git, no limit, no timeout and no work item tools. Changing them affects new conversations only.
+_Avoid_: chat template, default chat, global chat settings
+
+### Outbox
+
+**Outbox message**:
+A row a use case writes in the same transaction as the change that causes it, telling Scarn to send something to an outside service (a Slack reply, an email, a webhook) once that transaction commits. It holds references to what to send, never rendered content or secrets, and Scarn sends, retries and records it after commit. See `docs/adr/0021-transactional-outbox.md`.
+_Avoid_: delivery (that's a notification delivery, the person-facing record), job, queue item, event (that's a domain event)
+
+**Topic**:
+The name of a kind of outbox message (`slack.message`), which picks the outbox handler that sends it and the reader for its payload. A dedupe key is unique within a topic.
+_Avoid_: channel (that's a notification channel), queue, type
+
+**Outbox handler**:
+The code registered once per topic that loads, renders and sends an outbox message at send time, reports whether it was sent, should be retried, failed, was cancelled or has an unknown outcome, and sets the topic's retry policy. It never runs inside a transaction while it sends.
+_Avoid_: worker (that's the background worker), consumer, adapter (that's a notification channel's)
+
+**Kick**:
+The prompt dispatch of a request's new outbox messages, started by the code that owns the transaction once it commits. It only makes sending faster: a missing kick costs at most a minute, until the next sweep.
+_Avoid_: flush, notify, trigger
+
+**Sweep**:
+One pass, once a minute, that claims every due outbox message across all topics and sends it, and recovers messages whose sender died mid-send. Sending is correct even if nothing but the sweep ever runs.
+_Avoid_: tick (that's an automation schedule's pass), poll, cron, drain (that's the test helper that sweeps until nothing is due)
+
+### Integrations
+
+**Integration**:
+A project's link to an outside service: an issue tracker it syncs from, or a chat workspace it talks in. Its kind fixes its category (`issue_tracker` or `chat`); every integration has a status and a last error, and everything else belongs to its category. A project admin (`integrations:write`) adds and changes it.
+_Avoid_: connection (that's a managed connection or an MCP connection), connector (that's a catalog MCP server an environment turns on), source (that's where imported work items come from)
+
+**Issue-tracker integration**:
+An integration that syncs a project's work items from GitHub, Bitbucket or Jira. It has a platform, a scope of repos or project keys, and a last sync.
+_Avoid_: tracker connection, sync, source (one issue-tracker integration may feed several sources)
+
+**Slack installation**:
+Scarn's bot installed in one Slack workspace, holding the bot token encrypted. There is one per workspace, shared by every project whose Slack integration points at it; the token never leaves the server. See `docs/adr/0023-slack-mentions-start-tasks.md`.
+_Avoid_: Slack connection, Slack app (that's the app Scarn registers with Slack once), Slack token, workspace (that's Slack's own term for where it's installed)
+
+**Slack integration**:
+A project's chat integration with one Slack installation: the channels it serves and the chat config its mentions run with. A channel belongs to at most one project, and being in one of its channels is the permission to mention @scarn: no Scarn account is needed.
+_Avoid_: Slack connection, Slack bot, Slack channel (a channel is part of its scope)
+
+**Slack thread**:
+A Slack thread that started with a mention of @scarn in a mapped channel, bound for good to one Conversation. Every later message in it that mentions @scarn is a message in that Conversation, and each answer posts back to it.
+_Avoid_: Slack conversation, Slack channel, thread alone (in the UI, that's a step's runs and messages)
+
+**Slack Task**:
+A chat started by a Slack integration, with no starting user. Its messages are authored by Slack senders, named but not authenticated; it runs with the integration's chat config and notifies nobody in Scarn, since its answers go to its Slack thread. Every later mention in the thread is a follow-up Task.
+_Avoid_: Slack job, Slack run (a Task has runs), Slack request (that's the mention's text), Slack chat

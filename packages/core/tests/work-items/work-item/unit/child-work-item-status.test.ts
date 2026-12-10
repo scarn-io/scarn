@@ -48,6 +48,7 @@ describe("child work item status", () => {
     const expected: Record<TaskStatus, ChildWorkItemStatus> = {
       waiting_for_concurrency_slot: "running",
       waiting_for_work: "running",
+      waiting_for_turn: "running",
       queued: "running",
       running: "running",
       waiting_for_person: "needs_person",

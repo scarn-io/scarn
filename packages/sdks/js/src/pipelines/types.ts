@@ -184,6 +184,7 @@ export interface WaitSettings {
 
 export interface RetryOptions<E extends string> {
   on: ErrorList<BuiltInError | E>;
+  /** Total attempts per turn, including the first; `1` never retries. */
   maxAttempts: number;
 }
 

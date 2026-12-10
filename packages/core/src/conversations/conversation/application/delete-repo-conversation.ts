@@ -32,13 +32,13 @@ export type DeleteRepoConversationDeps = Omit<
   ScheduleStorageSweepsDeps &
   Omit<TaskRunSessionsDeps, "taskRunRepo"> & {
     taskRepo: LockRepoConversationDeps["taskRepo"] &
-      Pick<TaskRepo, "deleteMany">;
+      Pick<TaskRepo, "deleteMany" | "listIdsByConversationId">;
     taskRunRepo: LockRepoConversationDeps["taskRunRepo"] &
       TaskRunSessionsDeps["taskRunRepo"];
     conversationRepo: Pick<ConversationRepo, "lock" | "delete">;
     userNotificationRepo: Pick<
       UserNotificationRepo,
-      "deleteByTaskOrConversation"
+      "deleteByTaskOrConversation" | "deleteByTaskIds"
     >;
     objectStore: DeleteRunStorageDeps["objectStore"];
     dbExecutor?: DbExecutor | undefined;
@@ -47,9 +47,9 @@ export type DeleteRepoConversationDeps = Omit<
 /**
  * A person deletes a chat, in any state, in one transaction (see
  * docs/adr/0003-conversation-deletion-contract.md): a storage sweep per run,
- * its saved sessions taken off the meter, its notifications, its Task (with
- * runs, log lines, agent sessions, artifact records and task messages, by
- * cascade) and its conversation (with messages, by cascade). After commit
+ * its saved sessions taken off the meter, its notifications, every Task in
+ * it (with runs, log lines, agent sessions, artifact records and task
+ * messages, by cascade) and its conversation (with messages, by cascade). After commit
  * the runs' stored objects are deleted best-effort; the sweeps delete them
  * again once late uploads can no longer land. A worker still holding a
  * claim then finds no run (404). Same permission and locks as End; 404 when
@@ -73,11 +73,19 @@ export const deleteRepoConversation = async (
     }));
     await scheduleStorageSweeps(swept, deps, tx);
     await releaseTaskRunSessions(runs, deps, tx);
+    const taskIds = await deps.taskRepo.listIdsByConversationId(
+      conversationId,
+      tx,
+    );
     await deps.userNotificationRepo.deleteByTaskOrConversation(
       { projectId: task.projectId, taskId: task.id, conversationId },
       tx,
     );
-    await deps.taskRepo.deleteMany([task.id], tx);
+    await deps.userNotificationRepo.deleteByTaskIds(
+      { projectId: task.projectId, taskIds },
+      tx,
+    );
+    await deps.taskRepo.deleteMany(taskIds, tx);
     await deps.conversationRepo.delete(conversationId, tx);
     return swept;
   });

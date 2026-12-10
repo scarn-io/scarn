@@ -2,7 +2,7 @@ import type { Info as ToolInfo } from "@opencode/plugin/promise/tool";
 import {
   invalidInputMessage,
   isNonEmptyString,
-  loadWorkItemToolContext,
+  loadWorkItemReadContext,
   workItemUrl,
 } from "./_shared/work-item-tool-support";
 import type { CurrentExecutionInfo, Grant } from "./_shared/current-execution";
@@ -31,7 +31,7 @@ export async function getWorkItem(
   fetchImpl: typeof fetch = fetch,
   cacheOptions: { maxBytes?: number; now?: () => Date } = {},
 ): Promise<string> {
-  const context = await loadWorkItemToolContext(directory, "read");
+  const context = await loadWorkItemReadContext(directory);
   if (typeof context === "string") {
     return context;
   }
@@ -39,12 +39,20 @@ export async function getWorkItem(
   if (api === null) {
     return NO_API_MESSAGE;
   }
+  const ownWorkItemId = context.info.workItemId;
   if (input.workItemId !== undefined && !isNonEmptyString(input.workItemId)) {
     return invalidInputMessage(
-      "`workItemId` must be a non-empty string, or left out to read your own work item.",
+      ownWorkItemId === null
+        ? "`workItemId` must be a non-empty string."
+        : "`workItemId` must be a non-empty string, or left out to read your own work item.",
     );
   }
-  const workItemId = input.workItemId ?? context.info.workItemId;
+  const workItemId = input.workItemId ?? ownWorkItemId;
+  if (workItemId === null) {
+    return invalidInputMessage(
+      "`workItemId` is required: this run is not on a work item.",
+    );
+  }
   if (
     input.commentsCursor !== undefined &&
     !isNonEmptyString(input.commentsCursor)
@@ -53,12 +61,10 @@ export async function getWorkItem(
       "`commentsCursor` must be a non-empty string, or left out to read the first page of comments.",
     );
   }
-  const refusal = checkGrantOn(
-    context.info.grants,
-    context.info.workItemId,
-    "read",
-    workItemId,
-  );
+  const refusal =
+    ownWorkItemId === null
+      ? null
+      : checkGrantOn(context.info.grants, ownWorkItemId, "read", workItemId);
   if (refusal !== null) {
     return refusal;
   }

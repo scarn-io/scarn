@@ -1,5 +1,6 @@
 import type { startProcessClaimedTaskRun } from "./process-claimed-task-run";
 import { toOpencodeServerHandle } from "../../../runtime/runtime-service/infra/opencode-server-contract";
+import { saveMonitoredSession } from "./save-agent-session";
 import {
   resolveProjectWorkLogger,
   resolveProjectWorkReporter,
@@ -248,6 +249,11 @@ export async function monitorStartedClaimedTaskRun(
         startedTask,
         {
           onBeforeComplete: beforeComplete,
+          saveSession: () =>
+            saveMonitoredSession(deps, startedTask, agentContext, {
+              mask: (text) => logStream.mask(text),
+              logger,
+            }),
         },
       );
 

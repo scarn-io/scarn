@@ -217,7 +217,7 @@ export const createWayfinderHarness = () => {
   const runsOf = async (taskId: UuidV7) =>
     (
       await getDb().select().from(taskRuns).where(eq(taskRuns.taskId, taskId))
-    ).sort((a, b) => a.number - b.number);
+    ).sort((a, b) => a.turn - b.turn || a.attempt - b.attempt);
 
   /** The Tasks on the item, oldest first, with their step's key. */
   const tasksOn = async (workItemId: UuidV7) =>
@@ -242,12 +242,22 @@ export const createWayfinderHarness = () => {
     return task;
   };
 
-  /** Claims the Task's latest run, which must be queued with `reason`. */
-  const claimLatest = async (taskId: UuidV7, reason: string) => {
+  /** Claims the Task's latest run, which must be queued as attempt `attempt` of turn `turn`. */
+  const claimLatest = async (
+    taskId: UuidV7,
+    [turn, attempt]: [turn: number, attempt: number],
+  ) => {
     const task = await loadTask(taskId);
     const run = (await runsOf(taskId)).at(-1);
-    if (!task || run?.status !== "queued" || run.reason !== reason) {
-      throw new Error(`Expected a queued ${reason} run on Task ${taskId}`);
+    if (
+      !task ||
+      run?.status !== "queued" ||
+      run.turn !== turn ||
+      run.attempt !== attempt
+    ) {
+      throw new Error(
+        `Expected queued attempt ${String(attempt)} of turn ${String(turn)} on Task ${taskId}`,
+      );
     }
     if (task.workItemId === null) {
       throw new Error(`Expected Task ${taskId} to have a work item`);

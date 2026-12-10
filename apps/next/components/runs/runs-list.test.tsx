@@ -73,6 +73,9 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
         },
       }),
       projects: () => ({
+        "chat-defaults": {
+          get: () => Promise.resolve({ data: null, error: null }),
+        },
         runs: {
           get: ({ query }: { query: Record<string, unknown> }) => {
             state.requests.push(query);

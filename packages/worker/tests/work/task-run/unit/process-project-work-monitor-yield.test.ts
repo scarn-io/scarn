@@ -236,7 +236,7 @@ describe("monitorStartedClaimedTaskRun — handing over", () => {
   );
 
   test.concurrent(
-    "never hands over outside a run, taking the missing-findings path instead",
+    "never hands over without turns, taking the missing-findings path instead",
     async () => {
       const workspacePath = await createWorkspace();
       await writeExecutionInfo(workspacePath, {
@@ -259,7 +259,7 @@ describe("monitorStartedClaimedTaskRun — handing over", () => {
   );
 
   test.concurrent(
-    "ends a conversation step outside a run after its first turn",
+    "ends a Task without turns and without a schema after its first turn",
     async () => {
       const workspacePath = await createWorkspace();
       await writeExecutionInfo(workspacePath, {

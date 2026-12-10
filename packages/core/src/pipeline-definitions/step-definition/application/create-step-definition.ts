@@ -9,6 +9,11 @@ import {
 } from "../contracts/step-definition-contracts";
 import { StepDefinitionEntity } from "../domain/step-definition-entity";
 import type { StepDefinitionRepo } from "./step-definition-repo";
+import {
+  assertStepConcurrencyGroupsExist,
+  syncStepConcurrencyGroup,
+} from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
+import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
 import { stepDefinitionEntityToContract } from "./step-definition-contract-mapper";
 import {
   type ResolveStepDefinitionTaskExecutionConfigDeps,
@@ -20,6 +25,7 @@ export const createStepDefinition = async (
   {
     userAuthz,
     stepDefinitionRepo,
+    concurrencyGroupRepo,
     taskExecutionConfigRepo,
     environmentRepo,
     timeProvider,
@@ -28,6 +34,7 @@ export const createStepDefinition = async (
     timeProvider: TimeProvider;
     userAuthz?: UserAuthorizationService;
     stepDefinitionRepo: StepDefinitionRepo;
+    concurrencyGroupRepo: ConcurrencyGroupRepo;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<StepDefinitionContract> => {
@@ -63,6 +70,7 @@ export const createStepDefinition = async (
       grants: parsedInput.grants,
       maxTurns: parsedInput.maxTurns,
       concurrency: parsedInput.concurrency,
+      concurrencyGroups: parsedInput.concurrencyGroups,
       logArchive: parsedInput.logs?.archive,
       grantRequests: parsedInput.grantRequests,
       taskExecutionConfigId: config?.id ?? null,
@@ -70,8 +78,19 @@ export const createStepDefinition = async (
       createdAt: now,
       updatedAt: now,
     });
+    await assertStepConcurrencyGroupsExist(
+      stepDefinition,
+      concurrencyGroupRepo,
+      tx,
+    );
     const createdStepDefinition = await stepDefinitionRepo.create(
       stepDefinition,
+      tx,
+    );
+    await syncStepConcurrencyGroup(
+      createdStepDefinition,
+      now,
+      { concurrencyGroupRepo, stepDefinitionRepo },
       tx,
     );
 

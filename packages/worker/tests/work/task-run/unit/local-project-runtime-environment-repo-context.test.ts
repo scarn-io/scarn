@@ -1,8 +1,8 @@
 /**
  * A chat run through the single-container launch orchestrator: the clone is
- * parked detached on the pinned commit (pinning it first on the first run)
- * before the devcontainer starts, with no work branch, no push and no git
- * credentials. Shares the launch fakes in `helpers/orchestrator-launch-fakes.ts`.
+ * put on its base branch at the pinned commit (pinning it first on the first
+ * run) before the devcontainer starts, with no Scarn work branch and no push;
+ * the branch the agent pushed is read back at the end. Shares the launch fakes in `helpers/orchestrator-launch-fakes.ts`.
  */
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -81,7 +81,7 @@ describe("launch with a repo context (chat run)", () => {
     );
   }
 
-  test("first run: pins the configured baseWorkBranch, ignoring the handed-in base and env override, and checks out the stored commit", async () => {
+  test("first run: pins the configured baseWorkBranch, ignoring the env override, and checks it out at the stored commit", async () => {
     await writeProjectConfig({ baseWorkBranch: "develop" });
     const { log, commitPush, repoContextGit, orchestrator } = setup({
       SCARN_BASE_WORK_BRANCH: "env-branch",
@@ -93,7 +93,6 @@ describe("launch with a repo context (chat run)", () => {
       ...buildLaunchInput(),
       repo: CHAT_REPO,
       stepKey: "chat",
-      baseWorkBranch: "ignored-base",
       repoContext: { baseCommit: null, pinBaseCommit },
     });
 
@@ -103,6 +102,7 @@ describe("launch with a repo context (chat run)", () => {
       baseBranch: "develop",
     });
     expect(repoContextGit.checkoutCalls).toEqual([COMMIT_B]);
+    expect(repoContextGit.checkoutBranches).toEqual(["develop"]);
     expect(commitPush.checkoutBaseCalls).toEqual([]);
     expect(commitPush.createBranchCalls).toEqual([]);
     expect(env.workBranch).toBeNull();
@@ -172,6 +172,59 @@ describe("launch with a repo context (chat run)", () => {
     expect(repoContextGit.checkoutCalls).toEqual([COMMIT_A]);
   });
 
+  test("first run: the server's branch beats the chat config's, which beats the project's", async () => {
+    await writeProjectConfig({ baseWorkBranch: "develop" });
+    const { repoContextGit, orchestrator } = setup();
+    repoContextGit.branchCommits.set("release", COMMIT_A);
+    repoContextGit.branchCommits.set("feat/a", COMMIT_B);
+    const pinBaseCommit = vi.fn((pin: { baseCommit: string }) =>
+      Promise.resolve(pin.baseCommit),
+    );
+    const chatRepo: RepoConfig = { ...CHAT_REPO, baseBranch: "release" };
+
+    await orchestrator.launch({
+      ...buildLaunchInput(),
+      repo: chatRepo,
+      repoContext: { baseCommit: null, pinBaseCommit },
+    });
+    await orchestrator.launch({
+      ...buildLaunchInput(),
+      repo: chatRepo,
+      baseWorkBranch: "feat/a",
+      repoContext: { baseCommit: null, pinBaseCommit },
+    });
+
+    expect(repoContextGit.resolveCalls).toEqual(["release", "feat/a"]);
+    expect(repoContextGit.checkoutBranches).toEqual(["release", "feat/a"]);
+  });
+
+  test("a follow-up checks out the continued branch at its reported commit and reads back what was pushed against it", async () => {
+    const { repoContextGit, orchestrator } = setup();
+    repoContextGit.pushedBranch = {
+      workBranch: "feat/b",
+      headCommit: COMMIT_B,
+    };
+
+    const env = await orchestrator.launch({
+      ...buildLaunchInput(),
+      repo: CHAT_REPO,
+      baseWorkBranch: "feat/a",
+      repoContext: {
+        baseCommit: COMMIT_A,
+        pinBaseCommit: () => Promise.reject(new Error("must not repin")),
+      },
+    });
+
+    expect(repoContextGit.resolveCalls).toEqual([]);
+    expect(repoContextGit.checkoutCalls).toEqual([COMMIT_A]);
+    expect(repoContextGit.checkoutBranches).toEqual(["feat/a"]);
+    expect(await env.readPushedChatBranch?.()).toEqual({
+      workBranch: "feat/b",
+      headCommit: COMMIT_B,
+    });
+    expect(repoContextGit.readPushedCalls).toEqual([{ baseBranch: "feat/a" }]);
+  });
+
   test("a missing pinned commit fails with REPO_CONTEXT_COMMIT_UNAVAILABLE before the container starts", async () => {
     const { log, repoContextGit, orchestrator } = setup();
     repoContextGit.missingCommits.add(COMMIT_A);
@@ -192,7 +245,7 @@ describe("launch with a repo context (chat run)", () => {
     );
   });
 
-  test("opens no git credential relay", async () => {
+  test("opens no git credential relay with gitCredentials none", async () => {
     const { log, deps, repoContextGit, orchestrator } = setup();
     repoContextGit.branchCommits.set("main", COMMIT_A);
 

@@ -6,6 +6,7 @@ import type {
   TaskDetailContract,
   TaskSummaryContract,
 } from "@scarn/core/tasks/task/contracts/task-summary-contracts";
+import type { TaskConcurrencyGroupContract } from "@scarn/core/tasks/task/contracts/task-concurrency-group-contracts";
 import type { CreatedTaskContract } from "@scarn/core/tasks/task/contracts/task-contracts";
 import type { TaskEnvironmentInput } from "@scarn/core/tasks/task/contracts/task-environment-selection-contracts";
 import type {
@@ -42,6 +43,19 @@ export async function fetchTaskRuns(
   const apiClient = getBrowserScarnApiClient();
   return await unwrapTreatyResponse(
     apiClient.api.tasks({ taskId: parseUuidV7(taskId) }).runs.get(),
+  );
+}
+
+/** The concurrency groups a Task is in, with who holds each. */
+export async function fetchTaskConcurrencyGroups(
+  projectId: string,
+  taskId: string,
+): Promise<TaskConcurrencyGroupContract[]> {
+  return await unwrapTreatyResponse(
+    getBrowserScarnApiClient()
+      .api.projects({ projectId: parseUuidV7(projectId) })
+      .tasks({ taskId: parseUuidV7(taskId) })
+      ["concurrency-groups"].get(),
   );
 }
 
@@ -87,5 +101,6 @@ export async function retryTask(
 export const isTaskLive = (status: TaskStatus): boolean =>
   status === "waiting_for_concurrency_slot" ||
   status === "waiting_for_work" ||
+  status === "waiting_for_turn" ||
   status === "queued" ||
   status === "running";

@@ -155,7 +155,10 @@ describe("pipeline studio template endpoints", () => {
       detail.stepKeys,
     );
     const plan = detail.preview.steps.find((step) => step.key === "plan");
-    expect(plan?.maxTurns).toBe(30);
+    expect(plan?.turns).toBeNull();
+    expect(
+      detail.preview.steps.find((step) => step.key === "grilling")?.turns,
+    ).toEqual({ until: "finished", max: 30 });
     expect(plan?.grants).toEqual([
       { resource: "workItem", action: "read", scope: "self" },
       { resource: "workItem", action: "update", scope: "self" },

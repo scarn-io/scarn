@@ -91,7 +91,7 @@ function apply(ctx: EngineContext, command: Command): void {
       visitById(ctx, command.task.visitId).taskId = command.task.taskId;
       ctx.visitTasks.push({
         visitId: command.task.visitId,
-        attemptNumber: command.task.attemptNumber,
+        attemptNumber: 1,
         taskId: command.task.id,
       });
       ctx.tasks.set(command.task.id, {

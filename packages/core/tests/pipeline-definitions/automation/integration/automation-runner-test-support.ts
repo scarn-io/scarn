@@ -25,6 +25,7 @@ const CHILD_LABELS = ["kind:research"];
 type StepOptions = {
   inputSchemaJson?: AnyJsonObject;
   concurrency?: { max: number; waiting: number };
+  concurrencyGroups?: string[];
   children?: boolean;
   grants?: Grant[];
 };
@@ -90,6 +91,9 @@ export const createRunnerHarness = async (label: string) => {
             ...(options.grants ?? []),
           ],
           ...(options.concurrency ? { concurrency: options.concurrency } : {}),
+          ...(options.concurrencyGroups
+            ? { concurrencyGroups: options.concurrencyGroups }
+            : {}),
         },
         { headers },
       ),

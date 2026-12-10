@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type {
   ConversationMessageContract,
   NodeVisitContract,
-  TaskMessageContract,
 } from "@scarn/api/frontend-contracts";
 import { AGENT_MESSAGE_CUT_SUFFIX } from "@scarn/core/conversations/conversation/domain/agent-message-body";
 import {
@@ -25,7 +24,6 @@ const run = (
     previousTaskRunId: null,
     status: "succeeded",
     createdAt: at(minute),
-    messages: [],
     sessionRestored: null,
     runNumber: 1,
     visitId: "visit-1",
@@ -36,18 +34,18 @@ const run = (
     ...overrides,
   }) as unknown as StepThreadRun;
 
-const steering = (id: string, body: string) =>
-  ({ id, body, quoteText: null }) as unknown as TaskMessageContract;
-
 const message = (
   id: string,
   minute: number,
   authorKind: ConversationMessageContract["authorKind"],
   taskRunId: string | null,
+  kind: ConversationMessageContract["kind"] = "reply",
 ): ConversationMessageContract =>
   ({
     id,
     authorKind,
+    kind,
+    quoteText: null,
     authorName: authorKind === "person" ? "ada" : null,
     taskRunId,
     body: id,
@@ -96,15 +94,8 @@ describe("buildStepTimeline", () => {
 
   test("a steered retry across two visits: each run ends with its visit's findings", () => {
     const items = buildStepTimeline({
-      runs: [
-        run("t1", 0),
-        run("t2", 5, {
-          runNumber: 2,
-          visitId: "visit-2",
-          messages: [steering("s1", "Look at the tests too")],
-        }),
-      ],
-      messages: [],
+      runs: [run("t1", 0), run("t2", 5, { runNumber: 2, visitId: "visit-2" })],
+      messages: [message("s1", 5, "person", null, "steer")],
       visits: [
         visit("visit-1", "t1", { verdict: "ok" }),
         visit("visit-2", "t2", { verdict: "better" }),
@@ -334,8 +325,9 @@ describe("timelineRunCause", () => {
   test("steering wins over a retry", () => {
     expect(
       timelineRunCause(
-        { runNumber: 2, attemptNumber: 2, messages: [steering("s", "x")] },
+        { runNumber: 2, attemptNumber: 2 },
         { status: "failed" },
+        true,
       ),
     ).toBe("Retried with steering");
   });

@@ -97,7 +97,7 @@ describe("pipeline execution lifecycle", () => {
           flaky: {
             kind: "step",
             step: stepKey,
-            retry: [{ on: ["Scarn.StepFailed"], maxAttempts: 1 }],
+            retry: [{ on: ["Scarn.StepFailed"], maxAttempts: 2 }],
             next: {
               routes: [{ to: "done" }],
             },
@@ -141,7 +141,7 @@ describe("pipeline execution lifecycle", () => {
         flaky: {
           kind: "step",
           step: stepKey,
-          retry: [{ on: ["Scarn.StepFailed"], maxAttempts: 1 }],
+          retry: [{ on: ["Scarn.StepFailed"], maxAttempts: 2 }],
           next: {
             routes: [{ to: "done" }],
           },
@@ -326,7 +326,7 @@ describe("pipeline execution lifecycle", () => {
           quiet: {
             kind: "step",
             step: stepKey,
-            retry: [{ on: ["Scarn.HeartbeatTimeout"], maxAttempts: 1 }],
+            retry: [{ on: ["Scarn.HeartbeatTimeout"], maxAttempts: 2 }],
             next: {
               routes: [{ to: "done" }],
             },

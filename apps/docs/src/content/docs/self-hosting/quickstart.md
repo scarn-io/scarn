@@ -81,11 +81,14 @@ The `scheduler` service POSTs these API routes with
 | Managed-connections sweep | `/api/internal/connections/sweep`                | Daily 09:30               | `RECONCILE_CRON_SECRET`                |
 | GitHub reconciliation     | `/api/internal/integrations/reconcile`           | Daily 10:00               | `GITHUB_RECONCILE_CRON_SECRET`         |
 | Automation schedules      | `/api/internal/automations/schedules/tick`       | Every minute              | `AUTOMATION_SCHEDULE_TICK_CRON_SECRET` |
+| Outbox sweep              | `/api/internal/outbox/dispatch`                  | Every minute              | `OUTBOX_DISPATCH_CRON_SECRET`          |
+| Slack events sweep        | `/api/internal/integrations/slack/events/sweep`  | Every minute              | `SLACK_EVENTS_SWEEP_CRON_SECRET`       |
 | Demo project refresh      | `/api/internal/demo-project/refresh`             | 04:00 on the 1st and 15th | `DEMO_PROJECT_REFRESH_CRON_SECRET`     |
 
 The API and the scheduler read the same `.env.selfhost`, so they always
 agree on the secrets. Generate each one with `openssl rand -hex 32`. When a
 secret is unset, the scheduler skips that job and logs why at startup. The
+Slack events sweep runs only when the Slack app is configured (`SLACK_*`). The
 demo project refresh also needs `SCARN_DEMO_PROJECT=true`; see
 [Run the demo project](/scarn/self-hosting/demo-project/).
 
@@ -160,20 +163,21 @@ yourself.
 
 ### Optional
 
-| Variable                                                                                                   | What it turns on                                                                                                       |
-| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `ENABLE_EMAIL_PASSWORD_LOGIN`                                                                              | Email/password sign-in. On unless set to `false`; see [Sign-in](#sign-in).                                             |
-| `GITHUB_APP_*`                                                                                             | Sign in with GitHub and App-based GitHub integrations. See [Use your own GitHub App](/scarn/self-hosting/github-app/). |
-| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`                                                     | Sign in with Google.                                                                                                   |
-| `BETTER_AUTH_TRUSTED_ORIGINS`                                                                              | Extra comma-separated origins allowed to call the auth endpoints.                                                      |
-| `BETTER_AUTH_APP_NAME`                                                                                     | The app name the auth layer uses. Defaults to `Scarn`.                                                                 |
-| `GITHUB_RECONCILE_CRON_SECRET`, `AUTOMATION_SCHEDULE_TICK_CRON_SECRET`, `DEMO_PROJECT_REFRESH_CRON_SECRET` | The other [scheduled jobs](#scheduled-jobs).                                                                           |
-| `SCARN_DEMO_PROJECT`                                                                                       | Links to the read-only demo project. See [Run the demo project](/scarn/self-hosting/demo-project/).                    |
-| `SCARN_DEFAULT_PLAN`                                                                                       | The plan new organizations start on. Unset means unlimited.                                                            |
-| `POSTHOG_API_KEY`, `POSTHOG_HOST`                                                                          | Server-side product analytics. Off while unset.                                                                        |
-| `WORK_SIGNAL_*`, `LOG_FEED_*`                                                                              | The [work signal](#work-signal-optional) service.                                                                      |
-| `SCARN_ARTIFACT_CONTENT_URL`, `ARTIFACT_SHARE_SECRET`                                                      | Previews and share links for artifact bundles. See [Share links](#share-links).                                        |
-| `ARTIFACT_BUNDLE_MAX_FILES`, `ARTIFACT_BUNDLE_MAX_FILE_BYTES`, `ARTIFACT_BUNDLE_MAX_BYTES`                 | Your own limits for artifact bundles. Defaults: 1,000 files, 100 MiB per file, 250 MiB per bundle.                     |
+| Variable                                                                                                                                  | What it turns on                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `ENABLE_EMAIL_PASSWORD_LOGIN`                                                                                                             | Email/password sign-in. On unless set to `false`; see [Sign-in](#sign-in).                                             |
+| `GITHUB_APP_*`                                                                                                                            | Sign in with GitHub and App-based GitHub integrations. See [Use your own GitHub App](/scarn/self-hosting/github-app/). |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`                                                                                    | Sign in with Google.                                                                                                   |
+| `BETTER_AUTH_TRUSTED_ORIGINS`                                                                                                             | Extra comma-separated origins allowed to call the auth endpoints.                                                      |
+| `BETTER_AUTH_APP_NAME`                                                                                                                    | The app name the auth layer uses. Defaults to `Scarn`.                                                                 |
+| `GITHUB_RECONCILE_CRON_SECRET`, `AUTOMATION_SCHEDULE_TICK_CRON_SECRET`, `OUTBOX_DISPATCH_CRON_SECRET`, `DEMO_PROJECT_REFRESH_CRON_SECRET` | The other [scheduled jobs](#scheduled-jobs).                                                                           |
+| `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET`, `SLACK_EVENTS_SWEEP_CRON_SECRET`                                        | The Slack integration. See [On your own server](/scarn/how-to/slack/#on-your-own-server).                              |
+| `SCARN_DEMO_PROJECT`                                                                                                                      | Links to the read-only demo project. See [Run the demo project](/scarn/self-hosting/demo-project/).                    |
+| `SCARN_DEFAULT_PLAN`                                                                                                                      | The plan new organizations start on. Unset means unlimited.                                                            |
+| `POSTHOG_API_KEY`, `POSTHOG_HOST`                                                                                                         | Server-side product analytics. Off while unset.                                                                        |
+| `WORK_SIGNAL_*`, `LOG_FEED_*`                                                                                                             | The [work signal](#work-signal-optional) service.                                                                      |
+| `SCARN_ARTIFACT_CONTENT_URL`, `ARTIFACT_SHARE_SECRET`                                                                                     | Previews and share links for artifact bundles. See [Share links](#share-links).                                        |
+| `ARTIFACT_BUNDLE_MAX_FILES`, `ARTIFACT_BUNDLE_MAX_FILE_BYTES`, `ARTIFACT_BUNDLE_MAX_BYTES`                                                | Your own limits for artifact bundles. Defaults: 1,000 files, 100 MiB per file, 250 MiB per bundle.                     |
 
 `SCARN_VERSION` and the `SCARN_*_PORT` variables are read by Compose itself,
 so they go in your shell or a `.env` file, not in `.env.selfhost`.

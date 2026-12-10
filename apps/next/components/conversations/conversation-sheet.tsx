@@ -108,7 +108,7 @@ export function ConversationSheet({
   const viewport = useVisualViewport();
   const router = useRouter();
   const shownId = useLastConversationId(conversationId);
-  const data = useConversation(shownId, { onChanged });
+  const data = useConversation(shownId, { onChanged, taskId });
   const { runHref, logsHref } = useRunLinks(data, taskId);
   const { width, setWidth, startDragging } = useResizableWidth({
     initialWidth: SHEET_WIDTH,

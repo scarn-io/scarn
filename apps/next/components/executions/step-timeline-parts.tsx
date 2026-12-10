@@ -8,7 +8,7 @@
  */
 
 import { Box, CircularProgress, Stack, Typography } from "@mui/material";
-import type { TaskMessageContract } from "@scarn/api/frontend-contracts";
+import type { ConversationMessageContract } from "@scarn/api/frontend-contracts";
 import { formatElapsedMs } from "./elapsed";
 import { formatClockTime } from "./format-datetime";
 import { NO_FOLLOW, RunBody } from "./run-body";
@@ -80,7 +80,11 @@ export function RunDivider({
 }
 
 /** A message that steered the run, as your bubble marked "Steering". */
-export function SteerMessage({ message }: { message: TaskMessageContract }) {
+export function SteerMessage({
+  message,
+}: {
+  message: ConversationMessageContract;
+}) {
   return (
     <Stack spacing={0.5} alignItems="flex-end" data-testid="steer-message">
       <Typography variant="caption" sx={{ color: "warning.main", px: 0.5 }}>

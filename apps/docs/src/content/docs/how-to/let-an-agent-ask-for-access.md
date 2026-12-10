@@ -9,9 +9,11 @@ and wait for you to say yes, some, or no.
 
 ## Which Tasks can ask
 
-- **Prompt Tasks** you start on a work item: always.
 - **Step Tasks**, standalone or in a pipeline: when the step has
-  `Features.grantRequests()`.
+  `Features.grantRequests()` and `turns: { until: "finished", max: N }`.
+  Asking pauses the Task until you decide, and only a step with `turns` can
+  pause.
+- **Prompt Tasks** can't: they end when the agent hands over.
 
 The work item must be a Scarn work item (not one synced from GitHub,
 Bitbucket or Jira), and a person must have started the Task. Scheduled Tasks,
@@ -30,6 +32,7 @@ export const triage = defineStep({
   key: "triage",
   name: "Triage",
   agentPrompt: "Triage this report.",
+  turns: { until: "finished", max: 5 },
   features: [
     Features.workItems.read({ scope: "self" }),
     Features.grantRequests(),
@@ -62,11 +65,11 @@ scarn tasks access 0196a000-0000-7000-8000-0000000000c1 --deny --note "Comment i
 takes. See [`scarn tasks access`](/scarn/reference/cli/#scarn-tasks-access-taskid).
 
 Either way the Task resumes, and the agent's first message tells it what you
-decided, the tools it now has, and your note. Replying or pressing Continue
-instead leaves the request unanswered: nothing is granted.
+decided, the tools it now has, and your note. Replying instead leaves the
+request unanswered: nothing is granted.
 
-Approving needs the same access as Continue, plus permission to change work
-items for anything beyond reading.
+Deciding needs permission to run executions, plus permission to change work
+items to approve anything beyond reading.
 
 ## What you're agreeing to
 

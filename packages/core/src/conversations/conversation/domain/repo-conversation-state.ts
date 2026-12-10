@@ -1,19 +1,15 @@
 /**
  * How a repo conversation (chat) reads to people, derived from its
- * conversation, its Task and the Task's latest run; and the details shown
+ * latest Task and that Task's latest run; and the details shown
  * with it (a preview of the question, a short pin, a safe error).
  */
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
-import type {
-  TaskRunReason,
-  TaskRunStatus,
-} from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import {
   namedRunError,
   TASK_ERROR_NAMES,
 } from "@scarn/core/tasks/task/domain/run-error";
 import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
-import type { ConversationStatus } from "./conversation-entity";
 
 export const repoConversationStateValues = [
   "queued",
@@ -30,25 +26,22 @@ export type RepoConversationState =
 /** What the chat's state and safe error need from its latest run. */
 export type RepoConversationRunFacts = {
   status: TaskRunStatus;
-  reason: TaskRunReason;
+  turn: number;
+  attempt: number;
   errorJson: AnyJsonValue | null;
 };
 
 /**
- * `ended` once the conversation is closed (End, or a cancelled Task);
+ * `ended` once the latest Task succeeded or was cancelled (End);
  * `failed` while the Task is failed (resumable through Retry); `waiting` while
  * the agent waits for a reply; `running` while a turn runs; otherwise a turn
- * is queued, `retry_queued` when it's a retry. `taskStatus` must be the
+ * is queued, `retry_queued` when it's a retry (attempt 2 or later). `taskStatus` must be the
  * effective status (a lapsed run reads as failed).
  */
 export const repoConversationState = (chat: {
-  conversationStatus: ConversationStatus;
   taskStatus: TaskStatus;
-  latestRunReason: TaskRunReason | null;
+  latestRunAttempt: number | null;
 }): RepoConversationState => {
-  if (chat.conversationStatus === "closed") {
-    return "ended";
-  }
   switch (chat.taskStatus) {
     case "failed":
       return "failed";
@@ -62,7 +55,8 @@ export const repoConversationState = (chat: {
     case "queued":
     case "waiting_for_concurrency_slot":
     case "waiting_for_work":
-      return chat.latestRunReason === "retry" ? "retry_queued" : "queued";
+    case "waiting_for_turn":
+      return (chat.latestRunAttempt ?? 1) > 1 ? "retry_queued" : "queued";
   }
 };
 

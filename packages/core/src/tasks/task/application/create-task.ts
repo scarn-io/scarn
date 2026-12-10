@@ -122,7 +122,7 @@ export const createTask = async (
     stepDefinitionRepo: StepDefinitionRepo;
     workItemRepo: WorkItemRepo;
     workItemBlockRepo: WorkItemBlockRepo;
-    taskGroup: Pick<TaskGroup, "arrive">;
+    taskGroup: Pick<TaskGroup, "arrive" | "groupsOf">;
     environmentRepo: ApplyEnvironmentSelectionDeps["environmentRepo"];
     taskExecutionConfigRepo: Pick<
       TaskExecutionConfigRepo,

@@ -102,4 +102,24 @@ describe("conversation capabilities", () => {
       expect(statusOf(manager)).toBe(200);
     },
   );
+
+  concurrentTest(
+    "a chat with no starting user is managed only with executions:write",
+    () => {
+      const project = aProject("private");
+      expect(conversationCapabilities(project, null, reader)).toEqual(none);
+      expect(conversationCapabilities(project, null, manager)).toEqual({
+        canReply: true,
+        canRetry: true,
+        canEnd: true,
+        canDelete: true,
+      });
+      expect(() => {
+        assertCanManageConversation(project, null, reader);
+      }).toThrow(CoreError);
+      expect(() => {
+        assertCanManageConversation(project, null, manager);
+      }).not.toThrow();
+    },
+  );
 });

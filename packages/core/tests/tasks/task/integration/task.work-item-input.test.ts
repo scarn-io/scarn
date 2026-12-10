@@ -211,7 +211,8 @@ describe("task work item input and prompt Tasks", () => {
       expect(created.task.taskExecutionConfigId).not.toBeNull();
       expect(created.run).toMatchObject({
         status: "queued",
-        reason: "initial",
+        turn: 1,
+        attempt: 1,
       });
 
       const claims = await unwrapAsync(

@@ -44,11 +44,40 @@ describe("Schedule concurrency groups", () => {
     const schedule = await automationScheduleRepo.insert(
       AutomationScheduleEntity.create(
         automationId,
-        { key: "poll", cron: "*/15 * * * *", timezone: "UTC", concurrency },
+        {
+          key: "poll",
+          cron: "*/15 * * * *",
+          timezone: "UTC",
+          concurrency,
+          concurrencyGroups: [],
+        },
         NOW,
       ),
     );
     return schedule.id;
+  };
+
+  const inTx = async <T>(work: (tx: DbExecutor) => Promise<T>) =>
+    await getDb().transaction(async (tx) => await work(tx));
+
+  /** A scheduled Task's memberships: the schedule's group, created with its limit when missing. */
+  const membershipsFor = async (scheduleId: UuidV7, tx: DbExecutor) => {
+    const schedule = await automationScheduleRepo.load(scheduleId, tx);
+    if (!schedule) {
+      throw new Error("Expected the schedule");
+    }
+    return await taskGroup.groupsOf(
+      { projectId: requireSetup().projectId, workItemId: null },
+      {
+        step: null,
+        schedule: {
+          scheduleId,
+          concurrency: schedule.concurrency,
+          concurrencyGroupKeys: [],
+        },
+      },
+      tx,
+    );
   };
 
   let clock = 0;
@@ -59,34 +88,34 @@ describe("Schedule concurrency groups", () => {
   ) => {
     clock += 1;
     const createdAt = new Date(NOW.getTime() + clock * 1000);
-    return await taskRepo.create(
-      TaskEntity.create({
-        projectId: requireSetup().projectId,
-        workItemId: null,
-        stepDefinitionId: step.id,
-        kind: "agent",
-        prompt: "Poll the API.",
-        status,
-        startedByScheduleId: scheduleId,
-        scheduledFor: createdAt,
-        createdAt,
-      }),
-    );
+    return await inTx(async (tx) => {
+      const task = await taskRepo.create(
+        TaskEntity.create({
+          projectId: requireSetup().projectId,
+          workItemId: null,
+          stepDefinitionId: step.id,
+          kind: "agent",
+          prompt: "Poll the API.",
+          status,
+          startedByScheduleId: scheduleId,
+          scheduledFor: createdAt,
+          createdAt,
+        }),
+        tx,
+      );
+      await taskRepo.addMemberships(
+        task,
+        await membershipsFor(scheduleId, tx),
+        tx,
+      );
+      return task;
+    });
   };
 
-  const inTx = async <T>(work: (tx: DbExecutor) => Promise<T>) =>
-    await getDb().transaction(async (tx) => await work(tx));
-
-  const arrive = async (
-    scheduleId: UuidV7,
-    concurrency: { max: number; waiting: number },
-  ) =>
+  const arrive = async (scheduleId: UuidV7) =>
     await inTx(
       async (tx) =>
-        await taskGroup.arrive(
-          { projectId: requireSetup().projectId, scheduleId, concurrency },
-          tx,
-        ),
+        await taskGroup.arrive(await membershipsFor(scheduleId, tx), tx),
     );
 
   const end = async (task: TaskEntity) => {
@@ -110,16 +139,17 @@ describe("Schedule concurrency groups", () => {
       const scheduleId = await seedSchedule(concurrency);
       const step = await createStep(null);
 
-      expect(await arrive(scheduleId, concurrency)).toEqual({
+      expect(await arrive(scheduleId)).toEqual({
         decision: "admit",
       });
       const holder = await seedScheduledTask(scheduleId, step, "queued");
-      expect(await arrive(scheduleId, concurrency)).toEqual({
+      expect(await arrive(scheduleId)).toEqual({
         decision: "wait",
       });
       await seedScheduledTask(scheduleId, step, "waiting_for_concurrency_slot");
-      expect(await arrive(scheduleId, concurrency)).toEqual({
+      expect(await arrive(scheduleId)).toMatchObject({
         decision: "drop",
+        group: { kind: "schedule", name: scheduleId },
         heldBy: [holder.id],
       });
     },
@@ -133,8 +163,9 @@ describe("Schedule concurrency groups", () => {
       const step = await createStep(null);
       const holder = await seedScheduledTask(scheduleId, step, "running");
 
-      expect(await arrive(scheduleId, concurrency)).toEqual({
+      expect(await arrive(scheduleId)).toMatchObject({
         decision: "drop",
+        group: { kind: "schedule", name: scheduleId },
         heldBy: [holder.id],
       });
     },
@@ -161,7 +192,7 @@ describe("Schedule concurrency groups", () => {
 
       expect(await stateOf(oldest.id)).toEqual({
         status: "queued",
-        runs: [{ number: 1, reason: "initial", status: "queued" }],
+        runs: [{ turn: 1, attempt: 1, status: "queued" }],
       });
       expect(await stateOf(newer.id)).toEqual({
         status: "waiting_for_concurrency_slot",
@@ -199,7 +230,7 @@ describe("Schedule concurrency groups", () => {
     const idle = await seedSchedule(concurrency);
     await seedScheduledTask(busy, await createStep(null), "running");
 
-    expect(await arrive(idle, concurrency)).toEqual({ decision: "admit" });
+    expect(await arrive(idle)).toEqual({ decision: "admit" });
   });
 
   concurrentTest(
@@ -213,8 +244,9 @@ describe("Schedule concurrency groups", () => {
       const onItem = await startTask(workItemId, step);
 
       expect(onItem.task.status).toBe("queued");
-      expect(await arrive(scheduleId, { max: 1, waiting: 0 })).toEqual({
+      expect(await arrive(scheduleId)).toMatchObject({
         decision: "drop",
+        group: { kind: "schedule", name: scheduleId },
         heldBy: [scheduled.id],
       });
     },
@@ -240,7 +272,11 @@ describe("Schedule concurrency groups", () => {
       expect(failure).toBeInstanceOf(ConcurrencyGroupFullError);
       expect(failure).toMatchObject({
         heldBy: [holder.id],
-        meta: { scheduleId, heldBy: [holder.id] },
+        meta: {
+          scheduleId,
+          group: { kind: "schedule", name: scheduleId, scope: null },
+          heldBy: [holder.id],
+        },
       });
     },
   );

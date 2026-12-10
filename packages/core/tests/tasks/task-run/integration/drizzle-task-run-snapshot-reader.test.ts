@@ -66,8 +66,8 @@ describe("DrizzleTaskRunSnapshotReader", () => {
       .values({
         id,
         taskId: input.taskId,
-        number: input.number,
-        reason: input.number === 1 ? "initial" : "retry",
+        turn: 1,
+        attempt: input.number,
         projectId: requireProjectId(),
         workItemId: input.workItemId,
         status: input.status,
@@ -111,8 +111,8 @@ describe("DrizzleTaskRunSnapshotReader", () => {
         leaseExpiresAt: new Date("2026-08-01T11:00:00.000Z"),
       });
       const live = await insertRun({
-        ...task,
-        number: 3,
+        ...(await seedTask()),
+        number: 1,
         status: "running",
         leaseExpiresAt: new Date("2026-08-01T13:00:00.000Z"),
       });

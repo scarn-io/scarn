@@ -19,7 +19,7 @@ import {
 } from "./managed-authority-seal-test-support";
 import { createManagedConnectionHarness } from "./managed-connection-test-support";
 
-const RETRY_ALL = { retry: [{ on: ["Scarn.All"], maxAttempts: 2 }] };
+const RETRY_ALL = { retry: [{ on: ["Scarn.All"], maxAttempts: 3 }] };
 const notionRef = { notion: { type: "ref", auth: { connection: "notion" } } };
 const LEASE_MS = 60_000;
 
@@ -51,8 +51,8 @@ describe("managed failures skip automatic retry", () => {
         .runs.get({ headers: target.owner.authHeaders }),
     );
     return runs
-      .map((each) => ({ number: each.number, status: each.status }))
-      .sort((left, right) => left.number - right.number);
+      .map((each) => ({ attempt: each.attempt, status: each.status }))
+      .sort((left, right) => left.attempt - right.attempt);
   };
 
   /** A standalone Task of the project's step, claimed but not launched. */
@@ -121,7 +121,7 @@ describe("managed failures skip automatic retry", () => {
       /scarn tasks retry.*Notion changes the failed attempt already made may remain/s,
     );
     expect(await runsOfTaskRun(target, run.taskRunId)).toEqual([
-      { number: 1, status: "failed" },
+      { attempt: 1, status: "failed" },
     ]);
   });
 
@@ -135,7 +135,7 @@ describe("managed failures skip automatic retry", () => {
     });
 
     expect(await runsOfTaskRun(target, run.taskRunId)).toEqual([
-      { number: 1, status: "failed" },
+      { attempt: 1, status: "failed" },
     ]);
   });
 
@@ -146,8 +146,8 @@ describe("managed failures skip automatic retry", () => {
     await fail(target, run, { name: "Scarn.StepFailed", message: "Broke" });
 
     expect(await runsOfTaskRun(target, run.taskRunId)).toEqual([
-      { number: 1, status: "failed" },
-      { number: 2, status: "queued" },
+      { attempt: 1, status: "failed" },
+      { attempt: 2, status: "queued" },
     ]);
   });
 
@@ -170,7 +170,7 @@ describe("managed failures skip automatic retry", () => {
     expect(await poll(target, run.workItemId)).toEqual([]);
 
     expect(await runsOfTaskRun(target, run.taskRunId)).toEqual([
-      { number: 1, status: "abandoned" },
+      { attempt: 1, status: "abandoned" },
     ]);
   });
 
@@ -182,8 +182,8 @@ describe("managed failures skip automatic retry", () => {
     await poll(target, run.workItemId);
 
     expect(await runsOfTaskRun(target, run.taskRunId)).toMatchObject([
-      { number: 1, status: "abandoned" },
-      { number: 2 },
+      { attempt: 1, status: "abandoned" },
+      { attempt: 2 },
     ]);
   });
 
@@ -201,7 +201,7 @@ describe("managed failures skip automatic retry", () => {
           notion: {
             kind: "step",
             step: target.stepKey,
-            retry: [{ on: ["Scarn.All"], maxAttempts: 2 }],
+            retry: [{ on: ["Scarn.All"], maxAttempts: 3 }],
             catch: [{ on: ["ManagedConnectionAuthorityLost"], to: "lost" }],
             next: { routes: [{ to: "done" }] },
           },
@@ -228,7 +228,7 @@ describe("managed failures skip automatic retry", () => {
     await unwrapAsync(seal.complete(target, { ...claimed, workItemId }));
 
     expect(await runsOfTaskRun(target, claimed.taskRunId)).toEqual([
-      { number: 1, status: "failed" },
+      { attempt: 1, status: "failed" },
     ]);
     expect(
       await unwrapAsync(

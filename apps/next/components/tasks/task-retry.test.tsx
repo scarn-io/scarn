@@ -1,6 +1,6 @@
 /**
  * A failed or cancelled standalone Task offers a retry to a viewer who can
- * write executions; a pipeline step's Task points at its pipeline instead.
+ * write executions; a pipeline step's Task offers none.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
@@ -96,8 +96,8 @@ describe("TaskPage retry", () => {
       buildTaskRun(),
       buildTaskRun({
         id: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa812"),
-        number: 2,
-        reason: "retry",
+        turn: 1,
+        attempt: 2,
         status: "queued",
       }),
     ];
@@ -181,16 +181,16 @@ describe("TaskPage retry", () => {
     },
   );
 
-  test("pipeline tasks link to the existing rerun flow without calling retry", async () => {
+  test("a pipeline step's Task offers no Retry (it reruns through its pipeline)", async () => {
     api.taskDetail = {
       ...buildTask({ status: "failed", pipelineRunId: parseUuidV7(taskId) }),
       errorJson: null,
       resultJson: null,
     };
     const view = await renderView(["executions:write"]);
-    const link = await view.findByRole("link", { name: "Re-run in pipeline" });
-    expect(link.getAttribute("href")).toBe(`/alice/demo/runs/${taskId}`);
+    await view.findAllByRole("heading", { name: "Implement" });
     expect(view.queryByRole("button", { name: "Retry task" })).toBeNull();
+    expect(view.queryByRole("link", { name: "Re-run in pipeline" })).toBeNull();
     expect(api.retryBodies).toEqual([]);
   });
 

@@ -19,8 +19,9 @@ export type LockRepoConversationDeps = {
 };
 
 export type LockedRepoConversation = {
+  /** The chat's latest Task. */
   task: TaskEntity;
-  /** Every run of the chat's Task, oldest first. */
+  /** Every run of every Task in the chat, oldest first. */
   runs: TaskRunEntity[];
   conversation: ConversationEntity;
 };
@@ -40,7 +41,7 @@ export const lockRepoConversation = async (
 ): Promise<LockedRepoConversation | null> => {
   await deps.taskRunRepo.lockByConversationId(conversationId, tx);
   const task = await deps.taskRepo.lockByConversationId(conversationId, tx);
-  if (task?.workItemId !== null) {
+  if (!task || task.chatConfig === null) {
     return null;
   }
   const conversation = await deps.conversationRepo.lock(conversationId, tx);

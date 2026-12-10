@@ -103,20 +103,21 @@ const createTaskRunWriteRoutes = (appContext: AppContext) => {
             "Extends the worker's claim on the task run. `managedAuthority` is `ok`, or `{ lost: reason }` when a managed connection the run's launch pinned was disconnected, replaced or needs reconnecting: the worker should abort the run, which then fails with `ManagedConnectionAuthorityLost`.",
         },
       },
-      async ({ params, body, auth }) =>
-        Result.unwrap(
-          await heartbeatTaskRunClaim(
-            taskRunIdParamsSchema.parse(params).taskRunId,
-            taskRunClaimCommandInputSchema.parse(body),
-            {
-              userAuthz: auth.userAuthz,
-              ...claimDeps,
-              managedLaunchRepo: appContext.managedLaunchRepo,
-              managedConnectionRepo: appContext.managedConnectionRepo,
-              managedOAuthGrantRepo: appContext.managedOAuthGrantRepo,
-            },
-          ),
-        ),
+      async ({ params, body, auth }) => {
+        const heartbeat = await heartbeatTaskRunClaim(
+          taskRunIdParamsSchema.parse(params).taskRunId,
+          taskRunClaimCommandInputSchema.parse(body),
+          {
+            userAuthz: auth.userAuthz,
+            ...claimDeps,
+            managedLaunchRepo: appContext.managedLaunchRepo,
+            managedConnectionRepo: appContext.managedConnectionRepo,
+            managedOAuthGrantRepo: appContext.managedOAuthGrantRepo,
+          },
+        );
+        appContext.outbox.kickAfterCommit();
+        return Result.unwrap(heartbeat);
+      },
     )
     .post(
       "/task-runs/:taskRunId/base-commit",

@@ -6,6 +6,7 @@ import {
 } from "./format-logs";
 import type { GatheredTaskRunLogs } from "./gather-task-run-logs";
 import { looseStatusGlyph } from "./lib/status-glyphs";
+import { formatRunPlace } from "./run-place";
 
 /**
  * Text and JSON rendering for `scarn logs`. Line numbers always refer to the
@@ -72,7 +73,7 @@ function savedLocation(saved: SavedLog): string {
 
 function runLine(gathered: GatheredTaskRunLogs): string {
   const { run } = gathered;
-  return `Task run ${run.id}  ${looseStatusGlyph(run.status)} ${run.status}  Task ${run.taskId}  run #${String(run.number)}`;
+  return `Task run ${run.id}  ${looseStatusGlyph(run.status)} ${run.status}  Task ${run.taskId}  ${formatRunPlace(run)}`;
 }
 
 function describeSelection(selection: LogLineSelection): string {
@@ -153,7 +154,8 @@ export function taskRunLogsJson(input: FormatTaskRunLogsInput) {
   return {
     taskRunId: gathered.run.id,
     taskId: gathered.run.taskId,
-    runNumber: gathered.run.number,
+    turn: gathered.run.turn,
+    attempt: gathered.run.attempt,
     status: gathered.run.status,
     source: gathered.source,
     stream: gathered.requestedStream,

@@ -4,11 +4,13 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UsernameReader } from "@scarn/core/organizations/organization/application/username-reader";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
-import { deliverPendingMessages } from "@scarn/core/conversations/conversation/application/send-conversation-message";
-import type {
-  ConversationMessageAuthorKind,
-  ConversationMessageEntity,
+import { deliverPendingMessages } from "@scarn/core/conversations/conversation/application/conversation-messages";
+import {
+  messageAuthorName,
+  type ConversationMessageAuthorKind,
+  type ConversationMessageEntity,
 } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
+import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 import type { StepSteering } from "./task-run-worker-context-steering";
 
@@ -31,6 +33,8 @@ export type ConversationPromptEntry = {
   body: string;
   /** Set on the `system` message that records a grant request's decision. */
   grantRequestId?: UuidV7 | null;
+  /** Set on a person's steer: the text it quotes, if any. */
+  steer?: { quoteText: string | null } | undefined;
 };
 
 /**
@@ -48,6 +52,7 @@ export type ConversationContinuation = {
 
 export type ConversationContinuationDeps = {
   conversationRepo: ConversationRepo;
+  taskRepo: Pick<TaskRepo, "listLiveByConversationId">;
   usernameReader: UsernameReader;
   timeProvider: TimeProvider;
 };
@@ -109,21 +114,65 @@ export const currentTurnStart = (
 };
 
 /**
+ * Whether the conversation's pending messages are `run`'s to take: its Task
+ * is the only one of the conversation that hasn't ended. While a follow-up
+ * waits to start, the pending messages are its turn.
+ */
+const takesPendingMessages = async (
+  run: Pick<TaskRunEntity, "taskId">,
+  conversationId: UuidV7,
+  deps: Pick<ConversationContinuationDeps, "taskRepo">,
+  tx: DbExecutor,
+): Promise<boolean> =>
+  (await deps.taskRepo.listLiveByConversationId(conversationId, tx)).every(
+    (task) => task.id === run.taskId,
+  );
+
+/**
  * For a chat run, whatever its reason: delivers the conversation's pending
  * messages to this run and reads the transcript back. The current turn's
  * input is the person messages after the latest agent message, whether they
  * were delivered now, to an earlier failed run, or on an earlier fetch of
- * this context (decision 6), so a retry replays exactly that turn.
+ * this context (decision 6), so a retry replays exactly that turn. Once an
+ * attempt of the turn has taken its input, later messages are left for the
+ * next turn (rule 4), as are those a waiting follow-up will take.
  */
 export const loadChatTurn = async (
-  { task, conversationId }: { task: TaskRunEntity; conversationId: UuidV7 },
+  {
+    task,
+    conversationId,
+    currentTurnRunIds,
+  }: {
+    task: TaskRunEntity;
+    conversationId: UuidV7;
+    currentTurnRunIds: readonly UuidV7[];
+  },
   deps: ConversationContinuationDeps,
 ): Promise<ConversationContinuation> =>
   await getDb().transaction(async (tx) => {
-    await deliverPendingMessages(conversationId, task.id, deps, tx);
+    const turnRuns = new Set<string>(currentTurnRunIds);
+    const turnHasInput = (
+      await deps.conversationRepo.listMessages(conversationId, tx)
+    ).some(
+      (message) =>
+        message.deliveredToTaskRunId !== null &&
+        turnRuns.has(message.deliveredToTaskRunId),
+    );
+    const takes =
+      !turnHasInput &&
+      (await takesPendingMessages(task, conversationId, deps, tx));
+    if (takes) {
+      await deliverPendingMessages(conversationId, task.id, deps, tx);
+    }
     const transcript = (
       await deps.conversationRepo.listMessages(conversationId, tx)
-    ).filter((message) => message.authorKind !== "system");
+    ).filter(
+      (message) =>
+        message.authorKind !== "system" &&
+        (takes ||
+          message.authorKind === "agent" ||
+          message.deliveredToTaskRunId !== null),
+    );
     const turnStart = currentTurnStart(transcript);
     const currentTurn = transcript.slice(turnStart);
     const { kept, omitted } = keepChatTranscriptWithinBudget(
@@ -138,6 +187,22 @@ export const loadChatTurn = async (
       omittedAt: Math.min(1, kept.length),
     };
   });
+
+/**
+ * The name the agent sees for a message's author. An external author's name
+ * comes from outside Scarn: `messageAuthorName` has already collapsed it to
+ * one capped line, and it is tagged with its provider so it can't pass for
+ * a Scarn user or the agent.
+ */
+const transcriptAuthorName = (
+  message: ConversationMessageEntity,
+  usernames: Map<UuidV7, { username: string | null }>,
+): string | null => {
+  const name = messageAuthorName(message, usernames);
+  return message.authorExternal
+    ? `${name ?? "Someone"} (via ${message.authorExternal.provider || "an integration"})`
+    : name;
+};
 
 const entryMapper = async (
   messages: ConversationMessageEntity[],
@@ -155,31 +220,38 @@ const entryMapper = async (
     author:
       message.authorKind === "agent"
         ? CONVERSATION_AGENT_AUTHOR_NAME
-        : authorName(usernames, message.authorUserId),
+        : transcriptAuthorName(message, usernames),
     body: message.body,
     grantRequestId: message.grantRequestId,
+    ...(message.kind === "steer"
+      ? { steer: { quoteText: message.quoteText } }
+      : {}),
   });
 };
 
 /**
- * For a `continuation` run (not a steer): finds the conversation
- * through the previous Task's agent message, delivers its pending person and
- * system messages to this Task, and reads it back. Delivery locks the
+ * For a run past turn 1 (not a steer): finds the conversation through the
+ * previous turn's agent message and reads it back with turn _m_'s input: the
+ * messages delivered to any attempt of this turn. Turn _m_'s first attempt
+ * delivers the pending person and system messages to itself first; a retry
+ * delivers only when its turn has none yet, so it replays the turn's input
+ * and later messages wait for the next turn (decision 6). Delivery locks the
  * conversation, so a reply sent meanwhile either makes it in or is refused.
- * When the worker fetches the context again, delivery finds nothing pending
- * and the messages already delivered to this Task are used. Null when the
- * run isn't a continuation or no conversation is found.
+ * When the worker fetches the context again, delivery finds nothing pending.
+ * Null for a turn-1 attempt or when no conversation is found.
  */
 export const loadConversationContinuation = async (
-  { task, steering }: { task: TaskRunEntity; steering: StepSteering },
+  {
+    task,
+    steering,
+  }: {
+    task: Pick<TaskRunEntity, "id" | "taskId" | "turn">;
+    steering: StepSteering;
+  },
   deps: ConversationContinuationDeps,
 ): Promise<ConversationContinuation | null> => {
   const previousRun = steering.previousRun;
-  if (
-    task.reason !== "continuation" ||
-    !previousRun ||
-    steering.hasOwnMessage
-  ) {
+  if (task.turn === 1 || !previousRun) {
     return null;
   }
   const conversationId = await deps.conversationRepo.findIdByAgentTaskRunId(
@@ -188,23 +260,26 @@ export const loadConversationContinuation = async (
   if (!conversationId) {
     return null;
   }
+  const turnRunIds = new Set<UuidV7>([...steering.currentTurnRunIds, task.id]);
+  const deliveredToTurn = (messages: ConversationMessageEntity[]) =>
+    messages.filter(
+      (message) =>
+        message.deliveredToTaskRunId !== null &&
+        turnRunIds.has(message.deliveredToTaskRunId),
+    );
   return await getDb().transaction(async (tx) => {
-    const justDelivered = await deliverPendingMessages(
-      conversationId,
-      task.id,
-      deps,
-      tx,
-    );
-    const messages = await deps.conversationRepo.listMessages(
-      conversationId,
-      tx,
-    );
-    const delivered =
+    const before = await deps.conversationRepo.listMessages(conversationId, tx);
+    const justDelivered =
+      deliveredToTurn(before).length > 0 ||
+      !(await takesPendingMessages(task, conversationId, deps, tx))
+        ? []
+        : await deliverPendingMessages(conversationId, task.id, deps, tx);
+    const messages =
       justDelivered.length > 0
-        ? justDelivered
-        : messages.filter(
-            (message) => message.deliveredToTaskRunId === task.id,
-          );
+        ? await deps.conversationRepo.listMessages(conversationId, tx)
+        : before;
+    const delivered =
+      justDelivered.length > 0 ? justDelivered : deliveredToTurn(messages);
     const { kept, omitted } = keepNewestWithinBudget(
       messages.filter((message) => message.authorKind !== "system"),
     );
@@ -218,19 +293,33 @@ export const loadConversationContinuation = async (
   });
 };
 
-const authorName = (
-  usernames: Map<UuidV7, { username: string | null }>,
-  userId: UuidV7 | null,
-): string | null => (userId ? (usernames.get(userId)?.username ?? null) : null);
-
 /** A `system` message that isn't a grant request's decision: an older continue without a reply. */
 const isContinueWithoutReply = (entry: ConversationPromptEntry) =>
   entry.authorKind === "system" && !entry.grantRequestId;
 
+const quoteLines = (quoteText: string) =>
+  quoteText.split("\n").map((line) => `> ${line}`);
+
+/** "Reply from <name>: …", or for a steer "Steering from <name>" with its quote. */
+const personMessageText = (entry: ConversationPromptEntry): string => {
+  const author = entry.author ?? "a person";
+  if (!entry.steer) {
+    return `Reply from ${author}: ${entry.body}`;
+  }
+  const quote = entry.steer.quoteText;
+  return quote
+    ? [
+        `Steering from ${author}, about this part of your work:`,
+        ...quoteLines(quote),
+        entry.body,
+      ].join("\n")
+    : `Steering from ${author}: ${entry.body}`;
+};
+
 /**
  * The next user message for a restored session: the decision on the access
  * request the previous run made, if any, then one "Reply from <name>: …" per
- * delivered person message, oldest first, and the no-answer text for an
+ * delivered person message ("Steering from <name>" for a steer), oldest first, and the no-answer text for an
  * older continue without a reply. A decision's own `system` message is skipped,
  * since `grantDecision` already says it.
  */
@@ -243,7 +332,7 @@ export const buildRestoredSessionMessage = (
       return [NO_ANSWER_TEXT];
     }
     if (entry.authorKind === "person") {
-      return [`Reply from ${entry.author ?? "a person"}: ${entry.body}`];
+      return [personMessageText(entry)];
     }
     return [];
   });
@@ -287,7 +376,10 @@ const buildThreadLines = (continuation: ConversationContinuation) => {
       : [];
   const entryLines = (entries: ConversationPromptEntry[]) =>
     entries.flatMap((entry) => [
-      `${entry.author ?? "A person"}:`,
+      `${entry.author ?? "A person"}${entry.steer ? " (steering)" : ""}:`,
+      ...(entry.steer?.quoteText
+        ? indent(quoteLines(entry.steer.quoteText).join("\n"))
+        : []),
       ...indent(entry.body),
     ]);
   return [

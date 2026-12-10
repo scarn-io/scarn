@@ -92,11 +92,11 @@ describe("GitHub close starts ready work", () => {
     );
     expect(task.status).toBe("queued");
     expect(
-      (await loadRuns(taskId, headers)).map(({ number, reason }) => ({
-        number,
-        reason,
+      (await loadRuns(taskId, headers)).map(({ turn, attempt }) => ({
+        turn,
+        attempt,
       })),
-    ).toEqual([{ number: 1, reason: "initial" }]);
+    ).toEqual([{ turn: 1, attempt: 1 }]);
   };
 
   test.serial(

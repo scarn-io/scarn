@@ -9,7 +9,8 @@
  *    failed still needs a person.
  * 3. **Running**: open, and its latest Task is live. Live is every status
  *    that hasn't ended and isn't `waiting_for_person`: `queued`, `running`,
- *    `waiting_for_work` and `waiting_for_concurrency_slot`. A Task waiting
+ *    `waiting_for_work`, `waiting_for_concurrency_slot` and
+ *    `waiting_for_turn` (a follow-up waiting for its conversation's turn). A Task waiting
  *    for a concurrency slot or for its blockers holds its place in its
  *    concurrency group and will run without anyone doing anything, so its
  *    item is Running (queued), not Ready or Blocked.
@@ -39,6 +40,7 @@ const NEEDS_PERSON_TASK_STATUSES: ReadonlySet<TaskStatus> = new Set([
 const LIVE_TASK_STATUSES: ReadonlySet<TaskStatus> = new Set([
   "waiting_for_concurrency_slot",
   "waiting_for_work",
+  "waiting_for_turn",
   "queued",
   "running",
 ]);

@@ -2,16 +2,15 @@
 
 import { useRef, useState } from "react";
 import { Alert, Button, Stack } from "@mui/material";
-import Link from "next/link";
 import type { TaskRunSummaryContract } from "@scarn/api/frontend-contracts";
-import {
-  useProjectPath,
-  useProjectRoute,
-} from "@/components/project-route-context";
-import { retryTask, type TaskDetail } from "./task-api";
+import { useProjectRoute } from "@/components/project-route-context";
+import { retryTask, type TaskStatus } from "./task-api";
+
+/** The Task Retry acts on: the conversation's latest, or the page's own. */
+export type RetryTarget = { id: string; status: TaskStatus };
 
 function isTaskRetryEligible(
-  task: TaskDetail,
+  task: RetryTarget,
   latest: TaskRunSummaryContract | null,
 ): boolean {
   if (task.status !== "failed" && task.status !== "cancelled") return false;
@@ -22,19 +21,24 @@ function isTaskRetryEligible(
   );
 }
 
+/**
+ * Retry (decision 23): attempt n+1 of a failed or cancelled Task's last
+ * turn, for a member with `executions:write`. The caller hides it on a
+ * pipeline-owned Task, which reruns through its pipeline instead.
+ */
 export function TaskRetryAction({
   task,
   runs,
   onRefresh,
   onRetried,
 }: {
-  task: TaskDetail;
+  task: RetryTarget;
+  /** `task`'s runs, oldest first. */
   runs: readonly TaskRunSummaryContract[];
   onRefresh: () => void;
   onRetried: () => void;
 }) {
   const { isMember, permissions } = useProjectRoute();
-  const projectPath = useProjectPath();
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
   const [error, setError] = useState("");
@@ -43,19 +47,6 @@ export function TaskRetryAction({
   const eligible = isTaskRetryEligible(task, latest);
 
   if (!canWrite) return null;
-  if (task.pipelineRunId) {
-    return task.status === "failed" || task.status === "cancelled" ? (
-      <Button
-        component={Link}
-        href={projectPath("runs", task.pipelineRunId)}
-        variant="outlined"
-        size="small"
-        sx={{ alignSelf: "flex-start" }}
-      >
-        Re-run in pipeline
-      </Button>
-    ) : null;
-  }
   if (!eligible && !error) return null;
 
   const submit = async () => {

@@ -31,7 +31,8 @@ const STREAMS = ["worker", "ai-server", "conversation"] as const;
 
 interface LogsArguments {
   id: string;
-  run: number | undefined;
+  turn: number | undefined;
+  attempt: number | undefined;
   stream: TaskLogStream | undefined;
   tail: number | undefined;
   grep: string | undefined;
@@ -60,6 +61,9 @@ function checkUsage(args: LogsArguments): void {
       "--follow cannot be combined with --json; run `scarn logs --json` once the run has finished.",
     );
   }
+  if (args.attempt !== undefined && args.turn === undefined) {
+    throw new CliError("invalid_usage", "--attempt needs --turn.");
+  }
   if (args.follow && (args.grep !== undefined || args.tail !== undefined)) {
     throw new CliError(
       "invalid_usage",
@@ -69,7 +73,8 @@ function checkUsage(args: LogsArguments): void {
   for (const [flag, value] of [
     ["--tail", args.tail],
     ["--since-line", args.sinceLine],
-    ["--run", args.run],
+    ["--turn", args.turn],
+    ["--attempt", args.attempt],
   ] as const) {
     if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
       throw new CliError(
@@ -112,8 +117,13 @@ const buildLogsCommand = (
         type: "string",
         demandOption: true,
       })
-      .option("run", {
-        describe: "With a Task ID: show run number N instead of the latest",
+      .option("turn", {
+        describe:
+          "With a Task ID: show the latest attempt of turn N instead of the latest run",
+        type: "number",
+      })
+      .option("attempt", {
+        describe: "With --turn: show attempt N of that turn",
         type: "number",
       })
       .option("stream", {
@@ -157,7 +167,8 @@ const buildLogsCommand = (
       const run = await resolveTaskRun({
         client,
         id: args.id,
-        runNumber: args.run,
+        turn: args.turn,
+        attempt: args.attempt,
       });
       const gathered = await gatherTaskRunLogs({
         client,

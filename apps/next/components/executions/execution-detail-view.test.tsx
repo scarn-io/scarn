@@ -132,20 +132,31 @@ const listCommentsMock = mock(() =>
 const postCommentMock = mock(() =>
   Promise.resolve({ data: { id: "c1" }, error: null }),
 );
-const buildConversation = (status = "waiting_for_person") => ({
+const PHASES: Record<string, { status: string; latestTaskStatus: string }> = {
+  waiting_for_person: {
+    status: "idle",
+    latestTaskStatus: "waiting_for_person",
+  },
+  reply_pending: { status: "queued", latestTaskStatus: "queued" },
+  ended: { status: "idle", latestTaskStatus: "succeeded" },
+};
+const buildConversation = (phase = "waiting_for_person") => ({
   id: conversationId,
   projectId,
   workItemId: currentExecution.workItemId,
-  status,
+  ...PHASES[phase],
   messages: [
     {
       id: "019e9a92-b432-73e8-9341-3519156fa731",
       authorKind: "agent",
+      kind: "reply",
+      quoteText: null,
       authorName: null,
       taskRunId: taskId,
       body: "SAML only, or SAML and OIDC?",
       createdAt: "2026-06-05T12:00:10.000Z",
     },
+    ...extraConversationMessages,
   ],
   visit: {
     pipelineExecutionId: executionId,
@@ -154,10 +165,10 @@ const buildConversation = (status = "waiting_for_person") => ({
   },
   endsWith: conversationEndsWith,
   createdAt: "2026-06-05T12:00:10.000Z",
-  closedAt: null,
 });
 let conversationStatus = "waiting_for_person";
 let conversationEndsWith = "findings";
+let extraConversationMessages: Record<string, unknown>[] = [];
 const getConversationMock = mock(() =>
   Promise.resolve({ data: buildConversation(conversationStatus), error: null }),
 );
@@ -226,7 +237,7 @@ function buildThreadRun(
     taskRunId: string;
     previousTaskRunId: string | null;
     status: string;
-    messages: Record<string, unknown>[];
+    createdAt: string;
     sessionRestored: boolean | null;
   }> = {},
 ) {
@@ -235,7 +246,6 @@ function buildThreadRun(
     previousTaskRunId: null,
     status: "succeeded",
     createdAt: "2026-06-05T12:00:05.000Z",
-    messages: [],
     sessionRestored: null,
     ...overrides,
   };
@@ -518,6 +528,7 @@ describe("ExecutionDetailView", () => {
     messageBody = null;
     conversationStatus = "waiting_for_person";
     conversationEndsWith = "findings";
+    extraConversationMessages = [];
     conversationMessageBodies = [];
     createdConversationBodies = [];
     messageResponse = defaultMessageResponse;
@@ -1188,6 +1199,20 @@ describe("ExecutionDetailView", () => {
 
   test("a selected step renders its visit's thread", async () => {
     currentSearchParamsString = "step=review";
+    currentExecution = buildRunExecution({
+      id: executionId,
+      visits: [
+        buildVisit({
+          id: reviewVisitId,
+          nodeId: "review",
+          tasks: [
+            buildVisitTask({ taskId }),
+            buildVisitTask({ taskId: followUpTaskId }),
+          ],
+          conversationId: parseUuidV7(conversationId),
+        }),
+      ],
+    });
     threadResponse = () => ({
       visitId: reviewVisitId,
       nodeId: "review",
@@ -1196,19 +1221,22 @@ describe("ExecutionDetailView", () => {
         buildThreadRun({
           taskRunId: followUpTaskId,
           previousTaskRunId: taskId,
-          messages: [
-            {
-              id: "019e9a92-b432-73e8-9341-3519156fa720",
-              taskId: followUpTaskId,
-              authorUserId: userId,
-              body: "Use the v2 API",
-              quoteText: "the v1 client is deprecated",
-              createdAt: "2026-06-05T12:01:00.000Z",
-            },
-          ],
+          createdAt: "2026-06-05T12:01:00.000Z",
         }),
       ],
     });
+    extraConversationMessages = [
+      {
+        id: "019e9a92-b432-73e8-9341-3519156fa720",
+        authorKind: "person",
+        kind: "steer",
+        quoteText: "the v1 client is deprecated",
+        authorName: "ada",
+        taskRunId: null,
+        body: "Use the v2 API",
+        createdAt: "2026-06-05T12:01:01.000Z",
+      },
+    ];
     logLines = conversationLines([
       { kind: "message", id: "m2", role: "assistant", createdMs: 2 },
       {
@@ -1633,7 +1661,7 @@ describe("ExecutionDetailView", () => {
       await flushAsyncWork();
     });
 
-    test("a free-form step ended with Done offers only Ask", async () => {
+    test("a free-form step whose Task finished offers Retry with steering and Ask", async () => {
       conversationStatus = "ended";
       conversationEndsWith = "conversation";
       currentExecution = buildRunExecution({
@@ -1655,8 +1683,8 @@ describe("ExecutionDetailView", () => {
         ).toBeTruthy();
       });
       expect(
-        view.queryByRole("button", { name: "Retry with steering" }),
-      ).toBeNull();
+        view.getByRole("button", { name: "Retry with steering" }),
+      ).toBeTruthy();
       await flushAsyncWork();
     });
 

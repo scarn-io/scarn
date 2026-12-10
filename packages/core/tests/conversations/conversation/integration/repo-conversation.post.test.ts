@@ -4,6 +4,8 @@ import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { serialTest, unwrapAsync } from "tests/utils";
+import { membershipsOf } from "tests/tasks/task/integration/concurrency-group-test-support";
+import { tasksOfConversation } from "../conversation-tasks-test-support";
 import { createRepoConversationHarness } from "../repo-conversation-test-support";
 
 describe("POST /projects/:projectId/conversations", () => {
@@ -27,12 +29,12 @@ describe("POST /projects/:projectId/conversations", () => {
     expect(response.status).toBe(201);
     expect(response.data).toMatchObject({
       workItemId: null,
-      status: "reply_pending",
+      status: "queued",
       messages: [{ authorKind: "person", body: "Where is auth handled?" }],
       creator: { userId: ownerId },
       context: { kind: "project_repo", commit: null },
       state: "queued",
-      latestRun: { status: "queued", reason: "initial" },
+      latestRun: { status: "queued", turn: 1, attempt: 1 },
       error: null,
       capabilities: {
         canReply: true,
@@ -41,6 +43,12 @@ describe("POST /projects/:projectId/conversations", () => {
         canDelete: true,
       },
     });
+  });
+
+  serialTest("the chat's Task joins no concurrency group", async () => {
+    const { taskId } = await created("Which groups?");
+
+    expect(await membershipsOf(taskId)).toEqual([]);
   });
 
   serialTest(
@@ -95,11 +103,17 @@ describe("POST /projects/:projectId/conversations", () => {
     expect(error?.status).toBe(422);
   });
 
-  serialTest("accepts an optional named environment", async () => {
+  serialTest("accepts an optional named environment override", async () => {
     const name = await publishEnvironment();
-    const withName = await post({ body: "Here?", environment: { name } });
+    const withName = await post({
+      body: "Here?",
+      overrides: { environment: { name } },
+    });
     expect(withName.status).toBe(201);
-    const withNull = await post({ body: "Here?", environment: null });
+    const withNull = await post({
+      body: "Here?",
+      overrides: { environment: null },
+    });
     expect(withNull.status).toBe(201);
   });
 
@@ -107,28 +121,20 @@ describe("POST /projects/:projectId/conversations", () => {
     "refuses an empty environment name or extra environment fields with 422",
     async () => {
       expect(
-        (await post({ body: "Here?", environment: { name: "" } })).error
-          ?.status,
+        (
+          await post({
+            body: "Here?",
+            overrides: { environment: { name: "" } },
+          })
+        ).error?.status,
       ).toBe(422);
       const name = await publishEnvironment();
       const { error } = await post({
         body: "Here?",
-        environment: { name, extraConnectors: [] },
+        overrides: { environment: { name, extraConnectors: [] } },
       });
       expect(error?.status).toBe(422);
       expect(JSON.stringify(error?.value)).toContain("extraConnectors");
-    },
-  );
-
-  serialTest(
-    "returns 422 ENVIRONMENT_NOT_FOUND for an unknown environment",
-    async () => {
-      const { error } = await post({
-        body: "Here?",
-        environment: { name: `missing-${crypto.randomUUID().slice(0, 8)}` },
-      });
-      expect(error?.status).toBe(422);
-      expect(error?.value).toMatchObject({ code: "ENVIRONMENT_NOT_FOUND" });
     },
   );
 
@@ -141,40 +147,48 @@ describe("POST /projects/:projectId/conversations", () => {
 });
 
 describe("POST /conversations/:conversationId/messages on a chat", () => {
-  const { h, created, answer, claim, fail, end, reply, runsOf } =
+  const { h, created, answer, claim, fail, end, reply, latestOf } =
     createRepoConversationHarness();
 
-  serialTest("is 409 on a failed chat", async () => {
+  serialTest("starts a follow-up on a failed chat", async () => {
     const chat = await created();
     await fail(chat.taskRunId);
+    const conversationId = parseUuidV7(chat.conversationId);
 
-    expect(await reply(parseUuidV7(chat.conversationId), "Hello?")).toEqual({
-      status: 409,
-      code: "CONVERSATION_TASK_FAILED",
+    expect(await reply(conversationId, "Hello?")).toEqual({
+      status: 200,
+      code: null,
     });
+    expect(
+      (await tasksOfConversation(conversationId)).map((task) => task.status),
+    ).toEqual(["failed", "queued"]);
   });
 
-  serialTest("is 409 on an ended chat", async () => {
+  serialTest("starts a follow-up on an ended chat", async () => {
     const chat = await created();
     await end(chat.conversationId);
+    const conversationId = parseUuidV7(chat.conversationId);
 
-    expect(await reply(parseUuidV7(chat.conversationId), "Hello?")).toEqual({
-      status: 409,
-      code: "CONVERSATION_NOT_WAITING",
+    expect(await reply(conversationId, "Hello?")).toEqual({
+      status: 200,
+      code: null,
     });
+    expect(
+      (await tasksOfConversation(conversationId)).map((task) => task.status),
+    ).toEqual(["cancelled", "queued"]);
   });
 
-  serialTest("is 409 while the agent holds the floor", async () => {
+  serialTest("keeps a reply while the agent holds the floor", async () => {
     const chat = await created();
     await answer(chat.taskRunId, "An answer.");
     const conversationId = parseUuidV7(chat.conversationId);
     expect((await reply(conversationId, "Follow-up?")).status).toBe(200);
-    const continuationId = (await runsOf(chat.taskId))[1]?.id ?? "";
-    await h.workerContext(continuationId, await claim(continuationId));
+    const { taskRunId } = await latestOf(chat.conversationId);
+    await h.workerContext(taskRunId, await claim(taskRunId));
 
-    expect(await reply(conversationId, "Too late?")).toEqual({
-      status: 409,
-      code: "CONVERSATION_NOT_WAITING",
+    expect(await reply(conversationId, "Not too late?")).toEqual({
+      status: 200,
+      code: null,
     });
   });
 
@@ -187,14 +201,16 @@ describe("POST /conversations/:conversationId/messages on a chat", () => {
       .messages.post({ body: "Thanks" }, { headers: h.requireSetup().headers });
 
     expect(data).toMatchObject({
+      taskId: (await latestOf(chat.conversationId)).taskId,
       state: "queued",
-      latestRun: { reason: "continuation" },
+      latestRun: { turn: 1, attempt: 1 },
     });
+    expect(data?.taskId).not.toBe(chat.taskId);
   });
 });
 
 describe("POST /conversations/:conversationId/retry", () => {
-  const { h, created, fail, end, member, retryChat, runsOf } =
+  const { h, created, claim, fail, end, member, retryChat, runsOf } =
     createRepoConversationHarness();
 
   serialTest("retries a failed chat and returns it retry-queued", async () => {
@@ -207,7 +223,7 @@ describe("POST /conversations/:conversationId/retry", () => {
 
     expect(retried).toMatchObject({
       state: "retry_queued",
-      latestRun: { status: "queued", reason: "retry" },
+      latestRun: { status: "queued", turn: 1, attempt: 2 },
     });
     expect(retried.latestRun?.id).not.toBe(chat.taskRunId);
   });
@@ -237,15 +253,32 @@ describe("POST /conversations/:conversationId/retry", () => {
     expect(await runsOf(chat.taskId)).toHaveLength(2);
   });
 
-  serialTest("an ended chat is 409", async () => {
+  serialTest(
+    "retries a stopped chat's Task like POST /tasks/:taskId/retry",
+    async () => {
+      const chat = await created();
+      await end(chat.conversationId);
+
+      const retried = await unwrapAsync(
+        retryChat(chat.conversationId, chat.taskRunId),
+      );
+
+      expect(retried.latestRun).toMatchObject({ turn: 1, attempt: 2 });
+      expect(await runsOf(chat.taskId)).toHaveLength(2);
+    },
+  );
+
+  serialTest("a succeeded Task isn't retried", async () => {
     const chat = await created();
-    await fail(chat.taskRunId);
-    await end(chat.conversationId);
+    await h.completeRun(chat.taskRunId, await claim(chat.taskRunId), {
+      status: "succeeded",
+      resultJson: { summary: "Checkout posts to /orders." },
+    });
 
     const { error } = await retryChat(chat.conversationId, chat.taskRunId);
 
-    expect(error?.status).toBe(409);
-    expect(error?.value).toMatchObject({ code: "CONVERSATION_ENDED" });
+    expect(error?.status).toBe(422);
+    expect(error?.value).toMatchObject({ code: "TASK_NOT_RETRYABLE" });
     expect(await runsOf(chat.taskId)).toHaveLength(1);
   });
 
@@ -263,7 +296,7 @@ describe("POST /conversations/:conversationId/retry", () => {
     expect(error?.status).toBe(403);
   });
 
-  serialTest("a grilling conversation is 404", async () => {
+  serialTest("retries a grilling's latest Task too", async () => {
     const grilling = await h.handedOver("conversation");
 
     const { error } = await retryChat(
@@ -271,23 +304,6 @@ describe("POST /conversations/:conversationId/retry", () => {
       grilling.taskRunId,
     );
 
-    expect(error?.status).toBe(404);
-  });
-});
-
-describe("POST /conversations/:conversationId/end", () => {
-  const { created, end } = createRepoConversationHarness();
-
-  serialTest("ends the chat, and ending it again does nothing", async () => {
-    const chat = await created();
-
-    const first = await end(chat.conversationId);
-    const second = await end(chat.conversationId);
-
-    expect(first.ok && first.value).toMatchObject({
-      status: "closed",
-      state: "ended",
-    });
-    expect(second.ok && second.value).toEqual(first.ok && first.value);
+    expect(error?.value).toMatchObject({ code: "TASK_NOT_RETRYABLE" });
   });
 });

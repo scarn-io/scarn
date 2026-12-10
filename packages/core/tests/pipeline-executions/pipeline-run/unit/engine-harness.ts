@@ -53,7 +53,7 @@ export class RunSimulator {
   last: DecideResult = { commands: [] };
   /** Retry runs queued by the latest `fail`/`abandon`, as `onRunEnded` would. */
   retried: RetriedRun[] = [];
-  /** The continuation run the latest `reply` queued on the Task, as `replyToTask` would. */
+  /** The continuation run the latest `reply` queued on the Task, as `sendMessage` would. */
   continued: RetriedRun | null = null;
   private counter = 0;
 
@@ -226,7 +226,7 @@ export class RunSimulator {
 
   /**
    * A person replies in the conversation of `nodeId`'s open visit, the way
-   * `replyToTask` does: a waiting visit's Task queues its continuation run,
+   * `sendMessage` does: a waiting visit's Task queues its continuation run,
    * unseen by the engine, which hears `task_resumed` with it. On a visit
    * that isn't waiting the engine hears it with the latest run.
    */
@@ -258,7 +258,7 @@ export class RunSimulator {
     });
   }
 
-  /** A person ends the conversation of `nodeId`'s open visit: its Task succeeds with its own result. */
+  /** A person presses Finish on `nodeId`'s waiting visit: its Task succeeds with its own result. */
   end(nodeId: string, summary: string): DecideResult {
     const visit = this.open(nodeId);
     return this.send({

@@ -26,7 +26,12 @@ import { AuthoringError, PipelineBuildError } from "../pipelines/errors";
 import { nodeOf, targetOf } from "../pipelines/registry";
 import { withOwners, withTracker } from "../pipelines/refs";
 import { captureSite, type SourceSite } from "../pipelines/source";
-import { compileSchedule, scheduleOptionsOf } from "./compile-schedule";
+import { attachConcurrencyGroupHandles } from "../definitions/concurrency-groups/define-concurrency-group";
+import {
+  compileSchedule,
+  scheduleConcurrencyHandles,
+  scheduleOptionsOf,
+} from "./compile-schedule";
 import { compileStep } from "./compile-step";
 import { eventContext } from "./event-context";
 import {
@@ -384,14 +389,21 @@ export function defineAutomation<const S extends AutomationScope>(
     scope: config.scope,
     rules: compiled,
   } as AutomationDocument;
-  return {
-    _tag: "automation_document",
-    key: config.key,
-    scope: config.scope,
-    document,
-    sourceMap: {
-      "": site ?? { file: "<unknown>", line: 0, column: 0 },
-      ...state.sourceMap,
+  return attachConcurrencyGroupHandles(
+    {
+      _tag: "automation_document",
+      key: config.key,
+      scope: config.scope,
+      document,
+      sourceMap: {
+        "": site ?? { file: "<unknown>", line: 0, column: 0 },
+        ...state.sourceMap,
+      },
     },
-  };
+    [
+      ...new Set(
+        ruleData.flatMap((rule) => scheduleConcurrencyHandles(rule?.schedule)),
+      ),
+    ],
+  );
 }

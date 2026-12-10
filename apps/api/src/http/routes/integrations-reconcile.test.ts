@@ -2,6 +2,8 @@ import { Elysia } from "elysia";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createAppContext, type AppContext } from "@scarn/core/lib/di";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
+import { SlackProjectIntegration } from "@scarn/core/integrations/project-integration/domain/project-integration-entity";
+import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { apiErrorHandler } from "../error-handler";
 import { createIntegrationsReconcileRoutes } from "./integrations-reconcile";
 
@@ -23,6 +25,9 @@ const fakeProjectIntegrationRepo: ProjectIntegrationRepo = {
   findById: notImplemented,
   listByProjectId: notImplemented,
   findByInstallationId: notImplemented,
+  listSlackByInstallation: notImplemented,
+  listSlackChannelMappings: notImplemented,
+  findSlackByChannel: notImplemented,
   listActive: () => Promise.resolve([]),
   delete: notImplemented,
   deleteByInstallationId: notImplemented,
@@ -92,6 +97,29 @@ describe("POST /internal/integrations/reconcile", () => {
       integrationsFailed: number;
     };
     expect(body).toEqual({
+      integrationsAttempted: 0,
+      integrationsSucceeded: 0,
+      integrationsFailed: 0,
+    });
+  });
+
+  test("skips Slack integrations: they are not attempted", async () => {
+    const slack = SlackProjectIntegration.create({
+      projectId: createUuidV7(),
+      installationRef: createUuidV7(),
+      scope: { teamId: "T1", channels: [{ channelId: "C1", name: "eng" }] },
+    });
+    const app = buildApp(
+      createAppContext({
+        projectIntegrationRepo: {
+          ...fakeProjectIntegrationRepo,
+          listActive: () => Promise.resolve([slack]),
+        },
+      }),
+    );
+    const res = await post(app, { authorization: `Bearer ${SECRET}` });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
       integrationsAttempted: 0,
       integrationsSucceeded: 0,
       integrationsFailed: 0,

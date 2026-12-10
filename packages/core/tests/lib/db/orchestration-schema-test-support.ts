@@ -115,11 +115,11 @@ export const insertAgentTaskRun = async (
   const id = newId();
   await getDb().execute(sql`
     INSERT INTO "app"."task_runs"
-      ("id", "task_id", "project_id", "work_item_id", "number", "reason",
-       "status")
+      ("id", "task_id", "project_id", "work_item_id", "turn",
+       "attempt", "status")
     VALUES
       (${id}, ${taskId}, ${scenario.projectId}, ${scenario.workItemId}, 1,
-       'initial', 'pending')
+       1, 'pending')
   `);
   return id;
 };

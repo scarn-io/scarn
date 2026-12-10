@@ -12,8 +12,9 @@ import {
 } from "@scarn/core/notifications/user-notification/application/notify-repo-conversation";
 import { FAILED_RUN_STATUSES, retryDecision } from "../domain/retry-decision";
 import { namedRunError } from "../domain/run-error";
-import { latestBaseCommit } from "../domain/base-commit";
+import { retryBase } from "../domain/base-commit";
 import { latestEnvironmentVersion } from "../domain/environment-version";
+import { isLaterRun } from "../domain/task-run-place";
 import type { TaskEntity } from "../domain/task-entity";
 import {
   handOver,
@@ -25,12 +26,14 @@ import {
   onTaskEnded,
   type OnTaskEndedDeps,
 } from "./on-task-ended";
+import { resume } from "./resume-task";
+import type { SlackThreadReplyPort } from "./slack-thread-reply-port";
 import type { TaskOutcomePort } from "./task-outcome-port";
 import type { TaskRepo } from "./task-repo";
 
 export type SyncTaskWithRunDeps = {
   taskRepo: TaskRepo;
-  taskRunRepo: Pick<TaskRunRepo, "hasLaterRun" | "countContinuationRuns">;
+  taskRunRepo: Pick<TaskRunRepo, "hasLaterRun">;
   timeProvider: TimeProvider;
 };
 
@@ -38,12 +41,11 @@ export type OnRunEndedDeps = SyncTaskWithRunDeps &
   OnTaskEndedDeps & {
     taskRunRepo: Pick<
       TaskRunRepo,
-      | "hasLaterRun"
-      | "countContinuationRuns"
-      | "listOutlinesByTaskId"
-      | "create"
+      "hasLaterRun" | "listOutlinesByTaskId" | "create"
     >;
     taskOutcomePort: TaskOutcomePort;
+    /** Posts the answer, or a failure with no retry left, to the conversation's Slack thread. */
+    slackThreadReply: Pick<SlackThreadReplyPort, "answered" | "failed">;
     workNotifier: WorkNotifier;
     notifications: NotifyRepoConversationDeps;
     managedLaunchRepo: Pick<
@@ -87,7 +89,7 @@ export const syncTaskWithRun = async (
     );
   }
   const task = lockedTask ?? (await loadTask(run, deps.taskRepo, tx));
-  if (await deps.taskRunRepo.hasLaterRun(run.taskId, run.number, tx)) {
+  if (await deps.taskRunRepo.hasLaterRun(run, tx)) {
     return { before: task, after: task };
   }
   return await followLatestRun(run, task, deps, tx);
@@ -103,15 +105,7 @@ const followLatestRun = async (
   deps: SyncTaskWithRunDeps,
   tx: DbExecutor,
 ): Promise<{ before: TaskEntity; after: TaskEntity }> => {
-  const continuationRuns =
-    run.status === "yielded" && task.maxTurns !== null
-      ? await deps.taskRunRepo.countContinuationRuns(run.taskId, run.number, tx)
-      : 0;
-  const followed = task.followRun(
-    run,
-    deps.timeProvider.now(),
-    continuationRuns,
-  );
+  const followed = task.followRun(run, deps.timeProvider.now());
   return {
     before: task,
     after: followed === task ? task : await deps.taskRepo.save(followed, tx),
@@ -135,8 +129,9 @@ const hasUnknownOperation = async (
  * The `retry` run the Task's retry policy gives a failed `run`, created; null
  * when `run` didn't fail, isn't the Task's latest run, or isn't retried
  * (see `retryDecision`, which also never retries a run left with an
- * unknown managed operation). Attempts are the Task's earlier failed runs. The retry starts from the
- * first run's base branch with the same input and a fresh session.
+ * unknown managed operation). The budget counts only the attempts of `run`'s
+ * turn. The retry starts from its turn's base branch
+ * (`retryBase`) with the same input and a fresh session.
  */
 const queueRetryRun = async (
   run: TaskRunEntity,
@@ -148,31 +143,20 @@ const queueRetryRun = async (
     return null;
   }
   const runs = await deps.taskRunRepo.listOutlinesByTaskId(run.taskId, tx);
-  const latest = Math.max(run.number, ...runs.map((each) => each.number));
-  if (latest !== run.number) {
+  if (runs.some((each) => isLaterRun(each, run))) {
     return null;
   }
-  const attempts = runs.filter(
-    (each) => each.number < run.number && FAILED_RUN_STATUSES.has(each.status),
-  ).length;
   const failure = {
     ...namedRunError(run),
     operationUnknown: await hasUnknownOperation(run, deps, tx),
   };
-  if (!retryDecision(task.retryJson, failure, attempts).retry) {
+  if (!retryDecision(task.retryJson, failure, run.attempt).retry) {
     return null;
   }
-  const first = runs.reduce<Pick<TaskRunEntity, "number" | "baseBranch">>(
-    (earliest, each) => (each.number < earliest.number ? each : earliest),
-    run,
-  );
   const retry = await deps.taskRunRepo.create(
-    task.newRun({
-      number: run.number + 1,
-      reason: "retry",
+    task.retry(run, {
       status: "queued",
-      baseBranch: first.baseBranch,
-      baseCommit: latestBaseCommit([...runs, run]),
+      ...retryBase(runs, run),
       environmentVersionId: latestEnvironmentVersion([...runs, run]),
       now: deps.timeProvider.now(),
     }),
@@ -182,18 +166,28 @@ const queueRetryRun = async (
   return retry;
 };
 
-/** Tells a chat's creator its turn failed for good (no retry is left). */
-const notifyChatFailed = async (
+/**
+ * Tells a chat's creator its Task ended: its answer is ready (a default-mode
+ * hand-over ends a chat `succeeded`), or it failed for good (no retry is
+ * left). A chat with no starting user (started by an integration) tells no
+ * one.
+ */
+const notifyChatEnded = async (
   task: TaskEntity,
   deps: OnRunEndedDeps,
   tx: DbExecutor,
 ): Promise<void> => {
-  if (task.workItemId !== null || task.conversationId === null) {
+  if (
+    task.chatConfig === null ||
+    task.conversationId === null ||
+    task.startedByUserId === null ||
+    (task.status !== "failed" && task.status !== "succeeded")
+  ) {
     return;
   }
   await notifyRepoConversation(
     {
-      event: "failed",
+      event: task.status === "failed" ? "failed" : "answer_ready",
       projectId: task.projectId,
       taskId: task.id,
       conversationId: task.conversationId,
@@ -203,6 +197,45 @@ const notifyChatFailed = async (
     deps.notifications,
     tx,
   );
+};
+
+/**
+ * Rule 4 of `docs/plans/conversations-never-end.md`: a paused `turns` Task
+ * whose person already wrote while its attempt ran takes those messages as
+ * its next turn at once, so the conversation is `queued` for it again.
+ * Messages from before the attempt (an older UUIDv7 than the run's) were its
+ * own turn's, even if it never fetched them.
+ */
+const startWaitingNextTurn = async (
+  task: TaskEntity,
+  run: Pick<TaskRunEntity, "id">,
+  deps: OnRunEndedDeps,
+  tx: DbExecutor,
+): Promise<TaskEntity> => {
+  if (task.status !== "waiting_for_person" || task.conversationId === null) {
+    return task;
+  }
+  const pending = await deps.conversationRepo.listUndeliveredInbound(
+    task.conversationId,
+    tx,
+  );
+  const sentDuringRun = pending.some(
+    (message) => message.authorKind === "person" && message.id > run.id,
+  );
+  if (!sentDuringRun) {
+    return task;
+  }
+  const conversation = await deps.conversationRepo.lock(
+    task.conversationId,
+    tx,
+  );
+  if (conversation) {
+    await deps.conversationRepo.save(
+      conversation.acceptPersonMessage(deps.timeProvider.now()),
+      tx,
+    );
+  }
+  return await resume(task, deps, tx);
 };
 
 /**
@@ -222,8 +255,10 @@ export type RunHandOver = {
  * retries queues the next run and leaves the Task `queued`, unseen by
  * `taskOutcomePort`. A `hand_over` yield that left the Task waiting for a
  * person (it had turns left) posts `handOver.message` to the Task's
- * conversation first (`handOver`). A Task that ended goes through
- * `onTaskEnded`; a chat that failed tells its creator. Then
+ * conversation first (`handOver`), and queues its next turn at once when a
+ * person already wrote (rule 4). A Task that ended goes through
+ * `onTaskEnded`; a chat that ended tells its creator, and a Task that
+ * failed tells its conversation's Slack thread (`slackThreadReply`). Then
  * `taskOutcomePort` hears of the Task in `tx` when its status changed.
  * `lockedTask` is the Task as the caller already locked it in `tx`; without
  * it the Task is locked here. Returns the Task as saved.
@@ -241,7 +276,7 @@ export const onRunEnded = async (
     tx,
   );
   const current = lockedTask ?? (await loadTask(run, deps.taskRepo, tx));
-  if (await deps.taskRunRepo.hasLaterRun(run.taskId, run.number, tx)) {
+  if (await deps.taskRunRepo.hasLaterRun(run, tx)) {
     return current;
   }
   const retry = await queueRetryRun(run, current, deps, tx);
@@ -269,11 +304,17 @@ export const onRunEnded = async (
       yielded.deps,
       tx,
     );
+    const resumed = await startWaitingNextTurn(after, run, deps, tx);
+    if (resumed !== after) {
+      await deps.taskOutcomePort.taskChanged(after, run, tx);
+      return resumed;
+    }
   }
   if (after.status !== before.status && isTaskEnded(after)) {
     after = await onTaskEnded(after, run, deps, tx);
+    await notifyChatEnded(after, deps, tx);
     if (after.status === "failed") {
-      await notifyChatFailed(after, deps, tx);
+      await deps.slackThreadReply.failed(after, run.id, tx);
     }
   }
   if (after.status !== before.status) {

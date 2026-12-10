@@ -272,7 +272,7 @@ describe("work-item automations", () => {
     expect(await h.tasksOn(parent)).toHaveLength(1);
     expect(await h.activityOf(parent)).toEqual([
       `Automation ${key} · child.created · rule 1: started ${limited.key}`,
-      `Automation ${key} · child.created · rule 1: skipped: concurrency group full`,
+      `Automation ${key} · child.created · rule 1: skipped: concurrency group full (step group ${limited.key})`,
     ]);
   });
 

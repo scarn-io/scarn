@@ -151,7 +151,7 @@ describe("task run worker context query count", () => {
       expect(queries.filter((text) => LEAN_RUN_READ.test(text))).toHaveLength(
         1,
       );
-      expect(queries).toHaveLength(19);
+      expect(queries).toHaveLength(20);
     },
     30_000,
   );

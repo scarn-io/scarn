@@ -14,6 +14,7 @@ import type {
   ScheduleConcurrency,
   WorkItemAutomationEvent,
 } from "../contracts/automation-document";
+import type { ConcurrencyGroupHandle } from "../definitions/concurrency-groups/define-concurrency-group";
 import type { StepRef } from "../definitions/steps/step-ref";
 import type { Condition } from "../pipelines/condition-data";
 import type { PipelineDefinition } from "../pipelines/define-pipeline";
@@ -150,9 +151,23 @@ export interface ScheduleOptions {
   /**
    * How many runs of the schedule may be open at once. Defaults to
    * `{ max: 1, waiting: 0 }`: a tick is skipped while a run is open.
+   *
+   * Pass a `defineConcurrencyGroup` handle (a `per: "project"` group) to
+   * also share that group's limit with steps and other schedules, or an
+   * array of at most one inline limit and one handle. With only a handle,
+   * the schedule keeps its default limit too.
    */
-  concurrency?: ScheduleConcurrency;
+  concurrency?: ScheduleConcurrencySetting;
 }
+
+/**
+ * What a schedule rule's `concurrency` takes: its own limit, a named
+ * `per: "project"` group, or an array of at most one of each.
+ */
+export type ScheduleConcurrencySetting =
+  | ScheduleConcurrency
+  | ConcurrencyGroupHandle
+  | readonly (ScheduleConcurrency | ConcurrencyGroupHandle)[];
 
 type ScheduleFields<E> = E extends "schedule"
   ? ScheduleOptions

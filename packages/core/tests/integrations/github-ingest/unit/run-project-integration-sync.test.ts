@@ -9,6 +9,7 @@ import {
   GitHubAppProjectIntegration,
   ProjectIntegrationEntity,
   isGitHubAppIntegration,
+  type IssueTrackerProjectIntegration,
 } from "@/integrations/project-integration/domain/project-integration-entity";
 import type { ProjectIntegrationRepo } from "@/integrations/project-integration/application/project-integration-repo";
 import { systemTimeProvider } from "@/lib/time-provider";
@@ -64,8 +65,11 @@ const makeWorkItemRepo = (): WorkItemRepo => ({
 
 const makeIntegrationRepo = (
   integration: ProjectIntegrationEntity,
-): { repo: ProjectIntegrationRepo; saved: ProjectIntegrationEntity[] } => {
-  const saved: ProjectIntegrationEntity[] = [];
+): {
+  repo: ProjectIntegrationRepo;
+  saved: IssueTrackerProjectIntegration[];
+} => {
+  const saved: IssueTrackerProjectIntegration[] = [];
   let stored = integration;
   const repo: ProjectIntegrationRepo = {
     create(entity) {
@@ -74,6 +78,9 @@ const makeIntegrationRepo = (
     },
     save(entity) {
       stored = entity;
+      if (entity.category !== "issue_tracker") {
+        throw new Error(`unexpected ${entity.kind} save`);
+      }
       saved.push(entity);
       return Promise.resolve(entity);
     },
@@ -92,6 +99,9 @@ const makeIntegrationRepo = (
     delete() {
       return Promise.resolve(1);
     },
+    listSlackByInstallation: () => Promise.resolve([]),
+    listSlackChannelMappings: () => Promise.resolve([]),
+    findSlackByChannel: () => Promise.resolve(null),
     deleteByInstallationId() {
       return Promise.resolve(1);
     },

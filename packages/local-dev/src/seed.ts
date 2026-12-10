@@ -88,7 +88,7 @@ async function main(): Promise<void> {
 
   await runCliChecked(["pipelines", "push"], paths.checkout);
   log(
-    "pushed steps, pipelines and the default, ld-schedule and ld-github-import automations",
+    "pushed concurrency groups, steps, pipelines and the default, ld-schedule, ld-concurrency-sync and ld-github-import automations",
   );
 
   if (QUEUE_ALL) {

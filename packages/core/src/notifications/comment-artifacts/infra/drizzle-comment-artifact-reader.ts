@@ -78,7 +78,11 @@ export class DrizzleCommentArtifactReader implements CommentArtifactReader {
           eq(taskArtifactResolutions.resultPath, input.resultPath),
         ),
       )
-      .orderBy(desc(nodeVisits.createdAt), desc(taskRuns.number))
+      .orderBy(
+        desc(nodeVisits.createdAt),
+        desc(taskRuns.turn),
+        desc(taskRuns.attempt),
+      )
       .limit(1);
 
     return row
@@ -148,7 +152,8 @@ export class DrizzleCommentArtifactReader implements CommentArtifactReader {
       )
       .orderBy(
         desc(nodeVisits.createdAt),
-        desc(taskRuns.number),
+        desc(taskRuns.turn),
+        desc(taskRuns.attempt),
         desc(taskArtifactBundles.createdAt),
       )
       .limit(1);

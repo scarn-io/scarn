@@ -40,7 +40,7 @@ export const WORK_BRANCH_EXCLUDE_PATHS = [
   ".opencode/plugins/scarn.js",
   ".scarn/current-execution",
   ".scarn/step-findings-submission.json",
-  ".scarn/end-conversation.json",
+  ".scarn/finish-task.json",
   ".scarn/work-item-changes.json",
   ".scarn/grant-request.json",
   ".scarn/step-artifacts",

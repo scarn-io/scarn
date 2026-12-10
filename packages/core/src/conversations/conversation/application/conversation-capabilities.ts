@@ -10,7 +10,9 @@ import type { ConversationCapabilities } from "../contracts/conversation-contrac
  * What `viewerId` may do to a chat started by `creatorUserId`, by permission
  * alone (the chat's state decides the rest): reply with `comments:write`;
  * retry with `executions:write`; end or delete with `executions:write`, or as
- * the creator while they still have `comments:write`. Public visibility
+ * the creator while they still have `comments:write`. A chat with no
+ * creator (started by an integration) is managed only with
+ * `executions:write`. Public visibility
  * only ever grants reads, so an anonymous viewer or outsider can do none.
  */
 export const conversationCapabilities = (

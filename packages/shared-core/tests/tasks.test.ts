@@ -97,7 +97,7 @@ describe("tasks list", () => {
     expect(formatTaskList(page)).toMatchInlineSnapshot(`
       "Tasks (1 shown), newest first
         ✗ 0196a000…00c1  agent  step investigate v3  acme/app#7  Fix login
-            0196a000-0000-7000-8000-0000000000c1  failed  run 2  took 1m 35s  created 2026-01-02T00:00:00.000Z
+            0196a000-0000-7000-8000-0000000000c1  failed  turn 1 attempt 2  took 1m 35s  created 2026-01-02T00:00:00.000Z
             pipeline run 0196a000-0000-7000-8000-0000000000bb at step investigate
             latest error: Agent crashed …
         … more Tasks; raise --limit or narrow the filters
@@ -153,8 +153,8 @@ describe("tasks view", () => {
           }),
         },
         runs: [
-          makeTaskRun({ id: "run-1", number: 1 }),
-          makeTaskRun({ number: 2, reason: "continuation" }),
+          makeTaskRun({ id: "run-1", turn: 1, attempt: 1 }),
+          makeTaskRun({ turn: 2, attempt: 1 }),
         ],
       }),
       taskId: TASK_ID,
@@ -190,8 +190,8 @@ describe("tasks view", () => {
         read:self         Read your work item.
 
       Runs (2), oldest first:
-        #1 ✗ failed  initial  run-1  finished 2026-01-02T00:01:10.000Z
-        #2 ✗ failed  continuation  0196a000-0000-7000-8000-0000000000e1  finished 2026-01-02T00:01:10.000Z
+        turn 1 attempt 1 ✗ failed  run-1  finished 2026-01-02T00:01:10.000Z
+        turn 2 attempt 1 ✗ failed  0196a000-0000-7000-8000-0000000000e1  finished 2026-01-02T00:01:10.000Z
 
       Earlier Tasks of this step, newest first:
         ✓ 0196a000-0000-7000-8000-0000000000c0  succeeded  created 2026-01-01T00:00:00.000Z
@@ -307,7 +307,7 @@ describe("task-runs view", () => {
 
     expect(formatTaskRunView(gathered)).toMatchInlineSnapshot(`
       "Task run 0196a000-0000-7000-8000-0000000000e1  ✗ failed
-      Task:         0196a000-0000-7000-8000-0000000000c1  run #1 (initial)
+      Task:         0196a000-0000-7000-8000-0000000000c1  turn 1 attempt 1
       Kind:         agent  Investigate
       Work item:    0196a000-0000-7000-8000-0000000000aa
       Worker:       worker-laptop-1  claimed 2026-01-02T00:00:01.000Z

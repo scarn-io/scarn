@@ -1,5 +1,6 @@
+import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { TaskRunWorkerContextContract } from "../contracts/task-run-contracts";
-import type { TaskRunReason } from "../domain/task-run-entity";
+import type { TaskRunEntity } from "../domain/task-run-entity";
 import type { TaskRunHistoryEntry } from "./task-run-history-reader";
 import type { LoadRunArtifacts } from "./task-run-worker-context-run-artifacts";
 
@@ -8,31 +9,27 @@ export const PREVIOUS_RUN_TRANSCRIPT_RELATIVE_PATH =
 export const PREVIOUS_RUN_FINDINGS_RELATIVE_PATH =
   ".scarn/previous-run/findings.json";
 
-/** One message a person sent to the step, in the previous-run chain. */
-export type StepMessagePromptEntry = {
-  attemptNumber: number | null;
-  body: string;
-  quoteText: string | null;
-};
-
 export type ContinuedBranch = {
   from: "previous_run" | "earlier_run";
   workBranch: string;
 };
 
 /**
- * What a Task's previous-run chain contributes to its worker context (see
- * rule 4 in `docs/plans/step-steering-v1.md`): every message in the chain, and,
- * when the Task has a message of its own or continues a yielded run, the
- * previous run and the branch to continue from: a yielded previous run's work
- * branch, else the nearest succeeded run's.
+ * What a Task's previous-run chain contributes to its worker context: for a
+ * steer Task's turn 1 or a run past turn 1, the previous run and the branch
+ * to continue from: a yielded previous run's work branch, else the nearest
+ * succeeded run's. For a run past turn 1, the
+ * previous run is the turn before's last attempt, whichever attempt of its
+ * own turn the run is (decision 7). `currentTurnRunIds` are the run's turn's
+ * attempts, oldest first, the run itself last.
  */
 export type StepSteering = {
-  messages: StepMessagePromptEntry[];
-  hasOwnMessage: boolean;
   previousRun: TaskRunWorkerContextContract["previousRun"];
   continuedBranch: ContinuedBranch | null;
+  currentTurnRunIds: UuidV7[];
 };
+
+const CONTINUABLE_STATUSES = new Set(["succeeded", "yielded"]);
 
 const findContinuedBranch = async (
   earlierRuns: TaskRunHistoryEntry[],
@@ -63,36 +60,45 @@ const findContinuedBranch = async (
 };
 
 /**
- * The messages sent to the run's step and, for a `continuation` run or one
- * with its own message, the previous run it carries on from. A `retry` or a
- * rerun with no message of its own starts fresh.
+ * For a run past turn 1 or a steer Task's turn 1, the previous run it carries
+ * on from. Any other turn-1 attempt (a retry of it, or a rerun without a
+ * message) starts fresh, and so does a later turn whose turn before didn't
+ * end succeeded or yielded. The steering messages themselves are in the
+ * Task's conversation.
  */
 export const loadStepSteering = async ({
   history,
-  reason,
+  run,
+  steered = false,
   loadRunArtifacts,
 }: {
   history: TaskRunHistoryEntry[];
-  reason: TaskRunReason;
+  run: Pick<TaskRunEntity, "turn" | "attempt">;
+  /**
+   * Turn 1 of a steer Task, whose message is in its conversation: it
+   * carries on from the previous run.
+   */
+  steered?: boolean | undefined;
   loadRunArtifacts: LoadRunArtifacts;
 }): Promise<StepSteering> => {
-  const messages = history.flatMap((run, index) =>
-    run.messages.map((message) => ({
-      attemptNumber: index + 1,
-      body: message.body,
-      quoteText: message.quoteText,
-    })),
-  );
-  const current = history.at(-1);
-  const earlierRuns = history.slice(0, -1);
+  const continuesPrevious = steered && run.turn === 1;
+  const turnStart = Math.max(0, history.length - run.attempt);
+  const currentTurnRunIds = history
+    .slice(turnStart)
+    .map((entry) => entry.taskRunId);
+  const earlierRuns = continuesPrevious
+    ? history.slice(0, -1)
+    : history.slice(0, turnStart);
   const previous = earlierRuns.at(-1);
-  const hasOwnMessage = (current?.messages.length ?? 0) > 0;
-  if (!previous || (!hasOwnMessage && reason !== "continuation")) {
+  if (
+    !previous ||
+    (!continuesPrevious &&
+      (run.turn === 1 || !CONTINUABLE_STATUSES.has(previous.status)))
+  ) {
     return {
-      messages,
-      hasOwnMessage,
       previousRun: null,
       continuedBranch: null,
+      currentTurnRunIds,
     };
   }
 
@@ -101,8 +107,6 @@ export const loadStepSteering = async ({
     findContinuedBranch(earlierRuns, loadRunArtifacts),
   ]);
   return {
-    messages,
-    hasOwnMessage,
     previousRun: {
       taskRunId: previous.taskRunId,
       status: previous.status,
@@ -111,45 +115,8 @@ export const loadStepSteering = async ({
       findingsJson: previousTask?.resultJson ?? null,
     },
     continuedBranch,
+    currentTurnRunIds,
   };
-};
-
-const indent = (text: string, prefix: string) =>
-  text.split("\n").map((line) => `${prefix}${line}`);
-
-const buildMessageLines = (
-  messages: StepMessagePromptEntry[],
-  hasOwnMessage: boolean,
-): string[] => {
-  if (messages.length === 0) {
-    return [];
-  }
-  const entries = messages.flatMap((message, index) => {
-    const sent =
-      message.attemptNumber === null
-        ? "Sent earlier"
-        : `Sent before attempt ${String(message.attemptNumber)}`;
-    const actNow =
-      hasOwnMessage && index === messages.length - 1
-        ? " (the latest; act on this one now)"
-        : "";
-    return [
-      `[${String(index + 1)}] ${sent}${actNow}:`,
-      ...(message.quoteText ? indent(message.quoteText, "    > ") : []),
-      ...indent(message.body, "    "),
-    ];
-  });
-  const header = hasOwnMessage
-    ? "Messages from the user to this step, oldest first:"
-    : "Earlier instructions from the user to this step, oldest first:";
-  return hasOwnMessage
-    ? [header, ...entries, ""]
-    : [
-        header,
-        ...entries,
-        "This run starts from the upstream work, not from the earlier runs' work, so carry these instructions out again.",
-        "",
-      ];
 };
 
 const buildBranchLine = (
@@ -172,9 +139,8 @@ const buildBranchLine = (
 };
 
 /**
- * The prompt lines added after the step instructions: the messages block and,
- * for a run with its own message, the previous-run block. Each block ends with
- * a blank line; empty when the chain has no messages.
+ * The previous-run block added after the step instructions, ending with a
+ * blank line; empty when the run doesn't carry on from a previous run.
  */
 export const buildSteeringPromptLines = ({
   steering,
@@ -186,15 +152,10 @@ export const buildSteeringPromptLines = ({
   /** The step's `baseBranch` template; set, it beats the upstream branch. */
   stepBaseBranch: string | null;
 }): string[] => {
-  const messageLines = buildMessageLines(
-    steering.messages,
-    steering.hasOwnMessage,
-  );
   if (!steering.previousRun) {
-    return messageLines;
+    return [];
   }
   return [
-    ...messageLines,
     `This run continues the previous run of this step (status: ${steering.previousRun.status}).`,
     steering.previousRun.status === "yielded"
       ? "It handed the conversation to a person, so it has no findings."

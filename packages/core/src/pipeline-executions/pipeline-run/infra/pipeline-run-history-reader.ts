@@ -81,14 +81,17 @@ export const readHistories = async (
       : db
           .select({
             visitId: nodeVisits.id,
-            number: taskRuns.number,
             taskRunId: taskRuns.id,
             status: taskRuns.status,
           })
           .from(taskRuns)
           .innerJoin(nodeVisits, eq(nodeVisits.taskId, taskRuns.taskId))
           .where(inArray(nodeVisits.id, visitIds))
-          .orderBy(asc(nodeVisits.id), asc(taskRuns.number)),
+          .orderBy(
+            asc(nodeVisits.id),
+            asc(taskRuns.turn),
+            asc(taskRuns.attempt),
+          ),
   ]);
   const latestRunByVisitId = new Map(runRows.map((row) => [row.visitId, row]));
 
@@ -140,12 +143,15 @@ export const readHistories = async (
       unreadable.set(runId, `lane ${row.id}: ${read.reason}`);
     }
   }
+  const attemptsByVisitId = new Map<string, number>();
   for (const row of runRows) {
+    const attemptNumber = (attemptsByVisitId.get(row.visitId) ?? 0) + 1;
+    attemptsByVisitId.set(row.visitId, attemptNumber);
     const runId = runIdByVisitId.get(row.visitId);
     if (runId) {
       histories.get(runId)?.visitTasks.push({
         visitId: row.visitId,
-        attemptNumber: row.number,
+        attemptNumber,
         taskId: row.taskRunId,
       });
     }

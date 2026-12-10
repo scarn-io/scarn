@@ -1,4 +1,7 @@
 import { describe, expect } from "bun:test";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { tasks } from "@/lib/db/schema";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import {
   fromStep,
@@ -137,7 +140,7 @@ describe("runs of a Task with an environment selection", () => {
         const name = await publish();
         const step = await putStep({
           errors: ["MergeConflict"],
-          retry: [{ on: ["MergeConflict"], maxAttempts: 1 }],
+          retry: [{ on: ["MergeConflict"], maxAttempts: 2 }],
         });
         const { task, run, claimToken } = await startClaimed(
           { name, extraConnectors: [datadog] },
@@ -145,7 +148,10 @@ describe("runs of a Task with an environment selection", () => {
         );
         await fail(run.id, claimToken);
         const runs = await runsOf(task.id);
-        expect(runs.map((each) => each.reason)).toEqual(["initial", "retry"]);
+        expect(runs.map((each) => [each.turn, each.attempt])).toEqual([
+          [1, 1],
+          [1, 2],
+        ]);
         const latest = runs[1];
         if (!latest) throw new Error("Expected a second run");
         expect((await runOf(latest.id)).taskExecutionConfigId).toBe(
@@ -165,6 +171,11 @@ describe("runs of a Task with an environment selection", () => {
           name,
           extraConnectors: [datadog],
         });
+        // A prompt Task ends on hand-over; this one pauses, as a turns Task.
+        await getDb()
+          .update(tasks)
+          .set({ maxTurns: 2 })
+          .where(eq(tasks.id, task.id));
         const { apiClient, owner } = context();
         await unwrapAsync(
           apiClient.api["task-runs"]({ taskRunId: run.id }).yields.post(
@@ -183,9 +194,9 @@ describe("runs of a Task with an environment selection", () => {
             ),
         );
         const runs = await runsOf(task.id);
-        expect(runs.map((each) => each.reason)).toEqual([
-          "initial",
-          "continuation",
+        expect(runs.map((each) => [each.turn, each.attempt])).toEqual([
+          [1, 1],
+          [2, 1],
         ]);
         const latest = runs[1];
         if (!latest) throw new Error("Expected a second run");

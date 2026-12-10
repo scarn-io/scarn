@@ -30,23 +30,18 @@ describe("pipeline execution conversation context: a continuation receives its c
     );
 
   serialTest(
-    "fetching the continuation's context delivers the replies, gives the agent the floor, and refuses a later reply",
+    "fetching the continuation's context delivers the replies, gives the agent the floor, and keeps a later reply",
     async () => {
       const { workItemId, conversationId } = await startHandedOverRun();
       await unwrapAsync(reply(conversationId, "Target v2; v1 is deprecated."));
       const continuation = await harness.claimOne(workItemId);
 
-      expect((await getConversation(conversationId)).status).toBe(
-        "reply_pending",
-      );
+      expect((await getConversation(conversationId)).status).toBe("queued");
       await workerContext(continuation);
-      expect((await getConversation(conversationId)).status).toBe("agent_turn");
+      expect((await getConversation(conversationId)).status).toBe("working");
 
       const late = await reply(conversationId, "One more thing.");
-      expect(late.status).toBe(409);
-      expect(late.error?.value).toMatchObject({
-        code: "CONVERSATION_NOT_WAITING",
-      });
+      expect(late.status).toBe(200);
     },
     30_000,
   );

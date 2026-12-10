@@ -9,7 +9,7 @@ import { beforeAll, describe, expect } from "bun:test";
 import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
-import { deliverPendingMessages } from "@/conversations/conversation/application/send-conversation-message";
+import { deliverPendingMessages } from "@/conversations/conversation/application/conversation-messages";
 import { serialTest, unwrapAsync } from "tests/utils";
 import { createQuestionHarness } from "tests/pipeline-executions/pipeline-run/integration/question-test-support";
 
@@ -74,7 +74,7 @@ describe("delivering a conversation's pending messages", () => {
   };
 
   serialTest(
-    "hands the replies to the continuation, gives the agent the floor, and refuses a later reply",
+    "hands the replies to the continuation, gives the agent the floor, and keeps a later reply for the next turn",
     async () => {
       const { workItemId, conversationId } = await startHandedOverRun();
       await unwrapAsync(
@@ -113,17 +113,19 @@ describe("delivering a conversation's pending messages", () => {
       const conversation = await unwrapAsync(
         routes(conversationId).get({ headers: headers() }),
       );
-      expect(conversation.status).toBe("agent_turn");
+      expect(conversation.status).toBe("working");
 
       const late = await routes(conversationId).messages.post(
         { body: "One more thing." },
         { headers: headers() },
       );
-      expect(late.status).toBe(409);
-      expect(late.error?.value).toMatchObject({
-        code: "CONVERSATION_NOT_WAITING",
+      expect(late.status).toBe(200);
+      const afterLate = await unwrapAsync(
+        routes(conversationId).get({ headers: headers() }),
+      );
+      expect(afterLate.messages.at(-1)).toMatchObject({
+        body: "One more thing.",
       });
-      expect(await deliver(conversationId, continuation.taskId)).toEqual([]);
     },
     30_000,
   );
@@ -137,7 +139,7 @@ describe("delivering a conversation's pending messages", () => {
       expect(
         (await unwrapAsync(routes(conversationId).get({ headers: headers() })))
           .status,
-      ).toBe("waiting_for_person");
+      ).toBe("idle");
     },
     30_000,
   );

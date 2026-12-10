@@ -116,6 +116,31 @@ export const getGitHubAppOAuthConfig = (): GitHubAppOAuthConfig | null => {
   return { clientId, clientSecret };
 };
 
+export type SlackAppConfig = {
+  clientId: string;
+  clientSecret: string;
+  signingSecret: string;
+};
+
+/**
+ * The Slack app's credentials, or null unless all three are set. Null hides the
+ * Slack integration and every Slack route answers 404 (the self-hosted and PR
+ * preview default).
+ */
+export const getSlackAppConfig = (): SlackAppConfig | null => {
+  const clientId = getOptionalTrimmedEnv("SLACK_CLIENT_ID");
+  const clientSecret = getOptionalTrimmedEnv("SLACK_CLIENT_SECRET");
+  const signingSecret = getOptionalTrimmedEnv("SLACK_SIGNING_SECRET");
+
+  if (!clientId || !clientSecret || !signingSecret) {
+    return null;
+  }
+
+  return { clientId, clientSecret, signingSecret };
+};
+
+export const isSlackConfigured = (): boolean => getSlackAppConfig() !== null;
+
 export type GoogleOAuthConfig = {
   clientId: string;
   clientSecret: string;

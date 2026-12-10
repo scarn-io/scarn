@@ -67,6 +67,7 @@ describe("prepareGitCredentialRelay", () => {
     repo: RepoConfig,
     onSecretValues?: (v: readonly string[]) => void,
     workerOffersCredentials = true,
+    allowPush?: boolean,
   ) {
     return prepareGitCredentialRelay({
       deps: {
@@ -83,6 +84,7 @@ describe("prepareGitCredentialRelay", () => {
       },
       workspacePath,
       devcontainerConfigPath: DEVCONTAINER_CONFIG_PATH,
+      allowPush,
       onSecretValues,
     });
   }
@@ -165,6 +167,13 @@ describe("prepareGitCredentialRelay", () => {
     expect(await prepare(AUTO_REPO)).toBeNull();
     expect(opener.openInputs).toHaveLength(0);
     expect(await readConfig()).toEqual(config);
+  });
+
+  test("passes allowPush through for a chat run", async () => {
+    await writeConfig({ image: "base" });
+
+    await prepare(AUTO_REPO, undefined, true, true);
+    expect(opener.openInputs[0]?.allowPush).toBe(true);
   });
 
   test("keeps SSH URLs when the container forwards an SSH agent", async () => {

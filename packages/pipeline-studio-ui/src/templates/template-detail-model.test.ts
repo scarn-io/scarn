@@ -47,7 +47,7 @@ function stepPreview(key: string): TemplateStepPreview {
     environment: null,
     repo: { mode: "readOnly" },
     grants: [],
-    maxTurns: null,
+    turns: null,
     inputSchema: null,
     resultSchema: null,
   };

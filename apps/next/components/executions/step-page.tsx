@@ -46,12 +46,10 @@ import { EndNodePanel } from "./visit-node-panels";
 import type { WaitControls } from "./use-wait-controls";
 import { WaitVisitPanel } from "./wait-visit-panel";
 
-/** The quote attached to the message box, how to drop it, and how the step ends. */
+/** The quote attached to the message box, and how to drop it. */
 export type MessageBoxQuote = {
   quote: string | null;
   onClearQuote: () => void;
-  /** From the step's conversation; `null` when it has none or it's loading. */
-  endsWith: "findings" | "conversation" | null;
 };
 
 /** The thread column's max width. */
@@ -114,21 +112,18 @@ export function StepPage({
   const conversation = useConversation(conversationId, {
     refreshKey: conversationRefreshKey(visit),
     onChanged: onConversationChanged,
+    taskId: visit ? (latestVisitTask(visit)?.taskId ?? null) : null,
   });
   const replying =
     conversationId !== null &&
     canCreateComments &&
     acceptsReplies(conversation.conversation);
-  const endsWith =
-    conversationId === null
-      ? "findings"
-      : (conversation.conversation?.endsWith ?? null);
   const canQuote =
     renderMessageBox !== null &&
     canWriteExecutions &&
     !replying &&
     visit !== null &&
-    retriesWithSteering(visit, endsWith);
+    retriesWithSteering(visit);
   const inLogs = view === "logs";
 
   const runs = useMemo((): StepThreadRun[] => {
@@ -271,7 +266,6 @@ export function StepPage({
                     onClearQuote: () => {
                       setQuote(null);
                     },
-                    endsWith,
                   })
                 )}
               </Box>

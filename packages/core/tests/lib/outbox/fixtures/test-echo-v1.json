@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "payloadJson": { "text": "hello from the outbox" },
+  "resultJson": { "echoed": "hello from the outbox" }
+}

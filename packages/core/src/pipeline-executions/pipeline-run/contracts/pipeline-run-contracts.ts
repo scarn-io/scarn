@@ -7,10 +7,11 @@ import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
 import { DECISION_BODY_MODES } from "@scarn/sdk/contracts/pipeline-document";
 import { taskRunStatusValues } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import { conversationMessageSchema } from "@scarn/core/conversations/conversation/contracts/conversation-contracts";
 import {
-  sendStepMessageBodySchema,
-  taskMessageSchema,
-} from "@scarn/core/tasks/task-message/contracts/task-message-contracts";
+  CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
+  CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH,
+} from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
 import { pipelineRunStatusValues } from "../domain/pipeline-run-entity";
 
 /**
@@ -300,12 +301,24 @@ const visitRefSchema = z.object({
 
 export const rerunVisitInputSchema = visitRefSchema;
 
+/** A steering message: what to change, optionally quoting the step's output. */
+export const sendStepMessageBodySchema = z.object({
+  body: z.string().trim().min(1).max(CONVERSATION_MESSAGE_BODY_MAX_LENGTH),
+  quoteText: z
+    .string()
+    .trim()
+    .min(1)
+    .max(CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH)
+    .optional(),
+});
+
 export const sendVisitMessageInputSchema = sendStepMessageBodySchema.extend(
   visitRefSchema.shape,
 );
 
 export const sendVisitMessageResultSchema = z.object({
-  message: taskMessageSchema,
+  /** The steer message, in the steered Task's conversation. */
+  message: conversationMessageSchema,
   /** The run's `updatedAt` after the command. */
   updatedAt: z.iso.datetime(),
 });
@@ -349,13 +362,12 @@ export const workItemDecisionWaitSchema = z.object({
 
 export const getVisitThreadInputSchema = visitRefSchema;
 
-/** One Task in a visit's thread, with the messages that started it. */
+/** One Task in a visit's thread. */
 export const visitThreadRunSchema = z.object({
   taskRunId: uuidV7Schema,
   previousTaskRunId: uuidV7Schema.nullable(),
   status: z.enum(taskRunStatusValues),
   createdAt: z.iso.datetime(),
-  messages: z.array(taskMessageSchema),
   /** Whether this run restored the previous run's agent session; null when
    * there was nothing to restore. */
   sessionRestored: z.boolean().nullable(),

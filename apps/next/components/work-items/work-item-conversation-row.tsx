@@ -5,6 +5,7 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import type { WorkItemConversationContract } from "@scarn/api/frontend-contracts";
 import type { TaskSummary } from "@/components/tasks/task-api";
 import { TaskKindIcon, taskDisplayName } from "@/components/tasks/task-display";
+import { conversationPhase } from "@/components/conversations/conversation-phase";
 import { waitingOnLabel } from "./work-item-agents-panel-parts";
 
 const plainText = (body: string) =>
@@ -27,6 +28,7 @@ function conversationPreview(
   if (!last) return "";
   const mine =
     last.authorKind === "person" &&
+    !last.authorProvider &&
     viewerUsername !== null &&
     last.authorName === viewerUsername;
   return `${mine ? "You: " : ""}${plainText(last.body)}`;
@@ -52,8 +54,8 @@ export function ConversationSummaryRow({
   const waiting = task.status === "waiting_for_person";
   const thinking =
     !waiting &&
-    (conversation?.status === "agent_turn" ||
-      conversation?.status === "reply_pending");
+    conversation !== null &&
+    ["thinking", "reply_queued"].includes(conversationPhase(conversation));
   const preview = thinking
     ? "Thinking…"
     : conversationPreview(conversation, viewerUsername);

@@ -103,10 +103,7 @@ export const runScheduleNow = async (
     );
     if (result.outcome === "skipped") {
       return Result.err(
-        new ConcurrencyGroupFullError(
-          { scheduleId: schedule.id },
-          result.heldBy,
-        ),
+        new ConcurrencyGroupFullError(result.group, result.heldBy),
       );
     }
     return Result.ok({

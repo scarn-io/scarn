@@ -19,7 +19,6 @@ import {
   Typography,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CheckIcon from "@mui/icons-material/Check";
 import CloseFullscreenIcon from "@mui/icons-material/CloseFullscreen";
 import CloseIcon from "@mui/icons-material/Close";
 import FlagIcon from "@mui/icons-material/Flag";
@@ -39,6 +38,7 @@ import {
   useConversationActions,
   type ConversationActionItem,
 } from "./conversation-panel";
+import { conversationPhase } from "./conversation-phase";
 import type {
   ConversationActionOutcome,
   ConversationData,
@@ -48,29 +48,28 @@ const MENU_ITEM_SX = { minHeight: 44 };
 
 const ACTION_ICONS: Record<ConversationActionItem["key"], ReactNode> = {
   "ask-to-finish": <FlagIcon fontSize="small" />,
-  done: <CheckIcon fontSize="small" />,
 };
 
 export function ConversationStatusChip({
-  status,
+  conversation,
 }: {
-  status: ConversationContract["status"];
+  conversation: Pick<ConversationContract, "status" | "latestTaskStatus">;
 }) {
-  switch (status) {
-    case "waiting_for_person":
+  switch (conversationPhase(conversation)) {
+    case "waiting":
       return <Chip size="small" color="warning" label="Waiting on you" />;
-    case "agent_turn":
-    case "reply_pending":
+    case "thinking":
+    case "reply_queued":
       return (
         <Chip size="small" color="info" variant="outlined" label="Thinking" />
       );
-    case "closed":
+    case "ended":
       return <Chip size="small" variant="outlined" label="Ended" />;
   }
 }
 
 /**
- * Done and Ask it to finish (as
+ * Ask it to finish (as
  * `useConversationActions` allows), Open run, and Stop for an agent Task
  * (`executions:write`).
  */
@@ -179,7 +178,7 @@ export function ConversationSheetHeader({
   onStop: (() => Promise<void>) | null;
   onOutcome: (outcome: ConversationActionOutcome) => void;
 }) {
-  const status = data.conversation?.status ?? null;
+  const { conversation } = data;
   return (
     <Stack
       direction="row"
@@ -206,7 +205,9 @@ export function ConversationSheetHeader({
           <Typography sx={{ fontWeight: 600, fontSize: 15 }} noWrap>
             {agentName}
           </Typography>
-          {status !== null ? <ConversationStatusChip status={status} /> : null}
+          {conversation ? (
+            <ConversationStatusChip conversation={conversation} />
+          ) : null}
         </Stack>
         <Typography
           variant="caption"

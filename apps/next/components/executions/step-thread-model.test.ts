@@ -13,14 +13,11 @@ import {
   runTailIndicator,
   sessionNote,
   visitThreadRuns,
-  type StepThreadRun,
 } from "./step-thread-model";
 
 const VISIT_ID = parseUuidV7("019e9a92-b432-73e8-9341-3519156fa700");
 const FIRST_TASK_ID = parseUuidV7("019e9a92-b432-73e8-9341-3519156fa698");
 const SECOND_TASK_ID = parseUuidV7("019e9a92-b432-73e8-9341-3519156fa699");
-
-const message = { id: "m1" } as unknown as StepThreadRun["messages"][number];
 
 const NO_EXCHANGE = {
   sessionRestored: null,
@@ -51,20 +48,7 @@ const visit = {
 } as unknown as NodeVisitContract;
 
 describe("runCause", () => {
-  const cause = (
-    run: Partial<Parameters<typeof runCause>[0]> &
-      Pick<Parameters<typeof runCause>[0], "runNumber" | "attemptNumber">,
-  ) => runCause({ messages: [], ...run });
-
-  test("a run with messages came from the person", () => {
-    expect(
-      cause({
-        runNumber: 3,
-        attemptNumber: 1,
-        messages: [message],
-      }),
-    ).toBe("From your message");
-  });
+  const cause = runCause;
 
   test("the first run was started by the pipeline", () => {
     expect(cause({ runNumber: 1, attemptNumber: 1 })).toBe(
@@ -76,7 +60,7 @@ describe("runCause", () => {
     expect(cause({ runNumber: 2, attemptNumber: 2 })).toBe("Retry 1");
   });
 
-  test("a later run without messages or retries is a re-run", () => {
+  test("a later run that isn't a retry is a re-run", () => {
     expect(cause({ runNumber: 2, attemptNumber: 1 })).toBe("Re-run");
   });
 });
@@ -139,7 +123,6 @@ describe("buildThreadRuns", () => {
         previousTaskRunId: null,
         status: "failed",
         createdAt: "2026-01-01T12:00:00.000Z",
-        messages: [],
         ...NO_EXCHANGE,
       },
       {
@@ -147,7 +130,6 @@ describe("buildThreadRuns", () => {
         previousTaskRunId: FIRST_TASK_ID,
         status: "running",
         createdAt: "2026-01-01T12:01:00.000Z",
-        messages: [],
         ...NO_EXCHANGE,
       },
     ];
@@ -176,7 +158,6 @@ describe("buildThreadRuns", () => {
           previousTaskRunId: null,
           status: "queued",
           createdAt: "2026-01-01T12:00:00.000Z",
-          messages: [],
           ...NO_EXCHANGE,
         },
       ],

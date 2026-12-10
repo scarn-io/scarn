@@ -27,6 +27,12 @@ export const isDemoProjectEnabled = (env: Env): boolean => {
   return raw === "true" || raw === "1";
 };
 
+/** The Slack app is configured only when all three are set (`getSlackAppConfig`). */
+export const isSlackEnabled = (env: Env): boolean =>
+  ["SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET", "SLACK_SIGNING_SECRET"].every(
+    (name) => Boolean(env[name]?.trim()),
+  );
+
 export const scheduledJobs: readonly ScheduledJob[] = [
   {
     name: "reconcile-storage",
@@ -69,6 +75,19 @@ export const scheduledJobs: readonly ScheduledJob[] = [
     path: "/api/internal/automations/schedules/tick",
     schedules: ["* * * * *"],
     secretEnv: "AUTOMATION_SCHEDULE_TICK_CRON_SECRET",
+  },
+  {
+    name: "outbox-dispatch",
+    path: "/api/internal/outbox/dispatch",
+    schedules: ["* * * * *"],
+    secretEnv: "OUTBOX_DISPATCH_CRON_SECRET",
+  },
+  {
+    name: "slack-events-sweep",
+    path: "/api/internal/integrations/slack/events/sweep",
+    schedules: ["* * * * *"],
+    secretEnv: "SLACK_EVENTS_SWEEP_CRON_SECRET",
+    isEnabled: isSlackEnabled,
   },
   {
     name: "demo-project-refresh",

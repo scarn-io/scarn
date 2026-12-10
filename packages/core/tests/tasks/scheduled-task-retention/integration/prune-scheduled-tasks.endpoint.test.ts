@@ -12,6 +12,8 @@ import {
   tasks,
 } from "@/lib/db/schema";
 import { createAppContext } from "@/lib/di";
+import { DrizzleSlackInboundEventRepo } from "@/integrations/slack-events/infra/drizzle-slack-inbound-event-repo";
+import { DrizzleSlackInstallStateNonceStore } from "@/integrations/slack-installation/infra/drizzle-slack-installation-repo";
 import { AutomationScheduleEntity } from "@/pipeline-definitions/automation/domain/automation-schedule-entity";
 import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
 import {
@@ -36,10 +38,32 @@ describe("prune-scheduled-tasks endpoint", () => {
   const MINUTE_MS = 60 * 1_000;
   const DAY_MS = 24 * 60 * MINUTE_MS;
 
-  const appContext = createAppContext({
+  const OUTBOX_PRUNED = { sent: 0, cancelled: 0, failed: 0, batches: 0 };
+  const baseContext = createAppContext({
     timeProvider: fixedTimeProvider(NOW),
     objectStore: new InMemoryObjectStore(),
   });
+  // At 2090 a real outbox or Slack prune would delete every other test's
+  // finished messages and events; prune-outbox.test.ts and
+  // prune-slack-events.test.ts cover them.
+  const appContext = {
+    ...baseContext,
+    outbox: {
+      ...baseContext.outbox,
+      prune: () => Promise.resolve(OUTBOX_PRUNED),
+    },
+    slackInboundEventRepo: new (class extends DrizzleSlackInboundEventRepo {
+      override deleteReceivedBefore() {
+        return Promise.resolve(0);
+      }
+    })(),
+    slackInstallStateNonces:
+      new (class extends DrizzleSlackInstallStateNonceStore {
+        override deleteExpired() {
+          return Promise.resolve(0);
+        }
+      })(),
+  };
   const { taskRepo, taskRunRepo, automationScheduleRepo } = appContext;
   const client = createScarnTreaty(createApp(appContext));
 
@@ -83,6 +107,7 @@ describe("prune-scheduled-tasks endpoint", () => {
           cron: "* * * * *",
           timezone: "UTC",
           concurrency: { max: 1, waiting: 0 },
+          concurrencyGroups: [],
         },
         NOW,
       ),
@@ -110,9 +135,7 @@ describe("prune-scheduled-tasks endpoint", () => {
       }),
     );
     const run = await taskRunRepo.create(
-      task.newRun({
-        number: 1,
-        reason: "initial",
+      task.startRun({
         status: "queued",
         now: input.scheduledFor,
       }),
@@ -258,7 +281,12 @@ describe("prune-scheduled-tasks endpoint", () => {
 
       const again = await prune();
       expect(again.error).toBeNull();
-      expect(again.data).toEqual({ deleted: 0, batches: 0 });
+      expect(again.data).toEqual({
+        deleted: 0,
+        batches: 0,
+        outbox: OUTBOX_PRUNED,
+        slack: { events: 0, nonces: 0, batches: 0 },
+      });
       const afterSecond = await existingTaskIds(
         kept.map((entry) => entry.task.id),
       );

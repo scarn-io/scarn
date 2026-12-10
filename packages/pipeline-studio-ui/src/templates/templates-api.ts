@@ -77,7 +77,7 @@ export type TemplateStepPreview = {
     | { kind: "named"; name: string };
   repo: TemplateStepRepoAccess | null;
   grants: Grant[];
-  maxTurns: number | null;
+  turns: { until: "finished"; max: number } | null;
   inputSchema: Record<string, unknown> | null;
   resultSchema: Record<string, unknown> | null;
 };

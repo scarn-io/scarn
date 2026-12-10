@@ -201,6 +201,7 @@ const buildStubApiClient = (options: StubOptions) => {
               data: [
                 {
                   id: "019e709b-574f-742c-8fda-00a1bcc71b51",
+                  category: "issue_tracker",
                   platform: "github",
                   status: "active",
                   installationId: "42",

@@ -11,7 +11,9 @@
  *     and Scarn is the fallback;
  *   - `credential.useHttpPath=true` so the relay sees the repo path;
  *   - `url.scarn-push-disabled://.pushInsteadOf=https://` makes a plain
- *     `git push` fail (a guardrail, not a boundary);
+ *     `git push` fail (a guardrail, not a boundary). Left out with
+ *     `allowPush`: a chat's agent pushes its own branches (decision 6 of
+ *     `docs/plans/explicit-chats.md`);
  *   - with `rewriteSshUrls`, SCP-style and `ssh://` URLs on each allowed host
  *     are rewritten to HTTPS so SSH submodules also go through the helper.
  *     Off when the container has its own SSH agent.
@@ -32,12 +34,18 @@ export function buildGitCredentialContainerEnv(input: {
   helperPath: string;
   allowedHosts: readonly string[];
   rewriteSshUrls: boolean;
+  allowPush?: boolean | undefined;
 }): Record<string, string> {
   const entries: [string, string][] = [
     ["credential.helper", input.helperPath],
     ["credential.useHttpPath", "true"],
-    [`url.${PUSH_DISABLED_URL_SCHEME}://.pushInsteadOf`, "https://"],
   ];
+  if (!input.allowPush) {
+    entries.push([
+      `url.${PUSH_DISABLED_URL_SCHEME}://.pushInsteadOf`,
+      "https://",
+    ]);
+  }
   if (input.rewriteSshUrls) {
     for (const host of input.allowedHosts) {
       entries.push([`url.https://${host}/.insteadOf`, `git@${host}:`]);

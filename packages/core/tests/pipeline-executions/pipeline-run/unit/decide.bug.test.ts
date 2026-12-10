@@ -38,7 +38,6 @@ describe("decide: bug pipeline", () => {
           id: "id-2",
           taskId: "id-3",
           visitId: "id-1",
-          attemptNumber: 1,
           stepKey: "evaluate",
           input: { companyNames: "Acme", employeeEmails: "ana@example.com" },
           previousTaskId: null,
@@ -46,7 +45,6 @@ describe("decide: bug pipeline", () => {
           executionTimeoutSeconds: null,
           heartbeatSeconds: null,
           message: null,
-          reason: "initial",
         },
       ]);
       expect(run.state.run.status).toBe("active");

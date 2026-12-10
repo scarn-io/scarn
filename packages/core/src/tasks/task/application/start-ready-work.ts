@@ -3,10 +3,7 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
-import type { TaskRunReason } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
-import { latestBaseCommit } from "../domain/base-commit";
-import { latestEnvironmentVersion } from "../domain/environment-version";
 import type { TaskEntity } from "../domain/task-entity";
 import type { TaskRepo } from "./task-repo";
 
@@ -19,29 +16,19 @@ export type StartReadyWorkDeps = {
 };
 
 /**
- * A fresh waiting Task gets its `initial` run; one that already has runs
- * waited after a run of its own, so it continues.
+ * A Task waits for its work item only before its first run, so a ready one
+ * starts attempt 1 of turn 1.
  */
-const nextRunReason = (runCount: number): TaskRunReason =>
-  runCount === 0 ? "initial" : "continuation";
-
-const queueNextRun = async (
+const startFirstRun = async (
   task: TaskEntity,
   deps: StartReadyWorkDeps,
   tx: DbExecutor,
 ): Promise<void> => {
   const runs = await deps.taskRunRepo.listByTaskId(task.id, tx);
+  task.assertWaitingForFirstRun(runs.length);
   const now = deps.timeProvider.now();
   const run = await deps.taskRunRepo.create(
-    task.newRun({
-      number: Math.max(0, ...runs.map((each) => each.number)) + 1,
-      reason: nextRunReason(runs.length),
-      status: "queued",
-      baseBranch: runs[0]?.baseBranch ?? null,
-      baseCommit: latestBaseCommit(runs),
-      environmentVersionId: latestEnvironmentVersion(runs),
-      now,
-    }),
+    task.startRun({ status: "queued", now }),
     tx,
   );
   deps.workNotifier.enqueued(run.projectId);
@@ -86,7 +73,7 @@ export const startReadyWork = async (
   );
   for (const task of waiting) {
     if (task.workItemId !== null && !blocked.has(task.workItemId)) {
-      await queueNextRun(task, deps, tx);
+      await startFirstRun(task, deps, tx);
     }
   }
 };

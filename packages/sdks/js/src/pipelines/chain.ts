@@ -152,6 +152,15 @@ function chainMethods(data: () => ChainData) {
     settings: (settings: NodeSettings): object => {
       const current = data();
       assertOpen(current, "settings");
+      if (
+        settings.maxTurns !== undefined &&
+        current.node.kind === "step" &&
+        current.node.turns === false
+      ) {
+        throw new AuthoringError(
+          `"${current.node.id}" sets maxTurns, but step "${current.node.step}" has no turns. Only a step with turns: { until: "finished", max: N } pauses, so only its max can be overridden.`,
+        );
+      }
       return next(current, { settings: { ...settings } });
     },
     retry: (options: {

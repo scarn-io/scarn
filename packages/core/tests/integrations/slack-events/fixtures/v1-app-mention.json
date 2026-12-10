@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "payloadJson": {
+    "type": "app_mention",
+    "channel": "C0EXAMPLE1",
+    "ts": "1765300000.000100",
+    "threadTs": "1765299000.000050",
+    "text": "<@U0SCARN> please summarise the open bugs",
+    "user": "U0EXAMPLE2",
+    "botId": null,
+    "eventTs": "1765300000.000100",
+    "revokedBotUserIds": null
+  }
+}

@@ -17,17 +17,22 @@ const promptTask = (overrides: Partial<CreateTaskEntityProps> = {}) =>
     prompt: "Triage the item.",
     status: "queued",
     startedByUserId: createUuidV7(),
+    maxTurns: 3,
     createdAt: NOW,
     ...overrides,
   });
 
 describe("whether a Task's agent may ask for grants", () => {
   test.concurrent(
-    "a person's prompt Task on a work item may ask",
+    "a default-mode Task may not ask: a request pauses the Task",
     () => {
-      expect(promptTask().grantRequests).toBe(true);
+      expect(promptTask({ maxTurns: null }).grantRequests).toBe(false);
     },
   );
+
+  test.concurrent("a person's prompt Task on a work item may ask", () => {
+    expect(promptTask().grantRequests).toBe(true);
+  });
 
   test.concurrent(
     "a step Task may ask only when its step declares grantRequests",

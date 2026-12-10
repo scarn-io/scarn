@@ -8,6 +8,7 @@ import type {
   TaskKind,
   TaskToolCall,
 } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import type { Grant } from "./grants";
 import type { GrantRequestsSubject } from "./task-grant-requests";
 import type { LogArchive } from "./log-archive";
@@ -17,6 +18,7 @@ import type { WorkItemChange } from "../contracts/work-item-change-contracts";
 export const taskStatusValues = [
   "waiting_for_concurrency_slot",
   "waiting_for_work",
+  "waiting_for_turn",
   "queued",
   "running",
   "waiting_for_person",
@@ -54,7 +56,7 @@ export type TaskEntityProps = {
    * definition's for a standalone Task.
    */
   retryJson: AnyJsonValue | null;
-  /** The step definition's grants when the Task was created, plus `read` on `self`; a scheduled Task keeps only its `project` grants and a chat has none (`taskGrants`). */
+  /** The step definition's grants when the Task was created, plus `read` on `self`; a Task with no work item (scheduled, or a chat with its config's `features.workItems`) keeps only its `project` grants (`taskGrants`). */
   grants: readonly Grant[];
   /**
    * Whether the Task's agent may ask a person for more grants, set when the
@@ -67,10 +69,10 @@ export type TaskEntityProps = {
    */
   heldWorkItemChanges?: readonly WorkItemChange[] | undefined;
   /**
-   * How many times the agent may hand over: the pipeline node's `maxTurns`,
-   * copied when a step visit creates the Task, or for a standalone Task its
-   * step definition's (else `DEFAULT_STANDALONE_MAX_TURNS`), raised by
-   * `grantTurn` when a person replies with none left.
+   * How many times the agent may hand over and pause: its step's
+   * `turns.max`, or the pipeline node's `maxTurns` override (`taskMaxTurns`).
+   * Null in default mode (a step without turns, a chat or a prompt Task),
+   * where a hand-over ends the Task.
    */
   maxTurns: number | null;
   /**
@@ -87,6 +89,12 @@ export type TaskEntityProps = {
   startedByUserId: UuidV7 | null;
   /** The automation that started the Task, or its pipeline run. */
   startedByAutomationId: UuidV7 | null;
+  /**
+   * The project integration (e.g. Slack) that started the Task, which then
+   * has no starting user (decision 13 of the explicit-chats plan). Omitted
+   * means null.
+   */
+  startedByIntegrationId?: UuidV7 | null | undefined;
   previousTaskId: UuidV7 | null;
   /** The Task's conversation, set when its agent first hands over. */
   conversationId: UuidV7 | null;
@@ -94,6 +102,12 @@ export type TaskEntityProps = {
   startedByScheduleId: UuidV7 | null;
   /** The cron time a scheduled Task runs for. */
   scheduledFor: Date | null;
+  /**
+   * The resolved chat config of a chat Task (ADR 0025), copied when its
+   * conversation starts; null on every other Task. A chat always has a
+   * conversation. Omitted means null.
+   */
+  chatConfig?: ChatConfig | null | undefined;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -121,6 +135,7 @@ type OptionalOnCreate =
   | "conversationId"
   | "startedByScheduleId"
   | "scheduledFor"
+  | "chatConfig"
   | "updatedAt";
 
 export type CreateTaskEntityProps = Omit<

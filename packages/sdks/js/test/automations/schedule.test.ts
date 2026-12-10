@@ -175,12 +175,14 @@ describe("onEvent schedule", () => {
         cron: "*/15 * * * *",
         timezone: "Europe/Stockholm",
         concurrency: { max: 1, waiting: 1 },
+        concurrencyGroups: [],
       },
       {
         key: "nightly",
         cron: "@daily",
         timezone: "UTC",
         concurrency: { max: 1, waiting: 0 },
+        concurrencyGroups: [],
       },
     ]);
   });

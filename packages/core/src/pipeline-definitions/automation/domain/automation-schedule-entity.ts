@@ -18,6 +18,8 @@ export type AutomationScheduleEntityProps = {
   cron: string;
   timezone: string;
   concurrency: ScheduleConcurrency;
+  /** Named `per: "project"` groups every run also joins. */
+  concurrencyGroupKeys: readonly string[];
   nextRunAt: Date | string;
   lastFiredAt: Date | string | null;
   lastSkippedAt: Date | string | null;
@@ -54,6 +56,7 @@ export class AutomationScheduleEntity {
   public readonly cron: string;
   public readonly timezone: string;
   public readonly concurrency: ScheduleConcurrency;
+  public readonly concurrencyGroupKeys: readonly string[];
   public readonly nextRunAt: Date;
   public readonly lastFiredAt: Date | null;
   public readonly lastSkippedAt: Date | null;
@@ -76,6 +79,7 @@ export class AutomationScheduleEntity {
     this.cron = props.cron;
     this.timezone = props.timezone;
     this.concurrency = props.concurrency;
+    this.concurrencyGroupKeys = [...props.concurrencyGroupKeys];
     this.nextRunAt = nextRunAt;
     this.lastFiredAt = normalizeDate(props.lastFiredAt) ?? null;
     this.lastSkippedAt = normalizeDate(props.lastSkippedAt) ?? null;
@@ -98,6 +102,7 @@ export class AutomationScheduleEntity {
       cron: settings.cron,
       timezone: settings.timezone,
       concurrency: settings.concurrency,
+      concurrencyGroupKeys: settings.concurrencyGroups,
       nextRunAt: nextRunAfter(settings, now),
       lastFiredAt: null,
       lastSkippedAt: null,
@@ -129,6 +134,7 @@ export class AutomationScheduleEntity {
       cron: settings.cron,
       timezone: settings.timezone,
       concurrency: settings.concurrency,
+      concurrencyGroupKeys: settings.concurrencyGroups,
       nextRunAt: timingChanged ? nextRunAfter(settings, now) : this.nextRunAt,
     });
   }
@@ -154,6 +160,7 @@ export class AutomationScheduleEntity {
       cron: this.cron,
       timezone: this.timezone,
       concurrency: this.concurrency,
+      concurrencyGroupKeys: this.concurrencyGroupKeys,
       nextRunAt: this.nextRunAt,
       lastFiredAt: this.lastFiredAt,
       lastSkippedAt: this.lastSkippedAt,

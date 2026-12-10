@@ -10,23 +10,20 @@ import {
 import { ConcurrencyGroupFullError } from "@/tasks/task/application/task-group";
 import type { TaskRepo } from "@/tasks/task/application/task-repo";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
-import type { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
+import { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
 import { buildTask, LATER, NOW, tx } from "./on-run-ended-fixtures";
 import { recordingWorkNotifier } from "tests/tasks/task-run/recording-work-notifier";
 
-const setup = (original = buildTask("failed"), noRuns = false) => {
+const failedRun = (task: TaskEntity): TaskRunEntity =>
+  task.startRun({ status: "failed", baseBranch: "main", now: NOW });
+
+const setup = (
+  original = buildTask("failed"),
+  noRuns = false,
+  firstRun = failedRun,
+) => {
   let task = original;
-  const runs: TaskRunEntity[] = noRuns
-    ? []
-    : [
-        task.newRun({
-          number: 1,
-          reason: "initial",
-          status: "failed",
-          baseBranch: "main",
-          now: NOW,
-        }),
-      ];
+  const runs: TaskRunEntity[] = noRuns ? [] : [firstRun(task)];
   const latestId = runs.at(-1)?.id ?? null;
   const lock = vi.fn(() => Promise.resolve(task));
   const save = vi.fn((next: TaskEntity) => {
@@ -35,6 +32,14 @@ const setup = (original = buildTask("failed"), noRuns = false) => {
   });
   const create = vi.fn((run: TaskRunEntity) => {
     runs.push(run);
+    return Promise.resolve(run);
+  });
+  const runSave = vi.fn((run: TaskRunEntity) => {
+    runs.splice(
+      runs.findIndex((each) => each.id === run.id),
+      1,
+      run,
+    );
     return Promise.resolve(run);
   });
   const requireProjectPermission = vi.fn<
@@ -52,14 +57,14 @@ const setup = (original = buildTask("failed"), noRuns = false) => {
   const reacquire = vi.fn<RetryTaskDeps["taskGroup"]["reacquire"]>(() =>
     Promise.resolve(),
   );
-  const closed = ConversationEntity.start({
+  const idle = ConversationEntity.start({
     id: original.conversationId ?? createUuidV7(),
     projectId: task.projectId,
     workItemId: task.workItemId,
     now: NOW,
-  }).close(NOW);
+  });
   const conversationLock = vi.fn<RetryTaskDeps["conversationRepo"]["lock"]>(
-    () => Promise.resolve(closed),
+    () => Promise.resolve(idle),
   );
   const conversationSave = vi.fn((conversation: ConversationEntity) =>
     Promise.resolve(conversation),
@@ -70,7 +75,11 @@ const setup = (original = buildTask("failed"), noRuns = false) => {
   const { workNotifier, enqueued } = recordingWorkNotifier();
   const deps: RetryTaskDeps = {
     taskRepo: { lock, save } as unknown as TaskRepo,
-    taskRunRepo: { listByTaskId: () => Promise.resolve([...runs]), create },
+    taskRunRepo: {
+      listByTaskId: () => Promise.resolve([...runs]),
+      create,
+      save: runSave,
+    },
     userAuthz: {
       actorId: createUuidV7(),
       requireProjectPermission,
@@ -102,6 +111,7 @@ const setup = (original = buildTask("failed"), noRuns = false) => {
     lock,
     save,
     create,
+    runSave,
     requireProjectPermission,
     findForTask,
     reacquire,
@@ -162,8 +172,8 @@ describe("retryTask", () => {
       expect(fixture.reacquire).toHaveBeenCalledTimes(1);
       expect(fixture.create.mock.calls[0]?.[0]).toMatchObject({
         taskId: fixture.input.taskId,
-        reason: "retry",
-        number: 2,
+        turn: 1,
+        attempt: 2,
         baseBranch: "main",
       });
       expect(fixture.listIdsWithOpenBlockers).not.toHaveBeenCalled();
@@ -171,6 +181,42 @@ describe("retryTask", () => {
       expect(fixture.enqueued).toEqual([fixture.projectId]);
     },
   );
+
+  test.concurrent.each([
+    ["abandoned", { leaseExpiresAt: NOW }, "TASK_ABANDONED"],
+    ["timeout", { executionDeadlineAt: NOW }, "TASK_TIMED_OUT"],
+  ] as const)(
+    "stores a run that lapsed (%s) before queueing the next attempt",
+    async (status, clocks, code) => {
+      const lapsed = (task: TaskEntity) =>
+        TaskRunEntity.rehydrate({
+          ...task.startRun({ status: "queued", now: NOW }).toJSON(),
+          status: "running",
+          startedAt: NOW,
+          evaluatedAt: LATER,
+          ...clocks,
+        });
+      const fixture = setup(buildTask("running"), false, lapsed);
+      await retryTask(fixture.input, fixture.deps);
+      const stored = fixture.runSave.mock.calls[0]?.[0];
+      expect(stored?.persistedStatus).toBe(status);
+      expect(stored?.errorJson).toMatchObject({ code });
+      expect(stored?.completedAt).toEqual(LATER);
+      expect(fixture.runSave.mock.invocationCallOrder[0]).toBeLessThan(
+        fixture.create.mock.invocationCallOrder[0] ?? 0,
+      );
+      expect(fixture.create.mock.calls[0]?.[0]).toMatchObject({
+        turn: 1,
+        attempt: 2,
+      });
+    },
+  );
+
+  test.concurrent("leaves a run stored as failed alone", async () => {
+    const fixture = setup();
+    await retryTask(fixture.input, fixture.deps);
+    expect(fixture.runSave).not.toHaveBeenCalled();
+  });
 
   test.concurrent(
     "rejects pipeline ownership with a stable rerun-directed error",
@@ -194,9 +240,10 @@ describe("retryTask", () => {
     "a full group returns the existing error without creating or deferring a run",
     async () => {
       const fixture = setup();
-      const full = new ConcurrencyGroupFullError({ stepKey: "fix" }, [
-        createUuidV7(),
-      ]);
+      const full = new ConcurrencyGroupFullError(
+        { kind: "step", name: "fix", scope: "" },
+        [createUuidV7()],
+      );
       fixture.reacquire.mockRejectedValue(full);
       expect(await rejection(retryTask(fixture.input, fixture.deps))).toBe(
         full,
@@ -231,15 +278,14 @@ describe("retryTask", () => {
     expect(fixture.save).not.toHaveBeenCalled();
   });
 
-  test.concurrent("reopens the old conversation in agent_turn", async () => {
+  test.concurrent("gives the old conversation's agent the floor", async () => {
     const task = buildTask("failed").withConversation(createUuidV7(), NOW);
     const fixture = setup(task);
     await retryTask(fixture.input, fixture.deps);
     expect(fixture.conversationSave).toHaveBeenCalledWith(
       expect.objectContaining({
         id: task.conversationId,
-        status: "agent_turn",
-        closedAt: null,
+        status: "working",
       }),
       tx,
     );
@@ -263,16 +309,20 @@ describe("retryTask", () => {
   );
 
   test.concurrent(
-    "a chat (no work item) without runs skips blockers and queues a run",
+    "a scheduled Task (no work item) without runs skips blockers and queues a run",
     async () => {
-      const chat = buildChat();
-      const fixture = setup(chat, true);
-      fixture.conversationLock.mockResolvedValue(
-        ConversationEntity.open({
-          id: chat.conversationId ?? undefined,
-          projectId: chat.projectId,
-          now: NOW,
+      const fixture = setup(
+        TaskEntity.create({
+          projectId: createUuidV7(),
+          workItemId: null,
+          conversationId: null,
+          startedByScheduleId: createUuidV7(),
+          kind: "agent",
+          prompt: "Explain the checkout flow.",
+          status: "cancelled",
+          createdAt: NOW,
         }),
+        true,
       );
       fixture.listIdsWithOpenBlockers.mockResolvedValue([createUuidV7()]);
       const result = await retryTask(fixture.input, fixture.deps);
@@ -283,14 +333,21 @@ describe("retryTask", () => {
     },
   );
 
+  test.concurrent("a cancelled chat's Task is retried", async () => {
+    const fixture = setup(buildChat(), true);
+    const result = await retryTask(fixture.input, fixture.deps);
+    expect(result.ok).toBe(true);
+    expect(fixture.save.mock.calls[0]?.[0].status).toBe("queued");
+    expect(fixture.create).toHaveBeenCalledTimes(1);
+  });
+
   test.concurrent(
-    "an ended chat (closed conversation) is refused without changes",
+    "a succeeded Task is refused with TASK_NOT_RETRYABLE",
     async () => {
-      const fixture = setup(buildChat(), true);
+      const fixture = setup(buildTask("succeeded"));
       expect(
         await rejection(retryTask(fixture.input, fixture.deps)),
-      ).toMatchObject({ code: "CONVERSATION_ENDED" });
-      expect(fixture.conversationSave).not.toHaveBeenCalled();
+      ).toMatchObject({ code: "TASK_NOT_RETRYABLE" });
       expect(fixture.create).not.toHaveBeenCalled();
       expect(fixture.save).not.toHaveBeenCalled();
     },

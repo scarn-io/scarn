@@ -56,8 +56,7 @@ describe("repo conversations: creating", () => {
       );
       expect(conversation).toMatchObject({
         workItemId: null,
-        status: "reply_pending",
-        closedAt: null,
+        status: "queued",
       });
       expect(
         conversation.messages.map(({ authorKind, body }) => ({
@@ -77,7 +76,7 @@ describe("repo conversations: creating", () => {
         conversationId: chat.conversationId,
         kind: "agent",
         grants: [],
-        maxTurns: 20,
+        maxTurns: null,
         startedByUserId: ownerId,
         status: "queued",
         stepDefinitionId: null,
@@ -97,8 +96,8 @@ describe("repo conversations: creating", () => {
       expect(runs).toHaveLength(1);
       expect(runs[0]).toMatchObject({
         id: chat.taskRunId,
-        number: 1,
-        reason: "initial",
+        turn: 1,
+        attempt: 1,
         status: "queued",
         baseBranch: null,
         workItemId: null,
@@ -141,9 +140,15 @@ describe("repo conversations: creating", () => {
     "with a named environment the chat Task runs in it, still read-only with no credentials",
     async () => {
       const name = await publishEnvironment();
-      const chat = await create("Which env am I in?", undefined, undefined, {
-        name,
-      });
+      const chat = await create(
+        "Which env am I in?",
+        undefined,
+        undefined,
+        null,
+        {
+          environment: { name },
+        },
+      );
       const config = await configOfTask(chat.taskId);
       expect(config?.environment).toEqual({ kind: "named", name });
       expect(config?.git).toEqual({
@@ -176,11 +181,13 @@ describe("repo conversations: creating", () => {
 
       expect(
         await statusOf(
-          create(question, undefined, undefined, {
-            name: `missing-${crypto.randomUUID().slice(0, 8)}`,
+          create(question, undefined, undefined, null, {
+            environment: {
+              name: `missing-${crypto.randomUUID().slice(0, 8)}`,
+            },
           }),
         ),
-      ).toEqual({ status: 422, code: "ENVIRONMENT_NOT_FOUND" });
+      ).toEqual({ status: 422, code: "CHAT_CONFIG_ENVIRONMENT_NOT_FOUND" });
       expect(await countMessages()).toBe(0);
     },
   );

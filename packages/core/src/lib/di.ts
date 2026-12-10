@@ -10,6 +10,7 @@ import { DrizzleGithubRelationshipPendingRefRepo } from "@scarn/core/integration
 import { DrizzleProjectRepo } from "@scarn/core/projects/project/infra/drizzle-project-repo";
 import { DrizzleStepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/infra/drizzle-step-definition-repo";
 import { DrizzleEnvironmentRepo } from "@scarn/core/pipeline-definitions/environment/infra/drizzle-environment-repo";
+import { DrizzleConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/infra/drizzle-concurrency-group-repo";
 import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
 import type { WorkItemAutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/work-item-automation-repo";
 import { DrizzleAutomationRepo } from "@scarn/core/pipeline-definitions/automation/infra/drizzle-automation-repo";
@@ -35,6 +36,41 @@ import type { NotificationChannelAdapterRegistry } from "@scarn/core/notificatio
 import { DefaultNotificationChannelAdapterRegistry } from "@scarn/core/notifications/notification-delivery/infra/notification-channel-adapter-registry";
 import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-installation/application/github-installation-repo";
 import { DrizzleGitHubInstallationRepo } from "@scarn/core/integrations/github-installation/infra/drizzle-github-installation-repo";
+import type { SlackWebApi } from "@scarn/core/integrations/slack-api/application/slack-web-api";
+import { FetchSlackWebApi } from "@scarn/core/integrations/slack-api/infra/slack-web-api";
+import type {
+  SlackInstallationRepo,
+  SlackInstallStateNonceStore,
+} from "@scarn/core/integrations/slack-installation/application/slack-installation-repo";
+import {
+  DrizzleSlackInstallationRepo,
+  DrizzleSlackInstallStateNonceStore,
+} from "@scarn/core/integrations/slack-installation/infra/drizzle-slack-installation-repo";
+import { CipherSlackBotTokens } from "@scarn/core/integrations/slack-installation/infra/cipher-slack-bot-tokens";
+import type { SlackInboundEventRepo } from "@scarn/core/integrations/slack-events/application/slack-inbound-event-repo";
+import type { SlackMentionHandler } from "@scarn/core/integrations/slack-events/application/slack-mention-handler";
+import {
+  createStartChatSlackMentionHandler,
+  type StartChatFromSlackMentionDeps,
+} from "@scarn/core/integrations/slack-events/application/start-chat-from-slack-mention";
+import {
+  createContinueSlackThread,
+  type ContinueSlackThreadDeps,
+  type ContinueSlackThread,
+} from "@scarn/core/integrations/slack-events/application/continue-slack-thread";
+import type { SlackDirectory } from "@scarn/core/integrations/slack-events/application/slack-directory";
+import type { SlackThreadRepo } from "@scarn/core/integrations/slack-events/application/slack-thread-repo";
+import { createSlackThreadReplyPort } from "@scarn/core/integrations/slack-events/application/enqueue-slack-thread-reply";
+import type { SlackThreadReplyPort } from "@scarn/core/tasks/task/application/slack-thread-reply-port";
+import { CachedSlackDirectory } from "@scarn/core/integrations/slack-events/infra/cached-slack-directory";
+import { DrizzleSlackThreadRepo } from "@scarn/core/integrations/slack-events/infra/drizzle-slack-thread-repo";
+import {
+  createSlackMessageOutboxHandler,
+  type SlackMessageOutboxDeps,
+} from "@scarn/core/integrations/slack-events/infra/slack-message-outbox-handler";
+import { DrizzleSlackReplyReader } from "@scarn/core/integrations/slack-events/infra/drizzle-slack-reply-reader";
+import { DrizzleSlackInboundEventRepo } from "@scarn/core/integrations/slack-events/infra/drizzle-slack-inbound-event-repo";
+import type { SlackAppCredentials } from "@scarn/core/integrations/slack-installation/domain/slack-app-scopes";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 import { DrizzleProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/infra/drizzle-project-integration-repo";
 import type { ProjectInviteRepo } from "@scarn/core/projects/project-invite/application/project-invite-repo";
@@ -90,6 +126,7 @@ import { TaskGroup } from "@scarn/core/tasks/task/application/task-group";
 import type { GithubRelationshipPendingRefRepo } from "@scarn/core/integrations/github-ingest/application/github-relationship-pending-ref-repo";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environment/application/environment-repo";
+import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
@@ -134,8 +171,6 @@ import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-c
 import { DrizzleTaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/infra/drizzle-task-execution-config-repo";
 import type { AgentSessionRepo } from "@scarn/core/tasks/agent-session/application/agent-session-repo";
 import { DrizzleAgentSessionRepo } from "@scarn/core/tasks/agent-session/infra/drizzle-agent-session-repo";
-import type { TaskMessageRepo } from "@scarn/core/tasks/task-message/application/task-message-repo";
-import { DrizzleTaskMessageRepo } from "@scarn/core/tasks/task-message/infra/drizzle-task-message-repo";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
 import { DrizzleConversationRepo } from "@scarn/core/conversations/conversation/infra/drizzle-conversation-repo";
 import type { TaskRunHistoryReader } from "@scarn/core/tasks/task-run/application/task-run-history-reader";
@@ -145,6 +180,8 @@ import { DrizzleTaskRunHistoryReader } from "@scarn/core/tasks/task-run/infra/dr
 import type { TaskRunSnapshotReader } from "@scarn/core/tasks/task-run/application/task-run-snapshot-reader";
 import { DrizzleTaskRunSnapshotReader } from "@scarn/core/tasks/task-run/infra/drizzle-task-run-snapshot-reader";
 import { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
+import { createOutbox } from "@scarn/core/lib/outbox/outbox";
+import type { OutboxHandlerRegistry } from "@scarn/core/lib/outbox/outbox-handler-registry";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { SystemAuthorizationService } from "@scarn/core/access/authorization/infra/system-authorization-service";
@@ -214,6 +251,7 @@ export type CreateAppContextOverrides = {
   githubRelationshipPendingRefRepo?: GithubRelationshipPendingRefRepo;
   stepDefinitionRepo?: StepDefinitionRepo;
   environmentRepo?: EnvironmentRepo;
+  concurrencyGroupRepo?: ConcurrencyGroupRepo;
   taskRepo?: TaskRepo;
   grantRequestRepo?: GrantRequestRepo;
   taskSummaryReader?: TaskSummaryReader;
@@ -245,12 +283,13 @@ export type CreateAppContextOverrides = {
   taskArtifactResolutionRepo?: TaskArtifactResolutionRepo;
   taskExecutionConfigRepo?: TaskExecutionConfigRepo;
   agentSessionRepo?: AgentSessionRepo;
-  taskMessageRepo?: TaskMessageRepo;
   conversationRepo?: ConversationRepo;
   repoConversationReader?: RepoConversationReader;
   taskRunHistoryReader?: TaskRunHistoryReader;
   taskRunSnapshotReader?: TaskRunSnapshotReader;
   domainEventDispatcher?: InMemoryDomainEventDispatcher;
+  /** Outbox handlers by topic; tests pass one with test-only topics registered. */
+  outboxHandlerRegistry?: OutboxHandlerRegistry;
   userNotificationRepo?: UserNotificationRepo;
   notificationDeliveryRepo?: NotificationDeliveryRepo;
   notificationRuleRepo?: NotificationRuleRepo;
@@ -258,6 +297,24 @@ export type CreateAppContextOverrides = {
   commentArtifactReader?: CommentArtifactReader;
   notificationChannelAdapterRegistry?: NotificationChannelAdapterRegistry;
   githubInstallationRepo?: GitHubInstallationRepo;
+  slackInstallationRepo?: SlackInstallationRepo;
+  slackInstallStateNonces?: SlackInstallStateNonceStore;
+  /** Tests point it at `FakeSlack` (`new FetchSlackWebApi({ baseUrl })`). */
+  slackWebApi?: SlackWebApi;
+  /**
+   * Test-only: the Slack app's credentials, or null for "not configured"
+   * (every Slack route answers 404). Unset, the routes read
+   * `getSlackAppConfig()`.
+   */
+  slackAppConfig?: () => SlackAppCredentials | null;
+  slackInboundEventRepo?: SlackInboundEventRepo;
+  /** What an `app_mention` does; unset, it starts a chat. */
+  slackMentionHandler?: SlackMentionHandler;
+  slackThreadRepo?: SlackThreadRepo;
+  slackThreadReply?: SlackThreadReplyPort;
+  slackDirectory?: SlackDirectory;
+  /** What a mention in a known thread does (Phase 8); unset, it's ignored. */
+  continueSlackThread?: ContinueSlackThread;
   projectIntegrationRepo?: ProjectIntegrationRepo;
   projectInviteRepo?: ProjectInviteRepo;
   orgRepo?: OrgRepo;
@@ -329,7 +386,25 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const timeProvider = overrides?.timeProvider ?? systemTimeProvider;
   const domainEventDispatcher =
     overrides?.domainEventDispatcher ?? new InMemoryDomainEventDispatcher();
-  const projectRepo = overrides?.projectRepo ?? new DrizzleProjectRepo();
+  const outbox = createOutbox({
+    timeProvider,
+    logger,
+    registry: overrides?.outboxHandlerRegistry,
+  });
+  let slackMessageDeps: SlackMessageOutboxDeps | null = null;
+  if (!overrides?.outboxHandlerRegistry) {
+    outbox.registry.register(
+      createSlackMessageOutboxHandler(() => {
+        if (!slackMessageDeps) {
+          throw new Error(
+            "Slack message handler used before the app context was built",
+          );
+        }
+        return slackMessageDeps;
+      }),
+    );
+  }
+  const projectRepo = overrides?.projectRepo ?? new DrizzleProjectRepo(logger);
   const workItemRepo =
     overrides?.workItemRepo ?? new DrizzleWorkItemRepo(logger);
   const workItemTitleReader =
@@ -347,6 +422,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.stepDefinitionRepo ?? new DrizzleStepDefinitionRepo(logger);
   const environmentRepo =
     overrides?.environmentRepo ?? new DrizzleEnvironmentRepo();
+  const concurrencyGroupRepo =
+    overrides?.concurrencyGroupRepo ?? new DrizzleConcurrencyGroupRepo();
   const taskRepo = overrides?.taskRepo ?? new DrizzleTaskRepo(logger);
   const grantRequestRepo =
     overrides?.grantRequestRepo ?? new DrizzleGrantRequestRepo();
@@ -397,8 +474,6 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.taskExecutionConfigRepo ?? new DrizzleTaskExecutionConfigRepo();
   const agentSessionRepo =
     overrides?.agentSessionRepo ?? new DrizzleAgentSessionRepo();
-  const taskMessageRepo =
-    overrides?.taskMessageRepo ?? new DrizzleTaskMessageRepo();
   const conversationRepo =
     overrides?.conversationRepo ?? new DrizzleConversationRepo();
   const repoConversationReader =
@@ -425,9 +500,50 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     new DefaultNotificationChannelAdapterRegistry();
   const githubInstallationRepo =
     overrides?.githubInstallationRepo ?? new DrizzleGitHubInstallationRepo();
+  const slackInstallationRepo =
+    overrides?.slackInstallationRepo ?? new DrizzleSlackInstallationRepo();
+  const slackInstallStateNonces =
+    overrides?.slackInstallStateNonces ??
+    new DrizzleSlackInstallStateNonceStore();
+  const slackWebApi =
+    overrides?.slackWebApi ?? new FetchSlackWebApi({ logger });
+  const slackAppConfig = overrides?.slackAppConfig ?? null;
+  const slackInboundEventRepo =
+    overrides?.slackInboundEventRepo ?? new DrizzleSlackInboundEventRepo();
+  const slackThreadRepo =
+    overrides?.slackThreadRepo ?? new DrizzleSlackThreadRepo();
+  let continueSlackThreadDeps: ContinueSlackThreadDeps | null = null;
+  const continueSlackThread =
+    overrides?.continueSlackThread ??
+    createContinueSlackThread(() => {
+      if (!continueSlackThreadDeps) {
+        throw new Error(
+          "Slack thread follow-up used before the app context was built",
+        );
+      }
+      return continueSlackThreadDeps;
+    });
+  let slackMentionDeps: StartChatFromSlackMentionDeps | null = null;
+  const slackMentionHandler =
+    overrides?.slackMentionHandler ??
+    createStartChatSlackMentionHandler(() => {
+      if (!slackMentionDeps) {
+        throw new Error(
+          "Slack mention handler used before the app context was built",
+        );
+      }
+      return slackMentionDeps;
+    });
   const projectIntegrationRepo =
     overrides?.projectIntegrationRepo ??
     new DrizzleProjectIntegrationRepo(logger);
+  const slackThreadReply: SlackThreadReplyPort =
+    overrides?.slackThreadReply ??
+    createSlackThreadReplyPort({
+      slackThreadRepo,
+      projectIntegrationRepo,
+      outbox,
+    });
   const projectInviteRepo =
     overrides?.projectInviteRepo ?? new DrizzleProjectInviteRepo();
   const orgRepo = overrides?.orgRepo ?? new DrizzleOrgRepo();
@@ -471,6 +587,15 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.managedConnectionEventRepo ??
     new DrizzleManagedConnectionEventRepo();
   const managedGrantCrypto = new ManagedGrantCrypto(secretCipher);
+  const slackBotTokens = new CipherSlackBotTokens(secretCipher);
+  const slackDirectory =
+    overrides?.slackDirectory ??
+    new CachedSlackDirectory({
+      slackWebApi,
+      slackBotTokens,
+      timeProvider,
+      logger,
+    });
   const { appUrl, apiBaseUrl } = resolvePublicUrls({
     appUrl:
       overrides?.appUrl !== undefined
@@ -565,9 +690,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
 
   const taskGroup = new TaskGroup({
     taskRepo,
+    concurrencyGroupRepo,
     taskRunRepo,
-    stepDefinitionRepo,
-    automationScheduleRepo,
     workItemBlockRepo,
     taskPipelineRun,
     timeProvider,
@@ -607,7 +731,6 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
       grantRequestRepo,
       taskRunRepo,
       taskRunSnapshotReader,
-      taskMessageRepo,
       conversationRepo,
       workItemRepo,
       workItemBlockRepo,
@@ -623,6 +746,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
       timeProvider,
       workNotifier,
       managedLaunchRepo,
+      slackThreadReply,
+      outbox,
     },
     logger,
     timeProvider,
@@ -679,7 +804,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     new RecordUsageOnSessionsReleased({ usageMeterRepo, timeProvider }),
   );
 
-  return {
+  const context = {
     logger,
     analytics,
     projectRepo,
@@ -692,6 +817,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     githubRelationshipPendingRefRepo,
     stepDefinitionRepo,
     environmentRepo,
+    concurrencyGroupRepo,
     taskRepo,
     grantRequestRepo,
     taskGroup,
@@ -722,7 +848,6 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     notifications,
     taskExecutionConfigRepo,
     agentSessionRepo,
-    taskMessageRepo,
     conversationRepo,
     repoConversationReader,
     taskRunHistoryReader,
@@ -734,6 +859,23 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     commentArtifactReader,
     notificationChannelAdapterRegistry,
     githubInstallationRepo,
+    slackInstallationRepo,
+    slackInstallStateNonces,
+    slackWebApi,
+    /** Seals and reads Slack bot tokens; the only place one is decrypted. */
+    slackBotTokens,
+    /** Null means the routes read `getSlackAppConfig()`. */
+    slackAppConfig,
+    /** The inbox of signed Slack events, processed after the response. */
+    slackInboundEventRepo,
+    slackMentionHandler,
+    /** Which Conversation each Slack thread is. */
+    slackThreadRepo,
+    /** Tells a Task's Slack thread of its answer, failure or cancel; nothing for a Task with no thread. */
+    slackThreadReply,
+    /** Slack people's and channels' names, cached per workspace. */
+    slackDirectory,
+    continueSlackThread,
     projectIntegrationRepo,
     projectInviteRepo,
     orgRepo,
@@ -777,8 +919,17 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     logFeedConnection,
     createUserAuthorizationService,
     domainEventDispatcher,
+    /** Messages to outside services, written in a transaction and sent after commit (ADR 0021). */
+    outbox,
     timeProvider,
   };
+  slackMentionDeps = context;
+  continueSlackThreadDeps = context;
+  slackMessageDeps = {
+    ...context,
+    slackReplyReader: new DrizzleSlackReplyReader(),
+  };
+  return context;
 }
 
 export type AppContext = ReturnType<typeof createAppContext>;

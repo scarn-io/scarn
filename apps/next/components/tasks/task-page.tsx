@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * One page for every Task: its transcript (the step page's `StepTimeline`)
- * or its logs on the left, with the reply area pinned under the transcript,
+ * One page for every Task: its conversation's transcript, every Task in it
+ * with a divider where each later one starts (the step page's
+ * `StepTimeline`), or its logs on the left, with the reply area pinned under the transcript,
  * and the Task's sidebar on the right from `lg` up. Below `lg`, a summary
  * bar stands in for the sidebar. The view and the logs' run live in the URL
  * (`?view=logs&run=N`); a Task without a transcript always shows its logs.
@@ -15,7 +16,7 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { authClient } from "@/app/_lib/auth-client";
 import { ConversationScroller } from "@/components/conversations/conversation-scroller";
 import {
@@ -30,7 +31,6 @@ import type { StepThreadRun } from "@/components/executions/step-thread-model";
 import { StepTimeline } from "@/components/executions/step-timeline-view";
 import { taskKindHasTranscript } from "./task-display";
 import { TaskReplyArea } from "./task-reply-area";
-import { taskThreadRuns } from "./task-runs";
 import { TaskSidebar, type TaskPageView } from "./task-sidebar";
 import { TaskSummaryBar } from "./task-summary-bar";
 import { useTaskPage, type TaskPageData } from "./use-task-page";
@@ -78,7 +78,7 @@ function TaskPageBody({ data }: { data: TaskPageData }) {
       : "logs";
   const logsRunNumber = parseRunParam(searchParams);
   const logFilter = parseLogFilter(searchParams);
-  const threadRuns = useMemo(() => taskThreadRuns(data.runs), [data.runs]);
+  const { threadRuns } = data;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [fullScreen, setFullScreen] = useState(false);
 
@@ -169,10 +169,7 @@ function TaskPageBody({ data }: { data: TaskPageData }) {
             </ConversationScroller>
             <Box sx={{ flexShrink: 0, px: { xs: 1.5, md: 4 }, pb: 1.5 }}>
               <Box sx={{ maxWidth: TRANSCRIPT_MAX_WIDTH, mx: "auto" }}>
-                <TaskReplyArea
-                  reply={data.reply}
-                  conversation={data.conversation}
-                />
+                <TaskReplyArea data={data} />
               </Box>
             </Box>
           </>

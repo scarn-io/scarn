@@ -5,11 +5,11 @@ import { concurrentTest } from "tests/utils";
 import {
   createRunsProject,
   listRuns,
-  seedChat,
   seedTask,
   seedWorkItem,
   type RunsProject,
 } from "./project-runs-test-support";
+import { seedChat } from "./project-runs-chat-support";
 import { seedTaskAndChatCases, byId } from "./project-runs-cases";
 
 /** Standalone Task rows of the Runs list, with or without a work item. */
@@ -102,7 +102,6 @@ describe("project runs: Tasks", () => {
         taskStatus: "cancelled",
         minute: 12,
         createdByUserId: project.owner.userId,
-        closed: true,
         question: "Cancelled ocelot question",
       });
       const { runs } = await listRuns(project.owner, project.projectId, {

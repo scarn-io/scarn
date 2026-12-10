@@ -36,6 +36,12 @@ export type McpToolCallFixture = typeof mcpToolCallFixture;
  * the calls a pipeline-run test makes through the API: start a run, claim
  * its Tasks, report results and read the run back.
  */
+/**
+ * The `turns.max` of the harness's step, so its visits pause on a hand-over
+ * (2 was the hidden default before pausing became opt-in).
+ */
+export const PIPELINE_STEP_MAX_TURNS = 2;
+
 export const createPipelineRunHarness = (
   name: string,
   {
@@ -94,7 +100,10 @@ export const createPipelineRunHarness = (
     const projectId = parseUuidV7(project.id);
     const stepDefinition = await unwrapAsync(
       apiClient.api["step-definitions"].post(
-        buildAgentStepDefinitionPayload(projectId),
+        {
+          ...buildAgentStepDefinitionPayload(projectId),
+          maxTurns: PIPELINE_STEP_MAX_TURNS,
+        },
         { headers: { ...owner.authHeaders } },
       ),
     );

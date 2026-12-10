@@ -17,6 +17,11 @@ import {
 import type { AutomationEntity } from "../domain/automation-entity";
 import { AutomationScheduleEntity } from "../domain/automation-schedule-entity";
 import type { AutomationScheduleRepo } from "./automation-schedule-repo";
+import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
+import {
+  deleteScheduleConcurrencyGroup,
+  upsertScheduleConcurrencyGroup,
+} from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
 
 /** The most live schedules a project's enabled automations may have together. */
 export const MAX_ENABLED_SCHEDULES_PER_PROJECT = 20;
@@ -53,12 +58,21 @@ export const checkScheduleLimit = async (
   );
 };
 
-/** Syncs the automation's schedules with `document`, its new latest version. */
+/**
+ * Syncs the automation's schedules with `document`, its new latest version,
+ * and each schedule's concurrency group with its schedule.
+ */
 export const syncAutomationSchedules = async (
   automation: AutomationEntity,
   document: AutomationDocument,
   now: Date,
-  automationScheduleRepo: AutomationScheduleRepo,
+  {
+    automationScheduleRepo,
+    concurrencyGroupRepo,
+  }: {
+    automationScheduleRepo: AutomationScheduleRepo;
+    concurrencyGroupRepo: ConcurrencyGroupRepo;
+  },
   tx: DbExecutor,
 ): Promise<void> => {
   const live = new Map(
@@ -71,16 +85,29 @@ export const syncAutomationSchedules = async (
   for (const schedule of live.values()) {
     if (!publishedKeys.has(schedule.key)) {
       await automationScheduleRepo.update(schedule.remove(now), tx);
+      await deleteScheduleConcurrencyGroup(
+        { projectId: automation.projectId, scheduleId: schedule.id },
+        now,
+        concurrencyGroupRepo,
+        tx,
+      );
     }
   }
   for (const settings of published) {
     const existing = live.get(settings.key);
-    await (existing
+    const synced = await (existing
       ? automationScheduleRepo.update(existing.withSettings(settings, now), tx)
       : automationScheduleRepo.insert(
           AutomationScheduleEntity.create(automation.id, settings, now),
           tx,
         ));
+    await upsertScheduleConcurrencyGroup(
+      { projectId: automation.projectId, scheduleId: synced.id },
+      synced.concurrency,
+      now,
+      concurrencyGroupRepo,
+      tx,
+    );
   }
 };
 

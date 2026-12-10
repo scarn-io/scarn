@@ -15,6 +15,10 @@ import {
 import { ManagedConnectionIssuerChangedError } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-server-prober";
 import { ManagedRelayError } from "@scarn/core/connections/managed-mcp-connection/application/relay-managed-mcp-call";
 import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
+import { ConcurrencyGroupInUseError } from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-in-use-error";
+import { ConcurrencyGroupScopeChangedError } from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-scope-changed-error";
+import { EnvironmentInUseError } from "@scarn/core/pipeline-definitions/environment/domain/environment-in-use-error";
+import { SlackChannelAlreadyMappedError } from "@scarn/core/integrations/project-integration/domain/slack-channel-already-mapped-error";
 import { ConcurrencyGroupFullError } from "@scarn/core/tasks/task/application/task-group";
 import type { ApiErrorResponse } from "./contracts";
 
@@ -213,8 +217,11 @@ function describeProblem(error: unknown): Problem {
   return describeApplicationError(error);
 }
 
-/** Only client-facing validation errors, concurrency group drops,
- * not-ready managed connections, CLI-only sign-ins, changed custom-server
+/** Only client-facing validation errors, concurrency group drops (`meta.group`
+ * `{ kind, name, scope }` naming the full group, `meta.heldBy` its holders'
+ * Task IDs, plus `meta.stepKey` / `meta.scheduleId` for a step / schedule
+ * group), scope changes and in-use deletes, Slack channels mapped elsewhere
+ * (`meta.project` only for its members), not-ready managed connections, CLI-only sign-ins, changed custom-server
  * issuers and failed loopback completions carry their
  * structured `meta` to the response; other errors' meta may hold internal
  * identifiers. */
@@ -222,6 +229,10 @@ function describeProblem(error: unknown): Problem {
 function getPublicErrorMeta(error: unknown): ApiErrorResponse["meta"] {
   return error instanceof CoreValidationError ||
     error instanceof ConcurrencyGroupFullError ||
+    error instanceof ConcurrencyGroupScopeChangedError ||
+    error instanceof ConcurrencyGroupInUseError ||
+    error instanceof EnvironmentInUseError ||
+    error instanceof SlackChannelAlreadyMappedError ||
     error instanceof ManagedConnectionNotReadyError ||
     error instanceof ManagedConnectionRequiresCliError ||
     error instanceof ManagedConnectionIssuerChangedError ||

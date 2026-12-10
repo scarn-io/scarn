@@ -38,8 +38,8 @@ const claimedCandidate = (
   TaskRunEntity.rehydrate({
     id: createUuidV7(),
     taskId: createUuidV7(),
-    number: 1,
-    reason: "initial",
+    turn: 1,
+    attempt: 1,
     projectId,
     workItemId: createUuidV7(),
     taskExecutionConfigId: createUuidV7(),
@@ -115,7 +115,6 @@ describe("claimTaskRuns", () => {
         listExpiredRunningIds: vi.fn(() => Promise.resolve([])),
         claimBatch: vi.fn(() => Promise.resolve([claimed])),
         hasLaterRun: vi.fn(() => Promise.resolve(false)),
-        countContinuationRuns: vi.fn(() => Promise.resolve(0)),
         load: loadSpy,
       } as unknown as TaskRunRepo;
 
@@ -148,7 +147,6 @@ describe("claimTaskRuns", () => {
         listExpiredRunningIds: vi.fn(() => Promise.resolve([])),
         claimBatch: vi.fn(() => Promise.resolve(batch)),
         hasLaterRun: vi.fn(() => Promise.resolve(false)),
-        countContinuationRuns: vi.fn(() => Promise.resolve(0)),
       } as unknown as TaskRunRepo;
 
       const claims = await claimTaskRuns(

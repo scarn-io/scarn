@@ -1,9 +1,10 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import { latestBaseCommit } from "./base-commit";
+import { retryBase } from "./base-commit";
 import { latestEnvironmentVersion } from "./environment-version";
 import { TaskEntity } from "./task-entity";
+import { compareRunPlace } from "./task-run-place";
 import { FAILED_RUN_STATUSES } from "./retry-decision";
 
 /** Read-time liveness also makes a timed-out or abandoned running Task failed. */
@@ -46,7 +47,7 @@ export const assertTaskRetryable = (
   }
 };
 
-/** Same immutable instructions, first base branch, latest base commit, and no inherited session. */
+/** Same immutable instructions, the retried turn's base (`retryBase`), and no inherited session. */
 export const retryTaskAttempt = (
   task: TaskEntity,
   runs: TaskRunEntity[],
@@ -54,7 +55,7 @@ export const retryTaskAttempt = (
   blocked: boolean,
   now: Date,
 ): { task: TaskEntity; run: TaskRunEntity | null } => {
-  const ordered = [...runs].sort((a, b) => a.number - b.number);
+  const ordered = [...runs].sort(compareRunPlace);
   const latest = ordered.at(-1) ?? null;
   const effective = taskForRetry(task, latest, now);
   assertTaskRetryable(effective, latest, expectedLatestRunId);
@@ -70,14 +71,13 @@ export const retryTaskAttempt = (
     task: retried,
     run: waiting
       ? null
-      : retried.newRun({
-          number: (latest?.number ?? 0) + 1,
-          reason: latest === null ? "initial" : "retry",
-          status: "queued",
-          baseBranch: ordered[0]?.baseBranch ?? null,
-          baseCommit: latestBaseCommit(ordered),
-          environmentVersionId: latestEnvironmentVersion(ordered),
-          now,
-        }),
+      : latest === null
+        ? retried.startRun({ status: "queued", now })
+        : retried.retry(latest, {
+            status: "queued",
+            ...retryBase(ordered, latest),
+            environmentVersionId: latestEnvironmentVersion(ordered),
+            now,
+          }),
   };
 };

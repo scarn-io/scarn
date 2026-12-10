@@ -68,9 +68,11 @@ function TemplateStepSections({
               <td>{describeGrants(step.grants)}</td>
             </tr>
             <tr>
-              <th scope="row">Max turns</th>
+              <th scope="row">Turns</th>
               <td>
-                {step.maxTurns === null ? "Default" : String(step.maxTurns)}
+                {step.turns === null
+                  ? "Ends on hand-over"
+                  : `Until finished, at most ${String(step.turns.max)}`}
               </td>
             </tr>
           </tbody>

@@ -4,6 +4,7 @@
  */
 import type { ResolvedEnvironment } from "@scarn/sdk/environment";
 import type { AnyJsonValue } from "../../../common/contracts/json";
+import type { PushedChatBranch } from "../application/decide-pushed-chat-branch";
 import type { EnvironmentDiagnostics } from "./environment-diagnostics";
 import type { AgentRuntime, McpCallLaunch } from "./launched-runtime-handles";
 
@@ -48,6 +49,13 @@ export type LaunchedRuntime = {
    * `null` when there is no work branch.
    */
   createdFromBranch: string | null;
+  /**
+   * A chat run only: reads the branch the agent pushed, if decision 6's rule
+   * holds at the end of the run (HEAD on a named branch other than the base,
+   * on `origin` at HEAD's commit). Completion and yield send its result as
+   * `workBranch` and `headCommit`. Absent for every other run.
+   */
+  readPushedChatBranch?: (() => Promise<PushedChatBranch | null>) | undefined;
   /**
    * Commit the agent's changes to {@link workBranch} and push it. Invoked while
    * the workspace still exists and the step is still `running` (before cleanup /

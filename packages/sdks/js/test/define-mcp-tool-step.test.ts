@@ -188,7 +188,7 @@ describe("toolRef.step() specs", () => {
       environment: { vars: { NOTION_BUGS_PAGE: "abc123" } },
       errors: ["Duplicate"],
       retry: [{ on: ["Scarn.McpUnavailable"], maxAttempts: 1 }],
-      concurrency: { max: 1, waiting: 0 },
+      concurrency: { max: 1, waiting: 0, per: "project" },
       status: "draft",
     });
     const spec = toStepSpec(step);
@@ -226,7 +226,7 @@ describe("toolRef.step() specs", () => {
       healthChecksJson: null,
       errors: ["Duplicate"],
       retryJson: [{ on: ["Scarn.McpUnavailable"], maxAttempts: 1 }],
-      concurrency: { max: 1, waiting: 0 },
+      concurrency: { max: 1, waiting: 0, per: "project" },
       toolCall: {
         server: "notion",
         tool: "notion_create_pages",

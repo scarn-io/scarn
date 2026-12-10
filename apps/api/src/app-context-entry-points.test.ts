@@ -23,6 +23,8 @@ const ALLOWLIST: Record<string, string> = {
     "Defines createAppContext and DefaultAppContext; callers own the scope.",
   "apps/api/src/seed-demo-project.ts":
     "Seeds the public demo project, whose runs the seed drives itself; no worker serves it, so there is no one to wake.",
+  "packages/core/src/lib/db/audit-stored-json.ts":
+    "Read-only audit script; uses DefaultAppContext only for the outbox handler registry and queues nothing.",
   "packages/local-dev/src/seed.ts":
     "Only resets the project directly (deletes, queues nothing); work items are seeded over HTTP, inside the API's request scope.",
 };

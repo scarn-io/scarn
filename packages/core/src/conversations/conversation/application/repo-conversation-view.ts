@@ -64,9 +64,8 @@ const creatorOf = (
 
 const stateOf = (record: RepoConversationRecord) =>
   repoConversationState({
-    conversationStatus: record.conversationStatus,
     taskStatus: record.taskStatus,
-    latestRunReason: record.latestRun?.reason ?? null,
+    latestRunAttempt: record.latestRun?.attempt ?? null,
   });
 
 const chatFields = (
@@ -91,7 +90,8 @@ const chatFields = (
       ? {
           id: record.latestRun.id,
           status: record.latestRun.status,
-          reason: record.latestRun.reason,
+          turn: record.latestRun.turn,
+          attempt: record.latestRun.attempt,
         }
       : null,
     error: state === "failed" ? repoConversationError(record.latestRun) : null,

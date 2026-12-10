@@ -5,7 +5,7 @@ import { vi } from "bun:test";
 import { parseUuidV7 } from "../../../../../src/common/contracts/uuid-v7";
 import { writeCurrentExecutionInfoFile } from "../../../../../src/work/task-run/application/process-project-work-findings";
 import { monitorStartedClaimedTaskRun } from "../../../../../src/work/task-run/application/process-project-work-monitor";
-import { buildEndConversationPath } from "../../../../../src/work/task-run/application/process-project-work-turn-end";
+import { buildFinishTaskPath } from "../../../../../src/work/task-run/application/process-project-work-turn-end";
 import type {
   ProcessProjectWorkDeps,
   ProcessProjectWorkInput,
@@ -44,12 +44,12 @@ export async function writeExecutionInfo(
   });
 }
 
-export async function writeEndConversationMarker(
+export async function writeFinishTaskMarker(
   workspacePath: string,
 ): Promise<void> {
   await writeFile(
-    buildEndConversationPath(workspacePath),
-    JSON.stringify({ endedAt: new Date().toISOString() }),
+    buildFinishTaskPath(workspacePath),
+    JSON.stringify({ finishedAt: new Date().toISOString() }),
   );
 }
 

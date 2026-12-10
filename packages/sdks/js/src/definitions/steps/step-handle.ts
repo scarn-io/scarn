@@ -16,11 +16,18 @@ import type { PipelineStep } from "../../pipelines/types";
 import { BUILT_IN_ERRORS } from "../../contracts/pipeline-document/built-ins";
 import type {
   StepConcurrency,
+  StepConcurrencySetting,
   StepDefinitionSpec,
   StepLogs,
   StepRetryEntry,
+  StepTurns,
 } from "./define-step";
 import type { EnvironmentHandle } from "../environments/define-environment";
+import {
+  attachConcurrencyGroupHandles,
+  isConcurrencyGroupHandle,
+  type ConcurrencyGroupHandle,
+} from "../concurrency-groups/define-concurrency-group";
 import { isEnvironmentHandle } from "../../push/code-step-lookup";
 
 export type StepHandle<
@@ -83,19 +90,104 @@ export function compileStepRetry(
   });
 }
 
-/** Checks a step's `maxTurns` the way the server does on upsert: a positive integer. */
-export function compileStepMaxTurns(stepKey: string, maxTurns: number): number {
-  if (!Number.isInteger(maxTurns) || maxTurns <= 0) {
-    throw new Error(`Step "${stepKey}": maxTurns must be a positive integer.`);
+/**
+ * Checks a step's `turns` and returns the spec field for it: `maxTurns` is
+ * `turns.max`, a positive integer as the server checks on upsert. Omitted
+ * compiles to no field (default mode). A step with `grantRequests` needs
+ * `turns`, since asking for access pauses the Task.
+ */
+export function compileStepTurns(
+  stepKey: string,
+  turns: StepTurns | undefined,
+  options: { grantRequests: boolean },
+): { maxTurns: number } | Record<never, never> {
+  if (turns === undefined) {
+    if (options.grantRequests) {
+      throw new Error(
+        `Step "${stepKey}": Features.grantRequests() needs turns: { until: "finished", max: N }. Asking for access pauses the Task until a person decides, and only a step with turns can pause.`,
+      );
+    }
+    return {};
   }
-  return maxTurns;
+  if ((turns.until as string) !== "finished") {
+    throw new Error(`Step "${stepKey}": turns.until must be "finished".`);
+  }
+  if (!Number.isInteger(turns.max) || turns.max <= 0) {
+    throw new Error(`Step "${stepKey}": turns.max must be a positive integer.`);
+  }
+  return { maxTurns: turns.max };
+}
+
+/** The spec fields a step's `concurrency` setting compiles to, and the group handles it names. */
+export type CompiledStepConcurrency = {
+  fields: { concurrency?: StepConcurrency; concurrencyGroups?: string[] };
+  handles: ConcurrencyGroupHandle[];
+};
+
+const MAX_STEP_CONCURRENCY_GROUPS = 2;
+
+/**
+ * Checks a step's `concurrency` setting the way the server does on upsert:
+ * at most one inline limit and at most two `defineConcurrencyGroup` handles,
+ * with no key named twice. The inline limit compiles to `concurrency`, the
+ * handles to `concurrencyGroups` keys. Omitted compiles to no fields.
+ */
+export function compileStepConcurrency(
+  stepKey: string,
+  setting: StepConcurrencySetting | undefined,
+): CompiledStepConcurrency {
+  if (setting === undefined) return { fields: {}, handles: [] };
+  const entries: readonly unknown[] = Array.isArray(setting)
+    ? setting
+    : [setting];
+  const limits: StepConcurrency[] = [];
+  const handles: ConcurrencyGroupHandle[] = [];
+  for (const entry of entries) {
+    if (isConcurrencyGroupHandle(entry)) {
+      if (handles.some((handle) => handle.key === entry.key)) {
+        throw new Error(
+          `Step "${stepKey}": concurrency names group "${entry.key}" more than once.`,
+        );
+      }
+      handles.push(entry);
+    } else if (typeof entry === "object" && entry !== null) {
+      limits.push(
+        compileStepConcurrencyLimit(stepKey, entry as StepConcurrency),
+      );
+    } else {
+      throw new Error(
+        `Step "${stepKey}": each concurrency entry must be a limit ({ max, waiting }) or a defineConcurrencyGroup handle.`,
+      );
+    }
+  }
+  if (limits.length > 1) {
+    throw new Error(
+      `Step "${stepKey}": concurrency may have at most one inline limit.`,
+    );
+  }
+  if (handles.length > MAX_STEP_CONCURRENCY_GROUPS) {
+    throw new Error(
+      `Step "${stepKey}": concurrency may name at most ${String(MAX_STEP_CONCURRENCY_GROUPS)} concurrency groups.`,
+    );
+  }
+  const [limit] = limits;
+  return {
+    fields: {
+      ...(limit !== undefined ? { concurrency: limit } : {}),
+      ...(handles.length > 0
+        ? { concurrencyGroups: handles.map((handle) => handle.key) }
+        : {}),
+    },
+    handles,
+  };
 }
 
 /**
- * Checks a step's `concurrency` the way the server does on upsert: `max` an
- * integer ≥ 1 and `waiting` an integer ≥ 0.
+ * Checks an inline limit: `max` an integer ≥ 1, `waiting` an integer ≥ 0,
+ * and `per` `"workItem"` or `"project"`. A per-work-item limit compiles
+ * without `per`, as before it existed.
  */
-export function compileStepConcurrency(
+function compileStepConcurrencyLimit(
   stepKey: string,
   concurrency: StepConcurrency,
 ): StepConcurrency {
@@ -109,7 +201,17 @@ export function compileStepConcurrency(
       `Step "${stepKey}": concurrency waiting must be a non-negative integer.`,
     );
   }
-  return { max: concurrency.max, waiting: concurrency.waiting };
+  const per: unknown = concurrency.per;
+  if (per !== undefined && per !== "workItem" && per !== "project") {
+    throw new Error(
+      `Step "${stepKey}": concurrency per must be "workItem" or "project".`,
+    );
+  }
+  return {
+    max: concurrency.max,
+    waiting: concurrency.waiting,
+    ...(per === "project" ? { per } : {}),
+  };
 }
 
 /**
@@ -137,12 +239,18 @@ export function compileStepLogs(
  *
  * `environmentHandle` is the `defineEnvironment` handle the step was given,
  * kept as a non-enumerable `environmentHandle` property so push can find
- * environments that aren't exported. `toStepSpec` drops it.
+ * environments that aren't exported. `concurrencyGroupHandles` are the
+ * `defineConcurrencyGroup` handles from its `concurrency`, kept the same way.
+ * `toStepSpec` drops both.
  */
 export function toStepHandle(
   spec: StepDefinitionSpec,
-  environmentHandle?: EnvironmentHandle,
+  reached: {
+    environmentHandle?: EnvironmentHandle | undefined;
+    concurrencyGroupHandles?: readonly ConcurrencyGroupHandle[];
+  } = {},
 ): StepHandle {
+  const { environmentHandle, concurrencyGroupHandles = [] } = reached;
   const node = stepNode(spec);
   const call = stepCall(node);
   const { name, ...rest } = spec;
@@ -157,6 +265,7 @@ export function toStepHandle(
       enumerable: false,
     });
   }
+  attachConcurrencyGroupHandles(call, concurrencyGroupHandles);
   registerStepSource(node, call);
   return makeHandle(call, node) as unknown as StepHandle;
 }

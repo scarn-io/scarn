@@ -146,8 +146,8 @@ describe("task endpoints", () => {
         taskId: task.id,
         projectId,
         workItemId,
-        number: 1,
-        reason: "initial",
+        turn: 1,
+        attempt: 1,
         status: "queued",
         previousTaskRunId: null,
         taskExecutionConfigId: stepDefinitionRow?.taskExecutionConfigId,
@@ -182,8 +182,8 @@ describe("task endpoints", () => {
 
     expect(task).toMatchObject(created.task);
     expect(
-      runs.map(({ id, number, reason }) => ({ id, number, reason })),
-    ).toEqual([{ id: created.run.id, number: 1, reason: "initial" }]);
+      runs.map(({ id, turn, attempt }) => ({ id, turn, attempt })),
+    ).toEqual([{ id: created.run.id, turn: 1, attempt: 1 }]);
   });
 
   concurrentTest("returns 404 for an unknown Task", async () => {

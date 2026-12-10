@@ -1,14 +1,14 @@
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
-import {
-  taskRunReasonValues,
-  taskRunStatusValues,
-} from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import { personChatChoiceInputSchema } from "@scarn/core/conversations/chat-config/domain/chat-config";
+import { taskRunStatusValues } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity-props";
 import { conversationStatusValues } from "../domain/conversation-entity";
 import { repoConversationStateValues } from "../domain/repo-conversation-state";
 import {
   CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
   conversationMessageAuthorKindValues,
+  conversationMessageKindValues,
 } from "../domain/conversation-message-entity";
 
 export const conversationIdParamsSchema = z.object({
@@ -18,8 +18,16 @@ export const conversationIdParamsSchema = z.object({
 export const conversationMessageSchema = z.object({
   id: uuidV7Schema,
   authorKind: z.enum(conversationMessageAuthorKindValues),
-  /** The person's username; null for an agent message or an unknown user. */
+  /**
+   * The person's username, or an external author's display name; null for an
+   * agent message or an unknown user.
+   */
   authorName: z.string().nullable(),
+  /**
+   * The provider (e.g. `slack`) of a person message written outside Scarn;
+   * absent or null for a Scarn user, whose `authorName` is a username.
+   */
+  authorProvider: z.string().nullable().optional(),
   /** The attempt that wrote an agent message. */
   taskRunId: uuidV7Schema.nullable(),
   /**
@@ -27,6 +35,10 @@ export const conversationMessageSchema = z.object({
    * decision of (a system message); absent or null otherwise.
    */
   grantRequestId: uuidV7Schema.nullable().optional(),
+  /** `steer`: a person's message that retried a pipeline step. */
+  kind: z.enum(conversationMessageKindValues),
+  /** The text a steer message quotes; null otherwise. */
+  quoteText: z.string().nullable(),
   body: z.string(),
   createdAt: z.iso.datetime(),
 });
@@ -75,7 +87,32 @@ export const conversationErrorSchema = z.object({
 export const conversationLatestRunSchema = z.object({
   id: uuidV7Schema,
   status: z.enum(taskRunStatusValues),
-  reason: z.enum(taskRunReasonValues),
+  turn: z.number().int().positive(),
+  attempt: z.number().int().positive(),
+});
+
+export const conversationTaskOriginValues = [
+  "initial",
+  "follow_up",
+  "steer",
+] as const;
+
+/**
+ * One Task of a conversation: the first (`initial`), one a person's message
+ * started after it (`follow_up`), or a pipeline step's rerun with a steering
+ * message (`steer`).
+ */
+export const conversationTaskSchema = z.object({
+  id: uuidV7Schema,
+  origin: z.enum(conversationTaskOriginValues),
+  status: z.enum(taskStatusValues),
+  name: z.string().nullable(),
+  /** In `turns` mode: it pauses when it hands over, until Finish. */
+  takesTurns: z.boolean(),
+  hasResultSchema: z.boolean(),
+  /** The step visit that created it; null outside a pipeline. */
+  visitId: uuidV7Schema.nullable(),
+  createdAt: z.iso.datetime(),
 });
 
 export const conversationSchema = z.object({
@@ -83,8 +120,16 @@ export const conversationSchema = z.object({
   projectId: uuidV7Schema,
   workItemId: uuidV7Schema.nullable(),
   status: z.enum(conversationStatusValues),
+  /**
+   * Its latest Task's status; null with no Task. The agent waits on people
+   * when it is `waiting_for_person`, and the conversation's work is over when
+   * it is `succeeded`, `failed` or `cancelled`.
+   */
+  latestTaskStatus: z.enum(taskStatusValues).nullable(),
   /** Oldest first. */
   messages: z.array(conversationMessageSchema),
+  /** Its Tasks, oldest first; the last is the latest. Set by `getConversation` and the message routes. */
+  tasks: z.array(conversationTaskSchema).optional(),
   visit: conversationVisitSchema.nullable(),
   /**
    * How the step ends: `findings` for a step with a result schema,
@@ -92,7 +137,6 @@ export const conversationSchema = z.object({
    */
   endsWith: z.enum(["findings", "conversation"]).nullable(),
   createdAt: z.iso.datetime(),
-  closedAt: z.iso.datetime().nullable(),
   /** Chats only (and only on `getConversation` and the chat routes): the chat's Task. */
   taskId: uuidV7Schema.optional(),
   /** Chats only. Null when the Task has no starter. */
@@ -119,6 +163,8 @@ export const sendConversationMessageInputSchema =
 export const workItemConversationSchema = z.object({
   id: uuidV7Schema,
   status: z.enum(conversationStatusValues),
+  /** Its latest Task's status; null with no Task. */
+  latestTaskStatus: z.enum(taskStatusValues).nullable(),
   /** The node of the step visit it belongs to; null with no visit. */
   nodeId: z.string().nullable(),
   pipelineExecutionId: uuidV7Schema.nullable(),
@@ -129,34 +175,35 @@ export const workItemConversationSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 
-/** The named environment a repo conversation's Task runs in, instead of the repo default. */
-const repoConversationEnvironmentSchema = z
-  .object({ name: z.string().min(1) })
-  .strict()
-  .nullable()
-  .optional();
+/**
+ * What the person starting a chat chose for that chat only (decision 11 of
+ * `docs/plans/explicit-chats.md`): environment and git, each field
+ * overriding the chat defaults; an absent field inherits them.
+ */
+const chatOverridesSchema = personChatChoiceInputSchema;
 
 /** A person's first question, opening a repo conversation on the project. */
 export const createRepoConversationInputSchema =
   sendConversationMessageBodySchema.extend({
     projectId: uuidV7Schema,
-    environment: repoConversationEnvironmentSchema,
+    overrides: chatOverridesSchema.optional(),
   });
 
+/** `taskRunId` is null while the chat's Task waits for a concurrency slot. */
 export const createdRepoConversationSchema = z.object({
   conversationId: uuidV7Schema,
   taskId: uuidV7Schema,
-  taskRunId: uuidV7Schema,
+  taskRunId: uuidV7Schema.nullable(),
 });
 
 /**
- * Opening a chat takes the question and, optionally, a named environment:
- * no branch, commit, grants or work item.
+ * Opening a chat takes the question and, optionally, environment and git
+ * overrides for that chat: no commit, grants or work item.
  */
 export const createRepoConversationBodySchema =
   sendConversationMessageBodySchema
     .pick({ body: true })
-    .extend({ environment: repoConversationEnvironmentSchema })
+    .extend({ overrides: chatOverridesSchema.optional() })
     .strict();
 
 export const retryRepoConversationBodySchema = z
@@ -211,6 +258,7 @@ export type ConversationCapabilities = z.infer<
   typeof conversationCapabilitiesSchema
 >;
 export type ConversationContract = z.infer<typeof conversationSchema>;
+export type ConversationTaskContract = z.infer<typeof conversationTaskSchema>;
 export type ConversationCreatorContract = z.infer<
   typeof conversationCreatorSchema
 >;

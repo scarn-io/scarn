@@ -94,7 +94,7 @@ const latestTaskRunOfVisit = (db: DbExecutor) =>
     })
     .from(taskRuns)
     .where(eq(taskRuns.taskId, nodeVisits.taskId))
-    .orderBy(desc(taskRuns.number))
+    .orderBy(desc(taskRuns.turn), desc(taskRuns.attempt))
     .limit(1)
     .as("latest_run");
 
@@ -160,7 +160,7 @@ const toRecord = (
 
 /**
  * Batches read a run's own columns and its visits, each joined to its Task's
- * latest run (`task_runs.number`, as the run history orders them) for the
+ * latest run (by `turn`, then `attempt`, as the run history orders them) for the
  * liveness overlay. Pages filter, order and count in SQL; the display-status
  * filter classifies `active` runs with `hasRunningOpenStep`, the SQL form of
  * `deriveDisplayStatus` over `effectiveTaskRunStatus`.
@@ -321,7 +321,7 @@ export class DrizzlePipelineRunSummaryReader implements PipelineRunSummaryReader
         coalesce((select string_agg(l::text, ',' order by l.id)
           from ${lanes} l join ${laneGroups} g on g.id = l.lane_group_id
           where g.pipeline_run_id = r.id), ''),
-        coalesce((select string_agg(row(tr.id, tr.number,
+        coalesce((select string_agg(row(tr.id, tr.turn, tr.attempt,
               ${effectiveTaskRunStatusSql(now)}, tr.started_at, tr.completed_at,
               tr.work_branch, tr.session_restored)::text,
             ',' order by tr.id)

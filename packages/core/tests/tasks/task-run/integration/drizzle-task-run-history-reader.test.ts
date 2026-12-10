@@ -10,8 +10,6 @@ import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { taskRuns, tasks } from "@/lib/db/schema";
-import { TaskMessageEntity } from "@/tasks/task-message/domain/task-message-entity";
-import { DrizzleTaskMessageRepo } from "@/tasks/task-message/infra/drizzle-task-message-repo";
 import { DrizzleTaskRunHistoryReader } from "@/tasks/task-run/infra/drizzle-task-run-history-reader";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
@@ -27,7 +25,6 @@ describe("DrizzleTaskRunHistoryReader", () => {
     createApp(createAppContext({ timeProvider: fixedTimeProvider(NOW) })),
   );
   const reader = new DrizzleTaskRunHistoryReader();
-  const messageRepo = new DrizzleTaskMessageRepo();
   let projectId: UuidV7 | undefined;
   let ownerId: UuidV7 | undefined;
 
@@ -70,8 +67,8 @@ describe("DrizzleTaskRunHistoryReader", () => {
       .values({
         id,
         taskId: input.taskId,
-        number: input.number,
-        reason: input.number === 1 ? "initial" : "retry",
+        turn: 1,
+        attempt: input.number,
         projectId: requireSetup().projectId,
         workItemId: input.workItemId,
         status: input.status,
@@ -96,18 +93,8 @@ describe("DrizzleTaskRunHistoryReader", () => {
       .set({ previousTaskId })
       .where(eq(tasks.id, taskId));
 
-  const sendMessage = async (taskId: UuidV7, body: string, at: Date) =>
-    await messageRepo.create(
-      TaskMessageEntity.create({
-        taskId,
-        authorUserId: requireSetup().ownerId,
-        body,
-        createdAt: at,
-      }),
-    );
-
   concurrentTest(
-    "returns the chain oldest first, with each Task's messages on its first run",
+    "returns the chain oldest first, across the Tasks it follows",
     async () => {
       const workItemId = await seedWorkItem(requireSetup().projectId);
       const firstTask = await seedTask(workItemId);
@@ -143,63 +130,33 @@ describe("DrizzleTaskRunHistoryReader", () => {
         status: "succeeded",
         createdAt: new Date("2026-08-01T10:30:00.000Z"),
       });
-      await sendMessage(
-        firstTask,
-        "That timeout is a symptom.",
-        new Date("2026-08-01T09:59:00.000Z"),
-      );
-      await sendMessage(
-        secondTask,
-        "Look at the cart lock.",
-        new Date("2026-08-01T10:19:00.000Z"),
-      );
-      await sendMessage(
-        secondTask,
-        "And the retry loop.",
-        new Date("2026-08-01T10:19:30.000Z"),
-      );
-      await sendMessage(
-        siblingTask,
-        "Not part of this chain.",
-        new Date("2026-08-01T10:29:00.000Z"),
-      );
-
       const history = await reader.loadHistory(latest, NOW);
 
       expect(
-        history.map(
-          ({ taskRunId, previousTaskRunId, status, createdAt, messages }) => ({
-            taskRunId,
-            previousTaskRunId,
-            status,
-            createdAt: createdAt.toISOString(),
-            messages: messages.map(({ taskId, body }) => ({ taskId, body })),
-          }),
-        ),
+        history.map(({ taskRunId, previousTaskRunId, status, createdAt }) => ({
+          taskRunId,
+          previousTaskRunId,
+          status,
+          createdAt: createdAt.toISOString(),
+        })),
       ).toEqual([
         {
           taskRunId: first,
           previousTaskRunId: null,
           status: "succeeded",
           createdAt: "2026-08-01T10:00:00.000Z",
-          messages: [{ taskId: firstTask, body: "That timeout is a symptom." }],
         },
         {
           taskRunId: retry,
           previousTaskRunId: first,
           status: "failed",
           createdAt: "2026-08-01T10:10:00.000Z",
-          messages: [],
         },
         {
           taskRunId: latest,
           previousTaskRunId: retry,
           status: "abandoned",
           createdAt: "2026-08-01T10:20:00.000Z",
-          messages: [
-            { taskId: secondTask, body: "Look at the cart lock." },
-            { taskId: secondTask, body: "And the retry loop." },
-          ],
         },
       ]);
     },

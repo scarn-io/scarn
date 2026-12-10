@@ -29,22 +29,24 @@ The agent is automatically given the step's input as default context — the ful
 
 ## `defineStep` options
 
-| Field          | Type                               | Required | Description                                                                                                                                                     |
-| -------------- | ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`          | `string`                           | Yes      | Unique identifier for this step within the project                                                                                                              |
-| `name`         | `string`                           | Yes      | Human-readable display name                                                                                                                                     |
-| `version`      | `number`                           | No       | Version number (defaults to 1)                                                                                                                                  |
-| `description`  | `string`                           | No       | Brief description shown in the UI                                                                                                                               |
-| `agentPrompt`  | `string \| ((context) => string)`  | Yes      | AI prompt given to the worker agent when executing this step                                                                                                    |
-| `input`        | `ZodType`                          | No       | Zod schema for the args a pipeline passes when it calls the step                                                                                                |
-| `result`       | `ZodType`                          | No       | Zod schema for the step's output                                                                                                                                |
-| `errors`       | `string[]`                         | No       | Error names the step can fail with. See [Declared errors](#declared-errors)                                                                                     |
-| `concurrency`  | `{ max: number; waiting: number }` | No       | How many Tasks of this step may be live on one work item, and how many more may wait. See [Concurrency groups](#concurrency-groups)                             |
-| `mcps`         | `Record<string, McpHandle>`        | No       | The MCP servers the step runs with, each built with `defineMcp` together with its env vars and health checks. See [MCP servers](#mcp-servers)                   |
-| `healthChecks` | `StepHealthCheck[]`                | No       | `cli` checks and non-MCP `tool` checks forced against the environment before the agent is prompted. See [Health checks](#health-checks)                         |
-| `features`     | `StepFeature[]`                    | No       | Built-in feature plugins that extend the result schema and prompt                                                                                               |
-| `status`       | `"draft" \| "active"`              | No       | Draft steps are not executed; defaults to `"active"`                                                                                                            |
-| `environment`  | `{ runtime?, vars?, repo? }`       | No       | Where the step runs, which environment variables it gets, and what it does to your repository. Declare it before `agentPrompt`. See [Environment](#environment) |
+| Field          | Type                                                                             | Required | Description                                                                                                                                                             |
+| -------------- | -------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`          | `string`                                                                         | Yes      | Unique identifier for this step within the project                                                                                                                      |
+| `name`         | `string`                                                                         | Yes      | Human-readable display name                                                                                                                                             |
+| `version`      | `number`                                                                         | No       | Version number (defaults to 1)                                                                                                                                          |
+| `description`  | `string`                                                                         | No       | Brief description shown in the UI                                                                                                                                       |
+| `agentPrompt`  | `string \| ((context) => string)`                                                | Yes      | AI prompt given to the worker agent when executing this step                                                                                                            |
+| `input`        | `ZodType`                                                                        | No       | Zod schema for the args a pipeline passes when it calls the step                                                                                                        |
+| `result`       | `ZodType`                                                                        | No       | Zod schema for the step's output                                                                                                                                        |
+| `errors`       | `string[]`                                                                       | No       | Error names the step can fail with. See [Declared errors](#declared-errors)                                                                                             |
+| `retry`        | `{ on: string[]; maxAttempts: number }[]`                                        | No       | How a standalone Task of the step retries a named failure. `maxAttempts` counts every attempt of a turn, the first included, so `1` never retries                       |
+| `turns`        | `{ until: "finished", max: number }`                                             | No       | Lets the step's Task pause for a person and take up to `max` more turns. Without it, a hand-over ends the Task. See [Conversations and turns](#conversations-and-turns) |
+| `concurrency`  | `{ max, waiting, per? }`, a `defineConcurrencyGroup` handle, or an array of them | No       | How many Tasks of this step may be live at once, and how many more may wait. See [Limiting concurrency](#limiting-concurrency)                                          |
+| `mcps`         | `Record<string, McpHandle>`                                                      | No       | The MCP servers the step runs with, each built with `defineMcp` together with its env vars and health checks. See [MCP servers](#mcp-servers)                           |
+| `healthChecks` | `StepHealthCheck[]`                                                              | No       | `cli` checks and non-MCP `tool` checks forced against the environment before the agent is prompted. See [Health checks](#health-checks)                                 |
+| `features`     | `StepFeature[]`                                                                  | No       | Built-in feature plugins that extend the result schema and prompt                                                                                                       |
+| `status`       | `"draft" \| "active"`                                                            | No       | Draft steps are not executed; defaults to `"active"`                                                                                                                    |
+| `environment`  | `{ runtime?, vars?, repo? }`                                                     | No       | Where the step runs, which environment variables it gets, and what it does to your repository. Declare it before `agentPrompt`. See [Environment](#environment)         |
 
 ## Prompt context
 
@@ -386,7 +388,7 @@ export const applyToTicketBranch = defineStep({
 - Submodules still get their own `scarn/<key>-<id>` branch.
 - The base must come from the step's `baseBranch` or a previous step's branch. If it came from `SCARN_BASE_WORK_BRANCH`, `baseWorkBranch` or the remote default, the run fails at startup with `SCARN_REPO_BRANCH_INVALID`. To commit onto `main`, set `baseBranch: "main"`.
 
-Two runs that commit onto the same branch at once race, and the loser's push fails. Scarn doesn't prevent this. Give the step a [concurrency group](#concurrency-groups), such as `concurrency: { max: 1, waiting: 1 }`, so two of its Tasks on one work item don't run at once. A group belongs to one step, so it can't stop two different steps racing: don't put steps that commit onto the same branch in parallel [lanes](/scarn/guides/pipelines/#routes-splits-and-merges).
+Two runs that commit onto the same branch at once race, and the loser's push fails. Scarn doesn't prevent this. Give the step a [concurrency limit](#limiting-concurrency), such as `concurrency: { max: 1, waiting: 1 }`, so two of its Tasks on one work item don't run at once. For different steps that commit onto the same branch, give them one [shared group](#sharing-a-limit-between-steps) so they take turns.
 
 **Failures.** A missing branch (`SCARN_REPO_BRANCH_NOT_FOUND`), a template that renders empty or to an invalid name (`SCARN_REPO_BRANCH_INVALID`) or a missing variable (`SCARN_ENVIRONMENT_UNRESOLVED`) fails the run at startup. It never falls back to the next rule. `scarn work --dry-run` renders `baseBranch` when it only uses `{{env.…}}` tokens; otherwise it warns "base branch depends on input; not checked".
 
@@ -559,9 +561,44 @@ export const investigate = defineStep({
 
 A pipeline's `.retry({ on })` and `.catch(on, …)` may name them; any other name is a type error. See [Errors, retries and timeouts](/scarn/guides/pipelines/#errors-retries-and-timeouts).
 
-## Concurrency groups
+## Conversations and turns
 
-A step can limit how many of its Tasks are live on one work item at a time. The step's Tasks on that work item form its concurrency group:
+Every agent Task talks in a **conversation**: the agent's final message lands there, and a person can reply. A conversation never ends. It holds a series of Tasks, one after another.
+
+By default, a step's Task ends `succeeded` the first time its agent hands over (ends its turn), with `{ summary }`, its final message, unless the step owes findings. A step that needs a back-and-forth with a person declares `turns`:
+
+```typescript
+export const grilling = defineStep({
+  key: "grilling",
+  name: "Grilling",
+  agentPrompt: "Settle the decision with a person, round by round.",
+  turns: { until: "finished", max: 30 },
+});
+```
+
+Its Task pauses on each hand-over (`waiting_for_person`), and a reply is its next turn. It ends when:
+
+- the agent calls `scarn-finish-task` (only `turns` Tasks have it) or, for a step with a `result`, submits its findings;
+- a person presses **Finish**;
+- it fails, is cancelled or is steered;
+- it hands over more than `max` times, which fails it with `Scarn.MaxTurnsExceeded`. A pipeline node can change `max` with `.settings({ maxTurns })`; on a step without `turns` that's an error.
+
+`Features.grantRequests()` needs `turns`, since only a `turns` Task can pause.
+
+A Task's runs are numbered as attempt _n_ of turn _m_. A retry tries the last turn again; it never restarts the Task.
+
+On a Task's page, a person can:
+
+- **Reply.** If the latest Task is a paused `turns` Task with turns left, the message is its next turn. Otherwise it starts a **follow-up**: a new Task in the same conversation, with the same access, environment and work item, that answers the message and ends. A follow-up has no result schema, never pauses and never advances a pipeline. A message sent while a turn runs waits for it.
+- **Retry with steering**, on a pipeline step: reruns the step with the message, as a new visit that continues the same conversation. It interrupts the turn that's running.
+- **Ask a question about this**: opens a separate conversation about the step's work.
+- **Cancel**, **Finish** (a paused `turns` Task without a `result`) and **Retry** (after a failure or a cancel).
+
+## Limiting concurrency
+
+A step can limit how many of its Tasks are live at once. The limit belongs to the step, so it applies however a Task of the step starts: a pipeline step, an automation, a schedule, a standalone Task (from the UI or `POST /tasks`) or a Slack mention. No caller can remove it, and pipeline nodes can't set `concurrency`.
+
+The Tasks a limit counts form a **concurrency group**. A step's inline `concurrency` is its own group, one per work item by default:
 
 ```typescript
 export const plan = defineStep({
@@ -572,19 +609,103 @@ export const plan = defineStep({
 });
 ```
 
-- `max` (an integer, at least 1) is how many Tasks of the step may hold a place on the work item. A Task holds its place until it ends (succeeds, fails or is cancelled), including while it waits for a person or for the work item's blockers.
-- `waiting` (an integer, 0 or more) is how many more may wait for a place. A waiting Task shows as **Waiting for slot** and has no run yet. When a Task in the group ends, the oldest waiting Task starts.
+- `max` (an integer, at least 1) is how many Tasks may hold a place in the group. A Task holds its place until it ends (succeeds, fails or is cancelled), including while it waits for the work item's blockers. A paused [`turns`](#conversations-and-turns) Task keeps its place while it waits for a person; a conversation with no live Task holds nothing.
+- `waiting` (an integer, 0 or more) is how many more may wait for a place. A waiting Task shows as **Waiting for slot** and has no run yet; its page names the full group and the Tasks holding it. When a Task in the group ends, the oldest waiting Task that fits starts.
 - A Task past both limits is dropped: it is never created.
+- `per` (`"workItem"`, the default, or `"project"`) says what the group is counted over.
 
-The group is the step's key on the work item, so every version of the step shares it, and so does every way its Tasks start: a pipeline step, a standalone Task (from the UI or `POST /tasks`), and an automation. A new Task is checked against the limits of the version it starts from; when a place frees up, the step's latest active version decides how many waiting Tasks start.
+Every version of the step shares its group. A new limit applies to the next Task that arrives or waits; Tasks already holding a place keep it.
+
+### Per work item or per project
+
+A per-work-item group counts the step's Tasks on one work item, and doesn't apply to a Task with no work item, such as a scheduled Task or a Slack mention. A project-wide group counts every Task of the step in the project, Slack mentions and scheduled Tasks included:
+
+```typescript
+// At most two preview deploys in the whole project
+export const deployPreview = codeStep({
+  key: "deploy-preview",
+  concurrency: { per: "project", max: 2, waiting: 10 },
+  // ...
+});
+```
+
+You can change `per` only while no live Task is in the group; publishing otherwise fails with `CONCURRENCY_GROUP_SCOPE_CHANGED`.
+
+### Sharing a limit between steps
+
+`defineConcurrencyGroup`, from `@scarn/sdk/definitions/concurrency-groups`, defines a group once by key. Steps that take the handle share it: two steps that commit onto the same branch take turns, and two steps that call one rate-limited API never call it at once.
+
+```typescript
+import { defineConcurrencyGroup } from "@scarn/sdk/definitions/concurrency-groups";
+import { jiraMcp } from "./mcps";
+
+export const branchWriter = defineConcurrencyGroup({
+  key: "branch",
+  max: 1,
+  waiting: 5,
+});
+export const jira = defineConcurrencyGroup({
+  key: "jira",
+  per: "project",
+  max: 1,
+  waiting: 0,
+});
+
+// Take turns on a work item's branch
+export const proposeFix = defineStep({
+  key: "propose-fix",
+  concurrency: branchWriter,
+  // ...
+});
+
+// At most one of its own Tasks per work item, and none while another step holds the branch
+export const writeTest = defineStep({
+  key: "write-test",
+  concurrency: [{ max: 1, waiting: 0 }, branchWriter],
+  // ...
+});
+
+// Never call Jira at the same time, however it's started
+export const jiraSyncNow = jiraMcp.tools.sync.step({
+  key: "jira-sync-now",
+  concurrency: jira,
+});
+```
+
+- `key` matches `[a-z0-9][a-z0-9-]*`. `per` defaults to `"workItem"`; `max`, `waiting` and an optional `description` are as above.
+- A step's `concurrency` takes an inline limit, a handle, or an array of at most one inline limit and two handles.
+- [`scarn pipelines push`](/scarn/reference/cli/#scarn-pipelines-push-project) publishes every group a step or automation uses, exported or not, after environments and before steps. Removing a group from your files doesn't delete it from the server; deleting one through the API while a step or schedule uses it fails with `CONCURRENCY_GROUP_IN_USE`; naming one that doesn't exist fails with `CONCURRENCY_GROUP_NOT_FOUND`.
+- A step's own group and a named group with the same key are different groups.
+
+The **Concurrency groups** tab on the _Pipelines & Automations_ page lists every group with its limit, the steps and schedules that use it, and how many Tasks hold it and wait.
+
+### Several groups at once
+
+A Task joins every group its step declares, and a scheduled Task also joins its [schedule's](/scarn/guides/automations/#schedules) groups. A group it has no value for (a per-work-item group, for a Task with no work item) doesn't apply. The Task starts only when every group it's in has room:
+
+| Task                                    | Groups it joins                                                 |
+| --------------------------------------- | --------------------------------------------------------------- |
+| `plan` on a work item                   | `plan` on the work item                                         |
+| `write-test` on a work item             | `write-test` and `branch`, both on the work item                |
+| `deploy-preview`, any work item or none | `deploy-preview` across the project                             |
+| `jira-sync-now` from a Slack mention    | `jira`                                                          |
+| `propose-fix` from a Slack mention      | none (both groups are per work item)                            |
+| A tick of a schedule with `jira`        | the schedule's own group and `jira`                             |
+| A prompt Task                           | none                                                            |
+| A chat                                  | the groups its [chat defaults](/scarn/how-to/chats/#limits) set |
+
+When any group is full with no room to wait, the Task is dropped. Otherwise, if any group is full, it waits, holding a place in none of them until all have room. A Task waiting on two busy groups can be passed by a later Task that fits.
+
+### When a group is full
 
 A dropped Task is reported where it was started:
 
-- `POST /tasks` responds `409 Scarn.ConcurrencyGroupFull`, and `meta.heldBy` lists the Tasks holding the group.
-- An automation skips the step, and its activity line says `skipped: concurrency group full`.
+- `POST /tasks` responds `409 Scarn.ConcurrencyGroupFull`: `meta.group` (`{ kind, name, scope }`) names the full group, and `meta.heldBy` lists the Tasks holding it.
+- An automation skips the step, and its activity line names the full group, such as `skipped: concurrency group full (named group jira)`.
+- A schedule records the run as a skip; Run now answers 409.
 - A pipeline step fails with `Scarn.ConcurrencyGroupFull`, which `.catch` can handle. See [Errors, retries and timeouts](/scarn/guides/pipelines/#errors-retries-and-timeouts).
 
-Retries and continuations are more runs of a Task that already holds its place, so the group doesn't see them. A rerun starts a new Task, which joins the group like any other. Prompt Tasks (no step) and steps without `concurrency` have no group. Pipeline nodes can't set `concurrency`; it belongs to the step.
+Retries and later turns are more runs of a Task that already holds its places, so the groups don't see them. A reply that starts a [follow-up](#conversations-and-turns) joins the groups of the Task it follows; if one is full, the reply is refused with `409 Scarn.ConcurrencyGroupFull`, naming the Tasks holding it ("Grilling #412 is running and Plan #415 is waiting in plan on SCARN-88. Try again when one of them ends."), and nothing is sent. Retrying an ended Task by hand takes a place in every group again, or fails with 409 if one is full. A rerun starts a new Task, which joins its groups like any other. Prompt Tasks (no step) and steps without `concurrency` have no limit. Chats take their limits from the project's [chat defaults](/scarn/how-to/chats/#limits).
 
 ## MCP servers
 
@@ -978,10 +1099,13 @@ export const plan = defineStep({
 Lets the step's Tasks ask a person for more access while they run. The agent gets a `scarn-request-access` tool: it names the `Features.workItems.*` grants it needs and why, then hands over. A person approves all, some or none of them, and the Task continues with the approved grants and is told about its new tools. Approved grants belong to that Task, kept across its retries; they never change the step. It adds nothing to the result or the prompt.
 
 ```typescript
+turns: { until: "finished", max: 5 },
 features: [Features.workItems.read({ scope: "self" }), Features.grantRequests()],
 ```
 
-Only an agent step's Tasks on a Scarn work item that a person started get the tool; a scheduled or automation-started Task doesn't, since nobody may be watching. A code or MCP tool step refuses the feature. Prompt Tasks always have it. See [Let an agent ask for access](/scarn/how-to/let-an-agent-ask-for-access/).
+A request pauses the Task until a person decides, and only a step with `turns` can pause, so the step needs `turns: { until: "finished", max: N }`. Without it, `defineStep` throws and the server refuses the push. Each request uses one of the Task's turns.
+
+Only an agent step's Tasks on a Scarn work item that a person started get the tool; a scheduled or automation-started Task doesn't, since nobody may be watching. A code or MCP tool step refuses the feature. Prompt Tasks don't have it: they end when the agent hands over. See [Let an agent ask for access](/scarn/how-to/let-an-agent-ask-for-access/).
 
 ### Building notifications at runtime — `Notify`
 

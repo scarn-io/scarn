@@ -15,7 +15,7 @@ import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import CloseIcon from "@mui/icons-material/Close";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { TASK_MESSAGE_BODY_MAX_LENGTH } from "@scarn/api/frontend-contracts";
+import { CONVERSATION_MESSAGE_BODY_MAX_LENGTH } from "@scarn/api/frontend-contracts";
 import type { StepMessageGate } from "./execution-step-action-guards";
 import { capitalize } from "./execution-status-icon";
 
@@ -190,7 +190,7 @@ export function StepMessageComposer({
             onKeyDown={handleKeyDown}
             inputProps={{
               "aria-label": "Message to this step",
-              maxLength: TASK_MESSAGE_BODY_MAX_LENGTH,
+              maxLength: CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
             }}
             sx={{ fontSize: 15, lineHeight: 1.6, py: 0.75 }}
           />

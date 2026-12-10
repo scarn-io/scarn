@@ -3,31 +3,36 @@ import type { LogLine, TaskLogStream } from "./lib/api-types";
 import type { TaskRunDetail } from "./lib/task-api-types";
 import type { TaskRunDebugClient } from "./lib/task-run-debug-client";
 import { loadTaskLogLines, readLiveLogLines } from "./load-task-log-lines";
+import { compareRunPlace, formatRunPlace } from "./run-place";
 
 /**
  * The reads behind `scarn logs`: resolve a Task run (directly, or as a
- * Task's latest or numbered run), load its log lines, and poll the live feed
- * for `--follow`. `./format-task-run-logs.ts` renders the result.
+ * Task's latest run or a run picked by turn and attempt), load its log lines,
+ * and poll the live feed for `--follow`. `./format-task-run-logs.ts` renders the result.
  */
 
 export type ResolveTaskRunOptions = {
   client: TaskRunDebugClient;
   /** A Task run id, or a Task id. */
   id: string;
-  /** Picks this run number of the Task; `id` must then be a Task id. */
-  runNumber?: number;
+  /**
+   * Picks the Task's run of this turn (its latest attempt, or `attempt`);
+   * `id` must then be a Task id.
+   */
+  turn?: number;
+  attempt?: number;
 };
 
 /**
  * Resolves `id` to a Task run: the run itself when it is a Task run id,
- * otherwise the Task's latest run (or run `runNumber`, among the latest runs
- * `GET /tasks/{id}/runs` lists).
+ * otherwise the Task's latest run (or the run of `turn` and `attempt`, among
+ * the latest runs `GET /tasks/{id}/runs` lists).
  */
 export async function resolveTaskRun(
   options: ResolveTaskRunOptions,
 ): Promise<TaskRunDetail> {
-  const { client, id, runNumber } = options;
-  if (runNumber === undefined) {
+  const { client, id, turn, attempt } = options;
+  if (turn === undefined) {
     const direct = await client.taskRuns.getTaskRun({
       path: { taskRunId: id },
     });
@@ -44,9 +49,9 @@ export async function resolveTaskRun(
   });
   if (runs.error?.status === 404) {
     throw new Error(
-      runNumber === undefined
+      turn === undefined
         ? `No Task run or Task with id ${id}.`
-        : `Task ${id} not found (--run needs a Task id).`,
+        : `Task ${id} not found (--turn needs a Task id).`,
     );
   }
   if (runs.error !== undefined) {
@@ -56,18 +61,24 @@ export async function resolveTaskRun(
   }
   if (runs.data.length === 0) throw new Error(`Task ${id} has no runs yet.`);
 
-  const sorted = [...runs.data].sort(
-    (left, right) => left.number - right.number,
-  );
+  const sorted = [...runs.data].sort(compareRunPlace);
   const picked =
-    runNumber === undefined
+    turn === undefined
       ? sorted.at(-1)
-      : sorted.find((run) => run.number === runNumber);
+      : sorted
+          .filter(
+            (run) =>
+              run.turn === turn &&
+              (attempt === undefined || run.attempt === attempt),
+          )
+          .at(-1);
   if (picked === undefined) {
-    const numbers = sorted.map((run) => String(run.number)).join(", ");
-    throw new Error(
-      `Task ${id} has no run #${String(runNumber)} (runs: ${numbers}).`,
-    );
+    const places = sorted.map(formatRunPlace).join(", ");
+    const wanted =
+      attempt === undefined
+        ? `turn ${String(turn)}`
+        : formatRunPlace({ turn: turn ?? 0, attempt });
+    throw new Error(`Task ${id} has no run of ${wanted} (runs: ${places}).`);
   }
   const detail = await client.taskRuns.getTaskRun({
     path: { taskRunId: picked.id },

@@ -20,7 +20,7 @@ export const taskErrorMessageSql = sql<
   string | null
 >`case when ${tasks.status} = 'failed' then coalesce(
   ${errorText(sql`${tasks.errorJson}`)},
-  (select ${errorText(sql`r.error_json`)} from ${taskRuns} r where r.task_id = ${tasks.id} order by r.number desc limit 1)
+  (select ${errorText(sql`r.error_json`)} from ${taskRuns} r where r.task_id = ${tasks.id} order by r.turn desc, r.attempt desc limit 1)
 ) else ${lapsedRunErrorMessageSql()} end`;
 
 /** The newest agent message in the Task's conversation, cut short. */

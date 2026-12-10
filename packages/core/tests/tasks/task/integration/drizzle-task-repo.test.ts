@@ -3,7 +3,7 @@ import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { ConversationEntity } from "@/conversations/conversation/domain/conversation-entity";
 import { DrizzleConversationRepo } from "@/conversations/conversation/infra/drizzle-conversation-repo";
 import { getDb } from "@/lib/db";
-import { projects, tasks } from "@/lib/db/schema";
+import { projectIntegrations, projects, tasks } from "@/lib/db/schema";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { DrizzleTaskRepo } from "@/tasks/task/infra/drizzle-task-repo";
 import { DrizzleTaskRunRepo } from "@/tasks/task-run/infra/drizzle-task-run-repo";
@@ -34,6 +34,21 @@ const seedProject = async (): Promise<UuidV7> => {
       orgId: createUuidV7(),
     });
   return projectId;
+};
+
+const seedIntegration = async (projectId: UuidV7): Promise<UuidV7> => {
+  const id = createUuidV7();
+  await getDb()
+    .insert(projectIntegrations)
+    .values({
+      id,
+      projectId,
+      kind: "github_token",
+      installationId: null,
+      externalScopeJson: { repos: [] },
+      schemaVersion: 1,
+    });
+  return id;
 };
 
 const seedChatTask = async () => {
@@ -72,9 +87,7 @@ describe("DrizzleTaskRepo, a Task without a work item", () => {
     async () => {
       const { task } = await seedChatTask();
       const created = await taskRunRepo.create(
-        task.newRun({
-          number: 1,
-          reason: "initial",
+        task.startRun({
           status: "queued",
           baseBranch: "main",
           baseCommit: COMMIT,
@@ -112,6 +125,59 @@ describe("DrizzleTaskRepo, a Task without a work item", () => {
       );
     },
   );
+
+  concurrentTest(
+    "an integration alone owns a Task, which reloads with no starting user",
+    async () => {
+      const projectId = await seedProject();
+      const integrationId = await seedIntegration(projectId);
+      const id = createUuidV7();
+      await getDb()
+        .insert(tasks)
+        .values({
+          id,
+          projectId,
+          workItemId: null,
+          conversationId: null,
+          startedByIntegrationId: integrationId,
+          ...agentTaskInstructionColumns,
+          status: "queued",
+          schemaVersion: 1,
+        });
+
+      const reloaded = await taskRepo.load(id);
+
+      expect(reloaded?.startedByUserId).toBeNull();
+      expect(reloaded?.startedByIntegrationId).toBe(integrationId);
+    },
+  );
+
+  concurrentTest(
+    "a chat started by an integration round-trips its starter",
+    async () => {
+      const projectId = await seedProject();
+      const integrationId = await seedIntegration(projectId);
+      const conversation = await conversationRepo.create(
+        ConversationEntity.start({ projectId, workItemId: null, now: NOW }),
+      );
+      const task = await taskRepo.create(
+        TaskEntity.create({
+          projectId,
+          workItemId: null,
+          conversationId: conversation.id,
+          startedByIntegrationId: integrationId,
+          ...agentTaskInstructionColumns,
+          status: "queued",
+          createdAt: NOW,
+        }),
+      );
+
+      const reloaded = await taskRepo.load(task.id);
+
+      expect(reloaded?.startedByUserId).toBeNull();
+      expect(reloaded?.startedByIntegrationId).toBe(integrationId);
+    },
+  );
 });
 
 describe("DrizzleTaskRepo, a Task's grants and held changes", () => {
@@ -127,6 +193,7 @@ describe("DrizzleTaskRepo, a Task's grants and held changes", () => {
           ...agentTaskInstructionColumns,
           status: "queued",
           startedByUserId: createUuidV7(),
+          maxTurns: 2,
           createdAt: NOW,
         }),
       );

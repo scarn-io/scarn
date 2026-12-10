@@ -48,6 +48,7 @@ export function makeStep(
     grants: [],
     maxTurns: null,
     concurrency: null,
+    concurrencyGroups: [],
     logs: { archive: "always" },
     opencodeMcpJson: null,
     healthChecksJson: [

@@ -34,6 +34,8 @@ import { AutomationEntity } from "../domain/automation-entity";
 import { AutomationVersionEntity } from "../domain/automation-version-entity";
 import type { AutomationRepo } from "./automation-repo";
 import type { AutomationScheduleRepo } from "./automation-schedule-repo";
+import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
+import { checkScheduleConcurrencyGroups } from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
 import { automationToContract } from "./automation-contract-mapper";
 import {
   checkScheduleLimit,
@@ -43,6 +45,7 @@ import {
 export type PublishAutomationDeps = {
   automationRepo: AutomationRepo;
   automationScheduleRepo: AutomationScheduleRepo;
+  concurrencyGroupRepo: ConcurrencyGroupRepo;
   stepDefinitionRepo: StepDefinitionRepo;
   pipelineGraphRepo: PipelineGraphRepo;
   timeProvider: TimeProvider;
@@ -255,6 +258,15 @@ export const publishAutomationDocument = async (
     return validated;
   }
   const validDocument = validated.value;
+  const groupError = await checkScheduleConcurrencyGroups(
+    projectId,
+    schedulesOf(validDocument),
+    deps.concurrencyGroupRepo,
+    tx,
+  );
+  if (groupError) {
+    return Result.err(groupError);
+  }
   const automation = await lockOrCreate(projectId, validDocument, deps, tx);
   if (automation.scope !== validDocument.scope) {
     return Result.err(
@@ -284,13 +296,7 @@ export const publishAutomationDocument = async (
     }
   }
   const now = deps.timeProvider.now();
-  await syncAutomationSchedules(
-    automation,
-    validDocument,
-    now,
-    deps.automationScheduleRepo,
-    tx,
-  );
+  await syncAutomationSchedules(automation, validDocument, now, deps, tx);
   const version = await deps.automationRepo.insertVersion(
     AutomationVersionEntity.create({
       automationId: automation.id,

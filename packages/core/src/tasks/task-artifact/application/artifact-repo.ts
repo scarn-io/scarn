@@ -23,7 +23,8 @@ export type RecordArtifactRow = {
 export type ArtifactWithRunContext = ArtifactContract & {
   deletedAt: string | null;
   pipelineRunId: UuidV7 | null;
-  attemptNumber: number | null;
+  turn: number | null;
+  attempt: number | null;
   nodeKey: string | null;
 };
 

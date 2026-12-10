@@ -142,6 +142,7 @@ export const taskKindEnum = pgEnum("task_kind", ["agent", "code", "mcp_tool"]);
 export const taskLifecycleStatusEnum = pgEnum("task_lifecycle_status", [
   "waiting_for_concurrency_slot",
   "waiting_for_work",
+  "waiting_for_turn",
   "queued",
   "running",
   "waiting_for_person",
@@ -150,18 +151,10 @@ export const taskLifecycleStatusEnum = pgEnum("task_lifecycle_status", [
   "cancelled",
 ]);
 
-/** Why a TaskRun was started: the Task's first run, a retry, or a continuation after a hand-over. */
-export const taskRunReasonEnum = pgEnum("task_run_reason", [
-  "initial",
-  "retry",
-  "continuation",
-]);
-
 export const conversationStatusEnum = pgEnum("conversation_status", [
-  "agent_turn",
-  "waiting_for_person",
-  "reply_pending",
-  "closed",
+  "working",
+  "queued",
+  "idle",
 ]);
 
 export const conversationMessageAuthorKindEnum = pgEnum(
@@ -236,6 +229,26 @@ export const notificationDeliveryStatusEnum = pgEnum(
   ["pending", "sent", "failed", "suppressed"],
 );
 
+export const outboxMessageStatusEnum = pgEnum("outbox_message_status", [
+  "pending",
+  "sending",
+  "sent",
+  "failed",
+  "cancelled",
+]);
+
+export const concurrencyGroupKindEnum = pgEnum("concurrency_group_kind", [
+  "step",
+  "schedule",
+  "named",
+  "chat",
+]);
+
+export const concurrencyGroupPerEnum = pgEnum("concurrency_group_per", [
+  "workItem",
+  "project",
+]);
+
 export const appSchema = pgSchema("app");
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -271,10 +284,17 @@ export const projects = appSchema.table(
     visibility: projectVisibilityEnum("visibility")
       .notNull()
       .default("private"),
+    // The project's chat defaults, a partial chat config layer; null means
+    // every field is built in. See `chat-config-stored.ts`.
+    chatDefaultsJson: jsonb("chat_defaults_json"),
+    // Version of the row's JSON columns. Defaults to 1 so the many places
+    // that insert a bare project row don't have to name it.
+    schemaVersion: integer("schema_version").notNull().default(1),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
   (table) => [
+    check("projects_schema_version_check", sql`${table.schemaVersion} >= 1`),
     index("projects_created_by_user_id_idx").on(table.createdByUserId),
     index("projects_org_id_idx").on(table.orgId),
     uniqueIndex("projects_org_id_slug_unique").on(table.orgId, table.slug),
@@ -663,13 +683,18 @@ export const stepDefinitions = appSchema.table(
     // The grants (`Grant[]`) a Task of this step copies onto
     // `tasks.grants_json`, plus `read` on `self`.
     grantsJson: jsonb("grants_json").notNull().default([]),
-    // How many times a standalone Task of this step may hand over; null
-    // takes the default (`DEFAULT_STANDALONE_MAX_TURNS`).
+    // The step's `turns.max`: how many times its Task may hand over and
+    // pause. Null for default mode, where a hand-over ends the Task.
     maxTurns: integer("max_turns"),
     // `{ max, waiting }`: at most `max` live Tasks of this step per work
     // item, up to `waiting` more in `waiting_for_concurrency_slot`; null for
     // no limit.
     concurrencyJson: jsonb("concurrency_json"),
+    // The keys (`string[]`) of the named concurrency groups every Task of
+    // this version joins, besides the step's own group.
+    concurrencyGroupsJson: jsonb("concurrency_groups_json")
+      .notNull()
+      .default([]),
     // `on-failure` (code steps only): a succeeded run no person started
     // keeps no log. Copied onto `tasks.log_archive`.
     logArchive: logArchiveEnum("log_archive").notNull().default("always"),
@@ -903,6 +928,11 @@ export const automationSchedules = appSchema.table(
     timezone: text("timezone").notNull(),
     concurrencyMax: integer("concurrency_max").notNull(),
     concurrencyWaiting: integer("concurrency_waiting").notNull(),
+    // Named concurrency groups (`per: "project"`) the rule's runs also join.
+    concurrencyGroupKeys: text("concurrency_group_keys")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),
     lastFiredAt: timestamp("last_fired_at", { withTimezone: true }),
     lastSkippedAt: timestamp("last_skipped_at", { withTimezone: true }),
@@ -922,6 +952,42 @@ export const automationSchedules = appSchema.table(
     index("automation_schedules_next_run_at_live_idx")
       .on(table.nextRunAt)
       .where(sql`${table.removedAt} IS NULL`),
+  ],
+);
+
+/**
+ * A project's concurrency groups, whatever declared them: a step key's own
+ * group (`kind: "step"`, named by the key), a schedule's own group
+ * (`kind: "schedule"`, named by the schedule ID), a chat config source's
+ * own group (`kind: "chat"`, named by its source: `project` for the
+ * project's chat defaults) or a named group. `max` and
+ * `waiting` are null for no limit. Deleting is soft (`deleted_at`); a deleted
+ * group published again is restored on the same row.
+ */
+export const concurrencyGroups = appSchema.table(
+  "concurrency_groups",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    kind: concurrencyGroupKindEnum("kind").notNull(),
+    name: text("name").notNull(),
+    per: concurrencyGroupPerEnum("per").notNull(),
+    max: integer("max"),
+    waiting: integer("waiting"),
+    // Set only on named groups.
+    description: text("description"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (table) => [
+    uniqueIndex("concurrency_groups_project_kind_name_unique").on(
+      table.projectId,
+      table.kind,
+      table.name,
+    ),
   ],
 );
 
@@ -1012,6 +1078,12 @@ export const tasks = appSchema.table(
       () => automations.id,
       { onDelete: "set null" },
     ),
+    // The project integration (e.g. Slack) that started the Task, which has
+    // no starting user then; null once the integration is deleted.
+    startedByIntegrationId: uuid("started_by_integration_id").references(
+      (): AnyPgColumn => projectIntegrations.id,
+      { onDelete: "set null" },
+    ),
     previousTaskId: uuid("previous_task_id").references(
       (): AnyPgColumn => tasks.id,
       { onDelete: "restrict" },
@@ -1029,6 +1101,9 @@ export const tasks = appSchema.table(
     ),
     // The cron time a scheduled Task runs for.
     scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+    // The resolved chat config of a chat Task (ADR 0025); null on every
+    // other Task. Read through `readStoredTask`.
+    chatConfigJson: jsonb("chat_config_json"),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
@@ -1043,22 +1118,75 @@ export const tasks = appSchema.table(
       table.status,
       table.scheduledFor.desc(),
     ),
-    uniqueIndex("tasks_conversation_id_unique").on(table.conversationId),
+    index("tasks_conversation_id_created_at_idx").on(
+      table.conversationId,
+      table.createdAt,
+    ),
+    // A conversation has at most one Task with the floor (live, not waiting
+    // to start) and at most one follow-up waiting for a place or its turn
+    // (`waiting_for_turn`, `waiting_for_concurrency_slot`). The predicates
+    // don't name `waiting_for_turn`: the migration adding it runs in the same
+    // transaction as these indexes, and Postgres refuses a new enum value there.
+    uniqueIndex("tasks_conversation_id_live_unique")
+      .on(table.conversationId)
+      .where(
+        sql`${table.status} in ('waiting_for_work', 'queued', 'running', 'waiting_for_person')`,
+      ),
+    uniqueIndex("tasks_conversation_id_waiting_unique")
+      .on(table.conversationId)
+      .where(
+        sql`${table.status} not in ('waiting_for_work', 'queued', 'running', 'waiting_for_person', 'succeeded', 'failed', 'cancelled')`,
+      ),
     index("tasks_work_item_id_idx").on(table.workItemId),
     index("tasks_status_idx").on(table.status),
     index("tasks_step_definition_id_idx").on(table.stepDefinitionId),
     index("tasks_task_execution_config_id_idx").on(table.taskExecutionConfigId),
     index("tasks_previous_task_id_idx").on(table.previousTaskId),
     index("tasks_started_by_automation_id_idx").on(table.startedByAutomationId),
+    index("tasks_started_by_integration_id_idx").on(
+      table.startedByIntegrationId,
+    ),
     check(
       "tasks_kind_instructions_check",
       sql`(${table.kind} = 'agent' AND ${table.prompt} IS NOT NULL AND ${table.entrypointJson} IS NULL AND ${table.toolCallJson} IS NULL) OR (${table.kind} = 'code' AND ${table.entrypointJson} IS NOT NULL AND ${table.prompt} IS NULL AND ${table.toolCallJson} IS NULL) OR (${table.kind}::text = 'mcp_tool' AND ${table.toolCallJson} IS NOT NULL AND ${table.prompt} IS NULL AND ${table.entrypointJson} IS NULL)`,
     ),
     check(
       "tasks_owner_check",
-      sql`${table.workItemId} IS NOT NULL OR ${table.conversationId} IS NOT NULL OR ${table.startedByScheduleId} IS NOT NULL`,
+      sql`${table.workItemId} IS NOT NULL OR ${table.conversationId} IS NOT NULL OR ${table.startedByScheduleId} IS NOT NULL OR ${table.startedByIntegrationId} IS NOT NULL`,
+    ),
+    check(
+      "tasks_chat_config_conversation_check",
+      sql`${table.chatConfigJson} IS NULL OR ${table.conversationId} IS NOT NULL`,
     ),
     check("tasks_schema_version_check", sql`${table.schemaVersion} >= 1`),
+  ],
+);
+
+/**
+ * The concurrency group instances a Task is in, stored when the Task is
+ * created. `scope` is the group's `per` value: the work item ID, or `''` for
+ * a project-wide group.
+ */
+export const taskConcurrencyGroups = appSchema.table(
+  "task_concurrency_groups",
+  {
+    taskId: uuid("task_id")
+      .references(() => tasks.id, { onDelete: "cascade" })
+      .notNull(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    concurrencyGroupId: uuid("concurrency_group_id")
+      .references(() => concurrencyGroups.id)
+      .notNull(),
+    scope: text("scope").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.taskId, table.concurrencyGroupId] }),
+    index("task_concurrency_groups_group_scope_idx").on(
+      table.concurrencyGroupId,
+      table.scope,
+    ),
   ],
 );
 
@@ -1069,9 +1197,10 @@ export const taskRuns = appSchema.table(
     taskId: uuid("task_id")
       .references(() => tasks.id, { onDelete: "cascade" })
       .notNull(),
-    // 1-based, in the order the Task's runs were started.
-    number: integer("number").notNull(),
-    reason: taskRunReasonEnum("reason").notNull(),
+    // The run is attempt `attempt` of turn `turn`, both 1-based: a reply
+    // starts the next turn, a retry is the next attempt of the same turn.
+    turn: integer("turn").notNull(),
+    attempt: integer("attempt").notNull(),
     projectId: uuid("project_id")
       .references(() => projects.id, { onDelete: "cascade" })
       .notNull(),
@@ -1106,6 +1235,9 @@ export const taskRuns = appSchema.table(
     // Reported by the worker on completion or yield.
     workBranch: text("work_branch"),
     createdFromBranch: text("created_from_branch"),
+    // A chat run's `work_branch` commit, as the worker saw it pushed at the
+    // end of the run; the next turn pins to it. Null for other runs.
+    headCommit: text("head_commit"),
     claimedBy: text("claimed_by"),
     // References identity.user.id by value; the user whose credentials
     // claimed the run.
@@ -1144,10 +1276,14 @@ export const taskRuns = appSchema.table(
     index("task_runs_project_running_created_at_idx")
       .on(table.projectId, table.createdAt, table.id)
       .where(sql`${table.status} = 'running'`),
-    uniqueIndex("task_runs_task_id_number_unique").on(
+    uniqueIndex("task_runs_task_id_turn_attempt_unique").on(
       table.taskId,
-      table.number,
+      table.turn,
+      table.attempt,
     ),
+    uniqueIndex("task_runs_task_id_live_unique")
+      .on(table.taskId)
+      .where(sql`${table.status} in ('queued', 'running')`),
   ],
 );
 
@@ -1225,26 +1361,6 @@ export const taskGrantRequests = appSchema.table(
 );
 
 /**
- * A message a user sent to a step, attached to the Task it started. A run's
- * messages are the messages on the Tasks of every run in its previous-run chain.
- */
-export const taskMessages = appSchema.table(
-  "task_messages",
-  {
-    id: uuid("id").primaryKey(),
-    taskId: uuid("task_id")
-      .references(() => tasks.id, { onDelete: "cascade" })
-      .notNull(),
-    // References identity.user.id by value, like pipeline_runs.triggered_by_user_id.
-    authorUserId: uuid("author_user_id").notNull(),
-    body: text("body").notNull(),
-    quoteText: text("quote_text"),
-    createdAt: createdAtColumn(),
-  },
-  (table) => [index("task_messages_task_id_idx").on(table.taskId)],
-);
-
-/**
  * A conversation between an agent and people. Pipeline-unaware: a Task points
  * at its conversation through `tasks.conversation_id`.
  */
@@ -1261,7 +1377,6 @@ export const conversations = appSchema.table(
     status: conversationStatusEnum("status").notNull(),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
-    closedAt: timestamp("closed_at", { withTimezone: true }),
   },
   (table) => [
     index("conversations_project_id_idx").on(table.projectId),
@@ -1279,6 +1394,10 @@ export const conversationMessages = appSchema.table(
     authorKind: conversationMessageAuthorKindEnum("author_kind").notNull(),
     // References identity.user.id by value; null for agent messages.
     authorUserId: uuid("author_user_id"),
+    // `{ provider, id, displayName }`: who wrote a person message from outside
+    // Scarn (a Slack user); set exactly when a person message has no
+    // `author_user_id`.
+    authorExternalJson: jsonb("author_external_json"),
     // The attempt that wrote an agent message.
     taskRunId: uuid("task_run_id").references(() => taskRuns.id, {
       onDelete: "set null",
@@ -1297,6 +1416,12 @@ export const conversationMessages = appSchema.table(
       (): AnyPgColumn => taskGrantRequests.id,
       { onDelete: "set null" },
     ),
+    // `reply` or `steer` (a person's message that retried a step). Text with
+    // a check, not an enum: a new enum value can't be used in the migration
+    // batch that adds it.
+    kind: text("kind").notNull().default("reply"),
+    // The text a steer message quotes from the step's output.
+    quoteText: text("quote_text"),
     createdAt: createdAtColumn(),
   },
   (table) => [
@@ -1307,6 +1432,18 @@ export const conversationMessages = appSchema.table(
     index("conversation_messages_task_run_id_idx").on(table.taskRunId),
     index("conversation_messages_grant_request_id_idx").on(
       table.grantRequestId,
+    ),
+    check(
+      "conversation_messages_kind_check",
+      sql`${table.kind} in ('reply', 'steer')`,
+    ),
+    check(
+      "conversation_messages_author_check",
+      sql`case ${table.authorKind}
+        when 'agent' then ${table.authorUserId} is null and ${table.authorExternalJson} is null
+        when 'person' then (${table.authorUserId} is null) <> (${table.authorExternalJson} is null)
+        else ${table.authorUserId} is not null and ${table.authorExternalJson} is null
+      end`,
     ),
   ],
 );
@@ -1947,6 +2084,65 @@ export const githubInstallations = appSchema.table(
   ],
 );
 
+export const slackInstallationStatusEnum = pgEnum("slack_installation_status", [
+  "active",
+  "revoked",
+]);
+
+/**
+ * One row per Slack workspace the app is installed in, shared by every
+ * project connected to it. The bot token is stored only encrypted; AAD binds
+ * it to the row's `id` and `credential_version`. A revoked installation has
+ * no token.
+ */
+export const slackInstallations = appSchema.table(
+  "slack_installations",
+  {
+    id: uuid("id").primaryKey(),
+    teamId: text("team_id").notNull(),
+    teamName: text("team_name"),
+    botUserId: text("bot_user_id").notNull(),
+    appId: text("app_id").notNull(),
+    scopes: text("scopes")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    botTokenCiphertext: bytea("bot_token_ciphertext"),
+    botTokenIv: bytea("bot_token_iv"),
+    botTokenAuthTag: bytea("bot_token_auth_tag"),
+    botTokenKeyVersion: integer("bot_token_key_version"),
+    credentialVersion: integer("credential_version").notNull().default(1),
+    installedByUserId: uuid("installed_by_user_id"),
+    status: slackInstallationStatusEnum("status").notNull().default("active"),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (table) => [
+    uniqueIndex("slack_installations_team_id_unique").on(table.teamId),
+    check(
+      "slack_installations_token_shape_check",
+      sql`(${table.status} = 'active' and num_nonnulls(${table.botTokenCiphertext}, ${table.botTokenIv}, ${table.botTokenAuthTag}, ${table.botTokenKeyVersion}) = 4)
+        or (${table.status} = 'revoked' and num_nonnulls(${table.botTokenCiphertext}, ${table.botTokenIv}, ${table.botTokenAuthTag}, ${table.botTokenKeyVersion}) = 0)`,
+    ),
+  ],
+);
+
+/**
+ * The `state` nonces of Slack installs that reached the callback, so each
+ * signed state is used once. Rows past `expires_at` may be pruned.
+ */
+export const slackInstallStateNonces = appSchema.table(
+  "slack_install_state_nonces",
+  {
+    nonce: text("nonce").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (table) => [
+    index("slack_install_state_nonces_expires_at_idx").on(table.expiresAt),
+  ],
+);
+
 export const projectIntegrationStatusEnum = pgEnum(
   "project_integration_status",
   ["active", "paused", "error"],
@@ -1957,6 +2153,7 @@ export const projectIntegrationKindEnum = pgEnum("project_integration_kind", [
   "github_token",
   "bitbucket",
   "jira",
+  "slack",
 ]);
 
 export const projectIntegrations = appSchema.table(
@@ -1968,7 +2165,12 @@ export const projectIntegrations = appSchema.table(
       .notNull(),
     kind: projectIntegrationKindEnum("kind").notNull(),
     installationId: text("installation_id"),
+    slackInstallationId: uuid("slack_installation_id").references(
+      () => slackInstallations.id,
+      { onDelete: "restrict" },
+    ),
     externalScopeJson: jsonb("external_scope_json").notNull(),
+    settingsJson: jsonb("settings_json"),
     schemaVersion: integer("schema_version").notNull(),
     status: projectIntegrationStatusEnum("status").notNull().default("active"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
@@ -1983,13 +2185,117 @@ export const projectIntegrations = appSchema.table(
       .where(sql`${table.kind} = 'github_app'`),
     index("project_integrations_project_id_idx").on(table.projectId),
     index("project_integrations_installation_id_idx").on(table.installationId),
+    index("project_integrations_slack_installation_id_idx").on(
+      table.slackInstallationId,
+    ),
     check(
       "project_integrations_schema_version_check",
       sql`${table.schemaVersion} >= 1`,
     ),
     check(
       "project_integrations_kind_installation_check",
-      sql`(${table.kind} = 'github_app') = (${table.installationId} IS NOT NULL)`,
+      sql`(${table.kind} = 'github_app') = (${table.installationId} IS NOT NULL) AND (${table.kind}::text = 'slack') = (${table.slackInstallationId} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/**
+ * The channels each Slack integration listens in, mirrored from its scope so
+ * "a channel maps to at most one project" is a unique index.
+ */
+export const slackChannels = appSchema.table(
+  "slack_channels",
+  {
+    slackIntegrationId: uuid("slack_integration_id")
+      .references(() => projectIntegrations.id, { onDelete: "cascade" })
+      .notNull(),
+    teamId: text("team_id").notNull(),
+    channelId: text("channel_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.slackIntegrationId, table.channelId] }),
+    uniqueIndex("slack_channels_team_channel_unique").on(
+      table.teamId,
+      table.channelId,
+    ),
+  ],
+);
+
+/**
+ * A Slack thread's Conversation (decision 18 of
+ * `docs/plans/slack-integration.md`): written once by the mention that
+ * started the thread, never replaced. `thread_ts` is the thread's root `ts`.
+ * `ack_ts` is the posted "On it" message, set when the ack is sent.
+ */
+export const slackThreads = appSchema.table(
+  "slack_threads",
+  {
+    id: uuid("id").primaryKey(),
+    teamId: text("team_id").notNull(),
+    channelId: text("channel_id").notNull(),
+    threadTs: text("thread_ts").notNull(),
+    conversationId: uuid("conversation_id")
+      .references(() => conversations.id, { onDelete: "cascade" })
+      .notNull(),
+    slackIntegrationId: uuid("slack_integration_id")
+      .references(() => projectIntegrations.id, { onDelete: "cascade" })
+      .notNull(),
+    ackTs: text("ack_ts"),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (table) => [
+    uniqueIndex("slack_threads_team_channel_thread_unique").on(
+      table.teamId,
+      table.channelId,
+      table.threadTs,
+    ),
+    index("slack_threads_conversation_id_idx").on(table.conversationId),
+    index("slack_threads_slack_integration_id_idx").on(
+      table.slackIntegrationId,
+    ),
+  ],
+);
+
+export const slackInboundEventStatusEnum = pgEnum(
+  "slack_inbound_event_status",
+  ["received", "started", "followed_up", "ignored", "rejected", "failed"],
+);
+
+/**
+ * The inbox of signed Slack events (Phase 4 of
+ * `docs/plans/slack-integration.md`): stored before the 200 so a retry with
+ * the same `event_id` is a no-op, then processed after the response. A row
+ * still `received` is re-processed by the sweep. `payload_json` holds the
+ * parts of the event we use, not the envelope.
+ */
+export const slackInboundEvents = appSchema.table(
+  "slack_inbound_events",
+  {
+    id: uuid("id").primaryKey(),
+    eventId: text("event_id").notNull(),
+    teamId: text("team_id").notNull(),
+    slackUserId: text("slack_user_id"),
+    type: text("type").notNull(),
+    schemaVersion: integer("schema_version").notNull(),
+    payloadJson: jsonb("payload_json").notNull(),
+    status: slackInboundEventStatusEnum("status").notNull().default("received"),
+    reason: text("reason"),
+    taskId: uuid("task_id").references(() => tasks.id, {
+      onDelete: "set null",
+    }),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("slack_inbound_events_event_id_unique").on(table.eventId),
+    index("slack_inbound_events_received_idx")
+      .on(table.receivedAt)
+      .where(sql`${table.status} = 'received'`),
+    index("slack_inbound_events_received_at_idx").on(table.receivedAt),
+    check(
+      "slack_inbound_events_schema_version_check",
+      sql`${table.schemaVersion} >= 1`,
     ),
   ],
 );
@@ -2493,5 +2799,55 @@ export const managedConnectionEvents = appSchema.table(
   (table) => [
     index("managed_connection_events_connection_id_idx").on(table.connectionId),
     index("managed_connection_events_created_at_idx").on(table.createdAt),
+  ],
+);
+
+// Messages to outside services, written in the transaction that causes them
+// and sent after commit (ADR 0021). `topic` names the handler that sends the
+// message; `schema_version` is that topic's version for both `payload_json`
+// and `result_json`, read through the topic's stored readers.
+export const outboxMessages = appSchema.table(
+  "outbox_messages",
+  {
+    id: uuid("id").primaryKey(),
+    topic: text("topic").notNull(),
+    projectId: uuid("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
+    schemaVersion: integer("schema_version").notNull(),
+    payloadJson: jsonb("payload_json").notNull(),
+    dedupeKey: text("dedupe_key").notNull(),
+    orderingKey: text("ordering_key"),
+    status: outboxMessageStatusEnum("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", {
+      withTimezone: true,
+    }).notNull(),
+    claimedUntil: timestamp("claimed_until", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastErrorCode: text("last_error_code"),
+    lastErrorMessage: text("last_error_message"),
+    resultJson: jsonb("result_json"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("outbox_messages_topic_dedupe_key_unique").on(
+      table.topic,
+      table.dedupeKey,
+    ),
+    index("outbox_messages_status_next_attempt_at_idx").on(
+      table.status,
+      table.nextAttemptAt,
+    ),
+    index("outbox_messages_ordering_key_created_at_idx")
+      .on(table.orderingKey, table.createdAt)
+      .where(sql`${table.orderingKey} IS NOT NULL`),
+    index("outbox_messages_project_id_idx").on(table.projectId),
+    check(
+      "outbox_messages_schema_version_check",
+      sql`${table.schemaVersion} >= 1`,
+    ),
+    check("outbox_messages_attempts_check", sql`${table.attempts} >= 0`),
   ],
 );

@@ -73,6 +73,9 @@ export const makeProjectIntegrationRepo = (
     Promise.resolve(
       integrations.filter((i) => i.installationId === installationId),
     ),
+  listSlackByInstallation: notImplemented,
+  listSlackChannelMappings: notImplemented,
+  findSlackByChannel: notImplemented,
   listActive: notImplemented,
   delete: notImplemented,
   deleteByInstallationId: notImplemented,

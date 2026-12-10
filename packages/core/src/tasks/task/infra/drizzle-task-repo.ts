@@ -10,121 +10,51 @@ import {
 } from "drizzle-orm";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { stepDefinitions, taskRuns, tasks } from "@scarn/core/lib/db/schema";
+import {
+  taskConcurrencyGroups,
+  taskRuns,
+  tasks,
+} from "@scarn/core/lib/db/schema";
 import {
   lockPrunableScheduled,
   selectPrunableScheduled,
 } from "./scheduled-task-pruning-queries";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { PersistenceError } from "@scarn/core/lib/errors";
-import {
-  readRowsSkippingUnreadable,
-  type StoredReadResult,
-} from "@scarn/core/lib/db/stored-json";
+import { readRowsSkippingUnreadable } from "@scarn/core/lib/db/stored-json";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
+import type { ConcurrencyGroupKey, TaskRepo } from "../application/task-repo";
+import type { TaskEntity, TaskStatus } from "../domain/task-entity";
 import {
-  isScheduleConcurrencyGroup,
-  type ConcurrencyGroupKey,
-  type TaskRepo,
-} from "../application/task-repo";
-import { TaskEntity, type TaskStatus } from "../domain/task-entity";
-import { toStoredTaskEnvironmentSelection } from "../contracts/task-environment-selection-contracts";
-import {
-  CURRENT_TASK_SCHEMA_VERSION,
-  readStoredTask,
-} from "../contracts/task-stored";
+  insertTaskMemberships,
+  lockConcurrencyGroupsInOrder,
+  selectTaskMemberships,
+  selectWaitingMemberships,
+  tryLockConcurrencyGroup,
+  waitingInConcurrencyGroups,
+} from "./drizzle-task-memberships";
+import { loadConversationTasks } from "./drizzle-conversation-tasks";
 import { loadTaskRunFacts } from "./drizzle-task-run-facts";
 import { effectiveTaskStatusSql } from "./task-effective-status-sql";
+import {
+  describeTaskRow,
+  readTaskRow,
+  taskRowToEntity,
+  toRow,
+  type TaskRow,
+} from "./drizzle-task-row";
 
-type TaskRow = typeof tasks.$inferSelect;
+export {
+  describeTaskRow,
+  readTaskRow,
+  taskRowToEntity,
+} from "./drizzle-task-row";
 
 const ENDED_STATUSES: readonly TaskStatus[] = [
   "succeeded",
   "failed",
   "cancelled",
 ];
-
-const optionalUuid = (value: string | null): UuidV7 | null =>
-  value === null ? null : parseUuidV7(value);
-
-const toRow = (task: TaskEntity) => {
-  const { environmentSelection, heldWorkItemChanges, ...props } = task.toJSON();
-  return {
-    ...props,
-    heldWorkItemChangesJson: heldWorkItemChanges,
-    environmentSelectionJson:
-      toStoredTaskEnvironmentSelection(environmentSelection),
-    schemaVersion: CURRENT_TASK_SCHEMA_VERSION,
-  };
-};
-
-/**
- * Reads a `tasks` row through `readStoredTask`, or explains why it is
- * unreadable. Bulk reads skip an unreadable row (`readRowsSkippingUnreadable`);
- * single reads throw `TASK_ROW_UNREADABLE` (`taskRowToEntity`).
- */
-export const readTaskRow = (row: TaskRow): StoredReadResult<TaskEntity> => {
-  const read = readStoredTask(row.schemaVersion, row);
-  if (!read.success) {
-    return read;
-  }
-  const stored = read.value;
-  return {
-    success: true,
-    value: TaskEntity.rehydrate({
-      id: parseUuidV7(row.id),
-      projectId: parseUuidV7(row.projectId),
-      workItemId: optionalUuid(row.workItemId),
-      stepDefinitionId: optionalUuid(row.stepDefinitionId),
-      kind: row.kind,
-      name: row.name,
-      prompt: row.prompt,
-      entrypointJson: stored.entrypointJson,
-      toolCallJson: stored.toolCallJson,
-      resultSchemaJson: stored.resultSchemaJson,
-      taskExecutionConfigId: optionalUuid(row.taskExecutionConfigId),
-      environmentSelection: stored.environmentSelection,
-      inputJson: stored.inputJson,
-      retryJson: stored.retryJson,
-      grants: stored.grants,
-      grantRequests: row.grantRequests,
-      heldWorkItemChanges: stored.heldWorkItemChanges,
-      maxTurns: row.maxTurns,
-      logArchive: row.logArchive,
-      heartbeatSeconds: row.heartbeatSeconds,
-      executionTimeoutSeconds: row.executionTimeoutSeconds,
-      status: row.status,
-      resultJson: stored.resultJson,
-      errorJson: stored.errorJson,
-      startedByUserId: optionalUuid(row.startedByUserId),
-      startedByAutomationId: optionalUuid(row.startedByAutomationId),
-      previousTaskId: optionalUuid(row.previousTaskId),
-      conversationId: optionalUuid(row.conversationId),
-      startedByScheduleId: optionalUuid(row.startedByScheduleId),
-      scheduledFor: row.scheduledFor,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    }),
-  };
-};
-
-export const taskRowToEntity = (row: TaskRow): TaskEntity => {
-  const read = readTaskRow(row);
-  if (!read.success) {
-    throw new PersistenceError(
-      `Task ${row.id} is unreadable: ${read.reason}`,
-      "TASK_ROW_UNREADABLE",
-    );
-  }
-  return read.value;
-};
-
-/** The log fields that identify a skipped task row. */
-export const describeTaskRow = (row: TaskRow) => ({
-  table: "tasks",
-  taskId: row.id,
-  projectId: row.projectId,
-});
 
 export class DrizzleTaskRepo implements TaskRepo {
   constructor(private readonly logger: Logger = noopLogger) {}
@@ -207,6 +137,10 @@ export class DrizzleTaskRepo implements TaskRepo {
     return taskRowToEntity(row);
   }
 
+  addMemberships: TaskRepo["addMemberships"] = insertTaskMemberships;
+
+  listMemberships: TaskRepo["listMemberships"] = selectTaskMemberships;
+
   async findLatestSucceededScheduledFor(
     scheduleId: UuidV7,
     dbExecutor?: DbExecutor,
@@ -236,17 +170,14 @@ export class DrizzleTaskRepo implements TaskRepo {
   lockPrunableScheduled: TaskRepo["lockPrunableScheduled"] =
     lockPrunableScheduled;
 
-  async lockConcurrencyGroup(
-    group: ConcurrencyGroupKey,
-    dbExecutor: DbExecutor,
-  ) {
-    const key = isScheduleConcurrencyGroup(group)
-      ? `task-concurrency-schedule:${group.projectId}:${group.scheduleId}`
-      : `task-concurrency:${group.projectId}:${group.workItemId}:${group.stepKey}`;
-    await dbExecutor.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
-    );
-  }
+  lockConcurrencyGroups: TaskRepo["lockConcurrencyGroups"] =
+    lockConcurrencyGroupsInOrder;
+
+  tryLockConcurrencyGroup: TaskRepo["tryLockConcurrencyGroup"] =
+    tryLockConcurrencyGroup;
+
+  listWaitingMemberships: TaskRepo["listWaitingMemberships"] =
+    selectWaitingMemberships;
 
   async lockSpawnedWorkItems(taskId: UuidV7, dbExecutor: DbExecutor) {
     const key = `task-spawned-work-items:${taskId}`;
@@ -259,32 +190,17 @@ export class DrizzleTaskRepo implements TaskRepo {
     group: ConcurrencyGroupKey,
     dbExecutor: DbExecutor,
   ) {
-    if (isScheduleConcurrencyGroup(group)) {
-      const rows = await dbExecutor
-        .select()
-        .from(tasks)
-        .where(
-          and(
-            eq(tasks.projectId, group.projectId),
-            eq(tasks.startedByScheduleId, group.scheduleId),
-            notInArray(tasks.status, [...ENDED_STATUSES]),
-          ),
-        )
-        .orderBy(asc(tasks.createdAt), asc(tasks.id));
-      return this.toEntities(rows);
-    }
     const rows = await dbExecutor
       .select({ task: tasks })
       .from(tasks)
       .innerJoin(
-        stepDefinitions,
-        eq(stepDefinitions.id, tasks.stepDefinitionId),
+        taskConcurrencyGroups,
+        eq(taskConcurrencyGroups.taskId, tasks.id),
       )
       .where(
         and(
-          eq(tasks.projectId, group.projectId),
-          eq(tasks.workItemId, group.workItemId),
-          eq(stepDefinitions.key, group.stepKey),
+          eq(taskConcurrencyGroups.concurrencyGroupId, group.groupId),
+          eq(taskConcurrencyGroups.scope, group.scope),
           notInArray(tasks.status, [...ENDED_STATUSES]),
         ),
       )
@@ -292,40 +208,16 @@ export class DrizzleTaskRepo implements TaskRepo {
     return this.toEntities(rows.map((row) => row.task));
   }
 
-  async lockWaitingInConcurrencyGroup(
-    group: ConcurrencyGroupKey,
+  async lockWaitingInConcurrencyGroups(
+    groups: readonly ConcurrencyGroupKey[],
     dbExecutor: DbExecutor,
   ) {
-    const membership = isScheduleConcurrencyGroup(group)
-      ? eq(tasks.startedByScheduleId, group.scheduleId)
-      : and(
-          eq(tasks.workItemId, group.workItemId),
-          inArray(
-            tasks.stepDefinitionId,
-            dbExecutor
-              .select({ id: stepDefinitions.id })
-              .from(stepDefinitions)
-              .where(
-                and(
-                  eq(stepDefinitions.projectId, group.projectId),
-                  eq(stepDefinitions.key, group.stepKey),
-                ),
-              ),
-          ),
-        );
-    const rows = await dbExecutor
-      .select()
-      .from(tasks)
-      .where(
-        and(
-          eq(tasks.projectId, group.projectId),
-          membership,
-          eq(tasks.status, "waiting_for_concurrency_slot"),
-        ),
-      )
-      .orderBy(asc(tasks.createdAt), asc(tasks.id))
-      .for("update", { skipLocked: true });
-    return this.toEntities(rows);
+    if (groups.length === 0) {
+      return [];
+    }
+    return this.toEntities(
+      await waitingInConcurrencyGroups(groups, dbExecutor),
+    );
   }
 
   async lockWaitingForWorkByWorkItemIds(
@@ -354,9 +246,66 @@ export class DrizzleTaskRepo implements TaskRepo {
       .select()
       .from(tasks)
       .where(eq(tasks.conversationId, conversationId))
+      .orderBy(desc(tasks.createdAt), desc(tasks.id))
       .limit(1)
       .for("update");
     return row ? taskRowToEntity(row) : null;
+  }
+
+  async listLiveByConversationId(
+    conversationId: UuidV7,
+    dbExecutor: DbExecutor,
+  ) {
+    const rows = await dbExecutor
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.conversationId, conversationId),
+          notInArray(tasks.status, [...ENDED_STATUSES]),
+        ),
+      )
+      .orderBy(asc(tasks.createdAt), asc(tasks.id));
+    return this.toEntities(rows);
+  }
+
+  async findLatestStatusByConversationIds(
+    conversationIds: UuidV7[],
+    dbExecutor?: DbExecutor,
+  ) {
+    if (conversationIds.length === 0) {
+      return new Map<UuidV7, TaskStatus>();
+    }
+    const rows = await (dbExecutor ?? getDb())
+      .selectDistinctOn([tasks.conversationId], {
+        conversationId: tasks.conversationId,
+        status: tasks.status,
+      })
+      .from(tasks)
+      .where(inArray(tasks.conversationId, conversationIds))
+      .orderBy(tasks.conversationId, desc(tasks.createdAt), desc(tasks.id));
+    return new Map(
+      rows.flatMap((row) =>
+        row.conversationId
+          ? [[parseUuidV7(row.conversationId), row.status] as const]
+          : [],
+      ),
+    );
+  }
+
+  listConversationTasks = (conversationId: UuidV7, dbExecutor?: DbExecutor) =>
+    loadConversationTasks(dbExecutor ?? getDb(), conversationId);
+
+  async listIdsByConversationId(
+    conversationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ) {
+    const rows = await (dbExecutor ?? getDb())
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(eq(tasks.conversationId, conversationId))
+      .orderBy(asc(tasks.createdAt), asc(tasks.id));
+    return rows.map((row) => parseUuidV7(row.id));
   }
 
   async save(task: TaskEntity, dbExecutor?: DbExecutor) {

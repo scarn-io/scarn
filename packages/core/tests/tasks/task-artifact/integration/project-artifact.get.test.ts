@@ -202,7 +202,8 @@ describe("GET /projects/:projectId/artifacts/:artifactId", () => {
       );
 
       expect(artifact.pipelineRunId).toBeNull();
-      expect(artifact.attemptNumber).toBeNull();
+      expect(artifact.turn).toBeNull();
+      expect(artifact.attempt).toBeNull();
       expect(artifact.nodeKey).toBeNull();
     },
   );

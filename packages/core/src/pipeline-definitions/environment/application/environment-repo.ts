@@ -66,4 +66,10 @@ export type EnvironmentRepo = {
     name: string,
     dbExecutor?: DbExecutor,
   ): Promise<string[]>;
+  /** Chat config sources naming it: `project` when the project's chat defaults do. */
+  listChatConfigsUsing(
+    projectId: UuidV7,
+    name: string,
+    dbExecutor?: DbExecutor,
+  ): Promise<string[]>;
 };

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { slackOkFalseError } from "@scarn/core/lib/slack-ok-error";
 import type { ManagedOAuthRefreshResult } from "../application/oauth-provider";
 import type { ManagedConnectionDiscovery } from "../domain/managed-connection-discovery";
 import type { ManagedOAuthAttemptFailureCode } from "../domain/managed-oauth-attempt-entity";
@@ -15,11 +16,6 @@ type TokenErrors = ManagedConnectionDiscovery["tokenErrors"];
 type TokenErrorClass = "rejected" | "client_rejected" | "unknown";
 
 const tokenErrorSchema = z.object({ error: z.string() });
-
-const slackErrorSchema = z.object({
-  ok: z.literal(false),
-  error: z.string().optional(),
-});
 
 const parseJson = (body: string): unknown => {
   try {
@@ -57,11 +53,11 @@ const okErrorClass = (
   if (tokenErrors !== "slack") {
     return null;
   }
-  const parsed = slackErrorSchema.safeParse(parseJson(body));
-  if (!parsed.success) {
+  const error = slackOkFalseError(body);
+  if (error === null) {
     return null;
   }
-  return SLACK_ERROR_CLASSES[parsed.data.error ?? ""] ?? "unknown";
+  return SLACK_ERROR_CLASSES[error] ?? "unknown";
 };
 
 /** A failed refresh's result, or null when the response is a success to parse. */

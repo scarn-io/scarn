@@ -23,8 +23,6 @@ export type ProjectRunStatusFacts =
       /** The Task's effective status. */
       status: TaskStatus;
       waitingOnYou: boolean;
-      /** Whether the Task has no work item and its conversation is closed. */
-      conversationClosed: boolean;
     };
 
 const pipelineStatus = (
@@ -46,21 +44,9 @@ const pipelineStatus = (
   }
 };
 
-const TERMINAL_TASK_STATUSES: readonly TaskStatus[] = [
-  "succeeded",
-  "failed",
-  "cancelled",
-];
-
 const taskStatus = (
   facts: Extract<ProjectRunStatusFacts, { type: "task" }>,
 ): ProjectRunStatus => {
-  if (
-    facts.conversationClosed &&
-    !TERMINAL_TASK_STATUSES.includes(facts.status)
-  ) {
-    return "done";
-  }
   switch (facts.status) {
     case "waiting_for_person":
       return facts.waitingOnYou ? "needs-you" : "waiting";
@@ -69,6 +55,7 @@ const taskStatus = (
     case "queued":
     case "waiting_for_work":
     case "waiting_for_concurrency_slot":
+    case "waiting_for_turn":
       return "queued";
     case "succeeded":
       return "done";

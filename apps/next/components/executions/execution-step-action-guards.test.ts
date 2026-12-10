@@ -55,7 +55,6 @@ const buildInput = (
   taskKind: "agent",
   currentVisitHref: CURRENT_HREF,
   isMutating: false,
-  endsWith: "findings",
   ...overrides,
 });
 
@@ -279,34 +278,19 @@ describe("isAwaitingReply", () => {
 });
 
 describe("resolveStepMessageGate", () => {
-  test("is ready on a step that succeeded with findings", () => {
+  test("is ready on a step that succeeded, with findings or not", () => {
     expect(resolveStepMessageGate(buildInput())).toEqual({ kind: "ready" });
   });
 
-  test("is hidden on a free-form step a person ended with Done", () => {
-    expect(
-      resolveStepMessageGate(buildInput({ endsWith: "conversation" })),
-    ).toEqual({ kind: "hidden" });
-  });
-
-  test("is hidden on a succeeded step until it's known how it ends", () => {
-    expect(resolveStepMessageGate(buildInput({ endsWith: null }))).toEqual({
-      kind: "hidden",
+  test("is ready on a failed step", () => {
+    const visit = fixVisit({
+      status: "failed",
+      tasks: [buildVisitTask({ taskId: TASK_ID, status: "failed" })],
+    });
+    expect(resolveStepMessageGate(buildInput({ visit }))).toEqual({
+      kind: "ready",
     });
   });
-
-  test.each(["findings", "conversation", null] as const)(
-    "is ready on a failed step (ends with %s)",
-    (endsWith) => {
-      const visit = fixVisit({
-        status: "failed",
-        tasks: [buildVisitTask({ taskId: TASK_ID, status: "failed" })],
-      });
-      expect(resolveStepMessageGate(buildInput({ visit, endsWith }))).toEqual({
-        kind: "ready",
-      });
-    },
-  );
 
   test("is ready on a step that ran out of turns (its Task failed)", () => {
     const visit = fixVisit({
@@ -314,9 +298,9 @@ describe("resolveStepMessageGate", () => {
       tasks: [buildVisitTask({ taskId: TASK_ID, status: "failed" })],
       error: { name: "Scarn.MaxTurnsExceeded", message: "No turns left" },
     });
-    expect(
-      resolveStepMessageGate(buildInput({ visit, endsWith: "conversation" })),
-    ).toEqual({ kind: "ready" });
+    expect(resolveStepMessageGate(buildInput({ visit }))).toEqual({
+      kind: "ready",
+    });
   });
 
   test.each(["timeout", "abandoned"] as const)(
@@ -326,9 +310,9 @@ describe("resolveStepMessageGate", () => {
         status: "active",
         tasks: [buildVisitTask({ taskId: TASK_ID, status })],
       });
-      expect(
-        resolveStepMessageGate(buildInput({ visit, endsWith: "conversation" })),
-      ).toEqual({ kind: "ready" });
+      expect(resolveStepMessageGate(buildInput({ visit }))).toEqual({
+        kind: "ready",
+      });
     },
   );
 

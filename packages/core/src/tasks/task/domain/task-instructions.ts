@@ -15,7 +15,6 @@ import {
   TaskRunEntity,
   type TaskEntrypoint,
   type TaskKind,
-  type TaskRunReason,
   type TaskRunStatus,
   type TaskToolCall,
 } from "@scarn/core/tasks/task-run/domain/task-run-entity";
@@ -83,11 +82,15 @@ export const validTaskPrompt = ({
   }
 };
 
-/** The run-specific fields a new TaskRun of a Task needs. */
+/** Where a new run sits among its Task's runs. */
+export type TaskRunPlace = {
+  turn: number;
+  attempt: number;
+};
+
+/** What a caller decides about a new run; its place comes from the constructor. */
 export type NewTaskRunProps = {
   id?: UuidV7 | undefined;
-  number: number;
-  reason: TaskRunReason;
   status: TaskRunStatus;
   baseBranch?: string | null | undefined;
   baseCommit?: string | null | undefined;
@@ -110,13 +113,14 @@ type TaskForRun = TaskInstructionFields & {
 /** A new run of `task`, carrying the Task's instructions read-only. */
 export const newTaskRun = (
   task: TaskForRun,
+  place: TaskRunPlace,
   props: NewTaskRunProps,
 ): TaskRunEntity => {
   const shared = {
     id: props.id,
     taskId: task.id,
-    number: props.number,
-    reason: props.reason,
+    turn: place.turn,
+    attempt: place.attempt,
     projectId: task.projectId,
     workItemId: task.workItemId,
     taskExecutionConfigId: task.taskExecutionConfigId,

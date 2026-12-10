@@ -1,6 +1,7 @@
 import { ActionError, unwrapAction } from "./lib/action-error";
 import type { TaskActionClient } from "./lib/action-clients";
 import type { TaskDetail, TaskRunSummary } from "./lib/task-api-types";
+import { compareRunPlace } from "./run-place";
 
 /**
  * The safe actions on a Task: retry it in place, or cancel it. A Task a
@@ -27,7 +28,7 @@ export async function loadTask(
 function latestRun(runs: readonly TaskRunSummary[]): TaskRunSummary | null {
   return runs.reduce<TaskRunSummary | null>(
     (latest, run) =>
-      latest === null || run.number > latest.number ? run : latest,
+      latest === null || compareRunPlace(run, latest) > 0 ? run : latest,
     null,
   );
 }

@@ -239,18 +239,14 @@ export const workItemScopedGrants = (grants: readonly Grant[]): Grant[] =>
  *
  * - On a work item: the step's grants plus `read` on `self`, which every such
  *   Task has.
- * - Started by a schedule, with no work item: only the step's `project`
- *   grants, since there is no `self` or `children`.
- * - A chat: none.
+ * - With no work item (a scheduled Task, a chat): only the `project` grants,
+ *   since there is no `self` or `children`.
  */
 export const taskGrants = (
   stepGrants: readonly Grant[],
-  subject: { workItemId: string | null; startedByScheduleId: string | null },
+  subject: { workItemId: string | null },
 ): Grant[] => {
   if (subject.workItemId === null) {
-    if (subject.startedByScheduleId === null) {
-      return [];
-    }
     return stepGrants
       .filter((grant) => grant.scope === "project")
       .map((grant) => ({ ...grant }));

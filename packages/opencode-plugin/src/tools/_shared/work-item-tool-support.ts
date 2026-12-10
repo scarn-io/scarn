@@ -3,7 +3,7 @@ import {
   withWorkItemChangesLock,
   type WorkItemChange,
 } from "@scarn/sdk/contracts/work-item-changes";
-import { checkChangeGrants } from "./work-item-grants";
+import { checkChangeGrants, findGrant } from "./work-item-grants";
 import {
   hasGrantFor,
   loadCurrentExecutionInfo,
@@ -49,6 +49,25 @@ export async function loadWorkItemToolContext(
     return missingGrantMessage(action);
   }
   return { worktree, info: { ...info, workItemId } };
+}
+
+/**
+ * Loads the run's execution info for the read tool: like
+ * `loadWorkItemToolContext`, but a run with no work item (a chat) may read
+ * with a `read` grant on `project`.
+ */
+export async function loadWorkItemReadContext(
+  directory: string,
+): Promise<{ worktree: string; info: CurrentExecutionInfo } | string> {
+  const worktree = await resolveWorktree(directory);
+  const info = await loadCurrentExecutionInfo(worktree);
+  if (info.workItemId === null && !findGrant(info.grants, "read", "project")) {
+    return NO_WORK_ITEM_MESSAGE;
+  }
+  if (!hasGrantFor(info.grants, "read")) {
+    return missingGrantMessage("read");
+  }
+  return { worktree, info };
 }
 
 /**

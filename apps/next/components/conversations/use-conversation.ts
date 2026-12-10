@@ -11,14 +11,11 @@ import {
   type ConversationContract,
   type RepoConversationState,
 } from "@scarn/api/frontend-contracts";
+import { readGroupFull, type GroupFull } from "./concurrency-group-full";
+import { conversationPhase } from "./conversation-phase";
 
 /** How often the panel re-reads the conversation while the agent has the floor. */
 export const CONVERSATION_POLL_INTERVAL_MS = 5000;
-
-const POLLING_STATUSES = new Set<ConversationContract["status"]>([
-  "agent_turn",
-  "reply_pending",
-]);
 
 /** How often a chat re-reads itself while a turn is queued or running, and otherwise. */
 export const CHAT_POLL_INTERVALS_MS = { active: 5000, idle: 30_000 };
@@ -29,11 +26,16 @@ const ACTIVE_CHAT_STATES = new Set<RepoConversationState>([
   "retry_queued",
 ]);
 
+/**
+ * A failed action carries `groupFull` when a send was refused because the
+ * follow-up it would start found a concurrency group full (409): nothing
+ * was stored, so the message isn't kept as a local one.
+ */
 export type ConversationActionOutcome =
-  { ok: true } | { ok: false; error: string; status?: number };
+  | { ok: true }
+  | { ok: false; error: string; status?: number; groupFull?: GroupFull };
 
-export type ConversationAction =
-  "send" | "done" | "retry-turn" | "end" | "delete";
+export type ConversationAction = "send" | "done" | "retry-turn" | "delete";
 
 /**
  * A message the viewer sent that the conversation doesn't hold yet: shown
@@ -62,13 +64,12 @@ export type ConversationData = {
   send: (body: string) => Promise<ConversationActionOutcome>;
   /** Sends a failed local message again. */
   retry: (localId: string) => Promise<ConversationActionOutcome>;
+  /** Finish (`POST /tasks/:taskId/finish`) on the conversation's latest Task. */
   done: () => Promise<ConversationActionOutcome>;
   /** Chats: starts a fresh run of a failed turn, if `expectedLatestRunId` is still the latest. */
   retryTurn: (
     expectedLatestRunId: string | null,
   ) => Promise<ConversationActionOutcome>;
-  /** Chats: ends the chat; it stays readable. */
-  end: () => Promise<ConversationActionOutcome>;
   /** Chats: deletes the chat. */
   remove: () => Promise<ConversationActionOutcome>;
   /** Reads the conversation again now. */
@@ -80,7 +81,7 @@ let localMessageCounter = 0;
 /**
  * Reads a conversation from `GET /conversations/:id` and runs its actions;
  * a `null` id reads nothing.
- * Polls while the agent has the floor (`agent_turn`, `reply_pending`) and
+ * Polls while the agent has the floor (thinking, or a reply queued) and
  * re-reads whenever `refreshKey` changes (the execution poll saw the visit
  * move). A chat (one with a `state`) polls always instead: every
  * `chatPollIntervalsMs.active` while a turn is queued or running, every
@@ -100,8 +101,14 @@ export function useConversation(
     onChanged,
     pollIntervalMs = CONVERSATION_POLL_INTERVAL_MS,
     chatPollIntervalsMs = CHAT_POLL_INTERVALS_MS,
+    taskId = null,
   }: {
     refreshKey?: string | null;
+    /**
+     * The Task `done` finishes while the conversation names no Tasks (else
+     * its latest); then the conversation's own `taskId` (chats).
+     */
+    taskId?: string | null;
     onChanged?: () => void;
     pollIntervalMs?: number;
     chatPollIntervalsMs?: { active: number; idle: number };
@@ -188,7 +195,9 @@ export function useConversation(
 
   const current =
     conversationId !== null && loaded?.id === conversationId ? loaded : null;
-  const status = current?.conversation?.status ?? null;
+  const phase = current?.conversation
+    ? conversationPhase(current.conversation)
+    : null;
   const chatState = current?.conversation?.state ?? null;
   const isChat = chatState !== null;
   const interval =
@@ -196,7 +205,7 @@ export function useConversation(
       ? ACTIVE_CHAT_STATES.has(chatState)
         ? chatPollIntervalsMs.active
         : chatPollIntervalsMs.idle
-      : status !== null && POLLING_STATUSES.has(status)
+      : phase === "thinking" || phase === "reply_queued"
         ? pollIntervalMs
         : null;
 
@@ -250,10 +259,12 @@ export function useConversation(
         outcome = { ok: true };
       } catch (actionError) {
         const status = apiErrorStatus(actionError);
+        const groupFull = readGroupFull(actionError);
         outcome = {
           ok: false,
           error: parseApiError(actionError, fallbackError),
           ...(status === undefined ? {} : { status }),
+          ...(groupFull ? { groupFull } : {}),
         };
       }
       settle?.(outcome);
@@ -272,7 +283,7 @@ export function useConversation(
         () => unwrapTreatyResponse(route().messages.post({ body })),
         (outcome) => {
           setLocalMessages((messages) =>
-            outcome.ok
+            outcome.ok || outcome.groupFull
               ? messages.filter((message) => message.localId !== localId)
               : messages.map((message) =>
                   message.localId === localId
@@ -331,12 +342,24 @@ export function useConversation(
     },
     [deliver, localMessages],
   );
+  const latestTaskId =
+    current?.conversation?.tasks?.at(-1)?.id ??
+    taskId ??
+    current?.conversation?.taskId ??
+    null;
   const done = useCallback(
     () =>
-      run("done", "Failed to end the conversation", () =>
-        unwrapTreatyResponse(route().done.post()),
-      ),
-    [run, route],
+      run("done", "Failed to finish the Task", () => {
+        if (latestTaskId === null) {
+          throw new Error("No Task to finish");
+        }
+        return unwrapTreatyResponse(
+          apiClient.api
+            .tasks({ taskId: parseUuidV7(latestTaskId) })
+            .finish.post(),
+        );
+      }),
+    [run, apiClient, latestTaskId],
   );
   const retryTurn = useCallback(
     (expectedLatestRunId: string | null) =>
@@ -349,13 +372,6 @@ export function useConversation(
                 : parseUuidV7(expectedLatestRunId),
           }),
         ),
-      ),
-    [run, route],
-  );
-  const end = useCallback(
-    () =>
-      run("end", "Failed to end the conversation", () =>
-        unwrapTreatyResponse(route().end.post()),
       ),
     [run, route],
   );
@@ -381,7 +397,6 @@ export function useConversation(
     retry,
     done,
     retryTurn,
-    end,
     remove,
     refetch,
   };

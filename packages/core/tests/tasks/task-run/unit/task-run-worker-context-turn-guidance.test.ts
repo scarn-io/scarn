@@ -18,11 +18,17 @@ describe("buildTurnGuidancePromptLines", () => {
     ).toEqual([]);
   });
 
-  concurrentTest("is left out outside a run", () => {
+  concurrentTest("is left out for a Task without turns", () => {
     expect(
       buildTurnGuidancePromptLines({
         turnsRemaining: null,
         isConversationStep: false,
+      }),
+    ).toEqual([]);
+    expect(
+      buildTurnGuidancePromptLines({
+        turnsRemaining: null,
+        isConversationStep: true,
       }),
     ).toEqual([]);
   });
@@ -65,23 +71,20 @@ describe("buildTurnGuidancePromptLines", () => {
     expect(text).toContain(
       "This step is a conversation; there are no findings to submit.",
     );
-    expect(text).toContain("call `scarn-end-conversation`");
+    expect(text).toContain("call `scarn-finish-task`");
     expect(text).not.toContain("submit your findings");
   });
 
   concurrentTest(
-    "tells a conversation step its closing message is the work item's summary",
+    "posts nothing on the work item for a conversation step",
     () => {
       const text = buildTurnGuidancePromptLines({
         turnsRemaining: 3,
         isConversationStep: true,
       }).join("\n");
 
-      expect(text).toContain(
-        "That message is posted on the work item as its summary",
-      );
-      expect(text).toContain("what was decided and with whom");
-      expect(text).toContain("links to the branch or pull request");
+      expect(text).not.toContain("posted on the work item");
+      expect(text).not.toContain("summary");
     },
   );
 });

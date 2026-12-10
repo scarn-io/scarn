@@ -24,7 +24,6 @@ const THREAD: VisitThreadContract = {
       previousTaskRunId: null,
       status: "succeeded",
       createdAt: "2026-10-16T10:00:00.000Z",
-      messages: [],
       sessionRestored: null,
     },
   ],

@@ -10,6 +10,7 @@ import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 import v1WithoutRuleKeysFixture from "../fixtures/v1-without-rule-keys.json";
+import v1ScheduleConcurrencyGroupsFixture from "../fixtures/v1-schedule-concurrency-groups.json";
 
 const versionRow = (
   schemaVersion: number,
@@ -46,6 +47,34 @@ describe("automation document stored read", () => {
     );
     expect<object>(version.document).toEqual(v1Fixture.document);
   });
+
+  concurrentTest(
+    "reads a schedule rule's concurrencyGroups, as stored and through the row mapper",
+    () => {
+      const read = readStoredAutomationDocument(
+        v1ScheduleConcurrencyGroupsFixture.schemaVersion,
+        v1ScheduleConcurrencyGroupsFixture,
+      );
+      if (!read.success) throw new Error(read.reason);
+      expect<object>(read.value).toEqual(
+        v1ScheduleConcurrencyGroupsFixture.document,
+      );
+      expect(
+        automationDocumentSchema.safeParse(
+          v1ScheduleConcurrencyGroupsFixture.document,
+        ).success,
+      ).toBe(true);
+      const version = automationVersionFromRow(
+        versionRow(
+          v1ScheduleConcurrencyGroupsFixture.schemaVersion,
+          v1ScheduleConcurrencyGroupsFixture,
+        ),
+      );
+      expect<object>(version.document).toEqual(
+        v1ScheduleConcurrencyGroupsFixture.document,
+      );
+    },
+  );
 
   concurrentTest("gives rules published without keys rule-<n> keys", () => {
     const read = readStoredAutomationDocument(

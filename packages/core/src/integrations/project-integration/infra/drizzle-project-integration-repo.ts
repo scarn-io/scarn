@@ -3,22 +3,30 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreError, PersistenceError } from "@scarn/core/lib/errors";
-import { projectIntegrations } from "@scarn/core/lib/db/schema";
+import { projectIntegrations, slackChannels } from "@scarn/core/lib/db/schema";
+import { isUniqueViolation } from "@scarn/core/lib/db/unique-violation";
 import {
   readRowsSkippingUnreadable,
   type StoredReadResult,
 } from "@scarn/core/lib/db/stored-json";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
-import type { ProjectIntegrationRepo } from "../application/project-integration-repo";
+import type {
+  ProjectIntegrationRepo,
+  SlackChannelMapping,
+} from "../application/project-integration-repo";
 import {
   CURRENT_PROJECT_INTEGRATION_SCHEMA_VERSION,
   readStoredProjectIntegrationScope,
 } from "../contracts/project-integration-scope-stored";
+import { readStoredSlackIntegrationSettings } from "../contracts/slack-integration-settings-stored";
+import { SlackChannelAlreadyMappedError } from "../domain/slack-channel-already-mapped-error";
 import {
   PROJECT_INTEGRATION_STATUSES,
   ProjectIntegrationEntity,
   isGitHubAppIntegration,
+  isSlackIntegration,
   type GitHubAppProjectIntegration,
+  type SlackProjectIntegration,
   type ProjectIntegrationStatus,
 } from "../domain/project-integration-entity";
 
@@ -27,14 +35,20 @@ const parseStatus = (value: string): ProjectIntegrationStatus =>
     ? (value as ProjectIntegrationStatus)
     : "active";
 
+/** Raised when a channel is already mapped to another Slack integration. */
+export const slackChannelAlreadyMappedError = () =>
+  new SlackChannelAlreadyMappedError();
+
 const toRow = (integration: ProjectIntegrationEntity) => {
   const row = integration.toJSON();
   return {
     id: row.id,
     projectId: row.projectId,
-    kind: row.kind,
+    kind: integration.kind,
     installationId: row.installationId,
+    slackInstallationId: row.slackInstallationId ?? null,
     externalScopeJson: row.externalScopeJson,
+    settingsJson: row.settingsJson ?? null,
     schemaVersion: CURRENT_PROJECT_INTEGRATION_SCHEMA_VERSION,
     status: row.status,
     lastSyncedAt: row.lastSyncedAt,
@@ -65,6 +79,17 @@ export const readProjectIntegrationRow = (
   if (!scope.success) {
     return scope;
   }
+  let settings = null;
+  if (row.settingsJson !== null) {
+    const readSettings = readStoredSlackIntegrationSettings(
+      row.schemaVersion,
+      row,
+    );
+    if (!readSettings.success) {
+      return readSettings;
+    }
+    settings = readSettings.value;
+  }
   try {
     return {
       success: true,
@@ -73,6 +98,8 @@ export const readProjectIntegrationRow = (
         id: parseUuidV7(row.id),
         projectId: parseUuidV7(row.projectId),
         installationId: row.installationId,
+        slackInstallationId: row.slackInstallationId,
+        settings,
         status: parseStatus(row.status),
         lastSyncedAt: row.lastSyncedAt,
         lastError: row.lastError,
@@ -101,6 +128,32 @@ export const projectIntegrationFromRow = (
     );
   }
   return read.value;
+};
+
+/**
+ * Replaces a Slack integration's `slack_channels` rows with its scope's
+ * channels. Other kinds have none.
+ */
+const replaceSlackChannels = async (
+  integration: ProjectIntegrationEntity,
+  tx: DbExecutor,
+): Promise<void> => {
+  if (integration.kind !== "slack") {
+    return;
+  }
+  await tx
+    .delete(slackChannels)
+    .where(eq(slackChannels.slackIntegrationId, integration.id));
+  if (integration.scope.channels.length === 0) {
+    return;
+  }
+  await tx.insert(slackChannels).values(
+    integration.scope.channels.map((channel) => ({
+      slackIntegrationId: integration.id,
+      teamId: integration.scope.teamId,
+      channelId: channel.channelId,
+    })),
+  );
 };
 
 /** The log fields that identify a skipped row. */
@@ -136,14 +189,30 @@ export class DrizzleProjectIntegrationRepo implements ProjectIntegrationRepo {
     dbExecutor?: DbExecutor,
   ): Promise<ProjectIntegrationEntity> {
     const db = dbExecutor ?? getDb();
-    const [row] = await db
-      .insert(projectIntegrations)
-      .values(toRow(integration))
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create project integration");
+    return this.withChannelConflicts(() =>
+      db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(projectIntegrations)
+          .values(toRow(integration))
+          .returning();
+        if (!row) {
+          throw new Error("Failed to create project integration");
+        }
+        await replaceSlackChannels(integration, tx);
+        return projectIntegrationFromRow(row);
+      }),
+    );
+  }
+
+  private async withChannelConflicts<T>(write: () => Promise<T>): Promise<T> {
+    try {
+      return await write();
+    } catch (error) {
+      if (isUniqueViolation(error as Error)) {
+        throw slackChannelAlreadyMappedError();
+      }
+      throw error;
     }
-    return projectIntegrationFromRow(row);
   }
 
   async save(
@@ -152,23 +221,29 @@ export class DrizzleProjectIntegrationRepo implements ProjectIntegrationRepo {
   ): Promise<ProjectIntegrationEntity> {
     const db = dbExecutor ?? getDb();
     const row = toRow(integration);
-    const [updated] = await db
-      .update(projectIntegrations)
-      .set({
-        externalScopeJson: row.externalScopeJson,
-        schemaVersion: row.schemaVersion,
-        status: row.status,
-        lastSyncedAt: row.lastSyncedAt,
-        lastError: row.lastError,
-        firstSyncHorizonDays: row.firstSyncHorizonDays,
-        updatedAt: new Date(),
-      })
-      .where(eq(projectIntegrations.id, integration.id))
-      .returning();
-    if (!updated) {
-      throw new Error("Failed to update project integration");
-    }
-    return projectIntegrationFromRow(updated);
+    return this.withChannelConflicts(() =>
+      db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(projectIntegrations)
+          .set({
+            externalScopeJson: row.externalScopeJson,
+            settingsJson: row.settingsJson,
+            schemaVersion: row.schemaVersion,
+            status: row.status,
+            lastSyncedAt: row.lastSyncedAt,
+            lastError: row.lastError,
+            firstSyncHorizonDays: row.firstSyncHorizonDays,
+            updatedAt: new Date(),
+          })
+          .where(eq(projectIntegrations.id, integration.id))
+          .returning();
+        if (!updated) {
+          throw new Error("Failed to update project integration");
+        }
+        await replaceSlackChannels(integration, tx);
+        return projectIntegrationFromRow(updated);
+      }),
+    );
   }
 
   async findById(
@@ -215,6 +290,79 @@ export class DrizzleProjectIntegrationRepo implements ProjectIntegrationRepo {
     return rows
       .map((row) => projectIntegrationFromRow(row))
       .filter(isGitHubAppIntegration);
+  }
+
+  async listSlackByInstallation(
+    slackInstallationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<SlackProjectIntegration[]> {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select()
+      .from(projectIntegrations)
+      .where(eq(projectIntegrations.slackInstallationId, slackInstallationId))
+      .orderBy(projectIntegrations.createdAt);
+    return this.readRows(rows).filter(isSlackIntegration);
+  }
+
+  async findSlackByChannel(
+    teamId: string,
+    channelId: string,
+    dbExecutor?: DbExecutor,
+  ): Promise<SlackProjectIntegration | null> {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select({ integration: projectIntegrations })
+      .from(slackChannels)
+      .innerJoin(
+        projectIntegrations,
+        eq(projectIntegrations.id, slackChannels.slackIntegrationId),
+      )
+      .where(
+        and(
+          eq(slackChannels.teamId, teamId),
+          eq(slackChannels.channelId, channelId),
+        ),
+      )
+      .limit(1);
+    return (
+      this.readRows(rows.map((row) => row.integration)).find(
+        isSlackIntegration,
+      ) ?? null
+    );
+  }
+
+  async listSlackChannelMappings(
+    teamId: string,
+    channelIds: readonly string[],
+    dbExecutor?: DbExecutor,
+  ): Promise<SlackChannelMapping[]> {
+    if (channelIds.length === 0) {
+      return [];
+    }
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select({
+        channelId: slackChannels.channelId,
+        integrationId: projectIntegrations.id,
+        projectId: projectIntegrations.projectId,
+      })
+      .from(slackChannels)
+      .innerJoin(
+        projectIntegrations,
+        eq(projectIntegrations.id, slackChannels.slackIntegrationId),
+      )
+      .where(
+        and(
+          eq(slackChannels.teamId, teamId),
+          inArray(slackChannels.channelId, [...channelIds]),
+        ),
+      );
+    return rows.map((row) => ({
+      channelId: row.channelId,
+      integrationId: parseUuidV7(row.integrationId),
+      projectId: parseUuidV7(row.projectId),
+    }));
   }
 
   /**

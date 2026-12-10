@@ -104,30 +104,6 @@ describe("deriveProjectRunStatus for a Task", () => {
           type: "task",
           status,
           waitingOnYou,
-          conversationClosed: false,
-        }),
-      ).toBe(expected);
-    },
-  );
-});
-
-describe("deriveProjectRunStatus for a Task whose conversation closed", () => {
-  test.each([
-    ["waiting_for_person", true, "done"],
-    ["running", false, "done"],
-    ["queued", false, "done"],
-    ["succeeded", false, "done"],
-    ["failed", false, "failed"],
-    ["cancelled", false, "cancelled"],
-  ] as const)(
-    "%s (waiting on you: %p) is %s",
-    (status, waitingOnYou, expected) => {
-      expect(
-        deriveProjectRunStatus({
-          type: "task",
-          status,
-          waitingOnYou,
-          conversationClosed: true,
         }),
       ).toBe(expected);
     },

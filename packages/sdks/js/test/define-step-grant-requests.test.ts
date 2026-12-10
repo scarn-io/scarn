@@ -23,6 +23,7 @@ describe("Features.grantRequests()", () => {
         key: "agent",
         name: "Agent",
         agentPrompt: "Do it.",
+        turns: { until: "finished", max: 5 },
         features: [Features.grantRequests()],
       }),
     );

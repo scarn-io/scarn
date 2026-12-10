@@ -1,4 +1,5 @@
 import { describe, expect } from "bun:test";
+import { eq } from "drizzle-orm";
 import { InMemoryObjectStore } from "@/artifacts/infra/in-memory-object-store";
 import {
   createUuidV7,
@@ -7,10 +8,13 @@ import {
 } from "@/common/contracts/uuid-v7";
 import type { UsageMeterRepo } from "@/billing/usage-meter/application/usage-meter-repo";
 import { UsageMeter } from "@/billing/usage-meter/domain/usage-meter-entity";
+import { getDb } from "@/lib/db";
+import { taskRuns } from "@/lib/db/schema";
 import { ResourceOwnershipError } from "@/lib/errors";
 import { readTaskRunTask } from "@/tasks/task-run/application/read-task-run-task";
 import { readTaskRunTaskLog } from "@/tasks/task-run/application/read-task-run-task-log";
 import { createRepoConversationHarness } from "tests/conversations/conversation/repo-conversation-test-support";
+import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { fixedTimeProvider, serialTest, unwrapAsync } from "tests/utils";
 
 const NOW = new Date("2026-01-01T12:00:00.000Z");
@@ -34,9 +38,9 @@ const overReadCap = (): UsageMeterRepo =>
   }) as unknown as UsageMeterRepo;
 
 /**
- * The reads a Chat's `scarn-get-task` and `scarn-get-task-transcript` make
+ * The reads a run's `scarn-get-task` and `scarn-get-task-transcript` make
  * (`POST /task-runs/:id/task-reads` and `/task-log-reads`), authorized by the
- * Chat run's claim token.
+ * run's claim token and its claimer's `executions:read`.
  */
 describe("task run Task reads", () => {
   const chats = createRepoConversationHarness({
@@ -126,9 +130,9 @@ describe("task run Task reads", () => {
       expect(task.runs).toHaveLength(1);
       expect(task.runs[0]).toMatchObject({
         id: step.taskRunId,
-        number: 1,
+        turn: 1,
+        attempt: 1,
         status: "succeeded",
-        reason: "initial",
         resultJson: FINDINGS,
         error: null,
         messages: [],
@@ -136,14 +140,20 @@ describe("task run Task reads", () => {
 
       const log = await unwrapAsync(
         routes(chat.taskRunId)["task-log-reads"].post(
-          { claimToken: chat.claimToken, taskId: step.taskId, runNumber: 1 },
+          {
+            claimToken: chat.claimToken,
+            taskId: step.taskId,
+            turn: 1,
+            attempt: 1,
+          },
           { headers },
         ),
       );
       expect(log).toMatchObject({
         kind: "lines",
         taskRunId: step.taskRunId,
-        runNumber: 1,
+        turn: 1,
+        attempt: 1,
         status: "succeeded",
         source: "archive",
       });
@@ -172,7 +182,7 @@ describe("task run Task reads", () => {
 
       const answeredTask = await read(answered.taskId);
       expect(answeredTask.workItemId).toBeNull();
-      expect(answeredTask.status).toBe("waiting_for_person");
+      expect(answeredTask.status).toBe("succeeded");
       expect(
         answeredTask.runs[0]?.messages.map((m) => [m.authorKind, m.body]),
       ).toEqual([
@@ -192,28 +202,78 @@ describe("task run Task reads", () => {
     },
   );
 
-  serialTest("a pipeline step's run may not read Tasks", async () => {
-    const { headers } = h.requireSetup();
-    const step = await finishedStep();
+  /** A pipeline step's Task with its run claimed. */
+  const runningStep = async () => {
     const workItemId = await h.seedItem();
     const { taskRunId } = await h.startTask(workItemId);
-    const claimToken = await h.claim(workItemId, taskRunId);
+    return { taskRunId, claimToken: await h.claim(workItemId, taskRunId) };
+  };
 
-    const refused = await routes(taskRunId)["task-reads"].post(
-      { claimToken, taskId: step.taskId },
-      { headers },
-    );
-    expect(refused.error?.status).toBe(403);
-    expect((refused.error?.value as { code?: string }).code).toBe(
-      "TASK_RUN_NOT_A_CHAT",
-    );
+  serialTest(
+    "a pipeline step's run reads another Task in its project",
+    async () => {
+      const { headers } = h.requireSetup();
+      const step = await finishedStep();
+      const running = await runningStep();
 
-    const refusedLog = await routes(taskRunId)["task-log-reads"].post(
-      { claimToken, taskId: step.taskId, runNumber: 1 },
-      { headers },
-    );
-    expect(refusedLog.error?.status).toBe(403);
-  });
+      const task = await unwrapAsync(
+        routes(running.taskRunId)["task-reads"].post(
+          { claimToken: running.claimToken, taskId: step.taskId },
+          { headers },
+        ),
+      );
+      expect(task).toMatchObject({ id: step.taskId, status: "succeeded" });
+
+      const log = await unwrapAsync(
+        routes(running.taskRunId)["task-log-reads"].post(
+          {
+            claimToken: running.claimToken,
+            taskId: step.taskId,
+            turn: 1,
+            attempt: 1,
+          },
+          { headers },
+        ),
+      );
+      expect(log).toMatchObject({ kind: "lines", taskRunId: step.taskRunId });
+    },
+  );
+
+  serialTest(
+    "a run whose claimer lacks executions:read is refused",
+    async () => {
+      const { headers } = h.requireSetup();
+      const step = await finishedStep();
+      const running = await runningStep();
+      const outsider = await createTestUserAndSession({
+        email: `task-reads-outsider-${crypto.randomUUID()}@example.com`,
+      });
+      await getDb()
+        .update(taskRuns)
+        .set({ claimedByUserId: parseUuidV7(outsider.userId) })
+        .where(eq(taskRuns.id, running.taskRunId));
+
+      const refused = await routes(running.taskRunId)["task-reads"].post(
+        { claimToken: running.claimToken, taskId: step.taskId },
+        { headers },
+      );
+      expect(refused.error?.status).toBe(403);
+      expect((refused.error?.value as { code?: string }).code).toBe(
+        "PROJECT_FORBIDDEN",
+      );
+
+      const refusedLog = await routes(running.taskRunId)["task-log-reads"].post(
+        {
+          claimToken: running.claimToken,
+          taskId: step.taskId,
+          turn: 1,
+          attempt: 1,
+        },
+        { headers },
+      );
+      expect(refusedLog.error?.status).toBe(403);
+    },
+  );
 
   serialTest(
     "a Task in another project reads as not found, as does an unknown one",
@@ -235,20 +295,24 @@ describe("task run Task reads", () => {
         parseUuidV7(other.id),
       );
       const chat = await runningChat();
+      const step = await runningStep();
 
-      for (const taskId of [elsewhere.taskId, createUuidV7()]) {
-        const missing = await routes(chat.taskRunId)["task-reads"].post(
-          { claimToken: chat.claimToken, taskId: parseUuidV7(taskId) },
-          { headers },
-        );
-        expect(missing.error?.status).toBe(404);
+      for (const reader of [chat, step]) {
+        for (const taskId of [elsewhere.taskId, createUuidV7()]) {
+          const missing = await routes(reader.taskRunId)["task-reads"].post(
+            { claimToken: reader.claimToken, taskId: parseUuidV7(taskId) },
+            { headers },
+          );
+          expect(missing.error?.status).toBe(404);
+        }
       }
 
       const missingLog = await routes(chat.taskRunId)["task-log-reads"].post(
         {
           claimToken: chat.claimToken,
           taskId: parseUuidV7(elsewhere.taskId),
-          runNumber: 1,
+          turn: 1,
+          attempt: 1,
         },
         { headers },
       );
@@ -288,12 +352,18 @@ describe("task run Task reads", () => {
 
       const log = await readTaskRunTaskLog(
         chat.taskRunId,
-        { claimToken: chat.claimToken, taskId: step.taskId, runNumber: 1 },
+        {
+          claimToken: chat.claimToken,
+          taskId: step.taskId,
+          turn: 1,
+          attempt: 1,
+        },
         { ...logDeps(), usageMeterRepo: overReadCap() },
       );
       expect(log.ok && log.value).toMatchObject({
         kind: "unavailable",
-        runNumber: 1,
+        turn: 1,
+        attempt: 1,
         status: "succeeded",
         unavailable: { code: "USAGE_LIMIT_EXCEEDED_READ" },
       });
@@ -308,7 +378,12 @@ describe("task run Task reads", () => {
 
       const log = await readTaskRunTaskLog(
         chat.taskRunId,
-        { claimToken: chat.claimToken, taskId: step.taskId, runNumber: 1 },
+        {
+          claimToken: chat.claimToken,
+          taskId: step.taskId,
+          turn: 1,
+          attempt: 1,
+        },
         { ...logDeps(), objectStore: null },
       );
       expect(log.ok && log.value).toMatchObject({
@@ -318,7 +393,12 @@ describe("task run Task reads", () => {
 
       const missingRun = await readTaskRunTaskLog(
         chat.taskRunId,
-        { claimToken: chat.claimToken, taskId: step.taskId, runNumber: 2 },
+        {
+          claimToken: chat.claimToken,
+          taskId: step.taskId,
+          turn: 1,
+          attempt: 2,
+        },
         logDeps(),
       );
       expect(missingRun.ok).toBe(false);

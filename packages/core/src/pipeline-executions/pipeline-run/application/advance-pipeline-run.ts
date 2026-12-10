@@ -25,10 +25,13 @@ import {
   onRunEnded,
   syncTaskWithRun,
 } from "@scarn/core/tasks/task/application/on-run-ended";
+import type { SlackThreadReplyPort } from "@scarn/core/tasks/task/application/slack-thread-reply-port";
 import { noopTaskOutcomePort } from "@scarn/core/tasks/task/application/task-outcome-port";
 import { onTaskEnded } from "@scarn/core/tasks/task/application/on-task-ended";
 import {
   ConcurrencyGroupFullError,
+  fullConcurrencyGroupRef,
+  type FullConcurrencyGroupRef,
   type TaskGroup,
 } from "@scarn/core/tasks/task/application/task-group";
 import { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
@@ -39,8 +42,8 @@ import type {
   TaskRunSnapshotReader,
 } from "@scarn/core/tasks/task-run/application/task-run-snapshot-reader";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
-import type { TaskMessageRepo } from "@scarn/core/tasks/task-message/application/task-message-repo";
-import { TaskMessageEntity } from "@scarn/core/tasks/task-message/domain/task-message-entity";
+import type { EndedTaskSessions } from "@scarn/core/tasks/task-run/application/delete-task-sessions";
+import { followUpRunBase } from "@scarn/core/tasks/task/application/follow-up";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
 import {
@@ -49,11 +52,12 @@ import {
   type WaitingSubject,
 } from "@scarn/core/notifications/user-notification/application/notify-waiting-for-person";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
+import { ConversationMessageEntity } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
 import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
 import { loadWorkItemWaitingOnUserIds } from "@scarn/core/work-items/work-item/application/load-work-item-waiting-on";
 import { WorkItemCommentEntity } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-entity";
 import { parseWorkItemCommentId } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-id";
-import { DEFAULT_MAX_TURNS } from "@scarn/sdk/contracts/pipeline-document";
+import { taskMaxTurns } from "@scarn/core/tasks/task/domain/task-turns";
 import type { WorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-repo";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import { decide } from "../domain/engine/decide";
@@ -88,11 +92,10 @@ export type AdvancePipelineRunDeps = {
   grantRequestRepo: GrantRequestRepo;
   taskRunRepo: TaskRunRepo;
   taskRunSnapshotReader: Pick<TaskRunSnapshotReader, "loadOutcomes">;
-  taskMessageRepo: TaskMessageRepo;
   conversationRepo: ConversationRepo;
   workItemRepo: WorkItemRepo;
   workItemBlockRepo: WorkItemBlockRepo;
-  taskGroup: Pick<TaskGroup, "arrive" | "ended">;
+  taskGroup: Pick<TaskGroup, "arrive" | "ended" | "groupsOf">;
   notifications: NotifyWaitingForPersonDeps;
   timeProvider: TimeProvider;
   workNotifier: WorkNotifier;
@@ -100,6 +103,7 @@ export type AdvancePipelineRunDeps = {
     ManagedLaunchRepo,
     "closeAllForRun" | "listOperations"
   >;
+  slackThreadReply: SlackThreadReplyPort;
 };
 
 export type AdvanceOutcome = {
@@ -108,8 +112,8 @@ export type AdvanceOutcome = {
   completion: RunCompletion | null;
   /** Why `decide` did nothing, e.g. a late result for a superseded visit. */
   ignored: Ignored | null;
-  /** Messages attached to the Tasks this advance queued. */
-  messages: TaskMessageEntity[];
+  /** The steer messages this advance wrote to the conversations of the Tasks it queued. */
+  messages: ConversationMessageEntity[];
   queuedTaskIds: UuidV7[];
   /** Saved agent sessions of the Tasks this advance ended; delete after commit. */
   endedSessionObjectKeys: string[];
@@ -117,14 +121,29 @@ export type AdvanceOutcome = {
 
 export type AdvanceError = ResourceNotFoundError | CoreValidationError;
 
+/**
+ * Where a steer's Task goes (decision 19): into `conversationId`, following
+ * `previousTaskId` (whose session its first run restores), with the steer
+ * message stored there as `kind: steer`.
+ */
+export type SteerContext = {
+  conversationId: UuidV7;
+  previousTaskId: UuidV7;
+  quoteText: string | null;
+};
+
 export type AdvanceOptions = {
-  /** Quoted text stored with a `rerun_from` message. */
-  messageQuoteText?: string | null | undefined;
   /**
    * Checks the locked run before `decide`; an error stops the advance
    * before anything is written. Not passed on to follow-up advances.
    */
   check?(loaded: LoadedRun): Promise<AdvanceError | null>;
+  /**
+   * For a `rerun_from` with a message: runs after `check`, before `decide`,
+   * and says where the rerun's Task and its message go. Not passed on to
+   * follow-up advances.
+   */
+  steer?(loaded: LoadedRun): Promise<SteerContext | null>;
 };
 
 /** What an advance read about the run under its lock. */
@@ -132,6 +151,8 @@ export type LoadedRun = {
   run: PipelineRunEntity;
   version: PipelineGraphVersionEntity;
   history: PipelineRunHistory;
+  /** Collects the sessions of Tasks a hook ends; deleted after commit. */
+  endedTaskSessions: EndedTaskSessions;
   tx: DbExecutor;
 };
 
@@ -177,11 +198,15 @@ class CommandWriter {
   private readonly visitTaskEntities = new Map<UuidV7, TaskEntity>();
   private readonly tasks = new Map<string, TaskRunEntity>();
   public run: PipelineRunEntity;
-  public readonly messages: TaskMessageEntity[] = [];
+  public readonly messages: ConversationMessageEntity[] = [];
   public readonly queuedTaskIds: UuidV7[] = [];
   public readonly endedSessionObjectKeys = new Set<string>();
   /** Visits whose Task was dropped by a full concurrency group. */
-  public readonly droppedVisits: { visitId: string; error: EngineError }[] = [];
+  public readonly droppedVisits: {
+    visitId: string;
+    group: FullConcurrencyGroupRef;
+    error: EngineError;
+  }[] = [];
 
   constructor(
     run: PipelineRunEntity,
@@ -191,7 +216,7 @@ class CommandWriter {
     private readonly now: Date,
     private readonly deps: AdvancePipelineRunDeps,
     private readonly tx: DbExecutor,
-    private readonly options: AdvanceOptions,
+    private readonly steer: SteerContext | null,
   ) {
     this.run = run;
     this.visits = new Map(history.visits.map((visit) => [visit.id, visit]));
@@ -439,26 +464,32 @@ class CommandWriter {
       return await this.loadVisitTask(visit.taskId);
     }
     const stepDefinition = await this.stepDefinitionFor(queued.stepKey);
-    const arrival = await this.deps.taskGroup.arrive(
+    const memberships = await this.deps.taskGroup.groupsOf(
+      { projectId: this.run.projectId, workItemId: this.run.workItemId },
       {
-        projectId: this.run.projectId,
-        workItemId: this.run.workItemId,
-        stepKey: stepDefinition.key,
-        concurrency: stepDefinition.concurrency,
+        step: {
+          stepKey: stepDefinition.key,
+          concurrency: stepDefinition.concurrency,
+          namedGroups: stepDefinition.concurrencyGroups,
+        },
+        schedule: null,
       },
       this.tx,
     );
+    const arrival = await this.deps.taskGroup.arrive(memberships, this.tx);
     if (arrival.decision === "drop") {
       const error = new ConcurrencyGroupFullError(
-        { stepKey: stepDefinition.key },
+        arrival.group,
         arrival.heldBy,
       );
+      const group = fullConcurrencyGroupRef(arrival.group);
       this.droppedVisits.push({
         visitId: visit.id,
+        group,
         error: {
           name: ENGINE_ERRORS.concurrencyGroupFull,
           message: error.message,
-          cause: { heldBy: [...arrival.heldBy] },
+          cause: { group, heldBy: [...arrival.heldBy] },
         },
       });
       return null;
@@ -477,8 +508,10 @@ class CommandWriter {
         inputJson: queued.input,
         retryJson: node?.kind === "step" ? (node.retry ?? null) : null,
         grants: stepDefinition.grants,
-        maxTurns:
-          node?.kind === "step" ? (node.maxTurns ?? DEFAULT_MAX_TURNS) : null,
+        maxTurns: taskMaxTurns(
+          stepDefinition.maxTurns,
+          node?.kind === "step" ? node.maxTurns : undefined,
+        ),
         heartbeatSeconds: queued.heartbeatSeconds,
         executionTimeoutSeconds: queued.executionTimeoutSeconds,
         status:
@@ -487,12 +520,17 @@ class CommandWriter {
             : "queued",
         startedByUserId: this.run.triggeredByUserId,
         startedByAutomationId: this.run.startedByAutomationId,
-        previousTaskId:
-          previousRun?.kind === instructions.kind ? previousRun.taskId : null,
+        previousTaskId: this.steer
+          ? this.steer.previousTaskId
+          : previousRun?.kind === instructions.kind
+            ? previousRun.taskId
+            : null,
+        conversationId: this.steer?.conversationId ?? null,
         createdAt: this.now,
       }),
       this.tx,
     );
+    await this.deps.taskRepo.addMemberships(task, memberships, this.tx);
     this.visitTaskEntities.set(task.id, task);
     await this.deps.pipelineRunRepo.setVisitTask(visit.id, task.id, this.tx);
     this.visits.set(visit.id, visit.withTaskId(task.id));
@@ -507,14 +545,16 @@ class CommandWriter {
     if (!visitTask) {
       return;
     }
+    const steering = queued.message !== null ? this.steer : null;
     if (visitTask.status !== "waiting_for_concurrency_slot") {
       const task = await this.deps.taskRunRepo.create(
-        visitTask.newRun({
+        visitTask.startRun({
           id: parseUuidV7(queued.id),
-          number: queued.attemptNumber,
-          reason: queued.reason,
           status: "queued",
           baseBranch: queued.baseBranch,
+          ...(steering
+            ? await followUpRunBase(steering.previousTaskId, this.deps, this.tx)
+            : {}),
           now: this.now,
         }),
         this.tx,
@@ -526,27 +566,54 @@ class CommandWriter {
       this.visitTaskEntities.set(after.id, after);
     }
 
-    if (queued.message !== null) {
-      const author = this.visits.get(queued.visitId)?.createdByUserId;
-      if (!author) {
-        throw new InvariantViolationError(
-          "A step message needs the user who sent it",
-          "PIPELINE_RUN_MESSAGE_AUTHOR_MISSING",
-        );
-      }
-      this.messages.push(
-        await this.deps.taskMessageRepo.create(
-          TaskMessageEntity.create({
-            taskId: visitTask.id,
-            authorUserId: author,
-            body: queued.message,
-            quoteText: this.options.messageQuoteText ?? null,
-            createdAt: this.now,
-          }),
-          this.tx,
-        ),
+    if (steering && queued.message !== null) {
+      await this.writeSteerMessage(steering, queued.visitId, queued.message);
+    }
+  }
+
+  /**
+   * The steer's message, undelivered in the steer Task's conversation
+   * (`queued`), so the Task's first run takes it with any other message
+   * still pending there.
+   */
+  private async writeSteerMessage(
+    steering: SteerContext,
+    visitId: string,
+    body: string,
+  ): Promise<void> {
+    const author = this.visits.get(visitId)?.createdByUserId;
+    if (!author) {
+      throw new InvariantViolationError(
+        "A step message needs the user who sent it",
+        "PIPELINE_RUN_MESSAGE_AUTHOR_MISSING",
       );
     }
+    const conversation = await this.deps.conversationRepo.lock(
+      steering.conversationId,
+      this.tx,
+    );
+    if (!conversation) {
+      throw new InvariantViolationError(
+        `Conversation ${steering.conversationId} of a steer is missing`,
+        "PIPELINE_RUN_STEER_CONVERSATION_MISSING",
+      );
+    }
+    await this.deps.conversationRepo.save(
+      conversation.acceptPersonMessage(this.now),
+      this.tx,
+    );
+    this.messages.push(
+      await this.deps.conversationRepo.insertMessage(
+        ConversationMessageEntity.steer({
+          conversationId: conversation.id,
+          authorUserId: parseUuidV7(author),
+          body,
+          quoteText: steering.quoteText,
+          createdAt: this.now,
+        }),
+        this.tx,
+      ),
+    );
   }
 
   private async cancelTask(taskId: string): Promise<void> {
@@ -653,16 +720,25 @@ export const advancePipelineRun = async (
       );
     }
 
-    const { state, history, workItem } = await loadRunState(before, deps, tx);
-    const rejected = await options.check?.({
+    const loaded = await loadRunState(before, deps, tx);
+    const { history, workItem } = loaded;
+    const hookSessions: EndedTaskSessions = new Set();
+    const hookInput: LoadedRun = {
       run: before,
       version,
       history,
+      endedTaskSessions: hookSessions,
       tx,
-    });
+    };
+    const rejected = await options.check?.(hookInput);
     if (rejected) {
       return Result.err(rejected);
     }
+    const steer = (await options.steer?.(hookInput)) ?? null;
+    const state =
+      hookSessions.size === 0 && steer === null
+        ? loaded.state
+        : (await loadRunState(before, deps, tx)).state;
     const now = deps.timeProvider.now();
     let decided;
     try {
@@ -685,7 +761,7 @@ export const advancePipelineRun = async (
       now,
       deps,
       tx,
-      options,
+      steer,
     );
     for (const command of decided.commands) {
       await writer.apply(command);
@@ -696,7 +772,10 @@ export const advancePipelineRun = async (
         : await deps.pipelineRunRepo.save(writer.run, tx);
     const messages = [...writer.messages];
     const queuedTaskIds = [...writer.queuedTaskIds];
-    const endedSessionObjectKeys = new Set(writer.endedSessionObjectKeys);
+    const endedSessionObjectKeys = new Set([
+      ...hookSessions,
+      ...writer.endedSessionObjectKeys,
+    ]);
 
     for (const dropped of writer.droppedVisits) {
       const outcome = await advancePipelineRun(
@@ -704,7 +783,6 @@ export const advancePipelineRun = async (
         { type: "task_dropped", ...dropped },
         deps,
         tx,
-        { messageQuoteText: options.messageQuoteText },
       );
       if (!outcome.ok) {
         return outcome;

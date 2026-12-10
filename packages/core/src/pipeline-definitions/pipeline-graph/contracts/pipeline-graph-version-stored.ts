@@ -118,20 +118,63 @@ const storedNodeV1Schema = z.discriminatedUnion("kind", [
   }),
 ]);
 
-export const storedPipelineDocumentV1Schema = z
-  .looseObject({
-    $schema: z.string().optional(),
-    schemaVersion: z.literal(1),
-    key: z.string(),
-    title: z.string().optional(),
-    timeoutSeconds: z.number().optional(),
-    workItemFields: z.record(z.string(), z.string()).optional(),
-    start: storedRouteV1Schema,
-    nodes: z.record(z.string(), storedNodeV1Schema),
-  })
+const storedPipelineDocumentV1Shape = z.looseObject({
+  $schema: z.string().optional(),
+  schemaVersion: z.literal(1),
+  key: z.string(),
+  title: z.string().optional(),
+  timeoutSeconds: z.number().optional(),
+  workItemFields: z.record(z.string(), z.string()).optional(),
+  start: storedRouteV1Schema,
+  nodes: z.record(z.string(), storedNodeV1Schema),
+});
+
+type StoredPipelineDocumentV1 = z.infer<typeof storedPipelineDocumentV1Shape>;
+
+/**
+ * v1 → v2: a step node's `retry[].maxAttempts` counted the retries after the
+ * first attempt; from v2 it counts every attempt of a turn, the first
+ * included, so each one gets +1.
+ */
+export const pipelineDocumentV1ToV2 = (
+  document: StoredPipelineDocumentV1,
+): StoredPipelineDocumentV1 => ({
+  ...document,
+  nodes: Object.fromEntries(
+    Object.entries(document.nodes).map(([id, node]) => [
+      id,
+      node.kind === "step" && node.retry !== undefined
+        ? {
+            ...node,
+            retry: node.retry.map((entry) => ({
+              ...entry,
+              maxAttempts: entry.maxAttempts + 1,
+            })),
+          }
+        : node,
+    ]),
+  ),
+});
+
+/**
+ * v1: `retry[].maxAttempts` is the number of retries after the first
+ * attempt. Read through {@link pipelineDocumentV1ToV2}.
+ */
+export const storedPipelineDocumentV1Schema = storedPipelineDocumentV1Shape
+  .transform(pipelineDocumentV1ToV2)
   .transform((document) => document as PipelineDocument);
 
-export const CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION = 1;
+/**
+ * v2: the v1 shape, with `retry[].maxAttempts` counting every attempt of a
+ * turn, the first included (`maxAttempts: 1` never retries). The document's
+ * own `schemaVersion` (the SDK format's) stays 1.
+ */
+export const storedPipelineDocumentV2Schema =
+  storedPipelineDocumentV1Shape.transform(
+    (document) => document as PipelineDocument,
+  );
+
+export const CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION = 2;
 
 /** The JSON column of a `pipeline_graph_versions` row, as read. */
 export type StoredPipelineGraphVersionColumns = { definitionJson: unknown };
@@ -143,11 +186,13 @@ export type StoredPipelineGraphVersionColumns = { definitionJson: unknown };
 export const readStoredPipelineDocument = createStoredReader<
   StoredPipelineGraphVersionColumns,
   PipelineDocument,
-  1
+  1 | 2
 >({
   current: CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION,
   byVersion: {
     1: (columns) =>
       storedPipelineDocumentV1Schema.safeParse(columns.definitionJson),
+    2: (columns) =>
+      storedPipelineDocumentV2Schema.safeParse(columns.definitionJson),
   },
 });

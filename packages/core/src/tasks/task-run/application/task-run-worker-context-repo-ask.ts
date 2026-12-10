@@ -1,42 +1,103 @@
 /**
- * What a chat (repo conversation) run is told on top of its stored prompt:
- * the repo-ask instruction that replaces the owning-work-item line, and the
- * current-turn preamble sent into a restored session every turn (decision 8
- * in `docs/plans/repo-conversations.md`). Instructions only; nothing here
- * changes which tools the agent has.
+ * What a chat run is told on top of its stored prompt: the chat instruction
+ * that replaces the owning-work-item line, and the current-turn preamble
+ * sent into a restored session every turn (decision 8 in
+ * `docs/plans/repo-conversations.md`; git lines per decision 4 of
+ * `docs/plans/explicit-chats.md`). Instructions only; nothing here changes
+ * which tools the agent has.
  */
+
+import { workItemPrompt } from "@scarn/sdk/definitions/steps/work-item-features";
+import type { Grant } from "@scarn/core/tasks/task/domain/grants";
 
 export type ChatRepoContext = {
   taskRunId: string;
   gitUrl: string;
+  /** The branch the run checks out (`chatCheckoutBranch`). */
   baseBranch: string | null;
+  /** The chat config's `git.baseBranch`, possibly an unrendered template. */
+  configuredBaseBranch: string | null;
   baseCommit: string | null;
+  /** Whether the run's git can push (`"auto"`) or not (`"none"`). */
+  gitCredentials: "auto" | "none";
+  /** The chat Task's grants: its config's `features.workItems`, all on `project`. */
+  grants: readonly Grant[];
 };
 
+/**
+ * The branch a chat run checks out, as far as the server knows it: the
+ * run's own `baseBranch` (the branch a follow-up continues, or the one its
+ * turn pinned), else the chat config's `git.baseBranch` when it has no
+ * `{{env.X}}` token. Null leaves the choice to the worker, which renders a
+ * templated config branch, else uses the repo's configured or default
+ * branch.
+ */
+export const chatCheckoutBranch = (
+  runBaseBranch: string | null,
+  configuredBaseBranch: string | null,
+): string | null =>
+  runBaseBranch ??
+  (configuredBaseBranch !== null && !configuredBaseBranch.includes("{{")
+    ? configuredBaseBranch
+    : null);
+
 const describeCheckout = (context: ChatRepoContext): string => {
-  const branch = context.baseBranch ?? "the repository's default branch";
+  const branch =
+    context.baseBranch ??
+    (context.configuredBaseBranch === null
+      ? "the repository's default branch"
+      : "the chat's configured base branch");
   return context.baseCommit
     ? `${context.gitUrl}, branch ${branch}, commit ${context.baseCommit}`
     : `${context.gitUrl}, branch ${branch}, at the commit pinned when this conversation first ran`;
 };
 
-/** The repo-ask instruction: advisory, grounded in the pinned commit. */
+/**
+ * How the agent may change code (decision 4 of
+ * `docs/plans/explicit-chats.md`): push a feature branch it names with
+ * `"auto"` credentials, else propose the change. Framing, so it holds under
+ * custom `instructions` too.
+ */
+const gitLines = (context: ChatRepoContext): string[] =>
+  context.gitCredentials === "auto"
+    ? [
+        "To change code, create a feature branch, commit and push it. Never push the base branch. Name the branch in your answer.",
+      ]
+    : [
+        "Changes you make here can't be pushed, so propose them instead: give any change as a patch or snippet in your answer.",
+      ];
+
+/**
+ * What the agent may do with work items (decision 9 of
+ * `docs/plans/explicit-chats.md`): nothing without grants, else a
+ * `workItemPrompt` section per grant, worded as a step's.
+ */
+const workItemLines = (grants: readonly Grant[]): string[] =>
+  grants.length === 0
+    ? ["Do not create, change or close work items."]
+    : [
+        "Work items: you may do only what these sections allow.",
+        "",
+        grants.map(workItemPrompt).join("\n\n"),
+        "",
+      ];
+
+/** The chat instruction: grounded in the checked-out commit. */
 export const buildRepoAskPromptLines = (context: ChatRepoContext): string[] => [
-  `You are answering questions about this repository: ${describeCheckout(context)}.`,
-  "This conversation is advisory. Explain and propose; do not edit files, commit, push, or create, change or close work items.",
-  "Give any proposed change as a patch or snippet in your answer.",
-  "Cite files by their path at the pinned commit, with line numbers where they help.",
-  "To read another Task in this project by its id, use `scarn-get-task` (its status, runs and messages) and `scarn-get-task-transcript` (writes each run's agent transcript to a file you can search and read).",
-  "When you have answered, end your turn: your final message is sent to the person, and you continue here when they reply. Don't call `scarn-end-conversation` to finish an ordinary answer.",
+  `You are working in this repository: ${describeCheckout(context)}.`,
+  ...workItemLines(context.grants),
+  ...gitLines(context),
+  "Cite files by their path at the checked-out commit, with line numbers where they help.",
+  "When you have answered, end your turn: your final message is sent to the person, and you continue here when they reply.",
 ];
 
 const FRESH_CHECKOUT_TEXT =
-  "Your workspace is a fresh checkout at the same commit; files you changed in earlier turns and any runtime state are not preserved.";
+  "Your workspace is a fresh checkout of the branch and commit above; uncommitted or unpushed changes from earlier turns and any runtime state are not preserved.";
 
 /**
- * The current-turn preamble for a restored chat session: the run, the pinned
- * repo, branch and commit, the advisory rules, and that the checkout is
- * fresh. Ends with a blank line, so the turn's input follows it.
+ * The current-turn preamble for a restored chat session: the run, the
+ * checked-out repo, branch and commit, the chat's rules, and that the
+ * checkout is fresh. Ends with a blank line, so the turn's input follows it.
  */
 export const buildChatTurnPreamble = (context: ChatRepoContext): string =>
   [

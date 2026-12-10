@@ -22,6 +22,10 @@ import {
   type LogArchive,
 } from "@scarn/core/tasks/task/domain/log-archive";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
+import {
+  validatedStepConcurrency,
+  type StepConcurrency,
+} from "./step-concurrency";
 
 // `code` steps are plain functions instead of LLM prompts — the worker
 // resolves `entrypointJson` (below) against the target repo's checkout, finds
@@ -110,6 +114,8 @@ export type StepDefinitionEntityProps = {
    * `waiting` more wait for a slot; null for no limit.
    */
   concurrency?: StepConcurrency | null | undefined;
+  /** Keys of the named concurrency groups every Task of this version joins; omitted means none. */
+  concurrencyGroups?: readonly string[] | undefined;
   /**
    * When run logs are archived; omitted means `always`. `on-failure` is for
    * `code` steps only.
@@ -127,11 +133,7 @@ export type StepDefinitionEntityProps = {
   updatedAt?: Date | string | null | undefined;
 };
 
-/** A step's per-work-item concurrency limit. */
-export type StepConcurrency = {
-  max: number;
-  waiting: number;
-};
+export type { StepConcurrency } from "./step-concurrency";
 
 export type CreateStepDefinitionEntityProps = Omit<
   StepDefinitionEntityProps,
@@ -269,6 +271,7 @@ export class StepDefinitionEntity {
   public readonly grants: readonly Grant[];
   public readonly maxTurns: number | null;
   public readonly concurrency: StepConcurrency | null;
+  public readonly concurrencyGroups: readonly string[];
   public readonly logArchive: LogArchive;
   public readonly grantRequests: boolean;
   public readonly taskExecutionConfigId: UuidV7 | null;
@@ -294,6 +297,7 @@ export class StepDefinitionEntity {
     this.grants = props.grants ?? [];
     this.maxTurns = props.maxTurns ?? null;
     this.concurrency = props.concurrency ?? null;
+    this.concurrencyGroups = props.concurrencyGroups ?? [];
     this.logArchive = props.logArchive ?? DEFAULT_LOG_ARCHIVE;
     this.grantRequests = props.grantRequests ?? false;
     this.taskExecutionConfigId =
@@ -423,23 +427,16 @@ export class StepDefinitionEntity {
         "STEP_DEFINITION_MAX_TURNS_INVALID",
       );
     }
-    const concurrency = props.concurrency
-      ? { max: props.concurrency.max, waiting: props.concurrency.waiting }
-      : null;
-    if (concurrency !== null) {
-      if (!Number.isInteger(concurrency.max) || concurrency.max < 1) {
-        throw new CoreValidationError(
-          "Step definition concurrency max must be an integer of at least 1",
-          "STEP_DEFINITION_CONCURRENCY_MAX_INVALID",
-        );
-      }
-      if (!Number.isInteger(concurrency.waiting) || concurrency.waiting < 0) {
-        throw new CoreValidationError(
-          "Step definition concurrency waiting must be a non-negative integer",
-          "STEP_DEFINITION_CONCURRENCY_WAITING_INVALID",
-        );
-      }
+    if (props.grantRequests === true && maxTurns === null) {
+      throw new CoreValidationError(
+        `Step "${key}": grantRequests needs turns (maxTurns). Asking for access pauses the Task until a person decides, and only a step with turns can pause.`,
+        "STEP_GRANT_REQUESTS_NEED_TURNS",
+      );
     }
+    const { concurrency, concurrencyGroups } = validatedStepConcurrency(
+      props.concurrency ?? null,
+      props.concurrencyGroups ?? [],
+    );
 
     const logArchive = props.logArchive ?? DEFAULT_LOG_ARCHIVE;
     if (!isLogArchive(logArchive)) {
@@ -468,6 +465,7 @@ export class StepDefinitionEntity {
       grants: parsedGrants.data,
       maxTurns,
       concurrency,
+      concurrencyGroups,
       logArchive,
     };
   }
@@ -529,6 +527,7 @@ export class StepDefinitionEntity {
       grants: this.grants,
       maxTurns: this.maxTurns,
       concurrency: this.concurrency,
+      concurrencyGroups: this.concurrencyGroups,
       logArchive: this.logArchive,
       grantRequests: this.grantRequests,
       taskExecutionConfigId: this.taskExecutionConfigId,

@@ -9,8 +9,8 @@ export const taskRunEntityToContract = (
 ): TaskRunContract => ({
   id: task.id,
   taskId: task.taskId,
-  number: task.number,
-  reason: task.reason,
+  turn: task.turn,
+  attempt: task.attempt,
   projectId: task.projectId,
   workItemId: task.workItemId,
   taskExecutionConfigId: task.taskExecutionConfigId,

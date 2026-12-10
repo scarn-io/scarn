@@ -1,20 +1,22 @@
 import type { ProjectRole } from "@/projects/project/domain/project-role";
 /**
  * Shared setup for the repo conversation (chat) suites: a project, and calls
- * to create, answer, fail, reply to, retry, end and delete a chat, all through
+ * to create, answer, fail, reply to, retry, stop and delete a chat, all through
  * the API. Actors are user IDs: the project owner, `ANONYMOUS_ACTOR_ID` (no
  * session), or a user made by `member`. Call inside a `describe`.
  */
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { ANONYMOUS_ACTOR_ID } from "@/access/authorization/anonymous-actor";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
+import type { CreateRepoConversationBody } from "@/conversations/conversation/contracts/conversation-contracts";
 import { InMemoryObjectStore } from "@/artifacts/infra/in-memory-object-store";
 import type { ObjectStore } from "@/artifacts/object-store";
+import type { TimeProvider } from "@/lib/time-provider";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { getDb } from "@/lib/db";
 import { CoreError } from "@/lib/errors";
 import { Result } from "@/lib/result";
-import { taskRuns } from "@/lib/db/schema";
+import { taskRuns, tasks } from "@/lib/db/schema";
 import { createHandOverHarness } from "tests/tasks/task/integration/hand-over-test-support";
 import { unwrapAsync } from "tests/utils";
 
@@ -72,7 +74,7 @@ export class PresigningObjectStore extends InMemoryObjectStore {
 }
 
 export const createRepoConversationHarness = (
-  options: { objectStore?: ObjectStore } = {},
+  options: { objectStore?: ObjectStore; timeProvider?: TimeProvider } = {},
 ) => {
   const h = createHandOverHarness(options);
   const sessions = new Map<UuidV7, { authorization: string }>();
@@ -92,13 +94,36 @@ export const createRepoConversationHarness = (
     return { headers: { ...found } };
   };
 
-  /** Ends the chat as `actorId` (the project owner by default). */
-  const end = async (conversationId: string, actorId?: UuidV7) =>
-    await resultOf(
-      h.apiClient.api
-        .conversations({ conversationId })
-        .end.post(undefined, headersFor(actorId)),
-    );
+  /**
+   * Stops the chat as `actorId` (the project owner by default) the way End
+   * did before it was removed: Cancel on its latest Task, unless that Task
+   * has ended.
+   */
+  const end = async (
+    conversationId: string,
+    actorId?: UuidV7,
+  ): Promise<Result<{ conversationId: string }, CoreError>> => {
+    const [latest] = await getDb()
+      .select({ id: tasks.id, status: tasks.status })
+      .from(tasks)
+      .where(eq(tasks.conversationId, conversationId))
+      .orderBy(desc(tasks.createdAt), desc(tasks.id))
+      .limit(1);
+    if (
+      latest &&
+      !["succeeded", "failed", "cancelled"].includes(latest.status)
+    ) {
+      const cancelled = await resultOf(
+        h.apiClient.api
+          .tasks({ taskId: latest.id })
+          .cancel.post(undefined, headersFor(actorId)),
+      );
+      if (!cancelled.ok) {
+        return cancelled;
+      }
+    }
+    return Result.ok({ conversationId });
+  };
 
   /** Deletes the chat as `actorId` (the project owner by default). */
   const remove = async (conversationId: string, actorId?: UuidV7) =>
@@ -111,25 +136,35 @@ export const createRepoConversationHarness = (
   /**
    * Opens a chat through `POST /projects/:projectId/conversations`: its IDs
    * and the returned detail. Throws the route's error as a `CoreError`.
+   * A chat is in default mode: an answer ends its Task and a reply starts a
+   * follow-up. `maxTurns` makes its Task a `turns` Task instead, one that
+   * pauses on an answer, for a suite that needs a paused Task.
    */
   const create = async (
     body = "How does checkout work?",
     actorId?: UuidV7,
     projectId: UuidV7 = h.requireSetup().projectId,
-    environment?: { name: string } | null,
+    maxTurns: number | null = null,
+    overrides?: CreateRepoConversationBody["overrides"],
   ) => {
     const detail = Result.unwrap(
       await resultOf(
         h.apiClient.api
           .projects({ projectId })
           .conversations.post(
-            environment === undefined ? { body } : { body, environment },
+            overrides === undefined ? { body } : { body, overrides },
             headersFor(actorId),
           ),
       ),
     );
     if (!detail.taskId || !detail.latestRun) {
       throw new Error("Expected a chat with its Task and first run");
+    }
+    if (maxTurns !== null) {
+      await getDb()
+        .update(tasks)
+        .set({ maxTurns })
+        .where(eq(tasks.id, detail.taskId));
     }
     return {
       conversationId: detail.id,
@@ -255,7 +290,22 @@ export const createRepoConversationHarness = (
       .select()
       .from(taskRuns)
       .where(eq(taskRuns.taskId, taskId))
-      .orderBy(asc(taskRuns.number));
+      .orderBy(asc(taskRuns.turn), asc(taskRuns.attempt));
+
+  /** The chat's latest Task (a follow-up after a reply to an answer) and its latest run. */
+  const latestOf = async (conversationId: string) => {
+    const [task] = await getDb()
+      .select()
+      .from(tasks)
+      .where(eq(tasks.conversationId, conversationId))
+      .orderBy(desc(tasks.createdAt), desc(tasks.id))
+      .limit(1);
+    const run = task ? (await runsOf(task.id)).at(-1) : undefined;
+    if (!task || !run) {
+      throw new Error("Expected the chat's latest Task with a run");
+    }
+    return { taskId: task.id, task, taskRunId: run.id, run };
+  };
 
   const reply = async (conversationId: UuidV7, body: string) => {
     const result = await h
@@ -406,6 +456,7 @@ export const createRepoConversationHarness = (
     fail,
     cancel,
     runsOf,
+    latestOf,
     reply,
     retry,
     conversationOf,

@@ -113,7 +113,8 @@ export class DrizzleArtifactRepo implements ArtifactRepo {
         artifact: taskArtifacts,
         nodeKey: nodeVisits.nodeId,
         pipelineRunId: nodeVisits.pipelineRunId,
-        attemptNumber: taskRuns.number,
+        turn: taskRuns.turn,
+        attempt: taskRuns.attempt,
       })
       .from(taskArtifacts)
       .leftJoin(taskRuns, eq(taskRuns.id, taskArtifacts.taskRunId))
@@ -129,7 +130,8 @@ export class DrizzleArtifactRepo implements ArtifactRepo {
       ...toArtifactContract(row.artifact),
       deletedAt: row.artifact.deletedAt?.toISOString() ?? null,
       pipelineRunId: (row.pipelineRunId as UuidV7 | null) ?? null,
-      attemptNumber: row.pipelineRunId === null ? null : row.attemptNumber,
+      turn: row.pipelineRunId === null ? null : row.turn,
+      attempt: row.pipelineRunId === null ? null : row.attempt,
       nodeKey: row.nodeKey ?? null,
     };
   }

@@ -83,7 +83,7 @@ describe("project Tasks list filters", () => {
         id: conversationId,
         projectId: input.projectId,
         workItemId: input.workItemId,
-        status: "waiting_for_person",
+        status: "idle",
       });
     }
     const code = input.kind === "code";
@@ -227,6 +227,7 @@ describe("project Tasks list filters", () => {
       expect(attention.counts).toEqual({
         waiting_for_concurrency_slot: 0,
         waiting_for_work: 1,
+        waiting_for_turn: 0,
         queued: 0,
         running: 1,
         waiting_for_person: 1,
@@ -315,12 +316,12 @@ describe("project Tasks list filters", () => {
         text: "Tests failed 3 of 40",
       });
       expect(failed?.durationMs).toBe(3 * 60_000 + 5_000);
-      expect(failed?.runNumber).toBe(2);
+      expect(failed?.latestRun).toEqual({ turn: 1, attempt: 2 });
       expect(failed?.pipelineRun).toBeNull();
 
       expect(code?.latest).toEqual({ kind: "log", text: "checked 12 files" });
       expect(code?.durationMs).toBeGreaterThanOrEqual(60_000);
-      expect(code?.runNumber).toBe(1);
+      expect(code?.latestRun).toEqual({ turn: 1, attempt: 1 });
       expect(code?.pipelineRun).toEqual({ name: "Ship it", number: 2 });
       expect(code?.source).toEqual({ kind: "code", name: "Lint" });
 
@@ -329,7 +330,7 @@ describe("project Tasks list filters", () => {
         text: "Which database should I use?",
       });
       expect(waiting?.durationMs).toBeNull();
-      expect(waiting?.runNumber).toBeNull();
+      expect(waiting?.latestRun).toBeNull();
 
       expect(blocked?.latest).toBeNull();
       expect(blocked?.durationMs).toBeNull();

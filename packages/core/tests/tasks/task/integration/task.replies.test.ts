@@ -3,11 +3,11 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { conversations, taskRuns } from "@/lib/db/schema";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { replyToTask } from "@/tasks/task/application/reply-to-task";
-import type {
-  ActedOnTask,
-  ActOnTaskDeps,
-} from "@/tasks/task/application/resume-task";
+import {
+  sendMessage,
+  type SendMessageDeps,
+} from "@/conversations/conversation/application/send-message";
+import type { ActedOnTask } from "@/tasks/task/application/resume-task";
 import type { DbExecutor } from "@/lib/db/db-executor";
 import type { ResourceNotFoundError } from "@/lib/errors";
 import type { Result } from "@/lib/result";
@@ -19,9 +19,8 @@ import { concurrentTest, unwrapAsync } from "tests/utils";
 import { createHandOverHarness } from "./hand-over-test-support";
 
 /**
- * Replies go to the Task: a reply, or continuing without one, queues a
- * standalone Task's `continuation` run on the yielded run's work branch;
- * Done ends a Task with no result schema.
+ * A message to a paused Task's conversation queues its next turn on the
+ * yielded run's work branch.
  */
 describe("replying to a Task", () => {
   const {
@@ -36,7 +35,7 @@ describe("replying to a Task", () => {
   const actAsOwner = async <I>(
     action: (
       input: I,
-      deps: ActOnTaskDeps,
+      deps: SendMessageDeps,
       tx: DbExecutor,
     ) => Promise<Result<ActedOnTask, ResourceNotFoundError>>,
     input: I,
@@ -62,7 +61,9 @@ describe("replying to a Task", () => {
   const runsOf = async (taskId: UuidV7) =>
     (
       await getDb().select().from(taskRuns).where(eq(taskRuns.taskId, taskId))
-    ).sort((left, right) => left.number - right.number);
+    ).sort(
+      (left, right) => left.turn - right.turn || left.attempt - right.attempt,
+    );
 
   const conversationOf = async (conversationId: UuidV7) =>
     (
@@ -77,14 +78,14 @@ describe("replying to a Task", () => {
     async () => {
       const { taskId, conversationId } = await handedOver();
 
-      await actAsOwner(replyToTask, { conversationId, body: "v2, please." });
+      await actAsOwner(sendMessage, { conversationId, body: "v2, please." });
 
       expect((await loadTask(taskId))?.status).toBe("queued");
       expect(await runsOf(taskId)).toMatchObject([
-        { number: 1, status: "yielded" },
+        { turn: 1, attempt: 1, status: "yielded" },
         {
-          number: 2,
-          reason: "continuation",
+          turn: 2,
+          attempt: 1,
           status: "queued",
           baseBranch: "scarn/hand-over-1",
         },
@@ -98,9 +99,7 @@ describe("replying to a Task", () => {
         ["agent", "v1 or v2?"],
         ["person", "v2, please."],
       ]);
-      expect((await conversationOf(conversationId))?.status).toBe(
-        "reply_pending",
-      );
+      expect((await conversationOf(conversationId))?.status).toBe("queued");
     },
   );
 
@@ -111,7 +110,7 @@ describe("replying to a Task", () => {
       const { workNotifier, enqueued } = recordingWorkNotifier();
 
       await actAsOwner(
-        replyToTask,
+        sendMessage,
         { conversationId, body: "v2, please." },
         workNotifier,
       );
@@ -135,69 +134,10 @@ describe("replying to a Task", () => {
       await reply("v2.");
       const second = await reply("And keep v1 working.");
 
-      expect(second.status).toBe("reply_pending");
+      expect(second.status).toBe("queued");
       expect(await runsOf(taskId)).toHaveLength(2);
     },
   );
-
-  concurrentTest(
-    "Done succeeds a Task with no result schema with { conversationId, summary }",
-    async () => {
-      const { taskId, conversationId } = await handedOver(
-        "conversation",
-        "Plan: ship v2 behind a flag.",
-      );
-
-      const ended = await unwrapAsync(
-        conversationRoutes(conversationId).done.post(undefined, {
-          headers: requireSetup().headers,
-        }),
-      );
-
-      expect(ended.messages.at(-1)).toMatchObject({
-        authorKind: "system",
-        body: expect.stringMatching(/^.+ ended the conversation$/) as string,
-      });
-      expect(await loadTask(taskId)).toMatchObject({
-        status: "succeeded",
-        resultJson: { conversationId, summary: "Plan: ship v2 behind a flag." },
-      });
-      expect(await runsOf(taskId)).toHaveLength(1);
-    },
-  );
-
-  concurrentTest("Done is refused on a Task with a result schema", async () => {
-    const { taskId, conversationId } = await handedOver();
-
-    const refused = await conversationRoutes(conversationId).done.post(
-      undefined,
-      { headers: requireSetup().headers },
-    );
-
-    expect(refused.status).toBe(422);
-    expect(refused.error?.value).toMatchObject({
-      code: "CONVERSATION_STEP_HAS_RESULT_SCHEMA",
-    });
-    expect((await loadTask(taskId))?.status).toBe("waiting_for_person");
-    expect(
-      (await messagesOf(conversationId)).map((each) => each.authorKind),
-    ).toEqual(["agent"]);
-  });
-
-  concurrentTest("acting on a Task that isn't waiting is refused", async () => {
-    const { taskId, conversationId } = await handedOver("conversation");
-    await actAsOwner(replyToTask, { conversationId, body: "v2, please." });
-
-    const response = await conversationRoutes(conversationId).done.post(
-      undefined,
-      { headers: requireSetup().headers },
-    );
-    expect(response.status).toBe(409);
-    expect(response.error?.value).toMatchObject({
-      code: "CONVERSATION_NOT_WAITING",
-    });
-    expect(await runsOf(taskId)).toHaveLength(2);
-  });
 
   concurrentTest(
     "a person without access to the project can't reply",

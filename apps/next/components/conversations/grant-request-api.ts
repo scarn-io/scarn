@@ -16,6 +16,7 @@ import {
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { parseApiError } from "@/app/_lib/api-error";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
+import { conversationPhase } from "./conversation-phase";
 
 export type GrantRequest = GrantRequestContract;
 
@@ -130,9 +131,14 @@ export function useGrantRequest(
  * carries one, the agent waits, and no decision was recorded. Null otherwise.
  */
 export function pendingGrantRequestId(
-  conversation: Pick<ConversationContract, "status" | "messages"> | null,
+  conversation: Pick<
+    ConversationContract,
+    "status" | "latestTaskStatus" | "messages"
+  > | null,
 ): string | null {
-  if (conversation?.status !== "waiting_for_person") return null;
+  if (!conversation || conversationPhase(conversation) !== "waiting") {
+    return null;
+  }
   const lastAgent = conversation.messages
     .filter((message) => message.authorKind === "agent")
     .at(-1);

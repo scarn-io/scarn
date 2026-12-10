@@ -46,9 +46,7 @@ describe("an mcp_tool Task", () => {
     expect(task.toolCallJson).toEqual(toolCall());
     expect(task.toJSON().toolCallJson).toEqual(toolCall());
 
-    const run = task.newRun({
-      number: 1,
-      reason: "initial",
+    const run = task.startRun({
       status: "queued",
       now: NOW,
     });

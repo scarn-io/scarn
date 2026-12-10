@@ -1,31 +1,74 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type {
+  ConcurrencyGroupEntity,
+  ConcurrencyGroupKind,
+  ConcurrencyGroupPer,
+} from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-entity";
+import type {
   PrunableScheduledTask,
   ScheduledTaskRetentionPolicy,
 } from "@scarn/core/tasks/scheduled-task-retention/domain/scheduled-task-retention";
 import type { TaskEntity, TaskStatus } from "../domain/task-entity";
 
-/** A concurrency group of the Tasks of one step key on one work item. */
-export type StepConcurrencyGroupKey = {
+/**
+ * One instance of a concurrency group: the group row (`groupId`, with its
+ * kind, name, `per` and limit as stored) and the `scope`, the value of its
+ * `per` its Tasks share (a work item ID, or `''` project-wide). Its Tasks
+ * are those with a membership of the group at that scope. A null `max` sets
+ * no limit.
+ */
+export type ConcurrencyGroupKey = {
+  groupId: UuidV7;
   projectId: UuidV7;
-  stepKey: string;
-  workItemId: UuidV7;
+  kind: ConcurrencyGroupKind;
+  name: string;
+  per: ConcurrencyGroupPer;
+  scope: string;
+  max: number | null;
+  waiting: number | null;
 };
 
-/** A concurrency group of the Tasks one schedule started. */
-export type ScheduleConcurrencyGroupKey = {
-  projectId: UuidV7;
-  scheduleId: UuidV7;
+/** One Task of a conversation, as the conversation's transcript names it. */
+export type ConversationTaskRecord = {
+  id: UuidV7;
+  status: TaskStatus;
+  name: string | null;
+  maxTurns: number | null;
+  hasResultSchema: boolean;
+  /** The step visit that created the Task; null outside a pipeline. */
+  visitId: UuidV7 | null;
+  createdAt: Date;
 };
 
-export type ConcurrencyGroupKey =
-  StepConcurrencyGroupKey | ScheduleConcurrencyGroupKey;
+/**
+ * A Task's place in one instance of a concurrency group: the group row and
+ * the Task's value for its `per` (the work item ID, or `''` project-wide).
+ */
+export type TaskMembership = {
+  group: ConcurrencyGroupEntity;
+  scope: string;
+};
+
+/** The group instance a membership places its Task in. */
+export const concurrencyGroupKeyOf = ({
+  group,
+  scope,
+}: TaskMembership): ConcurrencyGroupKey => ({
+  groupId: group.id,
+  projectId: group.projectId,
+  kind: group.kind,
+  name: group.name,
+  per: group.per,
+  scope,
+  max: group.limit?.max ?? null,
+  waiting: group.limit?.waiting ?? null,
+});
 
 /**
  * The Task columns its runs' worker context reads: who started it, its
- * conversation and step definition, its grants and turns, and its
- * environment selection.
+ * conversation and step definition, its grants and turns, its
+ * environment selection, and its chat config.
  */
 export type TaskRunFacts = Pick<
   TaskEntity,
@@ -33,16 +76,14 @@ export type TaskRunFacts = Pick<
   | "workItemId"
   | "stepDefinitionId"
   | "conversationId"
+  | "previousTaskId"
   | "startedByScheduleId"
   | "grants"
   | "grantRequests"
   | "maxTurns"
   | "environmentSelection"
+  | "chatConfig"
 >;
-
-export const isScheduleConcurrencyGroup = (
-  group: ConcurrencyGroupKey,
-): group is ScheduleConcurrencyGroupKey => "scheduleId" in group;
 
 export type TaskRepo = {
   load(id: UuidV7, dbExecutor?: DbExecutor): Promise<TaskEntity | null>;
@@ -69,6 +110,23 @@ export type TaskRepo = {
     dbExecutor?: DbExecutor,
   ): Promise<Map<UuidV7, TaskStatus>>;
   create(task: TaskEntity, dbExecutor?: DbExecutor): Promise<TaskEntity>;
+  /**
+   * Stores the new Task's concurrency group memberships, in the transaction
+   * that created it. Writing none is a no-op.
+   */
+  addMemberships(
+    task: Pick<TaskEntity, "id" | "projectId">,
+    memberships: readonly TaskMembership[],
+    dbExecutor: DbExecutor,
+  ): Promise<void>;
+  /**
+   * The group instances the Task is a member of, with each group's stored
+   * row (deleted or not), ordered by group ID.
+   */
+  listMemberships(
+    taskId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<ConcurrencyGroupKey[]>;
   /**
    * The `scheduledFor` of the latest succeeded Task the schedule started;
    * null when none has succeeded.
@@ -100,34 +158,50 @@ export type TaskRepo = {
     dbExecutor: DbExecutor,
   ): Promise<PrunableScheduledTask[]>;
   /**
-   * Takes the transaction-scoped advisory lock of a concurrency group (a
-   * step key on a work item, or a schedule), so arrivals and promotions in
-   * it take turns.
+   * Takes the transaction-scoped advisory locks of the concurrency group
+   * instances, each once, sorted by lock key (`inLockOrder`), so arrivals,
+   * retries and promotions in them take turns and never deadlock.
    */
-  lockConcurrencyGroup(
-    group: ConcurrencyGroupKey,
+  lockConcurrencyGroups(
+    groups: readonly ConcurrencyGroupKey[],
     dbExecutor: DbExecutor,
   ): Promise<void>;
+  /**
+   * Takes the instance's advisory lock only if no other transaction holds
+   * it, without waiting; true when taken. For a lock outside sorted order.
+   */
+  tryLockConcurrencyGroup(
+    group: ConcurrencyGroupKey,
+    dbExecutor: DbExecutor,
+  ): Promise<boolean>;
+  /**
+   * The `waiting_for_concurrency_slot` Tasks in any of the group instances,
+   * each with every group instance it's in. Takes no locks.
+   */
+  listWaitingMemberships(
+    groups: readonly ConcurrencyGroupKey[],
+    dbExecutor: DbExecutor,
+  ): Promise<Map<UuidV7, ConcurrencyGroupKey[]>>;
   /**
    * Takes the transaction-scoped advisory lock on a Task's spawned work
    * items, so its agent's creates take turns counting against the caps.
    */
   lockSpawnedWorkItems(taskId: UuidV7, dbExecutor: DbExecutor): Promise<void>;
   /**
-   * The group's Tasks that haven't ended, oldest first: from every version
-   * of the step key on the work item, or every Task the schedule started.
+   * The Tasks with a membership of the group instance that haven't ended,
+   * oldest first.
    */
   listLiveInConcurrencyGroup(
     group: ConcurrencyGroupKey,
     dbExecutor: DbExecutor,
   ): Promise<TaskEntity[]>;
   /**
-   * The group's `waiting_for_concurrency_slot` Tasks, oldest first, locked
-   * for update; rows another transaction holds (one cancelling them) are
-   * skipped.
+   * The `waiting_for_concurrency_slot` Tasks in any of the group instances,
+   * oldest first, locked for update; rows another transaction holds (one
+   * cancelling them) are skipped.
    */
-  lockWaitingInConcurrencyGroup(
-    group: ConcurrencyGroupKey,
+  lockWaitingInConcurrencyGroups(
+    groups: readonly ConcurrencyGroupKey[],
     dbExecutor: DbExecutor,
   ): Promise<TaskEntity[]>;
   /**
@@ -140,13 +214,39 @@ export type TaskRepo = {
     dbExecutor: DbExecutor,
   ): Promise<TaskEntity[]>;
   /**
-   * The Task whose conversation is `conversationId`, locked for update until
-   * the transaction ends; null when no Task owns it.
+   * The conversation's latest Task (newest by `created_at`, then id), locked
+   * for update until the transaction ends; null when no Task belongs to it.
    */
   lockByConversationId(
     conversationId: UuidV7,
     dbExecutor: DbExecutor,
   ): Promise<TaskEntity | null>;
+  /**
+   * The conversation's Tasks that haven't ended, oldest first: the one with
+   * the floor and a follow-up waiting to start. Reads without locks.
+   */
+  listLiveByConversationId(
+    conversationId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<TaskEntity[]>;
+  /** Each conversation's latest Task status; conversations with no Task are absent. */
+  findLatestStatusByConversationIds(
+    conversationIds: UuidV7[],
+    dbExecutor?: DbExecutor,
+  ): Promise<Map<UuidV7, TaskStatus>>;
+  /**
+   * Every Task in the conversation, oldest first, with its effective status
+   * and the step visit that created it (null outside a pipeline).
+   */
+  listConversationTasks(
+    conversationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<ConversationTaskRecord[]>;
+  /** The ids of every Task in the conversation, oldest first. */
+  listIdsByConversationId(
+    conversationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<UuidV7[]>;
   /**
    * Writes the Task's `status`, `resultJson`, `errorJson`, conversation,
    * `maxTurns`, grants and held work item changes.

@@ -54,12 +54,12 @@ describe("TaskPage for a chat", () => {
 
   describe("reply box", () => {
     for (const state of ["queued", "running", "retry_queued"] as const) {
-      test(`${state}: closed while the agent works`, async () => {
+      test(`${state}: open while the agent works`, async () => {
         serve(buildChat({ state }));
         const view = await renderPage();
 
-        expect(view.queryByLabelText("Message Scarn")).toBeNull();
-        expect(blockedReason(view)).toBe("The agent is working…");
+        expect(view.getByLabelText("Message Scarn")).toBeTruthy();
+        expect(view.queryByTestId("chat-reply-blocked")).toBeNull();
       });
     }
 
@@ -89,12 +89,11 @@ describe("TaskPage for a chat", () => {
       expect(view.queryByRole("button", { name: "Delete" })).toBeNull();
     });
 
-    test("ended: read-only, with Delete but no End", async () => {
+    test("ended: still takes a message (a follow-up), with Delete but no End", async () => {
       serve(buildChat({ state: "ended" }));
       const view = await renderPage();
 
-      expect(blockedReason(view)).toBe("This conversation has ended");
-      expect(view.queryByLabelText("Message Scarn")).toBeNull();
+      expect(view.getByLabelText("Message Scarn")).toBeTruthy();
       expect(view.queryByRole("button", { name: "End" })).toBeNull();
       expect(view.getAllByRole("button", { name: "Delete" })).toHaveLength(1);
     });
@@ -113,8 +112,15 @@ describe("TaskPage for a chat", () => {
         expect(chatApi.replyBodies).toEqual([{ body: "And sessions?" }]);
       });
       await waitFor(() => {
-        expect(blockedReason(view)).toBe("The agent is working…");
+        expect(
+          view.getByText(
+            "Scarn is thinking — anything you send joins its next turn",
+          ),
+        ).toBeTruthy();
       });
+      expect(
+        (view.getByLabelText("Message Scarn") as HTMLTextAreaElement).value,
+      ).toBe("");
     });
   });
 
@@ -122,7 +128,7 @@ describe("TaskPage for a chat", () => {
     const failed = (overrides: Partial<ConversationContract> = {}) =>
       buildChat({
         state: "failed",
-        latestRun: { id: runId, status: "failed", reason: "initial" },
+        latestRun: { id: runId, status: "failed", turn: 1, attempt: 1 },
         error: {
           code: "COMMIT_MISSING",
           message: "The pinned commit is gone.",
@@ -130,7 +136,7 @@ describe("TaskPage for a chat", () => {
         ...overrides,
       });
 
-    test("shows the reason and Retry above the closed reply box", async () => {
+    test("shows the reason and Retry above the open reply box", async () => {
       serve(failed());
       const view = await renderPage();
 
@@ -141,10 +147,10 @@ describe("TaskPage for a chat", () => {
       expect(
         within(failure).getByRole("button", { name: "Retry" }),
       ).toBeTruthy();
-      expect(blockedReason(view)).toBe("Retry to continue");
       expect(
-        failure.compareDocumentPosition(view.getByTestId("chat-reply-blocked")),
+        failure.compareDocumentPosition(view.getByLabelText("Message Scarn")),
       ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(view.queryByRole("button", { name: "Retry task" })).toBeNull();
     });
 
     test("without canRetry, says an execution manager can retry", async () => {
@@ -204,7 +210,7 @@ describe("TaskPage for a chat", () => {
         expect(chatApi.getCalls).toBeGreaterThan(reads);
       });
       await waitFor(() => {
-        expect(blockedReason(view)).toBe("The agent is working…");
+        expect(view.queryByTestId("chat-failure")).toBeNull();
       });
     });
   });
@@ -269,27 +275,6 @@ describe("TaskPage for a chat", () => {
       const view = await renderPage();
 
       expect(view.queryByTestId("task-chat-extras")).toBeNull();
-    });
-
-    test("End confirms, posts, and leaves the chat read-only", async () => {
-      const view = await renderPage();
-
-      fireEvent.click(view.getByRole("button", { name: "End" }));
-      expect(chatApi.endCalls).toBe(0);
-      const dialog = await view.findByRole("dialog", {
-        name: "End this conversation?",
-      });
-      fireEvent.click(
-        within(dialog).getByRole("button", { name: "End conversation" }),
-      );
-
-      await waitFor(() => {
-        expect(chatApi.endCalls).toBe(1);
-      });
-      await waitFor(() => {
-        expect(blockedReason(view)).toBe("This conversation has ended");
-      });
-      expect(view.queryByLabelText("Message Scarn")).toBeNull();
     });
 
     test("Delete shows the exact warning, tells run lists to refresh, then goes back to Runs", async () => {

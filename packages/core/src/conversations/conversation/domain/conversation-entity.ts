@@ -3,59 +3,18 @@ import {
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import { CoreError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
 
 /**
- * `agent_turn`: the agent has the floor. `waiting_for_person`: the agent
- * ended its turn and waits for a reply. `reply_pending`: a person replied
- * and the agent's next turn is queued; more messages join it until it is
- * delivered. `closed`: the step visit ended.
+ * `working`: the agent has the floor. `queued`: a person wrote and the
+ * agent's next turn waits for those messages; more join it until they are
+ * delivered. `idle`: nothing is pending; whether a person is awaited is the
+ * latest Task's own status (`waiting_for_person`), not the conversation's.
+ * A conversation never ends.
  */
-export const conversationStatusValues = [
-  "agent_turn",
-  "waiting_for_person",
-  "reply_pending",
-  "closed",
-] as const;
+export const conversationStatusValues = ["working", "queued", "idle"] as const;
 
 export type ConversationStatus = (typeof conversationStatusValues)[number];
-
-/** An ended chat can't be retried or reopened (409). */
-export class ConversationEndedError extends CoreError {
-  constructor(conversationId: string) {
-    super({
-      code: "CONVERSATION_ENDED",
-      message: `Conversation ${conversationId} has ended`,
-      status: 409,
-      meta: { conversationId },
-    });
-  }
-}
-
-/** A failed chat takes no replies until it is retried (409). */
-export class ConversationTaskFailedError extends CoreError {
-  constructor(conversationId: string) {
-    super({
-      code: "CONVERSATION_TASK_FAILED",
-      message: `Conversation ${conversationId}'s last turn failed; retry it before replying`,
-      status: 409,
-      meta: { conversationId },
-    });
-  }
-}
-
-/** A person can only add to a conversation that waits for them (409). */
-export class ConversationNotWaitingError extends CoreError {
-  constructor(conversationId: string, status: ConversationStatus) {
-    super({
-      code: "CONVERSATION_NOT_WAITING",
-      message: `Conversation ${conversationId} isn't waiting for a person (status: ${status})`,
-      status: 409,
-      meta: { conversationId, status },
-    });
-  }
-}
 
 export type ConversationEntityProps = {
   id: UuidV7;
@@ -65,7 +24,6 @@ export type ConversationEntityProps = {
   status: ConversationStatus;
   createdAt?: Date | string | null | undefined;
   updatedAt?: Date | string | null | undefined;
-  closedAt?: Date | string | null | undefined;
 };
 
 /**
@@ -79,7 +37,6 @@ export class ConversationEntity {
   public readonly status: ConversationStatus;
   public readonly createdAt: Date | null | undefined;
   public readonly updatedAt: Date | null | undefined;
-  public readonly closedAt: Date | null | undefined;
 
   private constructor(props: ConversationEntityProps) {
     this.id = parseUuidV7(props.id);
@@ -89,10 +46,9 @@ export class ConversationEntity {
     this.status = props.status;
     this.createdAt = normalizeDate(props.createdAt);
     this.updatedAt = normalizeDate(props.updatedAt);
-    this.closedAt = normalizeDate(props.closedAt);
   }
 
-  /** A conversation the agent opens by ending its first turn, waiting for a person. */
+  /** A conversation the agent opens by ending its first turn: nothing pending. */
   static start(props: {
     id?: UuidV7 | undefined;
     projectId: UuidV7;
@@ -103,16 +59,15 @@ export class ConversationEntity {
       id: props.id ?? createUuidV7(),
       projectId: props.projectId,
       workItemId: props.workItemId,
-      status: "waiting_for_person",
+      status: "idle",
       createdAt: props.now,
       updatedAt: props.now,
-      closedAt: null,
     });
   }
 
   /**
    * A repo conversation a person opens with their first question: no work
-   * item, and the agent's first turn is queued (`reply_pending`).
+   * item, and the agent's first turn is `queued`.
    */
   static open(props: {
     id?: UuidV7 | undefined;
@@ -123,10 +78,9 @@ export class ConversationEntity {
       id: props.id ?? createUuidV7(),
       projectId: props.projectId,
       workItemId: null,
-      status: "reply_pending",
+      status: "queued",
       createdAt: props.now,
       updatedAt: props.now,
-      closedAt: null,
     });
   }
 
@@ -134,71 +88,36 @@ export class ConversationEntity {
     return new ConversationEntity(props);
   }
 
-  get isClosed(): boolean {
-    return this.status === "closed";
-  }
-
-  /** The agent ended its turn: the floor passes to a person. */
+  /** The agent ended its turn: nothing is pending until a person writes. */
   awaitPerson(now: Date): ConversationEntity {
-    if (this.isClosed) {
-      throw new ConversationNotWaitingError(this.id, this.status);
-    }
-    return this.withStatus("waiting_for_person", now);
+    return this.withStatus("idle", now);
   }
 
-  /**
-   * A person's message, accepted until the agent's next turn is delivered.
-   * The first one moves `waiting_for_person` to `reply_pending`.
-   */
+  /** A person's message: the agent's next turn waits for it (`queued`). */
   acceptPersonMessage(now: Date): ConversationEntity {
-    if (
-      this.status !== "waiting_for_person" &&
-      this.status !== "reply_pending"
-    ) {
-      throw new ConversationNotWaitingError(this.id, this.status);
-    }
-    return this.withStatus("reply_pending", now);
-  }
-
-  /**
-   * A person acts without writing (continues without a reply, or ends the
-   * conversation); only while the agent waits for them.
-   */
-  assertWaitingForPerson(): void {
-    if (this.status !== "waiting_for_person") {
-      throw new ConversationNotWaitingError(this.id, this.status);
-    }
+    return this.withStatus("queued", now);
   }
 
   /** The pending messages reached the agent: it has the floor again. */
   deliver(now: Date): ConversationEntity {
-    return this.isClosed ? this : this.withStatus("agent_turn", now);
+    return this.withStatus("working", now);
   }
 
-  close(now: Date): ConversationEntity {
-    if (this.isClosed) {
-      return this;
-    }
-    return new ConversationEntity({
-      ...this.toJSON(),
-      status: "closed",
-      updatedAt: now,
-      closedAt: now,
-    });
+  /**
+   * Its latest Task ended: `idle`, unless a next turn waits (`queued`:
+   * messages not yet delivered, which a retry still takes).
+   */
+  settle(now: Date): ConversationEntity {
+    return this.status === "queued" ? this : this.withStatus("idle", now);
   }
 
   /**
    * A fresh attempt at the owning Task gives the agent the floor again. A
-   * conversation whose turn is still `reply_pending` (a chat that failed
-   * before its messages were delivered) keeps them pending for the retry.
+   * conversation whose turn is still `queued` (a chat that failed before its
+   * messages were delivered) keeps them pending for the retry.
    */
   reopenForRetry(now: Date): ConversationEntity {
-    return new ConversationEntity({
-      ...this.toJSON(),
-      status: this.status === "reply_pending" ? "reply_pending" : "agent_turn",
-      updatedAt: now,
-      closedAt: null,
-    });
+    return this.status === "queued" ? this : this.withStatus("working", now);
   }
 
   private withStatus(status: ConversationStatus, now: Date) {
@@ -213,7 +132,6 @@ export class ConversationEntity {
       status: this.status,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
-      closedAt: this.closedAt,
     };
   }
 }

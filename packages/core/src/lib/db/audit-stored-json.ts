@@ -7,6 +7,8 @@ import {
   storedJsonRegistry,
   type StoredJsonEntry,
 } from "@scarn/core/lib/db/stored-json-registry";
+import { readStoredConversationMessageExternalAuthor } from "@scarn/core/conversations/conversation/contracts/conversation-message-author-stored";
+import { readStoredChatDefaults } from "@scarn/core/conversations/chat-config/contracts/chat-config-stored";
 import { readStoredManagedConnectionDiscovery } from "@scarn/core/connections/managed-mcp-connection/contracts/managed-connection-discovery-stored";
 import { readStoredGitHubInstallationRepositories } from "@scarn/core/integrations/github-installation/contracts/github-installation-repositories-stored";
 import { readProjectIntegrationRow } from "@scarn/core/integrations/project-integration/infra/drizzle-project-integration-repo";
@@ -31,6 +33,8 @@ import { readGrantRequestRow } from "@scarn/core/tasks/grant-request/infra/drizz
 import { readTaskRow } from "@scarn/core/tasks/task/infra/drizzle-task-repo";
 import { readStoredTaskRun } from "@scarn/core/tasks/task-run/contracts/task-run-stored";
 import { readStoredWorkItemFields } from "@scarn/core/work-items/work-item/contracts/work-item-fields-stored";
+import { DefaultAppContext } from "@scarn/core/lib/di";
+import { readStoredOutboxMessage } from "@scarn/core/lib/outbox/outbox-message-stored";
 
 /**
  * Reads every row of every table in `storedJsonRegistry` through that
@@ -123,6 +127,9 @@ const auditors: Record<string, TableAuditor> = {
     "readStoredManagedConnectionDiscovery",
     (row) => readStoredManagedConnectionDiscovery(row.discovery),
   ),
+  projects: auditTable(schema.projects, "readStoredChatDefaults", (row) =>
+    readStoredChatDefaults(row.schemaVersion, row),
+  ),
   project_integrations: auditTable(
     schema.projectIntegrations,
     "readProjectIntegrationRow (readStoredProjectIntegrationScope, then fromStored)",
@@ -192,6 +199,16 @@ const auditors: Record<string, TableAuditor> = {
     "readStoredGitHubInstallationRepositories",
     (row) =>
       readStoredGitHubInstallationRepositories(row.selectedRepositoriesJson),
+  ),
+  conversation_messages: auditTable(
+    schema.conversationMessages,
+    "readStoredConversationMessageExternalAuthor",
+    (row) => readStoredConversationMessageExternalAuthor(row.authorExternalJson),
+  ),
+  outbox_messages: auditTable(
+    schema.outboxMessages,
+    "readStoredOutboxMessage (the topic's registered readers)",
+    (row) => readStoredOutboxMessage(row, DefaultAppContext.outbox.registry),
   ),
 };
 

@@ -10,6 +10,7 @@ import type {
   ProjectWorkLogger,
   RepoContextLaunchInput,
 } from "../contracts/process-project-work-types";
+import type { PushedChatBranch } from "../application/decide-pushed-chat-branch";
 import type { RepoContextGit } from "./git-cli-repo-context";
 import { setUpRepoContext } from "./repo-context-setup";
 import { checkoutBaseBranch, prepareWorkBranch } from "./work-branch-manager";
@@ -25,6 +26,11 @@ export type LaunchBranchSetup = {
   devcontainerLookupBranch: string;
   /** Which branches the run used and why; null for a chat run. */
   branches: LaunchBranchDiagnostics | null;
+  /**
+   * A chat run only: reads the branch the agent pushed at the end of the run
+   * (decision 6's rule against the checked-out base).
+   */
+  readPushedChatBranch?: (() => Promise<PushedChatBranch | null>) | undefined;
 };
 
 /**
@@ -64,8 +70,9 @@ export function pickBaseBranch(input: {
  * only checks out the base and reports no work branch, so nothing is committed
  * or pushed. The base is picked by {@link pickBaseBranch}.
  *
- * A chat run (`repoContext` set) is instead parked detached on its pinned
- * commit, with no work branch (see `setUpRepoContext`).
+ * A chat run (`repoContext` set) is instead put on its base branch at its
+ * pinned commit, with no work branch (see `setUpRepoContext`); the branch the
+ * agent pushes is read back with `readPushedChatBranch`.
  */
 export async function setUpLaunchBranches(input: {
   gitCommitPushService: GitCommitPushService;
@@ -83,18 +90,27 @@ export async function setUpLaunchBranches(input: {
   logger?: ProjectWorkLogger | undefined;
 }): Promise<LaunchBranchSetup> {
   if (input.repoContext) {
+    const { repoContextGit, workspacePath } = input;
+    const checkout = await setUpRepoContext({
+      repoContextGit,
+      workspacePath,
+      resolvedBranch: input.resolvedBranch,
+      baseWorkBranch: input.baseWorkBranch ?? null,
+      configuredBaseBranch: input.stepBaseBranch ?? null,
+      repoContext: input.repoContext,
+      logger: input.logger,
+    });
     return {
       workBranch: null,
       createdFromBranch: null,
       submoduleWorkBranch: null,
-      devcontainerLookupBranch: await setUpRepoContext({
-        repoContextGit: input.repoContextGit,
-        workspacePath: input.workspacePath,
-        resolvedBranch: input.resolvedBranch,
-        repoContext: input.repoContext,
-        logger: input.logger,
-      }),
+      devcontainerLookupBranch: checkout.commit,
       branches: null,
+      readPushedChatBranch: () =>
+        repoContextGit.readPushedBranch({
+          workspacePath,
+          baseBranch: checkout.branch,
+        }),
     };
   }
 

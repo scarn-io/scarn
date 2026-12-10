@@ -8,6 +8,7 @@ import { apiErrorHandler } from "./http/error-handler";
 import type { OpenApiPlugin } from "./http/openapi";
 import { createAuthRoutes } from "./http/routes/auth";
 import { createProjectRoutes } from "./http/routes/projects";
+import { createProjectChatDefaultsRoutes } from "./http/routes/project-chat-defaults";
 import { createProjectRunsRoutes } from "./http/routes/project-runs";
 import { createStepDefinitionRoutes } from "./http/routes/step-definitions";
 import { createTaskRunsRoutes } from "./http/routes/task-runs";
@@ -34,7 +35,11 @@ import { createNotificationRuleRoutes } from "./http/routes/notification-rules";
 import { createProjectIntegrationRoutes } from "./http/routes/project-integrations";
 import { createIntegrationsReconcileRoutes } from "./http/routes/integrations-reconcile";
 import { createAutomationSchedulesTickRoutes } from "./http/routes/automation-schedules-tick";
+import { createOutboxDispatchRoutes } from "./http/routes/outbox-dispatch";
 import { createGitHubIntegrationRoutes } from "./http/routes/github-integration";
+import { createSlackIntegrationRoutes } from "./http/routes/slack-integration";
+import { createSlackEventsRoutes } from "./http/routes/slack-events";
+import { createSlackEventsSweepRoutes } from "./http/routes/slack-events-sweep";
 import { createProjectSetupRoutes } from "./http/routes/projects-setup";
 import { createProjectInviteRoutes } from "./http/routes/project-invites";
 import { createUsageRoutes } from "./http/routes/usage";
@@ -44,6 +49,7 @@ import { createUsernameRoutes } from "./http/routes/username";
 import { createSecretRoutes } from "./http/routes/secrets";
 import { createProjectSecretRoutes } from "./http/routes/project-secrets";
 import { createEnvironmentRoutes } from "./http/routes/environments";
+import { createConcurrencyGroupRoutes } from "./http/routes/concurrency-groups";
 import { createConnectorRoutes } from "./http/routes/connectors";
 import { createManagedMcpOAuthRoutes } from "./http/routes/managed-mcp-oauth";
 import { createManagedMcpConnectionRoutes } from "./http/routes/managed-mcp-connections";
@@ -67,6 +73,7 @@ const createAccountAndProjectRoutes = (appContext: CoreAppContext) =>
   new Elysia()
     .use(createAuthRoutes())
     .use(createProjectRoutes(appContext))
+    .use(createProjectChatDefaultsRoutes(appContext))
     .use(createStepDefinitionRoutes(appContext));
 
 const createTaskDomainRoutes = (appContext: CoreAppContext) =>
@@ -113,7 +120,11 @@ const createNotificationAndIntegrationRoutes = (appContext: CoreAppContext) =>
         .use(createProjectIntegrationRoutes(appContext))
         .use(createIntegrationsReconcileRoutes(appContext))
         .use(createAutomationSchedulesTickRoutes(appContext))
-        .use(createGitHubIntegrationRoutes(appContext)),
+        .use(createOutboxDispatchRoutes(appContext))
+        .use(createGitHubIntegrationRoutes(appContext))
+        .use(createSlackIntegrationRoutes(appContext))
+        .use(createSlackEventsRoutes(appContext))
+        .use(createSlackEventsSweepRoutes(appContext)),
     );
 
 const createProjectAdminRoutes = (appContext: CoreAppContext) =>
@@ -133,6 +144,7 @@ const createSecretAndConnectionRoutes = (appContext: CoreAppContext) =>
     .use(createSecretRoutes(appContext))
     .use(createProjectSecretRoutes(appContext))
     .use(createEnvironmentRoutes(appContext))
+    .use(createConcurrencyGroupRoutes(appContext))
     .use(createTaskRunEnvironmentRoutes(appContext))
     .use(createTaskRunManagedLaunchRoutes(appContext))
     .use(createConnectorRoutes(appContext))

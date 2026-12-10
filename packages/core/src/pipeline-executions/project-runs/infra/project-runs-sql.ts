@@ -73,7 +73,7 @@ const runHasRunningStep = sql`exists (
   select 1 from ${nodeVisits} sv
   join ${taskRuns} tr on tr.id = (
     select lr.id from ${taskRuns} lr where lr.task_id = sv.task_id
-    order by lr.number desc limit 1
+    order by lr.turn desc, lr.attempt desc limit 1
   )
   where sv.pipeline_run_id = r.id and sv.node_kind = 'step'
     and sv.status in ('active', 'waiting') and tr.status = 'running'
@@ -152,19 +152,27 @@ const conversationMessage = (
     where m.conversation_id = c.id and m.author_kind = ${authorKind}
     order by m.created_at ${sql.raw(order)}, m.id ${sql.raw(order)} limit 1)`;
 
-/** A Task without a work item reads `done` once its conversation closes before the Task ends. */
-const conversationClosed = sql`(t.work_item_id is null and c.status = 'closed'
-  and ${effectiveStatus} not in ('succeeded', 'failed', 'cancelled'))`;
+/** The Task is its conversation's latest: no later Task follows it there. */
+const latestInConversation = sql`not exists (
+  select 1 from ${tasks} n
+  where n.conversation_id = t.conversation_id and (n.created_at, n.id) > (t.created_at, t.id)
+)`;
 
+/**
+ * One row per Task (decision 27 of `docs/plans/conversations-never-end.md`):
+ * a chat's follow-up has its own row. Only the conversation's latest Task
+ * moves with the conversation, so a follow-up doesn't lift the Tasks before it.
+ */
 const standaloneTaskRows = (
   scope: ProjectRunsScope,
   atNode: string | undefined,
 ) => sql`
   select (case when t.step_definition_id is null then 'task' else 'step' end)::text as type,
     t.id,
-    (case when t.work_item_id is null then greatest(t.updated_at, c.updated_at)
+    (case when t.work_item_id is null and ${latestInConversation}
+      then greatest(t.updated_at, c.updated_at)
       else t.updated_at end) as updated_at,
-    (case when ${conversationClosed} then 'done' else (case ${effectiveStatus}
+    (case ${effectiveStatus}
       when 'waiting_for_person' then (case when ${
         scope.viewerUserId === null
           ? sql`false`
@@ -175,7 +183,7 @@ const standaloneTaskRows = (
       when 'failed' then 'failed'
       when 'cancelled' then 'cancelled'
       else 'queued'
-    end) end) as status,
+    end) as status,
     coalesce(t.step_definition_id::text, 'task') as what_ran_key,
     coalesce(sd.name, 'Task') as what_ran_name,
     t.started_by_automation_id, t.started_by_user_id, t.started_by_schedule_id,

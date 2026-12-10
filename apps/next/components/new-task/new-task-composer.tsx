@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * The New task composer: a prompt box with an environment picker below it.
- * Enter sends, Shift+Enter adds a line, Escape leaves the box. Sending starts
- * a Task with no work item (`POST /projects/:pid/conversations`) in the
- * chosen environment, or the repo default, and opens its Task page.
+ * The New task composer: a prompt box with an environment picker and chat
+ * options below it. Enter sends, Shift+Enter adds a line, Escape leaves the
+ * box. Sending starts a chat (`POST /projects/:pid/conversations`) in the
+ * chosen environment, or the project's chat default, with any changed chat
+ * options as overrides, and opens its Task page.
  */
 
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
@@ -31,6 +32,13 @@ import {
   useProjectEnvironments,
   type ProjectEnvironment,
 } from "@/components/tasks/use-project-environments";
+import {
+  ChatOptionsToggle,
+  NO_CHAT_OPTIONS,
+  NewChatOptionsFields,
+  toChatOverrides,
+  useDefaultAgentCanPush,
+} from "./new-chat-options";
 import { newTaskError } from "./new-task-error";
 import { useRememberedEnvironment } from "./use-remembered-environment";
 
@@ -128,6 +136,9 @@ export function NewTaskComposer({
     projectId,
     environments,
   );
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [options, setOptions] = useState(NO_CHAT_OPTIONS);
+  const defaultCanPush = useDefaultAgentCanPush(projectId);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,7 +152,7 @@ export function NewTaskComposer({
       const conversation = await createRepoConversation(
         projectId,
         trimmed,
-        environment === null ? undefined : { name: environment },
+        toChatOverrides(environment, options, defaultCanPush),
       );
       notifyInboxChanged();
       router.push(
@@ -224,7 +235,20 @@ export function NewTaskComposer({
           disabled={sending}
           onChange={setEnvironment}
         />
+        <ChatOptionsToggle
+          open={optionsOpen}
+          onToggle={() => {
+            setOptionsOpen((open) => !open);
+          }}
+        />
       </Stack>
+      <NewChatOptionsFields
+        open={optionsOpen}
+        options={options}
+        defaultCanPush={defaultCanPush}
+        disabled={sending}
+        onChange={setOptions}
+      />
       {error ? (
         <Alert severity="error" sx={{ mt: 1.5 }}>
           {error}

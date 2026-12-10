@@ -46,12 +46,16 @@ export const seedTaskPrerequisites = async (
 
 /**
  * Inserts a queued agent Task for a raw `task_runs` insert and returns the
- * run columns that make the run its first (`initial`) run.
+ * run columns that make the run its first run (attempt 1 of turn 1).
  */
 export const seedTaskRunParent = async (
   input: { projectId: UuidV7; workItemId: UuidV7 },
   dbExecutor: DbExecutor = getDb(),
-): Promise<{ taskId: UuidV7; number: number; reason: "initial" }> => {
+): Promise<{
+  taskId: UuidV7;
+  turn: number;
+  attempt: number;
+}> => {
   const taskId = createUuidV7();
   await dbExecutor.insert(tasks).values({
     id: taskId,
@@ -61,5 +65,5 @@ export const seedTaskRunParent = async (
     status: "queued",
     schemaVersion: 1,
   });
-  return { taskId, number: 1, reason: "initial" };
+  return { taskId, turn: 1, attempt: 1 };
 };

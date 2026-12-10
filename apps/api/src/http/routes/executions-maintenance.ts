@@ -5,6 +5,7 @@ import { purgeAbandonedTaskLogs } from "@scarn/core/tasks/task-log/application/p
 import { sweepDeletedStorage } from "@scarn/core/tasks/storage-sweep/application/sweep-deleted-storage";
 import { sweepStaleArtifactBundles } from "@scarn/core/tasks/storage-sweep/application/sweep-stale-artifact-bundles";
 import { pruneScheduledTasks } from "@scarn/core/tasks/scheduled-task-retention/application/prune-scheduled-tasks";
+import { pruneSlackEvents } from "@scarn/core/integrations/slack-events/application/prune-slack-events";
 import { createServiceAuthenticated } from "./service-authenticated";
 import { stdErrors } from "./task-run-route-helpers";
 import { responseSchemas } from "../response-schemas";
@@ -25,7 +26,66 @@ const sweepDeletedStorageResultSchema = z.object({
 const pruneScheduledTasksResultSchema = z.object({
   deleted: z.number().int().nonnegative(),
   batches: z.number().int().nonnegative(),
+  outbox: z.object({
+    sent: z.number().int().nonnegative(),
+    cancelled: z.number().int().nonnegative(),
+    failed: z.number().int().nonnegative(),
+    batches: z.number().int().nonnegative(),
+  }),
+  slack: z.object({
+    events: z.number().int().nonnegative(),
+    nonces: z.number().int().nonnegative(),
+    batches: z.number().int().nonnegative(),
+  }),
 });
+
+const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
+  if (settled.status === "rejected") throw settled.reason;
+  return settled.value;
+};
+
+const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
+  const [tasks, outbox, slack] = await Promise.allSettled([
+    pruneScheduledTasks({
+      taskRepo: appContext.taskRepo,
+      taskRunRepo: appContext.taskRunRepo,
+      userNotificationRepo: appContext.userNotificationRepo,
+      storageSweepRepo: appContext.storageSweepRepo,
+      objectStore: appContext.objectStore,
+      orgRepo: appContext.orgRepo,
+      domainEventDispatcher: appContext.domainEventDispatcher,
+      timeProvider: appContext.timeProvider,
+      logger: appContext.logger,
+    }),
+    appContext.outbox.prune(),
+    pruneSlackEvents({
+      slackInboundEventRepo: appContext.slackInboundEventRepo,
+      slackInstallStateNonces: appContext.slackInstallStateNonces,
+      timeProvider: appContext.timeProvider,
+    }),
+  ]);
+  const settled: { name: string; result: PromiseSettledResult<unknown> }[] = [
+    { name: "Scheduled-Task", result: tasks },
+    { name: "Outbox", result: outbox },
+    { name: "Slack events", result: slack },
+  ];
+  const failures = settled.flatMap(({ name, result }) =>
+    result.status === "rejected"
+      ? [{ name, reason: result.reason as unknown }]
+      : [],
+  );
+  for (const other of failures.slice(1)) {
+    appContext.logger.error(
+      { err: other.reason },
+      `${other.name} prune failed`,
+    );
+  }
+  return {
+    ...settledValue(tasks),
+    outbox: settledValue(outbox),
+    slack: settledValue(slack),
+  };
+};
 
 // Machine-to-machine maintenance trigger that cleans up the live log feed for
 // tasks that reached the terminal `abandoned` status. Abandoned tasks
@@ -47,7 +107,12 @@ const pruneScheduledTasksResultSchema = z.object({
 // `prune-scheduled-tasks` deletes the old, ended Tasks schedules started,
 // keeping what `scheduled-task-retention.ts` says to keep, through the same
 // deletion contract. Scheduled by infra/prune-scheduled-tasks-schedule.tf,
-// before the storage sweep.
+// before the storage sweep. The same daily call prunes finished outbox
+// messages past their retention (`outbox-retention.ts`), and inbound Slack
+// events past 30 days with the expired Slack install-state nonces
+// (`prune-slack-events.ts`). The prunes run independently: all always run,
+// and if any fails the call fails (with the others' failures logged) so the
+// scheduler sees it and retries; all are idempotent.
 export const createExecutionsMaintenanceRoutes = (appContext: AppContext) =>
   new Elysia()
     .use(createServiceAuthenticated())
@@ -117,16 +182,5 @@ export const createExecutionsMaintenanceRoutes = (appContext: AppContext) =>
           tags: ["TaskRuns"],
         },
       },
-      async () =>
-        await pruneScheduledTasks({
-          taskRepo: appContext.taskRepo,
-          taskRunRepo: appContext.taskRunRepo,
-          userNotificationRepo: appContext.userNotificationRepo,
-          storageSweepRepo: appContext.storageSweepRepo,
-          objectStore: appContext.objectStore,
-          orgRepo: appContext.orgRepo,
-          domainEventDispatcher: appContext.domainEventDispatcher,
-          timeProvider: appContext.timeProvider,
-          logger: appContext.logger,
-        }),
+      async () => await pruneScheduledTasksAndOutbox(appContext),
     );

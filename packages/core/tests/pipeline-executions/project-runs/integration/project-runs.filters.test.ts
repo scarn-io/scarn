@@ -5,7 +5,6 @@ import {
   createRunsProject,
   listRuns,
   seedAutomation,
-  seedChat,
   seedPipeline,
   seedRun,
   seedStepDefinition,
@@ -14,6 +13,7 @@ import {
   seedWorkItem,
   type RunsProject,
 } from "./project-runs-test-support";
+import { seedChat } from "./project-runs-chat-support";
 
 /** The Runs list's filters, search and paging. */
 describe("project runs: filters, search and paging", () => {

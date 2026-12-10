@@ -79,6 +79,7 @@ const seedRetiredPipelineWithExecution = async (): Promise<{
     {
       userAuthz,
       stepDefinitionRepo: appContext.stepDefinitionRepo,
+      concurrencyGroupRepo: appContext.concurrencyGroupRepo,
       taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
       environmentRepo: appContext.environmentRepo,
       timeProvider: appContext.timeProvider,

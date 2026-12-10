@@ -1,0 +1,5 @@
+{
+  "name": "scarn-integration-chat-git",
+  "image": "node:20-bookworm",
+  "overrideCommand": true
+}

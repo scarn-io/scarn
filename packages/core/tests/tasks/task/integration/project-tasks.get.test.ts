@@ -81,7 +81,7 @@ describe("project Tasks list", () => {
         id: conversationId,
         projectId: input.projectId,
         workItemId: input.workItemId,
-        status: "waiting_for_person",
+        status: "idle",
       });
     }
     await getDb()
@@ -353,8 +353,8 @@ describe("project Tasks list", () => {
         await getDb().insert(taskRuns).values({
           id: createUuidV7(),
           taskId,
-          number: 1,
-          reason: "initial",
+          turn: 1,
+          attempt: 1,
           projectId,
           workItemId,
           status: "running",

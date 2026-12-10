@@ -339,9 +339,11 @@ describe("taskGrants", () => {
     expect(taskGrants([READ_SELF], ON_WORK_ITEM)).toEqual([READ_SELF]);
   });
 
-  test("is empty for a chat", () => {
+  test("keeps only project grants for a chat, with no read on self", () => {
     expect(taskGrants([], CHAT)).toEqual([]);
-    expect(taskGrants([READ_SELF, CREATE_PROJECT], CHAT)).toEqual([]);
+    expect(
+      taskGrants([READ_SELF, CREATE_CHILDREN, CREATE_PROJECT], CHAT),
+    ).toEqual([CREATE_PROJECT]);
   });
 
   test("keeps only project grants for a scheduled Task, with no read on self", () => {

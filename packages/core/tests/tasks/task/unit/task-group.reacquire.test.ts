@@ -1,55 +1,50 @@
 import { describe, expect, test, vi } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import { StepDefinitionEntity } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
 import {
   TaskGroup,
   ConcurrencyGroupFullError,
   type TaskGroupDeps,
 } from "@/tasks/task/application/task-group";
-import { TaskEntity } from "@/tasks/task/domain/task-entity";
+import type { ConcurrencyGroupKey } from "@/tasks/task/application/task-repo";
+import type { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { buildTask, tx } from "./on-run-ended-fixtures";
 
 const setup = (holding: TaskEntity[]) => {
-  const step = StepDefinitionEntity.create({
-    projectId: createUuidV7(),
-    key: "fix",
-    name: "Fix",
-    prompt: "Fix it",
-    version: 1,
-    kind: "user_defined",
-    inputSchemaJson: { type: "object" },
-    resultSchemaJson: { type: "object" },
-    taskExecutionConfigId: createUuidV7(),
-    status: "active",
-    concurrency: { max: 1, waiting: 10 },
-  });
-  const task = TaskEntity.rehydrate({
-    ...buildTask("failed").toJSON(),
-    stepDefinitionId: step.id,
-  });
-  const lockConcurrencyGroup = vi.fn(() => Promise.resolve());
+  const task = buildTask("failed");
+  const group: ConcurrencyGroupKey = {
+    groupId: createUuidV7(),
+    projectId: task.projectId,
+    kind: "step",
+    name: "fix",
+    per: "workItem",
+    scope: task.workItemId ?? "",
+    max: 1,
+    waiting: 10,
+  };
+  const lockConcurrencyGroups = vi.fn(() => Promise.resolve());
+  const listMemberships = vi.fn((taskId: string) =>
+    Promise.resolve(taskId === task.id ? [group] : []),
+  );
   const deps = {
     taskRepo: {
-      lockConcurrencyGroup,
+      lockConcurrencyGroups,
+      listMemberships,
       listLiveInConcurrencyGroup: vi.fn(() => Promise.resolve(holding)),
     },
-    stepDefinitionRepo: { load: vi.fn(() => Promise.resolve(step)) },
   } as unknown as TaskGroupDeps;
-  return { group: new TaskGroup(deps), task, lockConcurrencyGroup };
+  return {
+    group: new TaskGroup(deps),
+    task,
+    key: group,
+    lockConcurrencyGroups,
+  };
 };
 
 describe("TaskGroup.reacquire", () => {
   test.concurrent("reacquires under the same advisory group lock", async () => {
-    const { group, task, lockConcurrencyGroup } = setup([]);
+    const { group, task, key, lockConcurrencyGroups } = setup([]);
     await group.reacquire(task, tx);
-    expect(lockConcurrencyGroup).toHaveBeenCalledWith(
-      {
-        projectId: task.projectId,
-        workItemId: task.workItemId,
-        stepKey: "fix",
-      },
-      tx,
-    );
+    expect(lockConcurrencyGroups).toHaveBeenCalledWith([key], tx);
   });
 
   test.concurrent(
@@ -67,7 +62,10 @@ describe("TaskGroup.reacquire", () => {
         failure = error;
       }
       expect(failure).toBeInstanceOf(ConcurrencyGroupFullError);
-      expect(failure).toMatchObject({ heldBy: [holder.id] });
+      expect(failure).toMatchObject({
+        heldBy: [holder.id],
+        meta: { stepKey: "fix", heldBy: [holder.id] },
+      });
     },
   );
 
@@ -76,9 +74,12 @@ describe("TaskGroup.reacquire", () => {
     await group.reacquire(task, tx);
   });
 
-  test.concurrent("a task without a step skips the group", async () => {
-    const { group, lockConcurrencyGroup } = setup([]);
-    await group.reacquire(buildTask("failed"), tx);
-    expect(lockConcurrencyGroup).not.toHaveBeenCalled();
-  });
+  test.concurrent(
+    "a task with no group membership skips the group",
+    async () => {
+      const { group, lockConcurrencyGroups } = setup([]);
+      await group.reacquire(buildTask("failed"), tx);
+      expect(lockConcurrencyGroups).not.toHaveBeenCalled();
+    },
+  );
 });

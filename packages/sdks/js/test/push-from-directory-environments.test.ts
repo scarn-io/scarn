@@ -89,7 +89,7 @@ describe("pushFromDirectory environments", () => {
       }),
     );
     expect(messages).toContain(
-      "Found 2 environment(s), 3 step(s), 0 pipeline document(s) and 0 automation document(s).",
+      "Found 2 environment(s), 0 concurrency group(s), 3 step(s), 0 pipeline document(s) and 0 automation document(s).",
     );
     expect(messages).toContain(
       "✓ environment frontend v1 → published (environments.js)",

@@ -1,6 +1,9 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
-import type { ConversationMessageEntity } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
+import {
+  messageAuthorName,
+  type ConversationMessageEntity,
+} from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
 import { repoConversationError } from "@scarn/core/conversations/conversation/domain/repo-conversation-state";
 import type { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
@@ -43,7 +46,7 @@ const effectiveStatus = (
 };
 
 /**
- * A running Chat's read of another Task in its project (`scarn-get-task`):
+ * A running run's read of another Task in its project (`scarn-get-task`):
  * the Task's name, status, previous Task and work item, and each of its runs
  * with its outcome, safe error, work branch and conversation messages. Who
  * may read is `authorizeTaskRunTaskRead`'s rule; the claim token is the only
@@ -87,9 +90,9 @@ export const readTaskRunTask = async (
     workItemId: task.workItemId,
     runs: runs.map((run) => ({
       id: run.id,
-      number: run.number,
+      turn: run.turn,
+      attempt: run.attempt,
       status: run.status,
-      reason: run.reason,
       resultJson: run.resultJson,
       error: FAILED_RUN_STATUSES.has(run.status)
         ? repoConversationError(run)
@@ -121,9 +124,9 @@ const messageMapper = async (
   );
   return (message: ConversationMessageEntity): TaskRunTaskMessageContract => ({
     authorKind: message.authorKind,
-    author: message.authorUserId
-      ? (usernames.get(message.authorUserId)?.username ?? null)
-      : null,
+    author: messageAuthorName(message, usernames),
+    kind: message.kind,
+    quoteText: message.quoteText,
     body: message.body,
     createdAt: message.createdAt?.toISOString() ?? null,
   });

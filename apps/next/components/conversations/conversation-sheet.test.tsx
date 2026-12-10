@@ -110,24 +110,19 @@ describe("ConversationSheet", () => {
     expect(view.getByText("Waiting on you")).toBeTruthy();
   });
 
-  test("the ⋯ menu lists the actions, Open run and Stop for a full member", async () => {
+  test("the ⋯ menu lists Open run and Stop for a full member, with no Done", async () => {
     api.endsWith = "conversation";
-    const { view, onChanged } = renderSheet();
+    const { view } = renderSheet();
     await loaded(view);
 
     openMenu(view);
-    expect(menuItemNames(view)).toEqual(["Done", "Open run", "Stop"]);
+    expect(menuItemNames(view)).toEqual(["Open run", "Stop"]);
     expect(
       view.getByRole("menuitem", { name: "Open run" }).getAttribute("href"),
     ).toBe(
       "/tester/demo/runs/019e9a92-b432-73e8-9341-3519156fa696?step=grill&visit=019e9a92-b432-73e8-9341-3519156fa698",
     );
-
-    fireEvent.click(view.getByRole("menuitem", { name: "Done" }));
-    await waitFor(() => {
-      expect(doneMock).toHaveBeenCalledTimes(1);
-      expect(onChanged).toHaveBeenCalled();
-    });
+    expect(doneMock).not.toHaveBeenCalled();
   });
 
   test("Ask it to finish shows on a findings step; Stop cancels the Task", async () => {

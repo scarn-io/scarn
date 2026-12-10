@@ -15,7 +15,10 @@ import {
 import { workItemChangesSchema } from "@scarn/core/tasks/task/contracts/work-item-change-contracts";
 import { logFeedTokenSchema } from "@scarn/core/tasks/task-log/contracts/log-feed-token-contracts";
 import { logLineSchema } from "@scarn/core/tasks/task-log/contracts/task-log-contracts";
-import { conversationMessageAuthorKindValues } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
+import {
+  conversationMessageAuthorKindValues,
+  conversationMessageKindValues,
+} from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
 import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity-props";
 import {
   grantSchema,
@@ -24,7 +27,6 @@ import {
 import { extraConnectorSchema } from "@scarn/core/tasks/task/contracts/task-environment-selection-contracts";
 import {
   taskKindValues,
-  taskRunReasonValues,
   taskRunResultStatusValues,
   taskRunStatusValues,
 } from "../domain/task-run-entity";
@@ -41,9 +43,9 @@ export const taskRunSchema = z.object({
   id: uuidV7Schema,
   /** The Task this run is an attempt at. */
   taskId: uuidV7Schema,
-  /** 1-based, in the order the Task's runs were started. */
-  number: z.number().int().positive(),
-  reason: z.enum(taskRunReasonValues),
+  /** A reply starts the next turn at attempt 1; a retry is the same turn's next attempt. */
+  turn: z.number().int().positive(),
+  attempt: z.number().int().positive(),
   projectId: uuidV7Schema,
   workItemId: uuidV7Schema.nullable(),
   /** `null` runs on the repo's own config; shared with the step it came from. */
@@ -89,8 +91,8 @@ export const taskRunSchema = z.object({
 export const taskRunSummarySchema = taskRunSchema.pick({
   id: true,
   taskId: true,
-  number: true,
-  reason: true,
+  turn: true,
+  attempt: true,
   projectId: true,
   workItemId: true,
   previousTaskRunId: true,
@@ -239,6 +241,12 @@ export const taskRunWorkerContextSchema = z.object({
     workItemId: uuidV7Schema.nullable(),
     /** A chat's (repo conversation's) conversation; null for any other Task. */
     conversationId: uuidV7Schema.nullable(),
+    /**
+     * Whether the worker saves the agent session at the end of the attempt,
+     * not only when it pauses: an agent Task with a conversation, or with no
+     * result schema (it gets one when it ends).
+     */
+    savesSession: z.boolean(),
     /** What the agent's tools may do (`taskGrants`). */
     grants: grantsSchema,
   }),
@@ -313,9 +321,16 @@ export const completeClaimedTaskRunInputSchema = z.object({
   // nullable: a step that wrote no branch (e.g. `readOnly`) reports null.
   workBranch: z.string().trim().min(1).nullable().optional(),
   createdFromBranch: z.string().trim().min(1).nullable().optional(),
+  // A chat run: `workBranch`'s commit, which the worker saw pushed at the end
+  // of the run. Stored with `workBranch`; ignored for other runs.
+  headCommit: gitObjectIdSchema.nullable().optional(),
   // Whether the worker restored the previous attempt's agent session; null
   // when there was nothing to restore.
   sessionRestored: z.boolean().nullable().optional(),
+  // Object-storage key and size of the agent session saved at the end of the
+  // attempt (`task.savesSession`); kept only when the run succeeds.
+  sessionObjectKey: z.string().trim().min(1).nullable().optional(),
+  sessionSizeBytes: z.number().int().nonnegative().nullable().optional(),
   // The work item changes the agent's tools recorded during the run, applied
   // only when the run succeeded and its log archive was written.
   workItemChanges: workItemChangesSchema.optional(),
@@ -333,6 +348,8 @@ export const yieldClaimedTaskRunInputSchema = z
     message: z.string().trim(),
     workBranch: z.string().trim().min(1).nullable().optional(),
     createdFromBranch: z.string().trim().min(1).nullable().optional(),
+    // As on completion: a chat run's pushed `workBranch` commit.
+    headCommit: gitObjectIdSchema.nullable().optional(),
     // Object-storage key of the exported agent session, when it was uploaded.
     sessionObjectKey: z.string().trim().min(1).nullable().optional(),
     // Size in bytes of the uploaded session export; metered and stored with it.
@@ -376,9 +393,10 @@ export const readTaskRunTaskInputSchema = z.object({
   taskId: uuidV7Schema,
 });
 
-/** A Chat's read of one run's log lines, by the run's 1-based `number`. */
+/** A Chat's read of one run's log lines: attempt `attempt` of turn `turn`. */
 export const readTaskRunTaskLogInputSchema = readTaskRunTaskInputSchema.extend({
-  runNumber: z.number().int().positive(),
+  turn: z.number().int().positive(),
+  attempt: z.number().int().positive(),
 });
 
 /** A run's error as an agent may see it: a code and a fixed message for it. */
@@ -391,15 +409,19 @@ export const taskRunTaskMessageSchema = z.object({
   authorKind: z.enum(conversationMessageAuthorKindValues),
   /** The person's username, or null for an agent or unknown author. */
   author: z.string().nullable(),
+  /** `steer`: a person's message that retried a pipeline step. */
+  kind: z.enum(conversationMessageKindValues),
+  /** The text a steer message quotes; null otherwise. */
+  quoteText: z.string().nullable(),
   body: z.string(),
   createdAt: z.iso.datetime().nullable(),
 });
 
 export const taskRunTaskRunSchema = z.object({
   id: uuidV7Schema,
-  number: z.number().int().positive(),
+  turn: z.number().int().positive(),
+  attempt: z.number().int().positive(),
   status: z.enum(taskRunStatusValues),
-  reason: z.enum(taskRunReasonValues),
   resultJson: anyJsonValueSchema.nullable(),
   /** Set when the run failed, timed out or was abandoned. */
   error: taskRunSafeErrorSchema.nullable(),
@@ -431,7 +453,8 @@ export const taskRunTaskLogSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("lines"),
     taskRunId: uuidV7Schema,
-    runNumber: z.number().int().positive(),
+    turn: z.number().int().positive(),
+    attempt: z.number().int().positive(),
     status: z.enum(taskRunStatusValues),
     source: z.enum(["archive", "live"]),
     lines: z.array(logLineSchema),
@@ -439,7 +462,8 @@ export const taskRunTaskLogSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("unavailable"),
     taskRunId: uuidV7Schema,
-    runNumber: z.number().int().positive(),
+    turn: z.number().int().positive(),
+    attempt: z.number().int().positive(),
     status: z.enum(taskRunStatusValues),
     unavailable: taskRunSafeErrorSchema,
   }),

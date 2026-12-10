@@ -21,25 +21,21 @@ import {
   assertClaimOwnership,
   buildTimedOutTaskRunError,
 } from "./task-run-claim-helpers";
+import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import {
+  completeClaimedTaskRun,
   finalizeCompletedStepLog,
-  type FinalizeLogDeps,
+  type CompleteClaimedTaskRunDeps,
 } from "./complete-claimed-task-run";
 import {
   onRunEnded,
   type OnRunEndedDeps,
 } from "@scarn/core/tasks/task/application/on-run-ended";
 import type { HandOverDeps } from "@scarn/core/tasks/task/application/hand-over";
-import { validateWorkItemChanges } from "@scarn/core/tasks/task/application/validate-work-item-changes";
-import {
-  MAX_WORK_ITEM_CHANGES,
-  type WorkItemChange,
-} from "@scarn/core/tasks/task/contracts/work-item-change-contracts";
+import type { WorkItemChange } from "@scarn/core/tasks/task/contracts/work-item-change-contracts";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
-import {
-  tooManyWorkItemChanges,
-  workItemChangesRefusal,
-} from "./settle-work-item-changes";
+import { holdWorkItemChanges } from "./settle-work-item-changes";
+import { chatHeadCommit } from "./chat-head-commit";
 import {
   withTaskSessionCleanup,
   type EndedTaskSessions,
@@ -57,11 +53,12 @@ import {
 import { memoizeOrgByProject } from "@scarn/core/organizations/organization/application/memoize-org-by-project";
 import {
   recordSessionSaved,
-  releaseTaskRunSessions,
+  releaseSupersededSessions,
+  sessionScope,
   type TaskRunSessionsDeps,
 } from "./task-run-sessions";
 
-export type YieldClaimedTaskRunDeps = FinalizeLogDeps &
+export type YieldClaimedTaskRunDeps = CompleteClaimedTaskRunDeps &
   OnRunEndedDeps &
   HandOverDeps &
   TaskRunSessionsDeps &
@@ -75,10 +72,9 @@ export type YieldClaimedTaskRunDeps = FinalizeLogDeps &
  * Records that the agent of a Task the worker holds the claim on ended its
  * turn with a yield: the run ends `yielded` with its work branch and session,
  * and its log is archived so a continuation can read the transcript. A Task
- * past its execution deadline is recorded as `timeout` instead. A Task keeps
- * only its latest run's session: the yield releases its other runs' sessions
- * (`releaseTaskRunSessions`) and meters the one it attached
- * (`recordSessionSaved`).
+ * past its execution deadline is recorded as `timeout` instead. The yield
+ * meters the session it attached (`recordSessionSaved`) and releases the
+ * ones it supersedes in the Task's conversation (`releaseSupersededSessions`).
  * `taskOutcomePort` hears of the Task in the same transaction.
  *
  * The work item changes the agent recorded (`workItemChanges`) are checked
@@ -113,6 +109,15 @@ export const yieldClaimedTaskRun = async (
       const task = await taskRunRepo.lock(taskRunId, tx);
       if (!task) {
         return Result.err(new ResourceNotFoundError("Task", taskRunId));
+      }
+      const parent = await requestDeps.taskRepo.lock(task.taskId, tx);
+      if (parent?.maxTurns === null) {
+        return await completeDefaultModeHandOver(
+          taskRunId,
+          parsedInput,
+          { ...requestDeps, endedTaskSessions },
+          tx,
+        );
       }
       const { orgId } = await userAuthz.requireProjectPermission({
         projectId: task.projectId,
@@ -156,7 +161,7 @@ export const yieldClaimedTaskRun = async (
       const failure = isTimedOut
         ? null
         : ((await assertManagedAuthorityForSeal(task, now, deps, tx)) ??
-          (await holdYieldedWorkItemChanges(
+          (await holdLockedTaskWorkItemChanges(
             task,
             parsedInput.workItemChanges ?? [],
             now,
@@ -168,7 +173,7 @@ export const yieldClaimedTaskRun = async (
           await failYield(
             task,
             failure,
-            parsedInput,
+            { ...parsedInput, headCommit: chatHeadCommit(parent, parsedInput) },
             now,
             { ...deps, endedTaskSessions },
             tx,
@@ -183,17 +188,21 @@ export const yieldClaimedTaskRun = async (
             sessionSizeBytes: parsedInput.sessionSizeBytes,
             workBranch: parsedInput.workBranch,
             createdFromBranch: parsedInput.createdFromBranch,
+            headCommit: chatHeadCommit(parent, parsedInput),
             sessionRestored: parsedInput.sessionRestored,
           });
       const saved = await taskRunRepo.save(yielded, tx);
-      await releaseTaskRunSessions(
-        (await taskRunRepo.listOutlinesByTaskId(saved.taskId, tx)).filter(
-          (run) => run.id !== saved.id,
-        ),
+      await recordSessionSaved(saved, deps, tx);
+      await releaseSupersededSessions(
+        sessionScope({
+          id: saved.taskId,
+          conversationId:
+            (await deps.taskRepo.lock(saved.taskId, tx))?.conversationId ??
+            null,
+        }),
         { ...deps, endedTaskSessions },
         tx,
       );
-      await recordSessionSaved(saved, deps, tx);
 
       await finalizeCompletedStepLog(saved.id, saved.projectId, deps, tx);
       await onRunEnded(saved, { ...deps, endedTaskSessions }, tx, {
@@ -206,6 +215,37 @@ export const yieldClaimedTaskRun = async (
     }),
   );
 };
+
+/**
+ * A hand-over by a default-mode Task (`maxTurns` null) ends it: the run
+ * completes `succeeded` with `{ summary }`, the agent's final message, as
+ * `completeClaimedTaskRun` records it, with the uploaded session for a
+ * follow-up to restore. Any grant request is dropped: only a Task with turns
+ * can pause to ask.
+ */
+const completeDefaultModeHandOver = async (
+  taskRunId: UuidV7,
+  input: z.output<typeof yieldClaimedTaskRunInputSchema>,
+  deps: YieldClaimedTaskRunDeps & { endedTaskSessions: EndedTaskSessions },
+  tx: DbExecutor,
+): Promise<Result<TaskRunContract, ResourceNotFoundError>> =>
+  await completeClaimedTaskRun(
+    taskRunId,
+    {
+      claimToken: input.claimToken,
+      status: "succeeded",
+      resultJson: { summary: input.message },
+      errorJson: null,
+      workBranch: input.workBranch,
+      createdFromBranch: input.createdFromBranch,
+      headCommit: input.headCommit,
+      sessionRestored: input.sessionRestored,
+      sessionObjectKey: input.sessionObjectKey,
+      sessionSizeBytes: input.sessionSizeBytes,
+      workItemChanges: input.workItemChanges,
+    },
+    { ...deps, dbExecutor: tx },
+  );
 
 /**
  * Refuses, with a 422 before anything changes, a grant request the Task may
@@ -241,13 +281,8 @@ const assertGrantRequestAllowed = async (
   }
 };
 
-/**
- * Holds `changes` on `run`'s Task after the ones it already holds, once
- * they all pass `validateWorkItemChanges` against its grants as they are now
- * and stay within `MAX_WORK_ITEM_CHANGES`. Returns null when they're held,
- * or the named error the run fails with instead.
- */
-const holdYieldedWorkItemChanges = async (
+/** `holdWorkItemChanges` on `run`'s Task, locked here. */
+const holdLockedTaskWorkItemChanges = async (
   run: TaskRunEntity,
   changes: WorkItemChange[],
   now: Date,
@@ -264,18 +299,7 @@ const holdYieldedWorkItemChanges = async (
       "TASK_MISSING",
     );
   }
-  const held = [...task.heldWorkItemChanges, ...changes];
-  if (held.length > MAX_WORK_ITEM_CHANGES) {
-    return tooManyWorkItemChanges(held.length);
-  }
-  const refusal = await workItemChangesRefusal(() =>
-    validateWorkItemChanges(task, held, deps, tx),
-  );
-  if (refusal) {
-    return refusal;
-  }
-  await deps.taskRepo.save(task.holdWorkItemChanges(changes, now), tx);
-  return null;
+  return (await holdWorkItemChanges(task, changes, now, deps, tx)).refusal;
 };
 
 /**
@@ -298,6 +322,7 @@ const failYield = async (
       errorJson: failure,
       workBranch: input.workBranch,
       createdFromBranch: input.createdFromBranch,
+      headCommit: input.headCommit,
       sessionRestored: input.sessionRestored,
     }),
     tx,

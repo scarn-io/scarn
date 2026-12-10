@@ -67,7 +67,7 @@ describe("DrizzleTaskRunRepo listExpiredRunningIds", () => {
       }),
     );
     const run = await repo.create(
-      task.newRun({ number: 1, reason: "initial", status: "queued", now: NOW }),
+      task.startRun({ status: "queued", now: NOW }),
     );
     await getDb()
       .update(taskRuns)

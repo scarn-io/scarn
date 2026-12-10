@@ -3,6 +3,7 @@ import {
   type BackgroundTaskHost,
 } from "@scarn/core/lib/background-tasks";
 import { createAppContext } from "@scarn/core/lib/di";
+import { runWithOutboxKickCollector } from "@scarn/core/lib/outbox/outbox-kick-collector";
 import { runWithWorkNotifyScope } from "@scarn/core/tasks/task-run/application/work-notifier";
 import { createLogger } from "@scarn/observability/logging";
 import { createApp } from "./create-app";
@@ -23,7 +24,9 @@ export type App = typeof app;
 /**
  * Serves one request through `app` inside a work-notify scope, so every
  * `workNotifier.enqueued` during the request is flushed to the work-signal
- * Worker before the response is returned. Every HTTP entry point should call
+ * Worker before the response is returned, and inside an outbox kick
+ * collector, so `outbox.kickAfterCommit()` can send what the request
+ * enqueued. Every HTTP entry point should call
  * this rather than `app.fetch`/`app.handle` directly. A host that freezes
  * once the response is returned passes `backgroundTasks` (Vercel's `after`)
  * so work finishing after the response, such as a relayed stream's cleanup,
@@ -35,7 +38,7 @@ export const handleRequest = (
 ): Promise<Response> => {
   const handle = () =>
     runWithWorkNotifyScope(appContext.workSignal, appContext.logger, () =>
-      app.handle(request),
+      runWithOutboxKickCollector(() => app.handle(request)),
     );
   return backgroundTasks
     ? runWithBackgroundTaskHost(backgroundTasks, handle)

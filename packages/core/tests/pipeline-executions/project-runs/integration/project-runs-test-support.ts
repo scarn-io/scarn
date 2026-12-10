@@ -18,8 +18,6 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import {
   automations,
-  conversationMessages,
-  conversations,
   nodeVisitQuestions,
   nodeVisits,
   pipelineGraphVersions,
@@ -33,6 +31,7 @@ import {
   workItems,
 } from "@/lib/db/schema";
 import type { TaskStatus } from "@/tasks/task/domain/task-entity";
+import type { ChatConfig } from "@/conversations/chat-config/domain/chat-config";
 import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 
@@ -332,7 +331,10 @@ export const seedTask = async (input: {
   startedByUserId?: string | null;
   automationId?: UuidV7 | null;
   conversationId?: UuidV7 | null;
+  previousTaskId?: UuidV7 | null;
+  maxTurns?: number | null;
   errorJson?: unknown;
+  chatConfig?: ChatConfig | null;
 }) => {
   const id = createUuidV7();
   await getDb()
@@ -350,6 +352,9 @@ export const seedTask = async (input: {
       startedByUserId: userIdOrNull(input.startedByUserId),
       startedByAutomationId: input.automationId ?? null,
       conversationId: input.conversationId ?? null,
+      previousTaskId: input.previousTaskId ?? null,
+      maxTurns: input.maxTurns ?? null,
+      chatConfigJson: input.chatConfig ?? null,
       createdAt: at(input.minute),
       updatedAt: at(input.minute),
     });
@@ -370,8 +375,8 @@ export const seedTaskRun = async (input: {
     .values({
       id,
       taskId: input.taskId,
-      number: 1,
-      reason: "initial",
+      turn: 1,
+      attempt: 1,
       projectId: input.projectId,
       workItemId: input.workItemId,
       status: input.status,
@@ -380,54 +385,4 @@ export const seedTaskRun = async (input: {
       startedAt: at(0),
     });
   return id;
-};
-
-/** A chat: a Task without a work item, with its conversation and messages. */
-export const seedChat = async (input: {
-  projectId: UuidV7;
-  taskStatus: TaskStatus;
-  minute: number;
-  createdByUserId: string | null;
-  closed?: boolean;
-  question?: string;
-  answer?: string;
-}) => {
-  const conversationId = createUuidV7();
-  await getDb()
-    .insert(conversations)
-    .values({
-      id: conversationId,
-      projectId: input.projectId,
-      status: input.closed ? "closed" : "agent_turn",
-      createdAt: at(input.minute),
-      updatedAt: at(input.minute),
-    });
-  const taskId = await seedTask({
-    projectId: input.projectId,
-    workItemId: null,
-    status: input.taskStatus,
-    minute: input.minute,
-    startedByUserId: input.createdByUserId,
-    conversationId,
-  });
-  const messages = [
-    { kind: "person" as const, body: input.question ?? "How does it work?" },
-    ...(input.answer ? [{ kind: "agent" as const, body: input.answer }] : []),
-  ];
-  for (const [index, message] of messages.entries()) {
-    await getDb()
-      .insert(conversationMessages)
-      .values({
-        id: createUuidV7(),
-        conversationId,
-        authorKind: message.kind,
-        authorUserId:
-          message.kind === "person" && input.createdByUserId
-            ? parseUuidV7(input.createdByUserId)
-            : null,
-        body: message.body,
-        createdAt: new Date(at(input.minute).getTime() + index),
-      });
-  }
-  return { conversationId, taskId };
 };

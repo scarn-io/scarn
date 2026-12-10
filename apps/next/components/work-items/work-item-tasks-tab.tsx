@@ -18,6 +18,7 @@ import type { WorkItemExecutionsData } from "@/components/executions/use-work-it
 import type { TaskSummary } from "@/components/tasks/task-api";
 import { taskRunPath } from "@/components/runs/task-run-path";
 import { TaskStatusChip } from "@/components/tasks/task-labels";
+import { TaskConcurrencyNote } from "@/components/tasks/task-concurrency-section";
 import {
   TaskKindIcon,
   pipelineRunLabel,
@@ -154,11 +155,7 @@ function TaskRow({
       </Typography>
     );
   } else if (task.status === "waiting_for_concurrency_slot") {
-    note = (
-      <Typography variant="caption" color="text.secondary">
-        Will start when another task of its step on this item ends
-      </Typography>
-    );
+    note = <TaskConcurrencyNote task={task} />;
   } else if (task.status === "failed") {
     note = (
       <Typography variant="caption" color="error" data-testid="task-error">

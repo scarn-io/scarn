@@ -8,6 +8,7 @@ import {
 } from "@/tasks/task/contracts/task-stored";
 import { concurrentTest } from "tests/utils";
 import {
+  currentRetryJson,
   storedTaskFixtures,
   type StoredTaskFixture,
 } from "../integration/stored-task-fixtures";
@@ -20,8 +21,10 @@ const columnsOf = (fixture: StoredTaskFixture) => ({
 
 describe("tasks stored reader", () => {
   for (const [name, fixture] of Object.entries(storedTaskFixtures)) {
-    concurrentTest(`reads the v1 ${name} fixture`, () => {
-      expect(fixture.schemaVersion).toBe(CURRENT_TASK_SCHEMA_VERSION);
+    concurrentTest(`reads the ${name} fixture`, () => {
+      expect(fixture.schemaVersion).toBeLessThanOrEqual(
+        CURRENT_TASK_SCHEMA_VERSION,
+      );
       const read = readStoredTask(fixture.schemaVersion, columnsOf(fixture));
       expect(read as unknown).toEqual({
         success: true,
@@ -30,7 +33,7 @@ describe("tasks stored reader", () => {
           toolCallJson: fixture.toolCallJson,
           resultSchemaJson: fixture.resultSchemaJson,
           inputJson: fixture.inputJson,
-          retryJson: fixture.retryJson,
+          retryJson: currentRetryJson(fixture),
           environmentSelection:
             fixture.environmentSelectionJson === null
               ? null
@@ -46,6 +49,7 @@ describe("tasks stored reader", () => {
             (fixture as StoredTaskFixture).heldWorkItemChangesJson ?? [],
           resultJson: fixture.resultJson,
           errorJson: fixture.errorJson,
+          chatConfig: null,
         },
       });
       expect(
@@ -65,11 +69,11 @@ describe("tasks stored reader", () => {
   concurrentTest(
     "keeps a pipeline node's retry delays and an error's extra keys",
     () => {
-      const read = readStoredTask(1, columnsOf(storedTaskFixtures.agent));
+      const read = readStoredTask(2, columnsOf(storedTaskFixtures["v2-agent"]));
       expect(read.success && read.value.retryJson).toEqual([
         {
           on: ["Scarn.StepFailed"],
-          maxAttempts: 2,
+          maxAttempts: 3,
           intervalSeconds: 5,
           backoffRate: 2,
         },
@@ -79,6 +83,29 @@ describe("tasks stored reader", () => {
         code: "SCARN_WORKER_EXECUTION_FAILED",
         cause: { exitCode: 1 },
       });
+    },
+  );
+
+  concurrentTest(
+    "v1 → v2 adds 1 to every retry maxAttempts; a null retry stays null",
+    () => {
+      const v1 = readStoredTask(1, columnsOf(storedTaskFixtures.agent));
+      const v2 = readStoredTask(2, columnsOf(storedTaskFixtures["v2-agent"]));
+      expect(v1.success && v1.value.retryJson).toEqual(
+        v2.success && v2.value.retryJson,
+      );
+      const zero = readStoredTask(1, {
+        ...columnsOf(storedTaskFixtures.code),
+        retryJson: [{ on: ["Scarn.All"], maxAttempts: 0 }],
+      });
+      expect(zero.success && zero.value.retryJson).toEqual([
+        { on: ["Scarn.All"], maxAttempts: 1 },
+      ]);
+      const none = readStoredTask(1, {
+        ...columnsOf(storedTaskFixtures.code),
+        retryJson: null,
+      });
+      expect(none.success && none.value.retryJson).toBeNull();
     },
   );
 
@@ -180,7 +207,7 @@ describe("tasks stored reader", () => {
     const fixture = storedTaskFixtures.agent as StoredTaskFixture;
     expect(readStoredTask(99, columnsOf(fixture))).toEqual({
       success: false,
-      reason: "unknown schema_version 99 (current is 1)",
+      reason: "unknown schema_version 99 (current is 2)",
     });
     expect(readStoredTaskInstructions(99, fixture).success).toBe(false);
   });

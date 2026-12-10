@@ -1,6 +1,6 @@
 import { Stack, Typography } from "@mui/material";
 import { notFound } from "next/navigation";
-import { getGitHubAppConfig } from "@scarn/identity";
+import { getGitHubAppConfig, isSlackConfigured } from "@scarn/identity";
 import { PageHeader } from "@/components/page-header";
 import {
   ProjectIntegrationsPanel,
@@ -13,6 +13,9 @@ import { ProjectCollaboratorsPanel } from "@/components/settings/project-collabo
 import { ProjectArtifactsPanel } from "@/components/settings/project-artifacts-panel";
 import { ProjectArtifactSharesPanel } from "@/components/settings/project-artifact-shares-panel";
 import { ProjectAutomationsPanel } from "@/components/settings/project-automations-panel";
+import { ProjectChatDefaultsPanel } from "@/components/settings/project-chat-defaults-panel";
+import { slackInstallFlash } from "@/components/settings/slack-install-flash";
+import { BUILT_IN_PROJECT_CHAT_CONFIG } from "@/components/settings/slack-settings-form";
 import { NotificationRulesPanel } from "@/components/notifications/notification-rules-panel";
 import {
   getScarnApiClient,
@@ -78,7 +81,7 @@ export default async function ProjectSettingsPage({
 }) {
   const { username, projectSlug } = await params;
   const search = await searchParams;
-  const flashMessage = buildFlashMessage(search);
+  const flashMessage = slackInstallFlash(search) ?? buildFlashMessage(search);
 
   const session = await getServerSession();
   const requestHeaders = await getScarnApiRequestHeaders();
@@ -99,9 +102,15 @@ export default async function ProjectSettingsPage({
     .projects({ projectId })
     .integrations.get({ headers: requestHeaders });
 
-  const integrations = Array.isArray(integrationsResponse.data)
+  const allIntegrations = Array.isArray(integrationsResponse.data)
     ? integrationsResponse.data
     : [];
+  const integrations = allIntegrations.filter(
+    (integration) => integration.category === "issue_tracker",
+  );
+  const slackIntegrations = allIntegrations.filter(
+    (integration) => integration.kind === "slack",
+  );
 
   const secretsResponse = await scarnApiClient.api
     .projects({ projectId })
@@ -195,7 +204,14 @@ export default async function ProjectSettingsPage({
       : [],
   );
 
+  const chatDefaultsResponse = await scarnApiClient.api
+    .projects({ projectId })
+    ["chat-defaults"].get({ headers: requestHeaders });
+
+  const chatDefaults = chatDefaultsResponse.data ?? null;
+
   const githubAppConfigured = getGitHubAppConfig() !== null;
+  const slackConfigured = isSlackConfigured();
 
   return (
     <Stack spacing={4}>
@@ -205,13 +221,19 @@ export default async function ProjectSettingsPage({
         <Typography variant="body2" color="text.secondary">
           Pull tickets from external trackers into this project as work items.
           Connect GitHub to install the Scarn app on the repositories you want
-          to ingest issues from.
+          to ingest issues from, or add Scarn to Slack to answer questions about
+          this repo in your channels.
         </Typography>
         <ProjectIntegrationsPanel
           projectId={projectId}
           projectGitUrl={project.gitUrl}
           initialIntegrations={integrations}
           githubAppConfigured={githubAppConfigured}
+          slackConfigured={slackConfigured}
+          initialSlackIntegrations={slackIntegrations}
+          projectChatConfig={
+            chatDefaults?.effective ?? BUILT_IN_PROJECT_CHAT_CONFIG
+          }
           automations={automations}
           stepGrants={stepGrants}
           flashMessage={flashMessage}
@@ -264,6 +286,20 @@ export default async function ProjectSettingsPage({
         </Typography>
         <ProjectAutomationsPanel automations={automations} />
       </Stack>
+      {chatDefaults ? (
+        <Stack spacing={2}>
+          <Typography variant="h6">Chat defaults</Typography>
+          <Typography variant="body2" color="text.secondary">
+            The prompt, environment, git access, limits and tools every new chat
+            about this project starts with. Someone starting a chat can still
+            pick its environment and git settings.
+          </Typography>
+          <ProjectChatDefaultsPanel
+            projectId={projectId}
+            initialChatDefaults={chatDefaults}
+          />
+        </Stack>
+      ) : null}
       <Stack spacing={2}>
         <Typography variant="h6">Notification Channels</Typography>
         <Typography variant="body2" color="text.secondary">

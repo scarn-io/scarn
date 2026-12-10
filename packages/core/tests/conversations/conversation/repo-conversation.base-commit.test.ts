@@ -16,8 +16,17 @@ const FIRST = "a".repeat(40);
 const SECOND = "b".repeat(64);
 
 describe("repo conversations: pinning the base commit", () => {
-  const { h, created, claim, pinBaseCommit, remove, runsOf, reply, retry } =
-    createRepoConversationHarness();
+  const {
+    h,
+    created,
+    claim,
+    pinBaseCommit,
+    remove,
+    runsOf,
+    latestOf,
+    reply,
+    retry,
+  } = createRepoConversationHarness();
 
   serialTest("needs the run's live claim", async () => {
     const chat = await created();
@@ -121,19 +130,20 @@ describe("repo conversations: pinning the base commit", () => {
 
       expect(pinned.data).toEqual({ baseCommit: FIRST, baseBranch: "main" });
       expect(
-        (await runsOf(chat.taskId)).map(({ reason, baseCommit }) => ({
-          reason,
+        (await runsOf(chat.taskId)).map(({ turn, attempt, baseCommit }) => ({
+          turn,
+          attempt,
           baseCommit,
         })),
       ).toEqual([
-        { reason: "initial", baseCommit: null },
-        { reason: "retry", baseCommit: FIRST },
+        { turn: 1, attempt: 1, baseCommit: null },
+        { turn: 1, attempt: 2, baseCommit: FIRST },
       ]);
     },
   );
 
   serialTest(
-    "the continuation and a retry copy the pinned commit and branch",
+    "the follow-up and its retry copy the pinned commit and branch",
     async () => {
       const chat = await created();
       const claimToken = await claim(chat.taskRunId);
@@ -146,29 +156,31 @@ describe("repo conversations: pinning the base commit", () => {
         { headers: h.requireSetup().headers },
       );
       await reply(parseUuidV7(chat.conversationId), "Which file?");
-      const continuationId = (await runsOf(chat.taskId))[1]?.id ?? "";
-      const continuationClaim = await claim(continuationId);
-      const context = await h.workerContext(continuationId, continuationClaim);
+      const followUp = await latestOf(chat.conversationId);
+      const followUpClaim = await claim(followUp.taskRunId);
+      const context = await h.workerContext(followUp.taskRunId, followUpClaim);
       expect(context.baseCommit).toBe(FIRST);
-      await h.completeRun(continuationId, continuationClaim, {
+      await h.completeRun(followUp.taskRunId, followUpClaim, {
         status: "failed",
         errorJson: FAILURE,
       });
 
-      expect((await retry(chat.taskId, continuationId)).status).toBe(200);
+      expect((await retry(followUp.taskId, followUp.taskRunId)).status).toBe(
+        200,
+      );
 
       expect(
-        (await runsOf(chat.taskId)).map(
-          ({ reason, baseCommit, baseBranch }) => ({
-            reason,
+        (await runsOf(followUp.taskId)).map(
+          ({ turn, attempt, baseCommit, baseBranch }) => ({
+            turn,
+            attempt,
             baseCommit,
             baseBranch,
           }),
         ),
       ).toEqual([
-        { reason: "initial", baseCommit: FIRST, baseBranch: "main" },
-        { reason: "continuation", baseCommit: FIRST, baseBranch: "main" },
-        { reason: "retry", baseCommit: FIRST, baseBranch: "main" },
+        { turn: 1, attempt: 1, baseCommit: FIRST, baseBranch: "main" },
+        { turn: 1, attempt: 2, baseCommit: FIRST, baseBranch: "main" },
       ]);
     },
   );

@@ -32,7 +32,10 @@ export type PipelineRunCommandOutcome = {
 };
 
 export type PipelineRunCommand = {
-  /** The event to advance with; an error stops before anything is written. */
+  /**
+   * The event to advance with; an error stops before anything is written.
+   * What it writes is rolled back when the advance fails.
+   */
   event(
     run: PipelineRunEntity,
     tx: DbExecutor,
@@ -83,7 +86,9 @@ export const runPipelineRunCommand = async (
         tx,
         command.options,
       );
-      const rejected = outcome.ok ? command.verify?.(outcome.value) : null;
+      const rejected = outcome.ok
+        ? command.verify?.(outcome.value)
+        : outcome.error;
       if (rejected) {
         throw new CommandRejected(rejected);
       }

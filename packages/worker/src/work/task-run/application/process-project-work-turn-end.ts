@@ -1,25 +1,28 @@
 /**
  * What the monitor does when an agent's turn ends without findings.
  *
- * A step with a result schema owes findings; one without (a conversation
- * step) talks until it calls `scarn-end-conversation`, which writes
- * {@link buildEndConversationPath}. In order:
+ * A Task without turns (default mode) ends when its agent ends its turn: a
+ * step with a result schema owes findings by then, and any other Task ends
+ * with its final message. A Task with turns hands each turn over to a person
+ * until its agent calls `scarn-finish-task`, which writes
+ * {@link buildFinishTaskPath}. In order:
  *
- * 1. a conversation step with the end marker ends, even if a later step of
- *    the turn failed;
+ * 1. a Task with turns and no result schema that has the finish marker ends,
+ *    even if a later step of the turn failed;
  * 2. a turn that failed (e.g. the provider rejected the request) fails the
  *    Task with its error;
  * 3. with turns left and a non-empty final message, or a grant request the
  *    agent recorded with `scarn-request-access`, the turn is handed over;
- * 4. with no turns left in a run, the agent gets one more message saying so,
- *    and the decision waits for that turn to end;
- * 5. otherwise a conversation step ends, and a step with a schema takes the
- *    missing-findings path. A Task outside a run has no turns and never hands
- *    over.
+ * 4. with no turns left, the agent gets one more message saying so, and the
+ *    decision waits for that turn to end;
+ * 5. otherwise a Task with no result schema ends, and a step with a schema
+ *    takes the missing-findings path.
  *
- * Ending completes the Task with `{ summary }`, the agent's final message.
- * No session is saved: nothing will restore it.
+ * Ending completes the Task with `{ summary }`, the agent's final message,
+ * and saves the agent session first when the Task keeps it
+ * (`saveSessionOnComplete`), for a follow-up to restore.
  */
+import { endOfRunBranchFields } from "./decide-pushed-chat-branch";
 import { TASK_AGENT } from "@scarn/opencode-plugin";
 import { access, rm } from "node:fs/promises";
 import path from "node:path";
@@ -35,24 +38,26 @@ import type {
 import type { CommitAndPushWorkBranchResult } from "../contracts/launched-runtime";
 import { tryReadCurrentExecutionInfo } from "./process-project-work-findings";
 import { handOverAgentTask } from "./process-project-work-yield";
+import {
+  saveSessionOnComplete,
+  type CompletedSessionFields,
+} from "./save-agent-session";
 
-const END_CONVERSATION_RELATIVE_PATH = ".scarn/end-conversation.json";
+const FINISH_TASK_RELATIVE_PATH = ".scarn/finish-task.json";
 
 export const FINDINGS_LAST_TURN_PROMPT =
   "You can't hand the conversation back again in this step. Submit your findings with what's settled, and list what's still open.";
 
-export const CONVERSATION_LAST_TURN_PROMPT =
-  "This is the last turn. Call `scarn-end-conversation` now.";
+export const FINISH_LAST_TURN_PROMPT =
+  "This is the last turn. Call `scarn-finish-task` now.";
 
-export function buildEndConversationPath(workspacePath: string): string {
-  return path.join(workspacePath, END_CONVERSATION_RELATIVE_PATH);
+export function buildFinishTaskPath(workspacePath: string): string {
+  return path.join(workspacePath, FINISH_TASK_RELATIVE_PATH);
 }
 
-async function hasEndConversationMarker(
-  workspacePath: string,
-): Promise<boolean> {
+async function hasFinishTaskMarker(workspacePath: string): Promise<boolean> {
   try {
-    await access(buildEndConversationPath(workspacePath));
+    await access(buildFinishTaskPath(workspacePath));
     return true;
   } catch {
     return false;
@@ -106,7 +111,7 @@ export async function decideTurnEnd(
   const { deps, startedTask, state, logger } = input;
   const { workspacePath } = startedTask.environment;
   const info = await tryReadCurrentExecutionInfo(workspacePath);
-  const isConversation = info !== null && info.resultSchemaJson === null;
+  const endsWithSummary = info !== null && info.resultSchemaJson === null;
   const turnsRemaining = info?.turnsRemaining ?? null;
   const lastTurn = (await deps.agentRunner.readLastTurn?.({
     server: input.server,
@@ -114,7 +119,11 @@ export async function decideTurnEnd(
   })) ?? { text: "" };
   const finalMessage = input.mask(lastTurn.text);
 
-  if (isConversation && (await hasEndConversationMarker(workspacePath))) {
+  if (
+    endsWithSummary &&
+    turnsRemaining !== null &&
+    (await hasFinishTaskMarker(workspacePath))
+  ) {
     return { kind: "end", summary: finalMessage };
   }
 
@@ -124,7 +133,7 @@ export async function decideTurnEnd(
 
   if (state.lastTurnPrompted) {
     if (state.graceWaitedMs < input.graceMs) return { kind: "continue" };
-    return isConversation
+    return endsWithSummary
       ? { kind: "end", summary: finalMessage }
       : { kind: "missing-findings" };
   }
@@ -141,13 +150,13 @@ export async function decideTurnEnd(
     logger.log(
       "worker",
       "Agent ended its turn with no turns left; telling it so",
-      { taskRunId: startedTask.taskRunId, isConversation },
+      { taskRunId: startedTask.taskRunId, endsWithSummary },
     );
     await deps.agentRunner.sendRetryPrompt({
       server: input.server,
       sessionId: input.agentSessionId,
-      promptText: isConversation
-        ? CONVERSATION_LAST_TURN_PROMPT
+      promptText: endsWithSummary
+        ? FINISH_LAST_TURN_PROMPT
         : FINDINGS_LAST_TURN_PROMPT,
       agent: TASK_AGENT,
     });
@@ -156,44 +165,46 @@ export async function decideTurnEnd(
     return { kind: "continue" };
   }
 
-  return isConversation
+  return endsWithSummary
     ? { kind: "end", summary: finalMessage }
     : { kind: "missing-findings" };
 }
 
 /**
- * Completes a conversation step with `{ summary }`. `onBeforeComplete` is the
+ * Completes a Task that has no result schema with `{ summary }`. `onBeforeComplete` is the
  * monitor's commit-and-push and artifact collection, as for findings.
  */
-export async function completeConversationTask(input: {
+export async function completeTaskWithSummary(input: {
   deps: ProcessProjectWorkDeps;
   startedTask: StartedClaimedTask;
   summary: string;
   onBeforeComplete: BeforeComplete;
+  saveSession?: (() => Promise<CompletedSessionFields>) | undefined;
 }): Promise<void> {
   const { deps, startedTask } = input;
   const resultJson = { summary: input.summary };
   const beforeComplete = await input.onBeforeComplete({
     findingsJson: resultJson,
   });
+  const session = (await input.saveSession?.()) ?? {};
 
   await deps.workerClient.completeTaskRun({
     taskRunId: startedTask.taskRunId,
     claimToken: startedTask.claimToken,
     resultJson,
     errorJson: null,
-    workBranch:
-      beforeComplete?.pushed === false
-        ? null
-        : startedTask.environment.workBranch,
-    createdFromBranch: startedTask.environment.createdFromBranch,
+    ...(await endOfRunBranchFields(
+      startedTask.environment,
+      beforeComplete?.pushed === false,
+    )),
     sessionRestored: startedTask.sessionRestored ?? null,
+    ...session,
     workItemChanges: await readWorkItemChanges(
       startedTask.environment.workspacePath,
     ),
   });
 
-  await rm(buildEndConversationPath(startedTask.environment.workspacePath), {
+  await rm(buildFinishTaskPath(startedTask.environment.workspacePath), {
     force: true,
   });
 }
@@ -226,13 +237,22 @@ export async function runTurnEnd(
     return "yielded";
   }
   if (action.kind === "end") {
-    await completeConversationTask({
+    await completeTaskWithSummary({
       deps: input.deps,
       startedTask: input.startedTask,
       summary: action.summary,
       onBeforeComplete: input.onBeforeComplete,
+      saveSession: () =>
+        saveSessionOnComplete({
+          deps: input.deps,
+          startedTask: input.startedTask,
+          server: input.server,
+          agentSessionId: input.agentSessionId,
+          mask: input.mask,
+          logger: input.logger,
+        }),
     });
-    input.logger.log("worker", "Agent ended the conversation", {
+    input.logger.log("worker", "Agent ended the Task", {
       taskRunId: input.startedTask.taskRunId,
     });
     return "ended";

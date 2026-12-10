@@ -9,6 +9,7 @@ import ldLanesMerge from "./ld-lanes-merge";
 import ldLinear from "./ld-linear";
 import ldLoop from "./ld-loop";
 import ldCodestepWithMcp from "./ld-codestep-with-mcp";
+import ldConcurrency from "./ld-concurrency";
 import ldMerges from "./ld-merges";
 import ldReply from "./ld-reply";
 import ldRoutesAll from "./ld-routes-all";
@@ -82,6 +83,10 @@ export default defineAutomation({
         {
           when: (r) => equal(r.workItem.fields.demo, "bundles"),
           to: ldBundles,
+        },
+        {
+          when: (r) => equal(r.workItem.fields.demo, "concurrency"),
+          to: ldConcurrency,
         },
       ],
       otherwise: ldLinear,

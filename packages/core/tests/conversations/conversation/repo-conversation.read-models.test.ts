@@ -16,8 +16,18 @@ import {
 const ANSWER = "Checkout goes through the cart service.";
 
 describe("repo conversations: Tasks and inbox", () => {
-  const { h, created, member, headersFor, answer, fail, cancel, end, remove } =
-    createRepoConversationHarness();
+  const {
+    h,
+    create,
+    created,
+    member,
+    headersFor,
+    answer,
+    fail,
+    cancel,
+    end,
+    remove,
+  } = createRepoConversationHarness();
 
   const projectRoutes = () =>
     h.apiClient.api.projects({ projectId: h.requireSetup().projectId });
@@ -120,13 +130,23 @@ describe("repo conversations: Tasks and inbox", () => {
     },
   );
 
+  serialTest("an answered chat isn't waiting on anyone", async () => {
+    const before = await summaryOf();
+    const chat = await created();
+
+    await answer(chat.taskRunId, ANSWER);
+
+    expect((await inboxTaskIds()).waiting).not.toContain(chat.taskId);
+    expect((await summaryOf()).waitingOnMe).toBe(before.waitingOnMe);
+  });
+
   serialTest(
-    "a waiting chat is in its creator's inbox only, and counts once",
+    "a paused turns chat is in its creator's inbox only, and counts once",
     async () => {
       const other = await member("write");
       const ownerBefore = await summaryOf();
       const otherBefore = await summaryOf(other);
-      const chat = await created();
+      const chat = await create(undefined, undefined, undefined, 5);
 
       await answer(chat.taskRunId, ANSWER);
 
@@ -158,7 +178,7 @@ describe("repo conversations: Tasks and inbox", () => {
   });
 
   serialTest(
-    "an ended chat leaves the inbox, whether it ended failed or waiting",
+    "an ended chat leaves the inbox; End leaves a failed one failed",
     async () => {
       const before = await summaryOf();
       const failed = await created("Will fail");
@@ -170,8 +190,9 @@ describe("repo conversations: Tasks and inbox", () => {
       await unwrap(end(waiting.conversationId));
 
       const ids = await inboxTaskIds();
-      expect(ids.failed).not.toContain(failed.taskId);
+      expect(ids.failed).toContain(failed.taskId);
       expect(ids.waiting).not.toContain(waiting.taskId);
+      await unwrap(remove(failed.conversationId));
       expect(await summaryOf()).toEqual(before);
     },
   );

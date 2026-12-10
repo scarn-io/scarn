@@ -16,6 +16,7 @@ export type JsonValue =
 export const TASK_STATUSES: readonly ProjectTaskStatus[] = [
   "waiting_for_concurrency_slot",
   "waiting_for_work",
+  "waiting_for_turn",
   "queued",
   "running",
   "waiting_for_person",
@@ -75,7 +76,8 @@ export type TaskSummary = {
   name: string | null;
   status: ProjectTaskStatus;
   createdAt: string;
-  runNumber: number | null;
+  /** The latest run's turn and attempt; null before the first run. */
+  latestRun: { turn: number; attempt: number } | null;
   durationMs: number | null;
   latest: { kind: "error" | "message" | "log"; text: string } | null;
   workItem: TaskWorkItemRef | null;
@@ -156,8 +158,10 @@ export type TaskRunStatus =
 export type TaskRunDetail = {
   id: string;
   taskId: string;
-  number: number;
-  reason: "initial" | "retry" | "continuation";
+  /** The 1-based turn this run belongs to. */
+  turn: number;
+  /** The 1-based attempt within its turn; above 1 for a retry. */
+  attempt: number;
   workItemId: string | null;
   name: string | null;
   kind: TaskKind;
@@ -191,8 +195,8 @@ export type TaskRunSummary = Pick<
   TaskRunDetail,
   | "id"
   | "taskId"
-  | "number"
-  | "reason"
+  | "turn"
+  | "attempt"
   | "workItemId"
   | "previousTaskRunId"
   | "baseBranch"

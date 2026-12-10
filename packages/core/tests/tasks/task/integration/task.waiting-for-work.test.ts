@@ -11,23 +11,20 @@ import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 
 /**
  * A Task started on a blocked work item waits with no run, and gets its
- * `initial` run once a person's close or a removed block leaves the item with
- * no open blockers.
+ * first run (attempt 1 of turn 1) once a person's close or a removed block
+ * leaves the item with no open blockers.
  */
 describe("tasks waiting for work", () => {
   let apiClient: ReturnType<typeof createScarnTreaty>;
   let project: ProjectContract | undefined;
   let authHeaders: { authorization: string } | undefined;
   let stepDefinition: { id: UuidV7; version: number } | undefined;
+  const appContext = createAppContext({
+    timeProvider: fixedTimeProvider(new Date("2026-05-01T12:00:00.000Z")),
+  });
 
   beforeAll(async () => {
-    apiClient = createScarnTreaty(
-      createApp(
-        createAppContext({
-          timeProvider: fixedTimeProvider(new Date("2026-05-01T12:00:00.000Z")),
-        }),
-      ),
-    );
+    apiClient = createScarnTreaty(createApp(appContext));
     const owner = await createTestUserAndSession({
       email: `task-waiting-${crypto.randomUUID()}@example.com`,
     });
@@ -130,8 +127,14 @@ describe("tasks waiting for work", () => {
     const { task, runs } = await loadTask(taskId);
     expect(task.status).toBe("queued");
     expect(
-      runs.map(({ number, reason, status }) => ({ number, reason, status })),
-    ).toEqual([{ number: 1, reason: "initial", status: "queued" }]);
+      runs.map(({ turn, attempt, status }) => ({ turn, attempt, status })),
+    ).toEqual([{ turn: 1, attempt: 1, status: "queued" }]);
+    const stored = await appContext.taskRunRepo.listByTaskId(
+      parseUuidV7(taskId),
+    );
+    expect(stored.map(({ turn, attempt }) => ({ turn, attempt }))).toEqual([
+      { turn: 1, attempt: 1 },
+    ]);
   };
 
   const seedBlockedItem = async () => {
@@ -164,7 +167,7 @@ describe("tasks waiting for work", () => {
       const created = await startTask(blocked);
 
       expect(created.task.status).toBe("queued");
-      expect(created.run).toMatchObject({ number: 1, reason: "initial" });
+      expect(created.run).toMatchObject({ turn: 1, attempt: 1 });
     },
   );
 

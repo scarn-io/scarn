@@ -202,7 +202,7 @@ describe("project inbox", () => {
         id: conversationId,
         projectId: input.projectId,
         workItemId: input.workItemId,
-        status: "waiting_for_person",
+        status: "idle",
       });
     }
     await getDb()

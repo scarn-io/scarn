@@ -1,17 +1,26 @@
+import { desc, eq } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { tasks } from "@/lib/db/schema";
 import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { buildAgentStepDefinitionPayload } from "tests/pipeline-definitions/pipeline-test-support";
 import { unwrapAsync } from "tests/utils";
-import type { Claim } from "./pipeline-run-test-support";
+import {
+  PIPELINE_STEP_MAX_TURNS,
+  type Claim,
+} from "./pipeline-run-test-support";
 import { createQuestionHarness } from "./question-test-support";
 
 /**
  * A question harness plus the conversation calls: a one-step pipeline, a
- * conversation step definition (no result schema), a run whose first
+ * conversation step definition (no result schema, with turns), a run whose first
  * attempt hands over, and the conversation routes.
  */
-export const createConversationHarness = (name: string) => {
-  const questionHarness = createQuestionHarness(name);
+export const createConversationHarness = (
+  name: string,
+  options?: Parameters<typeof createQuestionHarness>[1],
+) => {
+  const questionHarness = createQuestionHarness(name, options);
   const { harness, headers } = questionHarness;
   let conversationStepKey: string | undefined;
 
@@ -22,6 +31,7 @@ export const createConversationHarness = (name: string) => {
         {
           ...buildAgentStepDefinitionPayload(harness.requireSetup().projectId),
           resultSchemaJson: null,
+          maxTurns: PIPELINE_STEP_MAX_TURNS,
         },
         { headers: headers() },
       ),
@@ -79,8 +89,21 @@ export const createConversationHarness = (name: string) => {
     authHeaders = headers(),
   ) => routes(conversationId).messages.post({ body }, { headers: authHeaders });
 
-  const done = (conversationId: UuidV7, authHeaders = headers()) =>
-    routes(conversationId).done.post(undefined, { headers: authHeaders });
+  /** Finish (`POST /tasks/:taskId/finish`) on the conversation's latest Task. */
+  const finish = async (conversationId: UuidV7, authHeaders = headers()) => {
+    const [latest] = await getDb()
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(eq(tasks.conversationId, conversationId))
+      .orderBy(desc(tasks.createdAt), desc(tasks.id))
+      .limit(1);
+    if (!latest) {
+      throw new Error(`Conversation ${conversationId} has no Task`);
+    }
+    return await harness.apiClient.api
+      .tasks({ taskId: latest.id })
+      .finish.post(undefined, { headers: authHeaders });
+  };
 
   /** Starts a run of `stepKey` whose first attempt hands the conversation over. */
   const startHandedOverRun = async (
@@ -117,7 +140,7 @@ export const createConversationHarness = (name: string) => {
     routes,
     getConversation,
     reply,
-    done,
+    finish,
     startHandedOverRun,
   };
 };

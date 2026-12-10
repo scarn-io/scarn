@@ -104,12 +104,12 @@ describe("step handles", () => {
     ).toEqual([]);
   });
 
-  test("maxTurns and grants compile onto the spec", () => {
+  test("turns and grants compile onto the spec", () => {
     const step = defineStep({
       key: "s",
       name: "S",
       agentPrompt: "p",
-      maxTurns: 40,
+      turns: { until: "finished", max: 40 },
       features: [Features.workItems.read({ scope: "children" })],
     });
     const spec = toStepSpec(step);
@@ -125,13 +125,47 @@ describe("step handles", () => {
     expect("grants" in plain).toBe(false);
   });
 
-  test("rejects a maxTurns that is not a positive integer", () => {
+  test("rejects a turns.max that is not a positive integer", () => {
+    const withMax = (max: number) => () =>
+      defineStep({
+        key: "s",
+        name: "S",
+        agentPrompt: "p",
+        turns: { until: "finished", max },
+      });
+    expect(withMax(0)).toThrow(
+      'Step "s": turns.max must be a positive integer.',
+    );
+    expect(withMax(1.5)).toThrow(
+      'Step "s": turns.max must be a positive integer.',
+    );
+  });
+
+  test("Features.grantRequests() without turns is refused", () => {
     expect(() =>
-      defineStep({ key: "s", name: "S", agentPrompt: "p", maxTurns: 0 }),
-    ).toThrow('Step "s": maxTurns must be a positive integer.');
-    expect(() =>
-      defineStep({ key: "s", name: "S", agentPrompt: "p", maxTurns: 1.5 }),
-    ).toThrow('Step "s": maxTurns must be a positive integer.');
+      defineStep({
+        key: "prototype",
+        name: "Prototype",
+        agentPrompt: "p",
+        features: [Features.grantRequests()],
+      }),
+    ).toThrow(
+      'Step "prototype": Features.grantRequests() needs turns: { until: "finished", max: N }. Asking for access pauses the Task until a person decides, and only a step with turns can pause.',
+    );
+  });
+
+  test("a node's maxTurns on a step without turns is an authoring error", () => {
+    const plain = defineStep({ key: "plain", name: "P", agentPrompt: "p" });
+    expect(() => plain.settings({ maxTurns: 3 })).toThrow(
+      '"plain" sets maxTurns, but step "plain" has no turns.',
+    );
+    const talky = defineStep({
+      key: "talky",
+      name: "T",
+      agentPrompt: "p",
+      turns: { until: "finished", max: 5 },
+    });
+    expect(() => talky.settings({ maxTurns: 3 })).not.toThrow();
   });
 
   test("concurrency compiles onto defineStep and codeStep specs", () => {
@@ -155,6 +189,43 @@ describe("step handles", () => {
       defineStep({ key: "t", name: "T", agentPrompt: "p" }),
     );
     expect("concurrency" in plain).toBe(false);
+  });
+
+  test("concurrency per: project compiles; per: workItem compiles as the default", () => {
+    const step = defineStep({
+      key: "s",
+      name: "S",
+      agentPrompt: "p",
+      concurrency: { max: 1, waiting: 1, per: "project" },
+    });
+    expect(toStepSpec(step).concurrency).toEqual({
+      max: 1,
+      waiting: 1,
+      per: "project",
+    });
+
+    const code = codeStep({
+      key: "c",
+      name: "C",
+      fn: () => ({}),
+      concurrency: { max: 2, waiting: 0, per: "workItem" },
+    });
+    expect(toStepSpec(code).concurrency).toEqual({ max: 2, waiting: 0 });
+  });
+
+  test("rejects a concurrency with an unknown per", () => {
+    expect(() =>
+      defineStep({
+        key: "s",
+        name: "S",
+        agentPrompt: "p",
+        concurrency: {
+          max: 1,
+          waiting: 0,
+          per: "repo" as unknown as "project",
+        },
+      }),
+    ).toThrow('Step "s": concurrency per must be "workItem" or "project".');
   });
 
   test("rejects a concurrency with a bad max or waiting", () => {

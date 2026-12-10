@@ -1,7 +1,7 @@
 /**
  * Agent conversation, copied from the root `grill.ts`: the agent grills a
  * person about the work item title in rounds, handing the conversation back
- * after each one. `maxTurns` caps the hand-offs; going over it is caught into
+ * after each one. The node's `maxTurns` lowers the step's `turns.max`; going over it is caught into
  * `grillStopped`. `Runtime.host()` keeps it runnable without a devcontainer.
  */
 import { z } from "zod";
@@ -46,6 +46,7 @@ still open.
     openQuestions: z.array(z.string()),
   }),
   status: "active",
+  turns: { until: "finished", max: 20 },
 });
 
 const done = succeed("done");

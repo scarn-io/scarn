@@ -2,8 +2,8 @@
 
 /**
  * A chat Task's sidebar extras: the repo and commit it reads, with a copy
- * button for the full commit, and End and Delete, each confirmed first and
- * shown by the chat's `capabilities`. Delete goes back to Runs.
+ * button for the full commit, and Delete, confirmed first and shown by the
+ * chat's `capabilities`. Delete goes back to Runs.
  */
 
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
@@ -33,7 +33,7 @@ export const DELETE_CONFIRMATION_TEXT =
 
 const SHORT_COMMIT_LENGTH = 12;
 
-type Confirming = "end" | "delete" | null;
+type Confirming = "delete" | null;
 
 function repoName(repository: string): string {
   return repository
@@ -90,7 +90,7 @@ export function ChatContextLine({
   );
 }
 
-/** End and Delete, each behind a confirmation dialog; `onDeleted` runs after a delete. */
+/** Delete, behind a confirmation dialog; `onDeleted` runs after it. */
 export function ChatActions({
   data,
   conversation,
@@ -103,44 +103,27 @@ export function ChatActions({
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [actionError, setActionError] = useState("");
   const capabilities = conversation.capabilities;
-  const canEnd =
-    Boolean(capabilities?.canEnd) && conversation.state !== "ended";
   const canDelete = Boolean(capabilities?.canDelete);
   const busy = data.pending !== null;
 
   const confirm = async () => {
-    const action = confirming;
-    if (action === null) return;
+    if (confirming === null) return;
     setActionError("");
-    const outcome = action === "end" ? await data.end() : await data.remove();
+    const outcome = await data.remove();
     setConfirming(null);
     if (!outcome.ok) {
       setActionError(outcome.error);
       return;
     }
-    if (action === "delete") {
-      notifyInboxChanged();
-      onDeleted();
-    }
+    notifyInboxChanged();
+    onDeleted();
   };
 
-  if (!canEnd && !canDelete && !actionError) return null;
+  if (!canDelete && !actionError) return null;
 
   return (
     <>
       <Stack direction="row" spacing={1} alignItems="center">
-        {canEnd ? (
-          <Button
-            size="small"
-            color="inherit"
-            disabled={busy}
-            onClick={() => {
-              setConfirming("end");
-            }}
-          >
-            End
-          </Button>
-        ) : null}
         {canDelete ? (
           <Button
             size="small"
@@ -161,17 +144,9 @@ export function ChatActions({
           if (!busy) setConfirming(null);
         }}
       >
-        <DialogTitle>
-          {confirming === "delete"
-            ? "Delete this conversation?"
-            : "End this conversation?"}
-        </DialogTitle>
+        <DialogTitle>Delete this conversation?</DialogTitle>
         <DialogContent>
-          <DialogContentText>
-            {confirming === "delete"
-              ? DELETE_CONFIRMATION_TEXT
-              : "No one can reply after it ends. It stays readable."}
-          </DialogContentText>
+          <DialogContentText>{DELETE_CONFIRMATION_TEXT}</DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button
@@ -183,16 +158,14 @@ export function ChatActions({
             Cancel
           </Button>
           <Button
-            color={confirming === "delete" ? "error" : "primary"}
+            color="error"
             variant="contained"
             disabled={busy}
             onClick={() => {
               void confirm();
             }}
           >
-            {confirming === "delete"
-              ? "Delete conversation"
-              : "End conversation"}
+            Delete conversation
           </Button>
         </DialogActions>
       </Dialog>

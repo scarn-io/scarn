@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "kind": "code",
+  "prompt": null,
+  "entrypointJson": { "sourceFile": ".scarn/example/deploy-preview.ts" },
+  "toolCallJson": null,
+  "inputSchemaJson": {
+    "type": "object",
+    "properties": { "ref": { "type": "string" } }
+  },
+  "resultSchemaJson": {
+    "type": "object",
+    "properties": { "url": { "type": "string" } }
+  },
+  "errorsJson": ["Deploy.Failed"],
+  "retryJson": [{ "on": ["Deploy.Failed"], "maxAttempts": 2 }],
+  "grantsJson": [],
+  "concurrencyJson": { "max": 2, "waiting": 10, "per": "project" }
+}

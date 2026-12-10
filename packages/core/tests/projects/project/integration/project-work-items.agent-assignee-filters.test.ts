@@ -108,7 +108,7 @@ describe("project work items agent and assignee filters", () => {
         id: conversationId,
         projectId: input.project.projectId,
         workItemId: input.workItemId,
-        status: "waiting_for_person",
+        status: "idle",
       });
     }
     await getDb().insert(tasks).values({

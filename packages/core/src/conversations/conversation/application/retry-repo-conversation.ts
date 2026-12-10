@@ -5,33 +5,36 @@ import {
   retryTask,
   type RetryTaskDeps,
 } from "@scarn/core/tasks/task/application/retry-task";
+import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import type { RetriedTaskContract } from "@scarn/core/tasks/task/contracts/task-contracts";
 import {
   retryRepoConversationInputSchema,
   type RetryRepoConversationInput,
 } from "../contracts/conversation-contracts";
-import type { RepoConversationReader } from "./repo-conversation-reader";
 
 /**
- * Retries a chat's failed turn: `retryTask` on its Task, guarded by the
- * latest run the caller saw (409 when stale, so two concurrent retries make
- * one run) and refused once the chat ended (409 `CONVERSATION_ENDED`). 404
- * when the conversation isn't a chat.
+ * Retries the conversation's latest Task: `retryTask` (decision 6's Retry),
+ * guarded by the latest run the caller saw (409 when stale, so two
+ * concurrent retries make one run). 404 when the conversation has no Task.
  */
 export const retryRepoConversation = async (
   input: RetryRepoConversationInput,
-  deps: RetryTaskDeps & { repoConversationReader: RepoConversationReader },
+  deps: RetryTaskDeps & {
+    taskRepo: Pick<TaskRepo, "listIdsByConversationId">;
+  },
 ): Promise<Result<RetriedTaskContract, ResourceNotFoundError>> => {
   const { conversationId, expectedLatestRunId } =
     retryRepoConversationInputSchema.parse(input);
-  const chat = await deps.repoConversationReader.loadByConversationId(
-    parseUuidV7(conversationId),
-    deps.dbExecutor,
-  );
-  if (!chat) {
+  const taskId = (
+    await deps.taskRepo.listIdsByConversationId(
+      parseUuidV7(conversationId),
+      deps.dbExecutor,
+    )
+  ).at(-1);
+  if (!taskId) {
     return Result.err(
       new ResourceNotFoundError("Conversation", conversationId),
     );
   }
-  return await retryTask({ taskId: chat.taskId, expectedLatestRunId }, deps);
+  return await retryTask({ taskId, expectedLatestRunId }, deps);
 };

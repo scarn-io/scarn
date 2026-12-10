@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "grants": [],
+  "environmentSelectionJson": null,
+  "chatConfigJson": {
+    "instructions": null,
+    "environment": null,
+    "git": { "baseBranch": null, "gitCredentials": "none" },
+    "concurrency": null,
+    "timeoutSeconds": null,
+    "features": { "workItems": [] }
+  }
+}

@@ -8,6 +8,7 @@
 import { beforeAll, describe, expect } from "bun:test";
 import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
 import { createApp } from "@scarn/api/app";
+import { CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION } from "@/pipeline-definitions/pipeline-graph/contracts/pipeline-graph-version-stored";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { AnyJsonObject } from "@/common/contracts/json";
 import { createAppContext, type AppContext } from "@/lib/di";
@@ -136,7 +137,7 @@ describe("publishing and activating pipeline versions", () => {
       );
       expect(version).toMatchObject({
         version: 1,
-        schemaVersion: 1,
+        schemaVersion: CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION,
         definition: { key },
         steps: [{ stepKey }],
       });

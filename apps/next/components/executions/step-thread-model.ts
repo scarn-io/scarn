@@ -21,17 +21,21 @@ export type StepThreadRun = ThreadRunContract & {
   startedAt: string | null;
   completedAt: string | null;
   workBranch: string | null;
+  /**
+   * On the first run of a conversation's later Task, what started that Task
+   * ("Follow-up · Task 2", "Steered · Task 3"); its divider says so.
+   */
+  taskCause?: string;
 };
 export type ThreadRunStatus = StepThreadRun["status"];
 
 /**
- * Why the run started: the person's message, the pipeline, a retry of the
- * same visit, or a rerun that superseded an earlier visit.
+ * Why the run started: the pipeline, a retry of the same visit, or a rerun
+ * that superseded an earlier visit.
  */
 export function runCause(
-  run: Pick<StepThreadRun, "runNumber" | "attemptNumber" | "messages">,
+  run: Pick<StepThreadRun, "runNumber" | "attemptNumber">,
 ): string {
-  if (run.messages.length > 0) return "From your message";
   if (run.attemptNumber > 1) return `Retry ${String(run.attemptNumber - 1)}`;
   if (run.runNumber === 1) return "Started by pipeline";
   return "Re-run";
@@ -140,8 +144,7 @@ export function buildThreadRuns(
 
 /**
  * A visit with no thread to read (a lane's visit of a code step, or before
- * the thread loads) still shows its own Tasks as run sections, without the
- * messages only the thread carries.
+ * the thread loads) still shows its own Tasks as run sections.
  */
 export function visitThreadRuns(visit: NodeVisitContract): StepThreadRun[] {
   return visit.tasks.map((task, index) => ({
@@ -149,7 +152,6 @@ export function visitThreadRuns(visit: NodeVisitContract): StepThreadRun[] {
     previousTaskRunId: visit.tasks[index - 1]?.taskId ?? null,
     status: task.status,
     createdAt: task.startedAt ?? visit.createdAt,
-    messages: [],
     sessionRestored: null,
     runNumber: index + 1,
     visitId: visit.id,

@@ -128,7 +128,7 @@ describe("work item children status", () => {
       id: conversationId,
       projectId: requireSetup().projectId,
       workItemId,
-      status: "waiting_for_person",
+      status: "idle",
     });
     await getDb().insert(conversationMessages).values({
       id: createUuidV7(),

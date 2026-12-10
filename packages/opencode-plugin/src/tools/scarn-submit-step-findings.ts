@@ -26,7 +26,7 @@ export const SCARN_SUBMIT_STEP_FINDINGS_TOOL = "scarn-submit-step-findings";
 const DEFAULT_OUTPUT_PATH = ".scarn/step-findings-submission.json";
 
 export const NO_RESULT_SCHEMA_MESSAGE =
-  "This step is a conversation and has no findings to submit. When the conversation has reached its goal, call `scarn-end-conversation` and end your turn with a closing message.";
+  "This Task has no findings to submit. Answer in your final message.";
 
 type SubmitStepFindingsInput = { findingsJson: StepFindingsJson };
 

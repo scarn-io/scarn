@@ -141,7 +141,7 @@ describe("pipeline execution visit commands", () => {
   });
 
   serialTest(
-    "sending a message reruns the visit and the new Task's thread carries it",
+    "sending a message reruns the visit in the steered Task's conversation, as a steer message",
     async () => {
       const { executionId, workItemId } = await harness.startRun(chain("only"));
       const original = await harness.claimOne(workItemId);
@@ -162,12 +162,13 @@ describe("pipeline execution visit commands", () => {
       if (!rerunTaskId) {
         throw new Error("Expected the message rerun to queue a Task");
       }
-      const rerunRun = await harness.getTaskRun(rerunTaskId);
       expect(sent.data?.message).toMatchObject({
-        taskId: rerunRun.taskId,
+        authorKind: "person",
+        kind: "steer",
         body: "Please also cover the edge case",
         quoteText: "edge case",
       });
+      expect(rerunVisit.conversationId).not.toBeNull();
 
       const thread = await harness
         .visitRoutes(executionId, rerunVisit.id)
@@ -175,9 +176,6 @@ describe("pipeline execution visit commands", () => {
       expect(thread.data?.runs.map((run) => run.taskRunId)).toEqual([
         original.taskId,
         rerunTaskId,
-      ]);
-      expect(thread.data?.runs[1]?.messages.map((item) => item.body)).toEqual([
-        "Please also cover the edge case",
       ]);
     },
   );

@@ -1,8 +1,10 @@
 /**
  * The step prompt's section on handing the conversation back to a person by
- * ending a turn. A conversation step (no result schema) gets its own wording,
- * since there are no findings to submit. Left out when the step has no turns
- * left (`0`) or isn't part of a run (`null`).
+ * ending a turn. Only a Task with turns hands back: a Task without them
+ * (`null`) ends when its agent ends its turn, so it gets none, and neither
+ * does a Task with no turns left (`0`). A step with no result schema gets its
+ * own wording, since there are no findings to submit: it ends through
+ * `scarn-finish-task`.
  */
 export function buildTurnGuidancePromptLines(input: {
   turnsRemaining: number | null;
@@ -13,7 +15,7 @@ export function buildTurnGuidancePromptLines(input: {
   if (input.isConversationStep) {
     return [
       "",
-      "This step is a conversation; there are no findings to submit. Each time you end your turn, your final message is sent to the person. When the conversation has reached its goal, call `scarn-end-conversation` and end your turn with a closing message. That message is posted on the work item as its summary, so write it for someone who wasn't in the conversation: what was decided and with whom, what you did, and links to the branch or pull request with your work.",
+      "This step is a conversation; there are no findings to submit. Each time you end your turn, your final message is sent to the person. When the conversation has reached its goal, call `scarn-finish-task` and end your turn with a closing message.",
     ];
   }
   return [

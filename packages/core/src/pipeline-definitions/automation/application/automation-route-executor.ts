@@ -111,7 +111,7 @@ const startStep = async (
   return {
     outcome: started.ok
       ? `started ${target.to}`
-      : "skipped: concurrency group full",
+      : `skipped: concurrency group full (${started.error.group.kind} group ${started.error.group.name})`,
   };
 };
 

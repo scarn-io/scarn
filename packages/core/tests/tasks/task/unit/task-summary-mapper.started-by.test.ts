@@ -19,6 +19,7 @@ const record = (
       | "startedByUserId"
       | "startedByAutomation"
       | "startedBySchedule"
+      | "startedByIntegration"
       | "scheduledFor"
     >
   >,
@@ -40,9 +41,10 @@ const record = (
   repoConversation: null,
   stepDefinition: null,
   pipelineRunId: null,
+  visitId: null,
   nodeId: null,
   pipelineRun: null,
-  runNumber: null,
+  latestRun: null,
   durationMs: null,
   errorMessage: null,
   lastAgentMessage: null,
@@ -116,5 +118,22 @@ describe("task summary startedBy", () => {
       { ...base, user: { userId, username: "alice" } },
     ]);
     expect(summaries[0]?.scheduledFor).toBe("2026-11-01T02:00:00.000Z");
+  });
+
+  test("names the integration that started a Task with no person", async () => {
+    const integration = { id: createUuidV7(), provider: "slack" };
+    const summaries = await taskSummariesToContracts(
+      [
+        record({ startedByIntegration: integration }),
+        record({ startedByUserId: userId, startedByIntegration: integration }),
+      ],
+      viewerUserId,
+      usernameReader,
+    );
+
+    expect(summaries.map((summary) => summary.startedBy)).toEqual([
+      { kind: "integration", integrationId: integration.id, provider: "slack" },
+      { kind: "user", userId, username: "alice" },
+    ]);
   });
 });

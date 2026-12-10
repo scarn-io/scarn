@@ -10,21 +10,34 @@ import { installDom } from "@/tests/support/install-dom";
 export const conversationId = "019e9a92-b432-73e8-9341-3519156fa730";
 export const agentTaskId = "019e9a92-b432-73e8-9341-3519156fa699";
 
+/** Where the conversation stands; `buildConversation` sets its status and latest Task's to match. */
 export type Status =
   "agent_turn" | "waiting_for_person" | "reply_pending" | "closed";
 export type EndsWith = "findings" | "conversation" | null;
 
 type ApiResponse = { data: unknown; error: unknown };
 
+const STATUSES = {
+  agent_turn: { status: "working", latestTaskStatus: "running" },
+  waiting_for_person: {
+    status: "idle",
+    latestTaskStatus: "waiting_for_person",
+  },
+  reply_pending: { status: "queued", latestTaskStatus: "queued" },
+  closed: { status: "idle", latestTaskStatus: "succeeded" },
+} as const;
+
 export const buildConversation = (status: Status, endsWith: EndsWith) => ({
   id: conversationId,
   projectId: "019e709b-574f-742c-8fda-00a1bcc71b9d",
   workItemId: "019e9a92-b432-73e8-9341-3519156fa707",
-  status,
+  ...STATUSES[status],
   messages: [
     {
       id: "019e9a92-b432-73e8-9341-3519156fa731",
       authorKind: "agent",
+      kind: "reply",
+      quoteText: null,
       authorName: null,
       taskRunId: agentTaskId,
       body: "SAML only, or SAML and OIDC?",
@@ -33,6 +46,8 @@ export const buildConversation = (status: Status, endsWith: EndsWith) => ({
     {
       id: "019e9a92-b432-73e8-9341-3519156fa732",
       authorKind: "person",
+      kind: "reply",
+      quoteText: null,
       authorName: "alex",
       taskRunId: null,
       body: "What's the cost of OIDC later?",
@@ -41,6 +56,8 @@ export const buildConversation = (status: Status, endsWith: EndsWith) => ({
     {
       id: "019e9a92-b432-73e8-9341-3519156fa733",
       authorKind: "system",
+      kind: "reply",
+      quoteText: null,
       authorName: "alex",
       taskRunId: null,
       body: "alex chose to continue without a reply",
@@ -54,7 +71,6 @@ export const buildConversation = (status: Status, endsWith: EndsWith) => ({
   },
   endsWith,
   createdAt: "2026-06-05T12:00:10.000Z",
-  closedAt: null,
 });
 
 /** What the fake API answers; tests set it before rendering. */
@@ -80,12 +96,14 @@ export const postMessageMock = mock(
     return Promise.resolve(api.messageResponse());
   },
 );
-export const doneMock = mock(() =>
-  Promise.resolve({
+/** `POST /tasks/:taskId/finish`, the route Done calls. */
+export const doneMock = mock((taskId: string) => {
+  void taskId;
+  return Promise.resolve({
     data: buildConversation("closed", api.endsWith),
     error: null,
-  }),
-);
+  });
+});
 
 export const cancelTaskMock = mock((taskId: string) => {
   void taskId;
@@ -121,11 +139,11 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
         return {
           get: getMock,
           messages: { post: postMessageMock },
-          done: { post: doneMock },
         };
       },
       tasks: ({ taskId }: { taskId: string }) => ({
         cancel: { post: () => cancelTaskMock(taskId) },
+        finish: { post: () => doneMock(taskId) },
         "grant-requests": {
           get: () => Promise.resolve({ data: grantRequests.list, error: null }),
         },

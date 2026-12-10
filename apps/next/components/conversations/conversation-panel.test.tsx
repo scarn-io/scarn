@@ -29,7 +29,11 @@ function Harness({
   onChanged: () => void;
   pollIntervalMs?: number;
 }) {
-  const data = useConversation(conversationId, { onChanged, pollIntervalMs });
+  const data = useConversation(conversationId, {
+    onChanged,
+    pollIntervalMs,
+    taskId: agentTaskId,
+  });
   return (
     <>
       <ConversationPanel
@@ -242,8 +246,8 @@ describe("ConversationPanel", () => {
       error: {
         value: {
           status: 409,
-          code: "CONVERSATION_NOT_WAITING",
-          detail: "Scarn is working; wait for its reply",
+          code: "Scarn.ConcurrencyGroupFull",
+          detail: "The concurrency group is full; try again later",
         },
       },
     });
@@ -255,7 +259,7 @@ describe("ConversationPanel", () => {
 
     await waitFor(() => {
       expect(
-        view.getByText("Scarn is working; wait for its reply"),
+        view.getByText("The concurrency group is full; try again later"),
       ).toBeTruthy();
     });
     expect(
@@ -326,31 +330,14 @@ describe("ConversationPanel", () => {
     expect(doneMock).not.toHaveBeenCalled();
   });
 
-  test("Done ends a conversation step through the done route", async () => {
+  test("a conversation step offers no Done (Finish is a Task page control)", async () => {
     api.endsWith = "conversation";
-    const { view, onChanged } = renderPanel();
+    const { view } = renderPanel();
     await loaded(view);
 
     expect(view.queryByRole("button", { name: "Ask it to finish" })).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: "Done" }));
-
-    await waitFor(() => {
-      expect(doneMock).toHaveBeenCalledTimes(1);
-    });
-    await waitFor(() => {
-      expect(view.getByText("This conversation has ended.")).toBeTruthy();
-    });
-    expect(postMessageMock).not.toHaveBeenCalled();
-    expect(onChanged).toHaveBeenCalledTimes(1);
-    expect(view.queryByLabelText("Message Grill")).toBeNull();
-  });
-
-  test("Done needs executions:write", async () => {
-    api.endsWith = "conversation";
-    const { view } = renderPanel({ permissions: ["comments:write"] });
-    await loaded(view);
-
     expect(view.queryByRole("button", { name: "Done" })).toBeNull();
+    expect(doneMock).not.toHaveBeenCalled();
   });
 
   test("a closed conversation takes no replies", async () => {

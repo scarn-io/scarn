@@ -13,13 +13,21 @@ import {
   conversationIdParamsSchema,
   type ConversationContract,
   type ConversationMessageContract,
+  type ConversationTaskContract,
   type WorkItemConversationContract,
 } from "@scarn/core/conversations/conversation/contracts/conversation-contracts";
-import type { ConversationMessageEntity } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
+import {
+  messageAuthorName,
+  type ConversationMessageEntity,
+} from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
 import {
   withRepoConversationView,
   type RepoConversationViewDeps,
 } from "@scarn/core/conversations/conversation/application/repo-conversation-view";
+import type {
+  ConversationTaskRecord,
+  TaskRepo,
+} from "@scarn/core/tasks/task/application/task-repo";
 import type { PipelineRunRepo } from "./pipeline-run-repo";
 import { stepDefinitionForNode } from "./step-definition-for-node";
 
@@ -29,26 +37,51 @@ export type ConversationReadDeps = {
   pipelineGraphVersionRepo: PipelineGraphVersionRepo;
   stepDefinitionRepo: StepDefinitionRepo;
   usernameReader: UsernameReader;
+  taskRepo: Pick<
+    TaskRepo,
+    "findLatestStatusByConversationIds" | "listConversationTasks"
+  >;
   dbExecutor?: DbExecutor | undefined;
 };
 
 const iso = (value: Date | null | undefined): string | null =>
   value ? value.toISOString() : null;
 
-const messageContract = (
+/** A conversation message as the API shows it, its author named from `usernames`. */
+export const conversationMessageContract = (
   message: ConversationMessageEntity,
   usernames: Awaited<ReturnType<UsernameReader["loadUsernamesByUserId"]>>,
 ): ConversationMessageContract => ({
   id: message.id,
   authorKind: message.authorKind,
-  authorName: message.authorUserId
-    ? (usernames.get(message.authorUserId)?.username ?? null)
-    : null,
+  authorName: messageAuthorName(message, usernames),
+  authorProvider: message.authorExternal?.provider ?? null,
   taskRunId: message.taskRunId,
   grantRequestId: message.grantRequestId,
+  kind: message.kind,
+  quoteText: message.quoteText,
   body: message.body,
   createdAt: (message.createdAt ?? new Date(0)).toISOString(),
 });
+
+/**
+ * A conversation's Tasks as its transcript names them: the first is
+ * `initial`; a later one a step visit created is a `steer` (a rerun without
+ * a message never joins a conversation); any other is a `follow_up`.
+ */
+export const conversationTaskContracts = (
+  records: readonly ConversationTaskRecord[],
+): ConversationTaskContract[] =>
+  records.map((record, index) => ({
+    id: record.id,
+    origin: index === 0 ? "initial" : record.visitId ? "steer" : "follow_up",
+    status: record.status,
+    name: record.name,
+    takesTurns: record.maxTurns !== null,
+    hasResultSchema: record.hasResultSchema,
+    visitId: record.visitId,
+    createdAt: record.createdAt.toISOString(),
+  }));
 
 /**
  * A conversation as the API shows it, with the step visit it belongs to.
@@ -67,12 +100,17 @@ export const loadConversation = async (
       new ResourceNotFoundError("Conversation", conversationId),
     );
   }
-  const [messages, visit] = await Promise.all([
+  const [messages, visit, latestTaskStatuses, tasks] = await Promise.all([
     deps.conversationRepo.listMessages(conversationId, deps.dbExecutor),
     deps.pipelineRunRepo.findVisitByConversationId(
       conversationId,
       deps.dbExecutor,
     ),
+    deps.taskRepo.findLatestStatusByConversationIds(
+      [conversationId],
+      deps.dbExecutor,
+    ),
+    deps.taskRepo.listConversationTasks(conversationId, deps.dbExecutor),
   ]);
   const [usernames, stepDefinition] = await Promise.all([
     deps.usernameReader.loadUsernamesByUserId(
@@ -88,7 +126,11 @@ export const loadConversation = async (
     projectId: conversation.projectId,
     workItemId: conversation.workItemId,
     status: conversation.status,
-    messages: messages.map((message) => messageContract(message, usernames)),
+    latestTaskStatus: latestTaskStatuses.get(conversationId) ?? null,
+    messages: messages.map((message) =>
+      conversationMessageContract(message, usernames),
+    ),
+    tasks: conversationTaskContracts(tasks),
     visit: visit
       ? {
           pipelineExecutionId: visit.pipelineRunId,
@@ -102,7 +144,6 @@ export const loadConversation = async (
         : "findings"
       : null,
     createdAt: (conversation.createdAt ?? new Date(0)).toISOString(),
-    closedAt: iso(conversation.closedAt),
   });
 };
 
@@ -179,7 +220,8 @@ export const listWorkItemConversations = async (
     parseUuidV7(workItemId),
     deps.dbExecutor,
   );
-  const [visits, messages] = await Promise.all([
+  const conversationIds = summaries.map(({ conversation }) => conversation.id);
+  const [visits, messages, latestTaskStatuses] = await Promise.all([
     Promise.all(
       summaries.map(({ conversation }) =>
         deps.pipelineRunRepo.findVisitByConversationId(
@@ -189,7 +231,11 @@ export const listWorkItemConversations = async (
       ),
     ),
     deps.conversationRepo.listMessagesByConversationIds(
-      summaries.map(({ conversation }) => conversation.id),
+      conversationIds,
+      deps.dbExecutor,
+    ),
+    deps.taskRepo.findLatestStatusByConversationIds(
+      conversationIds,
       deps.dbExecutor,
     ),
   ]);
@@ -215,12 +261,13 @@ export const listWorkItemConversations = async (
       return {
         id: conversation.id,
         status: conversation.status,
+        latestTaskStatus: latestTaskStatuses.get(conversation.id) ?? null,
         nodeId: visit?.nodeId ?? null,
         pipelineExecutionId: visit?.pipelineRunId ?? null,
         visitId: visit?.visitId ?? null,
         lastMessageAt: iso(lastMessageAt),
         messages: (messagesByConversation.get(conversation.id) ?? []).map(
-          (message) => messageContract(message, usernames),
+          (message) => conversationMessageContract(message, usernames),
         ),
         createdAt: (conversation.createdAt ?? new Date(0)).toISOString(),
       };

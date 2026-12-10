@@ -9,7 +9,6 @@ import {
   createRunsProject,
   listRuns,
   markProjectPublic,
-  seedChat,
   seedPipeline,
   seedRun,
   seedStepDefinition,
@@ -18,6 +17,7 @@ import {
   seedWorkItem,
   type RunsProject,
 } from "./project-runs-test-support";
+import { seedChat } from "./project-runs-chat-support";
 import { readRun, readRunError } from "./project-runs-single-support";
 
 /** `GET /projects/:projectId/runs/:type/:id`: one row, as the list derives it. */

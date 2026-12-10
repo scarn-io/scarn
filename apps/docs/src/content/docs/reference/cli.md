@@ -388,9 +388,10 @@ After pulling, run `npm install` or `bun install` inside `.scarn/pipeline-builde
 Push `.scarn/pipeline-builder/` to the server, in order:
 
 1. Publish every environment defined with `defineEnvironment`: each exported one, and each one a step uses even if it isn't exported. Content identical to the latest version publishes nothing. Two different environments with the same name fail the push.
-2. Upsert every step definition.
-3. Publish every built `<key>.json` pipeline document, as [`publish`](#scarn-pipelines-publish-file) would. A new key creates the pipeline; a document identical to its latest version publishes nothing. Run [`build`](#scarn-pipelines-build-file) first, or push publishes stale JSON.
-4. Publish every built automation document (`<key>.json` with `"kind": "automation"`), work-item automations before project ones, since a project automation can only attach automations that exist. A new automation starts disabled; turn it on with [`scarn automations enable`](#scarn-automations). A document identical to its latest version publishes nothing.
+2. Publish every concurrency group defined with `defineConcurrencyGroup`: each exported one, and each one a step or automation uses even if it isn't exported. A group whose settings already match publishes nothing.
+3. Upsert every step definition.
+4. Publish every built `<key>.json` pipeline document, as [`publish`](#scarn-pipelines-publish-file) would. A new key creates the pipeline; a document identical to its latest version publishes nothing. Run [`build`](#scarn-pipelines-build-file) first, or push publishes stale JSON.
+5. Publish every built automation document (`<key>.json` with `"kind": "automation"`), work-item automations before project ones, since a project automation can only attach automations that exist. A new automation starts disabled; turn it on with [`scarn automations enable`](#scarn-automations). A document identical to its latest version publishes nothing.
 
 Every file is read and the steps are validated before the first write. Other `.json` files (`package.json`, `tsconfig.json`, any without `nodes` or `"kind": "automation"`) are skipped. Absent files are ignored; they do not clear server configuration, and deleting an automation's source doesn't unpublish it.
 
@@ -805,7 +806,7 @@ List Tasks, read one with its runs, retry or cancel one, and answer an agent's r
 
 ### `scarn tasks list`
 
-List the project's Tasks, newest first. Each entry shows a status glyph, the short and full id, the kind, where its instructions came from, the work item, the latest run number and duration, the pipeline run and step that created it, and its latest error, message or log line. The list ends with `scarn tasks view` for the newest Task.
+List the project's Tasks, newest first. Each entry shows a status glyph, the short and full id, the kind, where its instructions came from, the work item, the latest run's turn and attempt and its duration, the pipeline run and step that created it, and its latest error, message or log line. The list ends with `scarn tasks view` for the newest Task.
 
 ```bash
 scarn tasks list
@@ -918,22 +919,23 @@ The full log is always saved to `~/.scarn/task-logs/<taskRunId>-<stream|all>.log
 
 ```bash
 scarn logs 0196a000-0000-7000-8000-0000000000e1
-scarn logs 0196a000-0000-7000-8000-0000000000c1 --run 1 --stream conversation
+scarn logs 0196a000-0000-7000-8000-0000000000c1 --turn 1 --stream conversation
 scarn logs 0196a000-0000-7000-8000-0000000000e1 --grep "error|failed" --tail 20
 scarn logs 0196a000-0000-7000-8000-0000000000e1 --since-line 400 --json
 scarn logs 0196a000-0000-7000-8000-0000000000e1 --follow
 ```
 
-| Flag                | Default | Description                                                                                                                                  |
-| ------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--run <n>`         | latest  | With a Task id: show run number `n`                                                                                                          |
-| `--stream <stream>` | all     | Only `worker`, `ai-server` or `conversation`                                                                                                 |
-| `--grep <regex>`    | —       | Only lines matching the regular expression                                                                                                   |
-| `--tail <n>`        | —       | Only the last `n` lines (after `--since-line` and `--grep`)                                                                                  |
-| `--since-line <n>`  | —       | Only lines after line `n` of the saved log                                                                                                   |
-| `--follow`          | `false` | Keep printing new lines every 2 seconds until the run finishes and its log is archived. Not with `--json`, `--grep` or `--tail`              |
-| `--json`            | `false` | Print `{ taskRunId, taskId, runNumber, status, source, stream, savedTo, saveError, totalLines, lines }`, where each line is `{ line, text }` |
-| `--base-url <url>`  | —       | Override the API server URL                                                                                                                  |
+| Flag                | Default | Description                                                                                                                                      |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--turn <n>`        | latest  | With a Task id: show the latest attempt of turn `n`                                                                                              |
+| `--attempt <n>`     | latest  | With `--turn`: show attempt `n` of that turn                                                                                                     |
+| `--stream <stream>` | all     | Only `worker`, `ai-server` or `conversation`                                                                                                     |
+| `--grep <regex>`    | —       | Only lines matching the regular expression                                                                                                       |
+| `--tail <n>`        | —       | Only the last `n` lines (after `--since-line` and `--grep`)                                                                                      |
+| `--since-line <n>`  | —       | Only lines after line `n` of the saved log                                                                                                       |
+| `--follow`          | `false` | Keep printing new lines every 2 seconds until the run finishes and its log is archived. Not with `--json`, `--grep` or `--tail`                  |
+| `--json`            | `false` | Print `{ taskRunId, taskId, turn, attempt, status, source, stream, savedTo, saveError, totalLines, lines }`, where each line is `{ line, text }` |
+| `--base-url <url>`  | —       | Override the API server URL                                                                                                                      |
 
 ---
 

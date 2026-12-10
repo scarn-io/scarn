@@ -1,14 +1,18 @@
 import type { RepoContextGit } from "../../../../../src/work/task-run/infra/git-cli-repo-context";
+import type { PushedChatBranch } from "../../../../../src/work/task-run/application/decide-pushed-chat-branch";
 import { RepoContextCommitUnavailableError } from "../../../../../src/work/task-run/application/repo-context-commit-unavailable-error";
 
 /**
  * Recording repo-context git fake. `branchCommits` maps a branch to the commit
  * it resolves to; `missingCommits` makes `checkoutCommit` throw the
- * unavailable error.
+ * unavailable error. `pushedBranch` is what `readPushedBranch` returns.
  */
 export class FakeRepoContextGit implements RepoContextGit {
   readonly resolveCalls: string[] = [];
   readonly checkoutCalls: string[] = [];
+  readonly checkoutBranches: string[] = [];
+  readonly readPushedCalls: { baseBranch: string }[] = [];
+  pushedBranch: PushedChatBranch | null = null;
   readonly branchCommits = new Map<string, string>();
   readonly missingCommits = new Set<string>();
 
@@ -30,14 +34,24 @@ export class FakeRepoContextGit implements RepoContextGit {
   checkoutCommit(input: {
     workspacePath: string;
     commit: string;
+    branch: string;
   }): Promise<void> {
     this.log.push("checkoutCommit");
     this.checkoutCalls.push(input.commit);
+    this.checkoutBranches.push(input.branch);
     if (this.missingCommits.has(input.commit)) {
       return Promise.reject(
         new RepoContextCommitUnavailableError(input.commit, "not found"),
       );
     }
     return Promise.resolve();
+  }
+
+  readPushedBranch(input: {
+    workspacePath: string;
+    baseBranch: string;
+  }): Promise<PushedChatBranch | null> {
+    this.readPushedCalls.push({ baseBranch: input.baseBranch });
+    return Promise.resolve(this.pushedBranch);
   }
 }

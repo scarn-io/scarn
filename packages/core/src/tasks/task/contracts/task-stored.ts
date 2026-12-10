@@ -5,6 +5,7 @@ import type {
 } from "@scarn/core/common/contracts/json";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
 import {
+  retryV1ToV2,
   storedGrantsV1,
   storedRetryV1,
   storedStepEntrypointV1,
@@ -18,13 +19,16 @@ import type { Grant } from "../domain/grants";
 import type { WorkItemChange } from "./work-item-change-contracts";
 import type { TaskEnvironmentSelection } from "../domain/task-environment-selection";
 import { readStoredTaskEnvironmentSelection } from "./task-environment-selection-contracts";
+import { storedChatConfigV1Schema } from "@scarn/core/conversations/chat-config/contracts/chat-config-stored";
+import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
 
 /**
  * Read-side schemas for the JSON columns of `tasks`, one per
- * `schema_version`. The version covers all ten columns together:
+ * `schema_version`. The version covers all eleven columns together:
  * `entrypoint_json`, `tool_call_json`, `result_schema_json`, `input_json`,
  * `retry_json`, `environment_selection_json`, `grants_json`,
- * `held_work_item_changes_json`, `result_json` and `error_json`.
+ * `held_work_item_changes_json`, `result_json`, `error_json` and
+ * `chat_config_json`.
  *
  * A Task's instructions are a snapshot copied from its step definition (or
  * pipeline node) when it is created, and the worker executes from them for
@@ -36,11 +40,17 @@ import { readStoredTaskEnvironmentSelection } from "./task-environment-selection
  * - `retry_json` reuses the step-definition v1 entry shape, loose: a Task
  *   created by a pipeline step copies the node's `retry`, whose entries also
  *   carry `intervalSeconds`, `backoffRate` and `maxDelaySeconds`, and those
- *   are kept.
+ *   are kept. In v1 `maxAttempts` counts the retries after the first
+ *   attempt; v2 (the same shape) counts every attempt of a turn, so a v1
+ *   row reads with each `maxAttempts` +1.
  * - `environment_selection_json` versions itself inside the JSON; v1 reads
  *   it with `readStoredTaskEnvironmentSelection`.
  * - `held_work_item_changes_json` is a list of `WorkItemChange`s; rows
  *   written before the column existed read its default `[]`.
+ * - `chat_config_json` is a chat Task's resolved `ChatConfig`
+ *   (`storedChatConfigV1Schema`), null on every other Task. It was added
+ *   at v2 without a bump (an optional field); rows written before it read
+ *   null.
  * - `result_schema_json`, `input_json` and `result_json` are opaque JSON.
  * - `error_json` is a loose `{ name, message, cause? }` (as
  *   `taskStateForRun` and `maxTurnsExceeded` write it) with `name` and
@@ -132,6 +142,7 @@ const storedTaskV1Schema = z.object({
   heldWorkItemChangesJson: storedWorkItemChangesV1,
   resultJson: z.json().nullable(),
   errorJson: storedTaskErrorV1.nullable(),
+  chatConfigJson: storedChatConfigV1Schema.nullable().default(null),
 });
 
 /** The instructions a Task's runs read from it, in the current domain shapes. */
@@ -150,9 +161,27 @@ export type StoredTaskDocument = StoredTaskInstructions & {
   heldWorkItemChanges: WorkItemChange[];
   resultJson: AnyJsonValue | null;
   errorJson: AnyJsonValue | null;
+  chatConfig: ChatConfig | null;
 };
 
-export const CURRENT_TASK_SCHEMA_VERSION = 1;
+/** v2: v1 with `retry_json`'s `maxAttempts` counting every attempt. */
+const storedTaskV2Schema = storedTaskV1Schema;
+
+const toStoredTaskDocument = ({
+  environmentSelectionJson,
+  grantsJson,
+  heldWorkItemChangesJson,
+  chatConfigJson,
+  ...rest
+}: z.output<typeof storedTaskV1Schema>) => ({
+  ...rest,
+  environmentSelection: environmentSelectionJson,
+  grants: grantsJson,
+  heldWorkItemChanges: heldWorkItemChangesJson,
+  chatConfig: chatConfigJson,
+});
+
+export const CURRENT_TASK_SCHEMA_VERSION = 2;
 
 /** The JSON columns of a `tasks` row that its runs read. */
 export type StoredTaskInstructionColumns = {
@@ -170,6 +199,8 @@ export type StoredTaskColumns = StoredTaskInstructionColumns & {
   heldWorkItemChangesJson: unknown;
   resultJson: unknown;
   errorJson: unknown;
+  /** Absent from rows written before the column existed; reads as null. */
+  chatConfigJson?: unknown;
 };
 
 /**
@@ -179,29 +210,26 @@ export type StoredTaskColumns = StoredTaskInstructionColumns & {
 export const readStoredTask = createStoredReader<
   StoredTaskColumns,
   StoredTaskDocument,
-  1
+  1 | 2
 >({
   current: CURRENT_TASK_SCHEMA_VERSION,
   byVersion: {
     1: (columns) =>
       storedTaskV1Schema
-        .transform(
-          ({
-            environmentSelectionJson,
-            grantsJson,
-            heldWorkItemChangesJson,
-            ...rest
-          }) => ({
-            ...rest,
-            environmentSelection: environmentSelectionJson,
-            grants: grantsJson,
-            heldWorkItemChanges: heldWorkItemChangesJson,
-          }),
-        )
+        .transform(({ retryJson, ...rest }) => ({
+          ...rest,
+          retryJson: retryJson === null ? null : retryV1ToV2(retryJson),
+        }))
+        .transform(toStoredTaskDocument)
         .safeParse({
           ...columns,
           grantsJson: columns.grants,
         }) as z.ZodSafeParseResult<StoredTaskDocument>,
+    2: (columns) =>
+      storedTaskV2Schema.transform(toStoredTaskDocument).safeParse({
+        ...columns,
+        grantsJson: columns.grants,
+      }) as z.ZodSafeParseResult<StoredTaskDocument>,
   },
 });
 
@@ -212,11 +240,15 @@ export const readStoredTask = createStoredReader<
 export const readStoredTaskGrants = createStoredReader<
   { grants: unknown },
   { grants: Grant[] },
-  1
+  1 | 2
 >({
   current: CURRENT_TASK_SCHEMA_VERSION,
   byVersion: {
     1: (columns) =>
+      z
+        .object({ grants: storedGrantsV1 })
+        .safeParse(columns) as z.ZodSafeParseResult<{ grants: Grant[] }>,
+    2: (columns) =>
       z
         .object({ grants: storedGrantsV1 })
         .safeParse(columns) as z.ZodSafeParseResult<{ grants: Grant[] }>,
@@ -230,7 +262,7 @@ export const readStoredTaskGrants = createStoredReader<
 export const readStoredTaskInstructions = createStoredReader<
   StoredTaskInstructionColumns,
   StoredTaskInstructions,
-  1
+  1 | 2
 >({
   current: CURRENT_TASK_SCHEMA_VERSION,
   byVersion: {
@@ -238,36 +270,53 @@ export const readStoredTaskInstructions = createStoredReader<
       storedTaskInstructionsV1Schema.safeParse(
         columns,
       ) as z.ZodSafeParseResult<StoredTaskInstructions>,
+    2: (columns) =>
+      storedTaskInstructionsV1Schema.safeParse(
+        columns,
+      ) as z.ZodSafeParseResult<StoredTaskInstructions>,
   },
 });
 
-/** The grants and environment selection of a Task, in the current shapes. */
+/** The grants, environment selection and chat config of a Task, in the current shapes. */
 export type StoredTaskRunFacts = {
   grants: Grant[];
   environmentSelection: TaskEnvironmentSelection | null;
+  chatConfig: ChatConfig | null;
 };
 
+type StoredTaskRunFactsColumns = {
+  grants: unknown;
+  environmentSelectionJson: unknown;
+  chatConfigJson: unknown;
+};
+
+const readTaskRunFactsV1 = (columns: StoredTaskRunFactsColumns) =>
+  z
+    .object({
+      grants: storedGrantsV1,
+      environmentSelectionJson: storedTaskEnvironmentSelectionV1,
+      chatConfigJson: storedChatConfigV1Schema.nullable().default(null),
+    })
+    .transform(({ grants, environmentSelectionJson, chatConfigJson }) => ({
+      grants,
+      environmentSelection: environmentSelectionJson,
+      chatConfig: chatConfigJson,
+    }))
+    .safeParse(columns) as z.ZodSafeParseResult<StoredTaskRunFacts>;
+
 /**
- * Reads only a Task's `grants_json` and `environment_selection_json`, at the
- * Task's `schemaVersion`, for a run's worker context.
+ * Reads only a Task's `grants_json`, `environment_selection_json` and
+ * `chat_config_json`, at the Task's `schemaVersion`, for a run's worker
+ * context.
  */
 export const readStoredTaskRunFacts = createStoredReader<
-  { grants: unknown; environmentSelectionJson: unknown },
+  StoredTaskRunFactsColumns,
   StoredTaskRunFacts,
-  1
+  1 | 2
 >({
   current: CURRENT_TASK_SCHEMA_VERSION,
   byVersion: {
-    1: (columns) =>
-      z
-        .object({
-          grants: storedGrantsV1,
-          environmentSelectionJson: storedTaskEnvironmentSelectionV1,
-        })
-        .transform(({ grants, environmentSelectionJson }) => ({
-          grants,
-          environmentSelection: environmentSelectionJson,
-        }))
-        .safeParse(columns) as z.ZodSafeParseResult<StoredTaskRunFacts>,
+    1: (columns) => readTaskRunFactsV1(columns),
+    2: (columns) => readTaskRunFactsV1(columns),
   },
 });

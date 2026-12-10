@@ -19,7 +19,10 @@ import {
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import { CoreValidationError } from "@scarn/core/lib/errors";
+import {
+  CoreValidationError,
+  InvariantViolationError,
+} from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
 import type {
   TaskRunEntity,
@@ -28,6 +31,7 @@ import type {
   TaskToolCall,
 } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import { taskStateForRun } from "./task-state-for-run";
+import { firstRunPlace, nextTurnPlace, retryPlace } from "./task-run-place";
 import {
   newTaskRun,
   validTaskPrompt,
@@ -35,6 +39,7 @@ import {
 } from "./task-instructions";
 
 import { validTaskSubject } from "./task-subject";
+import { assertFinishable } from "./task-finish";
 import { maxTurnsExceeded, turnsLeft, validMaxTurns } from "./task-turns";
 import { mergeGrants, taskGrants, type Grant } from "./grants";
 import { taskMayRequestGrants } from "./task-grant-requests";
@@ -44,6 +49,7 @@ import {
   taskEnvironmentSelection,
   type TaskEnvironmentSelection,
 } from "./task-environment-selection";
+import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import type {
   CreateTaskEntityProps,
   TaskEntityProps,
@@ -100,10 +106,12 @@ export class TaskEntity {
   public readonly errorJson: AnyJsonValue | null;
   public readonly startedByUserId: UuidV7 | null;
   public readonly startedByAutomationId: UuidV7 | null;
+  public readonly startedByIntegrationId: UuidV7 | null;
   public readonly previousTaskId: UuidV7 | null;
   public readonly conversationId: UuidV7 | null;
   public readonly startedByScheduleId: UuidV7 | null;
   public readonly scheduledFor: Date | null;
+  public readonly chatConfig: ChatConfig | null;
   public readonly createdAt: Date;
   public readonly updatedAt: Date;
 
@@ -160,6 +168,7 @@ export class TaskEntity {
       props.startedByAutomationId === null
         ? null
         : parseUuidV7(props.startedByAutomationId);
+    this.startedByIntegrationId = subject.startedByIntegrationId;
     this.previousTaskId =
       props.previousTaskId === null ? null : parseUuidV7(props.previousTaskId);
     if (this.previousTaskId === this.id) {
@@ -171,6 +180,7 @@ export class TaskEntity {
     this.conversationId = subject.conversationId;
     this.startedByScheduleId = subject.startedByScheduleId;
     this.scheduledFor = normalizeDate(props.scheduledFor) ?? null;
+    this.chatConfig = props.chatConfig ?? null;
     this.createdAt = normalizeDate(props.createdAt) ?? new Date(0);
     this.updatedAt = normalizeDate(props.updatedAt) ?? this.createdAt;
   }
@@ -191,10 +201,7 @@ export class TaskEntity {
       environmentSelection: props.environmentSelection ?? null,
       inputJson: props.inputJson ?? null,
       retryJson: props.retryJson ?? null,
-      grants: taskGrants(props.grants ?? [], {
-        workItemId: props.workItemId,
-        startedByScheduleId: props.startedByScheduleId ?? null,
-      }),
+      grants: taskGrants(props.grants ?? [], { workItemId: props.workItemId }),
       grantRequests: taskMayRequestGrants({
         kind: props.kind,
         workItemId: props.workItemId,
@@ -203,6 +210,7 @@ export class TaskEntity {
         startedByUserId: props.startedByUserId ?? null,
         startedByAutomationId: props.startedByAutomationId ?? null,
         startedByScheduleId: props.startedByScheduleId ?? null,
+        maxTurns: props.maxTurns ?? null,
       }),
       maxTurns: props.maxTurns ?? null,
       logArchive: props.logArchive,
@@ -213,10 +221,12 @@ export class TaskEntity {
       errorJson: null,
       startedByUserId: props.startedByUserId ?? null,
       startedByAutomationId: props.startedByAutomationId ?? null,
+      startedByIntegrationId: props.startedByIntegrationId ?? null,
       previousTaskId: props.previousTaskId ?? null,
       conversationId: props.conversationId ?? null,
       startedByScheduleId: props.startedByScheduleId ?? null,
       scheduledFor: props.scheduledFor ?? null,
+      chatConfig: props.chatConfig ?? null,
       createdAt: props.createdAt,
       updatedAt: props.updatedAt ?? props.createdAt,
     });
@@ -231,11 +241,11 @@ export class TaskEntity {
    * it, `waiting_for_person` after a hand-over (a yield), `succeeded` with its
    * result, or
    * `failed` with its error after a failure, timeout or abandoned lease.
-   * A yield with no turns left (`continuationRuns` is the Task's continuation
-   * runs up to `run`) fails it with `Scarn.MaxTurnsExceeded`. Returns itself
-   * when the run changes nothing.
+   * A yield with no turns left (the turns before `run`'s count as used)
+   * fails it with `Scarn.MaxTurnsExceeded`. Returns itself when the run
+   * changes nothing.
    */
-  followRun(run: TaskRunEntity, now: Date, continuationRuns = 0): TaskEntity {
+  followRun(run: TaskRunEntity, now: Date): TaskEntity {
     if (run.taskId !== this.id) {
       throw new CoreValidationError(
         `Run ${run.id} is not a run of Task ${this.id}`,
@@ -243,7 +253,7 @@ export class TaskEntity {
       );
     }
     const next =
-      run.status === "yielded" && turnsLeft(this, continuationRuns) === 0
+      run.status === "yielded" && turnsLeft(this, run.turn - 1) === 0
         ? maxTurnsExceeded(this.name ?? this.id, this.maxTurns)
         : taskStateForRun(run);
     if (
@@ -255,23 +265,6 @@ export class TaskEntity {
       return this;
     }
     return new TaskEntity({ ...this.toJSON(), ...next, updatedAt: now });
-  }
-
-  /**
-   * This Task with one more turn when it has none left after
-   * `continuationRuns` (counting the continuation a person's reply queues),
-   * so the agent may hand over again. Only standalone Tasks get one; returns
-   * itself when turns are left or the Task has no `maxTurns`.
-   */
-  grantTurn(continuationRuns: number, now: Date): TaskEntity {
-    if (this.maxTurns === null || turnsLeft(this, continuationRuns) !== 0) {
-      return this;
-    }
-    return new TaskEntity({
-      ...this.toJSON(),
-      maxTurns: continuationRuns + 1,
-      updatedAt: now,
-    });
   }
 
   /**
@@ -314,18 +307,9 @@ export class TaskEntity {
     return new TaskEntity({ ...this.toJSON(), conversationId, updatedAt: now });
   }
 
-  /**
-   * A person ended this Task's conversation: it succeeds with
-   * `{ conversationId, summary }`. Only a Task with no result schema ends
-   * this way.
-   */
-  endConversation(summary: string, now: Date): TaskEntity {
-    if (this.resultSchemaJson !== null) {
-      throw new CoreValidationError(
-        "Only a conversation step (one with no result schema) can be ended with Done",
-        "CONVERSATION_STEP_HAS_RESULT_SCHEMA",
-      );
-    }
+  /** Finish: succeeds with `{ conversationId, summary }`; see `assertFinishable`. */
+  finish(summary: string, now: Date): TaskEntity {
+    assertFinishable(this);
     return new TaskEntity({
       ...this.toJSON(),
       status: "succeeded",
@@ -341,12 +325,14 @@ export class TaskEntity {
    * run when its work item is blocked, so `startReadyWork` queues the run
    * later.
    */
-  admit(props: {
-    blocked: boolean;
-    baseBranch?: string | null | undefined;
-    now: Date;
-    runId?: UuidV7 | undefined;
-  }): {
+  admit(
+    props: Omit<NewTaskRunProps, "status" | "id"> & {
+      blocked: boolean;
+      /** A follow-up whose conversation still has a turn running waits for it (`waiting_for_turn`). */
+      turnRunning?: boolean | undefined;
+      runId?: UuidV7 | undefined;
+    },
+  ): {
     task: TaskEntity;
     run: TaskRunEntity | null;
   } {
@@ -356,33 +342,39 @@ export class TaskEntity {
         "TASK_NOT_WAITING_FOR_CONCURRENCY_SLOT",
       );
     }
+    const { blocked, turnRunning, runId, ...runProps } = props;
+    const status: TaskStatus = turnRunning
+      ? "waiting_for_turn"
+      : blocked
+        ? "waiting_for_work"
+        : "queued";
     const task = new TaskEntity({
       ...this.toJSON(),
-      status: props.blocked ? "waiting_for_work" : "queued",
+      status,
       updatedAt: props.now,
     });
-    const run = props.blocked
-      ? null
-      : task.newRun({
-          id: props.runId,
-          number: 1,
-          reason: "initial",
-          status: "queued",
-          baseBranch: props.baseBranch,
-          now: props.now,
-        });
+    const run =
+      status === "queued"
+        ? task.startRun({ ...runProps, id: runId, status: "queued" })
+        : null;
     return { task, run };
   }
 
+  /** Whether this is a follow-up: a Task in a conversation that follows another. */
+  get isFollowUp(): boolean {
+    return this.conversationId !== null && this.previousTaskId !== null;
+  }
+
   /**
-   * This Task cancelled while it waited (for a person, for work or for a
-   * concurrency slot), with no run to cancel.
+   * This Task cancelled while it waited (for a person, for work, for a
+   * concurrency slot or for its turn), with no run to cancel.
    */
   cancelWaiting(now: Date): TaskEntity {
     const waiting: readonly TaskStatus[] = [
       "waiting_for_person",
       "waiting_for_work",
       "waiting_for_concurrency_slot",
+      "waiting_for_turn",
     ];
     return !waiting.includes(this.status)
       ? this
@@ -395,9 +387,45 @@ export class TaskEntity {
         });
   }
 
-  /** A new run of this Task, carrying the Task's instructions read-only. */
-  newRun(props: NewTaskRunProps): TaskRunEntity {
-    return newTaskRun(this, props);
+  /** Attempt 1 of turn 1, carrying the Task's instructions read-only. */
+  startRun(props: NewTaskRunProps): TaskRunEntity {
+    return newTaskRun(this, firstRunPlace, props);
+  }
+
+  /** Attempt 1 of the turn after `after`, this Task's latest run. */
+  nextTurn(
+    after: Pick<TaskRunEntity, "taskId" | "turn">,
+    props: NewTaskRunProps,
+  ): TaskRunEntity {
+    return newTaskRun(this, nextTurnPlace(this.ownRun(after)), props);
+  }
+
+  /** The next attempt of `failed`'s turn; `failed` is this Task's latest run. */
+  retry(
+    failed: Pick<TaskRunEntity, "taskId" | "turn" | "attempt">,
+    props: NewTaskRunProps,
+  ): TaskRunEntity {
+    return newTaskRun(this, retryPlace(this.ownRun(failed)), props);
+  }
+
+  /** A Task waits for its work item only before its first run. */
+  assertWaitingForFirstRun(runCount: number): void {
+    if (this.status === "waiting_for_work" && runCount > 0) {
+      throw new InvariantViolationError(
+        `Task ${this.id} is waiting for work but already has runs`,
+        "TASK_WAITING_FOR_WORK_HAS_RUNS",
+      );
+    }
+  }
+
+  private ownRun<Run extends Pick<TaskRunEntity, "taskId">>(run: Run): Run {
+    if (run.taskId !== this.id) {
+      throw new CoreValidationError(
+        `Run is not a run of Task ${this.id}`,
+        "TASK_RUN_TASK_MISMATCH",
+      );
+    }
+    return run;
   }
 
   toJSON(): TaskEntityProps {
@@ -428,10 +456,12 @@ export class TaskEntity {
       errorJson: this.errorJson,
       startedByUserId: this.startedByUserId,
       startedByAutomationId: this.startedByAutomationId,
+      startedByIntegrationId: this.startedByIntegrationId,
       previousTaskId: this.previousTaskId,
       conversationId: this.conversationId,
       startedByScheduleId: this.startedByScheduleId,
       scheduledFor: this.scheduledFor,
+      chatConfig: this.chatConfig,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

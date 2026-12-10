@@ -300,10 +300,22 @@ export type TaskRunWorkerClient = TaskRunArtifactClient & {
     workBranch: string | null;
     createdFromBranch: string | null;
     /**
+     * A chat run: the commit of `workBranch` as the worker saw it on the
+     * remote at the end of the run. The server stores it with `workBranch`
+     * and pins the next turn to it; ignored for other runs.
+     */
+    headCommit?: string | null | undefined;
+    /**
      * Whether the previous Task's agent session was restored; null (or
      * absent) when there was nothing to restore.
      */
     sessionRestored?: boolean | null | undefined;
+    /**
+     * The key and size of the agent session saved at the end of the attempt
+     * (`savesSession`), as for {@link yieldTaskRun}; absent when none was.
+     */
+    sessionObjectKey?: string | null | undefined;
+    sessionSizeBytes?: number | null | undefined;
     /**
      * The work item changes the agent's tools recorded; the server applies
      * them with the completion.
@@ -555,6 +567,11 @@ export type StartedClaimedTask = {
    * completion and on yield.
    */
   sessionRestored?: boolean | null | undefined;
+  /**
+   * Whether the agent session is saved when the run completes, for a
+   * follow-up to restore (`task.savesSession` in the worker context).
+   */
+  savesSession?: boolean | undefined;
   environment: LaunchedRuntime;
   /**
    * True once the server said the run is gone or the claim was revoked (see

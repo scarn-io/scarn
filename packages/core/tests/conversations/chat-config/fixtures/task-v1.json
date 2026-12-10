@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "grants": [],
+  "environmentSelectionJson": null,
+  "chatConfigJson": {
+    "instructions": "Answer questions about the example service. Keep answers short.",
+    "environment": { "name": "backend" },
+    "git": { "baseBranch": "release/{{env.TRAIN}}", "gitCredentials": "auto" },
+    "concurrency": {
+      "limit": { "max": 3, "waiting": 5 },
+      "group": "worker-capacity"
+    },
+    "timeoutSeconds": 1800,
+    "features": {
+      "workItems": [
+        { "resource": "workItem", "action": "read", "scope": "project" }
+      ]
+    }
+  }
+}

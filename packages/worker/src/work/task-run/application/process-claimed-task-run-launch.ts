@@ -129,9 +129,7 @@ export async function launchRuntimeEnvironment(
     claimToken: input.claimToken,
     onSecretValues: input.onSecretValues,
     registerManagedLaunch: buildRegisterManagedLaunch(deps.workerClient, input),
-    baseWorkBranch: repoContext
-      ? null
-      : resolveBaseWorkBranch(input.workerContext.baseWorkBranch),
+    baseWorkBranch: resolveBaseWorkBranch(input.workerContext.baseWorkBranch),
     localEnvVars: input.localEnvVars,
     repoContext,
     stepKey: input.workerContext.task.key,

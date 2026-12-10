@@ -56,8 +56,8 @@ describe("step definition task settings pushed from the SDK", () => {
       name: "Wayfinder",
       agentPrompt: "Find the way.",
       errors: ["MapMissing"],
-      retry: [{ on: ["MapMissing", "Scarn.Timeout"], maxAttempts: 2 }],
-      maxTurns: 40,
+      retry: [{ on: ["MapMissing", "Scarn.Timeout"], maxAttempts: 3 }],
+      turns: { until: "finished", max: 40 },
       concurrency: { max: 1, waiting: 1 },
     });
 
@@ -91,7 +91,7 @@ describe("step definition task settings pushed from the SDK", () => {
       concurrency: { max: 1, waiting: 1 },
       grants: [],
       errors: ["MapMissing"],
-      retry: [{ on: ["MapMissing", "Scarn.Timeout"], maxAttempts: 2 }],
+      retry: [{ on: ["MapMissing", "Scarn.Timeout"], maxAttempts: 3 }],
     });
   });
 });

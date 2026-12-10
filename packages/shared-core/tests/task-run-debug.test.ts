@@ -82,10 +82,11 @@ describe("resolveTaskRun", () => {
     expect(run.id).toBe(TASK_RUN_ID);
   });
 
-  test("falls back to the Task's latest run, or run N with runNumber", async () => {
+  test("falls back to the Task's latest run, or the run of a turn and attempt", async () => {
     const runs = [
-      makeTaskRun({ id: "run-2", number: 2 }),
-      makeTaskRun({ id: "run-1", number: 1 }),
+      makeTaskRun({ id: "run-3", turn: 2, attempt: 1 }),
+      makeTaskRun({ id: "run-2", turn: 1, attempt: 2 }),
+      makeTaskRun({ id: "run-1", turn: 1, attempt: 1 }),
     ];
     const client = buildClient(
       {
@@ -96,14 +97,19 @@ describe("resolveTaskRun", () => {
       },
       () => ok(runs),
     );
-    expect((await resolveTaskRun({ client, id: TASK_ID })).id).toBe("run-2");
+    expect((await resolveTaskRun({ client, id: TASK_ID })).id).toBe("run-3");
+    expect((await resolveTaskRun({ client, id: TASK_ID, turn: 1 })).id).toBe(
+      "run-2",
+    );
     expect(
-      (await resolveTaskRun({ client, id: TASK_ID, runNumber: 1 })).id,
+      (await resolveTaskRun({ client, id: TASK_ID, turn: 1, attempt: 1 })).id,
     ).toBe("run-1");
     expect(
-      (await rejection(resolveTaskRun({ client, id: TASK_ID, runNumber: 5 })))
+      (await rejection(resolveTaskRun({ client, id: TASK_ID, turn: 5 })))
         .message,
-    ).toContain("has no run #5 (runs: 1, 2)");
+    ).toContain(
+      "has no run of turn 5 (runs: turn 1 attempt 1, turn 1 attempt 2, turn 2 attempt 1)",
+    );
   });
 
   test("names both kinds of id when neither exists", async () => {

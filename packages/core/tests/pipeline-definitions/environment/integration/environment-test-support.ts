@@ -94,6 +94,8 @@ export const putStepUsingEnvironment = async (
   projectId: UuidV7,
   key: string,
   environment: string,
+  /** The step's `turns.max`; null (the default) ends its Task on hand-over. */
+  maxTurns: number | null = null,
 ) =>
   await unwrapAsync(
     apiClient.api["step-definitions"].put(
@@ -109,6 +111,7 @@ export const putStepUsingEnvironment = async (
         resultSchemaJson: null,
         status: "active",
         environment: { kind: "named", name: environment },
+        maxTurns,
       },
       { headers },
     ),

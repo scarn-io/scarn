@@ -1,5 +1,5 @@
 /**
- * Browser fetchers for repo conversations (project chats): opening a chat, reading one, and its reply, retry, end and delete
+ * Browser fetchers for repo conversations (project chats): opening a chat, reading one, and its reply, retry and delete
  * actions.
  */
 import {
@@ -7,6 +7,7 @@ import {
   type ConversationContract,
   type RepoConversationState,
 } from "@scarn/api/frontend-contracts";
+import type { PersonChatChoice } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
 
@@ -18,17 +19,18 @@ const conversationRoute = (conversationId: string) =>
     conversationId: parseUuidV7(conversationId),
   });
 
+/** What the person starting a chat chose for it; absent fields inherit the project's chat defaults. */
+export type RepoConversationOverrides = PersonChatChoice;
+
 export async function createRepoConversation(
   projectId: string,
   body: string,
-  environment?: { name: string } | null,
+  overrides?: RepoConversationOverrides,
 ): Promise<RepoConversation> {
   return await unwrapTreatyResponse(
     getBrowserScarnApiClient()
       .api.projects({ projectId: parseUuidV7(projectId) })
-      .conversations.post(
-        environment === undefined ? { body } : { body, environment },
-      ),
+      .conversations.post(overrides ? { body, overrides } : { body }),
   );
 }
 
@@ -56,14 +58,6 @@ export async function retryRepoConversation(
       expectedLatestRunId:
         expectedLatestRunId === null ? null : parseUuidV7(expectedLatestRunId),
     }),
-  );
-}
-
-export async function endRepoConversation(
-  conversationId: string,
-): Promise<RepoConversation> {
-  return await unwrapTreatyResponse(
-    conversationRoute(conversationId).end.post(),
   );
 }
 

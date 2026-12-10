@@ -61,7 +61,7 @@ describe("wayfinder end to end", () => {
 
   /** Claims a fresh `plan` round; it never restores a session. */
   const claimRound = async () => {
-    const claimed = await claimLatest(await latestPlan("queued"), "initial");
+    const claimed = await claimLatest(await latestPlan("queued"), [1, 1]);
     expect((await workerContext(claimed)).restoreSession).toBeNull();
     return claimed;
   };
@@ -69,7 +69,7 @@ describe("wayfinder end to end", () => {
   /** Runs the only Task on a child to success, closing it. */
   const closeChild = async (workItemId: UuidV7, resolution: string) => {
     const task = await taskOn(workItemId);
-    const claimed = await claimLatest(task.id as UuidV7, "initial");
+    const claimed = await claimLatest(task.id as UuidV7, [1, 1]);
     await succeed(claimed, { summary: resolution }, [
       closeOwn(workItemId, resolution),
     ]);
@@ -86,6 +86,8 @@ describe("wayfinder end to end", () => {
       expect(harness.pushResult()).toEqual({
         publishedEnvironments: [],
         unchangedEnvironments: [],
+        publishedConcurrencyGroups: [],
+        unchangedConcurrencyGroups: [],
         pushedSteps: 4,
         publishedPipelines: [],
         unchangedPipelines: [],
@@ -123,11 +125,11 @@ describe("wayfinder end to end", () => {
           },
           { resource: "workItem", action: "close", scope: "self" },
         ],
-        maxTurns: 30,
+        maxTurns: null,
       });
       const runs = await runsOf(plan?.id as UuidV7);
-      expect(runs.map((run) => [run.status, run.reason])).toEqual([
-        ["queued", "initial"],
+      expect(runs.map((run) => [run.status, run.turn, run.attempt])).toEqual([
+        ["queued", 1, 1],
       ]);
       await expectActivity(line("self.attached", 1, "started plan"));
     },
@@ -217,13 +219,13 @@ describe("wayfinder end to end", () => {
     "R2 closes on its retry, which makes P1 ready and starts the prototype",
     async () => {
       const r2Task = (await taskOn(ids.r2)).id as UuidV7;
-      await harness.fail(await claimLatest(r2Task, "initial"), {
+      await harness.fail(await claimLatest(r2Task, [1, 1]), {
         name: "AgentCrashed",
         message: "The agent crashed.",
       });
       expect((await loadTask(r2Task))?.status).toBe("queued");
       await succeed(
-        await claimLatest(r2Task, "retry"),
+        await claimLatest(r2Task, [1, 2]),
         { summary: "R2 found Y" },
         [closeOwn(ids.r2, "R2 found Y")],
       );
@@ -253,15 +255,14 @@ describe("wayfinder end to end", () => {
     "blocking and unblocking P1 while its Task runs drops the second start",
     async () => {
       const prototypeTask = (await taskOn(ids.p1)).id as UuidV7;
-      const prototype = await claimLatest(prototypeTask, "initial");
+      const prototype = await claimLatest(prototypeTask, [1, 1]);
 
       await harness.unblock(await harness.block(ids.p1, ids.t1));
 
       expect(await tasksOn(ids.p1)).toHaveLength(1);
       expect((await loadTask(prototypeTask))?.status).toBe("running");
-      await expectActivity(
-        line("child.ready", 2, "skipped: concurrency group full"),
-      );
+      const full = "skipped: concurrency group full (step group prototype)";
+      await expectActivity(line("child.ready", 2, full));
 
       await succeed(prototype, { summary: "P1 works" }, [
         closeOwn(ids.p1, "P1 works"),
@@ -274,9 +275,8 @@ describe("wayfinder end to end", () => {
   serialTest(
     "closes during round 2 coalesce: one plan Task waits and the third is dropped",
     async () => {
-      await expectActivity(
-        line("child.closed", 3, "skipped: concurrency group full"),
-      );
+      const full = "skipped: concurrency group full (step group plan)";
+      await expectActivity(line("child.closed", 3, full));
       const afterRound1 = (await planTasks()).slice(1);
       expect(afterRound1.map((task) => task.status)).toEqual([
         "running",
@@ -374,7 +374,7 @@ describe("wayfinder end to end", () => {
     async () => {
       const grillingTask = (await taskOn(ids.g1)).id as UuidV7;
       await harness.handOver(
-        await claimLatest(grillingTask, "initial"),
+        await claimLatest(grillingTask, [1, 1]),
         "Ship to whom?",
       );
       const waiting = await loadTask(grillingTask);
@@ -384,7 +384,7 @@ describe("wayfinder end to end", () => {
       }
 
       await harness.reply(waiting.conversationId, "To everyone.");
-      const continued = await claimLatest(grillingTask, "continuation");
+      const continued = await claimLatest(grillingTask, [2, 1]);
       expect((await workerContext(continued)).restoreSession).not.toBeNull();
       await succeed(continued, { summary: "Ship to everyone." }, [
         closeOwn(ids.g1, "Ship to everyone."),

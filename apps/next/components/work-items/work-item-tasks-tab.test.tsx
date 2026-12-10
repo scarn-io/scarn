@@ -22,10 +22,18 @@ let blocksResult: ApiResult = {
   error: null,
 };
 let blockerResult: ApiResult = { data: null, error: null };
+let concurrencyGroupsResult: ApiResult = { data: [], error: null };
 
 void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
   getBrowserScarnApiClient: () => ({
     api: {
+      projects: () => ({
+        tasks: () => ({
+          "concurrency-groups": {
+            get: () => Promise.resolve(concurrencyGroupsResult),
+          },
+        }),
+      }),
       "work-item-blocks": { get: () => Promise.resolve(blocksResult) },
       "work-items": () => ({ get: () => Promise.resolve(blockerResult) }),
     },
@@ -61,7 +69,7 @@ const buildTask = (overrides: Partial<TaskSummary> = {}): TaskSummary => ({
   pipelineRunId: null,
   nodeId: null,
   pipelineRun: null,
-  runNumber: 1,
+  latestRun: { turn: 1, attempt: 1 },
   durationMs: null,
   latest: null,
   ...overrides,
@@ -106,6 +114,7 @@ describe("WorkItemTasksTab", () => {
     installDom();
     blocksResult = { data: { blockedBy: [], blocking: [] }, error: null };
     blockerResult = { data: null, error: null };
+    concurrencyGroupsResult = { data: [], error: null };
   });
 
   afterEach(() => {
@@ -190,10 +199,23 @@ describe("WorkItemTasksTab", () => {
 
     expect(view.getByText("Waiting for slot")).toBeTruthy();
     expect(
-      view.getByText(
-        "Will start when another task of its step on this item ends",
-      ),
+      view.getByText("Will start when its concurrency groups have room"),
     ).toBeTruthy();
+  });
+
+  test("a Task waiting for a concurrency slot names its full groups", async () => {
+    concurrencyGroupsResult = {
+      data: [
+        { name: "jira", full: true },
+        { name: "implement", full: false },
+      ],
+      error: null,
+    };
+    const view = renderTab([
+      buildTask({ status: "waiting_for_concurrency_slot" }),
+    ]);
+
+    expect(await view.findByText("Will start when jira has room")).toBeTruthy();
   });
 
   test("a failed Task shows its error from the summary", () => {

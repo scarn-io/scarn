@@ -379,7 +379,9 @@ export function generateStepsFileContent(steps: StepDefContract[]): string {
       fields.push(`  retry: [${entries.join(", ")}]`);
     }
     if (step.maxTurns != null) {
-      fields.push(`  maxTurns: ${String(step.maxTurns)}`);
+      fields.push(
+        `  turns: { until: "finished", max: ${String(step.maxTurns)} }`,
+      );
     }
     if (featureSources.length > 0) {
       fields.push(

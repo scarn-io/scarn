@@ -20,7 +20,16 @@ import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 
 type Step = { id: UuidV7; version: number };
-type StepKind = "findings" | "conversation" | "retrying" | "oneTurn";
+type StepKind =
+  | "findings"
+  | "conversation"
+  | "retrying"
+  | "retryingTwice"
+  | "oneTurn"
+  | "defaultMode";
+
+/** The `turns.max` of the harness's `turns` steps, the ones that pause. */
+export const TURNS_STEP_MAX_TURNS = 20;
 
 /** Presigns deterministic URLs and records every deleted key. */
 export const trackingObjectStore = () => {
@@ -43,10 +52,13 @@ export const trackingObjectStore = () => {
 };
 
 /**
- * A project with agent step definitions (one with a result schema, a
- * conversation step with none, a conversation step that retries every
- * error once, and a conversation step with one turn), and the calls to start a standalone Task on a work item, run
- * it and hand it over. Call inside a `describe`.
+ * A project with agent step definitions, all with `turns` (max 20) unless
+ * named otherwise: one with a result schema, a conversation step with none,
+ * conversation steps that retry every error once or twice, a conversation
+ * step with one turn, and `defaultMode`, a step without turns whose
+ * hand-over ends its Task (with turns when `grantRequests` is set, since a
+ * step without turns refuses it). Plus the calls to start a standalone Task on a
+ * work item, run it and hand it over. Call inside a `describe`.
  */
 export const createHandOverHarness = (
   options: {
@@ -73,8 +85,8 @@ export const createHandOverHarness = (
     projectId: string,
     authHeaders: { authorization: string },
     resultSchemaJson: { type: "object" } | null,
-    retry: { on: string[]; maxAttempts: number }[] = [],
-    maxTurns: number | null = null,
+    retry: { on: string[]; maxAttempts: number }[],
+    maxTurns: number | null,
   ): Promise<Step> => {
     const created = await unwrapAsync(
       apiClient.api["step-definitions"].post(
@@ -117,15 +129,30 @@ export const createHandOverHarness = (
         { headers: { ...owner.authHeaders } },
       ),
     );
+    const projectId = project.id;
+    const turnsStep = (
+      resultSchemaJson: { type: "object" } | null,
+      retry: { on: string[]; maxAttempts: number }[] = [],
+    ) =>
+      createStep(
+        projectId,
+        owner.authHeaders,
+        resultSchemaJson,
+        retry,
+        TURNS_STEP_MAX_TURNS,
+      );
     steps = {
-      findings: await createStep(project.id, owner.authHeaders, {
-        type: "object",
-      }),
-      conversation: await createStep(project.id, owner.authHeaders, null),
-      retrying: await createStep(project.id, owner.authHeaders, null, [
-        { on: ["Scarn.All"], maxAttempts: 1 },
+      findings: await turnsStep({ type: "object" }),
+      conversation: await turnsStep(null),
+      retrying: await turnsStep(null, [{ on: ["Scarn.All"], maxAttempts: 2 }]),
+      retryingTwice: await turnsStep(null, [
+        { on: ["Scarn.All"], maxAttempts: 3 },
       ]),
       oneTurn: await createStep(project.id, owner.authHeaders, null, [], 1),
+      // A step without turns can't take grantRequests; reuse `conversation`.
+      defaultMode: grantRequests
+        ? await turnsStep(null)
+        : await createStep(project.id, owner.authHeaders, null, [], null),
     };
   });
 
@@ -306,6 +333,8 @@ export const createHandOverHarness = (
   const conversationRoutes = (conversationId: UuidV7) =>
     apiClient.api.conversations({ conversationId });
 
+  const taskRoutes = (taskId: UuidV7) => apiClient.api.tasks({ taskId });
+
   /** The Task as `GET /tasks/:taskId` shows it to the project owner. */
   const taskView = async (taskId: UuidV7) =>
     await unwrapAsync(
@@ -328,5 +357,6 @@ export const createHandOverHarness = (
     messagesOf,
     handedOver,
     conversationRoutes,
+    taskRoutes,
   };
 };

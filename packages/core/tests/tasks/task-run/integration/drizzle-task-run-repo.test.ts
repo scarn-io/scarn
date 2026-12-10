@@ -79,9 +79,7 @@ const buildQueuedTask = async (
       createdAt: NOW,
     }),
   );
-  return task.newRun({
-    number: 1,
-    reason: "initial",
+  return task.startRun({
     status: "queued",
     now: NOW,
   });

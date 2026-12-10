@@ -10,6 +10,9 @@ import type { Logger } from "@scarn/observability/logging";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { projects, taskRuns } from "@/lib/db/schema";
+import { ConcurrencyGroupEntity } from "@/pipeline-definitions/concurrency-group/domain/concurrency-group-entity";
+import { DrizzleConcurrencyGroupRepo } from "@/pipeline-definitions/concurrency-group/infra/drizzle-concurrency-group-repo";
+import { concurrencyGroupKeyOf } from "@/tasks/task/application/task-repo";
 import { DrizzleTaskRepo } from "@/tasks/task/infra/drizzle-task-repo";
 import { DrizzleTaskSummaryReader } from "@/tasks/task/infra/drizzle-task-summary-reader";
 import { DrizzleTaskRunRepo } from "@/tasks/task-run/infra/drizzle-task-run-repo";
@@ -18,6 +21,7 @@ import v1FailedRun from "../../task-run/fixtures/v1-failed-run.json";
 import v1SucceededRun from "../../task-run/fixtures/v1-succeeded-run.json";
 import v1TimeoutRun from "../../task-run/fixtures/v1-timeout-run.json";
 import {
+  currentRetryJson,
   insertStoredTask,
   seedStoredTaskOwners,
   storedTaskFixtures,
@@ -65,8 +69,8 @@ const insertStoredRun = async (
     .values({
       id,
       taskId,
-      number: 1,
-      reason: "initial",
+      turn: 1,
+      attempt: 1,
       projectId: owners.projectId,
       workItemId,
       status: fixture.status as "succeeded",
@@ -79,7 +83,7 @@ const insertStoredRun = async (
 
 describe("task stored json compatibility", () => {
   for (const [name, fixture] of Object.entries(storedTaskFixtures)) {
-    concurrentTest(`reads the v1 ${name} fixture through the repos`, () =>
+    concurrentTest(`reads the ${name} fixture through the repos`, () =>
       withOwners(async (owners) => {
         const taskId = await insertStoredTask(owners, fixture);
         const task = await new DrizzleTaskRepo().load(taskId);
@@ -91,7 +95,7 @@ describe("task stored json compatibility", () => {
           fixture.resultSchemaJson as never,
         );
         expect(task?.inputJson).toEqual(fixture.inputJson);
-        expect(task?.retryJson).toEqual(fixture.retryJson as never);
+        expect(task?.retryJson).toEqual(currentRetryJson(fixture) as never);
         expect(task?.grants as unknown).toEqual(fixture.grantsJson);
         expect(task?.resultJson).toEqual(fixture.resultJson);
         expect(task?.errorJson).toEqual(fixture.errorJson as never);
@@ -163,12 +167,30 @@ describe("task stored json compatibility", () => {
           schemaVersion: 99,
         });
 
-        const listed = await getDb().transaction((tx) =>
-          repo.listLiveInConcurrencyGroup(
-            { projectId: owners.projectId, scheduleId: owners.scheduleId },
+        const listed = await getDb().transaction(async (tx) => {
+          const group = await new DrizzleConcurrencyGroupRepo().findOrCreate(
+            ConcurrencyGroupEntity.create({
+              projectId: owners.projectId,
+              kind: "schedule",
+              name: owners.scheduleId,
+              per: "project",
+              limit: { max: 1, waiting: 0 },
+              now: NOW,
+            }),
             tx,
-          ),
-        );
+          );
+          for (const taskId of [readableId, badGrantsId, futureVersionId]) {
+            await repo.addMemberships(
+              { id: taskId, projectId: owners.projectId },
+              [{ group, scope: "" }],
+              tx,
+            );
+          }
+          return await repo.listLiveInConcurrencyGroup(
+            concurrencyGroupKeyOf({ group, scope: "" }),
+            tx,
+          );
+        });
         expect(listed.map((task) => task.id)).toEqual([readableId]);
 
         const loggedIds = errors.map(

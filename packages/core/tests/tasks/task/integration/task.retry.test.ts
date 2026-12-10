@@ -216,8 +216,8 @@ describe("a standalone Task's retries", () => {
       expect(runs).toHaveLength(2);
       expect(runs[1]).toMatchObject({
         id: retried.taskRunId,
-        number: 2,
-        reason: "retry",
+        turn: 1,
+        attempt: 2,
         status: "queued",
       });
       expect(retried.taskRunId).not.toBeNull();
@@ -311,10 +311,10 @@ describe("a standalone Task's retries", () => {
     "copies automatic retry policy and a manual retry does not reset its exhausted budget",
     async () => {
       const created = await createTask([
-        { on: ["MergeConflict"], maxAttempts: 1 },
+        { on: ["MergeConflict"], maxAttempts: 2 },
       ]);
       expect(created.stepDefinition.retry).toEqual([
-        { on: ["MergeConflict"], maxAttempts: 1 },
+        { on: ["MergeConflict"], maxAttempts: 2 },
       ]);
       const conflict = { name: "MergeConflict", message: "rebase failed" };
 
@@ -332,28 +332,28 @@ describe("a standalone Task's retries", () => {
         ),
       );
       expect(
-        afterFirstRuns.map(({ number, reason, status, inputJson }) => ({
-          number,
-          reason,
+        afterFirstRuns.map(({ turn, attempt, status, inputJson }) => ({
+          turn,
+          attempt,
           status,
           inputJson,
         })),
       ).toMatchObject([
         {
-          number: 1,
-          reason: "initial",
+          turn: 1,
+          attempt: 1,
           status: "failed",
           inputJson: { ticket: "T-1" },
         },
         {
-          number: 2,
-          reason: "retry",
+          turn: 1,
+          attempt: 2,
           status: "queued",
           inputJson: { ticket: "T-1" },
         },
       ]);
 
-      const retry = afterFirst.runs.find((run) => run.number === 2);
+      const retry = afterFirst.runs.find((run) => run.attempt === 2);
       if (!retry) {
         throw new Error("Expected a retry run");
       }
@@ -387,7 +387,7 @@ describe("a standalone Task's retries", () => {
     "an error the step's retry doesn't name fails the Task",
     async () => {
       const created = await createTask([
-        { on: ["MergeConflict"], maxAttempts: 3 },
+        { on: ["MergeConflict"], maxAttempts: 4 },
       ]);
 
       await claimAndFail(created.workItemId, created.run.id, {
@@ -408,7 +408,7 @@ describe("a standalone Task's retries", () => {
       const { projectId, headers } = requireSetup();
 
       const { error } = await apiClient.api["step-definitions"].post(
-        stepPayload(projectId, [{ on: ["MergeConflit"], maxAttempts: 1 }]),
+        stepPayload(projectId, [{ on: ["MergeConflit"], maxAttempts: 2 }]),
         { headers },
       );
 

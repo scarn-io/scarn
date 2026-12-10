@@ -2,10 +2,15 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import { assertNever } from "@scarn/core/lib/assert-never";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import {
-  ProjectIntegrationEntity,
+  BitbucketProjectIntegration,
+  GitHubAppProjectIntegration,
+  GitHubTokenProjectIntegration,
+  JiraProjectIntegration,
   type BitbucketProjectIntegrationScope,
   type GitHubProjectIntegrationScope,
+  type IssueTrackerProjectIntegration,
   type JiraProjectIntegrationScope,
+  type ProjectIntegrationEntity,
 } from "../domain/project-integration-entity";
 import type { ProjectIntegrationRepo } from "./project-integration-repo";
 
@@ -35,35 +40,31 @@ export type CreateProjectIntegrationInput =
 
 const toEntity = (
   input: CreateProjectIntegrationInput,
-): ProjectIntegrationEntity => {
+): IssueTrackerProjectIntegration => {
   const common = {
     projectId: input.projectId,
     firstSyncHorizonDays: input.firstSyncHorizonDays ?? null,
   };
   switch (input.kind) {
     case "github_app":
-      return ProjectIntegrationEntity.create({
+      return GitHubAppProjectIntegration.create({
         ...common,
-        kind: input.kind,
         installationId: input.installationId,
         scope: input.externalScope,
       });
     case "github_token":
-      return ProjectIntegrationEntity.create({
+      return GitHubTokenProjectIntegration.create({
         ...common,
-        kind: input.kind,
         scope: input.externalScope,
       });
     case "bitbucket":
-      return ProjectIntegrationEntity.create({
+      return BitbucketProjectIntegration.create({
         ...common,
-        kind: input.kind,
         scope: input.externalScope,
       });
     case "jira":
-      return ProjectIntegrationEntity.create({
+      return JiraProjectIntegration.create({
         ...common,
-        kind: input.kind,
         scope: input.externalScope,
       });
     default:
@@ -74,7 +75,8 @@ const toEntity = (
 /**
  * Two integrations of the same kind on one project overlap when they would
  * read the same source: the same App installation, a shared repository (by full name), or
- * the same Jira site. Different kinds never overlap.
+ * the same Jira site. Different kinds never overlap. Slack integrations are
+ * created by the Slack install, not here.
  */
 type RepoScoped = { scope: { repos: readonly { fullName: string }[] } };
 
@@ -89,7 +91,7 @@ const sharesRepo = (existing: RepoScoped, candidate: RepoScoped): boolean => {
 
 const overlaps = (
   existing: ProjectIntegrationEntity,
-  candidate: ProjectIntegrationEntity,
+  candidate: IssueTrackerProjectIntegration,
 ): boolean => {
   switch (candidate.kind) {
     case "github_app":
@@ -119,7 +121,7 @@ const overlaps = (
 export const createProjectIntegration = async (
   input: CreateProjectIntegrationInput,
   repo: ProjectIntegrationRepo,
-): Promise<ProjectIntegrationEntity> => {
+): Promise<IssueTrackerProjectIntegration> => {
   const entity = toEntity(input);
   const existing = await repo.listByProjectId(input.projectId);
   if (existing.some((entry) => overlaps(entry, entity))) {
@@ -128,5 +130,11 @@ export const createProjectIntegration = async (
       "PROJECT_INTEGRATION_DUPLICATE",
     );
   }
-  return repo.create(entity);
+  const created = await repo.create(entity);
+  if (created.category !== "issue_tracker") {
+    throw new Error(
+      `Created ${entity.kind} integration read back as ${created.kind}`,
+    );
+  }
+  return created;
 };

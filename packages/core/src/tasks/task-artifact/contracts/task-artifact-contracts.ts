@@ -188,7 +188,9 @@ export const projectArtifactDetailSchema = z.object({
   createdAt: z.iso.datetime(),
   status: projectArtifactStatusSchema,
   pipelineRunId: uuidV7Schema.nullable(),
-  attemptNumber: z.number().int().positive().nullable(),
+  /** The producing run: attempt `attempt` of turn `turn`; null outside a pipeline run. */
+  turn: z.number().int().positive().nullable(),
+  attempt: z.number().int().positive().nullable(),
   nodeKey: z.string().nullable(),
 });
 

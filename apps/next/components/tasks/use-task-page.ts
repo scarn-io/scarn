@@ -1,51 +1,45 @@
 "use client";
 
+import { useMemo } from "react";
 import type {
   ConversationContract,
   TaskRunSummaryContract,
 } from "@scarn/api/frontend-contracts";
-import { chatReplyBlockedReason } from "@/components/conversations/chat-status";
-import { acceptsReplies } from "@/components/conversations/conversation-panel";
 import {
   useConversation,
   type ConversationData,
 } from "@/components/conversations/use-conversation";
-import { useProjectPath } from "@/components/project-route-context";
+import {
+  useHasProjectPermission,
+  useProjectPath,
+} from "@/components/project-route-context";
 import { startedByText } from "@/components/runs/run-row-parts";
 import { taskRunPath } from "@/components/runs/task-run-path";
+import type { StepThreadRun } from "@/components/executions/step-thread-model";
 import type { TaskDetail } from "./task-api";
+import { taskControlsFor, type TaskControls } from "./task-controls-model";
+import { conversationThreadRuns } from "./task-runs";
+import { useConversationTaskRuns } from "./use-conversation-task-runs";
 import { useTask } from "./use-task";
 
 /**
- * Where a reply to a Task goes:
- * - `step`: a pipeline step's Task; replies (and "Retry with steering") go
- *   through the step page at `href`, which keeps the rerun rules.
- * - `chat`: a conversation with a `state`; the reply box, closed with
- *   `blockedReason` by that `state` and its `capabilities`.
- * - `conversation`: a work-item Task's conversation; the reply box shows
- *   while it `acceptsReplies`. It has no `state`, so its raw status gates it.
- * - `none`: no conversation (or it isn't read yet), so no reply area.
+ * Where a reply to a Task goes. The composer shows whatever the
+ * conversation's state (decision 15: a message joins or starts the next
+ * turn), pipeline step Tasks included:
+ * - `chat`: a conversation with a `state` (a repo chat).
+ * - `conversation`: any other Task's conversation.
+ * - `none`: no conversation yet (or it isn't read yet), so no composer. A
+ *   step Task gets one the first time it hands over or is steered.
  */
 export type ReplyTarget =
-  | { kind: "step"; href: string }
-  | { kind: "chat"; blockedReason: string | null }
-  | { kind: "conversation"; acceptsReplies: boolean }
-  | { kind: "none" };
+  { kind: "chat" } | { kind: "conversation" } | { kind: "none" };
 
 export function replyTargetFor(
-  task: Pick<TaskDetail, "pipelineRunId" | "conversationId">,
+  task: Pick<TaskDetail, "conversationId">,
   conversation: ConversationContract | null,
-  stepHref: string | null,
 ): ReplyTarget {
-  if (task.pipelineRunId && stepHref) return { kind: "step", href: stepHref };
   if (!task.conversationId || !conversation) return { kind: "none" };
-  if (conversation.state) {
-    return {
-      kind: "chat",
-      blockedReason: chatReplyBlockedReason(conversation),
-    };
-  }
-  return { kind: "conversation", acceptsReplies: acceptsReplies(conversation) };
+  return conversation.state ? { kind: "chat" } : { kind: "conversation" };
 }
 
 /**
@@ -73,6 +67,11 @@ export type TaskPageData = {
   /** The pipeline run's step this Task ran for; `null` for a standalone Task. */
   stepHref: string | null;
   reply: ReplyTarget;
+  controls: TaskControls;
+  /** The runs of the Task the controls act on, oldest first; empty until read. */
+  latestRuns: readonly TaskRunSummaryContract[];
+  /** The conversation's runs, every Task's, as one thread (`conversationThreadRuns`). */
+  threadRuns: StepThreadRun[];
 };
 
 export type TaskPageState =
@@ -82,16 +81,32 @@ export type TaskPageState =
 
 /**
  * Everything the Task page reads: the Task and its runs, its conversation
- * (re-reading the Task when a conversation action succeeds), the step it ran
- * for and where a reply goes.
+ * (re-reading the Task when a conversation action succeeds) with the runs
+ * of its other Tasks, the step it ran for, where a reply goes and which
+ * controls show.
  */
 export function useTaskPage(taskId: string, projectId: string): TaskPageState {
   const projectPath = useProjectPath();
+  const canWriteExecutions = useHasProjectPermission("executions:write");
   const state = useTask(taskId, projectId);
   const task = state.status === "ready" ? state.task : null;
   const conversation = useConversation(task?.conversationId ?? null, {
     onChanged: state.reload,
+    taskId,
   });
+  const read = task?.conversationId ? conversation.conversation : null;
+  const runsByTask = useConversationTaskRuns(read, taskId);
+  const pageRuns = state.status === "ready" ? state.runs : null;
+  const threadRuns = useMemo(
+    () =>
+      conversationThreadRuns({
+        tasks: read?.tasks ?? [],
+        pageTaskId: taskId,
+        pageRuns: pageRuns ?? [],
+        runsByTask,
+      }),
+    [read, taskId, pageRuns, runsByTask],
+  );
 
   if (state.status === "loading" || state.status === "not-found") {
     return { status: state.status };
@@ -102,6 +117,11 @@ export function useTaskPage(taskId: string, projectId: string): TaskPageState {
   const stepHref = state.task.pipelineRunId
     ? taskRunPath(projectPath, state.task)
     : null;
+  const controls = taskControlsFor({
+    task: state.task,
+    conversation: read,
+    canWriteExecutions,
+  });
   return {
     status: "ready",
     task: state.task,
@@ -109,6 +129,12 @@ export function useTaskPage(taskId: string, projectId: string): TaskPageState {
     reload: state.reload,
     conversation,
     stepHref,
-    reply: replyTargetFor(state.task, conversation.conversation, stepHref),
+    reply: replyTargetFor(state.task, read),
+    controls,
+    latestRuns:
+      controls.latestTaskId === taskId
+        ? state.runs
+        : (runsByTask.get(controls.latestTaskId) ?? []),
+    threadRuns,
   };
 }

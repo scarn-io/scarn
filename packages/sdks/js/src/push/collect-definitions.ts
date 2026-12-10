@@ -23,6 +23,17 @@ import {
   isStepDefinitionSpec,
   stepsInModule,
 } from "./code-step-lookup";
+import {
+  collectedConcurrencyGroups,
+  concurrencyGroupEntriesForFile,
+  concurrencyGroupHandlesInModule,
+  reachedConcurrencyGroupHandles,
+  type CollectedConcurrencyGroup,
+  type ConcurrencyGroupEntries,
+  type FoundConcurrencyGroup,
+} from "./collect-concurrency-groups";
+
+export type { CollectedConcurrencyGroup } from "./collect-concurrency-groups";
 
 /**
  * Files that drive a push or the pipeline-builder studio rather than
@@ -65,6 +76,11 @@ export type CollectedDefinitions = {
    * uses, deduped by name.
    */
   readonly environments: readonly CollectedEnvironment[];
+  /**
+   * Exported `defineConcurrencyGroup` handles plus any handle a collected
+   * step or automation reaches, deduped by key.
+   */
+  readonly concurrencyGroups: readonly CollectedConcurrencyGroup[];
 };
 
 /**
@@ -108,6 +124,7 @@ type CollectionState = {
   readonly exportedSteps: Set<StepDefinitionSpec>;
   readonly codeSteps: Map<string, RegisteredCodeStep>;
   readonly environments: Map<string, CollectedEnvironmentEntry>;
+  readonly concurrencyGroups: ConcurrencyGroupEntries;
   readonly referenced: ReferencedSteps[];
 };
 
@@ -125,6 +142,7 @@ function createCollectionState(): CollectionState {
     exportedSteps: new Set(),
     codeSteps: new Map(),
     environments: new Map(),
+    concurrencyGroups: new Map(),
     referenced: [],
   };
 }
@@ -267,11 +285,15 @@ async function importModule(path: string): Promise<Record<string, unknown>> {
   return (await import(pathToFileURL(path).href)) as Record<string, unknown>;
 }
 
-/** `.ts`/`.js` files in `dir` that declare definitions — excludes internal scripts. */
+/**
+ * `.ts`/`.js` files in `dir` that declare definitions — excludes internal
+ * scripts. Sorted, since `readdirSync` order depends on the filesystem and
+ * push order follows it.
+ */
 export function listSourceFiles(absDir: string): string[] {
-  const allFiles = readdirSync(absDir).filter(
-    (file) => file.endsWith(".ts") || file.endsWith(".js"),
-  );
+  const allFiles = readdirSync(absDir)
+    .filter((file) => file.endsWith(".ts") || file.endsWith(".js"))
+    .sort();
   return allFiles.filter((file) => !INTERNAL_SCRIPT_NAMES.has(file));
 }
 
@@ -301,6 +323,11 @@ async function collectFile(
     environmentHandlesInModule(mod),
     relative(absDir, absoluteFilePath),
   );
+  const concurrencyGroupEntries = concurrencyGroupEntriesForFile(
+    state.concurrencyGroups,
+    concurrencyGroupHandlesInModule(mod, stepsInModule(mod)),
+    relative(absDir, absoluteFilePath),
+  );
 
   for (const step of stepsInModule(mod)) {
     registerCodeStep(state, step, absoluteFilePath);
@@ -308,6 +335,9 @@ async function collectFile(
 
   for (const entry of environmentEntries) {
     state.environments.set(entry.handle.name, entry);
+  }
+  for (const entry of concurrencyGroupEntries) {
+    state.concurrencyGroups.set(entry.handle.key, entry);
   }
 
   const sourceFile = relative(absDir, absoluteFilePath);
@@ -372,6 +402,7 @@ function mergeReferencedSteps(
     handle: EnvironmentHandle;
     exported: boolean;
   }[] = [];
+  const groupHandles: FoundConcurrencyGroup[] = [];
 
   for (const step of steps) {
     if (state.exportedSteps.has(step)) continue;
@@ -402,11 +433,19 @@ function mergeReferencedSteps(
     additions.set(mapKey, resolved);
     const handle = stepEnvironmentHandle(step);
     if (handle) environmentHandles.push({ handle, exported: false });
+    for (const group of reachedConcurrencyGroupHandles(step)) {
+      groupHandles.push({ handle: group, exported: false });
+    }
   }
 
   const environmentEntries = environmentEntriesForFile(
     state,
     environmentHandles,
+    sourceFile,
+  );
+  const concurrencyGroupEntries = concurrencyGroupEntriesForFile(
+    state.concurrencyGroups,
+    groupHandles,
     sourceFile,
   );
 
@@ -416,6 +455,9 @@ function mergeReferencedSteps(
   }
   for (const entry of environmentEntries) {
     state.environments.set(entry.handle.name, entry);
+  }
+  for (const entry of concurrencyGroupEntries) {
+    state.concurrencyGroups.set(entry.handle.key, entry);
   }
 }
 
@@ -471,6 +513,7 @@ export async function collectDefinitionsFromDirectory(
   return {
     steps: [...state.stepMap.values()],
     environments: collectedEnvironments(state),
+    concurrencyGroups: collectedConcurrencyGroups(state.concurrencyGroups),
   };
 }
 
@@ -517,6 +560,7 @@ export async function collectDefinitionsFromDirectoryTolerant(
   return {
     steps: [...state.stepMap.values()],
     environments: collectedEnvironments(state),
+    concurrencyGroups: collectedConcurrencyGroups(state.concurrencyGroups),
     brokenPipelines,
   };
 }

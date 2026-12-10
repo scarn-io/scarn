@@ -17,8 +17,8 @@ function buildRunningTask(input?: {
   return AgentTaskRunEntity.rehydrate({
     id: createUuidV7(),
     taskId: createUuidV7(),
-    number: 1,
-    reason: "initial",
+    turn: 1,
+    attempt: 1,
     projectId: createUuidV7(),
     workItemId: createUuidV7(),
     taskExecutionConfigId: createUuidV7(),
@@ -193,8 +193,8 @@ describe("task entity write-path safety (persistedStatus only)", () => {
 describe("task entity per-kind invariants", () => {
   const baseProps = () => ({
     taskId: createUuidV7(),
-    number: 1,
-    reason: "initial" as const,
+    turn: 1,
+    attempt: 1,
     projectId: createUuidV7(),
     workItemId: createUuidV7(),
     taskExecutionConfigId: createUuidV7(),
@@ -306,8 +306,8 @@ describe("task entity per-kind invariants", () => {
 describe("task entity previous run", () => {
   const baseProps = () => ({
     taskId: createUuidV7(),
-    number: 1,
-    reason: "initial" as const,
+    turn: 1,
+    attempt: 1,
     projectId: createUuidV7(),
     workItemId: createUuidV7(),
     status: "queued" as const,

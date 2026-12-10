@@ -32,7 +32,7 @@ const taskRunSummaryToContract = (
 
 /**
  * A Task's latest runs as summaries, oldest first. Older runs past the
- * repo's limit are left out; each run keeps its own `number`.
+ * repo's limit are left out; each run keeps its own `turn` and `attempt`.
  */
 export const listTaskRuns = async (
   input: GetTaskInput,

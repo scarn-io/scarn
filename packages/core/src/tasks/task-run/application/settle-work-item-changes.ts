@@ -4,7 +4,10 @@ import {
   applyWorkItemChanges,
   type ApplyWorkItemChangesDeps,
 } from "@scarn/core/tasks/task/application/apply-work-item-changes";
-import { WORK_ITEM_CHANGE_NOT_NATIVE } from "@scarn/core/tasks/task/application/validate-work-item-changes";
+import {
+  validateWorkItemChanges,
+  WORK_ITEM_CHANGE_NOT_NATIVE,
+} from "@scarn/core/tasks/task/application/validate-work-item-changes";
 import {
   MAX_WORK_ITEM_CHANGES,
   type WorkItemChange,
@@ -121,5 +124,38 @@ export const settleWorkItemChanges = async (
       task.clearHeldWorkItemChanges(deps.timeProvider.now()),
       tx,
     ),
+  };
+};
+
+/**
+ * Holds `changes` on `task` (locked by the caller) after the ones it already
+ * holds, to apply when it succeeds, once they all pass
+ * `validateWorkItemChanges` against its grants as they are now and stay
+ * within `MAX_WORK_ITEM_CHANGES`. Returns the Task as saved with a null
+ * `refusal`, or the named error the run fails with instead, holding nothing.
+ */
+export const holdWorkItemChanges = async (
+  task: TaskEntity,
+  changes: WorkItemChange[],
+  now: Date,
+  deps: Pick<SettleWorkItemChangesDeps, "taskRepo" | "workItemRepo">,
+  tx: DbExecutor,
+): Promise<{ refusal: NamedError | null; task: TaskEntity }> => {
+  if (changes.length === 0) {
+    return { refusal: null, task };
+  }
+  const held = [...task.heldWorkItemChanges, ...changes];
+  if (held.length > MAX_WORK_ITEM_CHANGES) {
+    return { refusal: tooManyWorkItemChanges(held.length), task };
+  }
+  const refusal = await workItemChangesRefusal(() =>
+    validateWorkItemChanges(task, held, deps, tx),
+  );
+  if (refusal) {
+    return { refusal, task };
+  }
+  return {
+    refusal: null,
+    task: await deps.taskRepo.save(task.holdWorkItemChanges(changes, now), tx),
   };
 };

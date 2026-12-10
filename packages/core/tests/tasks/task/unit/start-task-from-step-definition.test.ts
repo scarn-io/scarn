@@ -33,6 +33,7 @@ const setup = (openBlockers: string[]) => {
   const deps: StartTaskDeps = {
     taskRepo: {
       create: vi.fn((task: TaskEntity) => Promise.resolve(task)),
+      addMemberships: vi.fn(() => Promise.resolve()),
     } as unknown as TaskRepo,
     taskRunRepo: {
       create: vi.fn((run: TaskRunEntity) => Promise.resolve(run)),
@@ -40,7 +41,10 @@ const setup = (openBlockers: string[]) => {
     workItemBlockRepo: {
       listIdsWithOpenBlockers: vi.fn(() => Promise.resolve(openBlockers)),
     } as unknown as WorkItemBlockRepo,
-    taskGroup: { arrive: vi.fn() },
+    taskGroup: {
+      arrive: vi.fn(() => Promise.resolve({ decision: "admit" as const })),
+      groupsOf: vi.fn(() => Promise.resolve([])),
+    },
     timeProvider: fixedTimeProvider(NOW),
     workNotifier,
   };

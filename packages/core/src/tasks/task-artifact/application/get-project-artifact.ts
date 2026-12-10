@@ -67,7 +67,8 @@ export const getProjectArtifact = async (
       createdAt: artifact.createdAt,
       status: statusOf(artifact),
       pipelineRunId: artifact.pipelineRunId,
-      attemptNumber: artifact.attemptNumber,
+      turn: artifact.turn,
+      attempt: artifact.attempt,
       nodeKey: artifact.nodeKey,
     }),
   );

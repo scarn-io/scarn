@@ -872,7 +872,8 @@ fix
 ### Retry and catch
 
 `.retry({ on, maxAttempts })` re-runs the node when it fails with one of the
-named errors. `.catch(on, target)` goes somewhere else instead; its callback's
+named errors, up to `maxAttempts` attempts per turn in total (the first
+included, so `1` never retries). `.catch(on, target)` goes somewhere else instead; its callback's
 `r` has `error` and `input`, and no `result`. Both come after `.settings` and
 before `.next`. `on` lists built-in errors (`Scarn.All`,
 `Scarn.StepFailed`, `Scarn.HealthCheckFailed`, `Scarn.Timeout`, `Scarn.HeartbeatTimeout`,
@@ -1024,6 +1025,9 @@ export default defineAutomation({
   `@yearly`. No seconds field, no `?`, `L`, `W`, `#`. `timezone`: IANA name,
   default `"UTC"`. `concurrency`: `{ max, waiting }`, default
   `{ max: 1, waiting: 0 }`, which skips a run while the last one is open.
+  It can also take one `per: "project"` `defineConcurrencyGroup` handle
+  (`@scarn/sdk/definitions/concurrency-groups`), alone or as
+  `[{ max, waiting }, handle]`, to share a limit with steps.
 - Targets: a step, **without `.on(...)`**, or `skip`. Never a pipeline or
   `attach`: both need a work item. To start a pipeline, have the step create
   work items and route them with a `workItem.ready` rule.

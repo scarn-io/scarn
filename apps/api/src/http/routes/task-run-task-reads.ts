@@ -14,9 +14,9 @@ import { stdErrors, taskRunIdParamsSchema } from "./task-run-route-helpers";
 import { responseSchemas } from "../response-schemas";
 
 /**
- * The Task reads a running Chat's agent makes through `scarn-get-task` and
+ * The Task reads a run's agent makes through `scarn-get-task` and
  * `scarn-get-task-transcript`. The claim token is the credential, so these
- * take no session; the Chat's starter must hold `executions:read`.
+ * take no session; the run's claimer must hold `executions:read`.
  */
 export const createTaskRunTaskReadRoutes = (appContext: AppContext) => {
   const accessDeps = {
@@ -41,7 +41,7 @@ export const createTaskRunTaskReadRoutes = (appContext: AppContext) => {
           operationId: "readTaskRunTask",
           tags: ["TaskRuns"],
           description:
-            "Reads a Task in the running Chat's project for its agent: the Task's name, status, previous Task and work item, and each run (oldest first) with its status, reason, result, safe error, work branch and conversation messages, plus messages no run has received yet. Only a Chat's run may call this (else 403 `TASK_RUN_NOT_A_CHAT`), and the user who started the Chat must hold `executions:read`. A Task outside the Chat's project is 404. Authorized by a live claim token alone; no session.",
+            "Reads a Task in the running run's project for its agent: the Task's name, status, previous Task and work item, and each run (oldest first) with its turn, attempt, status, result, safe error, work branch and conversation messages, plus messages no run has received yet. Any Task's run may call this; the user who claimed the run must hold `executions:read`. A Task outside the run's project is 404. Authorized by a live claim token alone; no session.",
         },
       },
       async ({ params, body }) =>
@@ -72,7 +72,7 @@ export const createTaskRunTaskReadRoutes = (appContext: AppContext) => {
           operationId: "readTaskRunTaskLog",
           tags: ["TaskRuns"],
           description:
-            "Reads every log line of one run (by `runNumber`) of a Task in the running Chat's project, under the same rule as `readTaskRunTask`: the archive once the run has ended, metered as a log read, else the live feed. Returns `kind: \"unavailable\"` with a code and message, not an error, when the org's read quota is used up or the run's archive doesn't exist. Authorized by a live claim token alone; no session.",
+            "Reads every log line of one run (by `turn` and `attempt`) of a Task in the running run's project, under the same rule as `readTaskRunTask`: the archive once the run has ended, metered as a log read, else the live feed. Returns `kind: \"unavailable\"` with a code and message, not an error, when the org's read quota is used up or the run's archive doesn't exist. Authorized by a live claim token alone; no session.",
         },
       },
       async ({ params, body }) =>

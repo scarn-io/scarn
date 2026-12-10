@@ -40,7 +40,7 @@ export function rerunStepNames(
  * which opens `StepAskComposer` (a new Chat about the visit's latest Task).
  * Retry follows the rerun gate; Ask shows on any settled step for a member
  * with `executions:write` (`canAskAboutVisit`), once the latest Task loaded.
- * Resolves the gate from the viewer's permission, the selected visit and how the step ends, names the steps a
+ * Resolves the gate from the viewer's permission and the selected visit, names the steps a
  * send re-runs, and owns the in-flight and error state of a send. A disabled
  * gate shows the composer with its reason. Replies to a waiting agent go
  * through the conversation's reply box, not here. The quote is owned by the
@@ -58,7 +58,6 @@ export function StepMessageBox({
   searchParams,
   quote,
   onClearQuote,
-  endsWith,
   sendVisitMessage,
 }: {
   execution: PipelineExecutionContract;
@@ -72,8 +71,6 @@ export function StepMessageBox({
   searchParams: URLSearchParams;
   quote: string | null;
   onClearQuote: () => void;
-  /** How the step ends, from its conversation; `null` while unknown. */
-  endsWith: "findings" | "conversation" | null;
   sendVisitMessage: (
     visitId: string,
     body: string,
@@ -122,7 +119,6 @@ export function StepMessageBox({
       visitId: null,
     }),
     isMutating: isMutating && !sending,
-    endsWith,
   });
   const handleSend = async (body: string, quoteText: string | null) => {
     if (!visit) return false;

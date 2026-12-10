@@ -115,20 +115,15 @@ export type StepMessageGateInput = {
   /** The node's current visit, linked from a superseded visit's disabled state. */
   currentVisitHref: string | null;
   isMutating: boolean;
-  /**
-   * How the step ends: `findings` for a step with a result schema,
-   * `conversation` for a free-form one; `null` while it isn't known.
-   */
-  endsWith: "findings" | "conversation" | null;
 };
 
 /**
  * Whether "Retry with steering" is hidden, disabled (with a reason), or ready.
- * It reruns an agent step visit with a message, so it shows once the visit
- * settled with findings, or failed, timed out (or was abandoned) or ran out
- * of turns (a failure). A free-form step a person ended with Done, a visit
- * still running or waiting on a person, and a cancelled one don't offer it.
- * Otherwise the gate mirrors `canRerunVisit`.
+ * It reruns an agent step visit with a message (decision 23 of
+ * `docs/plans/conversations-never-end.md`), so it shows once the visit
+ * settled: succeeded, or failed, timed out (or was abandoned) or ran out of
+ * turns (a failure). A visit still running or waiting on a person, and a
+ * cancelled one, don't offer it. Otherwise the gate mirrors `canRerunVisit`.
  */
 export function resolveStepMessageGate(
   input: StepMessageGateInput,
@@ -145,7 +140,7 @@ export function resolveStepMessageGate(
       ...(input.currentVisitHref ? { latestHref: input.currentVisitHref } : {}),
     };
   }
-  if (!retriesWithSteering(visit, input.endsWith)) return { kind: "hidden" };
+  if (!retriesWithSteering(visit)) return { kind: "hidden" };
   if (!canRerunVisit(input.execution, visit)) {
     return { kind: "disabled", reason: "This visit can't be rerun" };
   }
@@ -179,20 +174,18 @@ export function canAskAboutVisit(
 }
 
 /**
- * Whether a step visit settled in a way "Retry with steering" answers: with
- * findings, or failed, timed out or abandoned.
+ * Whether a step visit settled in a way "Retry with steering" answers:
+ * succeeded, or failed, timed out or abandoned.
  */
 export function retriesWithSteering(
-  visit: NodeVisitContract,
-  endsWith: StepMessageGateInput["endsWith"],
+  visit: Pick<NodeVisitContract, "status" | "tasks">,
 ): boolean {
   switch (deriveVisitDisplayStatus(visit)) {
+    case "succeeded":
     case "failed":
     case "timeout":
     case "abandoned":
       return true;
-    case "succeeded":
-      return endsWith === "findings";
     default:
       return false;
   }

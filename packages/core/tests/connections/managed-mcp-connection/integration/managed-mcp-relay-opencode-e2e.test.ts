@@ -63,7 +63,7 @@ const TOOL = "notion-tool-0-0";
 const OPENCODE_TOOL = `notion_${TOOL}`;
 const FINAL_TEXT = "Done.";
 const SLOW_PROVIDER_MS = 8_000;
-const RETRY_ALL = { retry: [{ on: ["Scarn.All"], maxAttempts: 2 }] };
+const RETRY_ALL = { retry: [{ on: ["Scarn.All"], maxAttempts: 3 }] };
 
 const waitFor = async (
   label: string,
@@ -329,7 +329,7 @@ describe.skipIf(!integrationEnabled)(
             .tasks({ taskId })
             .runs.get({ headers: target.owner.authHeaders }),
         )
-      ).map((run) => ({ number: run.number, status: run.status }));
+      ).map((run) => ({ attempt: run.attempt, status: run.status }));
 
     const taskLogText = async (target: SealProject, taskRunId: UuidV7) =>
       JSON.stringify(
@@ -495,7 +495,7 @@ describe.skipIf(!integrationEnabled)(
           errorJson: authorityLost("disconnected"),
         });
         expect(await runsOfTask(target, taskId)).toEqual([
-          { number: 1, status: "failed" },
+          { attempt: 1, status: "failed" },
         ]);
         expect(
           await seal.authorityLostEvents(target.connectionId),
@@ -529,7 +529,7 @@ describe.skipIf(!integrationEnabled)(
           errorJson: authorityLost("disconnected"),
         });
         expect(await runsOfTask(target, taskId)).toEqual([
-          { number: 1, status: "failed" },
+          { attempt: 1, status: "failed" },
         ]);
       },
       TEST_TIMEOUT_MS,

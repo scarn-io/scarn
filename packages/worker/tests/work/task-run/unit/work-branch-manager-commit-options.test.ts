@@ -200,7 +200,7 @@ describe("commit message", () => {
       `${DEFAULT_MESSAGE} (waiting for reply)`,
     ]);
     expect(commitPush.commitAllExcludePaths[0]).toContain(
-      ".scarn/end-conversation.json",
+      ".scarn/finish-task.json",
     );
   });
 });

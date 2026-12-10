@@ -10,48 +10,33 @@ import {
 import { concurrentTest } from "tests/utils";
 
 describe("repoConversationState", () => {
-  const open = "reply_pending" as const;
-
   concurrentTest.each([
-    ["queued", "queued", "initial", "queued"],
+    ["queued", "queued", 1, "queued"],
     ["queued", "queued", null, "queued"],
     [
-      "a continuation waiting for a slot",
+      "a next turn waiting for a slot",
       "waiting_for_concurrency_slot",
-      "continuation",
+      1,
       "queued",
     ],
-    ["a queued retry", "queued", "retry", "retry_queued"],
-    ["a retry waiting for work", "waiting_for_work", "retry", "retry_queued"],
-    ["running", "running", "initial", "running"],
-    ["waiting for a reply", "waiting_for_person", "initial", "waiting"],
-    ["failed", "failed", "retry", "failed"],
-    ["cancelled", "cancelled", "initial", "ended"],
-    ["succeeded", "succeeded", "initial", "ended"],
+    ["a queued retry", "queued", 2, "retry_queued"],
+    ["a retry waiting for work", "waiting_for_work", 3, "retry_queued"],
+    ["running", "running", 1, "running"],
+    ["waiting for a reply", "waiting_for_person", 1, "waiting"],
+    ["failed", "failed", 2, "failed"],
+    ["cancelled", "cancelled", 1, "ended"],
+    ["succeeded", "succeeded", 1, "ended"],
   ] as const)(
     "%s reads as %s",
-    (_label, taskStatus, latestRunReason, state) => {
+    (_label, taskStatus, latestRunAttempt, state) => {
       expect(
         repoConversationState({
-          conversationStatus: open,
           taskStatus,
-          latestRunReason,
+          latestRunAttempt,
         }),
       ).toBe(state);
     },
   );
-
-  concurrentTest("a closed conversation is ended whatever its Task", () => {
-    for (const taskStatus of ["failed", "running", "queued"] as const) {
-      expect(
-        repoConversationState({
-          conversationStatus: "closed",
-          taskStatus,
-          latestRunReason: "retry",
-        }),
-      ).toBe("ended");
-    }
-  });
 });
 
 describe("conversationPreview", () => {

@@ -1,15 +1,12 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { InvariantViolationError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
-import { ConversationEntity } from "@scarn/core/conversations/conversation/domain/conversation-entity";
 import { ConversationMessageEntity } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
 import {
   notifyWaitingForPerson,
   type NotifyWaitingForPersonDeps,
 } from "@scarn/core/notifications/user-notification/application/notify-waiting-for-person";
-import { notifyRepoConversation } from "@scarn/core/notifications/user-notification/application/notify-repo-conversation";
 import { agentMessageBody } from "@scarn/core/conversations/conversation/domain/agent-message-body";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
 import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
@@ -18,6 +15,7 @@ import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-e
 import type { TaskEntity } from "../domain/task-entity";
 import type { TaskPipelineRunPort } from "./task-pipeline-run-port";
 import type { TaskRepo } from "./task-repo";
+import { findOrOpenTaskConversation } from "./task-conversation";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
 import { newGrantRequest } from "@scarn/core/tasks/grant-request/domain/grant-request";
 import { grantsNotHeld, type Grant } from "../domain/grants";
@@ -75,50 +73,34 @@ export type HandOverDeps = {
   timeProvider: TimeProvider;
 };
 
+/**
+ * Opens the Task's conversation on its first hand-over, or gives the floor
+ * back to a person in the one it's in.
+ */
 const openConversation = async (
   task: TaskEntity,
   deps: HandOverDeps,
   now: Date,
   tx: DbExecutor,
 ): Promise<TaskEntity> => {
-  if (task.conversationId === null) {
-    const conversation = await deps.conversationRepo.create(
-      ConversationEntity.start({
-        projectId: task.projectId,
-        workItemId: task.workItemId,
-        now,
-      }),
-      tx,
-    );
-    return await deps.taskRepo.save(
-      task.withConversation(conversation.id, now),
-      tx,
-    );
+  const opened = await findOrOpenTaskConversation(task, deps, now, tx);
+  if (opened.task.conversationId === task.conversationId) {
+    await deps.conversationRepo.save(opened.conversation.awaitPerson(now), tx);
   }
-  const conversation = await deps.conversationRepo.lock(
-    task.conversationId,
-    tx,
-  );
-  if (!conversation) {
-    throw new InvariantViolationError(
-      `Conversation ${task.conversationId} of Task ${task.id} is missing`,
-      "TASK_CONVERSATION_MISSING",
-    );
-  }
-  await deps.conversationRepo.save(conversation.awaitPerson(now), tx);
-  return task;
+  return opened.task;
 };
 
 /**
- * The agent of `task` handed the conversation to a person with `message`,
- * the final message of `run`: opens the Task's conversation on its first
- * hand-over (or gives the floor back to a person), posts the message, cut
- * by `agentMessageBody`, and tells the work item's assignee, its creator and
- * whoever started the Task (a pipeline Task's run starter) that Scarn waits
- * on them. Who it waits on isn't stored: Task reads derive it the same way.
- * A chat (no work item) only tells its creator, content-free, that the
- * answer is ready (`notifyRepoConversation`). Returns the Task with its
- * conversation.
+ * The agent of `task`, a `turns` Task, paused and handed the conversation to
+ * a person with `message`, the final message of `run`: opens the Task's
+ * conversation on its first hand-over (or gives the floor back to a person),
+ * posts the message, cut by `agentMessageBody`, and tells the work item's
+ * assignee, its creator and whoever started the Task (a pipeline Task's run
+ * starter) that Scarn waits on them; without a work item, only whoever
+ * started it. Who it waits on isn't stored: Task reads derive it the same
+ * way. A default-mode Task never gets here: its hand-over ends it, and a
+ * chat's creator hears `answer_ready` from `onRunEnded` instead. Returns the
+ * Task with its conversation.
  *
  * A `grantRequest` is recorded `pending` (`recordGrantRequest`) and linked
  * from the agent's message, and the notification carries its
@@ -168,21 +150,6 @@ export const handOver = async (
     }),
     tx,
   );
-  if (task.workItemId === null) {
-    await notifyRepoConversation(
-      {
-        event: "answer_ready",
-        projectId: task.projectId,
-        taskId: task.id,
-        conversationId,
-        recipientUserId: task.startedByUserId,
-        now,
-      },
-      deps.notifications,
-      tx,
-    );
-    return withConversation;
-  }
   await notifyWaitingForPerson(
     {
       projectId: task.projectId,

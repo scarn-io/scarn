@@ -3,8 +3,8 @@
 /**
  * The Task page's sidebar, styled like the work item page's Properties
  * panel: a back link, the Task's title and status, the Transcript | Logs
- * switch, Retry, a chat's repo, commit, End and Delete, its properties and
- * its access. `TaskSidebarContent` is also
+ * switch, the Task controls (Cancel, Finish, Retry), a chat's repo, commit
+ * and Delete, its properties and its access. `TaskSidebarContent` is also
  * what the summary bar's Details sheet shows below `lg`.
  */
 
@@ -27,9 +27,10 @@ import { useProjectPath } from "@/components/project-route-context";
 import { useRunsBackTarget } from "@/components/runs/runs-back-target";
 import { TaskAccessSection } from "./task-access-section";
 import { TaskChatExtras } from "./task-chat-extras";
+import { TaskConcurrencySection } from "./task-concurrency-section";
+import { TaskControls } from "./task-controls";
 import { taskDisplayName, taskKindLabel } from "./task-display";
 import { TaskStatusChip } from "./task-labels";
-import { TaskRetryAction } from "./task-retry-action";
 import { taskStartedByText, type TaskPageData } from "./use-task-page";
 
 export const TASK_SIDEBAR_WIDTH = 340;
@@ -130,6 +131,43 @@ function SectionHeading({ children }: { children: ReactNode }) {
   );
 }
 
+/** A Slack chat reads "Started from Slack by <name> in #<channel>", linking to the thread. */
+function TaskStartedBy({
+  task,
+  viewerUserId,
+}: {
+  task: TaskPageData["task"];
+  viewerUserId: string | null;
+}) {
+  const { startedBy } = task;
+  if (startedBy.kind === "integration" && startedBy.slack) {
+    const { senderName, channelId, channelName, permalink } = startedBy.slack;
+    return (
+      <Typography
+        variant="body2"
+        data-testid="task-started-by"
+        sx={{ overflowWrap: "anywhere" }}
+      >
+        <MuiLink
+          href={permalink}
+          target="_blank"
+          rel="noopener noreferrer"
+          underline="hover"
+        >
+          Started from Slack
+        </MuiLink>
+        {senderName ? ` by ${senderName}` : ""}
+        {` in #${channelName ?? channelId}`}
+      </Typography>
+    );
+  }
+  return (
+    <Typography variant="body2" data-testid="task-started-by">
+      {taskStartedByText(task, viewerUserId)}
+    </Typography>
+  );
+}
+
 function TaskProperties({
   data,
   viewerUserId,
@@ -181,9 +219,7 @@ function TaskProperties({
         </PropertyRow>
       ) : null}
       <PropertyRow label="Started by">
-        <Typography variant="body2" data-testid="task-started-by">
-          {taskStartedByText(task, viewerUserId)}
-        </Typography>
+        <TaskStartedBy task={task} viewerUserId={viewerUserId} />
       </PropertyRow>
       <PropertyRow label="Created">
         <Typography variant="body2">
@@ -225,12 +261,8 @@ export function TaskSidebarContent({
           hasTranscript={hasTranscript}
         />
       ) : null}
-      <TaskRetryAction
-        task={data.task}
-        runs={data.runs}
-        onRefresh={data.reload}
-        onRetried={onRetried}
-      />
+      <TaskControls data={data} onRetried={onRetried} />
+      <TaskConcurrencySection task={data.task} />
       <TaskChatExtras data={data.conversation} />
       <TaskProperties data={data} viewerUserId={viewerUserId} />
       <TaskAccessSection task={data.task} />

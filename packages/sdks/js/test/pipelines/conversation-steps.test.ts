@@ -12,6 +12,7 @@ const grill = defineStep({
   key: "grill",
   name: "Grill",
   agentPrompt: "Grill the person about the design.",
+  turns: { until: "finished", max: 10 },
 });
 
 const write = defineStep({

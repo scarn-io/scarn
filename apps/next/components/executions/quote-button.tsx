@@ -9,10 +9,10 @@
 import { Button } from "@mui/material";
 import FormatQuoteIcon from "@mui/icons-material/FormatQuote";
 import { useEffect, useState } from "react";
-import { TASK_MESSAGE_QUOTE_TEXT_MAX_LENGTH } from "@scarn/api/frontend-contracts";
+import { CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH } from "@scarn/api/frontend-contracts";
 
 export const clampQuoteText = (text: string): string =>
-  text.slice(0, TASK_MESSAGE_QUOTE_TEXT_MAX_LENGTH).trim();
+  text.slice(0, CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH).trim();
 
 export function QuoteButton({ onQuote }: { onQuote: (text: string) => void }) {
   const [selection, setSelection] = useState<{

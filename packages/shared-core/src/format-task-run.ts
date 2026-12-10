@@ -2,6 +2,7 @@ import { indentJson } from "./format-tasks";
 import type { GatheredTaskRunView } from "./gather-tasks";
 import type { TaskRunArtifact, TaskRunDetail } from "./lib/task-api-types";
 import { looseStatusGlyph } from "./lib/status-glyphs";
+import { formatRunPlace } from "./run-place";
 
 /** Text rendering for `task-runs view`. */
 
@@ -69,7 +70,7 @@ export function formatTaskRunView(gathered: GatheredTaskRunView): string {
   const { run, artifacts } = gathered;
   const lines = [
     `Task run ${run.id}  ${looseStatusGlyph(run.status)} ${run.status}`,
-    `Task:         ${run.taskId}  run #${String(run.number)} (${run.reason})`,
+    `Task:         ${run.taskId}  ${formatRunPlace(run)}`,
     `Kind:         ${run.kind}${run.name === null ? "" : `  ${run.name}`}`,
   ];
   if (run.workItemId !== null) lines.push(`Work item:    ${run.workItemId}`);

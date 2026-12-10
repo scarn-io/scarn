@@ -403,6 +403,7 @@ export async function startProcessClaimedTaskRun(
           claimToken: input.claim.claimToken,
           agentSessionId,
           sessionRestored,
+          savesSession: workerContext.task.savesSession ?? false,
           environment,
         };
       }

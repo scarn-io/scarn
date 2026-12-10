@@ -26,6 +26,8 @@ const asking = () => {
       {
         id: "019e9a92-b432-73e8-9341-3519156fa734",
         authorKind: "agent",
+        kind: "reply",
+        quoteText: null,
         authorName: null,
         taskRunId: agentTaskId,
         grantRequestId,

@@ -85,7 +85,12 @@ describe("POST /projects — GitHub App issue tracker", () => {
       status: "active",
       lastError: null,
     });
-    expect(integrations.data?.[0]?.lastSyncedAt).not.toBeNull();
+    const [integration] = integrations.data ?? [];
+    expect(
+      integration?.category === "issue_tracker"
+        ? integration.lastSyncedAt
+        : null,
+    ).not.toBeNull();
   });
 
   test("connects a repo whose URL uses its old name, scoped to the repo's current name", async () => {

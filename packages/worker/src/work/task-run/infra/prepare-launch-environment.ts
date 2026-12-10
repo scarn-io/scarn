@@ -36,9 +36,8 @@ export async function prepareLaunchEnvironment(
     environmentDefinition,
     extraConnectors,
   );
-  const stepBaseBranch = input.repoContext
-    ? null
-    : input.stepBaseBranch !== undefined
+  const stepBaseBranch =
+    input.stepBaseBranch !== undefined
       ? input.stepBaseBranch
       : await renderBaseBranch(input.repo.baseBranch, {
           inputJson: input.stepInputJson,

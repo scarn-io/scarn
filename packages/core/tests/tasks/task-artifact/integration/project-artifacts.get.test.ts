@@ -109,6 +109,7 @@ const seedArtifactsDirectly = async (
       workItemId,
       ...parent,
       number: index + 1,
+      attempt: index + 1,
       status: "succeeded" as const,
     })),
   );

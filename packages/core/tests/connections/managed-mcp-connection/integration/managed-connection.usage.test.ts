@@ -130,8 +130,8 @@ const createRun = async (projectId: UuidV7) => {
     projectId,
     taskId,
     workItemId,
-    number: 1,
-    reason: "initial",
+    turn: 1,
+    attempt: 1,
     status: "pending",
   });
   return id;

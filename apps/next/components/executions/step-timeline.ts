@@ -9,7 +9,6 @@ import type {
   AnyJsonValue,
   ConversationMessageContract,
   NodeVisitContract,
-  TaskMessageContract,
 } from "@scarn/api/frontend-contracts";
 import { agentMessageBody } from "@scarn/core/conversations/conversation/domain/agent-message-body";
 import type { StepThreadRun } from "./step-thread-model";
@@ -26,7 +25,7 @@ export type StepTimelineItem =
       type: "steer";
       key: string;
       run: StepThreadRun;
-      message: TaskMessageContract;
+      message: ConversationMessageContract;
     }
   | { type: "work"; key: string; run: StepThreadRun; folded: boolean }
   | { type: "message"; key: string; message: ConversationMessageContract }
@@ -42,14 +41,17 @@ export type StepTimelineItem =
 export type StepTimelineItemType = StepTimelineItem["type"];
 
 /**
- * Why a run started, as its divider says it: a steering message, a retry of
- * the same visit, a continuation after the agent handed over, or a re-run.
+ * Why a run started, as its divider says it: a new Task in the conversation
+ * (a follow-up or a steer), a steering message, a retry of the same visit, a
+ * continuation after the agent handed over, or a re-run.
  */
 export function timelineRunCause(
-  run: Pick<StepThreadRun, "runNumber" | "attemptNumber" | "messages">,
+  run: Pick<StepThreadRun, "runNumber" | "attemptNumber" | "taskCause">,
   previous: Pick<StepThreadRun, "status"> | null,
+  steered: boolean,
 ): string {
-  if (run.messages.length > 0) return "Retried with steering";
+  if (run.taskCause) return run.taskCause;
+  if (steered) return "Retried with steering";
   if (run.runNumber === 1) return "Started by pipeline";
   if (run.attemptNumber > 1) return `Retry ${String(run.attemptNumber - 1)}`;
   if (previous?.status === "yielded") return "Continued after your reply";
@@ -76,6 +78,10 @@ function messageRunIndex(
   });
   return found;
 }
+
+/** A person's message that retried the step; shown before the run's work. */
+const isSteer = (message: ConversationMessageContract): boolean =>
+  message.kind === "steer" && message.authorKind === "person";
 
 type VisitResult = Pick<NodeVisitContract, "id" | "result" | "resultTaskId">;
 
@@ -164,15 +170,21 @@ export function buildStepTimeline({
 
   const items: StepTimelineItem[] = runs.flatMap((run, index) => {
     const latest = index === runs.length - 1;
+    const runMessages = messagesByRun[index] ?? [];
+    const steers = runMessages.filter(isSteer);
     const runItems: StepTimelineItem[] = [
       {
         type: "runStart",
         key: `runStart:${run.taskRunId}`,
         run,
-        cause: timelineRunCause(run, runs[index - 1] ?? null),
+        cause: timelineRunCause(
+          run,
+          runs[index - 1] ?? null,
+          steers.length > 0,
+        ),
         latest,
       },
-      ...run.messages.map((message): StepTimelineItem => ({
+      ...steers.map((message): StepTimelineItem => ({
         type: "steer",
         key: `steer:${message.id}`,
         run,
@@ -184,7 +196,7 @@ export function buildStepTimeline({
         run,
         folded: !latest,
       },
-      ...(messagesByRun[index] ?? []).map(messageItem),
+      ...runMessages.filter((message) => !isSteer(message)).map(messageItem),
     ];
     const visit = resultByTask.get(run.taskRunId);
     if (visit && visit.result !== null) {

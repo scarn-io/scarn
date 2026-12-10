@@ -86,8 +86,24 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
       "cache of what the provider reported; unreadable rows are re-discovered",
   },
   {
+    table: "conversation_messages",
+    columns: ["author_external_json"],
+    status: "tolerant",
+    reader:
+      "conversations/conversation/contracts/conversation-message-author-stored.ts",
+    fixtures: "conversations/conversation/fixtures",
+    reason: "snapshot of an external author, read only to show a name",
+  },
+  {
+    table: "projects",
+    columns: ["chat_defaults_json"],
+    status: "versioned",
+    reader: "conversations/chat-config/contracts/chat-config-stored.ts",
+    fixtures: "conversations/chat-config/fixtures",
+  },
+  {
     table: "project_integrations",
-    columns: ["external_scope_json"],
+    columns: ["external_scope_json", "settings_json"],
     status: "versioned",
     reader:
       "integrations/project-integration/contracts/project-integration-scope-stored.ts",
@@ -104,6 +120,7 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
       "retry_json",
       "grants_json",
       "concurrency_json",
+      "concurrency_groups_json",
     ],
     status: "versioned",
     reader:
@@ -162,6 +179,7 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
       "held_work_item_changes_json",
       "result_json",
       "error_json",
+      "chat_config_json",
     ],
     status: "versioned",
     reader: "tasks/task/contracts/task-stored.ts",
@@ -225,5 +243,21 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
       "integrations/github-installation/contracts/github-installation-repositories-stored.ts",
     fixtures: "integrations/github-installation/fixtures",
     reason: "mirror of GitHub; resynced",
+  },
+  {
+    table: "slack_inbound_events",
+    columns: ["payload_json"],
+    status: "versioned",
+    reader: "integrations/slack-events/contracts/slack-event-payload-stored.ts",
+    fixtures: "integrations/slack-events/fixtures",
+  },
+  {
+    table: "outbox_messages",
+    columns: ["payload_json", "result_json"],
+    status: "versioned",
+    reader: "lib/outbox/outbox-message-stored.ts",
+    fixtures: "lib/outbox/fixtures",
+    reason:
+      "per topic: `schema_version` is the topic's version and each handler registers its own readers and fixtures",
   },
 ];

@@ -6,6 +6,7 @@ import type { TaskStatus, TaskSummary } from "./task-api";
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   waiting_for_concurrency_slot: "Waiting for slot",
   waiting_for_work: "Waiting for work",
+  waiting_for_turn: "Waiting for turn",
   waiting_for_person: "Waiting for person",
   queued: "Queued",
   running: "Running",
@@ -17,6 +18,7 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
 const STATUS_COLORS: Record<TaskStatus, ChipProps["color"]> = {
   waiting_for_concurrency_slot: "default",
   waiting_for_work: "default",
+  waiting_for_turn: "default",
   waiting_for_person: "warning",
   queued: "default",
   running: "info",

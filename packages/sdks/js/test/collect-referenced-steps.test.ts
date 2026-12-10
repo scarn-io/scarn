@@ -34,6 +34,11 @@ const PIPELINES_URL = JSON.stringify(
   new URL("../src/pipelines/index.ts", import.meta.url).href,
 );
 
+const CONCURRENCY_GROUPS_URL = JSON.stringify(
+  new URL("../src/definitions/concurrency-groups/index.ts", import.meta.url)
+    .href,
+);
+
 const NOTION_TOOLS_SOURCE = `
 import { defineMcp, mcpTool, mcpToolCatalog, z } from ${STEPS_URL};
 
@@ -217,6 +222,43 @@ describe("collectDefinitionsFromDirectory — steps referenced by pipelines", ()
         'Code step "shout" is used by shout.ts (pipeline "shout") but isn\'t exported',
       );
       expect(message).toContain("export it");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("collects a concurrency group an unexported pipeline step reaches", async () => {
+    const dir = makeTempDir();
+    try {
+      writeFileSync(
+        join(dir, "fix.ts"),
+        `
+import { definePipeline } from ${PIPELINES_URL};
+import { defineStep } from ${STEPS_URL};
+import { defineConcurrencyGroup } from ${CONCURRENCY_GROUPS_URL};
+
+const branch = defineConcurrencyGroup({ key: "branch", max: 1, waiting: 5 });
+const fix = defineStep({
+  key: "fix",
+  name: "Fix",
+  agentPrompt: "Fix it",
+  concurrency: branch,
+});
+
+export default definePipeline({ key: "fix", start: fix({}), flow: [] });
+`,
+      );
+
+      const collected = await collectDefinitionsFromDirectory(dir);
+
+      expect(collected.steps.map((s) => s.key)).toEqual(["fix"]);
+      expect(collected.concurrencyGroups).toEqual([
+        {
+          key: "branch",
+          content: { per: "workItem", max: 1, waiting: 5 },
+          sourceFile: "fix.ts",
+        },
+      ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

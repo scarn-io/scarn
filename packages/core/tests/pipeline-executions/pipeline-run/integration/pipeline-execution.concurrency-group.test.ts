@@ -10,6 +10,7 @@ import {
   createPipelineFromDocument,
 } from "tests/pipeline-definitions/pipeline-test-support";
 import { createTestWorkItem } from "tests/tasks/task-run/integration/task-run-test-support";
+import { membershipsOf } from "tests/tasks/task/integration/concurrency-group-test-support";
 import { createPipelineRunHarness } from "./pipeline-run-test-support";
 
 /**
@@ -25,14 +26,18 @@ describe("pipeline step visits in a concurrency group", () => {
     await harness.setUp();
   });
 
-  const createLimitedStep = async (concurrency: {
-    max: number;
-    waiting: number;
-  }) => {
+  const createLimitedStep = async (
+    concurrency: { max: number; waiting: number } | null,
+    concurrencyGroups: string[] = [],
+  ) => {
     const { projectId, headers } = harness.requireSetup();
     const created = await unwrapAsync(
       harness.apiClient.api["step-definitions"].post(
-        { ...buildAgentStepDefinitionPayload(projectId), concurrency },
+        {
+          ...buildAgentStepDefinitionPayload(projectId),
+          concurrency,
+          concurrencyGroups,
+        },
         { headers },
       ),
     );
@@ -135,6 +140,78 @@ describe("pipeline step visits in a concurrency group", () => {
   };
 
   serialTest(
+    "a visit's Task joins its step's group on the run's work item",
+    async () => {
+      const step = await createLimitedStep({ max: 1, waiting: 1 });
+      const { projectId, headers } = harness.requireSetup();
+      const workItem = await createTestWorkItem(
+        harness.apiClient,
+        headers,
+        projectId,
+        "membership",
+      );
+      const workItemId = parseUuidV7(workItem.id);
+
+      const executionId = await startRunOn(
+        workItemId,
+        limitedThenRecover(step.key, false),
+      );
+
+      const limited = harness.visitOf(
+        await harness.getRun(executionId),
+        "limited",
+      );
+      const taskId = await visitTaskOf(limited.id);
+      if (!taskId) {
+        throw new Error("Expected the visit's Task");
+      }
+      expect(await membershipsOf(taskId)).toEqual([
+        { kind: "step", name: step.key, per: "workItem", scope: workItemId },
+      ]);
+    },
+  );
+
+  serialTest(
+    "a visit's Task joins the named groups of its step version",
+    async () => {
+      const { projectId, headers } = harness.requireSetup();
+      const group = harness.uniqueKey("branch");
+      await unwrapAsync(
+        harness.apiClient.api
+          .projects({ projectId })
+          ["concurrency-groups"]({ key: group })
+          .put({ per: "workItem", max: 1, waiting: 1 }, { headers }),
+      );
+      const step = await createLimitedStep(null, [group]);
+      const workItem = await createTestWorkItem(
+        harness.apiClient,
+        headers,
+        projectId,
+        "named-membership",
+      );
+      const workItemId = parseUuidV7(workItem.id);
+
+      const executionId = await startRunOn(
+        workItemId,
+        limitedThenRecover(step.key, false),
+      );
+
+      const limited = harness.visitOf(
+        await harness.getRun(executionId),
+        "limited",
+      );
+      const taskId = await visitTaskOf(limited.id);
+      if (!taskId) {
+        throw new Error("Expected the visit's Task");
+      }
+      expect(await membershipsOf(taskId)).toEqual([
+        { kind: "step", name: step.key, per: "workItem", scope: workItemId },
+        { kind: "named", name: group, per: "workItem", scope: workItemId },
+      ]);
+    },
+  );
+
+  serialTest(
     "a full group fails the visit, and catch takes the error",
     async () => {
       const step = await createLimitedStep({ max: 1, waiting: 0 });
@@ -151,10 +228,14 @@ describe("pipeline step visits in a concurrency group", () => {
         status: "failed",
         error: {
           name: "Scarn.ConcurrencyGroupFull",
-          cause: { heldBy: [holder.task.id] },
+          cause: {
+            group: { kind: "step", name: step.key, scope: workItemId },
+            heldBy: [holder.task.id],
+          },
         },
         tasks: [],
       });
+      expect(limited.error?.message).toContain(`step "${step.key}"`);
       expect(await visitTaskOf(limited.id)).toBeNull();
       expect(harness.visitOf(run, "recover")).toMatchObject({
         status: "active",
@@ -278,8 +359,8 @@ describe("pipeline step visits in a concurrency group", () => {
         parseUuidV7(promoted.taskId),
       );
       expect(promotedRun).toMatchObject({
-        number: 1,
-        reason: "initial",
+        turn: 1,
+        attempt: 1,
         baseBranch: "scarn/first-1",
       });
     },

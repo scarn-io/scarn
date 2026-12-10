@@ -11,7 +11,7 @@ describe("pipeline execution conversation steps: a step visit that ends in conve
     documentFor,
     getConversation,
     reply,
-    done,
+    finish,
     startHandedOverRun,
   } = createConversationHarness("pipeline-run-conversation-steps");
 
@@ -20,7 +20,7 @@ describe("pipeline execution conversation steps: a step visit that ends in conve
   });
 
   serialTest(
-    "Done on a conversation step succeeds the visit with the last agent message as its summary",
+    "Finish on a conversation step succeeds the visit with the last agent message as its summary",
     async () => {
       const { executionId, conversationId } = await startHandedOverRun(
         requireConversationStepKey(),
@@ -30,11 +30,11 @@ describe("pipeline execution conversation steps: a step visit that ends in conve
         "conversation",
       );
 
-      const ended = await unwrapAsync(done(conversationId));
-      expect(ended.status).toBe("closed");
+      const ended = await unwrapAsync(finish(conversationId));
+      expect(ended.status).toBe("idle");
       expect(ended.messages.at(-1)).toMatchObject({
         authorKind: "system",
-        body: expect.stringMatching(/^.+ ended the conversation$/) as string,
+        body: expect.stringMatching(/^.+ finished the Task$/) as string,
       });
       const run = await harness.getRun(executionId);
       expect(run.runStatus).toBe("succeeded");
@@ -50,17 +50,18 @@ describe("pipeline execution conversation steps: a step visit that ends in conve
   );
 
   serialTest(
-    "Done is refused on a step with a result schema, and when the conversation isn't waiting",
+    "Finish is refused on a step with a result schema, and when its Task isn't paused",
     async () => {
       const { executionId, conversationId } = await startHandedOverRun();
 
-      const refused = await done(conversationId);
+      const refused = await finish(conversationId);
       expect(refused.status).toBe(422);
       expect(refused.error?.value).toMatchObject({
-        code: "CONVERSATION_STEP_HAS_RESULT_SCHEMA",
+        code: "TASK_NOT_FINISHABLE",
+        meta: { reason: "result_schema" },
       });
       const conversation = await getConversation(conversationId);
-      expect(conversation.status).toBe("waiting_for_person");
+      expect(conversation.status).toBe("idle");
       expect(
         conversation.messages.map((message) => message.authorKind),
       ).toEqual(["agent"]);
@@ -70,10 +71,11 @@ describe("pipeline execution conversation steps: a step visit that ends in conve
         requireConversationStepKey(),
       );
       await unwrapAsync(reply(conversationStep.conversationId, "Go on."));
-      const notWaiting = await done(conversationStep.conversationId);
-      expect(notWaiting.status).toBe(409);
+      const notWaiting = await finish(conversationStep.conversationId);
+      expect(notWaiting.status).toBe(422);
       expect(notWaiting.error?.value).toMatchObject({
-        code: "CONVERSATION_NOT_WAITING",
+        code: "TASK_NOT_FINISHABLE",
+        meta: { reason: "not_paused" },
       });
     },
     30_000,
@@ -105,7 +107,8 @@ describe("pipeline execution conversation steps: a step visit that ends in conve
         summary: "Agreed: v2 ships behind a flag.",
       });
       const conversation = await getConversation(conversationId);
-      expect(conversation.status).toBe("closed");
+      // The run ended without fetching its context, so the reply stays undelivered.
+      expect(conversation.status).toBe("queued");
       expect(conversation.messages.at(-1)).toMatchObject({
         authorKind: "agent",
         taskRunId: continuation.taskId,
@@ -140,7 +143,7 @@ describe("pipeline execution conversation steps: a step visit that ends in conve
         summary: "",
       });
       expect(await getConversation(visit.conversationId)).toMatchObject({
-        status: "closed",
+        status: "idle",
         messages: [],
       });
     },

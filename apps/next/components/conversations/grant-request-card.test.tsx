@@ -244,6 +244,8 @@ describe("pendingGrantRequestId", () => {
     authorName: null,
     taskRunId: null,
     grantRequestId,
+    kind: "reply" as const,
+    quoteText: null,
     body: "",
     createdAt: "2026-10-01T12:00:00.000Z",
   });
@@ -251,19 +253,22 @@ describe("pendingGrantRequestId", () => {
   test("the newest agent message's request, until it is decided", () => {
     expect(
       pendingGrantRequestId({
-        status: "waiting_for_person",
+        status: "idle",
+        latestTaskStatus: "waiting_for_person",
         messages: [message("agent", id)],
       }),
     ).toBe(id);
     expect(
       pendingGrantRequestId({
-        status: "waiting_for_person",
+        status: "idle",
+        latestTaskStatus: "waiting_for_person",
         messages: [message("agent", id), message("system", id)],
       }),
     ).toBeNull();
     expect(
       pendingGrantRequestId({
-        status: "reply_pending",
+        status: "queued",
+        latestTaskStatus: "queued",
         messages: [message("agent", id)],
       }),
     ).toBeNull();

@@ -11,6 +11,12 @@ MCP config. Scarn then signs in as that app, keeps the access on its servers,
 and runs reach Slack through Scarn as they do for
 [Notion](/scarn/connections/notion/).
 
+:::note[Connection or integration?]
+This **connection** lets a step act in Slack as you. To let people in Slack
+ask Scarn's own bot for help with `@scarn`, add the Slack **integration**
+instead: see [Ask @scarn in Slack](/scarn/how-to/slack/).
+:::
+
 This page covers what's specific to Slack. See
 [Connect from the CLI](/scarn/connections/cli/) for how CLI sign-in works.
 

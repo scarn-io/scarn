@@ -9,6 +9,11 @@ import {
 } from "../contracts/step-definition-contracts";
 import { StepDefinitionEntity } from "../domain/step-definition-entity";
 import type { StepDefinitionRepo } from "./step-definition-repo";
+import {
+  assertStepConcurrencyGroupsExist,
+  syncStepConcurrencyGroup,
+} from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
+import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
 import { stepDefinitionEntityToContract } from "./step-definition-contract-mapper";
 import {
   type ResolveStepDefinitionTaskExecutionConfigDeps,
@@ -20,6 +25,7 @@ export const upsertStepDefinition = async (
   {
     userAuthz,
     stepDefinitionRepo,
+    concurrencyGroupRepo,
     taskExecutionConfigRepo,
     environmentRepo,
     timeProvider,
@@ -28,6 +34,7 @@ export const upsertStepDefinition = async (
     timeProvider: TimeProvider;
     userAuthz: UserAuthorizationService;
     stepDefinitionRepo: StepDefinitionRepo;
+    concurrencyGroupRepo: ConcurrencyGroupRepo;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<StepDefinitionContract> => {
@@ -72,6 +79,7 @@ export const upsertStepDefinition = async (
         grants: parsedInput.grants,
         maxTurns: parsedInput.maxTurns,
         concurrency: parsedInput.concurrency,
+        concurrencyGroups: parsedInput.concurrencyGroups,
         logArchive: parsedInput.logs?.archive,
         grantRequests: parsedInput.grantRequests,
         taskExecutionConfigId: config?.id ?? null,
@@ -79,7 +87,14 @@ export const upsertStepDefinition = async (
         createdAt: now,
         updatedAt: now,
       });
+      await assertStepConcurrencyGroupsExist(created, concurrencyGroupRepo, tx);
       const persisted = await stepDefinitionRepo.create(created, tx);
+      await syncStepConcurrencyGroup(
+        persisted,
+        now,
+        { concurrencyGroupRepo, stepDefinitionRepo },
+        tx,
+      );
       return toContract(persisted);
     }
 
@@ -100,13 +115,21 @@ export const upsertStepDefinition = async (
       grants: parsedInput.grants,
       maxTurns: parsedInput.maxTurns,
       concurrency: parsedInput.concurrency,
+      concurrencyGroups: parsedInput.concurrencyGroups,
       logArchive: parsedInput.logs?.archive,
       grantRequests: parsedInput.grantRequests,
       taskExecutionConfigId: config?.id ?? null,
       status: parsedInput.status,
       updatedAt: now,
     });
+    await assertStepConcurrencyGroupsExist(updated, concurrencyGroupRepo, tx);
     const persisted = await stepDefinitionRepo.save(updated, tx);
+    await syncStepConcurrencyGroup(
+      persisted,
+      now,
+      { concurrencyGroupRepo, stepDefinitionRepo },
+      tx,
+    );
     return toContract(persisted);
   };
 

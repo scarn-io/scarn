@@ -134,6 +134,8 @@ export type TaskRunWorkerContextContract = {
     workItemId?: string;
     /** A chat's (repo conversation's) conversation; null for any other Task. */
     conversationId?: string | null;
+    /** Whether the worker saves the agent session when the attempt completes, not only when it yields. */
+    savesSession?: boolean;
     /** What the agent's work item tools may do, and to which work items. */
     grants: Grant[];
   };

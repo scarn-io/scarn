@@ -95,9 +95,9 @@ describe("a grant request decision in the worker context", () => {
     const run = (
       await getDb().select().from(taskRuns).where(eq(taskRuns.taskId, taskId))
     )
-      .sort((left, right) => left.number - right.number)
+      .sort((left, right) => left.turn - right.turn || left.attempt - right.attempt)
       .at(-1);
-    if (run?.reason !== "continuation") {
+    if (!run || run.turn === 1) {
       throw new Error("Expected a continuation run");
     }
     return await workerContext(run.id, await claim(workItemId, run.id));

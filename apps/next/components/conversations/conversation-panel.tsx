@@ -34,6 +34,8 @@ import { useHasProjectPermission } from "@/components/project-route-context";
 import { ThinkingIndicator } from "@/components/executions/conversation-parts";
 import { SystemLine } from "@/components/executions/thread-parts";
 import { ChatStatusLine, chatReplyBlockedReason } from "./chat-status";
+import type { GroupFull } from "./concurrency-group-full";
+import { conversationPhase } from "./conversation-phase";
 import {
   AgentAvatar,
   ConversationMessage,
@@ -43,6 +45,7 @@ import {
   grantRequestCardContext,
   pendingGrantRequestId,
 } from "./grant-request-api";
+import { GroupFullNotice } from "./group-full-notice";
 import type {
   ConversationActionOutcome,
   ConversationData,
@@ -60,10 +63,15 @@ export type ConversationPanelMode = "grilling" | "chat";
 
 /** The conversation takes replies: the agent waits, or its next turn is queued. */
 export const acceptsReplies = (
-  conversation: Pick<ConversationContract, "status"> | null,
-): boolean =>
-  conversation?.status === "waiting_for_person" ||
-  conversation?.status === "reply_pending";
+  conversation: Pick<
+    ConversationContract,
+    "status" | "latestTaskStatus"
+  > | null,
+): boolean => {
+  if (!conversation) return false;
+  const phase = conversationPhase(conversation);
+  return phase === "waiting" || phase === "reply_queued";
+};
 
 export function ConversationPanel({
   data,
@@ -149,8 +157,8 @@ export function ConversationStatusLine({
   conversation: ConversationContract;
   agentName: string;
 }) {
-  switch (conversation.status) {
-    case "agent_turn":
+  switch (conversationPhase(conversation)) {
+    case "thinking":
       return (
         <Stack direction="row" spacing={1.25} alignItems="center">
           <AgentAvatar agentName={agentName} />
@@ -159,27 +167,27 @@ export function ConversationStatusLine({
           </Box>
         </Stack>
       );
-    case "reply_pending":
+    case "reply_queued":
       return (
         <SystemLine icon="↻">
           {agentName} picks up your reply on its next turn. Anything else you
           send before then goes with it.
         </SystemLine>
       );
-    case "waiting_for_person":
+    case "waiting":
       return (
         <Typography variant="body2" sx={{ color: "warning.main" }}>
           Waiting for a reply
         </Typography>
       );
-    case "closed":
+    case "ended":
       return <SystemLine icon="✓">This conversation has ended.</SystemLine>;
   }
 }
 
 /** One waiting action, for a host to render as a button or a menu item. */
 export type ConversationActionItem = {
-  key: "ask-to-finish" | "done";
+  key: "ask-to-finish";
   label: string;
   /** Whether it's a primary action (outlined) or a quiet one (text). */
   emphasis: "primary" | "quiet";
@@ -189,16 +197,17 @@ export type ConversationActionItem = {
 
 /**
  * The waiting actions the viewer may take while the agent waits: **Ask it
- * to finish** on a step with findings (a fixed reply, `comments:write`) and
- * **Done** on a conversation step (`executions:write`). Empty otherwise.
+ * to finish** on a step with findings (a fixed reply, `comments:write`).
+ * Empty otherwise. A paused `turns` Task's Finish is a Task page control.
  */
 export function useConversationActions(
   data: ConversationData,
 ): ConversationActionItem[] {
   const canCreateComments = useHasProjectPermission("comments:write");
-  const canWriteExecutions = useHasProjectPermission("executions:write");
   const { conversation } = data;
-  if (conversation?.status !== "waiting_for_person") return [];
+  if (!conversation || conversationPhase(conversation) !== "waiting") {
+    return [];
+  }
 
   const disabled = data.pending !== null;
   const items: ConversationActionItem[] = [];
@@ -209,15 +218,6 @@ export function useConversationActions(
       emphasis: "primary",
       disabled,
       run: () => data.send(ASK_TO_FINISH_MESSAGE),
-    });
-  }
-  if (conversation.endsWith === "conversation" && canWriteExecutions) {
-    items.push({
-      key: "done",
-      label: "Done",
-      emphasis: "primary",
-      disabled,
-      run: data.done,
     });
   }
   return items;
@@ -255,30 +255,59 @@ export function ConversationActions({
 
 /**
  * The reply field under the conversation, while it takes replies and the
- * viewer can write (`comments:write`); renders nothing otherwise. On a
- * keyboard-and-mouse device Enter sends and Shift+Enter makes a new line; on
- * touch, return makes a new line and the button sends. Cmd/Ctrl+Enter sends
- * everywhere. The text clears as soon as it's sent: the chat holds it as a
- * local message, with a retry if the send fails.
+ * viewer can write (`comments:write`); renders nothing otherwise. With
+ * `alwaysOpen` (the Task page, decision 15) it shows whatever the
+ * conversation's state, since a message then starts the next turn or a
+ * follow-up; only the viewer's permission (a chat's `canReply`) closes it.
+ * On a keyboard-and-mouse device Enter sends and Shift+Enter makes a new
+ * line; on touch, return makes a new line and the button sends.
+ * Cmd/Ctrl+Enter sends everywhere. The text clears as soon as it's sent: the
+ * chat holds it as a local message, with a retry if the send fails. A send
+ * refused because a concurrency group is full (409) stores nothing: the text
+ * comes back and the group, its holders and their links show above the
+ * field.
  */
 export function ConversationMessageBox({
   data,
   agentName = DEFAULT_AGENT_NAME,
   autoFocus = false,
   mode = "grilling",
+  alwaysOpen = false,
+  workItemLabel = null,
 }: {
   data: ConversationData;
   agentName?: string;
   /** Focuses the field when it appears; hosts leave it off on touch screens. */
   autoFocus?: boolean;
   mode?: ConversationPanelMode;
+  alwaysOpen?: boolean;
+  /** Names a work-item-scoped full group's work item, e.g. `SCARN-88`. */
+  workItemLabel?: string | null;
 }) {
   const canCreateComments = useHasProjectPermission("comments:write");
   const coarsePointer = useMediaQuery("(pointer: coarse)");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
+  const [groupFull, setGroupFull] = useState<GroupFull | null>(null);
 
-  if (mode === "chat") {
+  if (alwaysOpen) {
+    const allowed = data.conversation?.state
+      ? Boolean(data.conversation.capabilities?.canReply)
+      : canCreateComments;
+    if (!data.conversation) return null;
+    if (!allowed) {
+      return (
+        <Box
+          data-testid="chat-reply-blocked"
+          sx={{ pt: 1, pb: "max(12px, env(safe-area-inset-bottom))", px: 2 }}
+        >
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            Only project members can reply
+          </Typography>
+        </Box>
+      );
+    }
+  } else if (mode === "chat") {
     if (!data.conversation) return null;
     const reason = chatReplyBlockedReason(data.conversation);
     if (reason !== null) {
@@ -302,10 +331,18 @@ export function ConversationMessageBox({
 
   const send = async () => {
     if (!canSend) return;
+    const sent = body;
     setError("");
+    setGroupFull(null);
     setBody("");
-    const outcome = await data.send(body);
-    if (!outcome.ok) setError(outcome.error);
+    const outcome = await data.send(sent);
+    if (outcome.ok) return;
+    if (outcome.groupFull) {
+      setGroupFull(outcome.groupFull);
+      setBody((current) => (current === "" ? sent : current));
+      return;
+    }
+    setError(outcome.error);
   };
 
   const handleKeyDown = (
@@ -318,9 +355,10 @@ export function ConversationMessageBox({
     void send();
   };
 
+  const phase = data.conversation ? conversationPhase(data.conversation) : null;
   const hint = pendingGrantRequestId(data.conversation)
     ? `${agentName} is asking for more access — a reply leaves that request unanswered`
-    : data.conversation?.status === "reply_pending"
+    : phase === "reply_queued" || (alwaysOpen && phase === "thinking")
       ? `${agentName} is thinking — anything you send joins its next turn`
       : coarsePointer
         ? null
@@ -328,6 +366,15 @@ export function ConversationMessageBox({
 
   return (
     <Box sx={{ pt: 1, pb: "max(12px, env(safe-area-inset-bottom))" }}>
+      {groupFull ? (
+        <GroupFullNotice
+          full={groupFull}
+          workItemLabel={workItemLabel}
+          onClose={() => {
+            setGroupFull(null);
+          }}
+        />
+      ) : null}
       <Stack
         direction="row"
         alignItems="flex-end"

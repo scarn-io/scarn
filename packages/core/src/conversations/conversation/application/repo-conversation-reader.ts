@@ -1,7 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
-import type { ConversationStatus } from "../domain/conversation-entity";
 import type { RepoConversationRunFacts } from "../domain/repo-conversation-state";
 
 /** The first run that pinned a commit: the chat's repo context. */
@@ -12,11 +11,10 @@ export type RepoConversationPin = {
   pinnedAt: Date;
 };
 
-/** A chat as its list row and detail read it. Statuses have liveness applied. */
+/** A chat as its list row and detail read it, through its latest Task. Statuses have liveness applied. */
 export type RepoConversationRecord = {
   conversationId: UuidV7;
   projectId: UuidV7;
-  conversationStatus: ConversationStatus;
   taskId: UuidV7;
   taskStatus: TaskStatus;
   startedByUserId: UuidV7 | null;

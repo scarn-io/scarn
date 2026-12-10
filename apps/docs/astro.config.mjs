@@ -189,6 +189,8 @@ export default defineConfig({
               label: "Let an agent ask for access",
               slug: "how-to/let-an-agent-ask-for-access",
             },
+            { label: "Set up chats", slug: "how-to/chats" },
+            { label: "Ask @scarn in Slack", slug: "how-to/slack" },
             {
               label: "Run a pipeline on any work item",
               slug: "how-to/run-on-a-work-item",

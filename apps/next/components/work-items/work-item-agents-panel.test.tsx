@@ -99,7 +99,7 @@ const buildTask = (overrides: Partial<TaskSummary> = {}): TaskSummary => ({
   pipelineRunId: null,
   nodeId: null,
   pipelineRun: null,
-  runNumber: 1,
+  latestRun: { turn: 1, attempt: 1 },
   durationMs: null,
   latest: null,
   ...overrides,
@@ -107,11 +107,14 @@ const buildTask = (overrides: Partial<TaskSummary> = {}): TaskSummary => ({
 
 const waitingConversation = {
   id: conversationId,
-  status: "waiting_for_person",
+  status: "idle",
+  latestTaskStatus: "waiting_for_person",
   messages: [
     {
       id: "m1",
       authorKind: "agent",
+      kind: "reply",
+      quoteText: null,
       authorName: null,
       taskRunId: null,
       body: "Earlier question",
@@ -120,6 +123,8 @@ const waitingConversation = {
     {
       id: "m2",
       authorKind: "person",
+      kind: "reply",
+      quoteText: null,
       authorName: "alice",
       taskRunId: null,
       body: "Earlier answer",
@@ -128,6 +133,8 @@ const waitingConversation = {
     {
       id: "m3",
       authorKind: "agent",
+      kind: "reply",
+      quoteText: null,
       authorName: null,
       taskRunId: null,
       body: "Which database should I use?",
@@ -271,12 +278,15 @@ describe("WorkItemAgentsPanel", () => {
   test("the preview marks the viewer's own reply, and says Thinking while the agent works", () => {
     const answered = {
       ...waitingConversation,
-      status: "agent_turn",
+      status: "working",
+      latestTaskStatus: "running",
       messages: waitingConversation.messages.slice(0, 2),
     } as unknown as WorkItemConversationContract;
     const replied = renderPanel({
       tasks: [buildTask({ conversationId })],
-      conversations: [{ ...answered, status: "closed" }],
+      conversations: [
+        { ...answered, status: "idle", latestTaskStatus: "succeeded" },
+      ],
     });
     expect(replied.getByTestId("conversation-preview").textContent).toBe(
       "You: Earlier answer",

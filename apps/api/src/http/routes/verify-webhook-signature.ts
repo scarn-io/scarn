@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { hexDigestsMatch, hmacSha256Hex } from "@scarn/core/lib/hmac";
 
 const SIGNATURE_PREFIX = "sha256=";
 
@@ -31,18 +31,7 @@ export const verifyWebhookSignature = (input: {
   }
 
   const provided = input.signatureHeader.slice(SIGNATURE_PREFIX.length);
-  const expected = createHmac("sha256", input.secret)
-    .update(input.rawBody)
-    .digest("hex");
-
-  const providedBuffer = Buffer.from(provided, "hex");
-  const expectedBuffer = Buffer.from(expected, "hex");
-
-  if (
-    providedBuffer.length === 0 ||
-    providedBuffer.length !== expectedBuffer.length ||
-    !timingSafeEqual(providedBuffer, expectedBuffer)
-  ) {
+  if (!hexDigestsMatch(provided, hmacSha256Hex(input.secret, input.rawBody))) {
     throw new WebhookSignatureError("Webhook signature mismatch", "mismatch");
   }
 };

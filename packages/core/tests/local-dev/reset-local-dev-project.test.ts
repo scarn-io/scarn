@@ -67,7 +67,7 @@ const countWork = async (projectId: UuidV7) => {
     .from(tasks)
     .where(eq(tasks.projectId, projectId));
   const runRowsOfTasks = await db
-    .select({ id: taskRuns.id, number: taskRuns.number })
+    .select({ id: taskRuns.id, turn: taskRuns.turn, attempt: taskRuns.attempt })
     .from(taskRuns)
     .where(eq(taskRuns.projectId, projectId));
   const conversationRows = await db
@@ -85,7 +85,8 @@ const countWork = async (projectId: UuidV7) => {
     runs: runRows.length,
     tasks: taskRows.length,
     taskRuns: runRowsOfTasks.length,
-    chainedRuns: runRowsOfTasks.filter((row) => row.number > 1).length,
+    chainedRuns: runRowsOfTasks.filter((row) => row.turn > 1 || row.attempt > 1)
+      .length,
     conversations: conversationRows.length,
     workItems: (
       await db

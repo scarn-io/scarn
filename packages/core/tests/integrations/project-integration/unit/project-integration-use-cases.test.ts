@@ -66,6 +66,9 @@ const makeFakeRepo = (): {
       }
       return Promise.resolve(0);
     },
+    listSlackByInstallation: () => Promise.resolve([]),
+    listSlackChannelMappings: () => Promise.resolve([]),
+    findSlackByChannel: () => Promise.resolve(null),
     deleteByInstallationId(installationId) {
       let removed = 0;
       for (const [id, entry] of stored) {
@@ -99,8 +102,8 @@ describe("project integration use cases", () => {
     );
 
     expect(created.kind).toBe("github_app");
-    expect(created.platform).toBe("github");
     if (created.kind !== "github_app") throw new Error("expected github_app");
+    expect(created.platform).toBe("github");
     expect(created.installationId).toBe("12345");
     expect(created.scope.repos).toHaveLength(1);
     expect(stored.size).toBe(1);

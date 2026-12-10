@@ -25,19 +25,16 @@ import type { OrgRepo } from "@scarn/core/organizations/organization/application
 import { resolveProjectOwnerUsernames } from "@scarn/core/projects/project/application/resolve-project-owner-usernames";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
 import { buildTurnGuidancePromptLines } from "./task-run-worker-context-turn-guidance";
-import { loadRestoreSession } from "./task-run-worker-context-restore";
+import { loadFollowedSessionRunId } from "./task-run-worker-context-restore";
+import { loadRunContinuation } from "./task-run-worker-context-continuation";
 import {
   buildChatPromptLines,
-  buildChatRestoredMessage,
   buildConversationPromptLines,
-  buildRestoredSessionMessage,
-  loadChatTurn,
-  loadConversationContinuation,
   type ConversationContinuation,
 } from "./task-run-worker-context-conversation";
 import {
-  buildChatTurnPreamble,
   buildRepoAskPromptLines,
+  chatCheckoutBranch,
   type ChatRepoContext,
 } from "./task-run-worker-context-repo-ask";
 import { assertClaimOwnership } from "./task-run-claim-helpers";
@@ -64,14 +61,15 @@ import {
   loadStepSteering,
   type StepSteering,
 } from "./task-run-worker-context-steering";
+import {
+  STEP_FINDINGS_PROMPT_LINES,
+  TASK_READ_PROMPT_LINE,
+  workItemPromptLine,
+} from "./task-run-worker-context-tool-lines";
 
 const CURRENT_EXECUTION_INFO_RELATIVE_PATH =
   ".scarn/current-execution/execution.json";
 const STEP_INSTRUCTIONS_PLACEHOLDER = "__SCARN_STEP_INSTRUCTIONS__";
-/** Only for a Task on a work item; a chat (no work item) gets no such line. */
-function workItemPromptLine(workItemId: string): string {
-  return `Your work item is ${workItemId}. Read it, with its comments, using \`scarn-get-work-item\` before you change it; leave out \`workItemId\` to read your own. Changes are recorded as you call the tools and applied when your run ends successfully.`;
-}
 
 function buildPromptText(input: {
   prompt: string;
@@ -82,6 +80,8 @@ function buildPromptText(input: {
   inputJson: unknown;
   steering: StepSteering;
   continuation: ConversationContinuation | null;
+  /** Turn 1 of a follow-up: `continuation` is the conversation and its new messages. */
+  followUp: boolean;
   chat: ChatRepoContext | null;
   baseWorkBranch: string | null;
   stepBaseBranch: string | null;
@@ -99,6 +99,7 @@ function buildPromptText(input: {
       input.prompt,
       "",
       ...buildRepoAskPromptLines(input.chat),
+      TASK_READ_PROMPT_LINE,
       "",
       ...buildChatPromptLines(input.continuation),
       `Current execution metadata file: \`${CURRENT_EXECUTION_INFO_RELATIVE_PATH}\``,
@@ -119,12 +120,15 @@ function buildPromptText(input: {
       baseWorkBranch: input.baseWorkBranch,
       stepBaseBranch: input.stepBaseBranch,
     }),
-    ...buildConversationPromptLines(input.continuation),
+    ...(input.followUp && input.continuation
+      ? buildChatPromptLines(input.continuation)
+      : buildConversationPromptLines(input.continuation)),
     ...buildGrantsAddedPromptLines(input.grantsAdded),
     ...(input.workItemId === null
       ? []
       : [workItemPromptLine(input.workItemId)]),
     ...buildRequestAccessPromptLines(input.grantRequests),
+    TASK_READ_PROMPT_LINE,
     "",
     "Step input JSON:",
     "```json",
@@ -138,13 +142,7 @@ function buildPromptText(input: {
             ? "It contains the current task run id."
             : "It contains the current task run id and work item id.",
         ]
-      : [
-          "It contains the current task run id, work item id and the findings result schema.",
-          "If this step declares artifact fields, submit each file with `scarn-submit-artifact` before submitting findings.",
-          "Before ending the task, call the Scarn completion tool `scarn-submit-step-findings`.",
-          "Pass only `findingsJson`.",
-          "The tool will load the current execution metadata file and validate the findings against the stored schema.",
-        ]),
+      : STEP_FINDINGS_PROMPT_LINES),
     ...buildTurnGuidancePromptLines({
       turnsRemaining: input.turnsRemaining,
       isConversationStep: input.isConversationStep,
@@ -196,7 +194,7 @@ export const getTaskRunWorkerContext = async (
   }: {
     userAuthz: UserAuthorizationService;
     projectRepo: ProjectRepo;
-    taskRepo: Pick<TaskRepo, "loadRunFacts">;
+    taskRepo: Pick<TaskRepo, "loadRunFacts" | "listLiveByConversationId">;
     taskRunRepo: TaskRunRepo;
     taskExecutionConfigRepo: TaskExecutionConfigRepo;
     environmentRepo: Pick<
@@ -241,7 +239,7 @@ export const getTaskRunWorkerContext = async (
 
   const loadRunArtifacts = memoizedRunArtifacts(taskRunRepo);
 
-  const [pipelineStepKey, taskExecutionConfig, workItem, steering] =
+  const [pipelineStepKey, taskExecutionConfig, workItem, facts] =
     await Promise.all([
       taskRunStepKeyReader.loadStepKey(task.id),
       task.taskExecutionConfigId
@@ -250,61 +248,74 @@ export const getTaskRunWorkerContext = async (
       task.name || workItemId === null
         ? Promise.resolve(null)
         : workItemRepo.load(parseWorkItemId(workItemId)),
-      loadStepSteering({ history, reason: task.reason, loadRunArtifacts }),
+      loadTaskFacts(task, { taskRepo, stepDefinitionRepo }),
     ]);
   const {
     turnsRemaining,
     grants,
     grantRequests,
     chatConversationId,
+    conversationId,
+    followedTaskId,
     extraConnectors,
     declaredErrors,
     stepDefinitionKey,
-  } = await loadTaskFacts(task, { taskRepo, taskRunRepo, stepDefinitionRepo });
-  const grantDecisions = await loadGrantRequestDecisions(task, {
+  } = facts;
+  const steering = await loadStepSteering({
+    history,
+    run: task,
+    steered: pipelineStepKey !== null && followedTaskId !== null,
+    loadRunArtifacts,
+  });
+  const followUpConversationId =
+    followedTaskId === null ? null : conversationId;
+  const continuedRunId =
+    (task.kind === "agent"
+      ? await loadFollowedSessionRunId(followedTaskId, taskRunRepo)
+      : null) ??
+    steering.previousRun?.taskRunId ??
+    null;
+  const grantDecisions = await loadGrantRequestDecisions(task, continuedRunId, {
     grantRequestRepo,
     usernameReader,
   });
   const stepKey = pipelineStepKey ?? stepDefinitionKey;
-  const conversationDeps = { conversationRepo, usernameReader, timeProvider };
+  const conversationDeps = {
+    conversationRepo,
+    taskRepo,
+    usernameReader,
+    timeProvider,
+  };
   const isChat = chatConversationId !== null;
   const inline = inlineConfigFieldsFromTaskExecutionConfig(taskExecutionConfig);
   const stepBaseBranch = inline.repo.baseBranch;
   const baseWorkBranch = isChat
-    ? task.baseBranch
+    ? chatCheckoutBranch(task.baseBranch, stepBaseBranch)
     : (steering.continuedBranch?.workBranch ??
       (stepBaseBranch === null ? task.baseBranch : null));
   const chat: ChatRepoContext | null = isChat
     ? {
         taskRunId: task.id,
         gitUrl: project.gitUrl,
-        baseBranch: task.baseBranch,
+        baseBranch: baseWorkBranch,
+        configuredBaseBranch: stepBaseBranch,
         baseCommit: task.baseCommit,
+        gitCredentials: inline.repo.gitCredentials,
+        grants,
       }
     : null;
-  const continuation = isChat
-    ? await loadChatTurn(
-        { task, conversationId: chatConversationId },
-        conversationDeps,
-      )
-    : await loadConversationContinuation({ task, steering }, conversationDeps);
-  const restoreMessage = continuation
-    ? chat
-      ? buildChatTurnPreamble(chat) + buildChatRestoredMessage(continuation)
-      : buildRestoredSessionMessage(
-          continuation.delivered,
-          grantDecisions.latest,
-        )
-    : null;
-  const restoreSession =
-    task.kind === "agent"
-      ? await loadRestoreSession({
-          task,
-          message: restoreMessage,
-          loadRunArtifacts,
-          objectStore,
-        })
-      : null;
+  const { continuation, restoreSession } = await loadRunContinuation({
+    task,
+    steering,
+    chat,
+    chatConversationId,
+    followUpConversationId,
+    continuedRunId,
+    latestGrantDecision: grantDecisions.latest,
+    loadRunArtifacts,
+    objectStore,
+    deps: conversationDeps,
+  });
 
   if (task.taskExecutionConfigId && !taskExecutionConfig) {
     return Result.err(
@@ -360,6 +371,9 @@ export const getTaskRunWorkerContext = async (
       grantRequests,
       workItemId,
       conversationId: chatConversationId,
+      savesSession:
+        task.kind === "agent" &&
+        (conversationId !== null || task.resultSchemaJson === null),
       grants,
     },
     runtime: {
@@ -380,6 +394,7 @@ export const getTaskRunWorkerContext = async (
         inputJson: task.inputJson,
         steering,
         continuation,
+        followUp: followUpConversationId !== null,
         chat,
         baseWorkBranch,
         stepBaseBranch,

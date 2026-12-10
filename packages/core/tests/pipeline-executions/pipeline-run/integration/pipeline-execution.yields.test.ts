@@ -78,7 +78,7 @@ describe("pipeline execution yields: a step hands the conversation over", () => 
           .get({ headers: headers() }),
       );
       expect(conversation).toMatchObject({
-        status: "waiting_for_person",
+        status: "idle",
         workItemId,
         visit: {
           pipelineExecutionId: started.executionId,
@@ -86,7 +86,6 @@ describe("pipeline execution yields: a step hands the conversation over", () => 
           nodeId: "evaluate",
         },
         endsWith: "findings",
-        closedAt: null,
       });
       expect(conversation.messages).toHaveLength(1);
       expect(conversation.messages[0]).toMatchObject({

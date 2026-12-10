@@ -39,6 +39,7 @@ import {
 } from "./compile-mcps";
 import { isEnvironmentHandle } from "../../push/code-step-lookup";
 import type { McpHandle } from "./define-mcp";
+import type { ConcurrencyGroupHandle } from "../concurrency-groups/define-concurrency-group";
 import type { ArgsTemplate } from "./args-template";
 import type { JsonSchema } from "../../contracts/pipeline-document/json";
 import type { BuiltInError, ConversationResult } from "../../pipelines/types";
@@ -46,7 +47,7 @@ import type { StepErrorOptions } from "./step-error";
 import {
   compileStepConcurrency,
   compileStepErrors,
-  compileStepMaxTurns,
+  compileStepTurns,
   compileStepRetry,
   toStepHandle,
   type StepHandle,
@@ -114,30 +115,59 @@ export type DefineStepInput<
    */
   errors?: readonly string[];
   /**
-   * How a standalone Task of this step retries: errors named in `on` (built-in
-   * or declared in `errors`) get up to `maxAttempts` more runs. A pipeline
-   * step uses its node's `.retry(...)` instead.
+   * How a standalone Task of this step retries: a turn that fails with an
+   * error named in `on` (built-in or declared in `errors`) gets up to
+   * `maxAttempts` attempts in total, the first included, so `1` never
+   * retries. Omitted means no retry. A pipeline step uses its node's
+   * `.retry(...)` instead.
    */
   retry?: readonly StepRetryEntry[];
   /**
-   * How many times a standalone Task of this step may hand over. Omitted
-   * means the server default. A pipeline step uses its node's
-   * `.settings({ maxTurns })` instead.
+   * Makes the step a conversation: its Task pauses for a person when the
+   * agent hands over, and a reply is its next turn. It ends when the agent
+   * finishes it, submits findings, or uses its `max` turns. Omitted means a
+   * hand-over ends the Task. A pipeline node may lower or raise `max` with
+   * `.settings({ maxTurns })`. `Features.grantRequests()` needs it.
    */
-  maxTurns?: number;
+  turns?: StepTurns;
   /**
-   * How many live Tasks of this step may run on one work item (`max`), and
-   * how many more may wait for a slot (`waiting`). Anything past that is
-   * dropped. Omitted means no limit. Pipeline nodes can't override it.
+   * How many live Tasks of this step may run at once (`max`), and how many
+   * more may wait for a slot (`waiting`). Anything past that is dropped.
+   * Omitted means no limit. Pipeline nodes can't override it.
+   *
+   * By default the limit is per work item, and doesn't apply to Tasks with
+   * no work item (scheduled Tasks, Slack mentions). `per: "project"` makes
+   * it one limit for the whole project, which applies to every Task of the
+   * step, Slack mentions and scheduled Tasks included.
+   *
+   * Pass a `defineConcurrencyGroup` handle to share a named group's limit
+   * with other steps, or an array of at most one inline limit and two
+   * handles to stack them: a Task starts only when every group it joins has
+   * room. Each named group has its own `per`.
    */
-  concurrency?: StepConcurrency;
+  concurrency?: StepConcurrencySetting;
 };
 
-/** A step's per-work-item concurrency limit. */
+/**
+ * A step's concurrency limit: `max` live Tasks, `waiting` more waiting.
+ * `per` is what the limit is counted by: each work item (`"workItem"`, the
+ * default) or the whole project (`"project"`).
+ */
 export type StepConcurrency = {
   max: number;
   waiting: number;
+  per?: "workItem" | "project";
 };
+
+/**
+ * What a step's `concurrency` option takes: an inline limit, a named group
+ * from `defineConcurrencyGroup`, or an array of at most one inline limit and
+ * two named groups. A Task starts only when every one of them has room.
+ */
+export type StepConcurrencySetting =
+  | StepConcurrency
+  | ConcurrencyGroupHandle
+  | readonly (StepConcurrency | ConcurrencyGroupHandle)[];
 
 /**
  * When a code step's run log is archived. `always` (the default) keeps every
@@ -153,9 +183,19 @@ export type StepLogs = {
   archive: StepLogArchive;
 };
 
+/**
+ * A step's `turns` setting: the Task pauses on hand-over until it's
+ * `"finished"`, for at most `max` hand-overs.
+ */
+export type StepTurns = {
+  until: "finished";
+  max: number;
+};
+
 /** One `retry` entry: the same shape as a pipeline node's `retry`. */
 export type StepRetryEntry = {
   on: readonly string[];
+  /** Total attempts per turn, including the first; `1` never retries. */
   maxAttempts: number;
 };
 
@@ -208,10 +248,15 @@ export type StepDefinitionSpec = {
    * the handle's pipeline chain method.
    */
   retryJson?: StepRetryEntry[];
-  /** How many times a standalone Task of this step may hand over; omitted means the server default. */
+  /**
+   * The step's `turns.max`: how many times its Task may hand over and pause.
+   * Omitted means default mode, where a hand-over ends the Task.
+   */
   maxTurns?: number;
-  /** The step's per-work-item concurrency limit; omitted means no limit. */
+  /** The step's concurrency limit; omitted means no limit. */
   concurrency?: StepConcurrency;
+  /** Keys of the named concurrency groups the step's Tasks join; omitted means none. */
+  concurrencyGroups?: readonly string[];
   /** `kind === "code"` only: when run logs are archived; omitted means `always`. */
   logs?: StepLogs;
   /**
@@ -429,6 +474,7 @@ export function defineStep<
     envJson: environment?.kind === "inline" ? environment.envJson : null,
   });
 
+  const concurrency = compileStepConcurrency(config.key, config.concurrency);
   const resultSchemaJson = effectiveResult
     ? toJSONSchema(effectiveResult as unknown as $ZodType)
     : null;
@@ -451,21 +497,19 @@ export function defineStep<
     ...(repo !== undefined ? { repo } : {}),
     errors: compileStepErrors(config.key, config.errors),
     retryJson: compileStepRetry(config.key, config.retry, config.errors ?? []),
-    ...(config.maxTurns !== undefined
-      ? { maxTurns: compileStepMaxTurns(config.key, config.maxTurns) }
-      : {}),
-    ...(config.concurrency !== undefined
-      ? {
-          concurrency: compileStepConcurrency(config.key, config.concurrency),
-        }
-      : {}),
+    ...compileStepTurns(config.key, config.turns, {
+      grantRequests: hasGrantRequests(features),
+    }),
+    ...concurrency.fields,
     ...(grants.length > 0 ? { grants } : {}),
     ...(hasGrantRequests(features) ? { grantRequests: true as const } : {}),
   };
-  return toStepHandle(
-    spec,
-    isEnvironmentHandle(config.environment) ? config.environment : undefined,
-  ) as StepHandle<
+  return toStepHandle(spec, {
+    environmentHandle: isEnvironmentHandle(config.environment)
+      ? config.environment
+      : undefined,
+    concurrencyGroupHandles: concurrency.handles,
+  }) as StepHandle<
     TInput["_output"],
     DefineStepResult<TResult, TFeatures>,
     TErrors

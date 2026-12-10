@@ -94,11 +94,11 @@ export default defineAutomation({
 });
 ```
 
-| Option        | Default                  | Description                                                                                                                                                                                                                                                       |
-| ------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cron`        | required                 | 5 fields (minute, hour, day of month, month, day of week), with `*`, `,`, `-`, `/` and month or day names (`JAN`, `MON`), or one of `@hourly`, `@daily`, `@midnight`, `@weekly`, `@monthly`, `@yearly`, `@annually`. No seconds field and no `?`, `L`, `W` or `#` |
-| `timezone`    | `"UTC"`                  | IANA name the cron is read in. A time in a skipped daylight-saving hour fires at the next valid time; one in a repeated hour fires once                                                                                                                           |
-| `concurrency` | `{ max: 1, waiting: 0 }` | How many runs of this schedule may be open at once: `max` running and `waiting` more queued behind them                                                                                                                                                           |
+| Option        | Default                  | Description                                                                                                                                                                                                                                                                           |
+| ------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cron`        | required                 | 5 fields (minute, hour, day of month, month, day of week), with `*`, `,`, `-`, `/` and month or day names (`JAN`, `MON`), or one of `@hourly`, `@daily`, `@midnight`, `@weekly`, `@monthly`, `@yearly`, `@annually`. No seconds field and no `?`, `L`, `W` or `#`                     |
+| `timezone`    | `"UTC"`                  | IANA name the cron is read in. A time in a skipped daylight-saving hour fires at the next valid time; one in a repeated hour fires once                                                                                                                                               |
+| `concurrency` | `{ max: 1, waiting: 0 }` | How many runs of this schedule may be open at once: `max` running and `waiting` more queued behind them. Can also name one `per: "project"` [shared group](/scarn/guides/steps/#sharing-a-limit-between-steps), alone or in an array with the limit: `[{ max: 1, waiting: 0 }, jira]` |
 
 `defineAutomation` and publishing both check the cron and timezone. The rule's `key` names the schedule: the summary, `scarn automations run` and the run history all use it.
 
@@ -122,7 +122,7 @@ Use them in `when` and in the step's args, as in the example above. `previousSch
 Scarn checks schedules once a minute. A schedule whose time has come starts its step as a **scheduled Task**: a Task with no work item, owned by the schedule. It has no activity lines, no blockers and no summary comment, and a worker picks it up like any other Task.
 
 - **Missed times collapse.** If several cron times passed since the last check, the schedule runs once, for the latest one. Nothing is backfilled.
-- **A full schedule is skipped.** With the default concurrency, a run that comes due while the previous one is still open starts nothing and is recorded as a skip, not an error. A step's own `concurrency` doesn't apply when a schedule starts it.
+- **A full schedule is skipped.** With the default concurrency, a run that comes due while the previous one is still open starts nothing and is recorded as a skip, not an error. The step's project-wide [concurrency limits](/scarn/guides/steps/#limiting-concurrency) apply too, and a run is skipped when any of its groups is full; the step's per-work-item limits don't apply, since a scheduled Task has no work item.
 - **Errors wait for the next cron time.** If the run can't start, for example because the step no longer exists or its args don't fit, the error is recorded on the schedule and it tries again at its next cron time, not every minute.
 - **Enabling and publishing don't fire.** The first run is at the next cron time after you enable or publish. Disabling an automation stops new runs; open Tasks keep running until they end or you cancel them.
 

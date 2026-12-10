@@ -56,6 +56,27 @@ const stepKeysOf = (document: AnyJsonObject): string[] => {
   return [...new Set(keys)];
 };
 
+/**
+ * A node's `maxTurns` overrides its step's `turns.max`, so it needs a step
+ * with turns (`maxTurns` set); on a default-mode step it's refused.
+ */
+const nodeMaxTurnsWithoutTurns = (
+  document: PipelineDocument,
+  stepDefinitions: readonly { key: string; maxTurns: number | null }[],
+): CoreValidationError | null => {
+  const byKey = new Map(stepDefinitions.map((step) => [step.key, step]));
+  for (const [id, node] of Object.entries(document.nodes)) {
+    if (node.kind !== "step" || node.maxTurns === undefined) continue;
+    if (byKey.get(node.step)?.maxTurns != null) continue;
+    return new CoreValidationError(
+      `Node "${id}" sets maxTurns, but step "${node.step}" has no turns. Only a step with turns pauses, so only its max can be overridden.`,
+      "NODE_MAX_TURNS_NEEDS_TURNS",
+      { nodeId: id, stepKey: node.step },
+    );
+  }
+  return null;
+};
+
 /** sha256 of the canonical document plus the pinned step versions. */
 export const hashPipelineVersion = (
   document: PipelineDocument,
@@ -132,6 +153,12 @@ export const publishPipelineGraphVersion = async (
       ),
     );
   }
+
+  const maxTurnsRefusal = nodeMaxTurnsWithoutTurns(
+    validDocument,
+    stepDefinitions,
+  );
+  if (maxTurnsRefusal !== null) return Result.err(maxTurnsRefusal);
 
   const steps: PinnedStep[] = stepDefinitions.map((step) => ({
     stepKey: step.key,

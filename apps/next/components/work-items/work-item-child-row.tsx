@@ -77,6 +77,7 @@ const WAITING_RUNNING_LABELS: Partial<
   queued: "queued",
   waiting_for_concurrency_slot: "waiting for a concurrency slot",
   waiting_for_work: "waiting for its blockers",
+  waiting_for_turn: "waiting for its conversation's turn",
 };
 
 function RunningLine({

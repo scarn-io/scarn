@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { nthRun } from "tests/tasks/task/task-run-sequence";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { onRunEnded } from "@/tasks/task/application/on-run-ended";
 import { latestEnvironmentVersion } from "@/tasks/task/domain/environment-version";
@@ -15,15 +16,12 @@ const failedRun = (
   number: number,
   environmentVersionId: UuidV7 | null,
 ): TaskRunEntity =>
-  task
-    .newRun({
-      number,
-      reason: number === 1 ? "initial" : "retry",
-      status: "queued",
-      baseBranch: "main",
-      environmentVersionId,
-      now: NOW,
-    })
+  nthRun(task, number, "retry", {
+    status: "queued",
+    baseBranch: "main",
+    environmentVersionId,
+    now: NOW,
+  })
     .markRunning(NOW)
     .complete("failed", LATER, {
       resultJson: null,
@@ -72,7 +70,7 @@ describe("a retry keeps the environment version", () => {
     "an automatic retry copies the failed run's version",
     async () => {
       const task = buildTask("running", null, [
-        { on: ["MergeConflict"], maxAttempts: 1 },
+        { on: ["MergeConflict"], maxAttempts: 2 },
       ]);
       const run = failedRun(task, 1, PINNED);
       const { deps, created } = setup(task, [run]);

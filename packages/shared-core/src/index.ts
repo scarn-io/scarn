@@ -174,6 +174,7 @@ export {
   formatTaskList,
   formatTaskView,
 } from "./format-tasks";
+export { compareRunPlace, formatRunPlace, type RunPlace } from "./run-place";
 export { formatBytes, formatTaskRunView } from "./format-task-run";
 export type { TaskReadClient } from "./lib/task-read-client";
 export {

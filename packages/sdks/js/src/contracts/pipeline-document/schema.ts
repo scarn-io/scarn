@@ -255,6 +255,7 @@ export const nextSchema = z.strictObject({
 
 export const retrySchema = z.strictObject({
   on: z.array(z.string().min(1)).min(1),
+  /** Total attempts per turn, including the first; `1` never retries. */
   maxAttempts: z.int().positive(),
   intervalSeconds: z.number().nonnegative().optional(),
   backoffRate: z.number().positive().optional(),
@@ -278,12 +279,13 @@ export const stepNodeSchema = z.strictObject({
   timeoutSeconds: z.int().positive().optional(),
   heartbeatSeconds: z.int().positive().optional(),
   maxRuns: z.int().positive().optional(),
-  /** How many times one visit may hand the floor to a person; 0 turns hand-offs off. Defaults to `DEFAULT_MAX_TURNS`. */
+  /**
+   * Overrides the step's `turns.max`: how many times one visit may hand the
+   * floor to a person. Only for a step with `turns`; omitted means the
+   * step's own max.
+   */
   maxTurns: z.int().nonnegative().optional(),
 });
-
-/** A step node's `maxTurns` when the document leaves it out. */
-export const DEFAULT_MAX_TURNS = 2;
 
 /** Whether a decision action needs a body. A missing `body` means `"optional"`. */
 export const DECISION_BODY_MODES = ["optional", "required"] as const;

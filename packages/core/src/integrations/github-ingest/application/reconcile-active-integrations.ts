@@ -5,7 +5,10 @@ import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/a
 import type { WorkItemEventsPort } from "@scarn/core/work-items/work-item/application/work-item-events-port";
 import type { GithubRelationshipPendingRefRepo } from "@scarn/core/integrations/github-ingest/application/github-relationship-pending-ref-repo";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
-import { isUserCredentialIntegration } from "@scarn/core/integrations/project-integration/domain/project-integration-entity";
+import {
+  isIssueTrackerIntegration,
+  isUserCredentialIntegration,
+} from "@scarn/core/integrations/project-integration/domain/project-integration-entity";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { SecretRepo } from "@scarn/core/secrets/secret/application/secret-repo";
 import type { SecretCipher } from "@scarn/core/secrets/secret/application/secret-cipher";
@@ -69,14 +72,17 @@ const RECONCILE_CONCURRENCY = 5;
  * Scope decision: every `user_credential` integration (GitHub token,
  * Bitbucket or Jira) is skipped entirely (not counted as attempted,
  * succeeded, or failed). Those sign in with a person's credential, so they
- * only sync when someone runs a sync with their own key.
+ * only sync when someone runs a sync with their own key. Chat integrations
+ * (Slack) don't sync and are skipped the same way.
  */
 export const reconcileActiveIntegrations = async (
   deps: ReconcileActiveIntegrationsDeps,
 ): Promise<ReconcileActiveIntegrationsResult> => {
   const logger = deps.logger ?? noopLogger;
   const integrations = (await deps.projectIntegrationRepo.listActive()).filter(
-    (integration) => !isUserCredentialIntegration(integration),
+    (integration) =>
+      isIssueTrackerIntegration(integration) &&
+      !isUserCredentialIntegration(integration),
   );
   const userAuthz = new SystemAuthorizationService(deps.projectRepo);
   const rateLimitSignal = createGitHubRateLimitSignal(logger);

@@ -123,6 +123,7 @@ describe("createStepDefinitionsClient.upsertFromSpec", () => {
         retry: [],
         maxTurns: null,
         concurrency: null,
+        concurrencyGroups: [],
         grants: [],
         grantRequests: false,
         projectId: "proj-1",
@@ -226,7 +227,7 @@ describe("createStepDefinitionsClient.upsertFromSpec", () => {
         key: "wayfinder",
         name: "Wayfinder",
         agentPrompt: "Find the way.",
-        maxTurns: 40,
+        turns: { until: "finished", max: 40 },
         concurrency: { max: 1, waiting: 1 },
         features: [
           Features.workItems.read({ scope: "children" }),

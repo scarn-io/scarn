@@ -22,8 +22,8 @@ describe("TaskEntity waiting for a concurrency slot", () => {
     expect(admitted.run).toMatchObject({
       id: runId,
       taskId: task.id,
-      number: 1,
-      reason: "initial",
+      turn: 1,
+      attempt: 1,
       status: "queued",
     });
   });

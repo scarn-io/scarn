@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "bun:test";
+import { nthRun, type NthRunStep } from "tests/tasks/task/task-run-sequence";
 import { onRunEnded } from "@/tasks/task/application/on-run-ended";
 import {
   startReadyWork,
@@ -22,17 +23,14 @@ const failedRun = (
   task: TaskEntity,
   number: number,
   baseCommit: string | null,
-  reason: TaskRunEntity["reason"] = number === 1 ? "initial" : "retry",
+  step: NthRunStep = "retry",
 ): TaskRunEntity =>
-  task
-    .newRun({
-      number,
-      reason,
-      status: "queued",
-      baseBranch: "main",
-      baseCommit,
-      now: NOW,
-    })
+  nthRun(task, number, step, {
+    status: "queued",
+    baseBranch: "main",
+    baseCommit,
+    now: NOW,
+  })
     .markRunning(NOW)
     .complete("failed", LATER, {
       resultJson: null,
@@ -76,7 +74,7 @@ describe("a new run copies the latest pinned base commit", () => {
       );
 
       expect(retried.run).toMatchObject({
-        number: 3,
+        attempt: 3,
         baseBranch: "main",
         baseCommit: PINNED,
       });
@@ -87,7 +85,7 @@ describe("a new run copies the latest pinned base commit", () => {
     "an automatic retry keeps the commit of an earlier run when the failed run never pinned",
     async () => {
       const task = buildTask("running", null, [
-        { on: ["MergeConflict"], maxAttempts: 2 },
+        { on: ["MergeConflict"], maxAttempts: 3 },
       ]);
       const first = failedRun(task, 1, PINNED);
       const run = failedRun(task, 2, null);
@@ -97,8 +95,8 @@ describe("a new run copies the latest pinned base commit", () => {
 
       expect(created).toHaveLength(1);
       expect(created[0]).toMatchObject({
-        number: 3,
-        reason: "retry",
+        turn: 1,
+        attempt: 3,
         baseCommit: PINNED,
       });
     },
@@ -108,19 +106,19 @@ describe("a new run copies the latest pinned base commit", () => {
     "an automatic retry of a first run that pinned before failing keeps its commit",
     async () => {
       const task = buildTask("running", null, [
-        { on: ["MergeConflict"], maxAttempts: 1 },
+        { on: ["MergeConflict"], maxAttempts: 2 },
       ]);
       const run = failedRun(task, 1, PINNED);
       const { deps, created } = setup(task, [run]);
 
       await onRunEnded(run, deps, tx);
 
-      expect(created[0]).toMatchObject({ number: 2, baseCommit: PINNED });
+      expect(created[0]).toMatchObject({ attempt: 2, baseCommit: PINNED });
     },
   );
 
   test.concurrent(
-    "a Task freed from waiting for work continues from its latest pinned commit",
+    "a Task waiting for work that already has runs is refused, since it waits only before its first run",
     async () => {
       const task = buildTask("waiting_for_work");
       const runs = [failedRun(task, 1, null), failedRun(task, 2, PINNED)];
@@ -149,13 +147,15 @@ describe("a new run copies the latest pinned base commit", () => {
         throw new Error("Expected a work item Task");
       }
 
-      await startReadyWork([workItemId], deps, tx);
+      let refused: Error | null = null;
+      try {
+        await startReadyWork([workItemId], deps, tx);
+      } catch (error) {
+        refused = error as Error;
+      }
 
-      expect(created[0]).toMatchObject({
-        number: 3,
-        reason: "continuation",
-        baseCommit: PINNED,
-      });
+      expect(refused).toMatchObject({ code: "TASK_WAITING_FOR_WORK_HAS_RUNS" });
+      expect(created).toEqual([]);
     },
   );
 });

@@ -1,7 +1,6 @@
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import { taskMessageEntityToContract } from "@scarn/core/tasks/task-message/application/task-message-contract-mapper";
 import type { TaskRunHistoryReader } from "@scarn/core/tasks/task-run/application/task-run-history-reader";
 import {
   getVisitThreadInputSchema,
@@ -13,9 +12,9 @@ import type { PipelineRunReadDeps } from "./pipeline-run-contract-mapper";
 /**
  * A visit's conversation: its latest Task and every earlier run it follows
  * through its previous runs (including the superseded visits it replaced),
- * oldest first, each with its messages. A continuation says whether it
- * restored the session. A visit with no Task has an empty thread; agent
- * messages live in the visit's conversation.
+ * oldest first. A continuation says whether it restored the session. A
+ * visit with no Task has an empty thread; its messages, steering included,
+ * live in the visit's conversation.
  */
 export const getVisitThread = async (
   input: GetVisitThreadInput,
@@ -73,7 +72,6 @@ export const getVisitThread = async (
         previousTaskRunId: item.previousTaskRunId,
         status: item.status,
         createdAt: item.createdAt.toISOString(),
-        messages: item.messages.map(taskMessageEntityToContract),
         sessionRestored: task?.sessionRestored ?? null,
       };
     }),

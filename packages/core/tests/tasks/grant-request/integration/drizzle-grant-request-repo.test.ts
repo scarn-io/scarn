@@ -44,8 +44,8 @@ const withYieldedTask = async (run: (seeded: Seeded) => Promise<void>) => {
     await getDb().insert(taskRuns).values({
       id: taskRunId,
       taskId,
-      number: 1,
-      reason: "initial",
+      turn: 1,
+      attempt: 1,
       projectId: owners.projectId,
       workItemId: owners.workItemId,
       status: "yielded",

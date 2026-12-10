@@ -11,7 +11,6 @@ import { baseBranchFor } from "./chain";
 import { handleError, finishRun } from "./failure";
 import { endPath, laneFinished } from "./lanes";
 import { buildQuestionBody } from "./questions";
-import type { TaskRunReason } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import { emit, nodeOf, type EngineContext } from "./state";
 import {
   ENGINE_ERRORS,
@@ -73,8 +72,6 @@ export function queueTask(
   visit: Visit,
   node: StepNode,
   options: {
-    attemptNumber: number;
-    reason: TaskRunReason;
     previousTaskId: string | null;
     baseBranch: string | null;
     message?: string | null;
@@ -86,8 +83,6 @@ export function queueTask(
       id: ctx.options.newId(),
       taskId: visit.taskId ?? ctx.options.newId(),
       visitId: visit.id,
-      attemptNumber: options.attemptNumber,
-      reason: options.reason,
       stepKey: node.step,
       input: visit.input,
       previousTaskId: options.previousTaskId,
@@ -180,8 +175,6 @@ export function enterNode(ctx: EngineContext, entry: Entry): Visit {
   }
   if (node.kind === "step") {
     queueTask(ctx, visit, node, {
-      attemptNumber: 1,
-      reason: "initial",
       previousTaskId: entry.previousTaskId ?? null,
       baseBranch: branch.branch,
       message: entry.message ?? null,

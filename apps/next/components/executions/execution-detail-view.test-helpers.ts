@@ -4,6 +4,7 @@ import {
   type NodeVisitContract,
   type PipelineExecutionContract,
   type PipelineVersionContract,
+  type TaskRunContract,
   type VisitTaskContract,
 } from "@scarn/api/frontend-contracts";
 
@@ -165,15 +166,15 @@ export function buildTask({
   projectId: string;
   status?: "queued" | "running" | "succeeded";
   kind?: "agent" | "code";
-}) {
+}): TaskRunContract {
   return {
-    id,
-    taskId: "019e9a92-b432-73e8-9341-3519156fa709",
-    number: 1,
-    reason: "initial",
-    projectId,
-    workItemId: WORK_ITEM_ID,
-    taskExecutionConfigId: "019e9a92-b432-73e8-9341-3519156fa708",
+    id: parseUuidV7(id),
+    taskId: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa709"),
+    turn: 1,
+    attempt: 1,
+    projectId: parseUuidV7(projectId),
+    workItemId: parseUuidV7(WORK_ITEM_ID),
+    taskExecutionConfigId: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa708"),
     name: "Triage",
     kind,
     previousTaskRunId: null,

@@ -3,18 +3,14 @@ import { z } from "zod";
 import type { AppContext } from "@scarn/core/lib/di";
 import { Result } from "@scarn/core/lib/result";
 import { actOnTaskAndAdvance } from "@scarn/core/pipeline-executions/pipeline-run/application/task-and-advance";
-import {
-  endTask,
-  replyToTask,
-} from "@scarn/core/tasks/task/application/reply-to-task";
+import { sendMessage } from "@scarn/core/conversations/conversation/application/send-message";
 import {
   getConversation,
   listWorkItemConversations,
   loadConversationFor,
 } from "@scarn/core/pipeline-executions/pipeline-run/application/get-conversation";
-import { createRepoConversation } from "@scarn/core/conversations/conversation/application/create-repo-conversation";
+import { startChat } from "@scarn/core/conversations/conversation/application/start-chat";
 import { deleteRepoConversation } from "@scarn/core/conversations/conversation/application/delete-repo-conversation";
-import { endRepoConversation } from "@scarn/core/conversations/conversation/application/end-repo-conversation";
 import { retryRepoConversation } from "@scarn/core/conversations/conversation/application/retry-repo-conversation";
 import {
   listProjectConversations,
@@ -42,8 +38,8 @@ import {
 import { responseSchemas } from "../response-schemas";
 
 /**
- * A Task's conversation between its agent and people: reading it, and
- * replying or ending it, which go to the Task.
+ * A Task's conversation between its agent and people: reading it, sending
+ * a message (the next turn), and retrying its latest Task.
  */
 const workItemIdParamsSchema = z.object({
   workItemId: listWorkItemQuestionsInputSchema,
@@ -167,18 +163,19 @@ const createConversationWriteRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "createProjectConversation",
           description:
-            "Opens a chat about the project's repo with the person's first question and queues the agent's first turn. The body takes `body` and an optional `environment: { name }`; any other field is refused with 422. `environment.name` runs the chat's Task in that named environment instead of the repo default; git stays read-only. Responds 422 `ENVIRONMENT_NOT_FOUND` when no live environment has that name and `ENVIRONMENT_OVERRIDE_INCOMPATIBLE` when it doesn't fit the Task; nothing is created. Returns 201 with the conversation. Requires `executions:write`.",
+            "Opens a chat about the project's repo with the person's first question (`body`) and queues the agent's first turn. `overrides` may set `environment` (`{ name }` or null for the repo default) and `git` (`baseBranch`, `gitCredentials`) for this chat only; absent fields inherit the project's chat defaults. Any other field is refused with 422, as is an override naming an unknown environment. Returns 201 with the conversation. Requires `executions:write`, which also covers `gitCredentials: \"auto\"`. The chat joins the concurrency groups its chat config names: when one is full but has waiting room, the Task waits for a slot; when one is full with no room, refused with 409 `Scarn.ConcurrencyGroupFull` (`meta.holders` names the Tasks in it) and nothing is stored.",
           tags: ["Conversations"],
         },
       },
       async ({ params, body, auth, set }) => {
         const created = Result.unwrap(
-          await createRepoConversation(
+          await startChat(
             {
               projectId: projectIdParamsSchema.parse(params).projectId,
               ...createRepoConversationBodySchema.parse(body),
             },
-            { ...appContext, userAuthz: auth.userAuthz },
+            { kind: "web", userAuthz: auth.userAuthz },
+            appContext,
           ),
         );
         set.status = 201;
@@ -201,7 +198,7 @@ const createConversationWriteRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "sendConversationMessage",
           description:
-            "Replies in a conversation. Requires `comments:write`. The first reply while the agent waits queues its next turn; more replies join that turn until it starts. Refused with `CONVERSATION_NOT_WAITING` once the agent has the floor or the conversation is closed, and on a failed chat with `CONVERSATION_TASK_FAILED` (retry it instead).",
+            "Sends a person's message in a conversation. Requires `comments:write`. The message joins the next turn when one already waits; is the latest Task's next turn when that Task takes turns and has one left (queued at once when it waits for a person, else when its attempt ends); and otherwise starts a follow-up Task with the latest Task's config, which waits for the running turn if there is one. Refused with 409 `Scarn.ConcurrencyGroupFull` only when a concurrency group the follow-up would join is full; `meta.holders` names the Tasks in it, and nothing is stored.",
           tags: ["Conversations"],
         },
       },
@@ -209,7 +206,7 @@ const createConversationWriteRoutes = (appContext: AppContext) =>
         await withRepoConversationView(
           Result.unwrap(
             await actOnTaskAndAdvance(
-              replyToTask,
+              sendMessage,
               {
                 ...conversationIdParamsSchema.parse(params),
                 ...sendConversationMessageBodySchema.parse(body),
@@ -219,30 +216,6 @@ const createConversationWriteRoutes = (appContext: AppContext) =>
           ),
           auth.userAuthz.actorId,
           appContext,
-        ),
-    )
-    .post(
-      "/conversations/:conversationId/done",
-      {
-        params: conversationIdParamsSchema,
-        response: responseSchemas({
-          200: conversationSchema,
-          ...errorResponses,
-        }),
-        detail: {
-          operationId: "endConversation",
-          description:
-            "Ends a conversation step (one with no result schema): the step succeeds with `{ conversationId, summary }`, the summary being the last agent message, and the conversation closes. Requires `executions:write`. Only while the conversation waits for a person (`CONVERSATION_NOT_WAITING`); refused on a step with a result schema (`CONVERSATION_STEP_HAS_RESULT_SCHEMA`).",
-          tags: ["Conversations"],
-        },
-      },
-      async ({ params, auth }) =>
-        Result.unwrap(
-          await actOnTaskAndAdvance(
-            endTask,
-            conversationIdParamsSchema.parse(params),
-            { ...appContext, userAuthz: auth.userAuthz },
-          ),
         ),
     )
     .post(
@@ -257,7 +230,7 @@ const createConversationWriteRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "retryProjectConversation",
           description:
-            "Retries a failed chat's turn. `expectedLatestRunId` must be the chat's latest run (`latestRun.id`); a stale value gets 409, so repeating a retry makes one new run. Refused on an ended chat (409 `CONVERSATION_ENDED`). Requires `executions:write`. 404 when the conversation isn't a chat.",
+            "Retries the conversation's latest Task, as `POST /tasks/:taskId/retry` does: attempt n+1 of its last turn, after a failure or a Cancel. `expectedLatestRunId` must be that Task's latest run (`latestRun.id`); a stale value gets 409, so repeating a retry makes one new run. A Task that succeeded isn't retried (422 `TASK_NOT_RETRYABLE`): send a message instead. Requires `executions:write`. 404 when the conversation has no Task.",
           tags: ["Conversations"],
         },
       },
@@ -279,36 +252,6 @@ const createConversationWriteRoutes = (appContext: AppContext) =>
         );
       },
     )
-    .post(
-      "/conversations/:conversationId/end",
-      {
-        params: conversationIdParamsSchema,
-        response: responseSchemas({
-          200: conversationSchema,
-          ...errorResponses,
-        }),
-        detail: {
-          operationId: "endProjectConversation",
-          description:
-            "Ends a chat: its conversation closes and a queued, running or waiting turn is cancelled. The transcript stays readable. Ending an ended chat does nothing. Requires `executions:write`, or being its creator with `comments:write`. 404 when the conversation isn't a chat (see `/done` for a conversation step).",
-          tags: ["Conversations"],
-        },
-      },
-      async ({ params, auth }) => {
-        const { conversationId } = conversationIdParamsSchema.parse(params);
-        Result.unwrap(
-          await endRepoConversation(
-            { conversationId },
-            { ...appContext, userAuthz: auth.userAuthz },
-          ),
-        );
-        return await conversationFor(
-          appContext,
-          auth.userAuthz,
-          conversationId,
-        );
-      },
-    )
     .delete(
       "/conversations/:conversationId",
       {
@@ -317,7 +260,7 @@ const createConversationWriteRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "deleteProjectConversation",
           description:
-            "Deletes a chat in any state, with its transcript, Task, runs, logs, sessions, artifacts and notifications; stored objects are removed after. Returns 204. Same permission as End. 404 when the conversation isn't a chat.",
+            "Deletes a chat in any state, with its transcript, Task, runs, logs, sessions, artifacts and notifications; stored objects are removed after. Returns 204. Requires `executions:write`, or being its creator with `comments:write`. 404 when the conversation isn't a chat.",
           tags: ["Conversations"],
         },
       },

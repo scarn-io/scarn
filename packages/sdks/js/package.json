@@ -18,6 +18,7 @@
     "./definitions/steps": "./src/definitions/steps/index.ts",
     "./definitions/steps/work-item-features": "./src/definitions/steps/work-item-features.ts",
     "./definitions/environments": "./src/definitions/environments/index.ts",
+    "./definitions/concurrency-groups": "./src/definitions/concurrency-groups/index.ts",
     "./definitions/pipelines": "./src/definitions/pipelines/index.ts",
     "./definitions/automations": "./src/definitions/automations/index.ts",
     "./pipelines": "./src/pipelines/index.ts",

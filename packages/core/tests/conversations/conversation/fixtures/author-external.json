@@ -1,0 +1,44 @@
+[
+  {
+    "name": "a Scarn user's message",
+    "authorExternalJson": null,
+    "expected": null
+  },
+  {
+    "name": "a Slack user's message",
+    "authorExternalJson": {
+      "provider": "slack",
+      "id": "U0EXAMPLE1",
+      "displayName": "Example Person"
+    },
+    "expected": {
+      "provider": "slack",
+      "id": "U0EXAMPLE1",
+      "displayName": "Example Person"
+    }
+  },
+  {
+    "name": "extra keys",
+    "authorExternalJson": {
+      "provider": "slack",
+      "id": "U0EXAMPLE2",
+      "displayName": "Another Person",
+      "teamId": "T0EXAMPLE"
+    },
+    "expected": {
+      "provider": "slack",
+      "id": "U0EXAMPLE2",
+      "displayName": "Another Person"
+    }
+  },
+  {
+    "name": "missing or mistyped fields",
+    "authorExternalJson": { "provider": "slack", "id": 42 },
+    "expected": { "provider": "slack", "id": "", "displayName": "" }
+  },
+  {
+    "name": "not an object",
+    "authorExternalJson": "Example Person",
+    "expected": { "provider": "", "id": "", "displayName": "" }
+  }
+]
