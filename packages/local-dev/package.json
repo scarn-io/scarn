@@ -16,6 +16,7 @@
     "work": "bun --env-file=../../.env src/work.ts",
     "worker": "bun --env-file=../../.env src/worker.ts",
     "pull-inventory": "bun src/pull-inventory-catalog.ts",
+    "test-db:prune": "bun src/test-db/prune.ts",
     "typecheck": "tsgo -p tsconfig.json --noEmit --incremental"
   },
   "dependencies": {

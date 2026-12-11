@@ -1,7 +1,11 @@
 /**
- * The one Postgres database every workspace's integration tests share: a
- * single `scarn_test` database on a single reused testcontainers Postgres,
- * with every package's migrations (core, identity, growth) applied.
+ * The Postgres database every workspace's integration tests in one checkout
+ * share, with every package's migrations (core, identity, growth) applied.
+ * Each checkout (worktree) gets its own database, `scarn_test_<hash of the
+ * repo root>` (or `SCARN_TEST_DB_NAME` when set), inside a single reused
+ * testcontainers Postgres, so checkouts with different migrations never
+ * rebuild each other's database. `test-db:prune` (`./prune.ts`) drops the
+ * databases of checkouts that no longer exist on disk.
  *
  * `getTestDatabaseUrl()` is lazy and safe to call from any number of
  * processes at once (`bun test --parallel` workers, isolated test files,
@@ -39,9 +43,7 @@ import { Wait } from "testcontainers";
  */
 export const TEST_DB_SETUP_TIMEOUT_MS = 30_000;
 
-const DATABASE_NAME = "scarn_test";
-
-const POSTGRES_IMAGE =
+export const POSTGRES_IMAGE =
   process.env["TEST_PGVECTOR_IMAGE"] ?? "pgvector/pgvector:pg17";
 
 /**
@@ -51,7 +53,14 @@ const POSTGRES_IMAGE =
  */
 const MAX_CONNECTIONS = 500;
 
-const repoRoot = path.resolve(import.meta.dir, "../../../..");
+export const repoRoot = path.resolve(import.meta.dir, "../../../..");
+
+export const DATABASE_NAME_PREFIX = "scarn_test_";
+
+/** Postgres caps identifiers at 63 characters, so the hash stays short. */
+export const DATABASE_NAME =
+  process.env["SCARN_TEST_DB_NAME"] ??
+  `${DATABASE_NAME_PREFIX}${createHash("sha256").update(repoRoot).digest("hex").slice(0, 10)}`;
 
 /**
  * Applied in this order, matching `scripts/db-migrate.ts`. Sets whose package
@@ -91,7 +100,7 @@ const fingerprintOf = (files: MigrationFile[]): string =>
 
 const cacheFilePath = path.join(
   os.tmpdir(),
-  `scarn-test-db-${createHash("sha256").update(`${POSTGRES_IMAGE}:${repoRoot}`).digest("hex").slice(0, 12)}.json`,
+  `scarn-test-db-${createHash("sha256").update(`${POSTGRES_IMAGE}:${repoRoot}:${DATABASE_NAME}`).digest("hex").slice(0, 12)}.json`,
 );
 
 const readCachedUrl = async (): Promise<string | undefined> => {
@@ -111,7 +120,7 @@ const writeCachedUrl = async (url: string): Promise<void> => {
   await rename(tempPath, cacheFilePath);
 };
 
-const STATE_TABLE = `public."__test_db_state"`;
+export const STATE_TABLE = `public."__test_db_state"`;
 const APPLIED_TABLE = `public."__test_db_migrations"`;
 
 /**
@@ -119,7 +128,7 @@ const APPLIED_TABLE = `public."__test_db_migrations"`;
  * connection surfaces on the next query, and an unhandled `error` event
  * would otherwise crash the test process.
  */
-const connect = async (
+export const connect = async (
   url: string,
   options: { connectionTimeoutMillis?: number } = {},
 ): Promise<pg.Client> => {
@@ -242,14 +251,17 @@ const writeFingerprint = async (url: string, fingerprint: string) => {
   const client = await connect(url);
   try {
     await client.query(
-      `CREATE TABLE IF NOT EXISTS ${STATE_TABLE} (fingerprint text NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS ${STATE_TABLE} (fingerprint text NOT NULL, repo_root text)`,
+    );
+    await client.query(
+      `ALTER TABLE ${STATE_TABLE} ADD COLUMN IF NOT EXISTS repo_root text`,
     );
     await client.query("BEGIN");
     try {
       await client.query(`DELETE FROM ${STATE_TABLE}`);
       await client.query(
-        `INSERT INTO ${STATE_TABLE} (fingerprint) VALUES ($1)`,
-        [fingerprint],
+        `INSERT INTO ${STATE_TABLE} (fingerprint, repo_root) VALUES ($1, $2)`,
+        [fingerprint, repoRoot],
       );
       await client.query("COMMIT");
     } catch (error) {
