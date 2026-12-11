@@ -15,7 +15,6 @@ import {
   grantsSchema,
   type Grant,
 } from "@scarn/core/tasks/task/domain/grants";
-import { BUILT_IN_ERRORS } from "@scarn/sdk/contracts/pipeline-document";
 import {
   DEFAULT_LOG_ARCHIVE,
   isLogArchive,
@@ -26,6 +25,7 @@ import {
   validatedStepConcurrency,
   type StepConcurrency,
 } from "./step-concurrency";
+import { assertRetryPolicy, assertUniqueErrorNames } from "./step-error-rules";
 
 // `code` steps are plain functions instead of LLM prompts — the worker
 // resolves `entrypointJson` (below) against the target repo's checkout, finds
@@ -140,43 +140,6 @@ export type CreateStepDefinitionEntityProps = Omit<
   "id"
 > & {
   id?: UuidV7 | undefined;
-};
-
-const assertUniqueErrorNames = (values: readonly string[]) => {
-  if (new Set(values).size !== values.length) {
-    throw new CoreValidationError(
-      "Step definition error names must be unique",
-      "STEP_DEFINITION_ERROR_NAMES_NOT_UNIQUE",
-    );
-  }
-};
-
-const assertRetryPolicy = (
-  retry: readonly RetryPolicyEntry[],
-  declared: readonly string[],
-) => {
-  const known = new Set<string>([...BUILT_IN_ERRORS, ...declared]);
-  for (const entry of retry) {
-    if (entry.on.length === 0 || entry.on.some((name) => !name.trim())) {
-      throw new CoreValidationError(
-        "Step definition retry entries must name at least one error",
-        "STEP_DEFINITION_RETRY_ON_REQUIRED",
-      );
-    }
-    if (!Number.isInteger(entry.maxAttempts) || entry.maxAttempts <= 0) {
-      throw new CoreValidationError(
-        "Step definition retry maxAttempts must be a positive integer",
-        "STEP_DEFINITION_RETRY_MAX_ATTEMPTS_INVALID",
-      );
-    }
-    const unknown = entry.on.find((name) => !known.has(name));
-    if (unknown !== undefined) {
-      throw new CoreValidationError(
-        `Step definition retry names "${unknown}", which is neither a built-in error nor one the step declares`,
-        "STEP_DEFINITION_RETRY_UNKNOWN_ERROR",
-      );
-    }
-  }
 };
 
 /**

@@ -4,6 +4,15 @@ import {
   postJiraIssueComment,
 } from "@/integrations/jira-ingest/infra/jira-comment-client";
 
+const captureError = async (fn: () => Promise<unknown>): Promise<unknown> => {
+  try {
+    await fn();
+  } catch (caught: unknown) {
+    return caught;
+  }
+  throw new Error("Expected the operation to throw, but it resolved");
+};
+
 /**
  * Decision 8: a failed Jira write is wrapped in a `JiraCommentError` whose
  * message is built only from the HTTP status and Jira's own response body —
@@ -44,7 +53,9 @@ describe("postJiraIssueComment", () => {
       "https://acme.atlassian.net/rest/api/3/issue/PROJ-1/comment",
     );
     expect(requests[0]?.init?.method).toBe("POST");
-    expect(JSON.parse(String(requests[0]?.init?.body))).toEqual({
+    const body = requests[0]?.init?.body;
+    expect(typeof body).toBe("string");
+    expect(JSON.parse(body as string)).toEqual({
       body: document,
     });
     expect(
@@ -63,14 +74,16 @@ describe("postJiraIssueComment", () => {
         ),
       )) as unknown as typeof fetch;
 
-    const thrown = await postJiraIssueComment({
-      baseUrl: "https://acme.atlassian.net",
-      email: fakeEmail,
-      apiToken: fakeApiKey,
-      issueKey: "PROJ-1",
-      document,
-      fetchImpl,
-    }).catch((error: Error) => error);
+    const thrown = await captureError(() =>
+      postJiraIssueComment({
+        baseUrl: "https://acme.atlassian.net",
+        email: fakeEmail,
+        apiToken: fakeApiKey,
+        issueKey: "PROJ-1",
+        document,
+        fetchImpl,
+      }),
+    );
 
     expect(thrown).toBeInstanceOf(JiraCommentError);
     const message = (thrown as JiraCommentError).message;
@@ -89,15 +102,17 @@ describe("postJiraIssueComment", () => {
         });
       })) as typeof fetch;
 
-    const thrown = await postJiraIssueComment({
-      baseUrl: "https://acme.atlassian.net",
-      email: "me@acme.test",
-      apiToken: "t",
-      issueKey: "PROJ-1",
-      timeoutMs: 25,
-      document: { type: "doc", version: 1, content: [] },
-      fetchImpl,
-    }).catch((error: Error) => error);
+    const thrown = await captureError(() =>
+      postJiraIssueComment({
+        baseUrl: "https://acme.atlassian.net",
+        email: "me@acme.test",
+        apiToken: "t",
+        issueKey: "PROJ-1",
+        timeoutMs: 25,
+        document: { type: "doc", version: 1, content: [] },
+        fetchImpl,
+      }),
+    );
 
     expect(thrown).toBeInstanceOf(JiraCommentError);
     expect((thrown as JiraCommentError).status).toBe(504);

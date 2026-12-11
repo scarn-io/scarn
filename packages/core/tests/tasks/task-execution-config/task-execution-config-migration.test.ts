@@ -205,6 +205,7 @@ describe("stored environment v3 data migration", () => {
     for (const [index, historical] of fixtures.entries()) {
       const id = ids[index];
       if (!id) throw new Error("fixture id missing");
+      // eslint-disable-next-line local/no-unknown-parameter-type -- parses historical fixture values at the boundary
       const json = (value: unknown) => {
         const parsed = anyJsonValueSchema.parse(value ?? null);
         return parsed === null ? null : JSON.stringify(parsed);

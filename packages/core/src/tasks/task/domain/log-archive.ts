@@ -11,6 +11,7 @@ export type LogArchive = (typeof logArchiveValues)[number];
 
 export const DEFAULT_LOG_ARCHIVE: LogArchive = "always";
 
+// eslint-disable-next-line local/no-unknown-parameter-type -- a type guard
 export const isLogArchive = (value: unknown): value is LogArchive =>
   typeof value === "string" &&
   (logArchiveValues as readonly string[]).includes(value);

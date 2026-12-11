@@ -8,6 +8,15 @@ import {
   jiraProjectExists,
 } from "@/integrations/jira-ingest/infra/jira-issues-client";
 
+const captureError = async (fn: () => Promise<unknown>): Promise<unknown> => {
+  try {
+    await fn();
+  } catch (caught: unknown) {
+    return caught;
+  }
+  throw new Error("Expected the operation to throw, but it resolved");
+};
+
 /**
  * The Jira read calls against a faked `globalThis.fetch`: request shape,
  * pagination, and how non-2xx responses become `JiraIngestError`s.
@@ -27,7 +36,10 @@ describe("jira-issues-client HTTP calls", () => {
       const req = {
         url,
         method: init?.method ?? "GET",
-        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+        body:
+          typeof init?.body === "string"
+            ? (JSON.parse(init.body) as unknown)
+            : undefined,
         auth: (init?.headers as Record<string, string>)["authorization"] ?? "",
       };
       requests.push(req);
@@ -85,10 +97,12 @@ describe("jira-issues-client HTTP calls", () => {
     expect(
       await jiraProjectExists({ ...connection, projectKey: "MISSING" }),
     ).toBe(false);
-    const thrown = await jiraProjectExists({
-      ...connection,
-      projectKey: "BROKEN",
-    }).catch((error: Error) => error);
+    const thrown = await captureError(() =>
+      jiraProjectExists({
+        ...connection,
+        projectKey: "BROKEN",
+      }),
+    );
     expect(thrown).toBeInstanceOf(JiraIngestError);
     expect((thrown as JiraIngestError).status).toBe(500);
   });
@@ -119,9 +133,7 @@ describe("jira-issues-client HTTP calls", () => {
     fakeJira(
       () => new Response('{"errorMessages":["nope"]}', { status: 401 }),
     );
-    const thrown = await fetchJiraFieldNameMap(connection).catch(
-      (error: Error) => error,
-    );
+    const thrown = await captureError(() => fetchJiraFieldNameMap(connection));
     expect(thrown).toBeInstanceOf(JiraIngestError);
     const error = thrown as JiraIngestError;
     expect(error.status).toBe(401);

@@ -26,7 +26,7 @@ export const checkSecret = codeStep({
     if (!value) {
       throw new Error(`check-secret: ${VAR_NAME} is not set`);
     }
-    console.log(`${VAR_NAME}=${value}`);
+    console.warn(`${VAR_NAME}=${value}`);
     return { length: value.length, lastFour: value.slice(-4) };
   },
 });

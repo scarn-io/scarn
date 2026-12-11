@@ -32,24 +32,23 @@ const REAL_FETCH_JIRA_ISSUES = realFetchJiraIssues;
 
 const projectId = parseUuidV7("0196917c-532c-75aa-b7d5-0a84b71a1f02");
 
-const makeIssue = (key: string): JiraIssue =>
-  ({
-    id: key,
-    key,
-    fields: {
-      summary: `Issue ${key}`,
-      description: null,
-      created: "2026-09-04T16:00:00.000-0500",
-      updated: "2026-09-04T16:08:54.089-0500",
-      status: { name: "To Do" },
-      priority: null,
-      issuetype: { name: "Bug" },
-      assignee: null,
-      reporter: null,
-      labels: [],
-      comment: { total: 0 },
-    },
-  }) as unknown as JiraIssue;
+const makeIssue = (key: string): JiraIssue => ({
+  id: key,
+  key,
+  fields: {
+    summary: `Issue ${key}`,
+    description: null,
+    created: "2026-09-04T16:00:00.000-0500",
+    updated: "2026-09-04T16:08:54.089-0500",
+    status: { name: "To Do" },
+    priority: null,
+    issuetype: { name: "Bug" },
+    assignee: null,
+    reporter: null,
+    labels: [],
+    comment: { total: 0 },
+  },
+});
 
 /**
  * Orchestration-level regression coverage for the CV-3344 fix: verifies

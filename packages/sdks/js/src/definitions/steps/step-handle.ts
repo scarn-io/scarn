@@ -224,7 +224,8 @@ export function compileStepLogs(
   logs: StepLogs | undefined,
 ): { logs: StepLogs } | Record<never, never> {
   if (logs === undefined) return {};
-  if (logs.archive !== "always" && logs.archive !== "on-failure") {
+  const archive: string = logs.archive;
+  if (archive !== "always" && archive !== "on-failure") {
     throw new Error(
       `Step "${stepKey}": logs.archive must be "always" or "on-failure".`,
     );

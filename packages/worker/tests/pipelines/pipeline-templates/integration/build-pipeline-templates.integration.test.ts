@@ -101,14 +101,13 @@ describe("pipeline templates build", () => {
         preview.steps.find((step) => step.key === "prototype")?.resultSchema ??
           {},
       );
-      expect(fields).toEqual([
-        expect.objectContaining({
-          path: "prototype",
-          nullable: true,
-          share: true,
-          bundle: { entry: "index.html" },
-        }),
-      ]);
+      expect(fields).toHaveLength(1);
+      expect(fields[0]).toMatchObject({
+        path: "prototype",
+        nullable: true,
+        share: true,
+        bundle: { entry: "index.html" },
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

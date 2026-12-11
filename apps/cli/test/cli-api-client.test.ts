@@ -8,9 +8,9 @@ import {
 describe("createCliLabeledFetch", () => {
   test("labels every request as the CLI and keeps the caller's headers", async () => {
     const sent: Request[] = [];
-    const labeledFetch = createCliLabeledFetch(async (input) => {
+    const labeledFetch = createCliLabeledFetch((input) => {
       sent.push(input as Request);
-      return new Response(null, { status: 204 });
+      return Promise.resolve(new Response(null, { status: 204 }));
     });
 
     await labeledFetch("https://api.example.test/api/things", {
@@ -19,7 +19,7 @@ describe("createCliLabeledFetch", () => {
 
     const headers = sent[0]?.headers;
     expect(headers?.get("x-scarn-client")).toBe("cli");
-    expect(headers?.get("x-scarn-client-version")).toEqual(expect.any(String));
+    expect(typeof headers?.get("x-scarn-client-version")).toBe("string");
     expect(headers?.get("user-agent")).toBe(CLI_USER_AGENT);
     expect(headers?.get("authorization")).toBe("Bearer t");
   });
