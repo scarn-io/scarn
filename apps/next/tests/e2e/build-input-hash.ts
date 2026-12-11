@@ -8,7 +8,8 @@
  * `next-env.d.ts` is excluded because `next build` itself rewrites it.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { relative, resolve } from "node:path";
+import { readWorkspacePackages } from "../../../../scripts/workspace-graph";
 
 const excludedPathPattern =
   /(^|\/)(tests?|__tests__)\/|\.(test|spec|e2e)\.[cm]?[jt]sx?$/u;
@@ -19,45 +20,6 @@ const envFileNames = [
   ".env.production",
   ".env.production.local",
 ];
-
-type WorkspacePackage = {
-  dir: string;
-  dependencies: string[];
-};
-
-const readWorkspacePackages = (
-  repoRoot: string,
-): Map<string, WorkspacePackage> => {
-  const rootManifest = JSON.parse(
-    readFileSync(resolve(repoRoot, "package.json"), "utf8"),
-  ) as { workspaces?: string[] };
-  const packages = new Map<string, WorkspacePackage>();
-
-  for (const pattern of rootManifest.workspaces ?? []) {
-    const glob = new Bun.Glob(`${pattern}/package.json`);
-    for (const manifestPath of glob.scanSync({ cwd: repoRoot })) {
-      const manifest = JSON.parse(
-        readFileSync(resolve(repoRoot, manifestPath), "utf8"),
-      ) as {
-        name?: string;
-        dependencies?: Record<string, string>;
-        peerDependencies?: Record<string, string>;
-      };
-      if (!manifest.name) {
-        continue;
-      }
-      packages.set(manifest.name, {
-        dir: dirname(manifestPath),
-        dependencies: Object.keys({
-          ...manifest.dependencies,
-          ...manifest.peerDependencies,
-        }),
-      });
-    }
-  }
-
-  return packages;
-};
 
 const collectInputDirs = (repoRoot: string, appDir: string): string[] => {
   const packages = readWorkspacePackages(repoRoot);
