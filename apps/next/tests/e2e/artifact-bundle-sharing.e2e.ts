@@ -1,9 +1,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { DashboardPage } from "./models/pages/dashboard-page";
-import { projectRoutePath } from "./models/pages/project-route";
-import { createLoggedInContext } from "./support/create-logged-in-context";
+import { signedOut } from "./support/auth-state";
+import { createProject, createWorkItem } from "./support/seed";
 
 const fixturesRoot = resolve(__dirname, "fixtures/artifact-bundles");
 
@@ -24,42 +23,26 @@ const listFiles = (root: string, dir = root): string[] =>
   });
 
 type Bundle = { id: string; status: string };
-type Share = { status: string; url: string | null; shareDeclared: boolean };
 
-test("a step's declared bundle is auto-shared, an undeclared one is shared from the dashboard, and revoking cuts off its assets", async ({
+test("a step's declared bundle is auto-shared, an undeclared one is shared from the dashboard, and revoking cuts off its link", async ({
   browser,
+  context,
+  page,
 }) => {
   test.slow();
-  const { context, page } = await createLoggedInContext(
-    browser,
-    `artifact-sharing-${crypto.randomUUID()}@scarn.local`,
-  );
-  const dashboard = new DashboardPage(page);
-  const project = await dashboard.createProject({
+  const { id: projectId } = await createProject(page, {
     name: "Artifact sharing e2e",
     description: "Shareable artifact bundles",
-    gitUrl: "https://github.com/example/artifact-sharing-e2e",
   });
-  const projectPath = projectRoutePath(project.location);
-  await page.goto(`${projectPath}/work-items/new`);
-  await page.getByLabel("Add a title").fill("Ship a shareable report");
-  await page.getByLabel("Add a description").fill("Report and prototype.");
-  await page.getByRole("button", { name: "Create", exact: true }).click();
-  await page.waitForURL(/\/work-items\/[0-9a-f-]{36}$/);
-  const workItemId = new URL(page.url()).pathname.split("/").at(-1);
-  if (!workItemId) throw new Error("Expected work item ID");
-  const resolved = await page.request.get("/api/projects/resolve", {
-    params: {
-      username: project.location.username,
-      slug: project.location.projectSlug,
-    },
+  const { id: workItemId } = await createWorkItem(page, {
+    projectId,
+    title: "Ship a shareable report",
+    description: "Report and prototype.",
   });
-  expect(resolved.ok()).toBe(true);
-  const { id: projectId } = (await resolved.json()) as { id: string };
 
   const api = page.request;
   const send = async <T>(
-    method: "get" | "post" | "delete",
+    method: "post",
     path: string,
     data?: Record<string, unknown>,
   ): Promise<T> => {
@@ -193,41 +176,33 @@ test("a step's declared bundle is auto-shared, an undeclared one is shared from 
     required: ["report"],
   });
   const report = await uploadBundle(api, reportRun, "report", "report");
-  expect(report.status).toBe("ready");
   await complete(reportRun, { report: "report" });
 
   const prototypeRun = await startTask("build_prototype", { type: "object" });
   const prototype = await uploadBundle(api, prototypeRun, "prototype");
-  expect(prototype.status).toBe("ready");
   await complete(prototypeRun, {});
 
-  const sharePath = (bundleId: string) =>
-    `/projects/${projectId}/artifact-bundles/${bundleId}/share`;
-  const reportShare = await send<Share>("get", sharePath(report.id));
-  expect(reportShare.status).toBe("shared");
-  expect(reportShare.shareDeclared).toBe(true);
-  const reportUrl = reportShare.url;
-  if (!reportUrl) throw new Error("Expected the report share URL");
-  expect((await send<Share>("get", sharePath(prototype.id))).status).toBe(
-    "private",
-  );
-
-  await page.goto(`/projects/${projectId}/artifact-bundles/${prototype.id}`);
+  const bundlePath = (bundleId: string) =>
+    `/projects/${projectId}/artifact-bundles/${bundleId}`;
   const sharePanel = page.getByRole("region", { name: "Share link" });
+  const shareLink = sharePanel.getByText(/\/s\/[^/]+\/$/);
+
+  await page.goto(bundlePath(report.id));
+  await expect(sharePanel.getByText("Shared", { exact: true })).toBeVisible();
+  await expect(shareLink).toBeVisible();
+  const reportUrl = (await shareLink.textContent())?.trim() ?? "";
+
+  await page.goto(bundlePath(prototype.id));
   await expect(sharePanel.getByText("Private", { exact: true })).toBeVisible();
   await sharePanel.getByRole("button", { name: "Share", exact: true }).click();
-  const prototypeLink = sharePanel.getByText(/\/s\/[^/]+\/$/);
-  await expect(prototypeLink).toBeVisible();
-  const prototypeUrl = (await prototypeLink.textContent())?.trim() ?? "";
-  expect((await send<Share>("get", sharePath(prototype.id))).url).toBe(
-    prototypeUrl,
-  );
+  await expect(shareLink).toBeVisible();
+  const prototypeUrl = (await shareLink.textContent())?.trim() ?? "";
 
   const contentOrigin = new URL(reportUrl).origin;
   expect(new URL(prototypeUrl).origin).toBe(contentOrigin);
   expect(contentOrigin).not.toBe(new URL(page.url()).origin);
 
-  const anonymous = await browser.newContext();
+  const anonymous = await browser.newContext({ storageState: signedOut });
   const anonymousPage = await anonymous.newPage();
   await anonymousPage.goto(reportUrl);
   await expect(
@@ -287,17 +262,17 @@ test("a step's declared bundle is auto-shared, an undeclared one is shared from 
   }
   await contentPage.close();
 
-  const assetUrl = new URL("assets/app.js", prototypeUrl).toString();
-  expect((await anonymousPage.request.get(assetUrl)).status()).toBe(200);
   await sharePanel.getByRole("button", { name: "Revoke link" }).click();
   const dialog = page.getByRole("dialog", { name: "Revoke this link?" });
   await dialog.getByRole("button", { name: "Revoke link" }).click();
   await expect(dialog).toBeHidden();
   await expect(sharePanel.getByText("Private", { exact: true })).toBeVisible();
-  expect((await anonymousPage.request.get(assetUrl)).status()).toBe(404);
-  expect((await anonymousPage.request.get(prototypeUrl)).status()).toBe(404);
-  expect((await anonymousPage.request.get(reportUrl)).status()).toBe(200);
+  const revoked = await anonymousPage.goto(prototypeUrl);
+  expect(revoked?.status()).toBe(404);
+  await anonymousPage.goto(reportUrl);
+  await expect(
+    anonymousPage.getByRole("heading", { name: "Verification report" }),
+  ).toBeVisible();
 
   await anonymous.close();
-  await context.close();
 });

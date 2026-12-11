@@ -119,7 +119,7 @@ describe("artifact retention settings", () => {
 });
 
 describe("real homedir is untouched", () => {
-  test("setHomeDirForTests(undefined) resolves the path back to the real homedir", () => {
+  test("setHomeDirForTests(undefined) resolves the config file path back to the real homedir", () => {
     setHomeDirForTests(undefined);
     expect(configFile.getConfigFilePath()).not.toContain(fakeHome);
     setHomeDirForTests(fakeHome); // restore for afterEach's own call

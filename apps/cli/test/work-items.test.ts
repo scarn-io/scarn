@@ -6,7 +6,7 @@ import {
   type WorkItemsDependencies,
 } from "../src/commands/work-items";
 import { CliError } from "../src/lib/cli-error";
-import { runCli } from "./utils";
+import { runCliInProcess } from "./utils";
 
 setDefaultTimeout(15_000);
 
@@ -111,8 +111,7 @@ function fakeDependencies(calls: Calls): WorkItemsDependencies {
   };
   return {
     connect: () => Promise.resolve({ client }),
-    connectProject: () =>
-      Promise.resolve({ client, projectId: PROJECT_ID }),
+    connectProject: () => Promise.resolve({ client, projectId: PROJECT_ID }),
     resolveRef: (ref) => {
       calls.resolvedRefs.push(ref);
       if (ref === "acme/app#404") {
@@ -167,7 +166,7 @@ async function rejection(promise: Promise<unknown>): Promise<Error> {
 
 describe("scarn work-items", () => {
   test("--help lists every read verb", async () => {
-    const result = await runCli(["work-items", "--help"]);
+    const result = await runCliInProcess(["work-items", "--help"]);
 
     expect(result.exitCode).toBe(0);
     for (const verb of [

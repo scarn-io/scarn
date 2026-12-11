@@ -4,10 +4,14 @@ import {
   runStudioSession,
   type StudioSessionPorts,
 } from "../src/commands/pipelines-studio";
-import { createReporterRecorder, reportedMessages, runCli } from "./utils";
+import {
+  createReporterRecorder,
+  reportedMessages,
+  runCliInProcess,
+} from "./utils";
 
-// Spawns the CLI from source; under a loaded machine (test-all-workspaces)
-// that overruns bun's 5s default.
+// The first in-process CLI run loads the whole command tree; under a loaded
+// machine (test-all-workspaces) that can overrun bun's 5s default.
 setDefaultTimeout(15_000);
 
 /**
@@ -226,18 +230,11 @@ describe("runStudioSession — orchestration", () => {
   });
 });
 
-// ─── Command wiring — spawns the real CLI, mirroring pipelines.test.ts ──────
+// ─── Command wiring — runs the real command tree, mirroring pipelines.test.ts ─
 
 describe("scarn pipelines studio — command wiring", () => {
-  test("is listed under `pipelines --help`", async () => {
-    const result = await runCli(["pipelines", "--help"]);
-
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("studio");
-  });
-
   test("studio --help shows its --port option", async () => {
-    const result = await runCli(["pipelines", "studio", "--help"]);
+    const result = await runCliInProcess(["pipelines", "studio", "--help"]);
 
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toBe("");
@@ -245,7 +242,7 @@ describe("scarn pipelines studio — command wiring", () => {
   });
 
   test("rejects unknown options (strict mode)", async () => {
-    const result = await runCli(["pipelines", "studio", "--nope"]);
+    const result = await runCliInProcess(["pipelines", "studio", "--nope"]);
 
     expect(result.exitCode).toBe(1);
   });

@@ -87,6 +87,11 @@ const storedNodeV1Schema = z.discriminatedUnion("kind", [
     heartbeatSeconds: z.number().optional(),
     maxRuns: z.number().optional(),
     maxTurns: z.number().optional(),
+    conversation: z
+      .looseObject({
+        key: z.union([z.string(), z.looseObject({ value: z.json() })]),
+      })
+      .optional(),
   }),
   z.looseObject({
     kind: z.literal("wait"),
@@ -123,8 +128,9 @@ const storedPipelineDocumentV1Shape = z.looseObject({
   schemaVersion: z.literal(1),
   key: z.string(),
   title: z.string().optional(),
+  inputSchema: z.record(z.string(), z.json()).optional(),
+  outputSchema: z.record(z.string(), z.json()).optional(),
   timeoutSeconds: z.number().optional(),
-  workItemFields: z.record(z.string(), z.string()).optional(),
   start: storedRouteV1Schema,
   nodes: z.record(z.string(), storedNodeV1Schema),
 });

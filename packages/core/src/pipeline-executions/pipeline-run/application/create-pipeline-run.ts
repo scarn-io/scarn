@@ -6,15 +6,13 @@ import {
   ResourceNotFoundError,
 } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
-import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
+import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
 import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
-import {
-  createPipelineExecutionInputSchema,
-  type CreatePipelineExecutionInput,
-  type PipelineExecutionContract,
-} from "../contracts/pipeline-run-contracts";
+import { validateRunInput } from "@scarn/shared-core/pipelines";
+import type { PipelineExecutionContract } from "../contracts/pipeline-run-contracts";
 import { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type { RunCompletion } from "../domain/run-completion";
 import { advancePipelineRun } from "./advance-pipeline-run";
@@ -22,55 +20,82 @@ import {
   projectPipelineRunsToContracts,
   type PipelineRunReadDeps,
 } from "./pipeline-run-contract-mapper";
-import { reportRunCompletion } from "./report-run-completion";
+import { reportRunCompletions } from "./report-run-completion";
 import type { TaskAndAdvanceDeps } from "./task-and-advance";
+
+/**
+ * Who started a run. `actor` records `userAuthz.actorId` as the run's
+ * `triggeredByUserId`. `system` stores null, for runs a system path starts
+ * on a user's behalf (default pipeline assignment during integration sync).
+ * `{ automationId }` stores null and records the automation that started the
+ * run, plus the schedule and the cron time it runs for when a schedule rule
+ * fired it, or the Slack thread and event when a mention started it.
+ */
+export type PipelineRunStarter =
+  | "actor"
+  | "system"
+  | {
+      automationId: UuidV7;
+      schedule?: { scheduleId: UuidV7; scheduledFor: Date };
+      slack?: { threadId: UuidV7; eventId: string };
+    };
+
+export type CreatePipelineRunCommand = {
+  projectId: UuidV7;
+  /** The pipeline graph id. */
+  pipeline: UuidV7;
+  /** A version number; the active version when omitted. */
+  version?: number | undefined;
+  workItemId: UuidV7 | null;
+  /** The resolved input, checked against the version's `inputSchema`. */
+  input: AnyJsonObject;
+  startedBy: PipelineRunStarter;
+  /**
+   * Create the run held (decision 13): `active`, `startedAt` null and not
+   * advanced, for its owner's `promoteNext` to start later.
+   */
+  hold?: boolean;
+};
 
 export type CreatePipelineRunDeps = TaskAndAdvanceDeps &
   PipelineRunReadDeps & {
     userAuthz: UserAuthorizationService;
     pipelineGraphRepo: PipelineGraphRepo;
-    /**
-     * `actor` records `userAuthz.actorId` as the run's `triggeredByUserId`.
-     * `system` stores null, for runs a system path starts on a user's behalf
-     * (default pipeline assignment during integration sync).
-     * `{ automationId }` stores null and records the automation that started
-     * the run.
-     */
-    triggeredBy: "actor" | "system" | { automationId: UuidV7 };
   };
 
 export type CreatePipelineRunError =
   ResourceNotFoundError | CoreValidationError | ResourceConflictError;
 
 /**
- * Starts a run of the pipeline's active version (or `version`) against a
- * work item: inserts the run, then advances it with `start` in the same
- * transaction. Only one open run per work item and pipeline.
+ * Starts a run of the pipeline's active version (or `version`), optionally
+ * about a work item: checks `input` against the version's `inputSchema`
+ * (`PIPELINE_RUN_INPUT_INVALID`), inserts the run, then advances it with
+ * `start` in the same transaction. Only one open run per work item and
+ * pipeline; a run with no work item has no such rule. With `hold`, the run
+ * is created but not started.
  */
 export const createPipelineRun = async (
-  input: CreatePipelineExecutionInput,
+  command: CreatePipelineRunCommand,
   deps: CreatePipelineRunDeps,
 ): Promise<Result<PipelineExecutionContract, CreatePipelineRunError>> => {
-  const parsed = createPipelineExecutionInputSchema.parse(input);
   await deps.userAuthz.requireProjectPermission({
-    projectId: parsed.projectId,
+    projectId: command.projectId,
     permission: "executions:write",
     dbExecutor: deps.dbExecutor,
   });
-  const pipelineGraphId = parseUuidV7(parsed.pipelineDefinitionId);
-  const workItemId = parseWorkItemId(parsed.workItemId);
+  const { startedBy, workItemId } = command;
 
   const db: DbExecutor = deps.dbExecutor ?? getDb();
-  let completion: RunCompletion | null = null;
+  let completions: RunCompletion[] = [];
   const created = await db.transaction(
     async (tx): Promise<Result<PipelineRunEntity, CreatePipelineRunError>> => {
       const handle = await deps.pipelineGraphRepo.loadHandle(
-        pipelineGraphId,
+        command.pipeline,
         tx,
       );
-      if (!handle || handle.projectId !== parsed.projectId) {
+      if (!handle || handle.projectId !== command.projectId) {
         return Result.err(
-          new ResourceNotFoundError("Pipeline graph", pipelineGraphId),
+          new ResourceNotFoundError("Pipeline graph", command.pipeline),
         );
       }
       if (handle.isArchived) {
@@ -82,7 +107,7 @@ export const createPipelineRun = async (
         );
       }
       const version =
-        parsed.version === undefined
+        command.version === undefined
           ? handle.currentVersionId
             ? await deps.pipelineGraphVersionRepo.load(
                 handle.currentVersionId,
@@ -91,11 +116,11 @@ export const createPipelineRun = async (
             : null
           : await deps.pipelineGraphVersionRepo.loadByNumber(
               handle.id,
-              parsed.version,
+              command.version,
               tx,
             );
       if (!version) {
-        return parsed.version === undefined
+        return command.version === undefined
           ? Result.err(
               new CoreValidationError(
                 "Pipeline has no active version",
@@ -105,46 +130,68 @@ export const createPipelineRun = async (
           : Result.err(
               new ResourceNotFoundError(
                 "Pipeline graph version",
-                `${handle.key}@${String(parsed.version)}`,
+                `${handle.key}@${String(command.version)}`,
               ),
             );
       }
 
-      const existing =
-        await deps.pipelineRunRepo.listByWorkItemAndPipelineGraphId(
-          workItemId,
-          handle.id,
-          tx,
-        );
-      if (existing.some((run) => run.isOpen)) {
+      const problems = validateRunInput(
+        command.input,
+        version.definitionJson.inputSchema,
+      );
+      if (problems.length > 0) {
         return Result.err(
-          new ResourceConflictError(
-            "Pipeline run",
-            `${parsed.workItemId}/${handle.id}`,
+          new CoreValidationError(
+            `The input doesn't fit pipeline "${handle.key}": ${problems.map((problem) => problem.message).join("; ")}`,
+            "PIPELINE_RUN_INPUT_INVALID",
+            { problems },
           ),
         );
       }
 
+      if (workItemId !== null) {
+        const existing =
+          await deps.pipelineRunRepo.listByWorkItemAndPipelineGraphId(
+            parseWorkItemId(workItemId),
+            handle.id,
+            tx,
+          );
+        if (existing.some((run) => run.isOpen)) {
+          return Result.err(
+            new ResourceConflictError(
+              "Pipeline run",
+              `${workItemId}/${handle.id}`,
+            ),
+          );
+        }
+      }
+
       const now = deps.timeProvider.now();
+      const automation = typeof startedBy === "object" ? startedBy : null;
       const run = await deps.pipelineRunRepo.create(
         PipelineRunEntity.create({
-          projectId: parsed.projectId,
-          workItemId: parseUuidV7(parsed.workItemId),
+          projectId: command.projectId,
+          workItemId,
           pipelineGraphId: handle.id,
           pipelineGraphVersionId: version.id,
           status: "active",
+          inputJson: command.input,
           triggeredByUserId:
-            deps.triggeredBy === "actor" ? deps.userAuthz.actorId : null,
-          startedByAutomationId:
-            typeof deps.triggeredBy === "object"
-              ? deps.triggeredBy.automationId
-              : null,
-          startedAt: now,
+            startedBy === "actor" ? deps.userAuthz.actorId : null,
+          startedByAutomationId: automation?.automationId ?? null,
+          startedByScheduleId: automation?.schedule?.scheduleId ?? null,
+          scheduledFor: automation?.schedule?.scheduledFor ?? null,
+          startedBySlackThreadId: automation?.slack?.threadId ?? null,
+          startedBySlackEventId: automation?.slack?.eventId ?? null,
+          startedAt: command.hold ? null : now,
           createdAt: now,
           updatedAt: now,
         }),
         tx,
       );
+      if (command.hold) {
+        return Result.ok(run);
+      }
       const started = await advancePipelineRun(
         run.id,
         { type: "start" },
@@ -154,7 +201,7 @@ export const createPipelineRun = async (
       if (!started.ok) {
         throw started.error;
       }
-      completion = started.value.completion;
+      completions = started.value.completions;
       return Result.ok(started.value.run);
     },
   );
@@ -162,7 +209,8 @@ export const createPipelineRun = async (
     return created;
   }
   if (!deps.dbExecutor) {
-    await reportRunCompletion(completion, deps);
+    deps.outbox.kickAfterCommit();
+    await reportRunCompletions(completions, deps);
   }
   const [contract] = await projectPipelineRunsToContracts(
     [created.value],

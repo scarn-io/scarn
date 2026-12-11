@@ -43,7 +43,7 @@ const nestedSteps: StepCatalog = {
 const nestedPipeline = {
   schemaVersion: 1,
   key: "nested",
-  start: { to: "modules", args: { request: "workItem.title" } },
+  start: { to: "modules", args: { request: { value: "Checkout crashes" } } },
   nodes: {
     modules: {
       kind: "step",

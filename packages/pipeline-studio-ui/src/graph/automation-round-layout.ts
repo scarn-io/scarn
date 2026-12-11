@@ -38,7 +38,7 @@ export const LANE_TITLE: Record<RoundLane, string> = {
   automation: "Automation · events & rules",
   workItem: "This work item",
   child: "Child work items",
-  noWorkItem: "Scheduled · no work item",
+  noWorkItem: "No work item",
 };
 
 /** Node handle ids every round node carries: forward edges run right to left, back edges leave and enter from the top. */
@@ -96,7 +96,7 @@ export type AutomationRoundLayout = {
 
 /**
  * Which lane a node sits in: the work item its target runs `on`, no work item
- * for a schedule rule's step, or the automation itself.
+ * for a schedule rule's step or pipeline, or the automation itself.
  */
 export function laneOf(node: RoundNode): RoundLane {
   switch (node.kind) {
@@ -104,6 +104,7 @@ export function laneOf(node: RoundNode): RoundLane {
       if (node.on === null) return "noWorkItem";
       return node.on === "child" ? "child" : "workItem";
     case "pipeline":
+      if (node.on === null) return "noWorkItem";
       return node.on === "child" ? "child" : "workItem";
     case "person":
       return "child";

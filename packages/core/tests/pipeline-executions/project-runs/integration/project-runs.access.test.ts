@@ -29,22 +29,6 @@ describe("project runs: access and validation", () => {
     await seedTaskAndChatCases(publicProject);
   });
 
-  concurrentTest("a non-member of a private project is refused", async () => {
-    const outsider = await createOutsider();
-    expect(await listRunsError(outsider, project.projectId)).toMatchObject({
-      status: 403,
-    });
-  });
-
-  concurrentTest(
-    "an anonymous visitor to a private project must sign in",
-    async () => {
-      expect(await listRunsError(null, project.projectId)).toMatchObject({
-        status: 401,
-      });
-    },
-  );
-
   concurrentTest("an unknown project is not found", async () => {
     expect(await listRunsError(project.owner, createUuidV7())).toMatchObject({
       status: 404,

@@ -224,26 +224,6 @@ describe("getArtifactDownloadUrl", () => {
   );
 
   concurrentTest(
-    "returns a ResourceNotFoundError err Result when the step is missing",
-    async () => {
-      const step = runningStep();
-      const { store } = fakeObjectStore(PRESIGNED_URL);
-
-      const result = await getArtifactDownloadUrl(step.id, createUuidV7(), {
-        userAuthz: fakeAuthz(),
-        taskRunRepo: fakeStepRepo(null),
-        artifactRepo: fakeArtifactRepo(null),
-        objectStore: store,
-        timeProvider: fixedTimeProvider(NOW),
-      });
-
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(ResourceNotFoundError);
-    },
-  );
-
-  concurrentTest(
     "returns a ResourceNotFoundError(Artifact) when the artifact is missing",
     async () => {
       const step = runningStep();

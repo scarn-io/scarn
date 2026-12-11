@@ -68,6 +68,7 @@ export const followUpOf = (
     previousTaskId: task.id,
     startedByScheduleId: null,
     scheduledFor: null,
+    pipelineRunId: null,
     createdAt: props.now,
     updatedAt: props.now,
   });

@@ -8,6 +8,7 @@ import {
   beforeEach,
   describe,
   expect,
+  jest,
   mock,
   test,
 } from "bun:test";
@@ -42,8 +43,7 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
   }),
 }));
 
-const { act, cleanup, renderHook, waitFor } =
-  await import("@testing-library/react");
+const { act, cleanup, renderHook } = await import("@testing-library/react");
 const { useWorkItemTasks } = await import("./use-work-item-tasks");
 
 const originalEvent = globalThis.Event;
@@ -67,10 +67,17 @@ function setHidden(value: boolean) {
   });
 }
 
-async function idle(ms: number) {
+async function flush() {
   await act(async () => {
-    await Bun.sleep(ms);
+    for (let index = 0; index < 10; index += 1) await Promise.resolve();
   });
+}
+
+async function advance(ms: number) {
+  act(() => {
+    jest.advanceTimersByTime(ms);
+  });
+  await flush();
 }
 
 describe("useWorkItemTasks polling", () => {
@@ -79,9 +86,11 @@ describe("useWorkItemTasks polling", () => {
     taskStatus = "running";
     hidden = false;
     installDom();
+    jest.useFakeTimers();
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     cleanup();
   });
 
@@ -91,10 +100,13 @@ describe("useWorkItemTasks polling", () => {
 
   test("polls while a Task is still moving", async () => {
     renderHook(() => useWorkItemTasks(projectId, workItemId, POLL_MS));
+    await flush();
+    expect(requests).toBe(1);
 
-    await waitFor(() => {
-      expect(requests).toBeGreaterThanOrEqual(3);
-    });
+    await advance(POLL_MS);
+    expect(requests).toBe(2);
+    await advance(POLL_MS);
+    expect(requests).toBe(3);
   });
 
   test("stops polling once no Task is moving", async () => {
@@ -102,42 +114,37 @@ describe("useWorkItemTasks polling", () => {
     const { result } = renderHook(() =>
       useWorkItemTasks(projectId, workItemId, POLL_MS),
     );
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false);
-    });
+    await flush();
+    expect(result.current.loading).toBe(false);
 
-    await idle(POLL_MS * 3);
+    await advance(POLL_MS * 3);
     expect(requests).toBe(1);
   });
 
   test("a hidden tab skips due polls, then reloads once on becoming visible and resumes", async () => {
     renderHook(() => useWorkItemTasks(projectId, workItemId, POLL_MS));
-    await waitFor(() => {
-      expect(requests).toBe(1);
-    });
+    await flush();
+    expect(requests).toBe(1);
 
     setHidden(true);
-    await idle(POLL_MS * 4);
+    await advance(POLL_MS * 4);
     expect(requests).toBe(1);
 
     setHidden(false);
-    await waitFor(() => {
-      expect(requests).toBe(2);
-    });
-    await waitFor(() => {
-      expect(requests).toBeGreaterThanOrEqual(3);
-    });
+    await flush();
+    expect(requests).toBe(2);
+    await advance(POLL_MS);
+    expect(requests).toBe(3);
   });
 
   test("mounting in a hidden tab waits until it becomes visible", async () => {
     hidden = true;
     renderHook(() => useWorkItemTasks(projectId, workItemId, POLL_MS));
-    await idle(POLL_MS * 3);
+    await advance(POLL_MS * 3);
     expect(requests).toBe(0);
 
     setHidden(false);
-    await waitFor(() => {
-      expect(requests).toBe(1);
-    });
+    await flush();
+    expect(requests).toBe(1);
   });
 });

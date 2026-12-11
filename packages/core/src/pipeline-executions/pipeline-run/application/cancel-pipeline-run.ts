@@ -19,7 +19,7 @@ import {
   type PipelineRunCommandDeps,
 } from "./command-pipeline-run";
 import { deleteTaskSessions } from "@scarn/core/tasks/task-run/application/delete-task-sessions";
-import { reportRunCompletion } from "./report-run-completion";
+import { reportRunCompletions } from "./report-run-completion";
 
 /** Cancels the run's open Tasks, visits and lanes, and marks it cancelled. */
 export const cancelPipelineRun = async (
@@ -91,15 +91,12 @@ export const cancelPipelineExecutions = async (
       );
       cancelledIds.push(pipelineRunId);
       endedSessionObjectKeys.push(...advanced.endedSessionObjectKeys);
-      if (advanced.completion) {
-        completions.push(advanced.completion);
-      }
+      completions.push(...advanced.completions);
     }
   });
   if (!deps.dbExecutor) {
-    for (const completion of completions) {
-      await reportRunCompletion(completion, deps);
-    }
+    deps.outbox.kickAfterCommit();
+    await reportRunCompletions(completions, deps);
     await deleteTaskSessions(endedSessionObjectKeys, deps);
   }
   return Result.ok({ cancelledIds, skippedIds });

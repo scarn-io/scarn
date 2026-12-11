@@ -11,10 +11,12 @@
  * 3. Otherwise → a follow-up of the latest Task. It joins that Task's group
  *    instances; a full group refuses the message (409) and nothing is
  *    stored. Let in, it waits for its turn (`waiting_for_turn`) while the
- *    conversation has a turn running, else its first run is queued.
+ *    conversation has a turn running, else its first run is queued. A keyed
+ *    conversation refuses it (409 `CONVERSATION_OWNED_BY_RUN`): its turns
+ *    come from pipeline runs.
  */
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { ResourceNotFoundError } from "@scarn/core/lib/errors";
+import { CoreError, ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import {
@@ -28,6 +30,7 @@ import {
 } from "@scarn/core/tasks/task/application/resume-task";
 import {
   ConcurrencyGroupFullError,
+  scopedToTask,
   type TaskGroup,
 } from "@scarn/core/tasks/task/application/task-group";
 import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
@@ -42,7 +45,6 @@ import {
 import type { ConversationEntity } from "../domain/conversation-entity";
 import {
   ConversationMessageEntity,
-  type ConversationMessageExternalAuthor,
   type PersonAuthor,
 } from "../domain/conversation-message-entity";
 
@@ -53,7 +55,6 @@ export type SendMessageDeps = ActOnTaskDeps & {
 
 /** What delivering a message needs, without who may send it. */
 type DeliverMessageDeps = Omit<SendMessageDeps, "userAuthz">;
-export type SendMessageFromIntegrationDeps = DeliverMessageDeps;
 
 /** The conversation, and the Task that will take the message. */
 export type SentMessage = ActedOnTask & { taskId: TaskEntity["id"] };
@@ -143,7 +144,7 @@ const createFollowUp = async (
   const arrival = await deps.taskGroup.arrive(memberships, tx);
   if (arrival.decision === "drop") {
     throw new ConcurrencyGroupFullError(
-      arrival.group,
+      scopedToTask(arrival.group, latest),
       arrival.heldBy,
       arrival.holders,
     );
@@ -174,6 +175,31 @@ const createFollowUp = async (
   );
   deps.workNotifier.enqueued(run.projectId);
   return task;
+};
+
+/**
+ * A keyed conversation belongs to the pipeline runs that name its key
+ * (decision 9 of `docs/plans/slack-mention-pipelines.md`): a message may
+ * answer or join a run's turn, but a follow-up would skip the pipeline.
+ */
+const refuseFollowUpOfRun = async (
+  locked: LockedConversation,
+  deps: DeliverMessageDeps,
+  tx: DbExecutor,
+): Promise<void> => {
+  if (
+    locked.conversation.key === null ||
+    (await nextTurnWaits(locked, deps, tx)) ||
+    latestContinues(locked)
+  ) {
+    return;
+  }
+  throw new CoreError({
+    code: "CONVERSATION_OWNED_BY_RUN",
+    message: `Conversation ${locked.conversation.id} belongs to pipeline runs; start a run to continue it`,
+    status: 409,
+    meta: { conversationId: locked.conversation.id },
+  });
 };
 
 /** Stores the message and gives it to the turn that takes it (module doc). */
@@ -229,6 +255,7 @@ export const sendMessage = async (
     permission: "comments:write",
     dbExecutor: tx,
   });
+  await refuseFollowUpOfRun(locked, deps, tx);
   return Result.ok(
     await deliver(
       locked,
@@ -236,37 +263,6 @@ export const sendMessage = async (
         body: parsed.body,
         author: { authorUserId: deps.userAuthz.actorId },
       },
-      deps,
-      tx,
-    ),
-  );
-};
-
-/**
- * `sendMessage` on behalf of someone outside Scarn, through a project
- * integration (a bound Slack thread; `explicit-chats.md` decision 14):
- * `author` writes the message and a follow-up it starts is the latest
- * Task's, so it keeps that Task's starter and chat config. The caller has
- * already decided the message is allowed (being in a mapped channel is the
- * permission) and that the conversation is the integration's.
- */
-export const sendMessageFromIntegration = async (
-  input: SendConversationMessageInput,
-  author: ConversationMessageExternalAuthor,
-  deps: DeliverMessageDeps,
-  tx: DbExecutor,
-): Promise<Result<SentMessage, ResourceNotFoundError>> => {
-  const parsed = sendConversationMessageInputSchema.parse(input);
-  const locked = await lockConversation(parsed.conversationId, deps, tx);
-  if (!locked) {
-    return Result.err(
-      new ResourceNotFoundError("Conversation", parsed.conversationId),
-    );
-  }
-  return Result.ok(
-    await deliver(
-      locked,
-      { body: parsed.body, author: { authorExternal: author } },
       deps,
       tx,
     ),

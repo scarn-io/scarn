@@ -8,7 +8,6 @@ import {
   pipelineGraphVersions,
   pipelineGraphs,
   pipelineRuns,
-  workItemComments,
   workItems,
 } from "@scarn/core/lib/db/schema";
 import type { DecisionBody } from "@scarn/sdk/contracts/pipeline-document";
@@ -26,9 +25,9 @@ type RawWaitRow = {
   visit_id: string;
   node_id: string;
   pipeline_name: string;
-  work_item_id: string;
-  work_item_platform_key: string;
-  work_item_title: string;
+  work_item_id: string | null;
+  work_item_platform_key: string | null;
+  work_item_title: string | null;
   work_item_created_by_user_id: string | null;
   run_triggered_by_user_id: string | null;
   asked_at: string;
@@ -64,12 +63,11 @@ const openWaitsOnUser = (projectId: UuidV7, userId: UuidV7) => sql`
   select 'reply' as kind, r.id as pipeline_run_id, q.visit_id, v.node_id,
     r.triggered_by_user_id as run_triggered_by_user_id, r.pipeline_graph_id,
     r.work_item_id, q.created_at as asked_ts, q.id as question_id,
-    q.comment_id, c.body, null::text as title, null::jsonb as actions
+    q.comment_id, q.body, null::text as title, null::jsonb as actions
   from ${nodeVisitQuestions} q
   join ${pipelineRuns} r on r.id = q.pipeline_run_id
   join ${nodeVisits} v on v.id = q.visit_id
-  join ${workItemComments} c on c.id = q.comment_id
-  join ${workItems} w on w.id = r.work_item_id
+  left join ${workItems} w on w.id = r.work_item_id
   where r.project_id = ${projectId} and q.status = 'open'
     and (w.created_by_user_id = ${userId} or r.triggered_by_user_id = ${userId})
   union all
@@ -80,7 +78,7 @@ const openWaitsOnUser = (projectId: UuidV7, userId: UuidV7) => sql`
   from ${nodeVisits} v
   join ${pipelineRuns} r on r.id = v.pipeline_run_id
   join ${pipelineGraphVersions} gv on gv.id = r.pipeline_graph_version_id
-  join ${workItems} w on w.id = r.work_item_id
+  left join ${workItems} w on w.id = r.work_item_id
   where r.project_id = ${projectId} and r.status in ('active', 'waiting')
     and v.node_kind = 'wait' and v.status = 'waiting'
     and gv.definition_json -> 'nodes' -> v.node_id ->> 'for' = 'decision'
@@ -96,11 +94,14 @@ const toRecord = (row: RawWaitRow): ProjectInboxWaitRecord => {
     visitId: parseUuidV7(row.visit_id),
     nodeId: row.node_id,
     pipelineName: row.pipeline_name,
-    workItem: {
-      id: parseUuidV7(row.work_item_id),
-      platformKey: row.work_item_platform_key,
-      title: row.work_item_title,
-    },
+    workItem:
+      row.work_item_id === null
+        ? null
+        : {
+            id: parseUuidV7(row.work_item_id),
+            platformKey: row.work_item_platform_key ?? "",
+            title: row.work_item_title ?? "",
+          },
     waitingOnUserIds: [
       ...new Set(
         [
@@ -116,7 +117,7 @@ const toRecord = (row: RawWaitRow): ProjectInboxWaitRecord => {
         ...base,
         kind: "reply",
         questionId: parseUuidV7(row.question_id ?? ""),
-        commentId: parseUuidV7(row.comment_id ?? ""),
+        commentId: optionalUuid(row.comment_id),
         body: row.body ?? "",
       }
     : {
@@ -225,7 +226,7 @@ export class DrizzleProjectInboxWaitReader implements ProjectInboxWaitReader {
         x.run_triggered_by_user_id, ${isoUtc("x.asked_ts")} as asked_at,
         x.question_id, x.comment_id, x.body, x.title, x.actions
       from (${openWaitsOnUser(projectId, userId)}) x
-      join ${workItems} w on w.id = x.work_item_id
+      left join ${workItems} w on w.id = x.work_item_id
       join ${pipelineGraphs} g on g.id = x.pipeline_graph_id
       order by x.asked_ts desc, x.visit_id desc
       limit ${limit}

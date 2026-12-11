@@ -1,59 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import {
-  validateAutomation,
-  type AutomationCatalog,
-} from "../../src/automations";
+import { validateAutomation } from "../../src/automations";
 import { expectError } from "../pipelines/helpers";
-
-const catalog: AutomationCatalog = {
-  steps: {
-    plan: {
-      inputSchema: { type: "object", properties: {} },
-      resultSchema: { type: "object" },
-      errors: [],
-    },
-    research: {
-      inputSchema: {
-        type: "object",
-        properties: {
-          question: { type: "string" },
-          tags: { type: "array", items: { type: "string" } },
-        },
-        required: ["question"],
-        additionalProperties: false,
-      },
-      resultSchema: { type: "object" },
-      errors: [],
-    },
-  },
-  pipelines: new Set(["bugfix"]),
-  automations: new Map([
-    ["wayfinder", "workItem"],
-    ["triage", "project"],
-  ]),
-};
-
-const wayfinder = (rules: object[]) => ({
-  kind: "automation",
-  schemaVersion: 1,
-  key: "wayfinder",
-  scope: "workItem",
-  rules,
-});
-
-const project = (rules: object[]) => ({
-  kind: "automation",
-  schemaVersion: 1,
-  key: "triage",
-  scope: "project",
-  rules,
-});
-
-const research = (args: object, event = "child.ready") => ({
-  key: "research",
-  event,
-  next: { routes: [{ kind: "step", to: "research", args, on: "workItem" }] },
-});
+import { catalog, project, research, wayfinder } from "./validate-fixtures";
 
 describe("validateAutomation", () => {
   test.concurrent("accepts a valid work-item automation", () => {
@@ -217,6 +165,87 @@ describe("validateAutomation", () => {
     expect(field.errors).toEqual([]);
   });
 
+  test.concurrent("checks pipeline args against the pipeline input", () => {
+    const pipeline = (to: string, args?: object) =>
+      project([
+        {
+          key: "ready",
+          event: "workItem.ready",
+          next: {
+            routes: [
+              {
+                kind: "pipeline",
+                to,
+                ...(args === undefined ? {} : { args }),
+                on: "workItem",
+              },
+            ],
+          },
+        },
+      ]);
+    const at = "/rules/0/next/routes/0/args";
+    expect(
+      validateAutomation(
+        pipeline("triage", {
+          ticket: "event.workItem.platformKey",
+          summary: "event.workItem.title",
+        }),
+        catalog,
+      ).errors,
+    ).toEqual([]);
+    expectError(validateAutomation(pipeline("triage"), catalog).errors, {
+      path: `${at}/summary`,
+      code: "missing_arg",
+      messageIncludes: 'pipeline "triage"',
+    });
+    expectError(
+      validateAutomation(
+        pipeline("triage", {
+          ticket: "event.workItem.labels",
+          summary: { value: "s" },
+        }),
+        catalog,
+      ).errors,
+      { path: `${at}/ticket`, code: "type_mismatch" },
+    );
+    expectError(
+      validateAutomation(
+        pipeline("triage", {
+          ticket: { value: "t" },
+          summary: { value: "s" },
+          sumary: { value: "s" },
+        }),
+        catalog,
+      ).errors,
+      { path: `${at}/sumary`, code: "extra_arg" },
+    );
+    expect(validateAutomation(pipeline("bugfix"), catalog).errors).toEqual([]);
+    expectError(
+      validateAutomation(pipeline("bugfix", { x: { value: 1 } }), catalog)
+        .errors,
+      {
+        path: `${at}/x`,
+        code: "extra_arg",
+        hint: "It takes no inputs; remove the arg",
+      },
+    );
+  });
+
+  test.concurrent("a work item's platformKey and id are string refs", () => {
+    for (const question of [
+      "event.workItem.platformKey",
+      "event.workItem.id",
+      "event.child.platformKey",
+      "event.child.id",
+    ]) {
+      const result = validateAutomation(
+        wayfinder([research({ question })]),
+        catalog,
+      );
+      expect(result.errors).toEqual([]);
+    }
+  });
+
   test.concurrent("refs must exist on the rule's event", () => {
     const at = "/rules/0/next/routes/0/args/question";
     const child = validateAutomation(
@@ -290,125 +319,6 @@ describe("validateAutomation", () => {
       withWhen({ path: "event.workItem.title", op: "greaterThan", value: 1 })
         .errors,
       { path: `${at}/value`, code: "type_mismatch" },
-    );
-  });
-
-  describe("schedule rules", () => {
-    const schedule = (args: object, when?: object) =>
-      project([
-        {
-          key: "poll",
-          event: "schedule",
-          cron: "*/15 * * * *",
-          next: {
-            routes: [
-              {
-                ...(when === undefined ? {} : { when }),
-                kind: "step",
-                to: "poll",
-                args,
-              },
-            ],
-          },
-        },
-      ]);
-    const scheduleCatalog: AutomationCatalog = {
-      ...catalog,
-      steps: {
-        ...catalog.steps,
-        poll: {
-          inputSchema: {
-            type: "object",
-            properties: {
-              key: { type: "string" },
-              since: { type: ["string", "null"] },
-              until: { type: "string" },
-              timezone: { type: "string" },
-            },
-            additionalProperties: false,
-          },
-          resultSchema: { type: "object" },
-          errors: [],
-        },
-      },
-    };
-    const at = "/rules/0/next/routes/0/args";
-
-    test.concurrent("accepts event.schedule refs in args and when", () => {
-      const result = validateAutomation(
-        schedule(
-          {
-            key: "event.schedule.key",
-            since: "event.schedule.previousScheduledFor",
-            until: "event.schedule.scheduledFor",
-            timezone: "event.schedule.timezone",
-          },
-          { path: "event.schedule.previousScheduledFor", op: "exists" },
-        ),
-        scheduleCatalog,
-      );
-      expect(result.errors).toEqual([]);
-      expect(result.ok).toBe(true);
-    });
-
-    test.concurrent("types event.schedule refs", () => {
-      const result = validateAutomation(
-        schedule({ until: "event.schedule.previousScheduledFor" }),
-        scheduleCatalog,
-      );
-      expectError(result.errors, {
-        path: `${at}/until`,
-        code: "type_mismatch",
-      });
-    });
-
-    test.concurrent("reports unknown and work-item refs", () => {
-      const unknown = validateAutomation(
-        schedule({ until: "event.schedule.scheduledFro" }),
-        scheduleCatalog,
-      );
-      expectError(unknown.errors, {
-        path: `${at}/until`,
-        code: "unknown_path",
-        hint: 'Did you mean "event.schedule.scheduledFor"?',
-      });
-      const workItem = validateAutomation(
-        schedule({ until: "event.workItem.title" }),
-        scheduleCatalog,
-      );
-      expectError(workItem.errors, {
-        path: `${at}/until`,
-        code: "reference_not_allowed",
-      });
-    });
-
-    test.concurrent("event.schedule refs only exist on schedule rules", () => {
-      const result = validateAutomation(
-        wayfinder([research({ question: "event.schedule.key" })]),
-        catalog,
-      );
-      expectError(result.errors, {
-        path: "/rules/0/next/routes/0/args/question",
-        code: "reference_not_allowed",
-      });
-    });
-
-    test.concurrent(
-      "reports a schedule rule's bad cron as a schema error",
-      () => {
-        const result = validateAutomation(
-          project([
-            {
-              key: "poll",
-              event: "schedule",
-              cron: "0 0 L * *",
-              next: { routes: [{ kind: "skip" }] },
-            },
-          ]),
-          scheduleCatalog,
-        );
-        expectError(result.errors, { path: "/rules/0/cron", code: "schema" });
-      },
     );
   });
 });

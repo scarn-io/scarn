@@ -8,6 +8,7 @@ import type {
 import { visitBaseBranch } from "../domain/engine/decide";
 import {
   loadRunState,
+  passConversationTurn,
   type AdvancePipelineRunDeps,
 } from "./advance-pipeline-run";
 
@@ -61,11 +62,23 @@ export const findVisitBaseBranch = async (
   };
 };
 
-/** `TaskPipelineRunPort` over the pipeline run tables. */
+/**
+ * `TaskPipelineRunPort` over the pipeline run tables. `advanceDeps` is read
+ * when a turn passes, since the advance deps include this port.
+ */
 export const pipelineTaskPipelineRunPort = (
   deps: VisitBaseBranchDeps,
+  advanceDeps: () => AdvancePipelineRunDeps,
 ): TaskPipelineRunPort => ({
   findForTask: (taskId, tx) =>
     deps.pipelineRunRepo.findRunStarterByTaskId(taskId, tx),
   findVisitBaseBranch: (taskId, tx) => findVisitBaseBranch(taskId, deps, tx),
+  passConversationTurn: async (conversationId, tx, endedTaskSessions) => {
+    await passConversationTurn(
+      conversationId,
+      advanceDeps(),
+      tx,
+      endedTaskSessions,
+    );
+  },
 });

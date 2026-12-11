@@ -280,7 +280,7 @@ describe("split rules", () => {
   test.concurrent("the start transition can't use each", () => {
     const document = clone(itemsPipeline());
     (document["start"] as Record<string, unknown>)["each"] = {
-      over: "workItem.title",
+      over: "input.files",
     };
     expectError(errorsOf(document, itemSteps), {
       code: "split",

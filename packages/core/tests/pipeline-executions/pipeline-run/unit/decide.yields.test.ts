@@ -191,6 +191,8 @@ describe("decide: step visits that hand over", () => {
       id: "stray",
       visitId: visit.id,
       commentId: "comment",
+      body: "Stray question",
+      answerBody: null,
       status: "open",
       answerCommentId: null,
       answeredByUserId: null,

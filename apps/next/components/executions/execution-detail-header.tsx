@@ -38,7 +38,7 @@ const truncateSx = {
 
 export type ExecutionDetailHeaderProps = Pick<
   RunHeaderProps,
-  "run" | "viewerUserId" | "stepsSoFar" | "placesAtOnce"
+  "run" | "viewerUserId" | "stepsSoFar" | "placesAtOnce" | "alsoMatched"
 > & {
   /** The title while the run's row is not loaded (or is not a row). */
   fallbackTitle: string;
@@ -59,6 +59,7 @@ export function ExecutionDetailHeader({
   viewerUserId,
   stepsSoFar,
   placesAtOnce,
+  alsoMatched,
   fallbackTitle,
   onRerun,
   rerunDisabled,
@@ -148,6 +149,7 @@ export function ExecutionDetailHeader({
         viewerUserId={viewerUserId}
         stepsSoFar={stepsSoFar}
         placesAtOnce={placesAtOnce}
+        alsoMatched={alsoMatched}
         fallbackTitle={run ? undefined : fallbackTitle}
         actions={actions}
       />

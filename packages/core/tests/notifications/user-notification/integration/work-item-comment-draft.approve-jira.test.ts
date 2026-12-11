@@ -1,198 +1,327 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { fixedTimeProvider, unwrapAsync } from "tests/utils";
-import { createScarnTreaty } from "tests/treaty";
-import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
-import { parseUuidV7 } from "@/common/contracts/uuid-v7";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { projectMemberships, secrets } from "@/lib/db/schema";
+import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
+import { unwrapAsync } from "tests/utils";
+import {
+  createSecretsTestUser,
+  daysFromNow,
+  SECRETS_TEST_NOW,
+} from "tests/secrets/secret/integration/secret-test-support";
 import {
   installJiraCommentClientMock,
   MOCKED_JIRA_COMMENT_ID,
   uninstallJiraCommentClientMock,
 } from "./comment-draft-jira-fetch-support";
 import {
-  emitNotificationSignal,
-  findPendingDraftByBody,
-} from "./emit-notification-signal-support";
+  approve,
+  createProject,
+  createWorkItem,
+  JIRA_BASE_URL,
+  jira,
+  loadDeliveries,
+  loadSecretRow,
+  saveJiraSecret,
+  seedDraft,
+  seedProviderDraft,
+} from "./comment-draft-approve-support";
 
 /**
- * Exercises the Jira half of Phase 1/2's `approveCommentDraft`: an approve
- * request with no `credential` 400s with `JIRA_API_KEY_REQUIRED` (Decision 4),
- * and a request with one posts the (possibly human-edited) draft body to
- * Jira, records a `sent` `notification_deliveries` row, and promotes an
- * agent-authored `work_item_comments` row — the same tail already exercised
- * by `work-item-comment-draft.approve.test.ts` for GitHub, now reached via
- * the Jira branch.
+ * Jira-only approve behaviour: credentials from a saved `jira_api_key`
+ * secret, and resolving which of several Jira integrations a draft posts
+ * to. The shared Jira happy path, missing-credential and failure cases live
+ * in `work-item-comment-draft.approve.test.ts`.
  *
- * `postJiraIssueComment` is substituted via `mock.module`
- * (`comment-draft-jira-fetch-support.ts`) rather than a faked
- * `globalThis.fetch`. `createApp`/
- * `createAppContext` are imported dynamically, *after* the mock is
- * registered, so `approve-comment-draft.ts`'s import of the real
- * `jira-comment-client` module resolves to the mock — mirroring the
- * dynamic-import ordering in `ingest-jira-issues.test.ts`. `mock.module`
- * mutates global module resolution, so this file uses plain serial `test`
- * rather than `concurrentTest`, exactly like the GitHub approve tests do
- * for their own (different) shared mutable state.
+ * `postJiraIssueComment` is replaced via `mock.module`, so tests run
+ * serially.
  */
-describe("approve comment draft — Jira happy path", () => {
+describe("approve comment draft — Jira", () => {
   afterEach(async () => {
     await uninstallJiraCommentClientMock();
     mock.restore();
   });
 
-  test("400s without a Jira credential, then posts the edited body to Jira, records a sent delivery, and promotes an agent-authored comment", async () => {
-    await installJiraCommentClientMock();
+  describe("Jira saved-secret credentials", () => {
+    const seedJiraDraft = async () => {
+      const { calls } = await installJiraCommentClientMock();
+      const seeded = await seedProviderDraft(jira);
+      return { calls, ...seeded };
+    };
 
-    const { createApp } = await import("@scarn/api/app");
-    const { createAppContext } = await import("@/lib/di");
-    const { DrizzleUserNotificationRepo } =
-      await import("@/notifications/user-notification/infra/drizzle-user-notification-repo");
-    const { DrizzleNotificationDeliveryRepo } =
-      await import("@/notifications/notification-delivery/infra/drizzle-notification-delivery-repo");
+    test("a saved secret posts with its own email and token, and marks it used", async () => {
+      const { calls, owner, notificationId } = await seedJiraDraft();
+      const token = `saved-token-${crypto.randomUUID()}`;
+      const secret = await saveJiraSecret(owner, {
+        email: "saved@acme.test",
+        value: token,
+      });
 
-    const NOW = new Date("2026-04-22T12:00:00.000Z");
-    const userNotificationRepo = new DrizzleUserNotificationRepo();
-    const notificationDeliveryRepo = new DrizzleNotificationDeliveryRepo();
-    const app = createApp(
-      createAppContext({
-        timeProvider: fixedTimeProvider(NOW),
-        userNotificationRepo,
-        notificationDeliveryRepo,
-      }),
-    );
-    const apiClient = createScarnTreaty(app);
-
-    const owner = await createTestUserAndSession({
-      email: `comment-draft-approve-jira-${crypto.randomUUID()}@example.com`,
-    });
-    const project = await unwrapAsync(
-      apiClient.api.projects.post(
-        {
-          name: "Comment Draft Approve Jira Project",
-          description: "Project for Jira comment draft approve tests",
-          gitUrl: "https://github.com/example/test-project.git",
-        },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
-
-    const baseUrl = "https://acme.atlassian.net";
-    await unwrapAsync(
-      apiClient.api.projects({ projectId: project.id }).integrations.post(
-        {
-          kind: "jira",
-          externalScope: {
-            baseUrl,
-            projectKeys: ["PROJ"],
-          },
-        },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
-
-    const workItem = await unwrapAsync(
-      apiClient.api["work-items"].post(
-        {
-          projectId: project.id,
-          platform: "jira",
-          platformId: null,
-          platformKey: "PROJ-123",
-          url: null,
-          title: "Some Jira issue",
-          description: "Repro steps",
-          sourceCreatedAt: null,
-          sourceUpdatedAt: null,
-          fields: null,
-        },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
-
-    const draftBody = "Draft: thanks for reporting this.";
-
-    await emitNotificationSignal({
-      apiClient,
-      authHeaders: owner.authHeaders,
-      projectId: parseUuidV7(project.id),
-      workItemId: parseUuidV7(workItem.id),
-      items: [
-        {
-          kind: "status_update",
-          body: draftBody,
-          suggestedChannels: ["work_item_platform_comment"],
-        },
-      ],
-    });
-
-    const seededDraft = await findPendingDraftByBody(
-      apiClient,
-      owner.authHeaders,
-      parseUuidV7(workItem.id),
-      draftBody,
-    );
-    const notificationId = seededDraft.notification.id;
-
-    const editedBody =
-      "Thanks for the detailed repro — we're investigating now.";
-
-    const { data: missingKeyData, error: missingKeyError } =
-      await apiClient.api["work-item-comment-drafts"]({
-        notificationId,
-      }).approve.post(
-        { body: editedBody },
-        { headers: { ...owner.authHeaders } },
+      await unwrapAsync(
+        approve(
+          notificationId,
+          { body: "Saved key comment", credential: { secretId: secret.id } },
+          owner.authHeaders,
+        ),
       );
 
-    expect(missingKeyData).toBeNull();
-    expect(missingKeyError?.status).toBe(400);
-    expect(missingKeyError?.value).toMatchObject({
-      code: "JIRA_API_KEY_REQUIRED",
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toMatchObject({
+        baseUrl: JIRA_BASE_URL,
+        email: "saved@acme.test",
+        apiToken: token,
+        issueKey: "PROJ-123",
+      });
+      expect((await loadSecretRow(secret.id))?.lastUsedAt?.toISOString()).toBe(
+        SECRETS_TEST_NOW.toISOString(),
+      );
     });
 
-    const comment = await unwrapAsync(
-      apiClient.api["work-item-comment-drafts"]({
+    test("two users approving in the same project each post with their own email", async () => {
+      const { calls, owner, projectId, workItemId } = await seedJiraDraft();
+      const teammate = await createSecretsTestUser();
+      await getDb().insert(projectMemberships).values({
+        projectId,
+        userId: teammate.userId,
+        role: "admin",
+      });
+      const ownerSecret = await saveJiraSecret(owner, {
+        email: "owner@acme.test",
+        value: "owner-token",
+      });
+      const teammateSecret = await saveJiraSecret(teammate, {
+        email: "teammate@acme.test",
+        value: "teammate-token",
+      });
+      const ownerDraft = await seedDraft(owner, projectId, workItemId);
+      const teammateDraft = await seedDraft(owner, projectId, workItemId);
+
+      await unwrapAsync(
+        approve(
+          ownerDraft,
+          { body: "Owner comment", credential: { secretId: ownerSecret.id } },
+          owner.authHeaders,
+        ),
+      );
+      await unwrapAsync(
+        approve(
+          teammateDraft,
+          {
+            body: "Teammate comment",
+            credential: { secretId: teammateSecret.id },
+          },
+          teammate.authHeaders,
+        ),
+      );
+
+      expect(calls.map((call) => [call.email, call.apiToken])).toEqual([
+        ["owner@acme.test", "owner-token"],
+        ["teammate@acme.test", "teammate-token"],
+      ]);
+    });
+
+    test("422s for both secretId and apiKey, or an apiKey without an email", async () => {
+      const { calls, owner, notificationId } = await seedJiraDraft();
+
+      const both = await approve(
         notificationId,
-      }).approve.post(
         {
-          body: editedBody,
+          body: "Comment",
           credential: {
-            email: "approver@acme.com",
-            apiKey: "test-jira-api-key",
+            secretId: createUuidV7(),
+            email: "x@acme.test",
+            apiKey: "token",
           },
         },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
+        owner.authHeaders,
+      );
+      const noEmail = await approve(
+        notificationId,
+        { body: "Comment", credential: { apiKey: "token" } },
+        owner.authHeaders,
+      );
 
-    expect(comment).toMatchObject({
-      projectId: project.id,
-      workItemId: workItem.id,
-      authorUserId: null,
-      authorKind: "agent",
-      agentSessionId: null,
-      sourceNotificationId: notificationId,
-      body: editedBody,
-      externalCommentId: MOCKED_JIRA_COMMENT_ID,
-      externalCommentUrl: `${baseUrl}/browse/PROJ-123?focusedCommentId=${MOCKED_JIRA_COMMENT_ID}`,
-      isPinned: false,
+      expect(both.error?.status).toBe(422);
+      expect(noEmail.error?.status).toBe(422);
+      expect(calls).toHaveLength(0);
     });
 
-    const deliveries = await notificationDeliveryRepo.listByNotificationId(
-      parseUuidV7(notificationId),
-    );
-    const delivery = deliveries.find(
-      (d) => d.channel === "work_item_platform_comment",
-    );
-    expect(delivery).toBeDefined();
-    expect(delivery?.status).toBe("sent");
-    expect(delivery?.externalId).toBe(MOCKED_JIRA_COMMENT_ID);
-    expect(delivery?.externalUrl).toBe(
-      `${baseUrl}/browse/PROJ-123?focusedCommentId=${MOCKED_JIRA_COMMENT_ID}`,
-    );
-    expect(delivery?.sentAt).not.toBeNull();
+    test("another user's secretId 404s without calling Jira", async () => {
+      const { calls, owner, notificationId } = await seedJiraDraft();
+      const stranger = await createSecretsTestUser();
+      const strangerSecret = await saveJiraSecret(stranger);
 
-    const notification = await userNotificationRepo.load(
-      parseUuidV7(notificationId),
-    );
-    expect(notification?.status).toBe("delivered");
+      const { error } = await approve(
+        notificationId,
+        { body: "Comment", credential: { secretId: strangerSecret.id } },
+        owner.authHeaders,
+      );
+
+      expect(error?.status).toBe(404);
+      expect(error?.value).toMatchObject({ code: "SECRET_NOT_FOUND" });
+      expect(calls).toHaveLength(0);
+    });
+
+    test("an expired secret fails with SECRET_EXPIRED without calling Jira", async () => {
+      const { calls, owner, notificationId } = await seedJiraDraft();
+      const secret = await saveJiraSecret(owner, {
+        expiresAt: daysFromNow(1),
+      });
+      await getDb()
+        .update(secrets)
+        .set({ expiresAt: new Date(daysFromNow(-1)) })
+        .where(eq(secrets.id, parseUuidV7(secret.id)));
+
+      const { error } = await approve(
+        notificationId,
+        { body: "Comment", credential: { secretId: secret.id } },
+        owner.authHeaders,
+      );
+
+      expect(error?.status).toBe(400);
+      expect(error?.value).toMatchObject({ code: "SECRET_EXPIRED" });
+      expect(calls).toHaveLength(0);
+      expect((await loadSecretRow(secret.id))?.lastUsedAt).toBeNull();
+    });
+
+    test("a Jira 401 with a saved secret names the key, leaks no token, and leaves lastUsedAt unset", async () => {
+      const { owner, notificationId } = await seedProviderDraft(jira);
+      await installJiraCommentClientMock({ shouldFail: true });
+      const token = `rejected-token-${crypto.randomUUID()}`;
+      const secret = await saveJiraSecret(owner, {
+        name: "Work Jira",
+        email: "rejected@acme.test",
+        value: token,
+      });
+      const expectedMessage =
+        'Jira rejected the saved key "Work Jira". Check its email and token, or replace it.';
+
+      const { error } = await approve(
+        notificationId,
+        { body: "Saved key attempt", credential: { secretId: secret.id } },
+        owner.authHeaders,
+      );
+
+      expect(error?.status).toBe(400);
+      expect(error?.value).toMatchObject({
+        code: "JIRA_API_KEY_REJECTED",
+        detail: expectedMessage,
+      });
+      const errorJson = JSON.stringify(error?.value);
+      expect(errorJson).not.toContain(token);
+      expect(errorJson).not.toContain("rejected@acme.test");
+      const { commentDelivery } = await loadDeliveries(notificationId);
+      expect(commentDelivery?.status).toBe("failed");
+      expect(commentDelivery?.suppressionReason).toBe(expectedMessage);
+      expect((await loadSecretRow(secret.id))?.lastUsedAt).toBeNull();
+    });
+  });
+
+  /**
+   * A project may have several active Jira integrations (different sites).
+   * The one for a draft is the integration whose `projectKeys` contain the
+   * key derived from the work item's `platformKey` — never simply the first.
+   */
+  describe("Jira integration resolution", () => {
+    const ALPHA_BASE_URL = "https://alpha.atlassian.net";
+    const jiraIntegration = (baseUrl: string, projectKey: string) => ({
+      kind: "jira",
+      externalScope: { baseUrl, projectKeys: [projectKey] },
+    });
+    const pastedCredential = {
+      email: "approver@acme.com",
+      apiKey: "test-api-key",
+    };
+
+    const seedResolutionDraft = async (
+      platformKey: string,
+      extraIntegrations: Array<Record<string, unknown>> = [],
+    ) => {
+      const { calls } = await installJiraCommentClientMock();
+      const owner = await createSecretsTestUser();
+      const projectId = await createProject(owner, jira.gitUrl, [
+        jiraIntegration(ALPHA_BASE_URL, "ALPHA"),
+        jiraIntegration("https://beta.atlassian.net", "BETA"),
+        ...extraIntegrations,
+      ]);
+      const workItemId = await createWorkItem(owner, projectId, {
+        platform: "jira",
+        platformId: null,
+        platformKey,
+        fields: null,
+      });
+      const notificationId = await seedDraft(owner, projectId, workItemId);
+      return { calls, owner, notificationId };
+    };
+
+    test("resolves the integration whose projectKeys include the derived key, and posts using that integration's baseUrl", async () => {
+      const { calls, owner, notificationId } =
+        await seedResolutionDraft("ALPHA-123");
+
+      const comment = await unwrapAsync(
+        approve(
+          notificationId,
+          {
+            body: "Resolved against the alpha site",
+            credential: pastedCredential,
+          },
+          owner.authHeaders,
+        ),
+      );
+
+      expect(comment.externalCommentId).toBe(MOCKED_JIRA_COMMENT_ID);
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toMatchObject({
+        baseUrl: ALPHA_BASE_URL,
+        email: "approver@acme.com",
+        apiToken: "test-api-key",
+        issueKey: "ALPHA-123",
+      });
+    });
+
+    test("404s when the derived project key matches no active Jira integration", async () => {
+      const { calls, owner, notificationId } =
+        await seedResolutionDraft("GAMMA-1");
+
+      const { data, error } = await approve(
+        notificationId,
+        {
+          body: "No integration should match this",
+          credential: pastedCredential,
+        },
+        owner.authHeaders,
+      );
+
+      expect(data).toBeNull();
+      expect(error?.status).toBe(404);
+      expect(error?.value).toMatchObject({
+        code: "JIRA_PROJECT_INTEGRATION_NOT_FOUND",
+      });
+      expect(calls).toHaveLength(0);
+    });
+
+    test("422s when the derived project key matches more than one active Jira integration", async () => {
+      // A third site that also claims the "ALPHA" project key.
+      const { calls, owner, notificationId } = await seedResolutionDraft(
+        "ALPHA-999",
+        [jiraIntegration("https://alpha-2.atlassian.net", "ALPHA")],
+      );
+
+      const { data, error } = await approve(
+        notificationId,
+        {
+          body: "Two integrations should match this",
+          credential: pastedCredential,
+        },
+        owner.authHeaders,
+      );
+
+      expect(data).toBeNull();
+      expect(error?.status).toBe(422);
+      expect(error?.value).toMatchObject({
+        code: "WORK_ITEM_JIRA_INTEGRATION_AMBIGUOUS",
+      });
+      expect(calls).toHaveLength(0);
+    });
   });
 });

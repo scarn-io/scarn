@@ -7,7 +7,11 @@
  */
 import { beforeAll, describe, expect } from "bun:test";
 import { createApp } from "@scarn/api/app";
-import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import {
+  isUuidV7,
+  parseUuidV7,
+  type UuidV7,
+} from "@scarn/core/common/contracts/uuid-v7";
 import { eq } from "drizzle-orm";
 import { createScarnApiClient } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
@@ -127,7 +131,7 @@ describe("step definition put endpoint: task execution configs", () => {
         ),
       );
       expect(read.opencodeMcpJson?.["github"]?.workerVars).toEqual(workerVars);
-      expect(await configIdOf(created.id)).toBeTruthy();
+      expect(isUuidV7((await configIdOf(created.id)) ?? "")).toBe(true);
     },
   );
 
@@ -147,7 +151,7 @@ describe("step definition put endpoint: task execution configs", () => {
       const second = await configIdOf(created.id);
 
       expect(repushed.id).toBe(created.id);
-      expect(first).toBeTruthy();
+      expect(isUuidV7(first ?? "")).toBe(true);
       expect(second).toBe(first);
     },
   );
@@ -199,7 +203,7 @@ describe("step definition put endpoint: task execution configs", () => {
       baseBranch: null,
       workBranch: { kind: "create" },
     });
-    expect(second).toBeTruthy();
+    expect(isUuidV7(second ?? "")).toBe(true);
     expect(second).not.toBe(first);
   });
 
@@ -254,7 +258,7 @@ describe("step definition put endpoint: task execution configs", () => {
         kind: "inline",
         runtime: { kind: "devcontainer" },
       });
-      expect(await configIdOf(explicit.id)).toBeTruthy();
+      expect(isUuidV7((await configIdOf(explicit.id)) ?? "")).toBe(true);
       const reloaded = await unwrapAsync(
         apiClient.api["step-definitions"]({
           stepDefinitionId: explicit.id,

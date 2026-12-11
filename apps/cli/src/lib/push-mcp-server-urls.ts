@@ -37,7 +37,20 @@ export type PushedMcpServer = z.infer<typeof pushedMcpServerSchema>;
 
 const pushResultSchema = z.object({
   mcpServers: z.array(pushedMcpServerSchema),
+  warnings: z.array(z.string()).optional(),
 });
+
+/** The automation warnings the push script recorded, or [] when it recorded nothing readable. */
+export function readPushWarnings(path: string): string[] {
+  try {
+    const parsed = pushResultSchema.safeParse(
+      JSON.parse(readFileSync(path, "utf8")),
+    );
+    return parsed.success ? (parsed.data.warnings ?? []) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** The MCP servers the push script recorded, or [] when it recorded nothing readable. */
 export function readPushedMcpServers(path: string): PushedMcpServer[] {

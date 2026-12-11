@@ -11,13 +11,12 @@ export type SlackThreadKey = {
 };
 
 /**
- * A Slack thread's Conversation (decision 18): written once by the mention
- * that started the thread and never replaced. `ackTs` is the "On it"
- * message, known once the ack is posted.
+ * A Slack thread mentions started something in: written once by the first
+ * mention and never replaced. It owns the pipeline runs mentions start
+ * (decision 11 of `docs/plans/slack-mention-pipelines.md`). `ackTs` is the "On it" message, known once the ack is posted.
  */
 export type SlackThread = SlackThreadKey & {
   id: UuidV7;
-  conversationId: UuidV7;
   slackIntegrationId: UuidV7;
   ackTs: string | null;
 };
@@ -35,8 +34,17 @@ export const slackThreadKeyOf = (input: {
 });
 
 export const startSlackThread = (
-  input: SlackThreadKey & {
-    conversationId: UuidV7;
-    slackIntegrationId: UuidV7;
-  },
+  input: SlackThreadKey & { slackIntegrationId: UuidV7 },
 ): SlackThread => ({ ...input, id: createUuidV7(), ackTs: null });
+
+/**
+ * How long a Slack thread is kept, from its `created_at`, once it has no
+ * runs: the pipeline-run prune deletes it with its last run.
+ */
+export const SLACK_THREAD_RETENTION_DAYS = 30;
+
+const MS_PER_DAY = 24 * 60 * 60 * 1_000;
+
+/** Threads with no runs created before this are let go. */
+export const slackThreadsCreatedBefore = (now: Date): Date =>
+  new Date(now.getTime() - SLACK_THREAD_RETENTION_DAYS * MS_PER_DAY);

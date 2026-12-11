@@ -119,14 +119,15 @@ export const ensureDemoWorkItemExecution = async (
   const executionResult = await createPipelineRun(
     {
       projectId: input.projectId,
+      pipeline: input.pipelineDefinitionId,
       workItemId: input.workItemId,
-      pipelineDefinitionId: input.pipelineDefinitionId,
+      input: {},
+      startedBy: "system",
     },
     {
       ...appContext,
       analytics: noopAnalytics,
       userAuthz: input.userAuthz,
-      triggeredBy: "system",
     },
   );
   const execution = Result.unwrap(executionResult);

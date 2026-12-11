@@ -9,7 +9,6 @@ import {
   greaterThan,
   isEmpty,
   not,
-  workItem,
 } from "@scarn/sdk/pipelines";
 
 const notRun = (): never => {
@@ -134,7 +133,7 @@ const notReproduced = fail("not-reproduced", { error: "NotReproduced" });
 /** The plan's `match: "all"` example: routes that run side by side, a partial merge and a closing merge. */
 export default definePipeline({
   key: "issue-triage",
-  start: classifyIssue({ title: workItem.title }),
+  start: classifyIssue({ title: "Login page crashes on submit" }),
   flow: [
     classifyIssue.next({
       match: "all",

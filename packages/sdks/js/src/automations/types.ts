@@ -3,8 +3,10 @@
  * its rules may name, each event picks what `r` holds, and the scope picks
  * which targets a rule may start, so a rule that doesn't fit its automation
  * is a type error at the `onEvent(...)` call. A `schedule` rule has `cron`,
- * `timezone` and `concurrency`, an `r` of `r.schedule` refs, and starts only
- * steps or `skip`.
+ * `timezone` and `concurrency`, an `r` of `r.schedule` refs, and starts
+ * steps, pipelines (both without `.on(...)`) or `skip`. A `slack.mention`
+ * rule has an `r` of `r.mention` and `r.thread` refs and starts pipelines
+ * (without `.on(...)`) or `skip`.
  */
 import type {
   AutomationDocument,
@@ -17,7 +19,10 @@ import type {
 import type { ConcurrencyGroupHandle } from "../definitions/concurrency-groups/define-concurrency-group";
 import type { StepRef } from "../definitions/steps/step-ref";
 import type { Condition } from "../pipelines/condition-data";
-import type { PipelineDefinition } from "../pipelines/define-pipeline";
+import type {
+  barePipelineBrand,
+  PipelineDefinition,
+} from "../pipelines/define-pipeline";
 import type { Placeholder, UntypedPlaceholder } from "../pipelines/ref-types";
 import type { SourceSite } from "../pipelines/source";
 import type { StepTarget, targetBrand } from "../pipelines/types";
@@ -44,6 +49,10 @@ export type ScopeOf<E> = E extends WorkItemAutomationEvent
  */
 export interface EventWorkItem<K extends AutomationSubject> {
   readonly [subjectBrand]: K;
+  /** The work item's id (a UUID). */
+  readonly id: Placeholder<string>;
+  /** The work item's key on its platform, e.g. `ENG-123`. */
+  readonly platformKey: Placeholder<string>;
   readonly title: Placeholder<string>;
   readonly description: Placeholder<string | null>;
   /** The work item's form fields, by name. */
@@ -73,13 +82,44 @@ export interface EventSchedule {
   readonly timezone: Placeholder<string>;
 }
 
+/** `r.mention` on a `slack.mention` rule: refs to the message that mentioned the bot. */
+export interface EventSlackMention {
+  /** The request: the message with the bot mention removed and names resolved. */
+  readonly text: Placeholder<string>;
+  /** The Slack user id of whoever mentioned the bot. */
+  readonly userId: Placeholder<string>;
+  /** Their display name. */
+  readonly userName: Placeholder<string>;
+  /** The message's Slack timestamp. */
+  readonly ts: Placeholder<string>;
+}
+
+/** `r.thread` on a `slack.mention` rule: refs to the thread the mention is in. */
+export interface EventSlackThread {
+  /** `slack:<teamId>:<channelId>:<threadTs>`, stable across the thread's mentions. */
+  readonly key: Placeholder<string>;
+  readonly channelId: Placeholder<string>;
+  readonly channelName: Placeholder<string>;
+  /** The Slack timestamp of the thread's first message. */
+  readonly threadTs: Placeholder<string>;
+  /** Whether this mention started the thread. */
+  readonly isNew: Placeholder<boolean>;
+}
+
 /** `r` in a rule's callbacks: what the event `E` carries. */
 export type EventContext<E> = E extends "schedule"
   ? {
       /** The schedule this run is for. A schedule rule is about no work item. */
       readonly schedule: EventSchedule;
     }
-  : WorkItemEventContext<E>;
+  : E extends "slack.mention"
+    ? {
+        /** The message that mentioned the bot. A slack.mention rule is about no work item. */
+        readonly mention: EventSlackMention;
+        /** The thread the mention is in. */
+        readonly thread: EventSlackThread;
+      }
+    : WorkItemEventContext<E>;
 
 type WorkItemEventContext<E> = {
   /** The work item the rule is about. */
@@ -106,7 +146,10 @@ export interface AutomationTarget<S extends AutomationScope> {
   readonly [automationTargetBrand]: (scope: S) => void;
 }
 
-/** A pipeline started from a rule: for `r.workItem` unless `.on(...)` says otherwise. */
+/**
+ * A pipeline called with its input, from a rule: for `r.workItem` unless
+ * `.on(...)` says otherwise. On a `schedule` rule it runs for no work item.
+ */
 export interface PipelineCall extends AutomationTarget<AutomationScope> {
   /** Starts the pipeline run for `workItem` (`r.workItem` or `r.child`). */
   on(
@@ -120,20 +163,35 @@ export type BareStep = { readonly [targetBrand]: true } & StepRef<
   unknown
 >;
 
+/** A pipeline used without calling it: its input has no required keys. */
+export type BarePipeline = PipelineDefinition & {
+  readonly [barePipelineBrand]: true;
+};
+
 /** What a rule of scope `S` may start. */
 export type RuleTarget<S extends AutomationScope> =
-  AutomationTarget<S> | StepTarget | BareStep | PipelineDefinition;
+  AutomationTarget<S> | StepTarget | BareStep | BarePipeline;
 
 /**
- * What a `schedule` rule may start: a step (for no work item, so without
- * `.on(...)`) or `skip`. Pipelines and `attach` need a work item.
+ * What a `schedule` rule may start: a step or a pipeline (for no work item,
+ * so without `.on(...)`) or `skip`. `attach` needs a work item.
  */
 export type ScheduleRuleTarget =
-  AutomationTarget<AutomationScope> | StepTarget | BareStep;
+  AutomationTarget<AutomationScope> | StepTarget | BareStep | BarePipeline;
+
+/**
+ * What a `slack.mention` rule may start: a pipeline (for no work item, so
+ * without `.on(...)`) or `skip`. The reply comes from the run's output, so
+ * no steps, and `attach` needs a work item.
+ */
+export type SlackMentionRuleTarget =
+  AutomationTarget<AutomationScope> | BarePipeline;
 
 type TargetOfEvent<E> = E extends "schedule"
   ? ScheduleRuleTarget
-  : RuleTarget<ScopeOf<E>>;
+  : E extends "slack.mention"
+    ? SlackMentionRuleTarget
+    : RuleTarget<ScopeOf<E>>;
 
 /** A target, or a callback receiving `r` that returns one. */
 export type RuleTargetArg<E> =

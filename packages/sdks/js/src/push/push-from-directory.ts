@@ -62,6 +62,8 @@ export interface PushFromDirectoryResult {
   publishedAutomations: string[];
   /** Keys of the automations whose document matched their latest version. */
   unchangedAutomations: string[];
+  /** What the server warned about the automations it accepted, one line each. */
+  automationWarnings: string[];
   /** Every enabled `ref` and `remote` MCP server of the pushed steps. */
   mcpServers: PushedMcpServer[];
 }
@@ -197,8 +199,9 @@ export async function pushFromDirectory(
   );
   const publishedAutomations: string[] = [];
   const unchangedAutomations: string[] = [];
+  const automationWarnings: string[] = [];
   for (const document of automations) {
-    const published = await publishAutomationDocument(
+    const { published, warnings } = await publishAutomationDocument(
       document,
       opts.projectId,
       automationsClient,
@@ -206,6 +209,9 @@ export async function pushFromDirectory(
     );
     (published ? publishedAutomations : unchangedAutomations).push(
       document.key,
+    );
+    automationWarnings.push(
+      ...warnings.map((warning) => `automation ${document.key}: ${warning}`),
     );
   }
 
@@ -219,6 +225,7 @@ export async function pushFromDirectory(
     unchangedPipelines,
     publishedAutomations,
     unchangedAutomations,
+    automationWarnings,
     mcpServers: pushedMcpServers(steps),
   };
 }
@@ -390,19 +397,25 @@ async function publishPipelineDocument(
         ? `✓ pipeline ${key} v${version} → published (${file})`
         : `✓ pipeline ${key} v${version} → unchanged (${file})`,
     );
+    for (const warning of result.warnings) {
+      log(`⚠ pipeline ${key}: ${warning}`);
+    }
     return result.published;
   } catch (error) {
     rethrowPublishError(file, error);
   }
 }
 
-/** Returns false when the document matched the automation's latest version. */
+/**
+ * `published` is false when the document matched the automation's latest
+ * version; `warnings` are what the server warned about it.
+ */
 async function publishAutomationDocument(
   { file, key, document }: PipelineDocumentFile,
   projectId: string,
   automationsClient: AutomationsClient,
   log: (msg: string) => void,
-): Promise<boolean> {
+): Promise<{ published: boolean; warnings: string[] }> {
   try {
     const result = await automationsClient.publish(projectId, key, document);
     const latest = latestVersionSchema.safeParse(
@@ -414,7 +427,7 @@ async function publishAutomationDocument(
         ? `✓ automation ${key}${version} → published (${file})`
         : `✓ automation ${key}${version} → unchanged (${file})`,
     );
-    return result.published;
+    return { published: result.published, warnings: result.warnings };
   } catch (error) {
     rethrowPublishError(file, error);
   }

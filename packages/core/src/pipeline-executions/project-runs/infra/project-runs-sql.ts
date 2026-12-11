@@ -20,7 +20,6 @@ import {
   stepDefinitions,
   taskRuns,
   tasks,
-  workItemComments,
   workItems,
 } from "@scarn/core/lib/db/schema";
 import { effectiveTaskStatusSql } from "@scarn/core/tasks/task/infra/task-effective-status-sql";
@@ -81,7 +80,10 @@ const runHasRunningStep = sql`exists (
     and not coalesce(tr.lease_expires_at <= now(), false)
 )`;
 
-/** `workItemWaitingOnUserIds`: the work item's (or nearest parent's) people, then the starter. */
+/**
+ * `workItemWaitingOnUserIds`: the work item's (or nearest parent's) people,
+ * then the starter; only the starter for a run with no work item.
+ */
 const runWaiterUserIds = sql`array_remove(${workItemWaitingOnPeopleSql({
   assigneeUserId: sql`w.assignee_user_id`,
   createdByUserId: sql`w.created_by_user_id`,
@@ -113,7 +115,7 @@ const pipelineRows = (scope: ProjectRunsScope, atNode: string | undefined) => {
   from ${pipelineRuns} r
   join ${pipelineGraphs} g on g.id = r.pipeline_graph_id
   join ${pipelineGraphVersions} gv on gv.id = r.pipeline_graph_version_id
-  join ${workItems} w on w.id = r.work_item_id
+  left join ${workItems} w on w.id = r.work_item_id
   where r.project_id = ${scope.projectId}
     and ${searchMatch(
       scope.q,
@@ -122,8 +124,7 @@ const pipelineRows = (scope: ProjectRunsScope, atNode: string | undefined) => {
         r.error_json ->> 'message',
         (select string_agg(concat_ws(' ', sv.node_id, sv.error_json ->> 'message'), ' ')
           from ${nodeVisits} sv where sv.pipeline_run_id = r.id),
-        (select string_agg(qc.body, ' ') from ${nodeVisitQuestions} oq
-          join ${workItemComments} qc on qc.id = oq.comment_id
+        (select string_agg(oq.body, ' ') from ${nodeVisitQuestions} oq
           where oq.pipeline_run_id = r.id and oq.status = 'open'))`,
     )}`;
 };

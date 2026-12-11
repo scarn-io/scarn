@@ -124,14 +124,12 @@ const seedRetiredPipelineWithExecution = async (): Promise<{
     await createPipelineRun(
       {
         projectId,
+        pipeline: parseUuidV7(pipeline.id),
         workItemId,
-        pipelineDefinitionId: parseUuidV7(pipeline.id),
+        input: {},
+        startedBy: "actor",
       },
-      {
-        ...appContext,
-        userAuthz,
-        triggeredBy: "actor",
-      },
+      { ...appContext, userAuthz },
     ),
   );
 

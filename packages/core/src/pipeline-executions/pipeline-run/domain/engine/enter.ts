@@ -1,12 +1,18 @@
 /**
  * Entering a node: creating its visit, checking `maxRuns`, queueing a step's
  * Task, opening a wait (asking its question for a `reply` wait), or finishing
- * a lane or the run at a terminal node.
+ * a lane or the run at a terminal node. A succeed node's args are the run's
+ * output: when the document declares an `outputSchema`, args that don't fit
+ * it (or couldn't be resolved) fail the visit with `PIPELINE_RUN_OUTPUT_INVALID`.
+ * A keyed step's `conversation.key` is resolved against the run's input and
+ * the visit's own input; anything but a non-empty string fails the visit with
+ * `PIPELINE_RUN_CONVERSATION_KEY_INVALID`.
  */
 import type {
   JsonObject,
   StepNode,
 } from "@scarn/sdk/contracts/pipeline-document";
+import { resolveArg, validateRunOutput } from "@scarn/shared-core/pipelines";
 import { baseBranchFor } from "./chain";
 import { handleError, finishRun } from "./failure";
 import { endPath, laneFinished } from "./lanes";
@@ -53,6 +59,63 @@ function maxRunsExceeded(
   return runs >= maxRuns;
 }
 
+/** Why a succeed node's args don't fit the document's `outputSchema`, or null when they do (or it declares none). */
+function invalidOutput(
+  ctx: EngineContext,
+  output: JsonObject,
+): EngineError | null {
+  const { outputSchema } = ctx.document;
+  if (outputSchema === undefined) {
+    return null;
+  }
+  const problems = validateRunOutput(output, outputSchema);
+  if (problems.length === 0) {
+    return null;
+  }
+  return {
+    name: ENGINE_ERRORS.outputInvalid,
+    message: `The output doesn't fit the pipeline's outputSchema: ${problems.map((problem) => problem.message).join("; ")}`,
+    cause: {
+      problems: problems.map(({ name, message }) => ({ name, message })),
+    },
+  };
+}
+
+/** A step's resolved conversation key: null when it names none. */
+type KeyOutcome =
+  { ok: true; key: string | null } | { ok: false; error: EngineError };
+
+function resolveConversationKey(
+  ctx: EngineContext,
+  node: StepNode,
+  input: JsonObject,
+): KeyOutcome {
+  if (node.conversation === undefined) {
+    return { ok: true, key: null };
+  }
+  const invalid = (message: string): KeyOutcome => ({
+    ok: false,
+    error: { name: ENGINE_ERRORS.conversationKeyInvalid, message },
+  });
+  let resolved;
+  try {
+    resolved = resolveArg(node.conversation.key, {
+      run: { input: ctx.runInput },
+      input,
+    });
+  } catch (error) {
+    return invalid(
+      `The step's conversation key couldn't be resolved: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  if (typeof resolved !== "string" || resolved.trim() === "") {
+    return invalid(
+      `The step's conversation key must resolve to a non-empty string; it resolved to ${resolved === undefined ? "nothing" : JSON.stringify(resolved)}`,
+    );
+  }
+  return { ok: true, key: resolved };
+}
+
 function isVisitOpenKind(kind: Visit["nodeKind"]): boolean {
   return kind === "step" || kind === "wait";
 }
@@ -75,6 +138,7 @@ export function queueTask(
     previousTaskId: string | null;
     baseBranch: string | null;
     message?: string | null;
+    conversationKey?: string | null;
   },
 ): void {
   emit(ctx, {
@@ -90,6 +154,7 @@ export function queueTask(
       executionTimeoutSeconds: node.timeoutSeconds ?? null,
       heartbeatSeconds: node.heartbeatSeconds ?? null,
       message: options.message ?? null,
+      conversationKey: options.conversationKey ?? null,
     },
   });
 }
@@ -174,14 +239,28 @@ export function enterNode(ctx: EngineContext, entry: Entry): Visit {
     return visit;
   }
   if (node.kind === "step") {
+    const key = resolveConversationKey(ctx, node, entry.input);
+    if (!key.ok) {
+      handleError(ctx, visit, key.error);
+      return visit;
+    }
     queueTask(ctx, visit, node, {
       previousTaskId: entry.previousTaskId ?? null,
       baseBranch: branch.branch,
       message: entry.message ?? null,
+      conversationKey: key.key,
     });
     return visit;
   }
   if (node.kind === "succeed") {
+    const outputError =
+      entry.argsError === undefined
+        ? invalidOutput(ctx, entry.input)
+        : { ...entry.argsError, name: ENGINE_ERRORS.outputInvalid };
+    if (outputError !== null) {
+      handleError(ctx, visit, outputError);
+      return visit;
+    }
     endPath(ctx, visit.laneId);
   }
   if (node.kind === "fail" && terminalError !== null) {

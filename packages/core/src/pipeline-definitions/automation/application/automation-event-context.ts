@@ -20,6 +20,8 @@ import {
 
 /** The plain values a rule's `event.workItem` and `event.child` refs read. */
 export type EventWorkItemValues = {
+  id: string;
+  platformKey: string;
   title: string;
   description: string | null;
   labels: string[];
@@ -53,9 +55,40 @@ export type ScheduleEventContext = {
   schedule: ScheduleEventValues;
 };
 
-export type AutomationEventContext = WorkItemEventContext | ScheduleEventContext;
+/** The plain values a `slack.mention` rule's `event.mention` refs read. */
+export type SlackMentionValues = {
+  /** The request: the bot mention removed, names resolved. */
+  text: string;
+  userId: string;
+  userName: string;
+  ts: string;
+};
+
+/** The plain values a `slack.mention` rule's `event.thread` refs read. */
+export type SlackThreadValues = {
+  /** `slack:<teamId>:<channelId>:<threadTs>`. */
+  key: string;
+  channelId: string;
+  channelName: string;
+  threadTs: string;
+  /** Whether this mention started the thread. */
+  isNew: boolean;
+};
+
+/** A mention of the bot in a mapped Slack channel as its rule sees it: about no work item. */
+export type SlackMentionEventContext = {
+  event: "slack.mention";
+  projectId: string;
+  mention: SlackMentionValues;
+  thread: SlackThreadValues;
+};
+
+export type AutomationEventContext =
+  WorkItemEventContext | ScheduleEventContext | SlackMentionEventContext;
 
 const valuesOf = (workItem: WorkItemEntity): EventWorkItemValues => ({
+  id: workItem.id,
+  platformKey: workItem.platformKey,
   title: workItem.title,
   description: workItem.description,
   labels: [...workItem.labels],
@@ -69,16 +102,27 @@ const valuesOf = (workItem: WorkItemEntity): EventWorkItemValues => ({
  */
 const toReferenceContext = (
   context: AutomationEventContext,
-): ReferenceContext =>
-  context.event === "schedule"
-    ? { item: { schedule: { ...context.schedule } } }
-    : {
+): ReferenceContext => {
+  switch (context.event) {
+    case "schedule":
+      return { item: { schedule: { ...context.schedule } } };
+    case "slack.mention":
+      return {
+        item: {
+          mention: { ...context.mention },
+          thread: { ...context.thread },
+        },
+      };
+    default:
+      return {
         item: {
           workItem: valuesOf(context.workItem),
           ...(context.child ? { child: valuesOf(context.child) } : {}),
           ...(context.label === null ? {} : { label: context.label }),
         },
       };
+  }
+};
 
 const EVENT_PREFIX = "event.";
 
@@ -154,9 +198,9 @@ export const routeMatches = (
   evaluateCondition(rewriteCondition(route.when), toReferenceContext(context))
     .value;
 
-/** A step target's args, read from the event. */
+/** A step or pipeline target's args, read from the event. */
 export const resolveTargetArgs = (
-  args: Extract<AutomationTargetJson, { kind: "step" }>["args"],
+  args: Extract<AutomationTargetJson, { kind: "step" | "pipeline" }>["args"],
   context: AutomationEventContext,
 ): Record<string, JsonValue> | null => {
   if (args === undefined) {

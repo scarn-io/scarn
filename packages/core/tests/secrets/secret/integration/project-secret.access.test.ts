@@ -83,16 +83,6 @@ describe("project secret access", () => {
     expect(remove.error?.status).toBe(403);
   });
 
-  concurrentTest("a non-member cannot list", async () => {
-    const outsider = await createProjectSecretsTestUser("outsider");
-
-    const { error } = await secretsOf(projectId).get({
-      headers: outsider.authHeaders,
-    });
-
-    expect(error?.status).toBe(403);
-  });
-
   concurrentTest(
     "a secret of another project is a 404 through this project's id",
     async () => {

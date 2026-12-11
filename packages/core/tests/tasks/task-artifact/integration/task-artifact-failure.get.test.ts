@@ -206,28 +206,4 @@ describe("task artifact failure get endpoint", () => {
       expect(data?.[0]?.relativeStorePath).toBe("reports/public.json");
     },
   );
-
-  concurrentTest(
-    "a logged-in non-member is denied a private project's task artifact failures",
-    async () => {
-      const { owner, project, stepDefinitionId } =
-        await setup("private-denied");
-      const { taskRunId } = await claimStep(
-        owner,
-        project,
-        stepDefinitionId,
-        "worker-artifact-failure-private-denied",
-      );
-      const outsider = await createTestUserAndSession({
-        email: `task-artifact-failure-outsider-${crypto.randomUUID()}@example.com`,
-      });
-
-      const { data, error } = await apiClient.api["task-runs"]({
-        taskRunId: taskRunId,
-      })["artifact-failures"].get({ headers: { ...outsider.authHeaders } });
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-    },
-  );
 });

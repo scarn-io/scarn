@@ -180,9 +180,6 @@ node_modules/
 # Regenerated from a template on every \`scarn pipelines push\`.
 /push.ts
 
-# Keys pulled from the platform for work item fields
-/work-item-fields.ts
-
 # Written by the post-push run-offer gate (#146) when its dry run of the
 # pushed pipeline's first step fails; read once (and deleted) by the next
 # \`scarn pipelines design\` session's orientation, so it is never meant to be
@@ -196,8 +193,9 @@ node_modules/
  * failing test → propose fix → decision → fix). It is also what the designer
  * agent adapts in place, so `pipelines init`, `pipelines studio` and
  * `pipelines design` all start from the same file.
- * `apps/cli/test/design-agent-default-pipeline.test.ts` compiles it, builds
- * it and validates the result.
+ * `apps/cli`'s `typecheck` script compiles it;
+ * `apps/cli/test/design-agent-default-pipeline.test.ts` builds it and
+ * validates the result.
  */
 export const STARTER_PIPELINE_FILE = starterPipeline;
 

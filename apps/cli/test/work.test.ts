@@ -10,7 +10,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { hasReporterLine, runCli, type SpawnResult } from "./utils";
+import {
+  hasReporterLine,
+  runCli,
+  runCliInProcess,
+  type SpawnResult,
+} from "./utils";
 
 // Each test builds real git repos and spawns the CLI from source; under a
 // loaded machine (test-all-workspaces) that overruns bun's 5s default.
@@ -68,7 +73,7 @@ function buildRepoWithOrigin(): {
 
 describe("scarn work", () => {
   test("--help no longer offers the foreground loop's flags or --source-branch", async () => {
-    const result = await runCli(["work", "--help"]);
+    const result = await runCliInProcess(["work", "--help"]);
     for (const flag of [
       "--once",
       "--workerId",

@@ -99,7 +99,7 @@ describe("pipeline step completion queries", () => {
       expect(
         queries.filter((text) => RUN_OUTCOMES_BY_IDS.test(text)),
       ).toHaveLength(1);
-      expect(queries).toHaveLength(32);
+      expect(queries).toHaveLength(31);
     },
     30_000,
   );

@@ -1,5 +1,6 @@
 // Pure model of one automation drawn as one round: a junction per rule (its
-// event and rule as one node), or a trigger per `schedule` rule (its cron),
+// event and rule as one node), or a trigger per rule whose event has no work
+// item (a `schedule` rule with its cron, or a `slack.mention` rule),
 // the targets its routes start, and the soft links its steps' grants say an
 // agent may cause. No layout, no React.
 //
@@ -63,11 +64,11 @@ function addNode(builder: Builder, node: RoundNode): void {
 function targetNode(
   target: Exclude<AutomationTargetJson, { kind: "skip" }>,
   pipelineNames: ReadonlyMap<string, string>,
-  scheduled: boolean,
+  noWorkItem: boolean,
 ): RoundNode {
   switch (target.kind) {
     case "step": {
-      const on = scheduled ? null : (target.on ?? "workItem");
+      const on = noWorkItem ? null : (target.on ?? "workItem");
       return {
         id: stepNodeId(target.to, on),
         kind: "step",
@@ -78,12 +79,13 @@ function targetNode(
     }
     case "pipeline": {
       const name = pipelineNames.get(target.to);
+      const on = noWorkItem ? null : (target.on ?? "workItem");
       return {
-        id: pipelineNodeId(target.to, target.on),
+        id: pipelineNodeId(target.to, on),
         kind: "pipeline",
         label: name ?? target.to,
         pipelineKey: target.to,
-        on: target.on,
+        on,
         resolved: name !== undefined,
       };
     }
@@ -115,6 +117,18 @@ function ruleNode(rule: AutomationRule, ruleIndex: number): RoundNode {
       ruleKey: rule.key,
       ruleIndex,
       match,
+      event: "schedule",
+    };
+  }
+  if (rule.event === "slack.mention") {
+    return {
+      id: triggerNodeId(ruleIndex),
+      kind: "trigger",
+      label: "Slack mention",
+      event: "slack.mention",
+      ruleKey: rule.key,
+      ruleIndex,
+      match,
     };
   }
   return {
@@ -137,7 +151,7 @@ function addRoutes(
     const entry = ruleNode(rule, ruleIndex);
     const junctionId = entry.id;
     const match = rule.next.match ?? "first";
-    const scheduled = entry.kind === "trigger";
+    const noWorkItem = entry.kind === "trigger";
     addNode(builder, entry);
 
     const ordered = match === "first" && rule.next.routes.length > 1;
@@ -163,7 +177,7 @@ function addRoutes(
 
     for (const { target, when, suffix, order } of targets) {
       if (target.kind === "skip") continue;
-      const node = targetNode(target, pipelineNames, scheduled);
+      const node = targetNode(target, pipelineNames, noWorkItem);
       addNode(builder, node);
       const otherwise = suffix === "otherwise";
       const matchedLabel = otherwise ? null : routeMatchedLabel(when);
@@ -315,7 +329,7 @@ function addEngineLinks(builder: Builder, document: AutomationDocument): void {
 
 /**
  * Builds the round model of one automation's latest document: one junction
- * per event rule or trigger per `schedule` rule, one node per distinct target (`skip` dropped), a `route` edge per
+ * per event rule or trigger per `schedule` or `slack.mention` rule, one node per distinct target (`skip` dropped), a `route` edge per
  * route and `otherwise`, and `soft` edges read from `stepGrants` (keyed by
  * step key, from the latest active definition of each).
  *

@@ -8,6 +8,11 @@ export * from "./references/parse";
 export * from "./references/resolve";
 export * from "./validate/types";
 export { validatePipeline, type ValidationResult } from "./validate/validate";
+export { validateRunInput, type RunInputProblem } from "./validate/run-input";
+export {
+  validateRunOutput,
+  type RunOutputProblem,
+} from "./validate/run-output";
 export {
   buildGraph,
   checkReachBacks,

@@ -1023,8 +1023,9 @@ export const tasks = appSchema.table(
     projectId: uuid("project_id")
       .references(() => projects.id, { onDelete: "cascade" })
       .notNull(),
-    // Null for a chat Task, which has a conversation instead, and for a
-    // scheduled Task, which its schedule owns.
+    // Null for a chat Task, which has a conversation instead, for a
+    // scheduled Task, which its schedule owns, and for a step Task of a run
+    // with no work item, which its run owns.
     workItemId: uuid("work_item_id").references(() => workItems.id, {
       onDelete: "restrict",
     }),
@@ -1101,6 +1102,11 @@ export const tasks = appSchema.table(
     ),
     // The cron time a scheduled Task runs for.
     scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+    // The pipeline run a step Task belongs to; deleting the run deletes it.
+    pipelineRunId: uuid("pipeline_run_id").references(
+      (): AnyPgColumn => pipelineRuns.id,
+      { onDelete: "cascade" },
+    ),
     // The resolved chat config of a chat Task (ADR 0025); null on every
     // other Task. Read through `readStoredTask`.
     chatConfigJson: jsonb("chat_config_json"),
@@ -1146,13 +1152,14 @@ export const tasks = appSchema.table(
     index("tasks_started_by_integration_id_idx").on(
       table.startedByIntegrationId,
     ),
+    index("tasks_pipeline_run_id_idx").on(table.pipelineRunId),
     check(
       "tasks_kind_instructions_check",
       sql`(${table.kind} = 'agent' AND ${table.prompt} IS NOT NULL AND ${table.entrypointJson} IS NULL AND ${table.toolCallJson} IS NULL) OR (${table.kind} = 'code' AND ${table.entrypointJson} IS NOT NULL AND ${table.prompt} IS NULL AND ${table.toolCallJson} IS NULL) OR (${table.kind}::text = 'mcp_tool' AND ${table.toolCallJson} IS NOT NULL AND ${table.prompt} IS NULL AND ${table.entrypointJson} IS NULL)`,
     ),
     check(
       "tasks_owner_check",
-      sql`${table.workItemId} IS NOT NULL OR ${table.conversationId} IS NOT NULL OR ${table.startedByScheduleId} IS NOT NULL OR ${table.startedByIntegrationId} IS NOT NULL`,
+      sql`${table.workItemId} IS NOT NULL OR ${table.conversationId} IS NOT NULL OR ${table.startedByScheduleId} IS NOT NULL OR ${table.startedByIntegrationId} IS NOT NULL OR ${table.pipelineRunId} IS NOT NULL`,
     ),
     check(
       "tasks_chat_config_conversation_check",
@@ -1375,12 +1382,19 @@ export const conversations = appSchema.table(
       onDelete: "cascade",
     }),
     status: conversationStatusEnum("status").notNull(),
+    // A keyed conversation's project-scoped key, named by a pipeline step's
+    // `conversation.key`; null for a conversation opened by a Task.
+    key: text("key"),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
   (table) => [
     index("conversations_project_id_idx").on(table.projectId),
     index("conversations_work_item_id_idx").on(table.workItemId),
+    uniqueIndex("conversations_project_id_key_unique").on(
+      table.projectId,
+      table.key,
+    ),
   ],
 );
 
@@ -1861,9 +1875,10 @@ export const pipelineRuns = appSchema.table(
     projectId: uuid("project_id")
       .references(() => projects.id, { onDelete: "cascade" })
       .notNull(),
-    workItemId: uuid("work_item_id")
-      .references(() => workItems.id, { onDelete: "restrict" })
-      .notNull(),
+    // Null for a run with no work item (ADR 0026).
+    workItemId: uuid("work_item_id").references(() => workItems.id, {
+      onDelete: "restrict",
+    }),
     pipelineGraphId: uuid("pipeline_graph_id")
       .references(() => pipelineGraphs.id, { onDelete: "restrict" })
       .notNull(),
@@ -1871,6 +1886,13 @@ export const pipelineRuns = appSchema.table(
       .references(() => pipelineGraphVersions.id, { onDelete: "restrict" })
       .notNull(),
     status: pipelineRunStatusEnum("status").notNull(),
+    // The run's resolved, validated input; `{}` when the pipeline declares
+    // none. Read through `readStoredPipelineRunInput`.
+    inputJson: jsonb("input_json").notNull(),
+    // The args of the succeed node that completed the run; null until it
+    // succeeds, and cleared when a rerun reopens it. Read through
+    // `readStoredPipelineRunOutput`.
+    outputJson: jsonb("output_json"),
     // The succeed/fail node the run ended at.
     endNodeId: text("end_node_id"),
     errorJson: jsonb("error_json"),
@@ -1884,6 +1906,22 @@ export const pipelineRuns = appSchema.table(
       () => automations.id,
       { onDelete: "set null" },
     ),
+    // The schedule that started the run and owns it. Schedules are
+    // soft-deleted, so this never dangles.
+    startedByScheduleId: uuid("started_by_schedule_id").references(
+      () => automationSchedules.id,
+      { onDelete: "no action" },
+    ),
+    // The cron time a scheduled run runs for.
+    scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+    // The Slack thread that owns the run. A thread is deleted only once it
+    // has no runs, so this never dangles.
+    startedBySlackThreadId: uuid("started_by_slack_thread_id").references(
+      (): AnyPgColumn => slackThreads.id,
+      { onDelete: "no action" },
+    ),
+    // Slack's `event_id` of the mention that started the run.
+    startedBySlackEventId: text("started_by_slack_event_id"),
     cancelledByUserId: uuid("cancelled_by_user_id"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
@@ -1904,6 +1942,14 @@ export const pipelineRuns = appSchema.table(
     index("pipeline_runs_work_item_id_idx").on(table.workItemId),
     index("pipeline_runs_started_by_automation_id_idx").on(
       table.startedByAutomationId,
+    ),
+    uniqueIndex("pipeline_runs_started_by_schedule_id_scheduled_for_unique").on(
+      table.startedByScheduleId,
+      table.scheduledFor,
+    ),
+    index("pipeline_runs_completed_at_idx").on(table.completedAt),
+    index("pipeline_runs_started_by_slack_thread_id_idx").on(
+      table.startedBySlackThreadId,
     ),
   ],
 );
@@ -2005,8 +2051,16 @@ export const nodeVisits = appSchema.table(
     status: nodeVisitStatusEnum("status").notNull(),
     inputJson: jsonb("input_json").notNull(),
     // The step visit's Task, set when the visit queues its first run.
+    // NO ACTION, not RESTRICT, so a run's visits and its step Tasks (which
+    // cascade from the run) can be deleted in one statement.
     taskId: uuid("task_id").references(() => tasks.id, {
-      onDelete: "restrict",
+      onDelete: "no action",
+    }),
+    // A keyed step visit's conversation, set when the visit is entered. A
+    // visit with this set and no Task is held: it waits for the
+    // conversation's turn.
+    conversationId: uuid("conversation_id").references(() => conversations.id, {
+      onDelete: "set null",
     }),
     resultJson: jsonb("result_json"),
     errorJson: jsonb("error_json"),
@@ -2025,12 +2079,14 @@ export const nodeVisits = appSchema.table(
       table.nodeId,
     ),
     uniqueIndex("node_visits_task_id_unique").on(table.taskId),
+    index("node_visits_conversation_id_idx").on(table.conversationId),
   ],
 );
 
 /**
- * A question comment a visit is waiting on. The comment is written first;
- * a comment is a question when a row here points at it.
+ * A question a visit is waiting on. The question owns its text (`body`) and
+ * answer (`answer_body`); on a run with a work item it is also mirrored as a
+ * work item comment (`comment_id`).
  */
 export const nodeVisitQuestions = appSchema.table(
   "node_visit_questions",
@@ -2042,9 +2098,11 @@ export const nodeVisitQuestions = appSchema.table(
     visitId: uuid("visit_id")
       .references(() => nodeVisits.id, { onDelete: "cascade" })
       .notNull(),
-    commentId: uuid("comment_id")
-      .references(() => workItemComments.id, { onDelete: "cascade" })
-      .notNull(),
+    commentId: uuid("comment_id").references(() => workItemComments.id, {
+      onDelete: "cascade",
+    }),
+    body: text("body").notNull(),
+    answerBody: text("answer_body"),
     status: nodeVisitQuestionStatusEnum("status").notNull(),
     answerCommentId: uuid("answer_comment_id").references(
       () => workItemComments.id,
@@ -2170,7 +2228,6 @@ export const projectIntegrations = appSchema.table(
       { onDelete: "restrict" },
     ),
     externalScopeJson: jsonb("external_scope_json").notNull(),
-    settingsJson: jsonb("settings_json"),
     schemaVersion: integer("schema_version").notNull(),
     status: projectIntegrationStatusEnum("status").notNull().default("active"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
@@ -2222,10 +2279,12 @@ export const slackChannels = appSchema.table(
 );
 
 /**
- * A Slack thread's Conversation (decision 18 of
- * `docs/plans/slack-integration.md`): written once by the mention that
- * started the thread, never replaced. `thread_ts` is the thread's root `ts`.
- * `ack_ts` is the posted "On it" message, set when the ack is sent.
+ * A Slack thread that mentions started something in (decision 11 of
+ * `docs/plans/slack-mention-pipelines.md`): written once by the first
+ * mention, never replaced; it owns the pipeline runs mentions start
+ * (`pipeline_runs.started_by_slack_thread_id`). `thread_ts` is the thread's
+ * root `ts`. `ack_ts` is the posted "On it" message, set when the ack is
+ * sent.
  */
 export const slackThreads = appSchema.table(
   "slack_threads",
@@ -2234,9 +2293,6 @@ export const slackThreads = appSchema.table(
     teamId: text("team_id").notNull(),
     channelId: text("channel_id").notNull(),
     threadTs: text("thread_ts").notNull(),
-    conversationId: uuid("conversation_id")
-      .references(() => conversations.id, { onDelete: "cascade" })
-      .notNull(),
     slackIntegrationId: uuid("slack_integration_id")
       .references(() => projectIntegrations.id, { onDelete: "cascade" })
       .notNull(),
@@ -2250,7 +2306,6 @@ export const slackThreads = appSchema.table(
       table.channelId,
       table.threadTs,
     ),
-    index("slack_threads_conversation_id_idx").on(table.conversationId),
     index("slack_threads_slack_integration_id_idx").on(
       table.slackIntegrationId,
     ),
@@ -2276,6 +2331,8 @@ export const slackInboundEvents = appSchema.table(
     eventId: text("event_id").notNull(),
     teamId: text("team_id").notNull(),
     slackUserId: text("slack_user_id"),
+    // The mention's sender display name, set when it starts or is held for a run.
+    senderName: text("sender_name"),
     type: text("type").notNull(),
     schemaVersion: integer("schema_version").notNull(),
     payloadJson: jsonb("payload_json").notNull(),
@@ -2284,6 +2341,13 @@ export const slackInboundEvents = appSchema.table(
     taskId: uuid("task_id").references(() => tasks.id, {
       onDelete: "set null",
     }),
+    // The pipeline run the mention started or was held for.
+    pipelineRunId: uuid("pipeline_run_id").references(
+      (): AnyPgColumn => pipelineRuns.id,
+      { onDelete: "set null" },
+    ),
+    // `<automationKey>/<ruleKey>` of the matching slack.mention rules after the one that started.
+    alsoMatched: text("also_matched").array(),
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
     processedAt: timestamp("processed_at", { withTimezone: true }),
   },

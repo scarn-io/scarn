@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { DashboardPage } from "./dashboard-page";
 import { InvitePage } from "./invite-page";
 import {
@@ -21,9 +21,8 @@ export class LoginPage {
     return new LoginPage(page);
   }
 
-  // Every new user (including dev-login) now starts un-onboarded and is routed
-  // to "/onboarding/username". Complete onboarding with a handle derived from
-  // the (random) email so it's unique per test, then continue to the dashboard.
+  // Every new user (including dev-login) starts un-onboarded and is routed to
+  // "/onboarding/username", where it picks a handle derived from its email.
   private async submitDevLogin(email: string): Promise<void> {
     await this.page
       .getByRole("form", { name: "Dev login" })
@@ -39,9 +38,20 @@ export class LoginPage {
     await onboarding.chooseUsername(usernameFromEmail(email));
   }
 
+  // A new user is onboarded on first sign-in. A reused local server keeps its
+  // database, so a returning shared e2e user skips straight to the dashboard.
   async signInAsDevUser(email: string): Promise<DashboardPage> {
     await this.submitDevLogin(email);
-    await this.completeOnboarding(email);
+    const usernameField = this.page.getByLabel("Username");
+    const projectsHeading = this.page.getByRole("heading", {
+      name: "Projects",
+      level: 1,
+    });
+    await expect(usernameField.or(projectsHeading)).toBeVisible();
+    if (await usernameField.isVisible()) {
+      await this.completeOnboarding(email);
+      await expect(projectsHeading).toBeVisible();
+    }
     return DashboardPage.fromPage(this.page);
   }
 

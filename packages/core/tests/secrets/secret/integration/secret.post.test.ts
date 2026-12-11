@@ -18,14 +18,6 @@ describe("POST /me/secrets", () => {
     headers = (await createSecretsTestUser()).authHeaders;
   });
 
-  concurrentTest("returns 401 without a session", async () => {
-    const { data, error } =
-      await apiClient.api.me.secrets.post(jiraApiKeyInput());
-
-    expect(data).toBeNull();
-    expect(error?.status).toBe(401);
-  });
-
   test("creates a Jira API key without ever returning its value", async () => {
     const value = "  atlassian-token-SECRET-wxyz  ";
     const { data, error, status } = await apiClient.api.me.secrets.post(

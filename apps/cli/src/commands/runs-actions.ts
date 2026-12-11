@@ -1,10 +1,12 @@
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
 import {
+  answerRunQuestion,
   cancelRun,
   loadRun,
   messageStep,
   planRerun,
   rerunVisits,
+  runSubject,
   type RerunResult,
   type RunActionClient,
   type TargetVisit,
@@ -26,8 +28,9 @@ import { readBody } from "../lib/read-body";
 import { routeCommand } from "./runs-route";
 
 /**
- * `scarn runs rerun`, `runs message` and `runs cancel`: the safe actions on a
- * pipeline run. Rerun and cancel ask first; message does not. `runs route`
+ * `scarn runs rerun`, `runs message`, `runs answer` and `runs cancel`: the
+ * safe actions on a pipeline run. Rerun and cancel ask first; message and
+ * answer do not. `runs route`
  * lives in `./runs-route`.
  */
 
@@ -218,6 +221,56 @@ const messageCommand = (
     ),
 });
 
+// answer
+
+interface AnswerArguments extends RunArguments {
+  questionId: string;
+  body: string;
+}
+
+const answerCommand = (
+  deps: RunActionDependencies,
+): CommandModule<object, AnswerArguments> => ({
+  command: "answer <runId> <questionId>",
+  describe:
+    "Answer a pipeline run's open question; the wait asking it resumes. Works on runs with or without a work item",
+  builder: (argv: Argv<object>) =>
+    withRunArguments(argv)
+      .positional("questionId", {
+        describe: "The question ID, as `scarn inbox` shows",
+        type: "string",
+        demandOption: true,
+      })
+      .option("body", {
+        describe: "The answer: text, @path to read a file, or - for stdin",
+        type: "string",
+        nargs: 1,
+        demandOption: true,
+      }),
+  handler: (args: ArgumentsCamelCase<AnswerArguments>) =>
+    withReporter("runs-answer", () =>
+      asCliAction(async () => {
+        const body = await readBody(args.body, deps.io.body);
+        const { client } = await deps.connect(args);
+        const { question, answered } = await answerRunQuestion({
+          client,
+          runId: args.runId,
+          questionId: args.questionId,
+          body,
+        });
+        if (args.json) {
+          writeJson(answered);
+          return;
+        }
+        writeText([
+          answered.commentId === null
+            ? `Answered question ${question.questionId}; pipeline run ${args.runId} resumes.`
+            : `Answered question ${question.questionId} with comment ${answered.commentId}; pipeline run ${args.runId} resumes.`,
+        ]);
+      }),
+    ),
+});
+
 // cancel
 
 interface CancelArguments extends RunArguments {
@@ -236,7 +289,7 @@ const cancelCommand = (
         const { client } = await deps.connect(args);
         const connection = { client, runId: args.runId };
         const run = await loadRun(connection);
-        const question = `Cancel pipeline run ${run.id} (${run.status}) of "${run.workItemTitle}"?`;
+        const question = `Cancel pipeline run ${run.id} (${run.status}) of "${await runSubject(connection, run)}"?`;
         if (!(await deps.io.confirm(question, args.yes))) {
           reporter.info("Nothing was cancelled.");
           return;
@@ -248,7 +301,11 @@ const cancelCommand = (
         }
         writeText([
           `Cancelled pipeline run ${cancelled.id} (now ${cancelled.status}).`,
-          nextHint(`scarn runs list --work-item ${cancelled.workItemId}`),
+          nextHint(
+            cancelled.workItemId === null
+              ? `scarn runs list --pipeline ${cancelled.pipelineDefinitionId}`
+              : `scarn runs list --work-item ${cancelled.workItemId}`,
+          ),
         ]);
       }),
     ),
@@ -262,5 +319,6 @@ export const withRunActionCommands = (
   argv
     .command(rerunCommand(deps))
     .command(messageCommand(deps))
+    .command(answerCommand(deps))
     .command(routeCommand(deps))
     .command(cancelCommand(deps));

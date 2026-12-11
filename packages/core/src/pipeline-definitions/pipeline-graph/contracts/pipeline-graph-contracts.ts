@@ -59,11 +59,16 @@ export const pipelineVersionRefInputSchema = z.object({
 export const getPipelineDefinitionInputSchema = uuidV7Schema;
 export const listPipelineDefinitionsByProjectIdInputSchema = uuidV7Schema;
 
-/** `published: false` when the document and pinned steps matched the latest version. */
+/**
+ * `published: false` when the document and pinned steps matched the latest
+ * version. `warnings` are the validator's warnings about the document, one
+ * line each; they never block publishing.
+ */
 export const publishPipelineVersionResultSchema = z.object({
   published: z.boolean(),
   version: pipelineVersionSchema,
   pipelineDefinition: pipelineDefinitionSchema,
+  warnings: z.array(z.string()),
 });
 
 export type PinnedStepContract = z.infer<typeof pinnedStepSchema>;

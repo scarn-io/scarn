@@ -92,7 +92,6 @@ describe("Slack install flow", () => {
         teamId: h.slack.teamId,
         teamName: "Fake Team",
         channels: [],
-        settings: { git: { baseBranch: null, gitCredentials: "none" } },
         setup: {
           installed: true,
           channelsChosen: false,
@@ -296,7 +295,7 @@ describe("Slack install flow", () => {
         (await item.get({ headers: owner.authHeaders })).error?.status,
       ).toBe(404);
       expect(
-        (await item.patch({ settings: {} }, { headers: owner.authHeaders }))
+        (await item.patch({ channels: [] }, { headers: owner.authHeaders }))
           .error?.status,
       ).toBe(404);
     },

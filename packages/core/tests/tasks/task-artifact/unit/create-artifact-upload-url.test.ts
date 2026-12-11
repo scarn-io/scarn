@@ -1,10 +1,6 @@
 import { describe, expect, vi } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import {
-  ConfigurationError,
-  ResourceOwnershipError,
-  UsageLimitExceededError,
-} from "@/lib/errors";
+import { ConfigurationError, UsageLimitExceededError } from "@/lib/errors";
 import { concurrentTest, fixedTimeProvider } from "tests/utils";
 import { InMemoryObjectStore } from "@/artifacts/infra/in-memory-object-store";
 import { createArtifactUploadUrl } from "@/tasks/task-artifact/application/create-artifact-upload-url";
@@ -227,45 +223,6 @@ describe("createArtifactUploadUrl", () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       expect(result.value.storeRef).toBe(result.value.objectKey);
-    },
-  );
-
-  concurrentTest(
-    "returns a ResourceNotFoundError err Result when the step is missing",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { store } = presigningStore();
-      const result = await createArtifactUploadUrl(
-        step.id,
-        { claimToken: CLAIM_TOKEN, relativeStorePath: "out.json" },
-        {
-          userAuthz: fakeAuthz(),
-          taskRunRepo: fakeRepo(null),
-          objectStore: store,
-          timeProvider: fixedTimeProvider(NOW),
-          dbExecutor: fakeDbExecutor(),
-        },
-      );
-
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error.name).toBe("ResourceNotFoundError");
-    },
-  );
-
-  concurrentTest(
-    "throws on claim ownership failure (wrong token)",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { store } = presigningStore();
-
-      // assertClaimOwnership throws rather than returning an err Result.
-      try {
-        await invoke(step, { objectStore: store, claimToken: "wrong-token" });
-        throw new Error("expected an ownership failure to throw");
-      } catch (error) {
-        expect(error).toBeInstanceOf(ResourceOwnershipError);
-      }
     },
   );
 

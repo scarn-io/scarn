@@ -12,13 +12,23 @@ import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { concurrentTest } from "tests/utils";
 import v1MultiNodeFixture from "../fixtures/v1-multi-node.json";
 import v1WayfinderFixture from "../fixtures/v1-wayfinder.json";
+import v2ConversationKeyFixture from "../fixtures/v2-conversation-key.json";
 import v2MultiNodeFixture from "../fixtures/v2-multi-node.json";
+import v2RunInputFixture from "../fixtures/v2-run-input.json";
+import v2RunOutputFixture from "../fixtures/v2-run-output.json";
 
 /** Each fixture with the current-shape document it reads as. */
 const fixtures = [
   ["v1 multi-node", v1MultiNodeFixture, v2MultiNodeFixture.definitionJson],
   ["v1 wayfinder", v1WayfinderFixture, v1WayfinderFixture.definitionJson],
   ["v2 multi-node", v2MultiNodeFixture, v2MultiNodeFixture.definitionJson],
+  ["v2 run input", v2RunInputFixture, v2RunInputFixture.definitionJson],
+  ["v2 run output", v2RunOutputFixture, v2RunOutputFixture.definitionJson],
+  [
+    "v2 conversation key",
+    v2ConversationKeyFixture,
+    v2ConversationKeyFixture.definitionJson,
+  ],
 ] as const;
 
 const versionRow = (

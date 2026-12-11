@@ -5,7 +5,7 @@
   "start": {
     "to": "classifyIssue",
     "args": {
-      "title": "workItem.title"
+      "title": { "value": "Login page shows a blank screen" }
     }
   },
   "nodes": {

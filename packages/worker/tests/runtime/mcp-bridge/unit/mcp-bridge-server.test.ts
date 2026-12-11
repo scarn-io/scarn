@@ -122,7 +122,7 @@ describe("McpBridgeServer", () => {
     });
   });
 
-  test("rejects a missing token with 401", async () => {
+  test("rejects an MCP tool call with no token with 401", async () => {
     const { baseUrl, pool } = await start();
     const response = await post(baseUrl, CALL, { authorization: null });
     expect(response.status).toBe(401);

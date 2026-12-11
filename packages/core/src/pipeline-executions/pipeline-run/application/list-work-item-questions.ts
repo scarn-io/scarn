@@ -75,6 +75,7 @@ export const listWorkItemQuestions = async (
         pipelineExecutionId: pipelineRunId,
         status: question.status,
         body,
+        answerBody: question.answerBody,
         askedAt: question.createdAt,
         waitingOnYou: waitingOn.includes(deps.userAuthz.actorId),
         waitingOn: waitingOn.map((userId) => ({

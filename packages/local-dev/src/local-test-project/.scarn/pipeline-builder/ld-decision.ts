@@ -1,9 +1,10 @@
 /**
- * Decision wait: the agent plans a fix, and `fields.requiresApproval` steers
- * whether a person must review it. Approving applies the plan reached back from
- * `proposeFix`; requesting changes sends the notes back to `proposeFix` as
- * `feedback` and asks again, as many times as you like; rejecting fails the
- * run.
+ * Decision wait: the agent plans a fix, and its input's `requiresApproval`
+ * (bound from the work item's `requiresApproval` field by the default
+ * automation) steers whether a person must review it. Approving applies the
+ * plan reached back from `proposeFix`; requesting changes sends the notes
+ * back to `proposeFix` as `feedback` and asks again, as many times as you
+ * like; rejecting fails the run.
  */
 import {
   decision,
@@ -11,13 +12,10 @@ import {
   equal,
   fail,
   succeed,
-  workItem,
-  workItemField,
 } from "@scarn/sdk/pipelines";
 import { z } from "zod";
+import { description } from "./shop";
 import { applyFix, proposeFix } from "./steps";
-
-const requiresApproval = workItemField("requiresApproval", "requiresApproval");
 
 const reviewFix = decision("review-fix", {
   input: z.object({
@@ -39,12 +37,18 @@ const rejected = fail("rejected", { error: "FixRejected" });
 export default definePipeline({
   key: "ld-decision",
   title: "Local dev: review a fix",
-  start: proposeFix({
-    title: workItem.title,
-    description: workItem.description,
-    requiresApproval,
+  input: z.object({
+    title: z.string(),
+    description,
+    requiresApproval: z.boolean().optional(),
   }),
-  flow: [
+  start: (run) =>
+    proposeFix({
+      title: run.input.title,
+      description: run.input.description,
+      requiresApproval: run.input.requiresApproval,
+    }),
+  flow: (run) => [
     proposeFix.settings({ title: "Propose a fix" }).next({
       routes: [
         {
@@ -52,21 +56,25 @@ export default definePipeline({
           to: (r) => reviewFix({ plan: r.result }),
         },
       ],
-      otherwise: (r) => applyFix({ plan: r.result }),
+      otherwise: (r) => applyFix({ plan: r.result, title: run.input.title }),
     }),
     reviewFix.settings({ title: "Review the fix" }).next({
       routes: [
         {
           when: (r) => equal(r.result.action, "approve"),
-          to: (r) => applyFix({ plan: r.node(proposeFix).result }),
+          to: (r) =>
+            applyFix({
+              plan: r.node(proposeFix).result,
+              title: run.input.title,
+            }),
         },
         {
           when: (r) => equal(r.result.action, "revise"),
           to: (r) =>
             proposeFix({
-              title: workItem.title,
-              description: workItem.description,
-              requiresApproval,
+              title: run.input.title,
+              description: run.input.description,
+              requiresApproval: run.input.requiresApproval,
               feedback: r.result.body,
             }),
         },

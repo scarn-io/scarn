@@ -362,7 +362,6 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
                 taskRunId: input.currentExecutionInfo.taskRunId,
                 message: repo.message,
                 inputJson: input.stepInputJson,
-                loadWorkItem: input.loadCommitWorkItem,
                 onPushFailure: repo.onPushFailure,
                 extraExcludePaths: [
                   ...(devcontainerConfigPath ? [devcontainerConfigPath] : []),

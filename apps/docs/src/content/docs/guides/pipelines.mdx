@@ -15,7 +15,8 @@ The document is the whole definition. The server validates it against the steps 
 <TabItem label="TypeScript">
 
 ```ts
-import { definePipeline, succeed, workItem } from "@scarn/sdk/pipelines";
+import { z } from "zod";
+import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 import { reviewCode } from "./steps";
 
 // The node id is the step's key unless you rename it with `.as(...)`.
@@ -25,7 +26,8 @@ const done = succeed("done");
 export default definePipeline({
   key: "code-quality-pipeline",
   title: "Code Quality Pipeline",
-  start: review({ title: workItem.title }),
+  input: z.object({ title: z.string() }),
+  start: (run) => review({ title: run.input.title }),
   flow: [review.next(done)],
 });
 ```
@@ -38,9 +40,15 @@ export default definePipeline({
   "schemaVersion": 1,
   "key": "code-quality-pipeline",
   "title": "Code Quality Pipeline",
+  "inputSchema": {
+    "type": "object",
+    "properties": { "title": { "type": "string" } },
+    "required": ["title"],
+    "additionalProperties": false
+  },
   "start": {
     "to": "review",
-    "args": { "title": "workItem.title" }
+    "args": { "title": "run.input.title" }
   },
   "nodes": {
     "review": {
@@ -56,6 +64,7 @@ export default definePipeline({
 </TabItem>
 </Tabs>
 
+- `input` is what a run starts with. See [Input](#input).
 - `start` is the first transition. It names the first node and gives it args.
 - `nodes` is keyed by node id. A node's id is separate from the step it runs (`review` runs the step `review-code`), so one step can appear at several nodes.
 - A path ends at a `succeed` or `fail` node, or at a node whose `next` takes no route.
@@ -68,19 +77,19 @@ Steps are written in TypeScript with `defineStep()` / `codeStep()` (see [Definin
 ```bash
 scarn pipelines build                                  # compile every pipeline .ts into <key>.json, and check it
 scarn pipelines push                                   # push the steps, publish every <key>.json
-scarn pipelines run code-quality-pipeline --work-item-id <work-item-id>
+scarn pipelines run code-quality-pipeline --input '{"title":"Tidy the parser"}'
 ```
 
-| Command                                   | What it does                                                                                                                                                         |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pipelines build [file]`                  | Compiles each pipeline `.ts` file to `<key>.json` and validates it against the local steps. `--check` writes nothing and fails on a missing or stale JSON            |
-| `pipelines push`                          | Upserts the steps, then publishes every built `<key>.json` in the directory like `publish` does, then every automation document. Unchanged documents publish nothing |
-| `pipelines validate <file>`               | Runs the same validator the server runs on publish, against the project's active step definitions. Changes nothing                                                   |
-| `pipelines publish <file>`                | Creates the pipeline if its `key` is new, otherwise publishes the next version and makes it active. Publishing content identical to the latest version does nothing  |
-| `pipelines activate <key> <version>`      | Makes an earlier version active again, to roll back                                                                                                                  |
-| `pipelines run <key> --work-item-id <id>` | Queues a run on a work item. `--version <n>` runs a specific version instead of the active one                                                                       |
-| `pipelines pull --key <key>`              | Writes the active version (or `--version <n>`) to `<key>.json`, or to `--out <file>`                                                                                 |
-| `pipelines pull`                          | Writes every pipeline's active version as JSON, plus the step files, into `.scarn/pipeline-builder/`. It doesn't write TypeScript pipelines                          |
+| Command                              | What it does                                                                                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pipelines build [file]`             | Compiles each pipeline `.ts` file to `<key>.json` and validates it against the local steps. `--check` writes nothing and fails on a missing or stale JSON            |
+| `pipelines push`                     | Upserts the steps, then publishes every built `<key>.json` in the directory like `publish` does, then every automation document. Unchanged documents publish nothing |
+| `pipelines validate <file>`          | Runs the same validator the server runs on publish, against the project's active step definitions. Changes nothing                                                   |
+| `pipelines publish <file>`           | Creates the pipeline if its `key` is new, otherwise publishes the next version and makes it active. Publishing content identical to the latest version does nothing  |
+| `pipelines activate <key> <version>` | Makes an earlier version active again, to roll back                                                                                                                  |
+| `pipelines run <key>`                | Queues a run. `--input <json\|@file>` is the run's [input](#input), `--work-item-id <id>` ties it to a work item, `--version <n>` runs a specific version            |
+| `pipelines pull --key <key>`         | Writes the active version (or `--version <n>`) to `<key>.json`, or to `--out <file>`                                                                                 |
+| `pipelines pull`                     | Writes every pipeline's active version as JSON, plus the step files, into `.scarn/pipeline-builder/`. It doesn't write TypeScript pipelines                          |
 
 ### Versions pin their steps
 
@@ -90,15 +99,16 @@ Publishing fails if a step the document names has no active version.
 
 ## Top-level fields
 
-| Field            | Type                   | Required | Description                                                                        |
-| ---------------- | ---------------------- | -------- | ---------------------------------------------------------------------------------- |
-| `schemaVersion`  | `1`                    | Yes      | The format version                                                                 |
-| `key`            | `string`               | Yes      | The pipeline's unique key in the project. `publish` uses it to find the pipeline   |
-| `title`          | `string`               | No       | Display name, used when `publish` creates the pipeline (overridable with `--name`) |
-| `workItemFields` | `Record<alias, label>` | No       | Short aliases for work-item form fields. See [Work-item fields](#work-item-fields) |
-| `start`          | transition             | Yes      | The first transition. Its args may only use `workItem.*` references and literals   |
-| `nodes`          | `Record<id, node>`     | Yes      | Every node, keyed by id. Ids may contain letters, digits, `_` and `-`              |
-| `$schema`        | `string`               | No       | Ignored by the server. Use it to point an editor at a JSON Schema                  |
+| Field           | Type               | Required | Description                                                                        |
+| --------------- | ------------------ | -------- | ---------------------------------------------------------------------------------- |
+| `schemaVersion` | `1`                | Yes      | The format version                                                                 |
+| `key`           | `string`           | Yes      | The pipeline's unique key in the project. `publish` uses it to find the pipeline   |
+| `title`         | `string`           | No       | Display name, used when `publish` creates the pipeline (overridable with `--name`) |
+| `inputSchema`   | JSON Schema object | No       | What a run starts with. Without it, the input is `{}`. See [Input](#input)         |
+| `outputSchema`  | JSON Schema object | No       | What a run ends with, set by its `succeed` nodes. See [Output](#output)            |
+| `start`         | transition         | Yes      | The first transition. Its args may only use `run.input.*` references and literals  |
+| `nodes`         | `Record<id, node>` | Yes      | Every node, keyed by id. Ids may contain letters, digits, `_` and `-`              |
+| `$schema`       | `string`           | No       | Ignored by the server. Use it to point an editor at a JSON Schema                  |
 
 ## Nodes
 
@@ -151,6 +161,7 @@ fix
 | `heartbeatSeconds` | `integer` | No       | How often a running step must report progress. Raises `Scarn.HeartbeatTimeout` when the worker goes quiet                                        |
 | `maxRuns`          | `integer` | No       | Caps how many times this node runs in one lane, which guards loops. Raises `Scarn.MaxRunsExceeded`                                               |
 | `maxTurns`         | `integer` | No       | Lowers or raises the step's `turns.max` for this node. Only a step with `turns` accepts it. Handing over past it raises `Scarn.MaxTurnsExceeded` |
+| `conversation`     | `{ key }` | No       | Names the conversation the step's Tasks write to by a key, a reference or a `{ "value": … }` string. See [Conversation keys](#conversation-keys) |
 | `title`            | `string`  | No       | Display name in the graph and run view                                                                                                           |
 
 ### `succeed` / `fail`
@@ -177,7 +188,7 @@ const notReproduced = fail("not-reproduced", {
 </TabItem>
 </Tabs>
 
-A `fail` node's `error` and `cause` are recorded on the run. Terminal nodes take no args.
+A `fail` node's `error` and `cause` are recorded on the run. A `succeed` node takes args only when the pipeline declares an [output](#output); a `fail` node never does.
 
 ## Transitions
 
@@ -289,12 +300,10 @@ Every literal is written as `{ "value": … }`. Any bare string is a reference, 
 | `item[.path]`                                         | The current list item                         | `args` of a transition with `each`                                                         |
 | `error`, `error.name`, `error.message`, `error.cause` | The error being handled                       | `catch`                                                                                    |
 | `nodes.<id>.result[.path]`, `nodes.<id>.input[.path]` | An earlier node's result or args              | Anywhere it's guaranteed to have run. See [Reaching back](#reaching-back-to-earlier-nodes) |
-| `workItem.title`                                      | The work item's title                         | Anywhere, including `start`                                                                |
-| `workItem.description`                                | The work item's description, or `null`        | Anywhere, including `start`                                                                |
-| `workItem.fields.<alias>[.path]`                      | A work-item field, by its alias               | Anywhere, including `start`                                                                |
+| `run.input[.path]`                                    | The input the run started with                | Anywhere, including `start`. See [Input](#input)                                           |
 | `{ "value": … }`                                      | A literal                                     | Anywhere                                                                                   |
 
-Paths are dot-separated, and `.length` works on arrays and strings. Every path is checked against the source's schema, and a wrong one comes with a suggestion (`Did you mean "result.summary"?`).
+Paths are dot-separated, and `.length` works on arrays and strings. Every path is checked against the source's schema, and a wrong one comes with a suggestion (`Did you mean "result.summary"?`). There are no `workItem.*` references: a pipeline reads work-item data only through its input, and a `workItem.*` reference fails validation with a hint to declare the field and read `run.input.<field>`.
 
 ### Reaching back to earlier nodes
 
@@ -342,43 +351,180 @@ Here `investigation` reached `failing-test` from either `reproduce-from-session`
 
 After a [merge](#merges-partial), references can't reach into nodes that ran in the merged lanes. Pass what you need through the `partial` route's args instead.
 
-### Work-item fields
+## Input
 
-Work-item form labels contain spaces and punctuation, so the document declares an alias for each field it reads:
+A pipeline declares what a run starts with as a zod `input` object; `build` writes it to the document as `inputSchema`. `run.input.<path>` reads it, anywhere in the pipeline. At `start`, args may only be `run.input.*` references and literals. To read the run in a chain's callback, make `flow` a function of `run` and close over it:
 
 <Tabs syncKey="pipeline-format">
 <TabItem label="TypeScript">
 
 ```ts
-start: evaluate({
-  companyNames: workItemField("companyNames", "What are the Company Name(s):"),
-  employeeEmails: workItemField("employeeEmails", "What are the Employee Email(s):"),
-}),
+export default definePipeline({
+  key: "triage",
+  input: z.object({ ticket: z.string(), summary: z.string().optional() }),
+  start: (run) =>
+    evaluate({ ticket: run.input.ticket, summary: run.input.summary }),
+  flow: (run) => [
+    evaluate.next((r) =>
+      proposeFix({ ticket: run.input.ticket, evaluation: r.result }),
+    ),
+  ],
+});
 ```
 
 </TabItem>
 <TabItem label="JSON">
 
 ```json
-"workItemFields": {
-  "companyNames": "What are the Company Name(s):",
-  "employeeEmails": "What are the Employee Email(s):"
+"inputSchema": {
+  "type": "object",
+  "properties": { "ticket": { "type": "string" }, "summary": { "type": "string" } },
+  "required": ["ticket"],
+  "additionalProperties": false
 },
 "start": {
   "to": "evaluate",
-  "args": {
-    "companyNames": "workItem.fields.companyNames",
-    "employeeEmails": "workItem.fields.employeeEmails"
-  }
+  "args": { "ticket": "run.input.ticket", "summary": "run.input.summary" }
 }
 ```
 
 </TabItem>
 </Tabs>
 
-`build` collects `workItemFields` from the `workItemField(alias, label)` calls; the same alias with two labels is a build error.
+- Without `input`, a run's input is `{}` and every `run.input.<path>` is a validation error.
+- The input is validated when the run starts. An automation rule's args are checked against it at publish; `scarn pipelines run --input` and `POST /pipeline-executions` reject a bad input with `422 PIPELINE_RUN_INPUT_INVALID`.
+- Work-item data reaches a pipeline only through its input: the rule that starts the run binds it, as in `triage({ ticket: r.workItem.platformKey })`. See [Calling a pipeline from a rule](#calling-a-pipeline-from-a-rule).
+- A step Task's input holds its args and nothing else: neither the run's input nor the work item is copied in. An agent on a run with a work item reads it live with the `scarn-get-work-item` tool, which returns the item's current description, labels, state, blockers and children, each with its web page `url`.
 
-The pipeline has no separate input schema. A run starts from the work item, and `start.args` is where its fields enter the pipeline. A step Task's input holds its args and nothing else: the work item is not copied in. An agent reads its work item live with the `scarn-get-work-item` tool, which returns the item's current description, labels, state, blockers and children, each with its web page `url`.
+### Calling a pipeline from a rule
+
+An [automation](/scarn/guides/automations/) rule starts a pipeline by calling it with args, typed against its `input`:
+
+```ts
+onEvent({
+  event: "workItem.ready",
+  to: (r) =>
+    triage({ ticket: r.workItem.platformKey, summary: r.workItem.title }).on(
+      r.workItem,
+    ),
+});
+```
+
+- `.on(r.workItem)` (or `.on(r.child)` on `child.*` events) ties the run to that work item. The document needs it on every work-item event, and the SDK fills in `r.workItem` when you leave it out. It isn't allowed on schedule or `slack.mention` rules, whose runs have no work item.
+- A bare `triage`, with no call, works only when the input has no required keys.
+- Args are references to the event (`r.workItem.*`, `r.schedule.*`, `r.mention.*`, `r.thread.*`) or literals, and publishing checks them against the pipeline's `inputSchema`.
+
+### Runs without a work item
+
+A run doesn't need a work item. Schedule and `slack.mention` rules, `scarn pipelines run <key>` without `--work-item-id`, and the run dialog with no item picked all start one. Such a run:
+
+- Gets only `project` grants. A step's `self` and `children` grants don't apply, because there is no work item to scope them to. Publishing an automation warns about each step with those grants that a schedule or `slack.mention` rule's pipeline reaches, and `scarn pipelines push` prints the warning.
+- Applies a step's per-work-item `concurrency` per run instead.
+- Keeps its questions on the run rather than as work-item comments. Answer them from the run page, the inbox, or `scarn runs answer`.
+
+The run page titles such a run by its pipeline and number. Every run, with a work item or without, is deleted with its step Tasks 30 days after it ends; an open run is never deleted.
+
+## Output
+
+A pipeline can declare what a run ends with as a zod `output` object; `build` writes it as `outputSchema`. Each `succeed` node then takes args, which are the output: an object, or a function of the transition's refs (`r.result`, `r.input`, `r.run.input`, earlier nodes). A Slack mention's run posts its `reply` (see [Ask @scarn in Slack](/scarn/how-to/slack/)).
+
+<Tabs syncKey="pipeline-format">
+<TabItem label="TypeScript">
+
+```ts
+const answered = succeed("answered", (r) => ({ reply: r.result.summary }));
+
+export default definePipeline({
+  key: "answer",
+  input: z.object({ request: z.string() }),
+  output: z.object({ reply: z.string() }),
+  start: (run) => answer({ request: run.input.request }),
+  flow: [answer.next(answered)],
+});
+```
+
+</TabItem>
+<TabItem label="JSON">
+
+```json
+"outputSchema": {
+  "type": "object",
+  "properties": { "reply": { "type": "string" } },
+  "required": ["reply"],
+  "additionalProperties": false
+},
+"nodes": {
+  "answer": {
+    "kind": "step",
+    "step": "answer",
+    "next": { "routes": [{ "to": "answered", "args": { "reply": "result.summary" } }] }
+  },
+  "answered": { "kind": "succeed" }
+}
+```
+
+</TabItem>
+</Tabs>
+
+- With `output`, every transition into a `succeed` node needs args, and the build checks them against `outputSchema`. Without it, `succeed` takes none.
+- Args are references or literals, like a step's. A reference can't build a template string, so a fixed message goes in a literal (`{ reply: "Done." }`) and text from a step comes from its result.
+- The output is resolved and checked when the run enters the `succeed` node. Args that don't fit fail the run with `PIPELINE_RUN_OUTPUT_INVALID`.
+- `fail` nodes produce no output. When a run's path ends in lanes, the latest `succeed` visit's args are the output.
+- A rerun, steer or overrule clears the output, and the run's next completion sets it again. `GET /pipeline-executions/:id` returns it as `output`, `null` until the run succeeds.
+
+## Conversation keys
+
+Each step visit normally gets a fresh [conversation](/scarn/guides/steps/#conversations-and-turns). A step can name one by a **key** instead, so visits from different runs continue it: `.settings({ conversation: (r) => r.run.input.threadKey })`. A key is any string, scoped to the project, read from `run.input.*`, the step's own `input.*` or a literal. Scarn doesn't interpret it: a Slack automation passes the thread's key, a webhook could pass an issue id, a schedule `"nightly"`.
+
+<Tabs syncKey="pipeline-format">
+<TabItem label="TypeScript">
+
+```ts
+flow: [
+  screen
+    .settings({ conversation: (r) => r.run.input.threadKey })
+    .next({
+      routes: [
+        {
+          when: (r) => equal(r.result.safe, true),
+          to: (r) => answer({ request: r.input.request }),
+        },
+      ],
+      otherwise: refused,
+    }),
+  answer
+    .settings({ conversation: (r) => r.run.input.threadKey })
+    .next(answered),
+],
+```
+
+</TabItem>
+<TabItem label="JSON">
+
+```json
+"screen": {
+  "kind": "step",
+  "step": "screen",
+  "conversation": { "key": "run.input.threadKey" },
+  "next": { … }
+},
+"answer": {
+  "kind": "step",
+  "step": "answer",
+  "conversation": { "key": "run.input.threadKey" },
+  "next": { "routes": [{ "to": "answered", "args": { "reply": "result.summary" } }] }
+}
+```
+
+</TabItem>
+</Tabs>
+
+- **A step resumes its own session.** A keyed visit continues the newest saved session of the **same step** in that conversation. When there is none (its first turn, or the session expired), it starts fresh with the conversation's transcript in its prompt. Its input is the conversation's next person message.
+- **Screening shares the key.** In the example, `screen` judges each request and `answer` answers it. Both name the thread's key, so on a follow-up such as "ok, fix it then", `screen` resumes its own session from the last turn and understands what "it" is, and `answer` resumes its own. Without the key, `screen` would judge the follow-up with no context. A transcript of the thread is other people's text, so screening is where it should be judged, not passed straight to the step that acts.
+- **One writer at a time.** A conversation's session is one linear history, so visits on one key take turns, oldest first. A visit that arrives while another holds the key waits, with no Task, and its step shows as queued; it gets a Task when the turn passes to it, so it resumes the session the previous visit just saved. Visits are never refused or merged. Cancelling a run gives up its waiting visits.
+- **A step waiting for a person holds the key.** A keyed step with [`turns`](/scarn/guides/steps/#conversations-and-turns) that hands over keeps the key until it's answered, finished or cancelled; every other run on the key waits behind it. A Slack thread can't answer, so such a run holds its thread until someone answers in Scarn or cancels it.
+- **Parallel lanes take turns too.** Publishing warns (`PIPELINE_CONVERSATION_KEY_PARALLEL`) when two steps that can run at once in one run share a key ref.
+- **Runs own the conversation.** A message from Scarn's UI that would start a follow-up in a keyed conversation is refused with 409 `CONVERSATION_OWNED_BY_RUN`: continuing it would skip the pipeline and its screening. Start a run instead.
 
 ## Conditions
 
@@ -579,7 +725,7 @@ reviewFix.next({
     },
     {
       when: (r) => equal(r.result.action, "revise"),
-      to: (r) => proposeFix({ title: workItem.title, feedback: r.result.body }),
+      to: (r) => proposeFix({ title: run.input.title, feedback: r.result.body }),
     },
   ],
   otherwise: fixRejected,
@@ -611,7 +757,7 @@ reviewFix.next({
   "next": {
     "routes": [
       { "when": { "path": "result.action", "op": "equal", "value": "approve" }, "to": "fix", "args": { "plan": "nodes.propose-fix.result" } },
-      { "when": { "path": "result.action", "op": "equal", "value": "revise" }, "to": "propose-fix", "args": { "title": "workItem.title", "feedback": "result.body" } }
+      { "when": { "path": "result.action", "op": "equal", "value": "revise" }, "to": "propose-fix", "args": { "title": "run.input.title", "feedback": "result.body" } }
     ],
     "otherwise": { "to": "fix-rejected" }
   }
@@ -624,7 +770,7 @@ reviewFix.next({
 - A `decision` wait needs at least one action, and action keys are unique. Comparing `result.action` with a key the node doesn't have is a validation error.
 - `input` is what the person is deciding about, and the run view shows it next to the buttons. A `wait` node declares no inputs of its own: its `input` is whatever every incoming transition passes in `args`.
 - After the decision, read the step's result back with `nodes.<step>.result`. That's always valid, because the step ran on every path to its `wait`.
-- A route can go anywhere, including back to an earlier step with `result.body` as an arg, as `revise` does above. A loop like that has no default limit; set `maxRuns` on the node and catch `Scarn.MaxRunsExceeded` to cap it.
+- A route can go anywhere, including back to an earlier step with `result.body` as an arg, as `revise` does above (its `run.input.title` needs `flow: (run) => [...]`, see [Input](#input)). A loop like that has no default limit; set `maxRuns` on the node and catch `Scarn.MaxRunsExceeded` to cap it.
 - The run shows **waiting** only when waits are the only open work. If other lanes are still running, it stays **active**.
 
 ## Routes, splits and merges

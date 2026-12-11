@@ -45,11 +45,6 @@ import {
   taskLastAgentMessageSql,
 } from "./task-message-sql";
 import { effectiveTaskStatusSql } from "./task-effective-status-sql";
-import {
-  slackStartOf,
-  startedByExternalAuthorSql,
-  startedBySlackThreadSql,
-} from "./task-started-by-slack-sql";
 
 const TEXT_LENGTH = 1000;
 
@@ -111,9 +106,12 @@ const latestRunColumn = (column: "turn" | "attempt") =>
     order by r.turn desc, r.attempt desc limit 1
   )`;
 
+/** The run's number on its work item; per pipeline among runs with no work item. */
 const pipelineRunNumber = sql<number | null>`(
   select count(*)::int from ${pipelineRuns} p
-  where p.work_item_id = ${pipelineRuns.workItemId}
+  where (case when ${pipelineRuns.workItemId} is null
+      then p.work_item_id is null and p.pipeline_graph_id = ${pipelineRuns.pipelineGraphId}
+      else p.work_item_id = ${pipelineRuns.workItemId} end)
     and (p.created_at, p.id) <= (${pipelineRuns.createdAt}, ${pipelineRuns.id})
 )`;
 
@@ -169,10 +167,6 @@ const selectSummaries = (
       startedByScheduleRemovedAt: automationSchedules.removedAt,
       startedByIntegrationId: projectIntegrations.id,
       startedByIntegrationKind: projectIntegrations.kind,
-      startedByIntegrationScopeJson: projectIntegrations.externalScopeJson,
-      startedByIntegrationSchemaVersion: projectIntegrations.schemaVersion,
-      startedBySlackThread: startedBySlackThreadSql,
-      startedByExternalAuthor: startedByExternalAuthorSql,
       scheduledFor: tasks.scheduledFor,
       conversationId: tasks.conversationId,
       waitingOnUserIds: taskWaitingOnUserIdsSql(waitingOnColumns),
@@ -251,7 +245,6 @@ const toRecord = (row: SummaryRow): TaskSummaryRecord => ({
       : {
           id: parseUuidV7(row.startedByIntegrationId),
           provider: row.startedByIntegrationKind,
-          slack: slackStartOf(row),
         },
   scheduledFor: row.scheduledFor,
   conversationId: optionalUuid(row.conversationId),

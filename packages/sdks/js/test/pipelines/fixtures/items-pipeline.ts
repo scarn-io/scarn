@@ -7,7 +7,6 @@ import {
   each,
   fail,
   succeed,
-  workItem,
 } from "@scarn/sdk/pipelines";
 
 const notRun = (): never => {
@@ -71,7 +70,7 @@ const changesRejected = fail("changes-rejected", { error: "ChangesRejected" });
 
 export default definePipeline({
   key: "items-pipeline",
-  start: planChanges({ request: workItem.title }),
+  start: planChanges({ request: "Rename the billing module to payments" }),
   flow: [
     planChanges.next((r) =>
       each(

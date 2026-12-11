@@ -45,9 +45,7 @@ describe("auth profiles", () => {
       userId: "user-1",
     });
 
-    expect(authFile.getAuthFilePath()).toContain(
-      join(".scarn", "auth.jsonc"),
-    );
+    expect(authFile.getAuthFilePath()).toContain(join(".scarn", "auth.jsonc"));
     expect(authFile.loadAuthProfile("https://example.test")).toEqual({
       accessToken: "token-123",
       userId: "user-1",
@@ -142,7 +140,7 @@ describe("JSONC tolerance", () => {
 });
 
 describe("real homedir is untouched", () => {
-  test("setHomeDirForTests(undefined) resolves the path back to the real homedir", () => {
+  test("setHomeDirForTests(undefined) resolves the auth file path back to the real homedir", () => {
     setHomeDirForTests(undefined);
     expect(authFile.getAuthFilePath()).not.toContain(fakeHome);
     setHomeDirForTests(fakeHome); // restore for afterEach's own call

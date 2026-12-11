@@ -198,7 +198,7 @@ const createConversationWriteRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "sendConversationMessage",
           description:
-            "Sends a person's message in a conversation. Requires `comments:write`. The message joins the next turn when one already waits; is the latest Task's next turn when that Task takes turns and has one left (queued at once when it waits for a person, else when its attempt ends); and otherwise starts a follow-up Task with the latest Task's config, which waits for the running turn if there is one. Refused with 409 `Scarn.ConcurrencyGroupFull` only when a concurrency group the follow-up would join is full; `meta.holders` names the Tasks in it, and nothing is stored.",
+            "Sends a person's message in a conversation. Requires `comments:write`. The message joins the next turn when one already waits; is the latest Task's next turn when that Task takes turns and has one left (queued at once when it waits for a person, else when its attempt ends); and otherwise starts a follow-up Task with the latest Task's config, which waits for the running turn if there is one. Refused with 409 `Scarn.ConcurrencyGroupFull` only when a concurrency group the follow-up would join is full; `meta.holders` names the Tasks in it, and nothing is stored. A keyed conversation (one a pipeline step names by key) takes no follow-up: a message that would start one is refused with 409 `CONVERSATION_OWNED_BY_RUN` and nothing is stored.",
           tags: ["Conversations"],
         },
       },

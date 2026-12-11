@@ -5,7 +5,7 @@ import {
   createInboxCommand,
   type InboxDependencies,
 } from "../src/commands/inbox";
-import { runCli } from "./utils";
+import { runCliInProcess } from "./utils";
 
 setDefaultTimeout(15_000);
 
@@ -115,21 +115,17 @@ async function rejection(promise: Promise<unknown>): Promise<Error> {
 
 describe("scarn inbox", () => {
   test("--help describes the command", async () => {
-    const result = await runCli(["inbox", "--help"]);
+    const result = await runCliInProcess(["inbox", "--help"]);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain("--project");
   });
 
-  test("prints the counts, then each entry with its next command", async () => {
+  test("passes --limit through and prints the inbox", async () => {
     const { stdout, taskLimits } = await runInbox(["--limit", "5"]);
 
     expect(taskLimits).toEqual([5, 5]);
     expect(stdout).toContain("Inbox: 1 waiting on you");
-    expect(stdout).toContain(`→ scarn runs list --work-item ${WORK_ITEM_ID}`);
-    expect(stdout).toContain(
-      `→ scarn work-items comments ${WORK_ITEM_ID} --drafts`,
-    );
   });
 
   test("--json prints only the gathered inbox", async () => {

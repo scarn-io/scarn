@@ -7,9 +7,10 @@ import {
   escapeSlackText,
   renderSlackMessage,
   type SlackBlock,
+  type SlackRunFailure,
 } from "@/integrations/slack-events/domain/slack-message-blocks";
 
-const TASK_URL = "https://scarn.example/alice/demo/runs/tasks/t1";
+const RUN_URL = "https://scarn.example/alice/demo/runs/r1";
 
 const sectionTexts = (blocks: SlackBlock[]): string[] =>
   blocks.flatMap((block) =>
@@ -55,45 +56,11 @@ describe("cutSlackText", () => {
 });
 
 describe("renderSlackMessage", () => {
-  test("ack: On it, with a link to the Task", () => {
+  test("run_reply: the reply escaped, with View run", () => {
     const message = renderSlackMessage({
-      kind: "ack",
-      taskUrl: TASK_URL,
-      waitingFor: null,
-    });
-    expect(sectionTexts(message.blocks)).toEqual(["On it"]);
-    expect(contextTexts(message.blocks)).toEqual([`<${TASK_URL}|View task>`]);
-    expect(message.text).toBe("On it\n\nView task");
-  });
-
-  test("ack: waiting for a named group", () => {
-    const message = renderSlackMessage({
-      kind: "ack",
-      taskUrl: TASK_URL,
-      waitingFor: { group: "worker-capacity" },
-    });
-    expect(sectionTexts(message.blocks)).toEqual([
-      "Waiting for *worker-capacity*",
-    ]);
-  });
-
-  test("ack without a public URL has no link", () => {
-    const message = renderSlackMessage({
-      kind: "ack",
-      taskUrl: null,
-      waitingFor: null,
-    });
-    expect(message.blocks).toEqual([
-      { type: "section", text: { type: "mrkdwn", text: "On it" } },
-    ]);
-  });
-
-  test("answer: the agent's text escaped, the branch and View run, no ✅", () => {
-    const message = renderSlackMessage({
-      kind: "answer",
-      body: "Done <script>x</script> <!channel> @channel & <@U1>",
-      branch: "scarn/fix-<it>",
-      runUrl: TASK_URL,
+      kind: "run_reply",
+      reply: "Done <script>x</script> <!channel> @channel & <@U1>",
+      runUrl: RUN_URL,
     });
     const [body] = sectionTexts(message.blocks);
     expect(body).toBe(
@@ -101,20 +68,16 @@ describe("renderSlackMessage", () => {
     );
     expect(JSON.stringify(message)).not.toContain("<!channel>");
     expect(JSON.stringify(message)).not.toContain("<script>");
-    expect(JSON.stringify(message)).not.toContain("✅");
-    expect(contextTexts(message.blocks)).toEqual([
-      `Branch \`scarn/fix-&lt;it&gt;\`  ·  <${TASK_URL}|View run>`,
-    ]);
+    expect(contextTexts(message.blocks)).toEqual([`<${RUN_URL}|View run>`]);
   });
 
-  test("answer: a long answer is cut per block and the fallback stays under 4,000", () => {
+  test("run_reply: a long reply is cut per block and the fallback stays under 4,000", () => {
     const paragraph = "word ".repeat(199) + "end";
-    const body = Array.from({ length: 10 }, () => paragraph).join("\n\n");
+    const reply = Array.from({ length: 10 }, () => paragraph).join("\n\n");
     const message = renderSlackMessage({
-      kind: "answer",
-      body,
-      branch: null,
-      runUrl: TASK_URL,
+      kind: "run_reply",
+      reply,
+      runUrl: RUN_URL,
     });
     const [text] = sectionTexts(message.blocks);
     expect(text?.length).toBeLessThanOrEqual(SLACK_SECTION_TEXT_MAX_LENGTH);
@@ -124,11 +87,10 @@ describe("renderSlackMessage", () => {
     );
   });
 
-  test("answer: a fallback past 4,000 escaped characters is cut", () => {
+  test("run_reply: a fallback past 4,000 escaped characters is cut", () => {
     const message = renderSlackMessage({
-      kind: "answer",
-      body: "<".repeat(2000),
-      branch: null,
+      kind: "run_reply",
+      reply: "<".repeat(2000),
       runUrl: null,
     });
     expect(message.text.length).toBeLessThanOrEqual(
@@ -136,48 +98,43 @@ describe("renderSlackMessage", () => {
     );
   });
 
-  test("failed: ❌, the error class in words, View run and Retry; no message", () => {
+  test("run_failed: ❌, the error class in words and View run; no message", () => {
     const message = renderSlackMessage({
-      kind: "failed",
-      error: { name: "Scarn.Timeout" },
-      runUrl: TASK_URL,
-      taskUrl: TASK_URL,
+      kind: "run_failed",
+      failure: { name: "Scarn.Timeout" },
+      runUrl: RUN_URL,
     });
-    expect(sectionTexts(message.blocks)).toEqual(["❌ The run timed out."]);
-    expect(contextTexts(message.blocks)).toEqual([
-      `<${TASK_URL}|View run>  ·  <${TASK_URL}|Retry>`,
-    ]);
-    expect(
+    expect(sectionTexts(message.blocks)).toEqual(["❌ A step timed out."]);
+    expect(contextTexts(message.blocks)).toEqual([`<${RUN_URL}|View run>`]);
+    const failed = (failure: SlackRunFailure) =>
       sectionTexts(
-        renderSlackMessage({
-          kind: "failed",
-          error: { name: "TypeError" },
-          runUrl: null,
-          taskUrl: null,
-        }).blocks,
-      ),
-    ).toEqual(["❌ The run failed."]);
+        renderSlackMessage({ kind: "run_failed", failure, runUrl: null })
+          .blocks,
+      );
+    expect(failed({ name: "Scarn.StepFailed" })).toEqual([
+      "❌ A step failed.",
+    ]);
+    expect(failed({ name: "Triage.<NoOwner>" })).toEqual([
+      "❌ The run failed: `Triage.&lt;NoOwner&gt;`",
+    ]);
+    expect(failed("no_reply")).toEqual(["❌ The pipeline returned no reply."]);
   });
 
-  test("cancelled: Cancelled by name, escaped", () => {
-    expect(
-      sectionTexts(
-        renderSlackMessage({ kind: "cancelled", by: "alice", taskUrl: null })
-          .blocks,
-      ),
-    ).toEqual(["Cancelled by *alice*"]);
-    expect(
-      sectionTexts(
-        renderSlackMessage({ kind: "cancelled", by: "<!here>", taskUrl: null })
-          .blocks,
-      ),
-    ).toEqual(["Cancelled by *&lt;!here&gt;*"]);
-    expect(
-      sectionTexts(
-        renderSlackMessage({ kind: "cancelled", by: null, taskUrl: null })
-          .blocks,
-      ),
-    ).toEqual(["Cancelled in Scarn"]);
+  test("run_cancelled: Cancelled by name, escaped, with View run", () => {
+    const cancelled = (by: string | null) =>
+      renderSlackMessage({ kind: "run_cancelled", by, runUrl: RUN_URL });
+    expect(sectionTexts(cancelled("alice").blocks)).toEqual([
+      "Cancelled by *alice*",
+    ]);
+    expect(contextTexts(cancelled("alice").blocks)).toEqual([
+      `<${RUN_URL}|View run>`,
+    ]);
+    expect(sectionTexts(cancelled("<!here>").blocks)).toEqual([
+      "Cancelled by *&lt;!here&gt;*",
+    ]);
+    expect(sectionTexts(cancelled(null).blocks)).toEqual([
+      "Cancelled in Scarn",
+    ]);
   });
 
   test("ephemeral: each refusal's text", () => {
@@ -192,20 +149,42 @@ describe("renderSlackMessage", () => {
     expect(
       text({ kind: "ephemeral", reason: "empty_request", subject: null }),
     ).toBe("Tell me what to do after @scarn");
-    expect(
-      text({ kind: "ephemeral", reason: "environment_invalid", subject: "ci" }),
-    ).toBe(
-      "@scarn's environment ci is missing; a project admin can change it in Scarn",
+    expect(text({ kind: "ephemeral", reason: "no_rule", subject: null })).toBe(
+      "@scarn isn't set up to answer here yet. A project admin can add a `slack.mention` automation",
     );
     expect(
-      text({
-        kind: "ephemeral",
-        reason: "concurrency_group_full",
-        subject: "worker-capacity",
-      }),
-    ).toBe("@scarn is busy: worker-capacity is full, try again shortly");
+      text({ kind: "ephemeral", reason: "start_failed", subject: "answer" }),
+    ).toBe(
+      "@scarn couldn't start answer; a project admin can check the automation in Scarn",
+    );
     expect(
-      text({ kind: "ephemeral", reason: "chat_config_invalid", subject: null }),
-    ).toContain("@scarn's settings");
+      text({ kind: "ephemeral", reason: "thread_busy", subject: null }),
+    ).toBe(
+      "This thread already has 10 requests waiting; try again when they finish",
+    );
+  });
+
+  test("run_ack: On it, with a link to the run", () => {
+    const runUrl = RUN_URL;
+    const message = renderSlackMessage({
+      kind: "run_ack",
+      held: false,
+      runUrl,
+    });
+    expect(sectionTexts(message.blocks)).toEqual(["On it"]);
+    expect(contextTexts(message.blocks)).toEqual([`<${runUrl}|View run>`]);
+    expect(message.text).toBe("On it\n\nView run");
+  });
+
+  test("run_ack: a held run is queued, and has no link without a public URL", () => {
+    const message = renderSlackMessage({
+      kind: "run_ack",
+      held: true,
+      runUrl: null,
+    });
+    expect(sectionTexts(message.blocks)).toEqual([
+      "Queued behind the previous request",
+    ]);
+    expect(contextTexts(message.blocks)).toEqual([]);
   });
 });

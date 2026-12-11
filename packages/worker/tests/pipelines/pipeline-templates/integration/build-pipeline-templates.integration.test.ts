@@ -78,7 +78,7 @@ describe("pipeline templates build", () => {
       expect(
         preview.steps.find((step) => step.key === "prototype")?.repo,
       ).toMatchObject({
-        message: "wayfinder prototype: {{workItem.title}}",
+        message: "wayfinder prototype: {{input.title}}",
         onPushFailure: "warn",
       });
     } finally {

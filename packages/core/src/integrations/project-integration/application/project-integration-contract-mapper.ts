@@ -77,7 +77,6 @@ export const slackIntegrationToContract = (
     teamId: integration.scope.teamId,
     teamName: installation?.teamName ?? null,
     channels,
-    settings: structuredClone(integration.settings),
     setup: {
       installed: installation?.isActive ?? false,
       channelsChosen: channels.length > 0,

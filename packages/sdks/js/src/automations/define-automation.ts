@@ -8,6 +8,7 @@
  */
 import {
   eventHasChild,
+  eventHasWorkItem,
   RULE_KEY_PATTERN,
   scopeOfEvent,
   type AutomationDocument,
@@ -32,7 +33,11 @@ import {
   scheduleConcurrencyHandles,
   scheduleOptionsOf,
 } from "./compile-schedule";
-import { compileStep } from "./compile-step";
+import {
+  compilePipeline,
+  compileNoWorkItemTarget,
+  compileStep,
+} from "./compile-step";
 import { eventContext } from "./event-context";
 import {
   automationTargetOf,
@@ -131,7 +136,8 @@ export function onEvent<const E extends AutomationEvent>(
   return value as unknown as Rule<E>;
 }
 
-function pipelineKeyOf(value: object): string | undefined {
+function pipelineKeyOf(value: object | undefined): string | undefined {
+  if (value === undefined) return undefined;
   const tagged = value as { _tag?: unknown; key?: unknown };
   return tagged._tag === "pipeline_document" && typeof tagged.key === "string"
     ? tagged.key
@@ -144,6 +150,16 @@ function resolveTarget(spec: object, context: object): AutomationTargetData {
     return {
       kind: "step",
       target: { node: handle, args: undefined, site: null },
+      on: undefined,
+      site: null,
+    };
+  }
+  const bare = pipelineKeyOf(spec);
+  if (bare !== undefined) {
+    return {
+      kind: "pipeline",
+      pipeline: bare,
+      args: undefined,
       on: undefined,
       site: null,
     };
@@ -162,10 +178,16 @@ function resolveTarget(spec: object, context: object): AutomationTargetData {
   }
   const pipeline = pipelineKeyOf(value);
   if (pipeline !== undefined) {
-    return { kind: "pipeline", pipeline, on: undefined, site: null };
+    return {
+      kind: "pipeline",
+      pipeline,
+      args: undefined,
+      on: undefined,
+      site: null,
+    };
   }
   throw new AuthoringError(
-    "this isn't an automation target: use a step call (step({ ... })), a pipeline, attach(automation) or skip",
+    "this isn't an automation target: use a step call (step({ ... })), a pipeline (pipeline({ ... })), attach(automation) or skip",
   );
 }
 
@@ -187,8 +209,15 @@ function compileTarget(
   const report = (message: string): void => {
     issue(state, target.site ?? rule.site, pointer, message);
   };
-  if (rule.event === "schedule") {
-    return compileScheduleTarget(state, target, context, pointer, report);
+  if (!eventHasWorkItem(rule.event)) {
+    return compileNoWorkItemTarget(
+      state,
+      rule.event,
+      target,
+      context,
+      pointer,
+      report,
+    );
   }
   if (
     (target.kind === "step" || target.kind === "pipeline") &&
@@ -213,8 +242,7 @@ function compileTarget(
       return { kind: "attach", automation: target.automation };
     case "pipeline":
       return {
-        kind: "pipeline",
-        to: target.pipeline,
+        ...compilePipeline(state, target, context, pointer),
         on: target.on ?? "workItem",
       };
     case "step":
@@ -222,33 +250,6 @@ function compileTarget(
         ...compileStep(state, target, context, pointer),
         on: target.on ?? "workItem",
       };
-  }
-}
-
-function compileScheduleTarget(
-  state: CompileState,
-  target: AutomationTargetData,
-  context: object,
-  pointer: readonly Segment[],
-  report: (message: string) => void,
-): Json | undefined {
-  switch (target.kind) {
-    case "skip":
-      return { kind: "skip" };
-    case "attach":
-    case "pipeline":
-      report(
-        `a schedule rule can only start a step or skip; ${target.kind === "attach" ? "attach(...)" : "a pipeline"} needs a work item, so start a step that creates one instead`,
-      );
-      return undefined;
-    case "step":
-      if (target.on !== undefined) {
-        report(
-          "a schedule rule's step runs for no work item, so it takes no .on(...)",
-        );
-        return undefined;
-      }
-      return compileStep(state, target, context, pointer);
   }
 }
 

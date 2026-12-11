@@ -5,7 +5,6 @@ import {
   isEmpty,
   not,
   succeed,
-  workItem,
 } from "@scarn/sdk/pipelines";
 import * as steps from "./steps";
 
@@ -20,7 +19,7 @@ const summariseFindings = steps.summariseFindings.as("summariseFindings");
 export default definePipeline({
   key: "catalog-routes-all",
   title: "Triage an issue on every matching route",
-  start: classifyIssue({ title: workItem.title }),
+  start: classifyIssue({ title: "Login page shows a blank screen" }),
   flow: [
     classifyIssue.settings({ title: "Classify issue" }).next({
       match: "all",

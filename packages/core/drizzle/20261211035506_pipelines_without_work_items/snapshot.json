@@ -1,0 +1,1224 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "60c76c9a-7d4a-4156-ba52-44a37ff63f8d",
+  "prevIds": [
+    "fe7a176d-4e3f-4c84-8b5d-598790f82070"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "node_visits"
+      ],
+      "writes": [
+        "s|fk|app.node_visits.node_visits_task_id_tasks_id_fk",
+        "n|fk|app.node_visits.node_visits_task_id_tasks_id_fk",
+        "e|fk|app.node_visits.node_visits_task_id_tasks_id_fk",
+        "n|con|app.node_visits.node_visits_task_id_tasks_id_fk"
+      ],
+      "reads": [
+        "n|tbl|app.node_visits",
+        "n|sch|app",
+        "e|col|app.node_visits.task_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_threads"
+      ],
+      "writes": [
+        "s|fk|app.slack_threads.slack_threads_conversation_id_conversations_id_fkey",
+        "n|fk|app.slack_threads.slack_threads_conversation_id_conversations_id_fkey",
+        "e|fk|app.slack_threads.slack_threads_conversation_id_conversations_id_fkey",
+        "n|con|app.slack_threads.slack_threads_conversation_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.slack_threads",
+        "n|sch|app",
+        "e|col|app.slack_threads.conversation_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "slack_threads",
+        "slack_threads_conversation_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.slack_threads_conversation_id_idx",
+        "n|idx|app.slack_threads_conversation_id_idx",
+        "e|idx|app.slack_threads_conversation_id_idx",
+        "n|rel|app.slack_threads_conversation_id_idx"
+      ],
+      "reads": [
+        "e|tbl|app.slack_threads",
+        "n|sch|app",
+        "e|col|app.slack_threads.conversation_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "conversations",
+        "key"
+      ],
+      "writes": [
+        "s|col|app.conversations.key",
+        "n|col|app.conversations.key",
+        "e|col|app.conversations.key"
+      ],
+      "reads": [
+        "n|tbl|app.conversations",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "node_visit_questions",
+        "body"
+      ],
+      "writes": [
+        "s|col|app.node_visit_questions.body",
+        "n|col|app.node_visit_questions.body",
+        "e|col|app.node_visit_questions.body"
+      ],
+      "reads": [
+        "n|tbl|app.node_visit_questions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "node_visit_questions",
+        "answer_body"
+      ],
+      "writes": [
+        "s|col|app.node_visit_questions.answer_body",
+        "n|col|app.node_visit_questions.answer_body",
+        "e|col|app.node_visit_questions.answer_body"
+      ],
+      "reads": [
+        "n|tbl|app.node_visit_questions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "node_visits",
+        "conversation_id"
+      ],
+      "writes": [
+        "s|col|app.node_visits.conversation_id",
+        "n|col|app.node_visits.conversation_id",
+        "e|col|app.node_visits.conversation_id"
+      ],
+      "reads": [
+        "n|tbl|app.node_visits",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "input_json"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.input_json",
+        "n|col|app.pipeline_runs.input_json",
+        "e|col|app.pipeline_runs.input_json"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "output_json"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.output_json",
+        "n|col|app.pipeline_runs.output_json",
+        "e|col|app.pipeline_runs.output_json"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "started_by_schedule_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.started_by_schedule_id",
+        "n|col|app.pipeline_runs.started_by_schedule_id",
+        "e|col|app.pipeline_runs.started_by_schedule_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "scheduled_for"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.scheduled_for",
+        "n|col|app.pipeline_runs.scheduled_for",
+        "e|col|app.pipeline_runs.scheduled_for"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "started_by_slack_thread_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.started_by_slack_thread_id",
+        "n|col|app.pipeline_runs.started_by_slack_thread_id",
+        "e|col|app.pipeline_runs.started_by_slack_thread_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "started_by_slack_event_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.started_by_slack_event_id",
+        "n|col|app.pipeline_runs.started_by_slack_event_id",
+        "e|col|app.pipeline_runs.started_by_slack_event_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "slack_inbound_events",
+        "sender_name"
+      ],
+      "writes": [
+        "s|col|app.slack_inbound_events.sender_name",
+        "n|col|app.slack_inbound_events.sender_name",
+        "e|col|app.slack_inbound_events.sender_name"
+      ],
+      "reads": [
+        "n|tbl|app.slack_inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "slack_inbound_events",
+        "pipeline_run_id"
+      ],
+      "writes": [
+        "s|col|app.slack_inbound_events.pipeline_run_id",
+        "n|col|app.slack_inbound_events.pipeline_run_id",
+        "e|col|app.slack_inbound_events.pipeline_run_id"
+      ],
+      "reads": [
+        "n|tbl|app.slack_inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "slack_inbound_events",
+        "also_matched"
+      ],
+      "writes": [
+        "s|col|app.slack_inbound_events.also_matched",
+        "n|col|app.slack_inbound_events.also_matched",
+        "e|col|app.slack_inbound_events.also_matched"
+      ],
+      "reads": [
+        "n|tbl|app.slack_inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "tasks",
+        "pipeline_run_id"
+      ],
+      "writes": [
+        "s|col|app.tasks.pipeline_run_id",
+        "n|col|app.tasks.pipeline_run_id",
+        "e|col|app.tasks.pipeline_run_id"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "project_integrations",
+        "settings_json"
+      ],
+      "writes": [
+        "s|col|app.project_integrations.settings_json",
+        "n|col|app.project_integrations.settings_json",
+        "e|col|app.project_integrations.settings_json"
+      ],
+      "reads": [
+        "n|tbl|app.project_integrations",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "slack_threads",
+        "conversation_id"
+      ],
+      "writes": [
+        "s|col|app.slack_threads.conversation_id",
+        "n|col|app.slack_threads.conversation_id",
+        "e|col|app.slack_threads.conversation_id"
+      ],
+      "reads": [
+        "n|tbl|app.slack_threads",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "node_visit_questions",
+        "comment_id"
+      ],
+      "writes": [
+        "s|colprop|app.node_visit_questions.comment_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|app.node_visit_questions",
+        "n|sch|app",
+        "n|col|app.node_visit_questions.comment_id"
+      ],
+      "sqlHash": "ee1955441746b063"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "work_item_id"
+      ],
+      "writes": [
+        "s|colprop|app.pipeline_runs.work_item_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|col|app.pipeline_runs.work_item_id"
+      ],
+      "sqlHash": "7551c54fc014f1ee"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "conversations",
+        "conversations_project_id_key_unique"
+      ],
+      "writes": [
+        "s|idx|app.conversations_project_id_key_unique",
+        "n|idx|app.conversations_project_id_key_unique",
+        "e|idx|app.conversations_project_id_key_unique",
+        "n|rel|app.conversations_project_id_key_unique"
+      ],
+      "reads": [
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.conversations.project_id",
+        "n|col|app.conversations.key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "node_visits",
+        "node_visits_conversation_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.node_visits_conversation_id_idx",
+        "n|idx|app.node_visits_conversation_id_idx",
+        "e|idx|app.node_visits_conversation_id_idx",
+        "n|rel|app.node_visits_conversation_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.node_visits",
+        "n|sch|app",
+        "n|col|app.node_visits.conversation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "pipeline_runs",
+        "pipeline_runs_started_by_schedule_id_scheduled_for_unique"
+      ],
+      "writes": [
+        "s|idx|app.pipeline_runs_started_by_schedule_id_scheduled_for_unique",
+        "n|idx|app.pipeline_runs_started_by_schedule_id_scheduled_for_unique",
+        "e|idx|app.pipeline_runs_started_by_schedule_id_scheduled_for_unique",
+        "n|rel|app.pipeline_runs_started_by_schedule_id_scheduled_for_unique"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|col|app.pipeline_runs.started_by_schedule_id",
+        "n|col|app.pipeline_runs.scheduled_for"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "pipeline_runs",
+        "pipeline_runs_completed_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.pipeline_runs_completed_at_idx",
+        "n|idx|app.pipeline_runs_completed_at_idx",
+        "e|idx|app.pipeline_runs_completed_at_idx",
+        "n|rel|app.pipeline_runs_completed_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|col|app.pipeline_runs.completed_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "pipeline_runs",
+        "pipeline_runs_started_by_slack_thread_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.pipeline_runs_started_by_slack_thread_id_idx",
+        "n|idx|app.pipeline_runs_started_by_slack_thread_id_idx",
+        "e|idx|app.pipeline_runs_started_by_slack_thread_id_idx",
+        "n|rel|app.pipeline_runs_started_by_slack_thread_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|col|app.pipeline_runs.started_by_slack_thread_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "tasks",
+        "tasks_pipeline_run_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.tasks_pipeline_run_id_idx",
+        "n|idx|app.tasks_pipeline_run_id_idx",
+        "e|idx|app.tasks_pipeline_run_id_idx",
+        "n|rel|app.tasks_pipeline_run_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.tasks.pipeline_run_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "node_visits"
+      ],
+      "writes": [
+        "s|fk|app.node_visits.node_visits_task_id_tasks_id_fkey",
+        "n|fk|app.node_visits.node_visits_task_id_tasks_id_fkey",
+        "e|fk|app.node_visits.node_visits_task_id_tasks_id_fkey",
+        "n|con|app.node_visits.node_visits_task_id_tasks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.node_visits",
+        "n|sch|app",
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.node_visits.task_id",
+        "n|col|app.tasks.id",
+        "e|uniqueness|app.tasks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "node_visits"
+      ],
+      "writes": [
+        "s|fk|app.node_visits.node_visits_conversation_id_conversations_id_fkey",
+        "n|fk|app.node_visits.node_visits_conversation_id_conversations_id_fkey",
+        "e|fk|app.node_visits.node_visits_conversation_id_conversations_id_fkey",
+        "n|con|app.node_visits.node_visits_conversation_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.node_visits",
+        "n|sch|app",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.node_visits.conversation_id",
+        "n|col|app.conversations.id",
+        "e|uniqueness|app.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_runs"
+      ],
+      "writes": [
+        "s|fk|app.pipeline_runs.pipeline_runs_uIEWWDMb7ayW_fkey",
+        "n|fk|app.pipeline_runs.pipeline_runs_uIEWWDMb7ayW_fkey",
+        "e|fk|app.pipeline_runs.pipeline_runs_uIEWWDMb7ayW_fkey",
+        "n|con|app.pipeline_runs.pipeline_runs_uIEWWDMb7ayW_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|tbl|app.automation_schedules",
+        "n|sch|app",
+        "n|col|app.pipeline_runs.started_by_schedule_id",
+        "n|col|app.automation_schedules.id",
+        "e|uniqueness|app.automation_schedules.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_runs"
+      ],
+      "writes": [
+        "s|fk|app.pipeline_runs.pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey",
+        "n|fk|app.pipeline_runs.pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey",
+        "e|fk|app.pipeline_runs.pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey",
+        "n|con|app.pipeline_runs.pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|tbl|app.slack_threads",
+        "n|sch|app",
+        "n|col|app.pipeline_runs.started_by_slack_thread_id",
+        "n|col|app.slack_threads.id",
+        "e|uniqueness|app.slack_threads.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_inbound_events"
+      ],
+      "writes": [
+        "s|fk|app.slack_inbound_events.slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|fk|app.slack_inbound_events.slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey",
+        "e|fk|app.slack_inbound_events.slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|con|app.slack_inbound_events.slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.slack_inbound_events",
+        "n|sch|app",
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|col|app.slack_inbound_events.pipeline_run_id",
+        "n|col|app.pipeline_runs.id",
+        "e|uniqueness|app.pipeline_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "tasks"
+      ],
+      "writes": [
+        "s|fk|app.tasks.tasks_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|fk|app.tasks.tasks_pipeline_run_id_pipeline_runs_id_fkey",
+        "e|fk|app.tasks.tasks_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|con|app.tasks.tasks_pipeline_run_id_pipeline_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|col|app.tasks.pipeline_run_id",
+        "n|col|app.pipeline_runs.id",
+        "e|uniqueness|app.pipeline_runs.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "tasks"
+      ],
+      "writes": [
+        "s|ck|app.tasks.tasks_owner_check"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.tasks.work_item_id",
+        "n|col|app.tasks.conversation_id",
+        "n|col|app.tasks.started_by_schedule_id",
+        "n|col|app.tasks.started_by_integration_id",
+        "n|col|app.tasks.pipeline_run_id",
+        "e|col|app.tasks.work_item_id",
+        "e|col|app.tasks.conversation_id",
+        "e|col|app.tasks.started_by_schedule_id",
+        "e|col|app.tasks.started_by_integration_id"
+      ],
+      "sqlHash": "27cd57ef1d332dfc"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "conversations",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "node_visit_questions",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "node_visit_questions",
+        "name": "answer_body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "node_visits",
+        "name": "conversation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "input_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "output_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "started_by_schedule_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "scheduled_for",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "started_by_slack_thread_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "started_by_slack_event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "sender_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "pipeline_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "also_matched",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "pipeline_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "conversations",
+        "name": "conversations_project_id_key_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "node_visits",
+        "name": "node_visits_conversation_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "pipeline_runs_started_by_schedule_id_scheduled_for_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "started_by_schedule_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "scheduled_for",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "pipeline_runs_completed_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "completed_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "pipeline_runs_started_by_slack_thread_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "started_by_slack_thread_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "tasks_pipeline_run_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "pipeline_run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "node_visits",
+        "name": "node_visits_task_id_tasks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "task_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "tasks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "node_visits",
+        "name": "node_visits_conversation_id_conversations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "conversation_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "conversations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "pipeline_runs_uIEWWDMb7ayW_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "started_by_schedule_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "automation_schedules",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "started_by_slack_thread_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "slack_threads",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "slack_inbound_events",
+        "name": "slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "pipeline_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "pipeline_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "tasks_pipeline_run_id_pipeline_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "pipeline_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "pipeline_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"project_integrations\",\"settings_json\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_threads\",\"conversation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"slack_threads_conversation_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"app\",\"node_visits\",\"node_visits_task_id_tasks_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"app\",\"slack_threads\",\"slack_threads_conversation_id_conversations_id_fkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"node_visit_questions\",\"comment_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"pipeline_runs\",\"work_item_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"app\",\"tasks\",\"tasks_owner_check\"]",
+      "set": {
+        "value": "\"work_item_id\" IS NOT NULL OR \"conversation_id\" IS NOT NULL OR \"started_by_schedule_id\" IS NOT NULL OR \"started_by_integration_id\" IS NOT NULL OR \"pipeline_run_id\" IS NOT NULL"
+      }
+    }
+  ]
+}

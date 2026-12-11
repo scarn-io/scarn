@@ -70,11 +70,14 @@ export function useWaitControls({
   definition,
   pending,
   mutations,
+  hasWorkItem,
 }: {
   run: ProjectRun | null;
   definition: Record<string, unknown> | null;
   pending: boolean;
   mutations: WaitMutations;
+  /** Answering mirrors a reply comment on the work item (`comments:write`); without one it needs `executions:write`. */
+  hasWorkItem: boolean;
 }): { controls: WaitControls; toast: ReactNode } {
   const canWriteExecutions = useHasProjectPermission("executions:write");
   const canCreateComments = useHasProjectPermission("comments:write");
@@ -103,7 +106,7 @@ export function useWaitControls({
             confirmation,
           )
       : null,
-    answer: canCreateComments
+    answer: (hasWorkItem ? canCreateComments : canWriteExecutions)
       ? (questionId, body, confirmation) =>
           confirmed(mutations.answerQuestion(questionId, body), confirmation)
       : null,

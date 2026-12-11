@@ -22,7 +22,6 @@ import { CREDENTIAL_PLATFORMS } from "@/components/integrations/credential-platf
 import { parseJiraProjectKeys } from "@/components/integrations/jira-site-fields";
 import { importSchedulesFor } from "@/components/integrations/import-schedules";
 import { githubInstallHref, slackInstallHref } from "@/app/_lib/scarn-api-url";
-import type { ProjectChatDefaults } from "@scarn/core/conversations/chat-config/contracts/chat-defaults-contracts";
 import type { SlackProjectIntegrationContract } from "@scarn/core/integrations/project-integration/contracts/project-integration-contracts";
 import { useProjectPath } from "@/components/project-route-context";
 import {
@@ -36,7 +35,6 @@ import {
   type ProjectIntegrationView,
 } from "./project-integration-card";
 import { ProjectSlackIntegrationCard } from "./project-slack-integration-card";
-import { BUILT_IN_PROJECT_CHAT_CONFIG } from "./slack-settings-form";
 import { slackUninstallFlash } from "./slack-install-flash";
 
 export type { ProjectIntegrationView } from "./project-integration-card";
@@ -53,7 +51,6 @@ export function ProjectIntegrationsPanel({
   githubAppConfigured,
   slackConfigured = false,
   initialSlackIntegrations = [],
-  projectChatConfig = BUILT_IN_PROJECT_CHAT_CONFIG,
   automations,
   stepGrants,
   flashMessage,
@@ -65,8 +62,6 @@ export function ProjectIntegrationsPanel({
   /** Whether the server has the Slack app's credentials; hides Add to Slack when not. */
   slackConfigured?: boolean;
   initialSlackIntegrations?: readonly SlackProjectIntegrationContract[];
-  /** The project's chat defaults, resolved: what a Slack setting's "Use project default" shows. */
-  projectChatConfig?: ProjectChatDefaults["effective"];
   /** The project's automations, to find each token integration's import schedule. */
   automations: readonly AutomationListItemContract[];
   /** Each step key's grants, from its highest active version. */
@@ -286,7 +281,6 @@ export function ProjectIntegrationsPanel({
               key={integration.id}
               projectId={projectId}
               initialIntegration={integration}
-              projectChatConfig={projectChatConfig}
               disabled={isPending}
               onRemove={() => {
                 handleRemove(integration.id);

@@ -95,15 +95,11 @@ export function bugPipeline() {
     schemaVersion: 1,
     key: "bug-pipeline",
     title: "Bug triage and fix",
-    workItemFields: {
-      companyNames: "What are the Company Name(s):",
-      employeeEmails: "What are the Employee Email(s):",
-    },
     start: {
       to: "evaluate",
       args: {
-        companyNames: "workItem.fields.companyNames",
-        employeeEmails: "workItem.fields.employeeEmails",
+        companyNames: { value: "Acme Corp" },
+        employeeEmails: { value: "ops@acme.example" },
       },
     },
     nodes: {

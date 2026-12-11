@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { chatConfigLayerSchema } from "@scarn/core/conversations/chat-config/contracts/chat-defaults-contracts";
 
 export const projectIntegrationStatusValues = [
   "active",
@@ -145,7 +144,6 @@ export const slackProjectIntegrationSchema =
     teamId: z.string(),
     teamName: z.string().nullable(),
     channels: z.array(slackChannelSchema),
-    settings: chatConfigLayerSchema,
     setup: slackIntegrationSetupSchema,
   });
 

@@ -6,6 +6,9 @@ export type TaskSubject = {
   conversationId: UuidV7 | null;
   startedByScheduleId: UuidV7 | null;
   startedByIntegrationId: UuidV7 | null;
+  pipelineRunId: UuidV7 | null;
+  startedByUserId: UuidV7 | null;
+  startedByAutomationId: UuidV7 | null;
 };
 
 const optionalUuidV7 = (value: string | null): UuidV7 | null =>
@@ -14,20 +17,26 @@ const optionalUuidV7 = (value: string | null): UuidV7 | null =>
 /**
  * What a Task is about and who owns it: its work item, else (for a chat
  * Task) its conversation, else (for a scheduled Task) the schedule that
- * started it, else the project integration that started it. A Task has at
- * least one of them, as `tasks` enforces with `tasks_owner_check`. A Task
+ * started it, else the project integration that started it, else (for a
+ * pipeline step Task) its run. A step Task on a run with a work item has
+ * both. A Task has at least one of them, as `tasks` enforces with `tasks_owner_check`. A Task
  * marked a chat (`chatConfig`) has a conversation
- * (`tasks_chat_config_conversation_check`).
+ * (`tasks_chat_config_conversation_check`). Also parses the user and
+ * automation that started it, which don't own it.
  */
 export const validTaskSubject = (subject: {
   workItemId: string | null;
   conversationId: string | null;
   startedByScheduleId: string | null;
   startedByIntegrationId?: string | null | undefined;
+  pipelineRunId?: string | null | undefined;
+  startedByUserId?: string | null | undefined;
+  startedByAutomationId?: string | null | undefined;
   chatConfig?: unknown;
 }): TaskSubject => {
   const { workItemId, conversationId, startedByScheduleId } = subject;
   const startedByIntegrationId = subject.startedByIntegrationId ?? null;
+  const pipelineRunId = subject.pipelineRunId ?? null;
   if ((subject.chatConfig ?? null) !== null && conversationId === null) {
     throw new CoreValidationError(
       "A chat Task must have a conversation",
@@ -38,10 +47,11 @@ export const validTaskSubject = (subject: {
     workItemId === null &&
     conversationId === null &&
     startedByScheduleId === null &&
-    startedByIntegrationId === null
+    startedByIntegrationId === null &&
+    pipelineRunId === null
   ) {
     throw new CoreValidationError(
-      "A Task needs a work item, a conversation, a schedule or an integration",
+      "A Task needs a work item, a conversation, a schedule, an integration or a pipeline run",
       "TASK_OWNER_REQUIRED",
     );
   }
@@ -50,5 +60,10 @@ export const validTaskSubject = (subject: {
     conversationId: optionalUuidV7(conversationId),
     startedByScheduleId: optionalUuidV7(startedByScheduleId),
     startedByIntegrationId: optionalUuidV7(startedByIntegrationId),
+    pipelineRunId: optionalUuidV7(pipelineRunId),
+    startedByUserId: optionalUuidV7(subject.startedByUserId ?? null),
+    startedByAutomationId: optionalUuidV7(
+      subject.startedByAutomationId ?? null,
+    ),
   };
 };

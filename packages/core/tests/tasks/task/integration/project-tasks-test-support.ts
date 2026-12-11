@@ -93,6 +93,7 @@ export const seedPipelineStepVisit = async (input: {
       pipelineGraphId,
       pipelineGraphVersionId,
       status: "active",
+      inputJson: {},
       createdAt: new Date(Date.UTC(2026, 4, 1, 10, index)),
     });
   }

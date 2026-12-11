@@ -7,6 +7,7 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import type { TaskDetail, TaskRunDetail } from "@scarn/shared-core";
 import { runWorkerAdd } from "../src/commands/worker/add";
+import { runWorkerConfig } from "../src/commands/worker/config";
 import {
   PIPELINE_CANCEL_QUESTION,
   runWorkerCancel,
@@ -85,12 +86,6 @@ describe("worker add", () => {
     expect(error).toBeInstanceOf(WorkerNotRunningError);
   });
 
-  test("checks the worker's version", async () => {
-    h.startWorker("0.0.1-old");
-    const error = await rejection(runWorkerAdd(addArguments, projectDeps()));
-    expect(error).toBeInstanceOf(WorkerVersionMismatchError);
-  });
-
   test("refuses a run outside a git repository and a missing login", async () => {
     h.startWorker();
     const notARepo = await rejection(
@@ -141,11 +136,19 @@ describe("worker remove", () => {
     expect((error as CliError).code).toBe("project_not_found");
     expect(h.events).toEqual([]);
   });
+});
 
-  test("checks the worker's version", async () => {
+describe("worker add / remove / config", () => {
+  test.each([
+    ["add", () => runWorkerAdd(addArguments, projectDeps())],
+    ["remove", () => runWorkerRemove({ project: "acme/app" })],
+    ["config", () => runWorkerConfig({ maxConcurrency: 3 })],
+  ] as const)("%s checks the worker's version", async (_command, run) => {
     h.startWorker("0.0.1-old");
-    const error = await rejection(runWorkerRemove({ project: "acme/app" }));
+    const error = await rejection(run());
     expect(error).toBeInstanceOf(WorkerVersionMismatchError);
+    expect(h.supervisor.added).toEqual([]);
+    expect(h.events).toEqual([]);
   });
 });
 

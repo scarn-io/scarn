@@ -1,8 +1,9 @@
 /**
  * `match: "all"`: reproduce always runs; a `security` category (steered by
- * `fields.category`) adds a security lane that merges with it into
- * `writeFailingTest`; non-empty affected pages (steered by
- * `fields.affectedPages`) add an inspection lane per page. With neither, the
+ * the input's `category`) adds a security lane that merges with it into
+ * `writeFailingTest`; non-empty affected pages (steered by the input's
+ * `affectedPages`) add an inspection lane per page. The default automation
+ * binds both from the work item's fields. With neither, the
  * `otherwise` lane adds the item to the backlog. Every lane closes at
  * `summariseFindings`.
  */
@@ -13,9 +14,8 @@ import {
   isEmpty,
   not,
   succeed,
-  workItem,
-  workItemField,
 } from "@scarn/sdk/pipelines";
+import { z } from "zod";
 import {
   addToBacklog,
   classifyIssue,
@@ -25,19 +25,26 @@ import {
   summariseFindings,
   writeFailingTest,
 } from "./routes-all-steps";
-
+import { description } from "./shop";
 const triaged = succeed("triaged");
 
 export default definePipeline({
   key: "ld-routes-all",
   title: "Local dev: triage on every matching route",
-  start: classifyIssue({
-    title: workItem.title,
-    description: workItem.description,
-    category: workItemField("category", "category"),
-    affectedPages: workItemField("affectedPages", "affectedPages"),
+  input: z.object({
+    title: z.string(),
+    description,
+    category: z.string().optional(),
+    affectedPages: z.array(z.string()).optional(),
   }),
-  flow: [
+  start: (run) =>
+    classifyIssue({
+      title: run.input.title,
+      description: run.input.description,
+      category: run.input.category,
+      affectedPages: run.input.affectedPages,
+    }),
+  flow: (run) => [
     classifyIssue.settings({ title: "Classify issue" }).next({
       match: "all",
       routes: [
@@ -64,6 +71,7 @@ export default definePipeline({
     }),
     reproduceBug.settings({ title: "Reproduce bug" }).next((r) =>
       writeFailingTest.partial({
+        title: run.input.title,
         observedBehavior: r.result.observedBehavior,
       }),
     ),

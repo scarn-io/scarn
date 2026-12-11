@@ -171,6 +171,53 @@ describe("inbox", () => {
     `);
   });
 
+  test("a wait on a run with no work item points at the run", async () => {
+    const calls: Calls = { taskQueries: [] };
+    const client = fakeClient(calls);
+    const bare = {
+      pipelineExecutionId: PIPELINE_RUN_ID,
+      nodeId: "ask",
+      pipelineName: "Ship it",
+      workItem: null,
+      askedAt: "2026-01-02T00:01:00.000Z",
+    };
+    client.inbox.listProjectInboxWaits = () =>
+      ok({
+        waits: [
+          {
+            ...bare,
+            kind: "reply",
+            visitId: "visit-1",
+            questionId: QUESTION_ID,
+            commentId: null,
+            body: "Which branch?",
+          },
+          {
+            ...bare,
+            kind: "decision",
+            visitId: "visit-2",
+            title: null,
+            actions: [{ key: "ship", label: "Ship", body: "optional" }],
+          },
+        ],
+        workItems: [],
+      });
+    const gathered = await gatherInbox({
+      client,
+      projectId: PROJECT_ID,
+      limit: 20,
+    });
+
+    const text = formatInbox(gathered);
+    expect(text).toContain(`  ‼ question  Ship it
+      Ship it / ask  run ${PIPELINE_RUN_ID}  asked 2026-01-02T00:01:00.000Z
+      Which branch?
+      → scarn runs answer ${PIPELINE_RUN_ID} ${QUESTION_ID} --body <text>
+  ‼ decision  Ship it
+      Ship it / ask  run ${PIPELINE_RUN_ID}  asked 2026-01-02T00:01:00.000Z
+      actions: ship`);
+  });
+
   test("an empty inbox says so", async () => {
     const calls: Calls = { taskQueries: [] };
     const client = fakeClient(calls);

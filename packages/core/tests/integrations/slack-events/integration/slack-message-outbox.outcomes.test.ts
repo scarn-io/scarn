@@ -1,100 +1,80 @@
 /**
- * Phase 7 of `docs/plans/slack-integration.md`: how the `slack.message`
+ * Phase 7 of `docs/plans/slack-integration.md`, ported to runs by Phase 7
+ * of `docs/plans/slack-mention-pipelines.md`: how the `slack.message`
  * sender maps Slack's answers to outbox outcomes: ordering behind a failed
  * ack, gone references, channel and auth errors, outages and timeouts.
  */
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { projectIntegrations, slackInstallations } from "@/lib/db/schema";
-import { unwrapAsync } from "tests/utils";
 import { AnalyticsEvents } from "@scarn/observability/analytics/events";
-import type { SlackEventsHarness } from "./slack-events-test-support";
 import {
   HOUR_MS,
-  agentMessage,
   drain,
-  enqueue,
   idsIn,
+  idsOfKind,
   postedIn,
   row,
   startThread,
 } from "./slack-message-outbox-test-support";
+import { CHANNEL } from "./slack-mention-test-support";
 import {
-  CHANNEL,
-  setUpSlackMentionProject,
-} from "./slack-mention-test-support";
+  setUpMentionPipelineProject,
+  stopHarnessAfterEach,
+} from "./slack-mention-pipeline-test-support";
 
-let harness: SlackEventsHarness | null = null;
+stopHarnessAfterEach();
 
-afterEach(async () => {
-  harness?.appContext.slackDirectory.clear();
-  await harness?.stop();
-  harness = null;
-});
-
-const setUp = async (
-  options: Parameters<typeof setUpSlackMentionProject>[0] = {},
-) => {
-  const project = await setUpSlackMentionProject(options);
-  harness = project.h;
-  return project;
-};
+const setUp = setUpMentionPipelineProject;
 
 describe("the slack.message outcomes", () => {
-  test("On it posts before the first answer even when the ack's first attempt fails", async () => {
+  test("On it posts before the reply even when the ack's first attempt fails", async () => {
     const project = await setUp();
     project.h.slack.failNext("chat.postMessage", {
       kind: "server_error",
       status: 503,
     });
     const thread = await startThread(project);
-    const [ackId] = await idsIn(thread.orderingKey);
-    await drain(project, [ackId as UuidV7]);
-    expect(await row(ackId as UuidV7)).toMatchObject({
+    const [ackId] = (await idsIn(thread.orderingKey)) as [UuidV7];
+    await drain(project, [ackId]);
+    expect(await row(ackId)).toMatchObject({
       status: "pending",
       lastErrorCode: "slack_http_503",
     });
 
-    const messageId = await agentMessage(project, thread, "Here you go.");
-    const answerId = await enqueue(project, thread, {
-      kind: "answer",
-      ref: messageId,
-    });
-    await drain(project, [ackId as UuidV7, answerId]);
+    await project.succeedRun();
+    const ids = await idsIn(thread.orderingKey);
+    expect(ids).toHaveLength(2);
+    await drain(project, ids);
     expect(postedIn(project, thread.ts)).toEqual([]);
 
     project.h.clock.offsetMs += HOUR_MS;
-    await drain(project, [ackId as UuidV7, answerId]);
+    await drain(project, ids);
     const texts = postedIn(project, thread.ts).map((each) => each.text);
     expect(texts).toHaveLength(2);
     expect(texts[0]).toStartWith("On it");
-    expect(texts[1]).toStartWith("Here you go.");
+    expect(texts[1]).toStartWith("Done.");
     const sent = project.h.analytics
       .callsFor(AnalyticsEvents.SlackReplySent)
       .map((call) => call.properties);
-    expect(sent).toContainEqual({ kind: "ack", attempts: 2 });
-    expect(sent).toContainEqual({ kind: "answer", attempts: 1 });
+    expect(sent).toContainEqual({ kind: "run_ack", attempts: 2 });
+    expect(sent).toContainEqual({ kind: "run_reply", attempts: 1 });
   });
 
-  test("a reply for a deleted Conversation is cancelled, not posted", async () => {
+  test("a reply for a run that was reopened since is cancelled, not posted", async () => {
     const project = await setUp();
     const thread = await startThread(project);
     await drain(project, await idsIn(thread.orderingKey));
-    const messageId = await agentMessage(project, thread, "An answer.");
-    const answerId = await enqueue(project, thread, {
-      kind: "answer",
-      ref: messageId,
-    });
-    await unwrapAsync(
-      project.apiClient.api
-        .conversations({ conversationId: thread.task.conversationId ?? "" })
-        .delete(undefined, { headers: project.headers }),
-    );
-    await drain(project, [answerId]);
+    await project.succeedRun();
+    const [replyId] = (await idsOfKind(thread.orderingKey, "run_reply")) as [
+      UuidV7,
+    ];
+    await project.rerunStep(thread.runId);
+    await drain(project, [replyId]);
 
-    expect((await row(answerId))?.status).toBe("cancelled");
+    expect((await row(replyId))?.status).toBe("cancelled");
     expect(postedIn(project, thread.ts)).toHaveLength(1);
   });
 
@@ -136,11 +116,11 @@ describe("the slack.message outcomes", () => {
       );
     expect(integration?.status).toBe("error");
 
-    const cancelledId = await enqueue(project, thread, {
-      kind: "cancelled",
-      ref: thread.task.id,
-      byUserId: null,
-    });
+    await project.cancelRun(thread.runId);
+    const [cancelledId] = (await idsOfKind(
+      thread.orderingKey,
+      "run_cancelled",
+    )) as [UuidV7];
     await drain(project, [cancelledId]);
     expect((await row(cancelledId))?.status).toBe("cancelled");
     expect(postedIn(project, thread.ts)).toEqual([]);

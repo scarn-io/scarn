@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "document": {
+    "kind": "automation",
+    "schemaVersion": 1,
+    "key": "slack",
+    "title": "Slack",
+    "scope": "project",
+    "rules": [
+      {
+        "key": "answer-mentions",
+        "event": "slack.mention",
+        "next": {
+          "routes": [
+            {
+              "when": {
+                "path": "event.thread.channelName",
+                "op": "equal",
+                "value": "ops"
+              },
+              "kind": "skip"
+            },
+            {
+              "kind": "pipeline",
+              "to": "slack-request",
+              "args": {
+                "request": "event.mention.text",
+                "threadKey": "event.thread.key"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

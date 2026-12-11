@@ -114,6 +114,7 @@ export const publishPipelineGraphVersion = async (
       published: boolean;
       handle: PipelineGraphEntity;
       version: PipelineGraphVersionEntity;
+      warnings: string[];
     },
     CoreValidationError
   >
@@ -145,6 +146,7 @@ export const publishPipelineGraphVersion = async (
     );
   }
   const validDocument = validation.document;
+  const warnings = validation.warnings.map(formatValidationError);
   if (validDocument.key !== handle.key) {
     return Result.err(
       new CoreValidationError(
@@ -170,7 +172,7 @@ export const publishPipelineGraphVersion = async (
     tx,
   );
   if (latest?.contentHash === contentHash) {
-    return Result.ok({ published: false, handle, version: latest });
+    return Result.ok({ published: false, handle, version: latest, warnings });
   }
 
   const now = deps.timeProvider.now();
@@ -190,7 +192,12 @@ export const publishPipelineGraphVersion = async (
     handle.withCurrentVersionId(version.id, now),
     tx,
   );
-  return Result.ok({ published: true, handle: updatedHandle, version });
+  return Result.ok({
+    published: true,
+    handle: updatedHandle,
+    version,
+    warnings,
+  });
 };
 
 /** `POST /pipeline-definitions/:id/versions`: publish a document as the next version. */
@@ -247,7 +254,7 @@ export const publishPipelineVersion = async (
     if (!outcome.ok) {
       return outcome;
     }
-    const { published, handle: updated, version } = outcome.value;
+    const { published, handle: updated, version, warnings } = outcome.value;
     const current = updated.currentVersionId
       ? await deps.pipelineGraphVersionRepo.load(updated.currentVersionId, tx)
       : null;
@@ -258,6 +265,7 @@ export const publishPipelineVersion = async (
         handle: updated,
         currentVersion: current,
       }),
+      warnings,
     });
   };
   return dbExecutor

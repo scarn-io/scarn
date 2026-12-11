@@ -1,5 +1,8 @@
 import { ActionError, unwrapAction } from "./lib/action-error";
-import type { WorkItemActionClient } from "./lib/action-clients";
+import type {
+  AnsweredQuestion,
+  WorkItemActionClient,
+} from "./lib/action-clients";
 import type {
   WorkItemComment,
   WorkItemQuestion,
@@ -34,7 +37,7 @@ export async function addComment(
  */
 export async function answerQuestion(
   options: WorkItemActionOptions & { questionId: string },
-): Promise<{ question: WorkItemQuestion; comment: WorkItemComment }> {
+): Promise<{ question: WorkItemQuestion; answered: AnsweredQuestion }> {
   const { client, workItemId, questionId } = options;
   const questions = unwrapAction(
     `load the questions of work item ${workItemId}`,
@@ -60,12 +63,12 @@ export async function answerQuestion(
       `Question ${questionId} is already ${question.status.replace("_", " ")}.`,
     );
   }
-  const comment = unwrapAction(
+  const answered = unwrapAction(
     `answer question ${questionId}`,
     await client.pipelineExecutions.answerQuestion({
       path: { pipelineExecutionId: question.pipelineExecutionId, questionId },
       body: { body: options.body },
     }),
   );
-  return { question, comment };
+  return { question, answered };
 }

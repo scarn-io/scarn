@@ -1,191 +1,248 @@
-import { describe, expect, test } from "bun:test";
-import { createApp } from "@scarn/api/app";
-import { createAppContext } from "@/lib/di";
-import { fixedTimeProvider, unwrapAsync } from "tests/utils";
-import { createScarnTreaty } from "tests/treaty";
-import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
-import { parseUuidV7 } from "@/common/contracts/uuid-v7";
-import { DrizzleUserNotificationRepo } from "@/notifications/user-notification/infra/drizzle-user-notification-repo";
-import { DrizzleNotificationDeliveryRepo } from "@/notifications/notification-delivery/infra/drizzle-notification-delivery-repo";
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { unwrapAsync } from "tests/utils";
 import { useGithubRelationshipsTestEnv } from "../../../integrations/github-ingest/integration/run-project-integration-sync-relationships-test-support";
-import { makeCommentDraftFetchImpl } from "./comment-draft-github-fetch-support";
+import { COMMENT_POST_FAILURE_MESSAGE } from "./comment-draft-github-fetch-support";
 import {
-  emitNotificationSignal,
-  findPendingDraftByBody,
-} from "./emit-notification-signal-support";
+  JIRA_COMMENT_POST_FAILURE_MESSAGE,
+  uninstallJiraCommentClientMock,
+} from "./comment-draft-jira-fetch-support";
+import {
+  apiClient,
+  approve,
+  bitbucket,
+  githubApp,
+  githubToken,
+  jira,
+  loadDeliveries,
+  manual,
+  notificationStatus,
+  seedProviderDraft,
+} from "./comment-draft-approve-support";
 
 /**
- * Exercises the happy path of Phase 5's `approveCommentDraft`: posting the
- * (possibly human-edited) draft body to GitHub, recording a `sent`
- * `notification_deliveries` row, and promoting an agent-authored
- * `work_item_comments` row (Decision 9).
+ * `approveCommentDraft` end to end, per work-item platform (GitHub App,
+ * GitHub token, Bitbucket, Jira, and a Scarn item with no external thread):
+ * the (possibly human-edited) draft body is posted to the platform, the
+ * `work_item_platform_comment` delivery is recorded, and an agent-authored
+ * `work_item_comments` row is promoted. Then the per-provider credential and
+ * post-failure cases.
  *
- * The draft notification is seeded through the real signal pipeline
- * (`emitNotificationSignal`) rather than a hand-constructed
- * `kind: "comment_draft"` entity — `comment_draft` no longer exists as a
- * kind (see `docs/plans/route-comment-drafts-by-channel.md`), and a
- * `work_item_platform_comment` draft is now produced by the dispatcher for
- * *any* kind that suggests that channel (Decisions 1/3/8).
- *
- * Reassigns `globalThis.fetch` via `makeCommentDraftFetchImpl` — shared,
- * process-global mutable state — so this file uses plain serial `test`
- * rather than `concurrentTest`, exactly like
- * `run-project-integration-sync.relationships.test.ts`.
+ * Every notification also gets an `in_app` delivery that resolves to `sent`
+ * immediately, so the overall status is `delivered` once the platform post
+ * succeeds and `partially_delivered` when it fails. Fakes are process-global
+ * (see `comment-draft-approve-support.ts`), so tests run serially.
  */
-describe("approve comment draft — happy path", () => {
+describe("approve comment draft", () => {
   useGithubRelationshipsTestEnv();
 
-  const NOW = new Date("2026-04-22T12:00:00.000Z");
-  const userNotificationRepo = new DrizzleUserNotificationRepo();
-  const notificationDeliveryRepo = new DrizzleNotificationDeliveryRepo();
-  const app = createApp(
-    createAppContext({
-      timeProvider: fixedTimeProvider(NOW),
-      userNotificationRepo,
-      notificationDeliveryRepo,
-    }),
+  afterEach(async () => {
+    await uninstallJiraCommentClientMock();
+    mock.restore();
+  });
+
+  describe.each([githubApp, githubToken, bitbucket, jira, manual])(
+    "happy path — $name",
+    (provider) => {
+      test("posts the edited body, records a sent delivery, and promotes an agent-authored comment", async () => {
+        const { owner, projectId, workItemId, notificationId } =
+          await seedProviderDraft(provider);
+        const posted = await provider.stubPost("ok");
+        const editedBody =
+          "Thanks for the detailed repro — we're investigating now.";
+
+        const comment = await unwrapAsync(
+          approve(
+            notificationId,
+            { body: editedBody, credential: provider.credential },
+            owner.authHeaders,
+          ),
+        );
+
+        expect(comment).toMatchObject({
+          projectId,
+          workItemId,
+          authorUserId: null,
+          authorKind: "agent",
+          // The signal pipeline creates agent-sourced notifications with no
+          // agent session threaded through.
+          agentSessionId: null,
+          sourceNotificationId: notificationId,
+          body: editedBody,
+          externalCommentId: provider.externalCommentId,
+          externalCommentUrl: provider.externalCommentUrl,
+          isPinned: false,
+        });
+        expect(posted()).toEqual(provider.expectedPosts);
+
+        const { deliveries, commentDelivery, inAppDelivery } =
+          await loadDeliveries(notificationId);
+        expect(commentDelivery?.status).toBe("sent");
+        expect(commentDelivery?.externalId).toBe(provider.externalCommentId);
+        expect(commentDelivery?.externalUrl).toBe(provider.externalCommentUrl);
+        expect(commentDelivery?.sentAt).not.toBeNull();
+        expect(commentDelivery?.suppressionReason).toBeNull();
+        expect(deliveries).toHaveLength(2);
+        expect(inAppDelivery?.status).toBe("sent");
+        expect(await notificationStatus(notificationId)).toBe("delivered");
+      });
+    },
   );
-  const apiClient = createScarnTreaty(app);
 
-  test("posts the edited body to GitHub, records a sent delivery, and promotes an agent-authored comment", async () => {
-    const owner = await createTestUserAndSession({
-      email: `comment-draft-approve-${crypto.randomUUID()}@example.com`,
-    });
-    const project = await unwrapAsync(
-      apiClient.api.projects.post(
-        {
-          name: "Comment Draft Approve Project",
-          description: "Project for comment draft approve tests",
-          gitUrl: "https://github.com/example/test-project.git",
-        },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
+  test.each([
+    { provider: githubToken, code: "GITHUB_TOKEN_REQUIRED" },
+    { provider: bitbucket, code: "BITBUCKET_API_TOKEN_REQUIRED" },
+    { provider: jira, code: "JIRA_API_KEY_REQUIRED" },
+  ])(
+    "$provider.name without a credential is $code and nothing is posted",
+    async ({ provider, code }) => {
+      const { owner, notificationId } = await seedProviderDraft(provider);
+      const posted = await provider.stubPost("ok");
 
-    const repoFullName = "acme-org/widgets";
-    await unwrapAsync(
-      apiClient.api.projects({ projectId: project.id }).integrations.post(
-        {
-          kind: "github_app",
-          installationId: "999",
-          externalScope: { repos: [{ id: 1, fullName: repoFullName }] },
-        },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
-
-    const workItem = await unwrapAsync(
-      apiClient.api["work-items"].post(
-        {
-          projectId: project.id,
-          platform: "github",
-          platformId: null,
-          platformKey: `${repoFullName}#42`,
-          url: null,
-          title: "Some GitHub issue",
-          description: "Repro steps",
-          sourceCreatedAt: null,
-          sourceUpdatedAt: null,
-          fields: { repository: repoFullName, number: 42 },
-        },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
-
-    globalThis.fetch = makeCommentDraftFetchImpl({
-      owner: "acme-org",
-      repo: "widgets",
-      issueNumber: 42,
-    });
-
-    const draftBody = "Draft: thanks for reporting this.";
-
-    // Seeds via the real signal path: any ordinary kind + suggesting
-    // `work_item_platform_comment` (Decision 1/3) — the dispatcher (not this
-    // fixture) is what creates the pending `notification_deliveries` row.
-    await emitNotificationSignal({
-      apiClient,
-      authHeaders: owner.authHeaders,
-      projectId: parseUuidV7(project.id),
-      workItemId: parseUuidV7(workItem.id),
-      items: [
-        {
-          kind: "status_update",
-          body: draftBody,
-          suggestedChannels: ["work_item_platform_comment"],
-        },
-      ],
-    });
-
-    const seededDraft = await findPendingDraftByBody(
-      apiClient,
-      owner.authHeaders,
-      parseUuidV7(workItem.id),
-      draftBody,
-    );
-    const notificationId = seededDraft.notification.id;
-
-    const editedBody =
-      "Thanks for the detailed repro — we're investigating now.";
-
-    const comment = await unwrapAsync(
-      apiClient.api["work-item-comment-drafts"]({
+      const { data, error } = await approve(
         notificationId,
-      }).approve.post(
-        { body: editedBody },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
+        { body: "No credential" },
+        owner.authHeaders,
+      );
 
-    expect(comment).toMatchObject({
-      projectId: project.id,
-      workItemId: workItem.id,
-      authorUserId: null,
-      authorKind: "agent",
-      // The real signal-processing loop (`CreateUserNotificationsOnStep
-      // SignalCreated.handle`) always creates agent-sourced notifications
-      // with `agentSessionId: null` today (no agent session is threaded
-      // through the notification signal item) — unlike the old
-      // hand-rolled fixture, which injected an arbitrary session id
-      // directly into the entity.
-      agentSessionId: null,
-      sourceNotificationId: notificationId,
-      body: editedBody,
-      externalCommentId: "12345",
-      externalCommentUrl:
-        "https://github.com/acme-org/widgets/issues/42#issuecomment-12345",
-      isPinned: false,
-    });
+      expect(data).toBeNull();
+      expect(error?.status).toBe(400);
+      expect(error?.value).toMatchObject({ code });
+      expect(posted()).toHaveLength(0);
+    },
+  );
 
-    const deliveries = await notificationDeliveryRepo.listByNotificationId(
-      parseUuidV7(notificationId),
-    );
-    const delivery = deliveries.find(
-      (d) => d.channel === "work_item_platform_comment",
-    );
-    expect(delivery).toBeDefined();
-    expect(delivery?.status).toBe("sent");
-    expect(delivery?.externalId).toBe("12345");
-    expect(delivery?.externalUrl).toBe(
-      "https://github.com/acme-org/widgets/issues/42#issuecomment-12345",
-    );
-    expect(delivery?.sentAt).not.toBeNull();
-    expect(delivery?.suppressionReason).toBeNull();
+  test.each([
+    {
+      provider: githubToken,
+      code: "GITHUB_TOKEN_REJECTED",
+      credential: { token: "ghp_revoked_secret" },
+      secret: "ghp_revoked_secret",
+    },
+    {
+      provider: bitbucket,
+      code: "BITBUCKET_API_TOKEN_REJECTED",
+      credential: { email: "me@acme.test", apiToken: "bb-revoked-secret" },
+      secret: "bb-revoked-secret",
+    },
+  ])(
+    "$provider.name: a platform 401 is $code without the token",
+    async ({ provider, code, credential, secret }) => {
+      const { owner, notificationId } = await seedProviderDraft(provider);
+      await provider.stubPost("rejected");
 
-    // Decisions 3/5/6: this notification also got its own `in_app` delivery
-    // at signal-processing time (every notification does, by default —
-    // `evaluateNotificationPolicy`'s escape hatch), which resolves to
-    // `"sent"` immediately via `InAppNotificationAdapter`. Once the
-    // `work_item_platform_comment` delivery is *also* `"sent"` (from this
-    // approve call), `deriveStatus(["sent", "sent"])` = `"delivered"` — the
-    // same overall status the old single-delivery fixture asserted, now
-    // arrived at via two independently-resolved delivery outcomes rather
-    // than one.
-    const notification = await userNotificationRepo.load(
-      parseUuidV7(notificationId),
+      const { error } = await approve(
+        notificationId,
+        { body: "Bad token", credential },
+        owner.authHeaders,
+      );
+
+      expect(error?.status).toBe(400);
+      expect(error?.value).toMatchObject({ code });
+      expect(JSON.stringify(error?.value)).not.toContain(secret);
+    },
+  );
+
+  describe("a failed post is recorded and can be retried", () => {
+    const FAKE_JIRA_API_KEY = "atlassian-fake-api-key-do-not-leak-me";
+    const PASTED_REJECTED_MESSAGE = "Jira rejected that email and API token.";
+
+    test.each([
+      {
+        provider: githubApp,
+        credential: undefined,
+        expectFailure: (
+          error: { status: number; value: unknown } | null,
+          suppressionReason: string | null | undefined,
+        ) => {
+          expect(error?.status).toBe(502);
+          expect(suppressionReason).toContain(COMMENT_POST_FAILURE_MESSAGE);
+        },
+      },
+      {
+        provider: jira,
+        credential: { email: "approver@acme.com", apiKey: FAKE_JIRA_API_KEY },
+        expectFailure: (
+          error: { status: number; value: unknown } | null,
+          suppressionReason: string | null | undefined,
+        ) => {
+          expect(error?.status).toBe(400);
+          expect(error?.value).toMatchObject({
+            code: "JIRA_API_KEY_REJECTED",
+            detail: PASTED_REJECTED_MESSAGE,
+          });
+          const errorJson = JSON.stringify(error?.value);
+          expect(errorJson).not.toContain(FAKE_JIRA_API_KEY);
+          expect(errorJson).not.toContain(JIRA_COMMENT_POST_FAILURE_MESSAGE);
+          expect(suppressionReason).toBe(PASTED_REJECTED_MESSAGE);
+          expect(suppressionReason).not.toContain(FAKE_JIRA_API_KEY);
+        },
+      },
+    ])(
+      "$provider.name: records a failed delivery, creates no comment, then succeeds on retry without a second delivery row",
+      async ({ provider, credential, expectFailure }) => {
+        const { owner, workItemId, notificationId } =
+          await seedProviderDraft(provider);
+        await provider.stubPost("rejected");
+
+        const failed = await approve(
+          notificationId,
+          { body: "First attempt", credential },
+          owner.authHeaders,
+        );
+
+        expect(failed.data).toBeNull();
+        const afterFailure = await loadDeliveries(notificationId);
+        expectFailure(
+          failed.error,
+          afterFailure.commentDelivery?.suppressionReason,
+        );
+        expect(afterFailure.deliveries).toHaveLength(2);
+        expect(afterFailure.commentDelivery?.status).toBe("failed");
+        expect(afterFailure.commentDelivery?.externalId).toBeNull();
+        expect(afterFailure.commentDelivery?.sentAt).toBeNull();
+        expect(afterFailure.inAppDelivery?.status).toBe("sent");
+        // The overall status is derived from every delivery: in_app sent +
+        // platform comment failed.
+        expect(await notificationStatus(notificationId)).toBe(
+          "partially_delivered",
+        );
+        const commentsAfterFailure = await unwrapAsync(
+          apiClient.api["work-item-comments"].get({
+            query: { workItemId: parseWorkItemId(workItemId) },
+            headers: owner.authHeaders,
+          }),
+        );
+        expect(commentsAfterFailure).toHaveLength(0);
+
+        await provider.stubPost("ok");
+        const comment = await unwrapAsync(
+          approve(
+            notificationId,
+            {
+              body: "Retry attempt",
+              credential: credential && {
+                ...credential,
+                apiKey: "corrected-jira-api-key",
+              },
+            },
+            owner.authHeaders,
+          ),
+        );
+
+        expect(comment).toMatchObject({
+          authorKind: "agent",
+          body: "Retry attempt",
+          externalCommentId: provider.externalCommentId,
+        });
+        const afterRetry = await loadDeliveries(notificationId);
+        expect(afterRetry.deliveries).toHaveLength(2);
+        expect(afterRetry.commentDelivery?.status).toBe("sent");
+        expect(afterRetry.commentDelivery?.externalId).toBe(
+          provider.externalCommentId,
+        );
+        expect(await notificationStatus(notificationId)).toBe("delivered");
+      },
     );
-    expect(notification?.status).toBe("delivered");
-    expect(deliveries).toHaveLength(2);
-    expect(deliveries.find((d) => d.channel === "in_app")?.status).toBe("sent");
   });
 });

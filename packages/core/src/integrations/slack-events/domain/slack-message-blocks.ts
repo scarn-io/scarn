@@ -1,12 +1,11 @@
-import {
-  TASK_ERROR_NAMES,
-  type NamedError,
-} from "@scarn/core/tasks/task/domain/run-error";
+import { ENGINE_ERRORS } from "@scarn/core/pipeline-executions/pipeline-run/domain/engine/types";
+import type { NamedError } from "@scarn/core/tasks/task/domain/run-error";
 import type { SlackEphemeralReason } from "../contracts/slack-message-payload-stored";
 
 /**
  * What Scarn's Slack replies say (decision 20 of
- * `docs/plans/slack-integration.md`), rendered as Block Kit with a plain
+ * `docs/plans/slack-integration.md`, decision 14 of
+ * `docs/plans/slack-mention-pipelines.md`), rendered as Block Kit with a plain
  * `text` fallback. Everything that comes from outside this module (agent
  * text, names, branches) is escaped for Slack's `&`, `<` and `>`, which
  * also neutralizes `<!channel>`, `<!here>` and `<@U…>` mentions. Links go
@@ -22,28 +21,18 @@ export const SLACK_FALLBACK_TEXT_MAX_LENGTH = 4000;
 export const SLACK_ANSWER_CUT_SUFFIX = "…full answer in Scarn";
 
 export type SlackMessageView =
-  | { kind: "ack"; taskUrl: string | null; waitingFor: SlackAckWaiting }
-  | {
-      kind: "answer";
-      body: string;
-      branch: string | null;
-      runUrl: string | null;
-    }
-  | {
-      kind: "failed";
-      error: Pick<NamedError, "name">;
-      runUrl: string | null;
-      taskUrl: string | null;
-    }
-  | { kind: "cancelled"; by: string | null; taskUrl: string | null }
+  | { kind: "run_ack"; held: boolean; runUrl: string | null }
+  | { kind: "run_reply"; reply: string; runUrl: string | null }
+  | { kind: "run_failed"; failure: SlackRunFailure; runUrl: string | null }
+  | { kind: "run_cancelled"; by: string | null; runUrl: string | null }
   | {
       kind: "ephemeral";
       reason: SlackEphemeralReason;
       subject: string | null;
     };
 
-/** Null when the Task isn't waiting for a concurrency slot. */
-export type SlackAckWaiting = { group: string | null } | null;
+/** Why a run's thread hears it failed: its error, or a success with no `reply`. */
+export type SlackRunFailure = Pick<NamedError, "name"> | "no_reply";
 
 type MrkdwnText = { type: "mrkdwn"; text: string };
 
@@ -112,16 +101,33 @@ export const cutSlackText = (text: string, max: number): string => {
   return `${escaped.slice(0, cut).trimEnd()}${suffix}`;
 };
 
+export const SLACK_NO_REPLY_WORDS = "The pipeline returned no reply.";
+
 const RUN_ERROR_WORDS: Readonly<Record<string, string>> = {
-  [TASK_ERROR_NAMES.timeout]: "The run timed out.",
-  [TASK_ERROR_NAMES.heartbeatTimeout]: "The worker stopped responding.",
-  [TASK_ERROR_NAMES.maxTurnsExceeded]: "The agent ran out of turns.",
-  [TASK_ERROR_NAMES.logArchiveFailed]: "The run's logs couldn't be saved.",
+  [ENGINE_ERRORS.stepFailed]: "A step failed.",
+  [ENGINE_ERRORS.healthCheckFailed]: "A health check failed.",
+  [ENGINE_ERRORS.timeout]: "A step timed out.",
+  [ENGINE_ERRORS.heartbeatTimeout]: "The worker stopped responding.",
+  [ENGINE_ERRORS.maxRunsExceeded]: "A step ran too many times.",
+  [ENGINE_ERRORS.maxTurnsExceeded]: "The agent ran out of turns.",
+  [ENGINE_ERRORS.conditionError]: "A route condition couldn't be evaluated.",
+  [ENGINE_ERRORS.argsError]: "A step's arguments were invalid.",
+  [ENGINE_ERRORS.lanesFailed]: "A parallel branch failed.",
+  [ENGINE_ERRORS.outputInvalid]: "The pipeline's output was invalid.",
+  [ENGINE_ERRORS.failed]: "The run failed.",
 };
 
-/** A run error's class in plain words; never its message, logs or stack. */
-export const slackRunErrorWords = (error: Pick<NamedError, "name">): string =>
-  RUN_ERROR_WORDS[error.name] ?? "The run failed.";
+/**
+ * A run error's class in plain words, or the class itself (a fail node's
+ * own error) in code; never its message, logs or stack.
+ */
+export const slackRunErrorWords = (failure: SlackRunFailure): string => {
+  if (failure === "no_reply") return SLACK_NO_REPLY_WORDS;
+  const words = RUN_ERROR_WORDS[failure.name];
+  if (words !== undefined) return words;
+  const name = escapeSlackText(failure.name.replaceAll("`", "")).trim();
+  return name.length === 0 ? "The run failed." : `The run failed: \`${name}\``;
+};
 
 const ephemeralText = (
   reason: SlackEphemeralReason,
@@ -132,16 +138,14 @@ const ephemeralText = (
       return "@scarn isn't set up for this channel. A project admin can add it in Scarn → Settings → Integrations.";
     case "empty_request":
       return "Tell me what to do after @scarn";
-    case "environment_invalid":
+    case "no_rule":
+      return "@scarn isn't set up to answer here yet. A project admin can add a `slack.mention` automation";
+    case "start_failed":
       return subject === null
-        ? "@scarn's environment is missing; a project admin can change it in Scarn"
-        : `@scarn's environment ${bold(subject)} is missing; a project admin can change it in Scarn`;
-    case "chat_config_invalid":
-      return "@scarn's settings for this channel don't work right now; a project admin can fix them in Scarn → Settings → Integrations.";
-    case "concurrency_group_full":
-      return subject === null
-        ? "@scarn is busy, try again shortly"
-        : `@scarn is busy: ${bold(subject)} is full, try again shortly`;
+        ? "@scarn couldn't start; a project admin can check the automation in Scarn"
+        : `@scarn couldn't start ${bold(subject)}; a project admin can check the automation in Scarn`;
+    case "thread_busy":
+      return "This thread already has 10 requests waiting; try again when they finish";
   }
 };
 
@@ -175,49 +179,34 @@ export const renderSlackMessage = (
   view: SlackMessageView,
 ): SlackRenderedMessage => {
   switch (view.kind) {
-    case "ack": {
-      const headline =
-        view.waitingFor === null
-          ? "On it"
-          : view.waitingFor.group === null
-            ? "Waiting for a free slot"
-            : `Waiting for ${bold(view.waitingFor.group)}`;
+    case "run_ack":
       return rendered([
-        section(headline),
-        ...context([view.taskUrl && link(view.taskUrl, "View task")]),
+        section(view.held ? "Queued behind the previous request" : "On it"),
+        ...context([view.runUrl && link(view.runUrl, "View run")]),
       ]);
-    }
-    case "answer": {
-      const body =
-        view.body.trim().length === 0
+    case "run_reply": {
+      const reply =
+        view.reply.trim().length === 0
           ? "_(no text)_"
-          : cutSlackText(view.body, SLACK_SECTION_TEXT_MAX_LENGTH);
+          : cutSlackText(view.reply, SLACK_SECTION_TEXT_MAX_LENGTH);
       return rendered([
-        section(body),
-        ...context([
-          view.branch === null
-            ? null
-            : `Branch \`${escapeSlackText(view.branch.replaceAll("`", ""))}\``,
-          view.runUrl && link(view.runUrl, "View run"),
-        ]),
+        section(reply),
+        ...context([view.runUrl && link(view.runUrl, "View run")]),
       ]);
     }
-    case "failed":
+    case "run_failed":
       return rendered([
-        section(`❌ ${slackRunErrorWords(view.error)}`),
-        ...context([
-          view.runUrl && link(view.runUrl, "View run"),
-          view.taskUrl && link(view.taskUrl, "Retry"),
-        ]),
+        section(`❌ ${slackRunErrorWords(view.failure)}`),
+        ...context([view.runUrl && link(view.runUrl, "View run")]),
       ]);
-    case "cancelled":
+    case "run_cancelled":
       return rendered([
         section(
           view.by === null
             ? "Cancelled in Scarn"
             : `Cancelled by ${bold(view.by)}`,
         ),
-        ...context([view.taskUrl && link(view.taskUrl, "View task")]),
+        ...context([view.runUrl && link(view.runUrl, "View run")]),
       ]);
     case "ephemeral":
       return rendered([section(ephemeralText(view.reason, view.subject))]);

@@ -5,6 +5,7 @@ import { purgeAbandonedTaskLogs } from "@scarn/core/tasks/task-log/application/p
 import { sweepDeletedStorage } from "@scarn/core/tasks/storage-sweep/application/sweep-deleted-storage";
 import { sweepStaleArtifactBundles } from "@scarn/core/tasks/storage-sweep/application/sweep-stale-artifact-bundles";
 import { pruneScheduledTasks } from "@scarn/core/tasks/scheduled-task-retention/application/prune-scheduled-tasks";
+import { prunePipelineRuns } from "@scarn/core/pipeline-executions/pipeline-run-retention/application/prune-pipeline-runs";
 import { pruneSlackEvents } from "@scarn/core/integrations/slack-events/application/prune-slack-events";
 import { createServiceAuthenticated } from "./service-authenticated";
 import { stdErrors } from "./task-run-route-helpers";
@@ -37,6 +38,10 @@ const pruneScheduledTasksResultSchema = z.object({
     nonces: z.number().int().nonnegative(),
     batches: z.number().int().nonnegative(),
   }),
+  pipelineRuns: z.object({
+    deleted: z.number().int().nonnegative(),
+    batches: z.number().int().nonnegative(),
+  }),
 });
 
 const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
@@ -45,7 +50,7 @@ const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
 };
 
 const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
-  const [tasks, outbox, slack] = await Promise.allSettled([
+  const [tasks, outbox, slack, pipelineRuns] = await Promise.allSettled([
     pruneScheduledTasks({
       taskRepo: appContext.taskRepo,
       taskRunRepo: appContext.taskRunRepo,
@@ -63,11 +68,25 @@ const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
       slackInstallStateNonces: appContext.slackInstallStateNonces,
       timeProvider: appContext.timeProvider,
     }),
+    prunePipelineRuns({
+      pipelineRunRepo: appContext.pipelineRunRepo,
+      taskRunRepo: appContext.taskRunRepo,
+      userNotificationRepo: appContext.userNotificationRepo,
+      conversationRepo: appContext.conversationRepo,
+      slackThreadRepo: appContext.slackThreadRepo,
+      storageSweepRepo: appContext.storageSweepRepo,
+      objectStore: appContext.objectStore,
+      orgRepo: appContext.orgRepo,
+      domainEventDispatcher: appContext.domainEventDispatcher,
+      timeProvider: appContext.timeProvider,
+      logger: appContext.logger,
+    }),
   ]);
   const settled: { name: string; result: PromiseSettledResult<unknown> }[] = [
     { name: "Scheduled-Task", result: tasks },
     { name: "Outbox", result: outbox },
     { name: "Slack events", result: slack },
+    { name: "Pipeline run", result: pipelineRuns },
   ];
   const failures = settled.flatMap(({ name, result }) =>
     result.status === "rejected"
@@ -84,6 +103,7 @@ const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
     ...settledValue(tasks),
     outbox: settledValue(outbox),
     slack: settledValue(slack),
+    pipelineRuns: settledValue(pipelineRuns),
   };
 };
 
@@ -110,7 +130,8 @@ const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
 // before the storage sweep. The same daily call prunes finished outbox
 // messages past their retention (`outbox-retention.ts`), and inbound Slack
 // events past 30 days with the expired Slack install-state nonces
-// (`prune-slack-events.ts`). The prunes run independently: all always run,
+// (`prune-slack-events.ts`), and pipeline runs that ended over 30 days ago
+// with their step Tasks (`prune-pipeline-runs.ts`). The prunes run independently: all always run,
 // and if any fails the call fails (with the others' failures logged) so the
 // scheduler sees it and retries; all are idempotent.
 export const createExecutionsMaintenanceRoutes = (appContext: AppContext) =>

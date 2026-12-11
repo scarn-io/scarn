@@ -3,6 +3,7 @@
  * applied here, so later decisions in the same call see earlier writes.
  */
 import type {
+  JsonObject,
   PipelineDocument,
   PipelineNode,
 } from "@scarn/sdk/contracts/pipeline-document";
@@ -30,13 +31,13 @@ export interface EngineContext {
   /** The document's splits and merges, analysed once per `decide` call. */
   splits: SplitAnalysis;
   run: RunInfo;
+  runInput: JsonObject;
   visits: Visit[];
   groups: LaneGroup[];
   lanes: Lane[];
   visitTasks: VisitTask[];
   tasks: Map<string, TaskInfo>;
   questions: VisitQuestion[];
-  workItem: RunState["workItem"];
   options: DecideOptions;
   commands: Command[];
 }
@@ -51,13 +52,13 @@ export function createContext(
     document,
     splits: analyzeSplits(buildGraph(document)),
     run: copy.run,
+    runInput: copy.input,
     visits: copy.visits,
     groups: copy.laneGroups,
     lanes: copy.lanes,
     visitTasks: copy.visitTasks,
     tasks: new Map(copy.tasks.map((task) => [task.id, task])),
     questions: copy.questions,
-    workItem: copy.workItem,
     options,
     commands: [],
   };
@@ -114,6 +115,8 @@ function apply(ctx: EngineContext, command: Command): void {
         id: command.questionId,
         visitId: command.visitId,
         commentId: command.commentId,
+        body: command.body,
+        answerBody: null,
         status: "open",
         answerCommentId: null,
         answeredByUserId: null,
@@ -145,13 +148,13 @@ export function applyCommands(
   }
   return {
     run: ctx.run,
+    input: ctx.runInput,
     visits: ctx.visits,
     laneGroups: ctx.groups,
     lanes: ctx.lanes,
     visitTasks: ctx.visitTasks,
     tasks: [...ctx.tasks.values()],
     questions: ctx.questions,
-    workItem: ctx.workItem,
   };
 }
 

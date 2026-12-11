@@ -69,7 +69,12 @@ function setup(
     pipelineExecutions: overrides.answer ?? {
       answerQuestion: ({ path, body }) => {
         calls.answers.push({ path, body });
-        return ok(comment("c-2", body.body));
+        return ok({
+          questionId: path.questionId,
+          pipelineExecutionId: path.pipelineExecutionId,
+          body: body.body,
+          commentId: "c-2",
+        });
       },
     },
   };
@@ -139,7 +144,9 @@ describe("scarn work-items answer", () => {
         body: { body: "Postgres." },
       },
     ]);
-    expect((JSON.parse(stdout) as { id: string }).id).toBe("c-2");
+    expect((JSON.parse(stdout) as { commentId: string }).commentId).toBe(
+      "c-2",
+    );
   });
 
   test("an unknown question is action_not_found listing the open ones", async () => {

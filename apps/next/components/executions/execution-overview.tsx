@@ -14,7 +14,6 @@ import FullscreenIcon from "@mui/icons-material/Fullscreen";
 import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
 import { Elapsed } from "./elapsed";
 import { ExecutionLanes } from "./execution-lanes";
-import { startVisit } from "./execution-step-action-guards";
 import type { ExecutionStepItem } from "./execution-step-items";
 import type { StepNavSelection } from "./execution-detail-params";
 import { formatDateTime } from "./format-datetime";
@@ -59,7 +58,8 @@ export function ExecutionOverview({
     [visits],
   );
   const isRunning = execution.status === "running";
-  const input = startVisit(execution)?.input ?? null;
+  const input = execution.input;
+  const output = execution.output;
   const visitedNodes = steps.filter((step) => step.visits.length > 0).length;
   const openNodes = steps.filter(
     (step) => step.status === "running" || step.status === "queued",
@@ -111,12 +111,21 @@ export function ExecutionOverview({
         ) : null}
       </Box>
 
-      {input !== null && Object.keys(input).length > 0 ? (
+      {Object.keys(input).length > 0 ? (
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 1 }}>
             Pipeline input
           </Typography>
           <JsonBlock value={input} />
+        </Box>
+      ) : null}
+
+      {output ? (
+        <Box>
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            Pipeline output
+          </Typography>
+          <JsonBlock value={output} />
         </Box>
       ) : null}
 

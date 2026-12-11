@@ -11,8 +11,8 @@ import {
 } from "@scarn/core/pipeline-executions/pipeline-run/contracts/overrule-contracts";
 import { cancelPipelineRun as cancelPipelineExecution } from "@scarn/core/pipeline-executions/pipeline-run/application/cancel-pipeline-run";
 import { answerQuestionAndAdvance } from "@scarn/core/pipeline-executions/pipeline-run/application/comment-and-advance";
-import { workItemCommentSchema } from "@scarn/core/work-items/work-item-comment/contracts/work-item-comment-contracts";
 import {
+  answeredQuestionSchema,
   answerQuestionBodySchema,
   createPipelineExecutionInputSchema,
   getPipelineExecutionInputSchema,
@@ -56,21 +56,26 @@ export const createPipelineExecutionRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "createPipelineExecution",
           description:
-            "Starts a run of the pipeline's active version, or of `version` when given, and advances it to its first step.",
+            "Starts a run of the pipeline's active version, or of `version` when given, and advances it to its first step. `workItemId` is optional: a run without one is not about any work item. `input` (default `{}`) is validated against the pipeline's `inputSchema`; a mismatch is rejected (`PIPELINE_RUN_INPUT_INVALID`, `meta.problems`).",
           tags: ["PipelineExecutions"],
         },
       },
-      async ({ body, auth }) =>
-        Result.unwrap(
+      async ({ body, auth }) => {
+        const parsed = createPipelineExecutionInputSchema.parse(body);
+        return Result.unwrap(
           await createPipelineExecution(
-            createPipelineExecutionInputSchema.parse(body),
             {
-              ...appContext,
-              userAuthz: auth.userAuthz,
-              triggeredBy: "actor",
+              projectId: parsed.projectId,
+              pipeline: parsed.pipelineDefinitionId,
+              version: parsed.version,
+              workItemId: parsed.workItemId ?? null,
+              input: parsed.input ?? {},
+              startedBy: "actor",
             },
+            { ...appContext, userAuthz: auth.userAuthz },
           ),
-        ),
+        );
+      },
     )
     .post(
       "/pipeline-executions/:pipelineExecutionId/visits/:visitId/rerun",
@@ -130,12 +135,12 @@ export const createPipelineExecutionRoutes = (appContext: AppContext) =>
         body: answerQuestionBodySchema,
         response: responseSchemas({
           ...commandResponses,
-          200: workItemCommentSchema,
+          200: answeredQuestionSchema,
         }),
         detail: {
           operationId: "answerQuestion",
           description:
-            "Answers the visit waiting on an open question: the reply is saved as a threaded comment under the question's comment, the question becomes answered by the caller, and the wait's result is `{ replied: true, body, commentId }`. A question that isn't open is rejected (`PIPELINE_RUN_QUESTION_NOT_OPEN`) and nothing is saved. Requires `comments:write`.",
+            "Answers the visit waiting on an open question: the question becomes answered by the caller with the answer's text, and the wait's result is `{ replied: true, body, commentId }`. When the question is mirrored as a work item comment, the answer is saved as a threaded reply under it (requires `comments:write`); on a run with no work item it is stored only on the question (`commentId` null; requires `executions:write`). A question that isn't open is rejected (`PIPELINE_RUN_QUESTION_NOT_OPEN`) and nothing is saved.",
           tags: ["PipelineExecutions"],
         },
       },

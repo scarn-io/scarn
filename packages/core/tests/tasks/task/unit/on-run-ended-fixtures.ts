@@ -8,7 +8,6 @@ import type { ConversationEntity } from "@/conversations/conversation/domain/con
 import type { UserNotificationEntity } from "@/notifications/user-notification/domain/user-notification-entity";
 import type { HandOverDeps } from "@/tasks/task/application/hand-over";
 import type { RunHandOver } from "@/tasks/task/application/on-run-ended";
-import { noopSlackThreadReplyPort } from "@/tasks/task/application/slack-thread-reply-port";
 import type { TaskOutcomePort } from "@/tasks/task/application/task-outcome-port";
 import type { TaskRepo } from "@/tasks/task/application/task-repo";
 import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
@@ -111,7 +110,7 @@ export const setup = (task: TaskEntity, runs: TaskRunEntity[] = []) => {
     },
     timeProvider: fixedTimeProvider(LATER),
     taskGroup: { ended: vi.fn(() => Promise.resolve()) },
-    slackThreadReply: noopSlackThreadReplyPort,
+    taskPipelineRun: { passConversationTurn: vi.fn(() => Promise.resolve()) },
     workNotifier,
     notifications,
     managedLaunchRepo: {
@@ -130,6 +129,7 @@ export const setup = (task: TaskEntity, runs: TaskRunEntity[] = []) => {
       taskPipelineRun: {
         findForTask: vi.fn(() => Promise.resolve(null)),
         findVisitBaseBranch: vi.fn(() => Promise.resolve(null)),
+        passConversationTurn: vi.fn(() => Promise.resolve()),
       },
       notifications,
     },

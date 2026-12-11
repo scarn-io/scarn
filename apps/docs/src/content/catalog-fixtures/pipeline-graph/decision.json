@@ -2,7 +2,10 @@
   "schemaVersion": 1,
   "key": "catalog-decision",
   "title": "Review a fix before applying it",
-  "start": { "to": "proposeFix", "args": { "title": "workItem.title" } },
+  "start": {
+    "to": "proposeFix",
+    "args": { "title": { "value": "Checkout button does nothing on Safari" } }
+  },
   "nodes": {
     "proposeFix": {
       "kind": "step",

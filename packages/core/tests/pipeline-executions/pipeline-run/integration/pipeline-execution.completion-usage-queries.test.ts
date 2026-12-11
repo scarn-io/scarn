@@ -160,7 +160,7 @@ describe("step completion usage metering queries", () => {
       ).toHaveLength(1);
       expect(queries.filter((text) => USAGE_METER.test(text))).toHaveLength(2);
       // Includes rule 5's read of the messages waiting for a next turn.
-      expect(queries).toHaveLength(34);
+      expect(queries).toHaveLength(33);
     },
     30_000,
   );

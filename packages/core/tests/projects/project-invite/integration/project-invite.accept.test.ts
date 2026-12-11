@@ -150,4 +150,79 @@ describe("project invite accept endpoint", () => {
       );
     },
   );
+
+  concurrentTest(
+    "accepts an unrestricted invite with the first authenticated user",
+    async () => {
+      const {
+        owner,
+        invitee: claimer,
+        projectId,
+      } = await inviteToProject("unrestricted");
+      const { invite, inviteUrl } = await unwrapAsync(
+        apiClient.api
+          .projects({ projectId })
+          .invites.post(
+            { role: "read", restriction: "any_authenticated_user" },
+            { headers: { ...owner.authHeaders } },
+          ),
+      );
+      expect(invite).toMatchObject({
+        email: null,
+        restriction: "any_authenticated_user",
+      });
+
+      const accepted = await accept(
+        inviteUrl.split("/invite/")[1] ?? "",
+        claimer,
+      );
+
+      expect(accepted.status).toBe("accepted");
+      expect(accepted.acceptedAt).not.toBeNull();
+    },
+  );
+
+  concurrentTest(
+    "returns 403 when the signed-in email does not match the invite email",
+    async () => {
+      const { rawToken } = await inviteToProject("mismatch");
+      const wrongUser = await createTestUserAndSession({
+        email: `invite-accept-wrong-${crypto.randomUUID()}@example.com`,
+      });
+
+      const { data, error } = await apiClient.api["project-invites"]({
+        token: rawToken,
+      }).accept.post(undefined, { headers: { ...wrongUser.authHeaders } });
+
+      expect(data).toBeNull();
+      expect(error?.status).toBe(403);
+      expect(error?.value).toMatchObject({ code: "INVITE_EMAIL_MISMATCH" });
+    },
+  );
+
+  // A direct expiry test (410) needs an invite stored with expiresAt in the
+  // past; the INVITE_NOT_PENDING guard covers the same code path.
+  concurrentTest("returns 409 when the invite was revoked", async () => {
+    const { owner, invitee, projectId, rawToken } =
+      await inviteToProject("revoked");
+    const [pending] = await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .invites.get({ headers: { ...owner.authHeaders } }),
+    );
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .invites({ inviteId: pending?.id ?? "" })
+        .revoke.post(undefined, { headers: { ...owner.authHeaders } }),
+    );
+
+    const { data, error } = await apiClient.api["project-invites"]({
+      token: rawToken,
+    }).accept.post(undefined, { headers: { ...invitee.authHeaders } });
+
+    expect(data).toBeNull();
+    expect(error?.status).toBe(409);
+    expect(error?.value).toMatchObject({ code: "INVITE_NOT_PENDING" });
+  });
 });

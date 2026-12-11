@@ -7,10 +7,10 @@ import {
 } from "../src/lib/design-session";
 import { STUDIO_HANDOFF_MESSAGE } from "../src/lib/design-studio";
 import { createCliLogger } from "../src/lib/logger";
-import { createReporterRecorder, runCli } from "./utils";
+import { createReporterRecorder, runCliInProcess } from "./utils";
 
-// Spawns the CLI from source; under a loaded machine (test-all-workspaces)
-// that overruns bun's 5s default.
+// The first in-process CLI run loads the whole command tree; under a loaded
+// machine (test-all-workspaces) that can overrun bun's 5s default.
 setDefaultTimeout(15_000);
 
 /**
@@ -218,10 +218,10 @@ describe("runDesignSession — discovered-tools manifest", () => {
   });
 });
 
-// ─── Command wiring — spawns the real CLI, mirroring pipelines-studio.test.ts ─
+// ─── Command wiring — runs the real command tree, mirroring pipelines-studio.test.ts
 
 async function help(args: readonly string[]): Promise<string> {
-  const result = await runCli([...args, "--help"]);
+  const result = await runCliInProcess([...args, "--help"]);
   return `${result.stdout}${result.stderr}`;
 }
 

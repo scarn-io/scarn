@@ -45,6 +45,7 @@ describe("decide: bug pipeline", () => {
           executionTimeoutSeconds: null,
           heartbeatSeconds: null,
           message: null,
+          conversationKey: null,
         },
       ]);
       expect(run.state.run.status).toBe("active");

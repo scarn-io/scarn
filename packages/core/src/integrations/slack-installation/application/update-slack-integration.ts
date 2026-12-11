@@ -1,20 +1,10 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import {
-  CoreValidationError,
-  ResourceNotFoundError,
-} from "@scarn/core/lib/errors";
+import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { AnalyticsPort } from "@scarn/core/lib/analytics/analytics-port";
 import { AnalyticsEvents } from "@scarn/observability/analytics/events";
-import { syncChatConcurrencyGroup } from "@scarn/core/conversations/chat-config/application/save-project-chat-defaults";
-import {
-  validateChatConfig,
-  type ValidateChatConfigDeps,
-} from "@scarn/core/conversations/chat-config/application/validate-chat-config";
-import { integrationChatConfigSource } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
-import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
 import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 import type {
@@ -24,7 +14,6 @@ import type {
 } from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
 import type {
   SlackChannelRef,
-  SlackIntegrationSettings,
   SlackProjectIntegration,
 } from "@scarn/core/integrations/project-integration/domain/project-integration-entity";
 import { SlackChannelAlreadyMappedError } from "@scarn/core/integrations/project-integration/domain/slack-channel-already-mapped-error";
@@ -41,9 +30,12 @@ import {
   loadActiveSlackInstallation,
   loadProjectSlackIntegration,
 } from "./slack-integration-access";
-import { toSlackIntegrationDetail } from "./get-slack-integration";
+import {
+  toSlackIntegrationDetail,
+  type SlackIntegrationDetailDeps,
+} from "./get-slack-integration";
 
-export type UpdateSlackIntegrationDeps = ValidateChatConfigDeps & {
+export type UpdateSlackIntegrationDeps = SlackIntegrationDetailDeps & {
   userAuthz: UserAuthorizationService;
   timeProvider: TimeProvider;
   projectRepo: Pick<ProjectRepo, "load">;
@@ -52,17 +44,11 @@ export type UpdateSlackIntegrationDeps = ValidateChatConfigDeps & {
   slackThreadRepo: Pick<SlackThreadRepo, "listIntegrationIdsWithThreads">;
   slackBotTokens: SlackBotTokenReader;
   slackWebApi: Pick<SlackWebApi, "conversationInfo" | "joinConversation">;
-  concurrencyGroupRepo: Pick<
-    ConcurrencyGroupRepo,
-    "findByName" | "findNamedForShare" | "upsert" | "softDelete"
-  >;
   analytics: AnalyticsPort;
   transaction: <T>(run: (tx: DbExecutor) => Promise<T>) => Promise<T>;
 };
 
-type ChannelChoice = NonNullable<
-  UpdateSlackIntegrationInput["channels"]
->[number];
+type ChannelChoice = UpdateSlackIntegrationInput["channels"][number];
 
 export type PreparedSlackChannels = {
   channels: SlackChannelRef[];
@@ -168,53 +154,6 @@ export const updateSlackIntegrationChannels = async (
   };
 };
 
-/**
- * The settings half of `PATCH .../slack`, in `tx`: checks the override
- * against the project's chat defaults (`validateChatConfig`; a 422 stores
- * nothing), share-locking a named group it joins so a delete waits and then
- * sees the reference, and syncs the integration's own concurrency limit to
- * its `chat` group (`integration:<id>`).
- */
-export const updateSlackIntegrationSettings = async (
-  integration: SlackProjectIntegration,
-  settings: SlackIntegrationSettings,
-  deps: UpdateSlackIntegrationDeps,
-  tx: DbExecutor,
-): Promise<SlackProjectIntegration> => {
-  const project = await deps.projectRepo.load(integration.projectId, tx);
-  if (!project) {
-    throw new ResourceNotFoundError("Project", integration.projectId);
-  }
-  const group = settings.concurrency?.group ?? null;
-  if (group !== null) {
-    await deps.concurrencyGroupRepo.findNamedForShare(
-      { projectId: integration.projectId, names: [group] },
-      tx,
-    );
-  }
-  await validateChatConfig(
-    {
-      projectId: integration.projectId,
-      config: settings,
-      inherited: project.chatDefaults,
-    },
-    deps,
-    tx,
-  );
-  const now = deps.timeProvider.now();
-  await syncChatConcurrencyGroup(
-    {
-      projectId: integration.projectId,
-      source: integrationChatConfigSource(integration.id),
-    },
-    settings,
-    now,
-    deps.concurrencyGroupRepo,
-    tx,
-  );
-  return integration.withSettings(settings, now);
-};
-
 const captureChannelsUpdated = (
   before: SlackProjectIntegration,
   prepared: PreparedSlackChannels,
@@ -244,8 +183,7 @@ const captureChannelsUpdated = (
 
 /**
  * `PATCH /projects/:projectId/integrations/:integrationId/slack`: replaces
- * the integration's channels, its settings or both. Requires
- * `integrations:write`. Settings apply to new threads only.
+ * the integration's channels. Requires `integrations:write`.
  */
 export const updateSlackIntegration = async (
   {
@@ -267,35 +205,27 @@ export const updateSlackIntegration = async (
     { projectId, integrationId },
     deps.projectIntegrationRepo,
   );
-  const prepared = body.channels
-    ? await updateSlackIntegrationChannels(loaded, body.channels, deps)
-    : null;
+  const prepared = await updateSlackIntegrationChannels(
+    loaded,
+    body.channels,
+    deps,
+  );
   const saved = await deps.transaction(async (tx) => {
-    let integration = await loadProjectSlackIntegration(
+    const integration = await loadProjectSlackIntegration(
       { projectId, integrationId },
       deps.projectIntegrationRepo,
       tx,
     );
-    if (prepared) {
-      integration = integration.withChannels(prepared.channels);
-    }
-    if (body.settings !== undefined) {
-      integration = await updateSlackIntegrationSettings(
-        integration,
-        body.settings,
-        deps,
-        tx,
-      );
-    }
-    return await deps.projectIntegrationRepo.save(integration, tx);
+    return await deps.projectIntegrationRepo.save(
+      integration.withChannels(prepared.channels),
+      tx,
+    );
   });
-  if (prepared) {
-    captureChannelsUpdated(loaded, prepared, deps);
-  }
+  captureChannelsUpdated(loaded, prepared, deps);
   const detail = await toSlackIntegrationDetail(
     saved as SlackProjectIntegration,
-    { channelStates: prepared?.states ?? null },
+    { channelStates: prepared.states },
     deps,
   );
-  return { ...detail, joins: prepared?.joins ?? [] };
+  return { ...detail, joins: prepared.joins };
 };

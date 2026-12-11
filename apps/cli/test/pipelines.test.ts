@@ -8,7 +8,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasReporterLine, reporterLines, runCli } from "./utils";
+import {
+  hasReporterLine,
+  reporterLines,
+  runCli,
+  runCliInProcess,
+} from "./utils";
 
 // Spawns the CLI from source; under a loaded machine (test-all-workspaces)
 // that overruns bun's 5s default.
@@ -20,21 +25,8 @@ function createFakeGitRoot(dir: string): void {
 
 describe("scarn pipelines", () => {
   describe("help output", () => {
-    test("pipelines --help lists init and push subcommands", async () => {
-      const result = await runCli(["pipelines", "--help"]);
-
-      expect(result.exitCode).toBe(0);
-      expect(result.stderr).toBe("");
-      expect(result.stdout).toContain("init");
-      expect(result.stdout).toContain("push");
-      expect(result.stdout).toContain("design");
-      for (const command of ["validate", "publish", "activate", "run"]) {
-        expect(result.stdout).toContain(`scarn pipelines ${command}`);
-      }
-    });
-
     test("run --help shows --version as a run option, not the CLI version flag", async () => {
-      const result = await runCli(["pipelines", "run", "--help"]);
+      const result = await runCliInProcess(["pipelines", "run", "--help"]);
 
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain("--work-item-id");
@@ -45,14 +37,14 @@ describe("scarn pipelines", () => {
     });
 
     test("activate --help takes the key and version positionals", async () => {
-      const result = await runCli(["pipelines", "activate", "--help"]);
+      const result = await runCliInProcess(["pipelines", "activate", "--help"]);
 
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain("<key> <version>");
     });
 
     test("pull --help documents the single-document --key form", async () => {
-      const result = await runCli(["pipelines", "pull", "--help"]);
+      const result = await runCliInProcess(["pipelines", "pull", "--help"]);
 
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain("--key");
@@ -103,13 +95,6 @@ describe("scarn pipelines", () => {
       } finally {
         rmSync(fakeHome, { recursive: true, force: true });
       }
-    });
-
-    test("top-level --help includes pipelines command", async () => {
-      const result = await runCli(["--help"]);
-
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain("pipelines");
     });
   });
 
@@ -234,7 +219,7 @@ describe("scarn pipelines", () => {
 
   describe("pipelines design", () => {
     test("design --help shows its arguments", async () => {
-      const result = await runCli(["pipelines", "design", "--help"]);
+      const result = await runCliInProcess(["pipelines", "design", "--help"]);
 
       expect(result.exitCode).toBe(0);
       expect(result.stderr).toBe("");
@@ -243,7 +228,7 @@ describe("scarn pipelines", () => {
     });
 
     test("rejects unknown options (strict mode)", async () => {
-      const result = await runCli(["pipelines", "design", "--nope"]);
+      const result = await runCliInProcess(["pipelines", "design", "--nope"]);
 
       expect(result.exitCode).toBe(1);
     });
@@ -274,7 +259,7 @@ describe("scarn pipelines", () => {
 
   describe("pipelines push", () => {
     test("push --help shows project positional argument", async () => {
-      const result = await runCli(["pipelines", "push", "--help"]);
+      const result = await runCliInProcess(["pipelines", "push", "--help"]);
 
       expect(result.exitCode).toBe(0);
       expect(result.stderr).toBe("");

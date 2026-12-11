@@ -152,6 +152,7 @@ export const createQuestionHarness = (
   return {
     harness,
     headers,
+    replyDocument,
     listQuestions,
     listComments,
     postComment,

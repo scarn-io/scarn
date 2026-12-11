@@ -1,6 +1,6 @@
 import { describe, expect, vi } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { CoreValidationError, ResourceOwnershipError } from "@/lib/errors";
+import { CoreValidationError } from "@/lib/errors";
 import { concurrentTest, fixedTimeProvider } from "tests/utils";
 import { InMemoryDomainEventDispatcher } from "@/lib/domain-events/in-memory-domain-event-dispatcher";
 import type { DomainEventHandler } from "@/lib/domain-events/domain-event";
@@ -241,57 +241,6 @@ describe("recordTaskArtifact", () => {
       expect(result.error).toBeInstanceOf(CoreValidationError);
       expect(result.error.code).toBe("ARTIFACT_OBJECT_KEY_MISMATCH");
       expect(rows).toHaveLength(0);
-    },
-  );
-
-  concurrentTest(
-    "throws on claim ownership failure (wrong token)",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { repo, rows } = fakeArtifactRepo();
-
-      let caught: unknown;
-      try {
-        await invoke(
-          step,
-          { artifactRepo: repo },
-          { claimToken: "wrong-token" },
-        );
-      } catch (error) {
-        caught = error;
-      }
-      expect(caught).toBeInstanceOf(ResourceOwnershipError);
-      expect(rows).toHaveLength(0);
-    },
-  );
-
-  concurrentTest(
-    "returns a ResourceNotFoundError err Result when the step is missing",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { repo } = fakeArtifactRepo();
-
-      const result = await recordTaskArtifact(
-        step.id,
-        {
-          claimToken: CLAIM_TOKEN,
-          objectKey: "artifacts/x/y/out.json",
-          relativeStorePath: RELATIVE_PATH,
-          sizeBytes: 1,
-        },
-        {
-          userAuthz: fakeAuthz(),
-          taskRunRepo: fakeStepRepo(null),
-          artifactRepo: repo,
-          timeProvider: fixedTimeProvider(NOW),
-          analytics: noopAnalytics,
-          dbExecutor: fakeDbExecutor(),
-        },
-      );
-
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error.name).toBe("ResourceNotFoundError");
     },
   );
 

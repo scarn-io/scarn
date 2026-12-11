@@ -1,58 +1,40 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument -- lines under @ts-expect-error are invalid on purpose */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment -- lines under @ts-expect-error are invalid on purpose */
 /**
  * Type tests for automations: the scope limits the events a rule may name,
  * `r.child` exists only on `child.*` events, `r.label` only on
  * `workItem.label.added`, and `attach` only fits project automations. The
  * `@ts-expect-error` cases sit in `typeOnly`, so they're checked but not run.
+ * Checks with no runtime half live in `types.type-test.ts`.
  */
 import { describe, expect, expectTypeOf, test } from "bun:test";
-import { contains, equal, type Placeholder } from "@scarn/sdk/pipelines";
+import { z } from "zod";
+import {
+  contains,
+  definePipeline,
+  equal,
+  succeed,
+  type Placeholder,
+} from "@scarn/sdk/pipelines";
 import {
   attach,
   defineAutomation,
   onEvent,
   skip,
-  type AutomationDefinition,
 } from "@scarn/sdk/automations";
 import { plan, research, triage, wayfinder } from "./fixtures/wayfinder";
+
+const investigate = definePipeline({
+  key: "investigate",
+  input: z.object({ ticket: z.string(), summary: z.string() }),
+  start: (run) => research({ question: run.input.summary }),
+  flow: [research.next(succeed("done"))],
+});
 
 function typeOnly(run: () => void): void {
   void run;
 }
 
 describe("automation types", () => {
-  test("defineAutomation keeps its scope", () => {
-    expectTypeOf(wayfinder).toEqualTypeOf<AutomationDefinition<"workItem">>();
-  });
-
-  test("the scope limits the events", () => {
-    typeOnly(() => {
-      defineAutomation({
-        key: "a",
-        scope: "workItem",
-        rules: [
-          // @ts-expect-error workItem.created is a project event
-          onEvent({ key: "a", event: "workItem.created", to: plan }),
-        ],
-      });
-      defineAutomation({
-        key: "b",
-        scope: "project",
-        rules: [
-          // @ts-expect-error child.ready is a work-item event
-          onEvent({ key: "b", event: "child.ready", to: plan }),
-        ],
-      });
-      // @ts-expect-error not an event
-      onEvent({ key: "child-reopened", event: "child.reopened", to: plan });
-      // @ts-expect-error a rule's key is required
-      onEvent({ event: "child.ready", to: plan });
-      // @ts-expect-error scope is required
-      defineAutomation({ key: "c", rules: [] });
-    });
-    expect(true).toBe(true);
-  });
-
   test("r.child exists only on child.* events", () => {
     const rule = onEvent({
       key: "child-created",
@@ -63,6 +45,10 @@ describe("automation types", () => {
         expectTypeOf(r.workItem.state).toEqualTypeOf<
           Placeholder<"open" | "closed">
         >();
+        expectTypeOf(r.workItem.platformKey).toEqualTypeOf<
+          Placeholder<string>
+        >();
+        expectTypeOf(r.child.id).toEqualTypeOf<Placeholder<string>>();
         return plan().on(r.child);
       },
     });
@@ -178,6 +164,147 @@ describe("automation types", () => {
         event: "child.ready",
         to: plan,
         otherwise: skip,
+      });
+    });
+  });
+
+  test("pipeline targets: called with typed args, bare only without required input", () => {
+    expect(() =>
+      onEvent({
+        key: "ready",
+        event: "workItem.ready",
+        match: "all",
+        routes: [
+          {
+            to: (r) =>
+              investigate({
+                ticket: r.workItem.platformKey,
+                summary: r.workItem.title,
+              }).on(r.workItem),
+          },
+          { to: (r) => triage().on(r.workItem) },
+          { to: triage },
+        ],
+      }),
+    ).not.toThrow();
+    expect(() =>
+      onEvent({
+        key: "nightly",
+        event: "schedule",
+        cron: "0 2 * * *",
+        match: "all",
+        routes: [
+          {
+            to: (r) =>
+              investigate({ ticket: "NIGHTLY", summary: r.schedule.key }),
+          },
+          { to: triage },
+        ],
+      }),
+    ).not.toThrow();
+    typeOnly(() => {
+      // @ts-expect-error investigate has a required input, so it isn't a bare target
+      onEvent({ key: "ready", event: "workItem.ready", to: investigate });
+      onEvent({
+        key: "ready",
+        event: "workItem.ready",
+        to: (r) =>
+          // @ts-expect-error a pipeline's args are type-checked against its input
+          investigate({ ticket: r.workItem.labels, summary: "x" }).on(
+            r.workItem,
+          ),
+      });
+      // @ts-expect-error summary is required
+      investigate({ ticket: "x" });
+      onEvent({
+        key: "nightly",
+        event: "schedule",
+        cron: "@daily",
+        // @ts-expect-error a schedule rule's pipeline runs for no work item
+        to: (r) => investigate({ ticket: "x", summary: "y" }).on(r.workItem),
+      });
+    });
+  });
+
+  test("slack.mention: r.mention and r.thread refs, pipeline or skip targets", () => {
+    const rule = onEvent({
+      key: "answer-mentions",
+      event: "slack.mention",
+      routes: [
+        {
+          when: (r) => {
+            expectTypeOf(r.mention.text).toEqualTypeOf<Placeholder<string>>();
+            expectTypeOf(r.mention.userId).toEqualTypeOf<Placeholder<string>>();
+            expectTypeOf(r.mention.userName).toEqualTypeOf<
+              Placeholder<string>
+            >();
+            expectTypeOf(r.mention.ts).toEqualTypeOf<Placeholder<string>>();
+            expectTypeOf(r.thread.key).toEqualTypeOf<Placeholder<string>>();
+            expectTypeOf(r.thread.channelId).toEqualTypeOf<
+              Placeholder<string>
+            >();
+            expectTypeOf(r.thread.channelName).toEqualTypeOf<
+              Placeholder<string>
+            >();
+            expectTypeOf(r.thread.threadTs).toEqualTypeOf<
+              Placeholder<string>
+            >();
+            expectTypeOf(r.thread.isNew).toEqualTypeOf<Placeholder<boolean>>();
+            return equal(r.thread.isNew, true);
+          },
+          to: (r) =>
+            investigate({ ticket: r.thread.key, summary: r.mention.text }),
+        },
+      ],
+      otherwise: triage,
+    });
+    expect(
+      defineAutomation({ key: "slack", scope: "project", rules: [rule] })
+        .document.rules[0]?.next.routes[0],
+    ).toMatchObject({
+      kind: "pipeline",
+      to: "investigate",
+      args: { ticket: "event.thread.key", summary: "event.mention.text" },
+    });
+    typeOnly(() => {
+      defineAutomation({
+        key: "w",
+        scope: "workItem",
+        rules: [
+          // @ts-expect-error slack.mention is a project event
+          onEvent({ key: "m", event: "slack.mention", to: skip }),
+        ],
+      });
+      // @ts-expect-error a slack.mention rule can't start a bare step
+      onEvent({ key: "m", event: "slack.mention", to: plan });
+      onEvent({
+        key: "m",
+        event: "slack.mention",
+        // @ts-expect-error a slack.mention rule can't start a step
+        to: (r) => research({ question: r.mention.text }),
+      });
+      // @ts-expect-error a slack.mention rule can't attach
+      onEvent({ key: "m", event: "slack.mention", to: attach(wayfinder) });
+      onEvent({
+        key: "m",
+        event: "slack.mention",
+        // @ts-expect-error a slack.mention rule is about no work item
+        to: (r) => investigate({ ticket: "x", summary: "y" }).on(r.workItem),
+      });
+      onEvent({
+        key: "m",
+        event: "slack.mention",
+        // @ts-expect-error a slack.mention rule has no schedule
+        routes: [{ when: (r) => equal(r.schedule.key, "x"), to: triage }],
+      });
+      // @ts-expect-error only a schedule rule takes cron
+      onEvent({ key: "m", event: "slack.mention", cron: "@daily", to: skip });
+      onEvent({
+        key: "nightly",
+        event: "schedule",
+        cron: "@daily",
+        // @ts-expect-error a schedule rule has no mention
+        to: (r) => investigate({ ticket: "x", summary: r.mention.text }),
       });
     });
   });

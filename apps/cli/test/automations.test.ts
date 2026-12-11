@@ -9,7 +9,7 @@ import {
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasReporterLine, runCli } from "./utils";
+import { hasReporterLine, runCli, runCliInProcess } from "./utils";
 
 // Spawns the CLI from source; under a loaded machine (test-all-workspaces)
 // that overruns bun's 5s default.
@@ -22,6 +22,8 @@ const RUN_TASK_ID = "0196a000-0000-7000-8000-0000000000b1";
 const HELD_TASK_ID = "0196a000-0000-7000-8000-0000000000b2";
 
 type Request = { method: string; path: string };
+
+const OVERLAP_WARNING = `Automation "other" also handles slack.mention`;
 
 const automation = (key: string, enabled: boolean) => ({
   id: `auto-${key}`,
@@ -140,7 +142,8 @@ function handle(request: Request, url: URL): Response {
         400,
       );
     }
-    return json(automation(key, toggle[2] === "enable"));
+    const warnings = key === "triage" ? [OVERLAP_WARNING] : [];
+    return json({ ...automation(key, toggle[2] === "enable"), warnings });
   }
   const scheduleRun =
     /^\/api\/projects\/[^/]+\/automations\/([^/]+)\/schedules\/([^/]+)\/runs$/.exec(
@@ -164,6 +167,7 @@ function handle(request: Request, url: URL): Response {
     return json(
       {
         taskId: ruleKey === "quiet" ? null : RUN_TASK_ID,
+        pipelineRunId: null,
         scheduledFor: "2026-11-22T12:00:00.000Z",
       },
       201,
@@ -229,7 +233,7 @@ describe("scarn automations", () => {
       .map((r) => `${r.method} ${r.path}`);
 
   test("--help lists every subcommand", async () => {
-    const result = await runCli(["automations", "--help"]);
+    const result = await runCliInProcess(["automations", "--help"]);
 
     expect(result.exitCode).toBe(0);
     for (const command of [
@@ -293,6 +297,7 @@ describe("scarn automations", () => {
       `POST /api/projects/${PROJECT_ID}/automations/triage/enable`,
     ]);
     expect(hasReporterLine(result.stderr, `"triage" is enabled`)).toBe(true);
+    expect(hasReporterLine(result.stderr, OVERLAP_WARNING)).toBe(true);
   });
 
   test("disable turns off a project automation", async () => {

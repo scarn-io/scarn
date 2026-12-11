@@ -25,15 +25,16 @@ type InboxWaitBase = {
   visitId: string;
   nodeId: string;
   pipelineName: string;
-  workItem: InboxWorkItemRef;
+  /** Null when the run has no work item. */
+  workItem: InboxWorkItemRef | null;
   askedAt: string;
 };
 
-/** An open question a step asked on the work item. */
+/** An open question a run asked; mirrored as a work item comment when the run has one. */
 export type InboxReplyWait = InboxWaitBase & {
   kind: "reply";
   questionId: string;
-  commentId: string;
+  commentId: string | null;
   body: string;
 };
 

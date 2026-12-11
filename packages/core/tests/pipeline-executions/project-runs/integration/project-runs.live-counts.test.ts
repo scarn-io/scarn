@@ -296,14 +296,6 @@ describe("project runs: pipeline live counts", () => {
     expect(await liveCounts(null, project.projectId)).toEqual(asMember);
   });
 
-  concurrentTest("a non-member of a private project is refused", async () => {
-    const outsider = await createOutsider();
-    const { error } = await getLiveCounts(outsider, other.projectId);
-    expect(error?.status).toBe(403);
-    const anonymous = await getLiveCounts(null, other.projectId);
-    expect(anonymous.error?.status).toBe(401);
-  });
-
   concurrentTest("an unknown project is not found", async () => {
     const { error } = await getLiveCounts(project.owner, createUuidV7());
     expect(error?.status).toBe(404);

@@ -2,15 +2,12 @@
  * Typed MCP calls with no agent: the `lookup-sku` tool step routes on the
  * catalog-typed `found`, then the `reserve-order` code step calls the
  * inventory server through `context.mcp`. A short stock fails it with the
- * declared `Order.OutOfStock`, which the pipeline catches.
+ * declared `Order.OutOfStock`, which the pipeline catches. Its input's `sku`
+ * and `quantity` are bound from the work item's fields by the default
+ * automation.
  */
-import {
-  definePipeline,
-  equal,
-  fail,
-  succeed,
-  workItemField,
-} from "@scarn/sdk/pipelines";
+import { definePipeline, equal, fail, succeed } from "@scarn/sdk/pipelines";
+import { z } from "zod";
 import { lookupSku, reserveOrder } from "./mcp-steps";
 
 const reserved = succeed("reserved");
@@ -20,8 +17,9 @@ const unknownSku = fail("unknown-sku", { error: "UnknownSku" });
 export default definePipeline({
   key: "ld-codestep-with-mcp",
   title: "Local dev: typed MCP tool step and code step",
-  start: lookupSku({ sku: workItemField("sku", "sku") }),
-  flow: [
+  input: z.object({ sku: z.string(), quantity: z.number().int() }),
+  start: (run) => lookupSku({ sku: run.input.sku }),
+  flow: (run) => [
     lookupSku.settings({ title: "Look up the SKU" }).next({
       routes: [
         {
@@ -29,7 +27,7 @@ export default definePipeline({
           to: (r) =>
             reserveOrder({
               sku: r.result.sku,
-              quantity: workItemField("quantity", "quantity"),
+              quantity: run.input.quantity,
             }),
         },
       ],

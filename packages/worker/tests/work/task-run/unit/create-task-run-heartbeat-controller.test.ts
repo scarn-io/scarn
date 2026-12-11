@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from "bun:test";
 import { parseUuidV7 } from "../../../../src/common/contracts/uuid-v7";
-import { createTaskRunHeartbeatController } from "../../../../src/work/task-run/application/create-task-run-heartbeat-controller";
+import {
+  createTaskRunHeartbeatController,
+  type HeartbeatTimers,
+} from "../../../../src/work/task-run/application/create-task-run-heartbeat-controller";
 import { isTaskRunCancelledResponse } from "../../../../src/work/task-run/application/task-run-cancelled-error";
 import type { ManagedAuthorityAbortReason } from "../../../../src/work/task-run/application/managed-authority-lost-error";
 import type { TaskRunWorkerClient } from "../../../../src/work/task-run/contracts/process-project-work-types";
@@ -13,13 +16,66 @@ function problem(status: number): Error {
   );
 }
 
-async function waitUntil(
-  condition: () => boolean,
-  maxTicks = 200,
-): Promise<void> {
-  for (let i = 0; i < maxTicks && !condition(); i += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 5));
+type FakeTimer = { at: number; callback: () => void; cancelled: boolean };
+
+/**
+ * A manual clock for the heartbeat loop: time only moves when a test fires
+ * the next due timer, so a 1s poll interval costs nothing.
+ */
+function createFakeTimers() {
+  let now = 0;
+  const pending: FakeTimer[] = [];
+
+  const timers: HeartbeatTimers = {
+    now: () => now,
+    schedule(callback, delayMs) {
+      const timer = { at: now + delayMs, callback, cancelled: false };
+      pending.push(timer);
+      return () => {
+        timer.cancelled = true;
+      };
+    },
+  };
+
+  function settle(): Promise<void> {
+    return new Promise((resolve) => setImmediate(resolve));
   }
+
+  function takeNextDue(until: number): FakeTimer | undefined {
+    let next: FakeTimer | undefined;
+    for (const timer of pending) {
+      if (timer.cancelled || timer.at > until) continue;
+      if (next === undefined || timer.at < next.at) next = timer;
+    }
+    if (next !== undefined) pending.splice(pending.indexOf(next), 1);
+    return next;
+  }
+
+  async function fire(timer: FakeTimer): Promise<void> {
+    now = Math.max(now, timer.at);
+    timer.callback();
+    await settle();
+  }
+
+  return {
+    timers,
+    async advanceUntil(condition: () => boolean, maxTimers = 50) {
+      await settle();
+      for (let i = 0; i < maxTimers && !condition(); i += 1) {
+        const timer = takeNextDue(Number.POSITIVE_INFINITY);
+        if (timer === undefined) return;
+        await fire(timer);
+      }
+    },
+    async advanceBy(ms: number) {
+      const until = now + ms;
+      await settle();
+      for (let timer = takeNextDue(until); timer; timer = takeNextDue(until)) {
+        await fire(timer);
+      }
+      now = until;
+    },
+  };
 }
 
 function startController(
@@ -31,11 +87,13 @@ function startController(
   } = {},
 ) {
   const client = { heartbeatTaskRun } as unknown as TaskRunWorkerClient;
-  return createTaskRunHeartbeatController(
+  const clock = createFakeTimers();
+  const controller = createTaskRunHeartbeatController(
     client,
     {
       sleep: () => Promise.resolve(),
       logger: { debug: vi.fn(), log: vi.fn(), error: vi.fn() },
+      timers: clock.timers,
     },
     {
       taskRunId: TASK_RUN_ID,
@@ -47,6 +105,7 @@ function startController(
       },
     },
   );
+  return { controller, clock };
 }
 
 describe("createTaskRunHeartbeatController", () => {
@@ -54,9 +113,9 @@ describe("createTaskRunHeartbeatController", () => {
     "a %d heartbeat marks the run cancelled and stops the loop",
     async (status) => {
       const heartbeatTaskRun = vi.fn(() => Promise.reject(problem(status)));
-      const controller = startController(heartbeatTaskRun);
+      const { controller, clock } = startController(heartbeatTaskRun);
 
-      await waitUntil(() => controller.isCancelled());
+      await clock.advanceUntil(() => controller.isCancelled());
 
       expect(controller.isCancelled()).toBe(true);
       await controller.stop();
@@ -71,9 +130,9 @@ describe("createTaskRunHeartbeatController", () => {
         managedAuthority: "ok" as const,
       }),
     );
-    const controller = startController(heartbeatTaskRun);
+    const { controller, clock } = startController(heartbeatTaskRun);
 
-    await waitUntil(() => controller.isCancelled());
+    await clock.advanceUntil(() => controller.isCancelled());
 
     expect(controller.isCancelled()).toBe(true);
     expect(controller.lastKnownStatus()).toBe("timeout");
@@ -85,12 +144,12 @@ describe("createTaskRunHeartbeatController", () => {
     "a %d heartbeat aborts the run as cancelled, so a call in flight stops",
     async (status) => {
       const abortCancelled = vi.fn();
-      const controller = startController(
+      const { controller, clock } = startController(
         vi.fn(() => Promise.reject(problem(status))),
         { abortCancelled },
       );
 
-      await waitUntil(() => controller.isCancelled());
+      await clock.advanceUntil(() => controller.isCancelled());
       await controller.stop();
 
       expect(abortCancelled).toHaveBeenCalledTimes(1);
@@ -101,14 +160,14 @@ describe("createTaskRunHeartbeatController", () => {
     "a 200 with status %s aborts the run as cancelled",
     async (status) => {
       const abortCancelled = vi.fn();
-      const controller = startController(
+      const { controller, clock } = startController(
         vi.fn(() =>
           Promise.resolve({ status, managedAuthority: "ok" as const }),
         ),
         { abortCancelled },
       );
 
-      await waitUntil(() => controller.isCancelled());
+      await clock.advanceUntil(() => controller.isCancelled());
       await controller.stop();
 
       expect(abortCancelled).toHaveBeenCalledTimes(1);
@@ -119,14 +178,14 @@ describe("createTaskRunHeartbeatController", () => {
     "a 200 with status %s, which the worker reported itself, aborts nothing",
     async (status) => {
       const abortCancelled = vi.fn();
-      const controller = startController(
+      const { controller, clock } = startController(
         vi.fn(() =>
           Promise.resolve({ status, managedAuthority: "ok" as const }),
         ),
         { abortCancelled },
       );
 
-      await waitUntil(() => controller.isCancelled());
+      await clock.advanceUntil(() => controller.isCancelled());
       await controller.stop();
 
       expect(abortCancelled).not.toHaveBeenCalled();
@@ -140,9 +199,9 @@ describe("createTaskRunHeartbeatController", () => {
         managedAuthority: "ok" as const,
       }),
     );
-    const controller = startController(heartbeatTaskRun);
+    const { controller, clock } = startController(heartbeatTaskRun);
 
-    await waitUntil(() => heartbeatTaskRun.mock.calls.length >= 2, 600);
+    await clock.advanceUntil(() => heartbeatTaskRun.mock.calls.length >= 2);
     await controller.stop();
 
     expect(heartbeatTaskRun.mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -154,9 +213,9 @@ describe("createTaskRunHeartbeatController", () => {
     const heartbeatTaskRun = vi.fn(() =>
       Promise.reject(new Error("socket hang up")),
     );
-    const controller = startController(heartbeatTaskRun);
+    const { controller, clock } = startController(heartbeatTaskRun);
 
-    await waitUntil(() => heartbeatTaskRun.mock.calls.length >= 1);
+    await clock.advanceUntil(() => heartbeatTaskRun.mock.calls.length >= 1);
     await controller.stop();
 
     expect(heartbeatTaskRun).toHaveBeenCalled();
@@ -171,11 +230,11 @@ describe("createTaskRunHeartbeatController", () => {
       }),
     );
     const abortManagedAuthorityLost = vi.fn();
-    const controller = startController(heartbeatTaskRun, {
+    const { controller, clock } = startController(heartbeatTaskRun, {
       abortManagedAuthorityLost,
     });
 
-    await waitUntil(() => heartbeatTaskRun.mock.calls.length >= 2, 600);
+    await clock.advanceUntil(() => heartbeatTaskRun.mock.calls.length >= 2);
     await controller.stop();
 
     expect(abortManagedAuthorityLost).toHaveBeenCalledWith("disconnected");
@@ -187,13 +246,15 @@ describe("createTaskRunHeartbeatController", () => {
       Promise.reject(new Error("socket hang up")),
     );
     const abortManagedAuthorityLost = vi.fn();
-    const controller = startController(heartbeatTaskRun, {
+    const { controller, clock } = startController(heartbeatTaskRun, {
       leaseDurationSeconds: 1,
       abortManagedAuthorityLost,
     });
     controller.armManagedWatchdog();
 
-    await waitUntil(() => abortManagedAuthorityLost.mock.calls.length > 0, 400);
+    await clock.advanceUntil(
+      () => abortManagedAuthorityLost.mock.calls.length > 0,
+    );
     await controller.stop();
 
     expect(abortManagedAuthorityLost).toHaveBeenCalledTimes(1);
@@ -205,12 +266,12 @@ describe("createTaskRunHeartbeatController", () => {
       Promise.reject(new Error("socket hang up")),
     );
     const abortManagedAuthorityLost = vi.fn();
-    const controller = startController(heartbeatTaskRun, {
+    const { controller, clock } = startController(heartbeatTaskRun, {
       leaseDurationSeconds: 1,
       abortManagedAuthorityLost,
     });
 
-    await waitUntil(() => heartbeatTaskRun.mock.calls.length >= 2, 600);
+    await clock.advanceUntil(() => heartbeatTaskRun.mock.calls.length >= 2);
     await controller.stop();
 
     expect(abortManagedAuthorityLost).not.toHaveBeenCalled();
@@ -218,14 +279,14 @@ describe("createTaskRunHeartbeatController", () => {
 
   test("stopping the loop disarms the watchdog", async () => {
     const abortManagedAuthorityLost = vi.fn();
-    const controller = startController(
+    const { controller, clock } = startController(
       vi.fn(() => Promise.reject(new Error("socket hang up"))),
       { leaseDurationSeconds: 1, abortManagedAuthorityLost },
     );
     controller.armManagedWatchdog();
 
     await controller.stop();
-    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    await clock.advanceBy(1_100);
 
     expect(abortManagedAuthorityLost).not.toHaveBeenCalled();
   });

@@ -181,28 +181,33 @@ export async function pipelineNeedsProjectDevcontainer(input: {
 }
 
 /**
- * Queue a run of `pipelineDefinitionId` against one work item.
+ * Queue a run of `pipelineDefinitionId`, against one work item when given.
  *
  * This is the same call the dashboard's executions drawer makes. It is needed
  * because neither creating a work item nor pushing a pipeline queues anything:
  * the default-assignment policy only fires when a work item is *upserted* by an
  * integration sync, so without this the worker would have nothing to claim.
  *
- * `inputJson` is omitted — the pipeline's input comes from the work item.
+ * `runInput` is the run's input, checked against the pipeline's `inputSchema`;
+ * omitted, the server uses `{}`.
  */
 export async function queueDesignRun(input: {
   baseUrl: string;
   projectId: string;
-  workItemId: string;
+  workItemId?: string;
   pipelineDefinitionId: string;
+  runInput?: Record<string, unknown>;
 }): Promise<void> {
   const { client } = await connectApi(input.baseUrl);
 
   const { error } = await client.pipelineExecutions.createPipelineExecution({
     body: {
       projectId: input.projectId,
-      workItemId: input.workItemId,
       pipelineDefinitionId: input.pipelineDefinitionId,
+      ...(input.workItemId === undefined
+        ? {}
+        : { workItemId: input.workItemId }),
+      ...(input.runInput === undefined ? {} : { input: input.runInput }),
     },
   });
 

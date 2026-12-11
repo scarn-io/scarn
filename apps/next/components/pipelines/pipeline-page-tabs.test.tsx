@@ -29,6 +29,7 @@ const {
   STARTED_TASK_ID,
   poller,
   shipIt,
+  startedTaskRunNow,
   triage,
   wayfinder,
 } = await import("./pipeline-page-tabs-fixtures");
@@ -329,7 +330,7 @@ describe("PipelinePageTabs", () => {
   test("Run now links the started Task", async () => {
     state.automations = [triage, poller];
     state.runNowResponse = {
-      data: { taskId: STARTED_TASK_ID, scheduledFor: "2026-11-01T12:00:00Z" },
+      data: startedTaskRunNow,
       error: null,
     };
     const view = await renderPage({ permissions: ["executions:write"] });

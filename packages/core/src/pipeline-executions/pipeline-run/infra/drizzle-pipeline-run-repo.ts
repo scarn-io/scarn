@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, type SQL } from "drizzle-orm";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
@@ -7,6 +7,7 @@ import {
   nodeVisits,
   pipelineRuns,
   taskRuns,
+  tasks,
 } from "@scarn/core/lib/db/schema";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { PersistenceError } from "@scarn/core/lib/errors";
@@ -25,10 +26,24 @@ import type {
 } from "../application/pipeline-run-repo";
 import { emptyHistory, readHistories } from "./pipeline-run-history-reader";
 import {
+  listHeldVisits,
+  setVisitConversation,
+  setVisitTask,
+} from "./pipeline-run-visit-links";
+import {
   findRunStarterByTaskId,
   findVisitByConversationId,
   findVisitThreadAnchor,
 } from "./pipeline-run-task-lookups";
+import {
+  lockPrunablePipelineRuns,
+  selectPrunablePipelineRuns,
+} from "./pipeline-run-pruning-queries";
+import {
+  listOpenRuns,
+  lockScheduleOwner,
+  lockSlackThreadOwner,
+} from "./pipeline-run-owner-queries";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type { NodeVisitEntity } from "../domain/node-visit-entity";
 import {
@@ -103,6 +118,59 @@ export class DrizzlePipelineRunRepo implements PipelineRunRepo {
       .limit(1)
       .for("update");
     return row ? runRowToEntity(row) : null;
+  }
+
+  lockScheduleOwner(
+    scheduleId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<{ max: number; waiting: number } | null> {
+    return lockScheduleOwner(scheduleId, dbExecutor);
+  }
+
+  listOpenByScheduleId(
+    scheduleId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<PipelineRunEntity[]> {
+    return listOpenRuns(
+      eq(pipelineRuns.startedByScheduleId, scheduleId),
+      dbExecutor,
+    );
+  }
+
+  lockSlackThreadOwner(
+    slackThreadId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<boolean> {
+    return lockSlackThreadOwner(slackThreadId, dbExecutor);
+  }
+
+  listOpenBySlackThreadId(
+    slackThreadId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<PipelineRunEntity[]> {
+    return listOpenRuns(
+      eq(pipelineRuns.startedBySlackThreadId, slackThreadId),
+      dbExecutor,
+    );
+  }
+
+  async findLatestSucceededScheduledFor(
+    scheduleId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<Date | null> {
+    const [row] = await (dbExecutor ?? getDb())
+      .select({ scheduledFor: pipelineRuns.scheduledFor })
+      .from(pipelineRuns)
+      .where(
+        and(
+          eq(pipelineRuns.startedByScheduleId, scheduleId),
+          eq(pipelineRuns.status, "succeeded"),
+          isNotNull(pipelineRuns.scheduledFor),
+        ),
+      )
+      .orderBy(desc(pipelineRuns.scheduledFor))
+      .limit(1);
+    return row?.scheduledFor ?? null;
   }
 
   async create(
@@ -207,13 +275,38 @@ export class DrizzlePipelineRunRepo implements PipelineRunRepo {
     });
   }
 
+  async listPrunable(
+    endedBefore: Date,
+    limit: number,
+    dbExecutor?: DbExecutor,
+  ) {
+    return await selectPrunablePipelineRuns(
+      endedBefore,
+      limit,
+      dbExecutor ?? getDb(),
+    );
+  }
+
+  lockPrunable: PipelineRunRepo["lockPrunable"] = lockPrunablePipelineRuns;
+
+  async deleteMany(ids: readonly UuidV7[], dbExecutor: DbExecutor) {
+    if (ids.length === 0) {
+      return 0;
+    }
+    const rows = await dbExecutor
+      .delete(pipelineRuns)
+      .where(inArray(pipelineRuns.id, [...ids]))
+      .returning({ id: pipelineRuns.id });
+    return rows.length;
+  }
+
   async findRunIdByTaskId(taskId: UuidV7, dbExecutor?: DbExecutor) {
     const [row] = await (dbExecutor ?? getDb())
-      .select({ pipelineRunId: nodeVisits.pipelineRunId })
-      .from(nodeVisits)
-      .where(eq(nodeVisits.taskId, taskId))
+      .select({ pipelineRunId: tasks.pipelineRunId })
+      .from(tasks)
+      .where(eq(tasks.id, taskId))
       .limit(1);
-    return (row?.pipelineRunId as UuidV7 | undefined) ?? null;
+    return (row?.pipelineRunId as UuidV7 | null | undefined) ?? null;
   }
 
   findRunStarterByTaskId = findRunStarterByTaskId;
@@ -342,15 +435,9 @@ export class DrizzlePipelineRunRepo implements PipelineRunRepo {
       .where(eq(lanes.id, laneId));
   }
 
-  async setVisitTask(
-    visitId: UuidV7,
-    taskId: UuidV7,
-    dbExecutor?: DbExecutor,
-  ): Promise<void> {
-    const db = dbExecutor ?? getDb();
-    await db
-      .update(nodeVisits)
-      .set({ taskId })
-      .where(eq(nodeVisits.id, visitId));
-  }
+  setVisitTask = setVisitTask;
+
+  setVisitConversation = setVisitConversation;
+
+  listHeldVisits = listHeldVisits;
 }

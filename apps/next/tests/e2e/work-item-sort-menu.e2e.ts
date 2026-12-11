@@ -1,33 +1,25 @@
 import { expect, test } from "@playwright/test";
-import { LoginPage } from "./models/pages/login-page";
 import { ProjectWorkItemsPage } from "./models/pages/project-work-items-page";
 import { projectRoutePath } from "./models/pages/project-route";
 import { goToPage } from "./support/go-to-page";
+import { createProject, createWorkItem } from "./support/seed";
 
 test("picks a Created/Oldest sort and round-trips it through the URL", async ({
   page,
 }) => {
   test.slow();
-  const email = `sort-menu-${crypto.randomUUID()}@scarn.local`;
-
-  const loginPage = await goToPage(page, LoginPage, LoginPage.path());
-  const dashboard = await loginPage.signInAsDevUser(email);
-  const project = await dashboard.createProject({
+  const project = await createProject(page, {
     name: "Work item sort menu e2e",
-    gitUrl: "https://github.com/example/work-item-sort-menu-e2e",
     description: "Covers the work items sort menu.",
   });
-  const workItemsPath = `${projectRoutePath(project.location)}/work-items`;
-
   // A project with no work items at all renders the onboarding empty state
   // instead of the filter bar, so give it something to sort.
-  await page.goto(`${workItemsPath}/new`);
-  await page.getByLabel("Add a title").fill("Retry loop never terminates");
-  await page
-    .getByLabel("Add a description")
-    .fill("The retry backoff never terminates.");
-  await page.getByRole("button", { name: "Create" }).click();
-  await page.waitForURL(`**/work-items/**`);
+  await createWorkItem(page, {
+    projectId: project.id,
+    title: "Retry loop never terminates",
+    description: "The retry backoff never terminates.",
+  });
+  const workItemsPath = `${projectRoutePath(project.location)}/work-items`;
 
   const workItems = await goToPage(page, ProjectWorkItemsPage, workItemsPath);
   // No `sort` param is ever in this fresh page's URL, yet the control must

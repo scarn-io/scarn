@@ -1,10 +1,4 @@
-import {
-  definePipeline,
-  equal,
-  fail,
-  succeed,
-  workItem,
-} from "@scarn/sdk/pipelines";
+import { definePipeline, equal, fail, succeed } from "@scarn/sdk/pipelines";
 import * as steps from "./steps";
 
 const fix = steps.fix.as("fix");
@@ -14,7 +8,7 @@ const gaveUp = fail("gaveUp", { error: "TestsStillFailing" });
 export default definePipeline({
   key: "catalog-loop-and-catch",
   title: "Fix until the tests pass",
-  start: fix({ title: workItem.title }),
+  start: fix({ title: "Invoice export fails for dates before 1970" }),
   flow: [
     fix
       .settings({

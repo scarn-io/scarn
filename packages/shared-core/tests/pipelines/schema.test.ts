@@ -20,6 +20,49 @@ describe("pipelineDocumentSchema", () => {
     expect(pipelineDocumentSchema.safeParse(minimal()).success).toBe(true);
   });
 
+  test.concurrent("accepts an inputSchema object, and nothing else", () => {
+    const inputSchema = {
+      type: "object",
+      properties: { ticket: { type: "string" } },
+      required: ["ticket"],
+    };
+    expect(
+      pipelineDocumentSchema.safeParse({ ...minimal(), inputSchema }).data,
+    ).toMatchObject({ inputSchema });
+    for (const bad of [true, "object", [inputSchema]]) {
+      expect(
+        pipelineDocumentSchema.safeParse({ ...minimal(), inputSchema: bad })
+          .success,
+      ).toBe(false);
+    }
+  });
+
+  test.concurrent(
+    "accepts an outputSchema object, and args on the route into succeed",
+    () => {
+      const outputSchema = {
+        type: "object",
+        properties: { reply: { type: "string" } },
+        required: ["reply"],
+      };
+      const document = {
+        ...minimal(),
+        outputSchema,
+        start: { to: "done", args: { reply: { value: "hi" } } },
+      };
+      expect(pipelineDocumentSchema.safeParse(document).data).toMatchObject({
+        outputSchema,
+        start: { to: "done", args: { reply: { value: "hi" } } },
+      });
+      for (const bad of [true, "object", [outputSchema]]) {
+        expect(
+          pipelineDocumentSchema.safeParse({ ...minimal(), outputSchema: bad })
+            .success,
+        ).toBe(false);
+      }
+    },
+  );
+
   test.concurrent(
     "accepts not-in-v1 features structurally so the validator can explain them",
     () => {
@@ -94,14 +137,12 @@ describe("pipelineDocumentSchema", () => {
     );
   });
 
-  test.concurrent("rejects invalid node ids and workItemFields aliases", () => {
+  test.concurrent("rejects invalid node ids", () => {
     const document = clone(minimal());
     document.nodes["bad id"] = { kind: "succeed" };
-    document["workItemFields"] = { "has space": "Label:" };
     const paths = validatePipeline(document, {}).errors.map(
       (error) => error.path,
     );
     expect(paths).toContain("/nodes/bad id");
-    expect(paths).toContain("/workItemFields/has space");
   });
 });

@@ -67,6 +67,12 @@ export const HELD_TASK_ID = parseUuidV7("019e9a92-b432-73e8-9341-3519156fa9aa");
 export const STARTED_TASK_ID = parseUuidV7(
   "019e9a92-b432-73e8-9341-3519156fa9bb",
 );
+/** A Run now that started a step Task. */
+export const startedTaskRunNow = {
+  taskId: STARTED_TASK_ID,
+  pipelineRunId: null,
+  scheduledFor: "2026-11-01T12:00:00Z",
+};
 
 /** A project automation with one schedule rule that has been failing. */
 export const poller: AutomationListItemContract = {

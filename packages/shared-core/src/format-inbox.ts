@@ -35,15 +35,22 @@ function sectionLines<T>(
 
 function waitLines(wait: InboxWait): string[] {
   const item = wait.workItem;
-  const head = `${item.platformKey}  ${item.title}`;
+  const head =
+    item === null ? wait.pipelineName : `${item.platformKey}  ${item.title}`;
   const where = `      ${wait.pipelineName} / ${wait.nodeId}  run ${wait.pipelineExecutionId}  asked ${wait.askedAt}`;
   if (wait.kind === "reply") {
     return [
       `  ‼ question  ${head}`,
       where,
       `      ${firstLine(wait.body)}`,
-      `      → scarn work-items view ${item.id}`,
-      `      → scarn work-items answer ${item.id} ${wait.questionId} --body <text>`,
+      ...(item === null
+        ? [
+            `      → scarn runs answer ${wait.pipelineExecutionId} ${wait.questionId} --body <text>`,
+          ]
+        : [
+            `      → scarn work-items view ${item.id}`,
+            `      → scarn work-items answer ${item.id} ${wait.questionId} --body <text>`,
+          ]),
     ];
   }
   const actions = wait.actions.map((action) => action.key).join(", ");
@@ -51,7 +58,7 @@ function waitLines(wait: InboxWait): string[] {
     `  ‼ decision  ${head}${wait.title === null ? "" : `  "${wait.title}"`}`,
     where,
     `      actions: ${actions || "(none)"}`,
-    `      → scarn runs list --work-item ${item.id}`,
+    ...(item === null ? [] : [`      → scarn runs list --work-item ${item.id}`]),
   ];
 }
 

@@ -18,7 +18,7 @@ _Avoid_: context link, subject id
 The code that turns one kind of context reference into the summary, files and branch a run receives.
 
 **Concurrency group**:
-A limit on how many live Tasks can run at once and how many may wait behind them, stored as a row and declared by a step (its own limit), by a schedule (see **Schedule**) or by name (see **Named concurrency group**). It is scoped `per` work item (one instance per work item) or `per` project (one for the whole project); a schedule's own group is always per project. A Task joins every group declared by what started it (its step, the schedule that started it, or for a follow-up the Task it follows) when it has a value for the group's `per`, and starts only when all of them have room. A Task holds its place from when it's let in until it ends, including while it waits for work or for a retry; it holds it while it waits for a person only in `turns` mode, since by default a hand-over ends the Task. Tasks beyond both limits are dropped. It limits only live Tasks: whether the work is done is decided by its work item closing, not by an earlier Task succeeding. See `docs/adr/0024-concurrency-groups-are-declared-rows.md`.
+A limit on how many live Tasks can run at once and how many may wait behind them, stored as a row and declared by a step (its own limit), by a schedule (see **Schedule**) or by name (see **Named concurrency group**). It is scoped `per` work item (one instance per work item) or `per` project (one for the whole project); a schedule's own group is always per project. A Task joins every group declared by what started it (its step, the schedule that started it, or for a follow-up the Task it follows) when it has a value for the group's `per`, and starts only when all of them have room. A pipeline step's Task on a run with no work item uses its **Pipeline run** in place of the work item, so `per: "workItem"` means one instance per run and a step's default group never becomes unlimited. A Task holds its place from when it's let in until it ends, including while it waits for work or for a retry; it holds it while it waits for a person only in `turns` mode, since by default a hand-over ends the Task. Tasks beyond both limits are dropped. It limits only live Tasks: whether the work is done is decided by its work item closing, not by an earlier Task succeeding. See `docs/adr/0024-concurrency-groups-are-declared-rows.md`.
 _Avoid_: lock, mutex, queue, singleton, claim
 
 **Named concurrency group**:
@@ -271,7 +271,7 @@ _Avoid_: checkpoint (that's a stored cursor, not built yet), previousScheduledFo
 ### Automations
 
 **Automation**:
-A named set of rules with a scope. A work-item automation is attached to one work item and reacts to what happens to it and its child work items. A project automation reacts to what happens to any top-level work item in its project, and can also start steps on a schedule; child work items are left to their parent's automations. It is on from the moment it is pushed until someone disables it. Either kind reacts by starting steps or pipelines, or by attaching other automations. Unlike a pipeline, it has no graph and no run: it keeps reacting for as long as it is attached, until its work item closes.
+A named set of rules with a scope. A work-item automation is attached to one work item and reacts to what happens to it and its child work items. A project automation reacts to what happens to any top-level work item in its project, and can also start steps or pipelines on a schedule; child work items are left to their parent's automations. It is on from the moment it is pushed until someone disables it. Either kind reacts by starting steps or pipelines, or by attaching other automations. Unlike a pipeline, it has no graph and no run: it keeps reacting for as long as it is attached, until its work item closes.
 _Avoid_: playbook, policy, workflow, child assignment, default pipeline assignment (that's now a project automation)
 
 **Event**:
@@ -287,7 +287,7 @@ The required name of a rule, unique within its automation, such as `poll-acme`. 
 _Avoid_: rule id, rule name, index
 
 **Schedule**:
-A `schedule` rule in a project automation: a cron, a timezone (default `UTC`) and a concurrency limit, which starts one step on that cron. It can only route to a `step` or `skip`, never a pipeline or attach, because both need a work item. Publishing mirrors it into a schedule row keyed by automation and rule key; removing the rule removes the row, and publishing the key again makes a new schedule. See `docs/adr/0015-scheduled-task-is-a-task-without-work-item.md`.
+A `schedule` rule in a project automation: a cron, a timezone (default `UTC`) and a concurrency limit, which starts one step or one pipeline on that cron. It can route to a `step`, a `pipeline` (with no `.on(...)`: the run has no work item, and the rule binds its **Pipeline input**) or `skip`, never attach, which needs a work item. For a step, the limit is the scheduled Task's concurrency group; for a pipeline, it limits whole runs: past `max` open runs, a new run is held unstarted until one ends, and past `waiting` held runs the tick is skipped. Publishing mirrors it into a schedule row keyed by automation and rule key; removing the rule removes the row, and publishing the key again makes a new schedule. See `docs/adr/0015-scheduled-task-is-a-task-without-work-item.md` and `docs/adr/0026-pipeline-runs-without-work-items.md`.
 _Avoid_: cron job, scheduled automation (the automation isn't scheduled, one rule is), trigger, timer
 
 **Scheduled Task**:
@@ -311,7 +311,7 @@ A person starting a schedule's step immediately, through the same path and concu
 _Avoid_: trigger, manual tick, test run
 
 **Skip**:
-A tick that came due but started nothing because the schedule's concurrency group was full. It is recorded in the schedule summary, not as an error. A Run now that would be dropped is refused instead.
+A tick that came due but started nothing because the schedule's concurrency group was full (for a pipeline target: because `max` runs were open and `waiting` runs already held). It is recorded in the schedule summary, not as an error. A Run now that would be dropped is refused instead.
 _Avoid_: drop (that's the concurrency group's answer; a skip is how the tick records it), miss (a missed time is one the tick never saw, and collapses)
 
 **Schedule summary**:
@@ -323,6 +323,26 @@ The step grant `create` with `project` scope, limited by labels: it lets a Task 
 _Avoid_: grant alone (that's a managed connection's), child create (that's `create` scoped to `children`)
 
 ### Pipelines
+
+**Pipeline run**:
+One run of a pinned pipeline version, with its input, optionally about one work item. A run started with `.on(...)` (always so for a work-item rule) is about that work item: it shows on the work item, its step Tasks get `self`/`children` grants and `per: "workItem"` groups key on it, and the work item has at most one open run per pipeline. A run with no work item, started by a schedule, a Slack mention, the API or the CLI, has none of that: its steps keep only `project` grants and its questions live only on the run. Either way the run owns its step Tasks (`tasks.pipeline_run_id`). Ended runs are deleted after 30 days. See `docs/adr/0026-pipeline-runs-without-work-items.md`.
+_Avoid_: execution (the API's older name), workflow run, pipeline execution
+
+**Pipeline input**:
+The values a pipeline declares with `input` (a JSON Schema, like a step's `inputSchema`) and a caller binds when it starts a run: a rule from its event refs, a person from the API or CLI. It is validated when the run is created and stored on the run, and refs inside the pipeline read it as `run.input.<path>`. A pipeline never reads a work item or its caller's event; whatever it needs from them comes in through its input.
+_Avoid_: run args, parameters, `input.*` (inside a pipeline that's the source visit's input), `workItem.*` refs (removed)
+
+**Run output**:
+The value a pipeline declares with `output` (a JSON Schema) and its `succeed` nodes produce from their args when the run reaches them. It is validated and stored on the run; invalid output fails the run. A `fail` node produces none, and a reopened run (rerun or steer) loses its output until it completes again. It is what a run hands back to whoever started it: a Slack mention's reply is its `output.reply`. See `docs/adr/0027-slack-mentions-run-automations.md`.
+_Avoid_: result (that's a step's), return value, summary (that's a Task's closing message)
+
+**Conversation key**:
+A project-scoped string a pipeline step names with `.settings({ conversation: … })`, usually from its **Pipeline input**, to work in one Conversation across runs. Every step with the same key shares the Conversation, and each resumes its own newest saved session in it. Runs on a key take turns: while a Task has the Conversation's floor, a visit of a keyed step waits with no Task, oldest first. The engine gives a key no meaning; a Slack pipeline keys by its thread, a webhook could key by an issue id. See `docs/adr/0027-slack-mentions-run-automations.md`.
+_Avoid_: thread key (that's one Slack value a key may hold), session key, conversation id (that's the row's id)
+
+**Held run**:
+A pipeline run a schedule or a **Slack thread** created but hasn't started, because `max` of its runs were already open. It is `active` with no visits and shows as `queued`; it starts when one of its owner's runs ends, oldest first. Cancelling it just ends it.
+_Avoid_: pending run, waiting run (a run waits at a wait node), queued run (that's how it's shown, not what it is)
 
 **Overrule**:
 A person changing which routes of a node were taken after a rule already routed it, with a reason. The step's result stays as it was. See `docs/adr/0012-overrule-routes.md`.
@@ -368,7 +388,7 @@ Ending a paused `turns` Task successfully, by its agent or by a person. Only a T
 _Avoid_: end, done, close (for conversations)
 
 **Chat**:
-A Task marked as a chat, whose input is its Conversation and whose behaviour comes from its chat config. It has no work item, step, result schema or `turns`; each message after its answer is a follow-up Task, not a run of the same Task. Being a chat is read from the mark, never inferred from a missing work item or schedule. Having no work item, it gets none of a work item's behavior (no blockers, no summary comment, no `self` grants); its grants, groups and git come from its chat config. It may be started by a person or by an integration (Slack), and with no person starting it, nobody is notified when it answers. See `docs/adr/0002-chat-is-a-task-without-work-item.md` and `docs/adr/0025-chats-are-configured.md`.
+A Task marked as a chat, whose input is its Conversation and whose behaviour comes from its chat config. It has no work item, step, result schema or `turns`; each message after its answer is a follow-up Task, not a run of the same Task. Being a chat is read from the mark, never inferred from a missing work item or schedule. Having no work item, it gets none of a work item's behavior (no blockers, no summary comment, no `self` grants); its grants, groups and git come from its chat config. It may be started by a person or by an integration, and with no person starting it, nobody is notified when it answers. A Slack mention starts a pipeline run, not a chat. See `docs/adr/0002-chat-is-a-task-without-work-item.md` and `docs/adr/0025-chats-are-configured.md`.
 Shown to users as a Task; the UI never says chat.
 _Avoid_: repo conversation (that's the feature's name), thread, aside (that's a Chat started from a step), ask
 
@@ -417,13 +437,9 @@ Scarn's bot installed in one Slack workspace, holding the bot token encrypted. T
 _Avoid_: Slack connection, Slack app (that's the app Scarn registers with Slack once), Slack token, workspace (that's Slack's own term for where it's installed)
 
 **Slack integration**:
-A project's chat integration with one Slack installation: the channels it serves and the chat config its mentions run with. A channel belongs to at most one project, and being in one of its channels is the permission to mention @scarn: no Scarn account is needed.
+A project's chat integration with one Slack installation: the channels it serves. A mention in one of them runs the project's enabled automation with a `slack.mention` rule; the integration holds no chat config. A channel belongs to at most one project, and being in one of its channels is the permission to mention @scarn: no Scarn account is needed.
 _Avoid_: Slack connection, Slack bot, Slack channel (a channel is part of its scope)
 
 **Slack thread**:
-A Slack thread that started with a mention of @scarn in a mapped channel, bound for good to one Conversation. Every later message in it that mentions @scarn is a message in that Conversation, and each answer posts back to it.
-_Avoid_: Slack conversation, Slack channel, thread alone (in the UI, that's a step's runs and messages)
-
-**Slack Task**:
-A chat started by a Slack integration, with no starting user. Its messages are authored by Slack senders, named but not authenticated; it runs with the integration's chat config and notifies nobody in Scarn, since its answers go to its Slack thread. Every later mention in the thread is a follow-up Task.
-_Avoid_: Slack job, Slack run (a Task has runs), Slack request (that's the mention's text), Slack chat
+A Slack thread in a mapped channel where a mention of @scarn started something. It owns the **Pipeline runs** its mentions start, has no Conversation of its own, and has at most one open run: a mention while one is open is held until it ends, up to ten waiting. Each run's end posts its **Run output** reply, failure or cancellation back to the thread. Its key (`slack:<team>:<channel>:<thread>`) is what a pipeline usually passes as a **Conversation key**, so its steps remember the thread. See `docs/adr/0027-slack-mentions-run-automations.md`.
+_Avoid_: Slack conversation, Slack channel, thread alone (in the UI, that's a step's runs and messages), Slack Task (removed: a mention starts a run, not a chat)

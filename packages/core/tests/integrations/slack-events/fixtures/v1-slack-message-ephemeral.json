@@ -7,7 +7,7 @@
     "threadTs": "1765300000.000100",
     "ref": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5d",
     "user": "U0EXAMPLE2",
-    "reason": "concurrency_group_full",
-    "subject": "slack-chats"
+    "reason": "start_failed",
+    "subject": "triage"
   }
 }

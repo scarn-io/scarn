@@ -39,11 +39,10 @@ export async function prepareLaunchEnvironment(
   const stepBaseBranch =
     input.stepBaseBranch !== undefined
       ? input.stepBaseBranch
-      : await renderBaseBranch(input.repo.baseBranch, {
+      : renderBaseBranch(input.repo.baseBranch, {
           inputJson: input.stepInputJson,
           envVars: environmentDefinition.envVars,
           workerEnv: { ...process.env, ...input.localEnvVars },
-          loadWorkItem: input.loadCommitWorkItem,
           environmentLabel:
             input.environment?.kind === "named" &&
             "version" in input.environment

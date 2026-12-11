@@ -1,16 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { defineAutomation } from "../src/automations";
 import {
-  createFakeMcpClients,
   createFakeWorkItems,
   McpToolError,
   toStepSpec,
   WorkItemsRefusedError,
 } from "../src/definitions/steps";
-import { findCodeStepInModule } from "../src/push/code-step-lookup";
 import { jiraIssueImport, type JiraIssue } from "../src/library/jira";
-import { jiraImportFn } from "../src/library/jira/jira-issue-import";
-import { atlassianServerFor } from "../src/library/jira/mcp-adapter";
 import {
   JIRA_CURSOR_OVERLAP_MS,
   runJiraIssueImport,
@@ -290,19 +285,6 @@ describe("runJiraIssueImport", () => {
 });
 
 describe("jiraIssueImport", () => {
-  test("keeps only failed and manual runs' logs unless told otherwise", () => {
-    expect(importJira.logs).toEqual({ archive: "on-failure" });
-    expect(
-      "logs" in
-        jiraIssueImport({
-          key: "import-jira",
-          site,
-          projectKeys: ["ABC"],
-          logs: { archive: "always" },
-        }),
-    ).toBe(false);
-  });
-
   test("grants read, and create and update per project key, under its label", () => {
     expect(toStepSpec(importJira)).toMatchObject({
       key: "import-jira",
@@ -338,46 +320,6 @@ describe("jiraIssueImport", () => {
     });
   });
 
-  test("the user's module is where the worker finds its fn", () => {
-    expect(findCodeStepInModule({ importJira }, "import-jira")).toBe(
-      importJira.entrypoint?.fn,
-    );
-  });
-
-  test("its fn runs the import over context.mcp and context.workItems", async () => {
-    const mcp = createFakeMcpClients(
-      { atlassian: atlassianServerFor({ type: "oauth" }).handle },
-      {
-        atlassian: {
-          searchJiraIssuesUsingJql: () => ({
-            content: [],
-            structuredContent: {
-              data: {
-                issues: [issue("ABC-7", "2026-11-24T11:00:00.000+0000")],
-                isLast: true,
-              },
-            },
-          }),
-        },
-      },
-    );
-    const workItems = fakeWorkItems();
-    const fn = jiraImportFn({
-      site,
-      projectKeys: ["ABC"],
-      labels: ["jira"],
-      now: () => now,
-    });
-    expect(await fn({}, { mcp, workItems })).toEqual({
-      upserted: 1,
-      projects: [{ projectKey: "ABC", seen: 1, upserted: 1 }],
-    });
-    expect(workItems.items()[0]).toMatchObject({
-      platformKey: "ABC-7",
-      sourceUpdatedAt: "2026-11-24T11:00:00.000Z",
-    });
-  });
-
   test.each([
     [{ projectKeys: ["abc"] }, /project key "abc"/],
     [{ projectKeys: ["ABC", "ABC"] }, /more than once/],
@@ -393,34 +335,5 @@ describe("jiraIssueImport", () => {
         ...(patch as object),
       }),
     ).toThrow(message);
-  });
-
-  test("schedule returns a rule that starts the step every 5 minutes by default", () => {
-    const automation = defineAutomation({
-      key: "jira-intake",
-      title: "Jira intake",
-      scope: "project",
-      rules: [jiraIssueImport.schedule(importJira)],
-    });
-    expect(JSON.stringify(automation)).toContain("*/5 * * * *");
-    expect(JSON.stringify(automation)).toContain("import-jira");
-  });
-
-  test("schedule takes a cron, timezone and key", () => {
-    const rule = jiraIssueImport.schedule(importJira, {
-      cron: "0 * * * *",
-      timezone: "Europe/London",
-      key: "hourly",
-    });
-    expect(rule.key).toBe("hourly");
-    const automation = defineAutomation({
-      key: "jira-intake",
-      title: "Jira intake",
-      scope: "project",
-      rules: [rule],
-    });
-    const text = JSON.stringify(automation);
-    expect(text).toContain("0 * * * *");
-    expect(text).toContain("Europe/London");
   });
 });

@@ -17,6 +17,9 @@ import bugPipeline from "./fixtures/bug-pipeline";
 import decisionPipeline from "./fixtures/decision-pipeline";
 import issueTriagePipeline from "./fixtures/issue-triage";
 import itemsPipeline from "./fixtures/items-pipeline";
+import runInputPipeline from "./fixtures/run-input-pipeline";
+import runOutputPipeline from "./fixtures/run-output-pipeline";
+import conversationKeyPipeline from "./fixtures/conversation-key-pipeline";
 import decisionCatalogPipeline from "../../../../../apps/docs/src/content/catalog-fixtures/pipeline-graph/decision";
 import choicePipeline from "../../../../../apps/docs/src/content/catalog-fixtures/pipeline-graph/choice";
 import lanesPipeline from "../../../../../apps/docs/src/content/catalog-fixtures/pipeline-graph/lanes";
@@ -56,6 +59,21 @@ const cases: [string, PipelineDefinition, string][] = [
     "decision",
     decisionPipeline,
     join(import.meta.dir, "expected/decision-pipeline.json"),
+  ],
+  [
+    "run-input",
+    runInputPipeline,
+    join(import.meta.dir, "expected/run-input-pipeline.json"),
+  ],
+  [
+    "run-output",
+    runOutputPipeline,
+    join(import.meta.dir, "expected/run-output-pipeline.json"),
+  ],
+  [
+    "conversation-key",
+    conversationKeyPipeline,
+    join(import.meta.dir, "expected/conversation-key-pipeline.json"),
   ],
   [
     "catalog decision",
@@ -102,6 +120,10 @@ describe("golden pipelines", () => {
     ]);
     expect(bugPipeline.steps["fix"]?.errors).toEqual(["MergeConflict"]);
     expect(choicePipeline.steps["page-oncall-step"]?.inputSchema).toBe(true);
+  });
+
+  test("a pipeline with no input has no inputSchema", () => {
+    expect(bugPipeline.document).not.toHaveProperty("inputSchema");
   });
 
   test("the source map points JSON pointers at the TS source", () => {

@@ -113,7 +113,6 @@ describe("scaffoldPipelineBuilderDirectory", () => {
           "/yarn.lock",
           "/deno.lock",
           "/push.ts",
-          "/work-item-fields.ts",
           "/.run-offer-gate-failure.json",
         ]);
 
@@ -375,9 +374,11 @@ describe("scaffoldPipelineBuilderDirectory", () => {
     });
 
     test("starter pipeline binds the report's title and description into triage", () => {
-      expect(STARTER_PIPELINE_FILE).toContain("title: workItem.title");
       expect(STARTER_PIPELINE_FILE).toContain(
-        "description: workItem.description",
+        'title: "Checkout button does nothing on Safari"',
+      );
+      expect(STARTER_PIPELINE_FILE).toContain(
+        '"Clicking Pay on the checkout page does nothing in Safari 17. No error is shown."',
       );
     });
 

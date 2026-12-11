@@ -167,7 +167,11 @@ describe("Task concurrency group memberships", () => {
       const memberships = await getDb().transaction(
         async (tx) =>
           await appContext.taskGroup.groupsOf(
-            { projectId: requireSetup().projectId, workItemId: null },
+            {
+              projectId: requireSetup().projectId,
+              workItemId: null,
+              pipelineRunId: null,
+            },
             {
               step: {
                 stepKey: step.key,

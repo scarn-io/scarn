@@ -22,6 +22,8 @@ export type ConversationEntityProps = {
   /** Null for a conversation that isn't on a work item. */
   workItemId: UuidV7 | null;
   status: ConversationStatus;
+  /** A keyed conversation's project-scoped key; null when a Task opened it. */
+  key?: string | null | undefined;
   createdAt?: Date | string | null | undefined;
   updatedAt?: Date | string | null | undefined;
 };
@@ -35,6 +37,7 @@ export class ConversationEntity {
   public readonly projectId: UuidV7;
   public readonly workItemId: UuidV7 | null;
   public readonly status: ConversationStatus;
+  public readonly key: string | null;
   public readonly createdAt: Date | null | undefined;
   public readonly updatedAt: Date | null | undefined;
 
@@ -44,6 +47,7 @@ export class ConversationEntity {
     this.workItemId =
       props.workItemId === null ? null : parseUuidV7(props.workItemId);
     this.status = props.status;
+    this.key = props.key ?? null;
     this.createdAt = normalizeDate(props.createdAt);
     this.updatedAt = normalizeDate(props.updatedAt);
   }
@@ -79,6 +83,27 @@ export class ConversationEntity {
       projectId: props.projectId,
       workItemId: null,
       status: "queued",
+      createdAt: props.now,
+      updatedAt: props.now,
+    });
+  }
+
+  /**
+   * A conversation a pipeline step names by key: no work item, nothing
+   * pending until its first Task's person message.
+   */
+  static keyed(props: {
+    id?: UuidV7 | undefined;
+    projectId: UuidV7;
+    key: string;
+    now: Date;
+  }): ConversationEntity {
+    return new ConversationEntity({
+      id: props.id ?? createUuidV7(),
+      projectId: props.projectId,
+      workItemId: null,
+      status: "idle",
+      key: props.key,
       createdAt: props.now,
       updatedAt: props.now,
     });
@@ -130,6 +155,7 @@ export class ConversationEntity {
       projectId: this.projectId,
       workItemId: this.workItemId,
       status: this.status,
+      key: this.key,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

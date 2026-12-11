@@ -25,14 +25,17 @@ export interface CompileState {
   readonly tracker: ReadTracker;
   /** Every chain in `flow`. */
   readonly usedChains: Set<ChainData>;
+  /** The pipeline run (`run.input`), for callbacks that read it. */
+  readonly run: object | null;
 }
 
-export function newState(): CompileState {
+export function newState(run: object | null = null): CompileState {
   return {
+    run,
     nodes: new Map(),
     issues: [],
     sourceMap: {},
-    tracker: { records: [], fields: [], reaches: [], pointer: "" },
+    tracker: { records: [], reaches: [], pointer: "" },
     usedChains: new Set(),
   };
 }

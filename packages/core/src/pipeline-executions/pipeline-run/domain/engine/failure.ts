@@ -2,6 +2,7 @@
  * Error handling: `catch`, then failing the lane or the run.
  * Also finishing the run and cancelling open work.
  */
+import type { JsonObject } from "@scarn/sdk/contracts/pipeline-document";
 import { contextFor } from "./chain";
 import { enterNode } from "./enter";
 import { laneFinished } from "./lanes";
@@ -54,6 +55,7 @@ export function finishRun(
   endNodeId: string | null,
   error: EngineError | null,
   cancelledByUserId: string | null = null,
+  output: JsonObject | null = null,
 ): void {
   if (isRunFinished(ctx.run)) {
     return;
@@ -76,6 +78,7 @@ export function finishRun(
       error,
       completedAt: ctx.options.now,
       ...(cancelledByUserId === null ? {} : { cancelledByUserId }),
+      ...(output === null ? {} : { output }),
     },
   });
 }

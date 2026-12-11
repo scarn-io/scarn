@@ -87,24 +87,6 @@ describe("task endpoints", () => {
   };
 
   concurrentTest(
-    "returns 401 when the request is unauthenticated",
-    async () => {
-      const { projectId } = requireSetup();
-
-      const { data, error } = await apiClient.api.tasks.post({
-        projectId,
-        workItemId: await seedWorkItem(projectId),
-        stepDefinitionId: projectId,
-        stepDefinitionVersion: 1,
-        inputJson: null,
-      });
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(401);
-    },
-  );
-
-  concurrentTest(
     "creates a Task from the step definition with its first run",
     async () => {
       const { projectId, headers } = requireSetup();

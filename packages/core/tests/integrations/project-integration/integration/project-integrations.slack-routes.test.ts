@@ -1,6 +1,6 @@
 /**
  * A Slack integration on the project integration routes: listed with its
- * channels and settings (never a token) and refused by the sync route.
+ * channels (never a token) and refused by the sync route.
  * There is no create route for Slack, so the integration is saved through
  * the repo.
  */
@@ -44,7 +44,7 @@ describe("project integration routes — Slack", () => {
   };
 
   test.concurrent(
-    "lists a Slack integration with its channels, settings and setup state",
+    "lists a Slack integration with its channels and setup state",
     async () => {
       const { integrations, owner, slack, teamId } = await setUp();
 
@@ -73,7 +73,6 @@ describe("project integration routes — Slack", () => {
               isArchived: null,
             },
           ],
-          settings: { git: { baseBranch: null, gitCredentials: "none" } },
           setup: {
             installed: true,
             channelsChosen: true,

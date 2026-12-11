@@ -8,7 +8,6 @@ import {
   lessThan,
   reply,
   succeed,
-  workItemField,
 } from "@scarn/sdk/pipelines";
 import {
   evaluate,
@@ -37,14 +36,8 @@ export default definePipeline({
   key: "bug-pipeline",
   title: "Bug triage and fix",
   start: evaluate({
-    companyNames: workItemField(
-      "companyNames",
-      "What are the Company Name(s):",
-    ),
-    employeeEmails: workItemField(
-      "employeeEmails",
-      "What are the Employee Email(s):",
-    ),
+    companyNames: "Acme Corp",
+    employeeEmails: "ops@acme.example",
   }),
   flow: [
     evaluate.next({

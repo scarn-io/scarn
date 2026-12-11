@@ -15,8 +15,12 @@ import { Result } from "@scarn/core/lib/result";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { cancelStandalone } from "@scarn/core/tasks/task/application/cancel-task";
 import { isTaskEnded } from "@scarn/core/tasks/task/application/on-task-ended";
-import { ConcurrencyGroupFullError } from "@scarn/core/tasks/task/application/task-group";
+import {
+  ConcurrencyGroupFullError,
+  scopedToTask,
+} from "@scarn/core/tasks/task/application/task-group";
 import { findOrOpenTaskConversation } from "@scarn/core/tasks/task/application/task-conversation";
+import type { TaskPipelineRunPort } from "@scarn/core/tasks/task/application/task-pipeline-run-port";
 import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type {
@@ -122,7 +126,11 @@ const refuseWhenGroupFull = async (
     return;
   }
   const memberships = await deps.taskGroup.groupsOf(
-    { projectId: run.projectId, workItemId: run.workItemId },
+    {
+      projectId: run.projectId,
+      workItemId: run.workItemId,
+      pipelineRunId: run.id,
+    },
     {
       step: {
         stepKey: step.key,
@@ -138,11 +146,16 @@ const refuseWhenGroupFull = async (
   });
   if (arrival.decision === "drop") {
     throw new ConcurrencyGroupFullError(
-      arrival.group,
+      scopedToTask(arrival.group, { pipelineRunId: run.id }),
       arrival.heldBy,
       arrival.holders,
     );
   }
+};
+
+/** The steer's Task takes the conversation's turn from the Tasks it cancels. */
+const steerKeepsTurn: Pick<TaskPipelineRunPort, "passConversationTurn"> = {
+  passConversationTurn: () => Promise.resolve(),
 };
 
 /**
@@ -191,7 +204,11 @@ export const prepareSteer = async (
     }
     await cancelStandalone(
       task,
-      { ...deps, endedTaskSessions: loaded.endedTaskSessions },
+      {
+        ...deps,
+        endedTaskSessions: loaded.endedTaskSessions,
+        taskPipelineRun: steerKeepsTurn,
+      },
       tx,
     );
   }

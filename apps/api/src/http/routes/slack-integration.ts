@@ -275,14 +275,14 @@ const createSlackProjectRoutes = (appContext: AppContext) =>
           operationId: "getSlackIntegration",
           tags: ["SlackIntegrations"],
           description:
-            "The Slack integration with each channel's live state from Slack (`isMember`, `isPrivate`, `isArchived`; `setup.botInChannels`), and `effective`, the config a new thread starts with. Requires `integrations:read`. 404 when Slack isn't configured.",
+            "The Slack integration with each channel's live state from Slack (`isMember`, `isPrivate`, `isArchived`; `setup.botInChannels`), and `handlingAutomations`, the project's automations whose latest version has a `slack.mention` rule (enabled or not, in key order: a mention starts the first enabled one whose rule matches). Requires `integrations:read`. 404 when Slack isn't configured.",
         },
       },
       async ({ params, auth }) =>
         await getSlackIntegration(integrationParamsSchema.parse(params), {
           userAuthz: auth.userAuthz,
           timeProvider: appContext.timeProvider,
-          projectRepo: appContext.projectRepo,
+          automationRepo: appContext.automationRepo,
           projectIntegrationRepo: appContext.projectIntegrationRepo,
           slackInstallationRepo: appContext.slackInstallationRepo,
           slackThreadRepo: appContext.slackThreadRepo,
@@ -305,7 +305,7 @@ const createSlackProjectRoutes = (appContext: AppContext) =>
           operationId: "updateSlackIntegration",
           tags: ["SlackIntegrations"],
           description:
-            "Replaces the Slack integration's channels (the whole list; `join: true` joins a public channel now, a failure is reported in `joins` with Slack's reason), its settings (a chat config override; an absent field is \"Use project default\"), or both. Settings apply to new threads only. Requires `integrations:write`. 409 `SLACK_CHANNEL_ALREADY_MAPPED` when another project listens in a channel (`meta.project` names it only to its members); 422 when a channel can't be found or the settings can't run.",
+            "Replaces the Slack integration's channels (the whole list; `join: true` joins a public channel now, a failure is reported in `joins` with Slack's reason). Requires `integrations:write`. 409 `SLACK_CHANNEL_ALREADY_MAPPED` when another project listens in a channel (`meta.project` names it only to its members); 422 when a channel can't be found.",
         },
       },
       async ({ params, body, auth }) =>
@@ -315,13 +315,12 @@ const createSlackProjectRoutes = (appContext: AppContext) =>
             userAuthz: auth.userAuthz,
             timeProvider: appContext.timeProvider,
             projectRepo: appContext.projectRepo,
+            automationRepo: appContext.automationRepo,
             projectIntegrationRepo: appContext.projectIntegrationRepo,
             slackInstallationRepo: appContext.slackInstallationRepo,
             slackThreadRepo: appContext.slackThreadRepo,
             slackBotTokens: appContext.slackBotTokens,
             slackWebApi: appContext.slackWebApi,
-            environmentRepo: appContext.environmentRepo,
-            concurrencyGroupRepo: appContext.concurrencyGroupRepo,
             analytics: appContext.analytics,
             transaction,
           },

@@ -66,11 +66,19 @@ export const visitQuestionStatusValues = [
   "not_needed",
 ] as const;
 
-/** A question comment a wait visit asked; `not_needed` once the visit closed unanswered. */
+/**
+ * A question a wait visit asked; `not_needed` once the visit closed
+ * unanswered. On a run with a work item it is mirrored as a comment
+ * (`commentId`); otherwise `commentId` is null.
+ */
 export const visitQuestionSchema = z.object({
   questionId: uuidV7Schema,
-  commentId: uuidV7Schema,
+  commentId: uuidV7Schema.nullable(),
   status: z.enum(visitQuestionStatusValues),
+  /** The question's text. */
+  body: z.string(),
+  /** The answer's text, once answered. */
+  answerBody: z.string().nullable(),
 });
 
 /**
@@ -79,9 +87,9 @@ export const visitQuestionSchema = z.object({
  * run's starter, the people Scarn notified.
  */
 export const workItemQuestionSchema = visitQuestionSchema.extend({
+  commentId: uuidV7Schema,
   visitId: uuidV7Schema,
   pipelineExecutionId: uuidV7Schema,
-  body: z.string(),
   askedAt: z.iso.datetime(),
   /** True when the question is open and waits on the viewer in particular. */
   waitingOnYou: z.boolean(),
@@ -149,7 +157,7 @@ export const nodeVisitSchema = z.object({
   tasks: z.array(visitTaskSchema),
   /** The question comments the visit asked, oldest first. */
   questions: z.array(visitQuestionSchema),
-  /** Step visits: the conversation, once the agent first handed it to a person. */
+  /** Step visits: the conversation, a keyed step's from entry, else once the agent first handed it to a person. */
   conversationId: uuidV7Schema.nullable(),
   createdByUserId: uuidV7Schema.nullable(),
   resolvedByUserId: uuidV7Schema.nullable(),
@@ -198,8 +206,10 @@ export const laneSchema = z.object({
 const pipelineExecutionBaseSchema = z.object({
   id: uuidV7Schema,
   projectId: uuidV7Schema,
-  workItemId: uuidV7Schema,
-  workItemTitle: z.string(),
+  /** Null for a run with no work item. */
+  workItemId: uuidV7Schema.nullable(),
+  /** Null for a run with no work item. */
+  workItemTitle: z.string().nullable(),
   pipelineDefinitionId: uuidV7Schema,
   pipelineDefinitionVersionId: uuidV7Schema,
   /** The stored status the engine decided. */
@@ -223,6 +233,20 @@ const pipelineExecutionBaseSchema = z.object({
 
 /** A run with its whole history: visits, lane groups and lanes. */
 export const pipelineExecutionSchema = pipelineExecutionBaseSchema.extend({
+  /** The run's resolved input; `{}` when the pipeline declares none. */
+  input: anyJsonObjectSchema,
+  /**
+   * The args of the succeed node the run ended at, validated against the
+   * pipeline's `outputSchema`. Null unless the run succeeded at a succeed node.
+   */
+  output: anyJsonObjectSchema.nullable(),
+  /**
+   * For a run a Slack mention started, the other `slack.mention` rules the
+   * mention matched (`<automationKey>/<ruleKey>`), which didn't start
+   * (decision 20 of `docs/plans/slack-mention-pipelines.md`). Empty otherwise,
+   * or once the mention's inbound event is pruned.
+   */
+  alsoMatched: z.array(z.string()),
   visits: z.array(nodeVisitSchema),
   laneGroups: z.array(laneGroupSchema),
   lanes: z.array(laneSchema),
@@ -279,9 +303,12 @@ export const paginatedPipelineExecutionSummariesSchema = z.object({
 /** Starts a run on the pipeline's active version, or on `version` when given. */
 export const createPipelineExecutionInputSchema = z.object({
   projectId: uuidV7Schema,
-  workItemId: uuidV7Schema,
+  /** The work item the run is about; omit for a run with no work item. */
+  workItemId: uuidV7Schema.optional(),
   pipelineDefinitionId: uuidV7Schema,
   version: z.number().int().positive().optional(),
+  /** The run's input, validated against the pipeline's `inputSchema`. Defaults to `{}`. */
+  input: anyJsonObjectSchema.optional(),
 });
 
 export const getPipelineExecutionInputSchema = uuidV7Schema;
@@ -340,6 +367,18 @@ export const answerQuestionBodySchema = z.object({
 export const answerQuestionInputSchema = answerQuestionBodySchema.extend({
   pipelineExecutionId: uuidV7Schema,
   questionId: uuidV7Schema,
+});
+
+/**
+ * An answered question: `commentId` is the reply comment on the work item,
+ * or null when the run has no work item and the answer lives only on the
+ * question.
+ */
+export const answeredQuestionSchema = z.object({
+  questionId: uuidV7Schema,
+  pipelineExecutionId: uuidV7Schema,
+  body: z.string(),
+  commentId: uuidV7Schema.nullable(),
 });
 
 export const listWorkItemQuestionsInputSchema = uuidV7Schema;
@@ -432,6 +471,7 @@ export type DecisionActionContract = z.infer<
 export type AnswerQuestionInput = z.input<typeof answerQuestionInputSchema>;
 export type WaitFor = (typeof waitForValues)[number];
 export type VisitQuestionContract = z.infer<typeof visitQuestionSchema>;
+export type AnsweredQuestionContract = z.infer<typeof answeredQuestionSchema>;
 export type WorkItemQuestionContract = z.infer<typeof workItemQuestionSchema>;
 export type ListWorkItemQuestionsInput = z.input<
   typeof listWorkItemQuestionsInputSchema

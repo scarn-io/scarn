@@ -13,7 +13,7 @@ import type {
   VisitThreadAnchor,
 } from "../application/pipeline-run-repo";
 
-/** The run whose step visit owns `taskId`, with whoever started that run; null for a standalone Task. */
+/** The run that owns `taskId` (`tasks.pipeline_run_id`), with whoever started that run; null for a standalone Task. */
 export const findRunStarterByTaskId = async (
   taskId: UuidV7,
   dbExecutor?: DbExecutor,
@@ -23,12 +23,12 @@ export const findRunStarterByTaskId = async (
 } | null> => {
   const [row] = await (dbExecutor ?? getDb())
     .select({
-      pipelineRunId: nodeVisits.pipelineRunId,
+      pipelineRunId: pipelineRuns.id,
       startedByUserId: pipelineRuns.triggeredByUserId,
     })
-    .from(nodeVisits)
-    .innerJoin(pipelineRuns, eq(pipelineRuns.id, nodeVisits.pipelineRunId))
-    .where(eq(nodeVisits.taskId, taskId))
+    .from(tasks)
+    .innerJoin(pipelineRuns, eq(pipelineRuns.id, tasks.pipelineRunId))
+    .where(eq(tasks.id, taskId))
     .limit(1);
   return row
     ? {

@@ -12,7 +12,7 @@ import {
   type TaskRunDebugDependencies,
 } from "../src/lib/task-run-debug-dependencies";
 import { createFullLogSaver } from "../src/lib/task-log-cache";
-import { runCli } from "./utils";
+import { runCliInProcess } from "./utils";
 
 setDefaultTimeout(15_000);
 
@@ -185,7 +185,7 @@ const savedLogPath = path.join(tempDir, `${TASK_RUN_ID}-all.log`);
 
 describe("scarn logs", () => {
   test("--help lists the flags", async () => {
-    const result = await runCli(["logs", "--help"]);
+    const result = await runCliInProcess(["logs", "--help"]);
     expect(result.exitCode).toBe(0);
     for (const flag of [
       "--stream",

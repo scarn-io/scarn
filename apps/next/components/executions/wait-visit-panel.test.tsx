@@ -14,20 +14,6 @@ const COMMENT_ID = "019e0000-0000-7000-8000-000000000a03";
 const WORK_ITEM_ID = "019e0000-0000-7000-8000-000000000a04";
 const PROJECT_ID = "019e0000-0000-7000-8000-000000000a05";
 
-void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
-  getBrowserScarnApiClient: () => ({
-    api: {
-      "work-item-comments": {
-        get: () =>
-          Promise.resolve({
-            data: [{ id: COMMENT_ID, body: "Which browser was it?" }],
-            error: null,
-          }),
-      },
-    },
-  }),
-}));
-
 const dom = installDom();
 Object.assign(globalThis, {
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
@@ -113,11 +99,17 @@ const replyVisit = buildVisit({
       questionId: parseUuidV7(QUESTION_ID),
       commentId: parseUuidV7(COMMENT_ID),
       status: "open",
+      body: "Which browser was it?",
+      answerBody: null,
     },
   ],
 });
 
-const renderPane = (visit: NodeVisitContract, waitControls: WaitControls) =>
+const renderPane = (
+  visit: NodeVisitContract,
+  waitControls: WaitControls,
+  workItemId: string | null = WORK_ITEM_ID,
+) =>
   render(
     <ProjectRouteProvider
       username="tester"
@@ -128,7 +120,7 @@ const renderPane = (visit: NodeVisitContract, waitControls: WaitControls) =>
     >
       <WaitVisitPanel
         visit={visit}
-        workItemId={WORK_ITEM_ID}
+        workItemId={workItemId}
         controls={waitControls}
         onOpenDetails={() => {}}
       />
@@ -195,6 +187,46 @@ describe("WaitVisitPanel", () => {
     expect(answerMock.mock.calls[0]).toEqual([
       QUESTION_ID,
       "Firefox",
+      "Answer sent — the run goes on to triage",
+    ] as never);
+  });
+
+  test("a reply wait links its question to the work item comment", () => {
+    const view = renderPane(replyVisit, controls());
+
+    expect(view.getByText("View on the work item")).toBeTruthy();
+  });
+
+  test("a run with no work item quotes the question it stored, with no work item link", async () => {
+    const view = renderPane(
+      {
+        ...replyVisit,
+        questions: [
+          {
+            questionId: parseUuidV7(QUESTION_ID),
+            commentId: null,
+            status: "open",
+            body: "Which region?",
+            answerBody: null,
+          },
+        ],
+      },
+      controls(),
+      null,
+    );
+
+    expect(view.getByText("Which region?")).toBeTruthy();
+    expect(view.queryByText("View on the work item")).toBeNull();
+    fireEvent.change(view.getByLabelText("Answer the question"), {
+      target: { value: "eu-west-1" },
+    });
+    fireEvent.click(view.getByRole("button", { name: "Send answer" }));
+    await waitFor(() => {
+      expect(answerMock).toHaveBeenCalledTimes(1);
+    });
+    expect(answerMock.mock.calls[0]).toEqual([
+      QUESTION_ID,
+      "eu-west-1",
       "Answer sent — the run goes on to triage",
     ] as never);
   });

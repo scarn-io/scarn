@@ -1,12 +1,17 @@
 /**
  * `schedule` rules: `onEvent("schedule")` compiles cron, timezone,
- * concurrency and `r.schedule` refs, and both `defineAutomation` and
- * `automationDocumentSchema` reject what a schedule rule can't have.
+ * concurrency and `r.schedule` refs, and `defineAutomation` rejects what a
+ * schedule rule can't have (`schedule-document-schema.test.ts` checks the
+ * document schema).
  */
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { codeStep } from "@scarn/sdk/definitions/steps";
-import { PipelineBuildError } from "@scarn/sdk/pipelines";
+import {
+  definePipeline,
+  PipelineBuildError,
+  succeed,
+} from "@scarn/sdk/pipelines";
 import {
   attach,
   defineAutomation,
@@ -22,7 +27,7 @@ import {
   schedulesOf,
   timezoneError,
 } from "@scarn/sdk/contracts/automation-document";
-import { plan, triage, wayfinder } from "./fixtures/wayfinder";
+import { plan, research, triage, wayfinder } from "./fixtures/wayfinder";
 
 const poll = codeStep({
   key: "poll-acme-api",
@@ -32,6 +37,13 @@ const poll = codeStep({
     until: z.string(),
   }),
   fn: () => ({}),
+});
+
+const investigate = definePipeline({
+  key: "investigate",
+  input: z.object({ ticket: z.string(), summary: z.string() }),
+  start: (run) => research({ question: run.input.summary }),
+  flow: [research.next(succeed("done"))],
 });
 
 function buildError(run: () => unknown): string[] {
@@ -248,7 +260,42 @@ describe("onEvent schedule", () => {
     ]);
   });
 
-  test("pipelines, attach and .on(...) are build errors on a schedule rule", () => {
+  test("compiles pipelines on a schedule rule, without on", () => {
+    const automation = defineAutomation({
+      key: "nightly",
+      scope: "project",
+      rules: [
+        onEvent({
+          key: "nightly",
+          event: "schedule",
+          cron: "0 2 * * *",
+          to: (r) =>
+            investigate({ ticket: "NIGHTLY", summary: r.schedule.key }),
+        }),
+        onEvent({ key: "bare", event: "schedule", cron: "@daily", to: triage }),
+      ],
+    });
+    expect(automation.document.rules.map((rule) => rule.next)).toEqual([
+      {
+        routes: [
+          {
+            kind: "pipeline",
+            to: "investigate",
+            args: {
+              ticket: { value: "NIGHTLY" },
+              summary: "event.schedule.key",
+            },
+          },
+        ],
+      },
+      { routes: [{ kind: "pipeline", to: "triage" }] },
+    ]);
+    expect(
+      automationDocumentSchema.safeParse(automation.document).success,
+    ).toBe(true);
+  });
+
+  test("attach and .on(...) are build errors on a schedule rule", () => {
     const errors = buildError(() =>
       untyped({
         key: "x",
@@ -260,11 +307,14 @@ describe("onEvent schedule", () => {
             cron: "@daily",
             match: "all",
             routes: [
-              { to: triage as never },
               { to: attach(wayfinder) as never },
               {
                 to: ((r: { workItem: object }) =>
                   plan().on(r.workItem as never)) as never,
+              },
+              {
+                to: ((r: { workItem: object }) =>
+                  triage.on(r.workItem as never)) as never,
               },
             ],
           } as never),
@@ -273,139 +323,13 @@ describe("onEvent schedule", () => {
     );
     expect(errors).toHaveLength(3);
     expect(errors[0]).toContain(
-      "/rules/0/next/routes/0: a schedule rule can only start a step or skip",
+      "/rules/0/next/routes/0: a schedule rule can't attach(...) an automation",
     );
-    expect(errors[1]).toContain(
-      "/rules/0/next/routes/1: a schedule rule can only start a step or skip",
+    expect(errors[1]).toStartWith(
+      "/rules/0/next/routes/1: .on(...) takes the work item",
     );
     expect(errors[2]).toStartWith(
       "/rules/0/next/routes/2: .on(...) takes the work item",
     );
-  });
-});
-
-describe("automationDocumentSchema schedule rules", () => {
-  const project = (rules: object[]) => ({
-    kind: "automation",
-    schemaVersion: 1,
-    key: "k",
-    scope: "project",
-    rules,
-  });
-  const schedule = (
-    fields: object,
-    target: object = { kind: "step", to: "s" },
-  ) => ({
-    key: "s",
-    event: "schedule",
-    cron: "*/15 * * * *",
-    ...fields,
-    next: { routes: [target] },
-  });
-  const issues = (input: object) =>
-    automationDocumentSchema
-      .safeParse(input)
-      .error?.issues.map((issue) => issue.path.join("/")) ?? [];
-
-  test("accepts a valid schedule rule", () => {
-    expect(
-      issues(
-        project([
-          schedule({ timezone: "UTC", concurrency: { max: 2, waiting: 0 } }),
-          schedule({ key: "t", cron: "@hourly" }, { kind: "skip" }),
-        ]),
-      ),
-    ).toEqual([]);
-  });
-
-  test.each([
-    ["an invalid cron", { cron: "not a cron" }],
-    ["a seconds field", { cron: "0 * * * * *" }],
-    ["Quartz syntax", { cron: "0 0 ? * MON" }],
-  ])("rejects %s", (_name, fields) => {
-    expect(issues(project([schedule(fields)]))).toEqual(["rules/0/cron"]);
-  });
-
-  test("rejects a bad timezone and concurrency", () => {
-    expect(
-      issues(
-        project([
-          schedule({
-            timezone: "Nowhere",
-            concurrency: { max: 0, waiting: -1 },
-          }),
-        ]),
-      ),
-    ).toEqual([
-      "rules/0/timezone",
-      "rules/0/concurrency/max",
-      "rules/0/concurrency/waiting",
-    ]);
-  });
-
-  test("rejects a schedule rule without cron, and cron on other events", () => {
-    expect(
-      issues(
-        project([
-          { key: "s", event: "schedule", next: { routes: [{ kind: "skip" }] } },
-        ]),
-      ),
-    ).toEqual(["rules/0/cron"]);
-    expect(
-      issues(
-        project([
-          {
-            key: "w",
-            event: "workItem.created",
-            cron: "@daily",
-            next: { routes: [{ kind: "skip" }] },
-          },
-        ]),
-      ),
-    ).toEqual(["rules/0"]);
-  });
-
-  test("rejects on, pipeline and attach targets on a schedule rule", () => {
-    expect(
-      issues(
-        project([
-          {
-            ...schedule({}),
-            next: {
-              match: "all",
-              routes: [
-                { kind: "step", to: "s", on: "workItem" },
-                { kind: "pipeline", to: "p", on: "workItem" },
-              ],
-              otherwise: { kind: "attach", automation: "a" },
-            },
-          },
-        ]),
-      ),
-    ).toEqual([
-      "rules/0/next/routes/0/on",
-      "rules/0/next/routes/1/kind",
-      "rules/0/next/otherwise/kind",
-    ]);
-  });
-
-  test("rejects a step without on on other events", () => {
-    expect(
-      issues(
-        project([
-          {
-            key: "w",
-            event: "workItem.created",
-            next: { routes: [{ kind: "step", to: "s" }] },
-          },
-        ]),
-      ),
-    ).toEqual(["rules/0/next/routes/0/on"]);
-  });
-
-  test("rejects schedule in a work-item automation", () => {
-    expect(issues({ ...project([schedule({})]), scope: "workItem" })).toEqual([
-      "rules/0/event",
-    ]);
   });
 });

@@ -56,7 +56,7 @@ export function endPath(ctx: EngineContext, laneId: string | null): void {
  * The node where the top-level path ended: its latest visit, or null when
  * that visit spawned lanes that never merged back (the path ended in a lane).
  */
-function topLevelEnd(ctx: EngineContext): string | null {
+function topLevelEnd(ctx: EngineContext): Visit | null {
   const last = ctx.visits
     .filter((visit) => visit.laneId === null && visit.status !== "superseded")
     .at(-1);
@@ -68,7 +68,21 @@ function topLevelEnd(ctx: EngineContext): string | null {
   ) {
     return null;
   }
-  return last.nodeId;
+  return last;
+}
+
+/**
+ * A succeeded run's output: the args of the top-level succeed node it ended
+ * at, else (its path ended in lanes) those of the latest succeed node a lane
+ * reached; null when it ended at no succeed node.
+ */
+function runOutput(ctx: EngineContext, end: Visit | null): JsonObject | null {
+  const isSucceed = (visit: Visit): boolean =>
+    visit.nodeKind === "succeed" && visit.status === "succeeded";
+  if (end !== null) {
+    return isSucceed(end) ? end.input : null;
+  }
+  return ctx.visits.filter(isSucceed).at(-1)?.input ?? null;
 }
 
 /** Whether a group can still move on: its spawner wasn't superseded and no lane enclosing it was cancelled. */
@@ -95,7 +109,15 @@ export function settleRun(ctx: EngineContext): void {
   ) {
     return;
   }
-  finishRun(ctx, "succeeded", topLevelEnd(ctx), null);
+  const end = topLevelEnd(ctx);
+  finishRun(
+    ctx,
+    "succeeded",
+    end?.nodeId ?? null,
+    null,
+    null,
+    runOutput(ctx, end),
+  );
 }
 
 /** The route that started a split lane, resolved against the visit that spawned its group. */

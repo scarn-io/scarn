@@ -172,8 +172,10 @@ export function InboxWaitRow({
   onChanged: () => void;
 }) {
   const agentsHref = useAgentsHref();
-  const canReply = useHasProjectPermission("comments:write");
+  const projectPath = useProjectPath();
+  const canComment = useHasProjectPermission("comments:write");
   const canDecide = useHasProjectPermission("executions:write");
+  const canReply = wait.workItem === null ? canDecide : canComment;
   const { pending, error, run } = useRowAction(onChanged);
   const executionRoute = () =>
     getBrowserScarnApiClient().api["pipeline-executions"]({
@@ -196,7 +198,11 @@ export function InboxWaitRow({
             : `${wait.pipelineName} · ${wait.nodeId}`
         }
         workItem={wait.workItem}
-        href={agentsHref(wait.workItem)}
+        href={
+          wait.workItem === null
+            ? projectPath("runs", wait.pipelineExecutionId)
+            : agentsHref(wait.workItem)
+        }
       />
       {error ? <Alert severity="error">{error}</Alert> : null}
       {wait.kind === "reply" ? (

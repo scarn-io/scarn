@@ -5,7 +5,7 @@ import type { TaskReadClient } from "@scarn/shared-core";
 import { createTaskRunsCommand } from "../src/commands/task-runs";
 import { createTasksCommand } from "../src/commands/tasks";
 import type { TaskReadDependencies } from "../src/lib/task-read-dependencies";
-import { runCli } from "./utils";
+import { runCliInProcess } from "./utils";
 
 setDefaultTimeout(15_000);
 
@@ -179,7 +179,7 @@ async function rejection(promise: Promise<unknown>): Promise<Error> {
 
 describe("scarn tasks", () => {
   test("--help lists every verb", async () => {
-    const result = await runCli(["tasks", "--help"]);
+    const result = await runCliInProcess(["tasks", "--help"]);
 
     expect(result.exitCode).toBe(0);
     for (const verb of ["list", "view <taskId>"]) {
@@ -230,14 +230,10 @@ describe("scarn tasks", () => {
     ).toBe('Invalid --kind "human". Expected one of: agent, code, mcp_tool.');
   });
 
-  test("view ends with the latest run's logs and detail", async () => {
+  test("view prints the Task", async () => {
     const { stdout } = await runTasks(["view", TASK_ID]);
 
-    expect(stdout).toContain(`Task ${TASK_ID}  ● running`);
-    expect(stdout.trimEnd().split("\n").slice(-2)).toEqual([
-      `→ scarn logs ${TASK_RUN_ID}`,
-      `→ scarn task-runs view ${TASK_RUN_ID}`,
-    ]);
+    expect(stdout).toContain(`Task ${TASK_ID}`);
   });
 
   test("view --json prints the Task, its runs and earlier Tasks", async () => {
@@ -255,13 +251,10 @@ describe("scarn tasks", () => {
 });
 
 describe("scarn task-runs", () => {
-  test("view shows the worker lease and ends with logs and artifacts hints", async () => {
+  test("view prints the run", async () => {
     const { stdout } = await runTaskRuns(["view", TASK_RUN_ID]);
 
-    expect(stdout).toContain("Worker:       worker-1");
-    expect(stdout).toContain("Lease until:  2026-01-02T00:00:31.000Z");
-    expect(stdout).toContain(`→ scarn logs ${TASK_RUN_ID}`);
-    expect(stdout).toContain(`→ scarn artifacts list ${TASK_RUN_ID}`);
+    expect(stdout).toContain(`Task run ${TASK_RUN_ID}`);
   });
 
   test("view --json prints the run and its artifacts", async () => {

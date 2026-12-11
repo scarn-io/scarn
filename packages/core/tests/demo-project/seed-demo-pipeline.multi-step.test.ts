@@ -130,6 +130,7 @@ const loadExecution = async (
       usernameReader: appContext.usernameReader,
       automationRepo: appContext.automationRepo,
       taskRunSnapshotReader: appContext.taskRunSnapshotReader,
+      slackRunStartReader: appContext.slackRunStartReader,
       timeProvider: appContext.timeProvider,
     }),
   );

@@ -6,7 +6,6 @@ import {
   equal,
   fail,
   succeed,
-  workItem,
 } from "@scarn/sdk/pipelines";
 
 const notRun = (): never => {
@@ -49,7 +48,7 @@ const rejected = fail("rejected", { error: "FixRejected" });
 export default definePipeline({
   key: "decision-loop",
   title: "Review a fix, sending it back until it's right",
-  start: proposeFix({ title: workItem.title }),
+  start: proposeFix({ title: "Fix the flaky checkout test" }),
   flow: [
     proposeFix.next((r) => reviewFix({ plan: r.result })),
     reviewFix.settings({ title: "Review the fix" }).next({
@@ -61,7 +60,10 @@ export default definePipeline({
         {
           when: (r) => equal(r.result.action, "revise"),
           to: (r) =>
-            proposeFix({ title: workItem.title, feedback: r.result.body }),
+            proposeFix({
+              title: "Fix the flaky checkout test",
+              feedback: r.result.body,
+            }),
         },
       ],
       otherwise: rejected,

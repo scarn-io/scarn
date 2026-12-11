@@ -1,0 +1,7 @@
+{
+  "inputJson": {
+    "issue": "EXAMPLE-12",
+    "labels": ["bug", "triage"],
+    "options": { "dryRun": true, "limit": 3 }
+  }
+}

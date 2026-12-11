@@ -81,6 +81,8 @@ export interface RunInfo {
   error: EngineError | null;
   cancelledByUserId: string | null;
   completedAt: string | null;
+  /** The args of the succeed node that completed the run; null until it succeeds, and when a rerun reopens it. */
+  output: JsonObject | null;
 }
 
 export interface Visit {
@@ -104,7 +106,12 @@ export interface Visit {
   resolvedAt: string | null;
   createdAt: string;
   completedAt: string | null;
-  /** The step visit's conversation: its Task's (`tasks.conversation_id`), read-only. */
+  /**
+   * The step visit's conversation, read-only: a keyed step's
+   * (`node_visits.conversation_id`, set when it is entered), else its Task's
+   * (`tasks.conversation_id`). A keyed visit that is `active` with a
+   * conversation and no Task is held: it waits for the conversation's turn.
+   */
   conversationId: string | null;
 }
 
@@ -176,20 +183,18 @@ export interface TaskInfo {
   workBranch: string | null;
 }
 
-/** Work-item data; `fields` is keyed by form label (the document's `workItemFields` maps alias → label). */
-export interface WorkItemData {
-  title: string;
-  description: string | null;
-  fields: Readonly<Record<string, JsonValue>>;
-}
-
 export type QuestionStatus = "open" | "answered" | "not_needed";
 
-/** A question comment a wait visit is waiting on (`node_visit_questions`). */
+/**
+ * A question a wait visit is waiting on (`node_visit_questions`). On a run
+ * with a work item it is mirrored as a work item comment (`commentId`).
+ */
 export interface VisitQuestion {
   id: string;
   visitId: string;
-  commentId: string;
+  commentId: string | null;
+  body: string;
+  answerBody: string | null;
   status: QuestionStatus;
   answerCommentId: string | null;
   answeredByUserId: string | null;
@@ -199,13 +204,14 @@ export interface VisitQuestion {
 
 export interface RunState {
   run: RunInfo;
+  /** The run's validated input, read by `run.input` references. */
+  input: JsonObject;
   visits: Visit[];
   laneGroups: LaneGroup[];
   lanes: Lane[];
   visitTasks: VisitTask[];
   tasks: TaskInfo[];
   questions: VisitQuestion[];
-  workItem: WorkItemData;
 }
 
 export type EngineEvent =
@@ -260,7 +266,8 @@ export type EngineEvent =
       type: "question_answered";
       questionId: string;
       userId: string;
-      answer: { commentId: string; body: string };
+      /** `commentId`: the reply comment on the work item; null on a run with none. */
+      answer: { commentId: string | null; body: string };
     }
   | { type: "rerun_from"; visitId: string; userId: string; message?: string }
   /** A person changed which routes a succeeded step visit took. */
@@ -289,6 +296,12 @@ export interface QueuedTask {
   executionTimeoutSeconds: number | null;
   heartbeatSeconds: number | null;
   message: string | null;
+  /**
+   * A keyed step's resolved `conversation.key`: the Task goes into the
+   * project's conversation with that key, or the visit is held until the
+   * conversation's turn. Null for a step that names no conversation.
+   */
+  conversationKey: string | null;
 }
 
 export type VisitPatch = Partial<
@@ -311,6 +324,7 @@ export type QuestionPatch =
   | {
       status: "answered";
       answerCommentId: string | null;
+      answerBody: string;
       answeredByUserId: string;
       resolvedAt: string;
     }
@@ -401,5 +415,7 @@ export const ENGINE_ERRORS = {
   conditionError: "Scarn.ConditionError",
   argsError: "Scarn.ArgsError",
   lanesFailed: "Scarn.LanesFailed",
+  outputInvalid: "PIPELINE_RUN_OUTPUT_INVALID",
+  conversationKeyInvalid: "PIPELINE_RUN_CONVERSATION_KEY_INVALID",
   failed: "Scarn.Failed",
 } as const;

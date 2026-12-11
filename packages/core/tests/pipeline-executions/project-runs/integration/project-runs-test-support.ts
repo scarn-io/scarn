@@ -219,7 +219,7 @@ type Pipeline = Awaited<ReturnType<typeof seedPipeline>>;
 export const seedRun = async (input: {
   projectId: UuidV7;
   pipeline: Pipeline;
-  workItemId: UuidV7;
+  workItemId: UuidV7 | null;
   status: "active" | "waiting" | "succeeded" | "failed" | "cancelled";
   minute: number;
   endNodeId?: string | null;
@@ -237,6 +237,7 @@ export const seedRun = async (input: {
       pipelineGraphId: input.pipeline.id,
       pipelineGraphVersionId: input.pipeline.versionId,
       status: input.status,
+      inputJson: {},
       endNodeId: input.endNodeId ?? null,
       errorJson: input.error ?? null,
       triggeredByUserId: userIdOrNull(input.triggeredByUserId),
@@ -275,21 +276,24 @@ export const seedVisit = async (input: {
   return id;
 };
 
+/** An open question; mirrored as a comment when the run has a work item. */
 export const seedOpenQuestion = async (input: {
   projectId: UuidV7;
-  workItemId: UuidV7;
+  workItemId: UuidV7 | null;
   runId: UuidV7;
   visitId: UuidV7;
   body: string;
 }) => {
-  const commentId = createUuidV7();
-  await getDb().insert(workItemComments).values({
-    id: commentId,
-    projectId: input.projectId,
-    workItemId: input.workItemId,
-    authorKind: "agent",
-    body: input.body,
-  });
+  const commentId = input.workItemId === null ? null : createUuidV7();
+  if (commentId !== null && input.workItemId !== null) {
+    await getDb().insert(workItemComments).values({
+      id: commentId,
+      projectId: input.projectId,
+      workItemId: input.workItemId,
+      authorKind: "agent",
+      body: input.body,
+    });
+  }
   await getDb()
     .insert(nodeVisitQuestions)
     .values({
@@ -297,6 +301,7 @@ export const seedOpenQuestion = async (input: {
       pipelineRunId: input.runId,
       visitId: input.visitId,
       commentId,
+      body: input.body,
       status: "open",
       createdAt: at(0),
     });

@@ -27,7 +27,6 @@ import {
   type OnTaskEndedDeps,
 } from "./on-task-ended";
 import { resume } from "./resume-task";
-import type { SlackThreadReplyPort } from "./slack-thread-reply-port";
 import type { TaskOutcomePort } from "./task-outcome-port";
 import type { TaskRepo } from "./task-repo";
 
@@ -44,8 +43,6 @@ export type OnRunEndedDeps = SyncTaskWithRunDeps &
       "hasLaterRun" | "listOutlinesByTaskId" | "create"
     >;
     taskOutcomePort: TaskOutcomePort;
-    /** Posts the answer, or a failure with no retry left, to the conversation's Slack thread. */
-    slackThreadReply: Pick<SlackThreadReplyPort, "answered" | "failed">;
     workNotifier: WorkNotifier;
     notifications: NotifyRepoConversationDeps;
     managedLaunchRepo: Pick<
@@ -257,8 +254,7 @@ export type RunHandOver = {
  * person (it had turns left) posts `handOver.message` to the Task's
  * conversation first (`handOver`), and queues its next turn at once when a
  * person already wrote (rule 4). A Task that ended goes through
- * `onTaskEnded`; a chat that ended tells its creator, and a Task that
- * failed tells its conversation's Slack thread (`slackThreadReply`). Then
+ * `onTaskEnded`, and a chat that ended tells its creator. Then
  * `taskOutcomePort` hears of the Task in `tx` when its status changed.
  * `lockedTask` is the Task as the caller already locked it in `tx`; without
  * it the Task is locked here. Returns the Task as saved.
@@ -313,9 +309,6 @@ export const onRunEnded = async (
   if (after.status !== before.status && isTaskEnded(after)) {
     after = await onTaskEnded(after, run, deps, tx);
     await notifyChatEnded(after, deps, tx);
-    if (after.status === "failed") {
-      await deps.slackThreadReply.failed(after, run.id, tx);
-    }
   }
   if (after.status !== before.status) {
     await deps.taskOutcomePort.taskChanged(after, run, tx);

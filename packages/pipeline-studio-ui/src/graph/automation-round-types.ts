@@ -7,7 +7,7 @@ import type {
 
 type AutomationMatchMode = NonNullable<AutomationNext["match"]>;
 
-type WorkItemEvent = Exclude<AutomationEvent, "schedule">;
+type WorkItemEvent = Exclude<AutomationEvent, "schedule" | "slack.mention">;
 
 /** One rule, shown with its event as one node. Two rules on one event stay apart. */
 export type RoundJunctionNode = {
@@ -20,25 +20,30 @@ export type RoundJunctionNode = {
   match: AutomationMatchMode;
 };
 
-/** A `schedule` rule: its cron (and timezone when not UTC) starting steps for no work item. */
+/**
+ * A rule whose event has no work item, starting targets for none: a
+ * `schedule` rule with its cron (and timezone when not UTC), or a
+ * `slack.mention` rule.
+ */
 export type RoundTriggerNode = {
   id: string;
   kind: "trigger";
-  /** `cron`, or `cron timezone` when the timezone isn't UTC. */
+  /** `cron`, or `cron timezone` when the timezone isn't UTC; "Slack mention" for a mention. */
   label: string;
-  cron: string;
-  timezone: string;
   ruleKey: string;
   ruleIndex: number;
   match: AutomationMatchMode;
-};
+} & (
+  | { event: "schedule"; cron: string; timezone: string }
+  | { event: "slack.mention" }
+);
 
 export type RoundStepNode = {
   id: string;
   kind: "step";
   label: string;
   stepKey: string;
-  /** `null` for a schedule rule's step, which runs for no work item. */
+  /** `null` for a trigger's step, which runs for no work item. */
   on: AutomationSubject | null;
 };
 
@@ -48,7 +53,8 @@ export type RoundPipelineNode = {
   /** The pipeline's name, or its key when the project has no such pipeline. */
   label: string;
   pipelineKey: string;
-  on: AutomationSubject;
+  /** `null` for a trigger's pipeline, which runs for no work item. */
+  on: AutomationSubject | null;
   resolved: boolean;
 };
 
@@ -133,7 +139,7 @@ export const triggerNodeId = (ruleIndex: number) =>
   `trigger:${String(ruleIndex)}`;
 export const stepNodeId = (key: string, on: AutomationSubject | null) =>
   `step:${key}@${on ?? "project"}`;
-export const pipelineNodeId = (key: string, on: AutomationSubject) =>
-  `pipeline:${key}@${on}`;
+export const pipelineNodeId = (key: string, on: AutomationSubject | null) =>
+  `pipeline:${key}@${on ?? "project"}`;
 export const attachNodeId = (automation: string) => `attach:${automation}`;
 export const personNodeId = (childLabel: string) => `person:${childLabel}`;

@@ -30,7 +30,7 @@ export type PipelineRunSummaryVisit = {
 export type PipelineRunSummaryRecord = {
   id: UuidV7;
   projectId: UuidV7;
-  workItemId: UuidV7;
+  workItemId: UuidV7 | null;
   pipelineGraphId: UuidV7;
   pipelineGraphVersionId: UuidV7;
   status: PipelineRunStatus;
@@ -38,6 +38,7 @@ export type PipelineRunSummaryRecord = {
   error: PipelineRunSummaryError | null;
   triggeredByUserId: UuidV7 | null;
   startedByAutomationId: UuidV7 | null;
+  startedBySlackThreadId: UuidV7 | null;
   cancelledByUserId: UuidV7 | null;
   startedAt: Date | null;
   completedAt: Date | null;

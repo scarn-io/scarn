@@ -176,8 +176,7 @@ describe("commit message rule", () => {
     "{{result.summary}}",
     "{{input.a.b}} and {{result.c}}",
     "{{input}}",
-    "{{workItem.title}}",
-    "{{workItem.platformKey}}: {{result.summary}}",
+    "{{input.ticket.platformKey}}: {{result.summary}}",
     "no tokens at all",
     "unterminated {{env.X",
   ])("accepts %j", (message) => {
@@ -191,14 +190,40 @@ describe("commit message rule", () => {
     "{{ input.spaced }}",
     "{{inputs.title}}",
     "{{other}}",
-    "{{workItem}}",
-    "{{workItem.description}}",
-    "{{workItem.fields.size}}",
-    "{{workItem.title.length}}",
   ])("rejects the token root in %j", (message) => {
     const result = parse(message);
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toContain("tokens");
+  });
+
+  test.each([
+    ["{{workItem.title}}", "workItem.title"],
+    ["{{workItem.platformKey}}: {{result.summary}}", "workItem.platformKey"],
+    ["{{workItem.description}}", "workItem.description"],
+    ["{{workItem}}", "workItem"],
+  ])("rejects the work item token in %j", (message, token) => {
+    const result = parse(message);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(
+      `{{${token}}} is no longer supported: bind it into the step's input and use {{input.…}}`,
+    );
+  });
+
+  test("a stored config still reads the legacy work item tokens", () => {
+    for (const message of [
+      "{{workItem.title}}",
+      "{{workItem.platformKey}}: {{result.summary}}",
+    ]) {
+      expect(
+        repoConfigSchema.safeParse({ ...resolveRepoConfig(), message }).success,
+      ).toBe(true);
+    }
+    expect(
+      repoConfigSchema.safeParse({
+        ...resolveRepoConfig(),
+        message: "{{workItem.description}}",
+      }).success,
+    ).toBe(false);
   });
 
   test("lists the disallowed roots in order", () => {
@@ -209,12 +234,12 @@ describe("commit message rule", () => {
     ).toEqual(["env", "scarn"]);
   });
 
-  test("lists a disallowed workItem token by its whole path", () => {
+  test("lists a workItem token by its whole path", () => {
     expect(
       findDisallowedCommitMessageTokenRoots(
         "{{workItem.title}} {{workItem.fields.size}}",
       ),
-    ).toEqual(["workItem.fields.size"]);
+    ).toEqual(["workItem.title", "workItem.fields.size"]);
   });
 });
 

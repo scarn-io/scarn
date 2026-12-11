@@ -14,7 +14,6 @@ import {
   CoreValidationError,
   ResourceNotFoundError,
 } from "@scarn/core/lib/errors";
-import type { Outbox } from "@scarn/core/lib/outbox/outbox";
 import { Result } from "@scarn/core/lib/result";
 import {
   withTaskSessionCleanup,
@@ -28,7 +27,6 @@ import {
 import type { TaskEntity } from "../domain/task-entity";
 import { onRunEnded, type OnRunEndedDeps } from "./on-run-ended";
 import { isTaskEnded, onTaskEnded } from "./on-task-ended";
-import type { SlackThreadReplyPort } from "./slack-thread-reply-port";
 import { noopTaskOutcomePort } from "./task-outcome-port";
 import type { TaskPipelineRunPort } from "./task-pipeline-run-port";
 
@@ -46,8 +44,6 @@ export type CancelTaskDeps = CancelStandaloneDeps &
     userAuthz: UserAuthorizationService;
     taskPipelineRun: TaskPipelineRunPort;
     pipelineRunCancel: TaskPipelineRunCancelPort;
-    slackThreadReply: SlackThreadReplyPort;
-    outbox: Pick<Outbox, "kickAfterCommit">;
     dbExecutor?: DbExecutor | undefined;
   };
 
@@ -109,8 +105,6 @@ export const cancelStandalone = async (
  * `executions:write` on its project. A code Task is refused
  * (`TASK_CANCEL_CODE_TASK`), and so is a Task that already ended
  * (`TASK_ALREADY_ENDED`). A pipeline step's Task cancels its whole run.
- * A standalone Task tells its conversation's Slack thread who cancelled it
- * (`slackThreadReply`), and the outbox is kicked once the cancel commits.
  */
 export const cancelTask = async (
   input: GetTaskInput,
@@ -141,15 +135,7 @@ export const cancelTask = async (
       }
       assertCancellable(locked);
       await cancelStandalone(locked, { ...deps, endedTaskSessions }, tx);
-      await deps.slackThreadReply.cancelled(
-        locked,
-        deps.userAuthz.actorId,
-        tx,
-      );
     }),
   );
-  if (!deps.dbExecutor) {
-    deps.outbox.kickAfterCommit();
-  }
   return Result.ok({ taskId: task.id });
 };

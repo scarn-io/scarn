@@ -23,7 +23,9 @@ describe("work item lifecycle plan", () => {
   const apiClient = createScarnTreaty(app);
 
   beforeAll(async () => {
-    const owner = await createTestUserAndSession({ email: `work-item-lifecycle-${crypto.randomUUID()}@example.com` });
+    const owner = await createTestUserAndSession({
+      email: `work-item-lifecycle-${crypto.randomUUID()}@example.com`,
+    });
     authHeaders = owner.authHeaders;
     project = await unwrapAsync(
       apiClient.api.projects.post(
@@ -113,94 +115,6 @@ describe("work item lifecycle plan", () => {
 
     expect(createdMany).toHaveLength(2);
   });
-
-  // test.serial("modifies one ticket", async () => {
-  //   if (!createdSingle) {
-  //     throw new Error("Expected the single ticket to be created first");
-  //   }
-  //   // modifiedSingle = await unwrapAsync(
-  //   //   apiClient.api.tickets.put(createdSingle.id, {
-  //   //     ref: createdSingle.ref,
-  //   //     title: "Modify one ticket",
-  //   //     description: "Updated single-ticket description",
-  //   //     labels: ["bug", "customer"],
-  //   //     fields: {
-  //   //       status: "in_progress",
-  //   //       priority: "medium",
-  //   //     },
-  //   //     json: {},
-  //   //   }),
-  //   // );
-  //   //
-  //   // modifiedSingle = await upsertOneAt(
-  //   //   {
-  //   //     ref: createdSingle.ref,
-  //   //     title: "Modify one ticket",
-  //   //     description: "Updated single-ticket description",
-  //   //     labels: ["bug", "customer"],
-  //   //     fields: {
-  //   //       status: "in_progress",
-  //   //       priority: "medium",
-  //   //     },
-  //   //     json: {},
-  //   //   },
-  //   //   "2026-04-23T10:10:00.000Z",
-  //   // );
-  //   //
-  //   // expect(modifiedSingle.id).toBe(createdSingle.id);
-  //   // expect(modifiedSingle.createdAt).toBe(createdSingle.createdAt);
-  //   // expect(modifiedSingle.updatedAt).toBe("2026-04-23T10:10:00.000Z");
-  //   //
-  //   // const [loadedModifiedSingle] = await getTickets([modifiedSingle.id], {
-  //   //   ticketRepo,
-  //   // });
-  //   // expect(loadedModifiedSingle?.title).toBe("Modify one ticket");
-  //   // expect(loadedModifiedSingle?.labels).toEqual(["bug", "customer"]);
-  // });
-  //
-  // test.serial("modifies multiple tickets", async () => {
-  //   if (!createdMany) {
-  //     throw new Error("Expected the batch tickets to be created first");
-  //   }
-  //
-  //   modifiedMany = await upsertManyAt(
-  //     [
-  //       {
-  //         ref: createdMany[0]!.ref,
-  //         title: "Modify many ticket 1",
-  //         description: "Updated first batch ticket",
-  //         labels: ["triage", "investigating"],
-  //         fields: {
-  //           status: "in_progress",
-  //         },
-  //       },
-  //       {
-  //         ref: createdMany[1]!.ref,
-  //         title: "Modify many ticket 2",
-  //         description: "Updated second batch ticket",
-  //         labels: ["feature", "ready"],
-  //         fields: {
-  //           status: "done",
-  //         },
-  //       },
-  //     ],
-  //     "2026-04-23T10:15:00.000Z",
-  //   );
-  //
-  //   expect(modifiedMany.map((ticket) => ticket.id)).toEqual(
-  //     createdMany.map((ticket) => ticket.id),
-  //   );
-  //
-  //   const loadedModifiedMany = await getTickets(
-  //     modifiedMany.map((ticket) => ticket.id),
-  //     { ticketRepo },
-  //   );
-  //   expect(loadedModifiedMany.map((ticket) => ticket.title)).toEqual([
-  //     "Modify many ticket 1",
-  //     "Modify many ticket 2",
-  //   ]);
-  //   expect(await countPersistedTickets()).toBe(3);
-  // });
 
   serialTest("deletes one work item", async () => {
     if (!createdSingleId) {

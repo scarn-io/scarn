@@ -224,6 +224,7 @@ describe("DrizzleArtifactRepo", () => {
       pipelineGraphId,
       pipelineGraphVersionId,
       status: "active",
+      inputJson: {},
     });
 
     await db.insert(nodeVisits).values({

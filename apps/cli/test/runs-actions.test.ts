@@ -28,6 +28,7 @@ const visit = (
   status,
   routing: null,
   tasks: [],
+  questions: [],
   createdAt,
   completedAt: null,
 });
@@ -51,12 +52,13 @@ type Calls = {
   reruns: string[];
   messages: { visitId: string; body: string }[];
   cancels: string[];
+  answers: { questionId: string; body: string }[];
 };
 
 type Overrides = Partial<RunActionClient["pipelineExecutions"]>;
 
 function setup(io: FakeIo, overrides: Overrides = {}) {
-  const calls: Calls = { reruns: [], messages: [], cancels: [] };
+  const calls: Calls = { reruns: [], messages: [], cancels: [], answers: [] };
   const client: RunActionClient = {
     pipelineExecutions: {
       getPipelineExecution: () => ok(baseRun),
@@ -86,11 +88,27 @@ function setup(io: FakeIo, overrides: Overrides = {}) {
         calls.cancels.push(path.pipelineExecutionId);
         return ok({ ...baseRun, status: "cancelled" });
       },
+      answerQuestion: ({ path, body }) => {
+        calls.answers.push({ questionId: path.questionId, body: body.body });
+        return ok({
+          questionId: path.questionId,
+          pipelineExecutionId: path.pipelineExecutionId,
+          body: body.body,
+          commentId: null,
+        });
+      },
       overrulePipelineExecutionRoute: () =>
         Promise.reject(new Error("overrule is not under test")),
       ...overrides,
     },
     pipelineDefinitions: {
+      getPipelineDefinition: ({ path }) =>
+        ok({
+          id: path.pipelineDefinitionId,
+          key: "nightly",
+          name: "Nightly sweep",
+          archivedAt: null,
+        }),
       listPipelineDefinitionVersions: () =>
         Promise.reject(new Error("pipeline reads are not under test")),
       getPipelineDefinitionVersion: () =>
@@ -303,11 +321,85 @@ describe("scarn runs cancel", () => {
     expect((JSON.parse(stdout) as { status: string }).status).toBe("cancelled");
   });
 
+  test("names a run with no work item by its pipeline and hints at its runs", async () => {
+    const io = fakeIo({ answer: true });
+    const unattached = { ...baseRun, workItemId: null, workItemTitle: null };
+    const { run } = setup(io, {
+      getPipelineExecution: () => ok(unattached),
+      cancelPipelineExecution: () =>
+        ok({ ...unattached, status: "cancelled" as const }),
+    });
+
+    const stdout = await run(["cancel", RUN_ID]);
+
+    expect(io.asked[0]).toBe(
+      `Cancel pipeline run ${RUN_ID} (failed) of "Nightly sweep"?`,
+    );
+    expect(stdout).toContain(
+      `scarn runs list --pipeline ${baseRun.pipelineDefinitionId}`,
+    );
+  });
+
   test("declining cancels nothing", async () => {
     const { calls, run } = setup(fakeIo({ answer: false }));
 
     await run(["cancel", RUN_ID]);
 
     expect(calls.cancels).toEqual([]);
+  });
+});
+
+describe("scarn runs answer", () => {
+  const waitingRun: RunWithVisits = {
+    ...baseRun,
+    status: "waiting",
+    visits: [
+      {
+        ...visit("v-ask-1", "ask", "waiting", "2026-01-05T00:00:00.000Z"),
+        nodeKind: "wait",
+        questions: [
+          {
+            questionId: "q-open",
+            commentId: null,
+            status: "open",
+            body: "Which browser?",
+            answerBody: null,
+          },
+          {
+            questionId: "q-done",
+            commentId: null,
+            status: "answered",
+            body: "Which OS?",
+            answerBody: "macOS",
+          },
+        ],
+      },
+    ],
+  };
+
+  test("answers the run's open question without a work item", async () => {
+    const { calls, run } = setup(fakeIo(), {
+      getPipelineExecution: () => ok(waitingRun),
+    });
+
+    const stdout = await run(["answer", RUN_ID, "q-open", "--body", "Firefox"]);
+
+    expect(calls.answers).toEqual([{ questionId: "q-open", body: "Firefox" }]);
+    expect(stdout).toContain(
+      `Answered question q-open; pipeline run ${RUN_ID} resumes.`,
+    );
+  });
+
+  test("an answered question is action_conflict, without calling the API", async () => {
+    const { calls, run } = setup(fakeIo(), {
+      getPipelineExecution: () => ok(waitingRun),
+    });
+
+    const error = await rejection(
+      run(["answer", RUN_ID, "q-done", "--body", "hi"]),
+    );
+
+    expect((error as CliError).code).toBe("action_conflict");
+    expect(calls.answers).toEqual([]);
   });
 });

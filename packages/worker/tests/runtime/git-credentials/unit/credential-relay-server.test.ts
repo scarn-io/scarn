@@ -72,7 +72,7 @@ describe("CredentialRelayServer", () => {
     expect(await response.text()).toBe("");
   });
 
-  test("rejects a missing token with 401", async () => {
+  test("rejects a git credential lookup with no token with 401", async () => {
     const response = await post("/credentials/git/get", GET_BODY, null);
     expect(response.status).toBe(401);
     expect(await response.text()).not.toContain(PASSWORD);

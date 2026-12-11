@@ -12,7 +12,6 @@ import { RepoBranchInvalidError } from "../../../../src/work/task-run/applicatio
 import { MissingStepEnvError } from "../../../../src/work/task-run/application/resolve-step-env";
 import { buildTaskRunFailurePayload } from "../../../../src/work/task-run/application/build-task-run-failure-payload";
 import { listStepHealthCheckFindings } from "../../../../src/work/task-run/application/pipeline-health-check-report";
-import { rejectionOf } from "./helpers/orchestrator-launch-fakes";
 
 const vars: BaseBranchEnvVar[] = [
   { name: "TICKET", source: "value", value: "123", secret: false },
@@ -57,7 +56,6 @@ describe("dryRunBaseBranch", () => {
 
   for (const template of [
     "feature/{{input.branch}}",
-    "{{workItem.platformKey}}",
     "{{env.TICKET}}-{{input.n}}",
   ]) {
     test(`skips ${template}: depends on input`, () => {
@@ -145,9 +143,7 @@ describe("assertBaseBranchFitsEnvironment", () => {
 
   test("declared non-secret vars and other tokens pass", () => {
     expect(check(null)).not.toThrow();
-    expect(
-      check("{{env.TICKET}}-{{env.TEAM}}/{{input.x}}/{{workItem.platformKey}}"),
-    ).not.toThrow();
+    expect(check("{{env.TICKET}}-{{env.TEAM}}/{{input.x}}")).not.toThrow();
   });
 
   test("an undeclared var is SCARN_ENVIRONMENT_UNRESOLVED", () => {
@@ -190,6 +186,15 @@ describe("assertBaseBranchFitsEnvironment", () => {
   });
 });
 
+function thrownBy(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+  throw new Error("expected a throw");
+}
+
 describe("renderBaseBranch", () => {
   const renderRun = (
     template: string | null,
@@ -202,38 +207,28 @@ describe("renderBaseBranch", () => {
       ...context,
     });
 
-  test("no baseBranch renders null", async () => {
-    expect(await renderRun(null)).toBeNull();
+  test("no baseBranch renders null", () => {
+    expect(renderRun(null)).toBeNull();
   });
 
-  test("renders env, input and workItem tokens", async () => {
-    let reads = 0;
-    const loadWorkItem = () => {
-      reads += 1;
-      return Promise.resolve({ title: "t", platformKey: "ABC-123" });
-    };
+  test("renders env and input tokens", () => {
+    expect(renderRun("ephemeral-{{ env.TICKET }}")).toBe("ephemeral-123");
+    expect(renderRun("release/{{input.version}}")).toBe("release/1.2");
     expect(
-      await renderRun("ephemeral-{{ env.TICKET }}", { loadWorkItem }),
-    ).toBe("ephemeral-123");
-    expect(reads).toBe(0);
-    expect(await renderRun("release/{{input.version}}")).toBe("release/1.2");
-    expect(
-      await renderRun("{{env.TEAM}}/{{workItem.platformKey}}", {
-        loadWorkItem,
+      renderRun("{{env.TEAM}}/{{input.version}}", {
         workerEnv: { WORKER_TEAM: "web" },
       }),
-    ).toBe("web/ABC-123");
-    expect(reads).toBe(1);
+    ).toBe("web/1.2");
   });
 
-  test("an env value var renders against the input", async () => {
-    expect(
-      await renderRun("b/{{env.TITLE}}", { inputJson: { title: "fix" } }),
-    ).toBe("b/fix");
+  test("an env value var renders against the input", () => {
+    expect(renderRun("b/{{env.TITLE}}", { inputJson: { title: "fix" } })).toBe(
+      "b/fix",
+    );
   });
 
-  test("an inherit var the worker doesn't set is SCARN_ENVIRONMENT_UNRESOLVED", async () => {
-    const error = (await rejectionOf(
+  test("an inherit var the worker doesn't set is SCARN_ENVIRONMENT_UNRESOLVED", () => {
+    const error = thrownBy(() =>
       renderRun("b/{{env.TEAM}}", {
         envVars: [
           {
@@ -244,7 +239,7 @@ describe("renderBaseBranch", () => {
           },
         ],
       }),
-    )) as Error;
+    ) as Error;
     expect(error).toBeInstanceOf(MissingStepEnvError);
     expect(error.message).toContain("WORKER_TEAM");
     expect(buildTaskRunFailurePayload(error).errorJson.code).toBe(
@@ -252,21 +247,21 @@ describe("renderBaseBranch", () => {
     );
   });
 
-  test("an undeclared var is SCARN_ENVIRONMENT_UNRESOLVED", async () => {
-    const error = (await rejectionOf(renderRun("b/{{env.MISSING}}"))) as Error;
+  test("an undeclared var is SCARN_ENVIRONMENT_UNRESOLVED", () => {
+    const error = thrownBy(() => renderRun("b/{{env.MISSING}}")) as Error;
     expect(error).toBeInstanceOf(BaseBranchEnvUndeclaredError);
   });
 
   for (const [label, template, context] of [
     ["an empty input token", "b/{{input.empty}}", {}],
     ["an absent input token", "b/{{input.nope}}", {}],
-    ["an unread work item", "{{workItem.platformKey}}", {}],
+    ["a legacy stored workItem token", "{{workItem.platformKey}}", {}],
     ["a trailing dot", "b/{{input.version}}.", {}],
     ["a .. from input", "{{input.dots}}", { inputJson: { dots: "a..b" } }],
     ["a secret var", "{{env.TOKEN}}", { workerEnv: { WORKER_TOKEN: "s" } }],
   ] as const) {
-    test(`${label} is SCARN_REPO_BRANCH_INVALID`, async () => {
-      const error = (await rejectionOf(renderRun(template, context))) as Error;
+    test(`${label} is SCARN_REPO_BRANCH_INVALID`, () => {
+      const error = thrownBy(() => renderRun(template, context)) as Error;
       expect(error).toBeInstanceOf(RepoBranchInvalidError);
       expect(buildTaskRunFailurePayload(error).errorJson).toMatchObject({
         name: "Scarn.RepoBranchInvalid",

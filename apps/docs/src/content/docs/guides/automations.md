@@ -30,16 +30,21 @@ export default defineAutomation({
         },
         {
           when: (r) => contains(r.workItem.labels, "regression"),
-          to: regressionReview,
+          to: (r) =>
+            regressionReview({ ticket: r.workItem.platformKey }).on(r.workItem),
         },
       ],
-      otherwise: bugTriage,
+      otherwise: (r) =>
+        bugTriage({
+          ticket: r.workItem.platformKey,
+          title: r.workItem.title,
+        }).on(r.workItem),
     }),
   ],
 });
 ```
 
-Import each pipeline from its own file and route to the value its `definePipeline()` returns. `scarn pipelines build` compiles `default.ts` to `default.json`, like a pipeline.
+Import each pipeline from its own file and route to the value its `definePipeline()` returns, called with the args its [input](/scarn/guides/pipelines/#input) declares. `scarn pipelines build` compiles `default.ts` to `default.json`, like a pipeline.
 
 ## Events
 
@@ -49,6 +54,7 @@ Import each pipeline from its own file and route to the value its `definePipelin
 | `workItem.created`     | An item is first seen, ready or not                                                                             | `r.workItem`            |
 | `workItem.label.added` | A label is added to an item                                                                                     | `r.workItem`, `r.label` |
 | `schedule`             | The rule's cron comes due (see [Schedules](#schedules))                                                         | `r.schedule`            |
+| `slack.mention`        | Someone writes `@scarn` in a mapped Slack channel (see [Slack mentions](#slack-mentions))                       | `r.mention`, `r.thread` |
 
 Closed items are never ready, so a `workItem.ready` rule needs no route to skip them. An item that is already in the project when you publish does not fire `workItem.ready` again; queue a run for it explicitly (see [Run on a work item](/scarn/how-to/run-on-a-work-item/)).
 
@@ -58,17 +64,19 @@ Every rule has a `key`, unique within its automation: letters, digits, `_` and `
 
 `onEvent({ key, event, to })` always starts `to`. `onEvent({ key, event, routes, otherwise })` checks `routes` top to bottom: the first whose `when` matches wins, and `otherwise` applies when none does. With `match: "all"`, every matching route runs.
 
-| Target      | Does                                              |
-| ----------- | ------------------------------------------------- |
-| a pipeline  | Starts the published pipeline on `r.workItem`     |
-| `attach(x)` | Attaches the work-item automation `x` to the item |
-| `skip`      | Does nothing                                      |
+| Target                   | Does                                                                    |
+| ------------------------ | ----------------------------------------------------------------------- |
+| `p(args).on(r.workItem)` | Starts the published pipeline `p` with `args` as its input, on the item |
+| `attach(x)`              | Attaches the work-item automation `x` to the item                       |
+| `skip`                   | Does nothing                                                            |
 
-`when` uses the same conditions as pipeline [transitions](/scarn/guides/pipelines/#transitions) (`equal`, `contains`, `exists`, …) on `r.workItem.title`, `description`, `labels`, `state` and `fields.<name>`.
+A pipeline call's args are typed against the pipeline's `input`, and publishing checks them against its `inputSchema`. Bind work-item data into them: `r.workItem.platformKey` (the item's key, such as `ABC-123`), `r.workItem.id`, `r.workItem.title` and the other fields below. A bare `p` works only when its input has no required keys. `.on(r.workItem)` (or `.on(r.child)` on `child.*` events) ties the run to the item; the compiled rule always names one on a work-item event, and the SDK defaults it to `r.workItem` when you leave it out. See [Calling a pipeline from a rule](/scarn/guides/pipelines/#calling-a-pipeline-from-a-rule).
+
+`when` uses the same conditions as pipeline [transitions](/scarn/guides/pipelines/#transitions) (`equal`, `contains`, `exists`, …) on `r.workItem.title`, `description`, `labels`, `state`, `fields.<name>`, `platformKey` and `id`.
 
 ## Schedules
 
-A `schedule` rule in a project automation starts a step on a cron. The usual job is polling an external system: the step imports each new or changed item it finds as a work item (see [Importing work items](#importing-work-items)), and your `workItem.created` and `workItem.ready` rules take it from there.
+A `schedule` rule in a project automation starts a step or a pipeline on a cron. The usual job is polling an external system: the step imports each new or changed item it finds as a work item (see [Importing work items](#importing-work-items)), and your `workItem.created` and `workItem.ready` rules take it from there. A pipeline target suits recurring work that isn't about one item, such as a nightly triage (see [Starting a pipeline](#starting-a-pipeline)).
 
 ```typescript
 import { defineAutomation, onEvent } from "@scarn/sdk/automations";
@@ -94,15 +102,33 @@ export default defineAutomation({
 });
 ```
 
-| Option        | Default                  | Description                                                                                                                                                                                                                                                                           |
-| ------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cron`        | required                 | 5 fields (minute, hour, day of month, month, day of week), with `*`, `,`, `-`, `/` and month or day names (`JAN`, `MON`), or one of `@hourly`, `@daily`, `@midnight`, `@weekly`, `@monthly`, `@yearly`, `@annually`. No seconds field and no `?`, `L`, `W` or `#`                     |
-| `timezone`    | `"UTC"`                  | IANA name the cron is read in. A time in a skipped daylight-saving hour fires at the next valid time; one in a repeated hour fires once                                                                                                                                               |
-| `concurrency` | `{ max: 1, waiting: 0 }` | How many runs of this schedule may be open at once: `max` running and `waiting` more queued behind them. Can also name one `per: "project"` [shared group](/scarn/guides/steps/#sharing-a-limit-between-steps), alone or in an array with the limit: `[{ max: 1, waiting: 0 }, jira]` |
+| Option        | Default                  | Description                                                                                                                                                                                                                                                                                                                       |
+| ------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cron`        | required                 | 5 fields (minute, hour, day of month, month, day of week), with `*`, `,`, `-`, `/` and month or day names (`JAN`, `MON`), or one of `@hourly`, `@daily`, `@midnight`, `@weekly`, `@monthly`, `@yearly`, `@annually`. No seconds field and no `?`, `L`, `W` or `#`                                                                 |
+| `timezone`    | `"UTC"`                  | IANA name the cron is read in. A time in a skipped daylight-saving hour fires at the next valid time; one in a repeated hour fires once                                                                                                                                                                                           |
+| `concurrency` | `{ max: 1, waiting: 0 }` | How many runs of this schedule may be open at once: `max` running and `waiting` more queued behind them. For a pipeline target it counts whole runs. Can also name one `per: "project"` [shared group](/scarn/guides/steps/#sharing-a-limit-between-steps), alone or in an array with the limit: `[{ max: 1, waiting: 0 }, jira]` |
 
 `defineAutomation` and publishing both check the cron and timezone. The rule's `key` names the schedule: the summary, `scarn automations run` and the run history all use it.
 
-A schedule rule is about no work item, so it can only target a step, without `.on(...)`, or `skip`. A pipeline or `attach(...)` needs a work item; start a step that creates one instead. The step may only have `project` grants (see [Importing work items](#importing-work-items)); publishing rejects a step with grants on `self` or `children`. With `match: "all"`, at most one route may match per run.
+A schedule rule is about no work item, so it targets a step or a pipeline, without `.on(...)`, or `skip`. `attach(...)` needs a work item. A step target may only have `project` grants (see [Importing work items](#importing-work-items)); publishing rejects a step with grants on `self` or `children`. With `match: "all"`, at most one route may match per run.
+
+### Starting a pipeline
+
+A schedule rule can start a pipeline. The run has [no work item](/scarn/guides/pipelines/#runs-without-a-work-item); give it what it needs through its input, from `r.schedule` and literals:
+
+```typescript
+onEvent({
+  key: "nightly-triage",
+  event: "schedule",
+  cron: "0 2 * * *",
+  concurrency: { max: 1, waiting: 1 },
+  to: (r) => triage({ ticket: "NIGHTLY", summary: r.schedule.key }),
+}),
+```
+
+- **Whole runs are limited.** When the cron comes due, the run starts if fewer than `max` of the schedule's runs are open. Otherwise it is held, and shows as `queued`, if fewer than `waiting` are held. Otherwise the time is skipped. When one of the schedule's runs ends, its oldest held run starts.
+- **Grants.** The run's steps get only their `project` grants. Publishing doesn't fail for a step with `self` or `children` grants, but it warns, and `scarn pipelines push` prints the warning: `pipeline "triage" step "fix" has self grants, which a scheduled run (no work item) won't get`.
+- **Questions** the run asks wait on the run page and in the inbox, not as work item comments.
 
 A project's enabled automations can have at most 20 schedules together. Publishing or enabling an automation that would go over fails.
 
@@ -119,7 +145,7 @@ Use them in `when` and in the step's args, as in the example above. `previousSch
 
 ### How a schedule fires
 
-Scarn checks schedules once a minute. A schedule whose time has come starts its step as a **scheduled Task**: a Task with no work item, owned by the schedule. It has no activity lines, no blockers and no summary comment, and a worker picks it up like any other Task.
+Scarn checks schedules once a minute. A schedule whose time has come starts its pipeline run, owned by the schedule, or its step as a **scheduled Task**: a Task with no work item, owned by the schedule. It has no activity lines, no blockers and no summary comment, and a worker picks it up like any other Task.
 
 - **Missed times collapse.** If several cron times passed since the last check, the schedule runs once, for the latest one. Nothing is backfilled.
 - **A full schedule is skipped.** With the default concurrency, a run that comes due while the previous one is still open starts nothing and is recorded as a skip, not an error. The step's project-wide [concurrency limits](/scarn/guides/steps/#limiting-concurrency) apply too, and a run is skipped when any of its groups is full; the step's per-work-item limits don't apply, since a scheduled Task has no work item.
@@ -215,6 +241,43 @@ An agent step can create items too, with `Features.workItems.create({ scope: "pr
 On the _Pipelines & Automations_ page, each schedule shows its cron and timezone, the next run, when it last fired, its last Task's status, the number of failures in a row (cancelled Tasks don't count or break the streak), its last skip and its last error. While the automation is disabled there is no next run. **History** opens the schedule's Tasks on the _Runs_ page, whose **Scheduled** filter lists the runs of every schedule.
 
 From a terminal, [`scarn automations list`](/scarn/reference/cli/#scarn-automations-list) prints the same summary.
+
+## Slack mentions
+
+A `slack.mention` rule in a project automation starts a pipeline when someone writes `@scarn <request>` in a Slack channel the project's [Slack integration](/scarn/how-to/slack/) listens in. The run's `reply` output is posted in the thread.
+
+```typescript
+onEvent({
+  key: "answer-mentions",
+  event: "slack.mention",
+  to: (r) => slackRequest({ request: r.mention.text, threadKey: r.thread.key }),
+});
+```
+
+- **Targets.** A pipeline, without `.on(...)`, or `skip`. A mention is about no work item, so `attach(...)` isn't allowed, and neither is a step: the reply comes from a run's [output](/scarn/guides/pipelines/#output). A run's steps get only their `project` grants; publishing warns about a step with `self` or `children` grants, as for [schedules](#starting-a-pipeline).
+- **The reply.** Publishing fails with `AUTOMATION_SLACK_TARGET_NO_REPLY` when a targeted pipeline's `output` has no string `reply`.
+- **`skip` is silent.** A mention routed to `skip` posts nothing. A mention that no rule matches tells its sender, privately, that @scarn isn't set up to answer there.
+- **One run per thread.** A thread has at most one open run, and up to 10 more wait behind it, started in order. See [Mention it](/scarn/how-to/slack/#mention-it) for what the thread sees.
+
+### What `r.mention` and `r.thread` hold
+
+| Ref                    | Value                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `r.mention.text`       | The request: the message with the `@scarn` mention removed and user and channel names resolved |
+| `r.mention.userId`     | The Slack user id of whoever mentioned @scarn                                                  |
+| `r.mention.userName`   | Their display name                                                                             |
+| `r.mention.ts`         | The message's Slack timestamp                                                                  |
+| `r.thread.key`         | `slack:<teamId>:<channelId>:<threadTs>`, the same for every mention in the thread              |
+| `r.thread.channelId`   | The channel's Slack id                                                                         |
+| `r.thread.channelName` | The channel's name                                                                             |
+| `r.thread.threadTs`    | The Slack timestamp of the thread's first message                                              |
+| `r.thread.isNew`       | Whether this mention started the thread                                                        |
+
+Pass them to the pipeline as args, and use them in `when`, for example one route per channel with `equal(r.thread.channelName, "web-app")`. Pass `r.thread.key` to steps that should carry on from the thread's earlier turns as their [conversation key](/scarn/guides/pipelines/#conversation-keys).
+
+### More than one automation
+
+Two enabled automations may both have `slack.mention` rules, for example one per channel, split by `when`. A mention runs only the **first** matching rule: automations in key order, then rules in order. Later matches start nothing; the run page lists them as **also matched**. Publishing or enabling an automation with a `slack.mention` rule warns when another enabled automation has one too, and the Slack integration card notes it.
 
 ## Push and enable
 

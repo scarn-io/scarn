@@ -61,6 +61,11 @@ import type { TaskPipelineRunPort } from "./task-pipeline-run-port";
 import { followUpRunBase, holdsFloor } from "./follow-up";
 import { takePromotable } from "./task-group-promotion";
 import {
+  scopedToTask,
+  scopeText,
+  type FullConcurrencyGroup,
+} from "./task-group-scope";
+import {
   concurrencyGroupKeyOf,
   type ConcurrencyGroupKey,
   type TaskMembership,
@@ -69,14 +74,7 @@ import {
 
 export const CONCURRENCY_GROUP_FULL = "Scarn.ConcurrencyGroupFull";
 
-/**
- * Which group instance was full: its kind, name and scope (a work item ID,
- * or `''` project-wide).
- */
-export type FullConcurrencyGroup = Pick<
-  ConcurrencyGroupKey,
-  "kind" | "name" | "scope"
->;
+export { scopedToTask, type FullConcurrencyGroup } from "./task-group-scope";
 
 /**
  * How an error or outcome names a full group: `scope` is the work item ID
@@ -138,7 +136,7 @@ const fullGroupText = (group: FullConcurrencyGroup) => {
   switch (group.kind) {
     case "step":
       return {
-        message: `The concurrency group of step "${group.name}" on this work item is full`,
+        message: `The concurrency group of step "${group.name}" ${scopeText(group)} is full`,
         meta: { stepKey: group.name },
       };
     case "schedule":
@@ -163,7 +161,7 @@ const holderText = (holder: ConcurrencyGroupHolder) =>
   `${holder.name ?? `Task ${holder.taskId}`} is ${holder.state}`;
 
 const groupLabel = (group: FullConcurrencyGroup) =>
-  group.scope === "" ? group.name : `${group.name} on this work item`;
+  group.scope === "" ? group.name : `${group.name} ${scopeText(group)}`;
 
 /**
  * Decision 18's copy: who holds the group and what to do, e.g. "Grilling is
@@ -247,12 +245,21 @@ export type TaskDeclarers = {
 };
 
 /** The values of a new Task that a group's `per` can be keyed by. */
-export type TaskScopeValues = Pick<TaskEntity, "projectId" | "workItemId">;
+export type TaskScopeValues = Pick<
+  TaskEntity,
+  "projectId" | "workItemId" | "pipelineRunId"
+>;
 
+/**
+ * A `per: "workItem"` group is keyed by the Task's work item, or by its
+ * pipeline run when it has none, so a step's default group still allows one
+ * Task per run; a Task with neither skips it.
+ */
 const scopeOf = (
   per: ConcurrencyGroupPer,
   task: TaskScopeValues,
-): string | null => (per === "project" ? "" : task.workItemId);
+): string | null =>
+  per === "project" ? "" : (task.workItemId ?? task.pipelineRunId);
 
 export type TaskGroupDeps = {
   taskRepo: TaskRepo;
@@ -402,7 +409,7 @@ export class TaskGroup {
       );
       if (holding.length >= (group.max ?? Infinity)) {
         throw new ConcurrencyGroupFullError(
-          group,
+          scopedToTask(group, task),
           holding.map((each) => each.id),
         );
       }
@@ -489,7 +496,7 @@ export class TaskGroup {
         continue;
       }
       const visit =
-        each.workItemId === null
+        each.pipelineRunId === null
           ? null
           : await this.deps.taskPipelineRun.findVisitBaseBranch(each.id, tx);
       const admitted = each.admit({

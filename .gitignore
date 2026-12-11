@@ -16,6 +16,8 @@ coverage/
 playwright-report/
 .playwright-mcp/
 test-results/
+apps/next/tests/e2e/.auth/
 
 # build artifacts
 packages/sdks/js/.artifacts/
+apps/cli/.pipeline-assets-typecheck/

@@ -3,6 +3,7 @@ import { AutomationGraphError } from "./automation-document-parse";
 import {
   automation,
   labelled,
+  MENTIONS,
   NO_GRANTS,
   NO_PIPELINES,
   POLLER,
@@ -373,6 +374,34 @@ describe("buildAutomationRound", () => {
       ["route", "trigger:0", "step:poll-linear@project", undefined, null],
       ["route", "trigger:1", "step:digest@project", undefined, null],
       ["route", "junction:2", "step:triage@workItem", undefined, null],
+    ]);
+  });
+
+  test("slack.mention rules are triggers feeding pipelines for no work item", () => {
+    const model = buildAutomationRound(
+      MENTIONS,
+      NO_GRANTS,
+      new Map([["answer-question", "Answer question"]]),
+    );
+    expect(nodesOf(model)).toEqual([
+      ["trigger:0", "trigger", "Slack mention"],
+      ["pipeline:answer-question@project", "pipeline", "Answer question"],
+      ["trigger:1", "trigger", "0 * * * *"],
+      ["step:poll-linear@project", "step", "poll-linear"],
+    ]);
+    expect(model.nodes[0]).toEqual({
+      id: "trigger:0",
+      kind: "trigger",
+      label: "Slack mention",
+      event: "slack.mention",
+      ruleKey: "answer",
+      ruleIndex: 0,
+      match: "first",
+    });
+    expect(model.nodes[1]).toMatchObject({ on: null, resolved: true });
+    expect(edgesOf(model).map(([, source]) => source)).toEqual([
+      "trigger:0",
+      "trigger:1",
     ]);
   });
 

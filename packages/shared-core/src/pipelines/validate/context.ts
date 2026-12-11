@@ -45,7 +45,7 @@ export interface ValidationContext {
 /** Where a reference is used: which node's transition, and what it may refer to. */
 export interface Site {
   sourceId: string | null;
-  kind: "start" | "route" | "otherwise" | "catch";
+  kind: "start" | "route" | "otherwise" | "catch" | "conversation";
   allowed: ReadonlySet<ReferenceKind>;
   /** The splits whose lanes the site is evaluated in, outermost first. */
   useScope: readonly string[];
@@ -111,11 +111,7 @@ export function siteFor(
     return {
       sourceId: null,
       kind: "start",
-      allowed: new Set([
-        "workItemTitle",
-        "workItemDescription",
-        "workItemField",
-      ]),
+      allowed: new Set<ReferenceKind>(["runInput"]),
       useScope: [],
       silent,
     };
@@ -124,14 +120,7 @@ export function siteFor(
     return {
       sourceId: edge.from,
       kind: "catch",
-      allowed: new Set([
-        "input",
-        "error",
-        "node",
-        "workItemTitle",
-        "workItemDescription",
-        "workItemField",
-      ]),
+      allowed: new Set(["input", "error", "node", "runInput"]),
       useScope: scope,
       silent,
     };
@@ -140,9 +129,7 @@ export function siteFor(
     "result",
     "input",
     "node",
-    "workItemTitle",
-    "workItemDescription",
-    "workItemField",
+    "runInput",
   ]);
   const site: Site = {
     sourceId: edge.from,
@@ -191,6 +178,17 @@ export function resultSchemaOf(
     return rooted(contract.resultSchema ?? CONVERSATION_RESULT_SCHEMA);
   }
   return ANY;
+}
+
+/** The schema of `run.input`: the document's `inputSchema`, or `{}` when it has none. */
+export function runInputSchemaOf(ctx: ValidationContext): RootedSchema {
+  return rooted(
+    ctx.document.inputSchema ?? {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+  );
 }
 
 export function inputSchemaOf(

@@ -1,4 +1,5 @@
 /* eslint-disable max-lines */
+import type { JsonObject } from "@scarn/sdk/contracts/pipeline-document";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
@@ -25,11 +26,12 @@ import {
   onRunEnded,
   syncTaskWithRun,
 } from "@scarn/core/tasks/task/application/on-run-ended";
-import type { SlackThreadReplyPort } from "@scarn/core/tasks/task/application/slack-thread-reply-port";
+import type { TaskPipelineRunPort } from "@scarn/core/tasks/task/application/task-pipeline-run-port";
 import { noopTaskOutcomePort } from "@scarn/core/tasks/task/application/task-outcome-port";
 import { onTaskEnded } from "@scarn/core/tasks/task/application/on-task-ended";
 import {
   ConcurrencyGroupFullError,
+  scopedToTask,
   fullConcurrencyGroupRef,
   type FullConcurrencyGroupRef,
   type TaskGroup,
@@ -52,7 +54,12 @@ import {
   type WaitingSubject,
 } from "@scarn/core/notifications/user-notification/application/notify-waiting-for-person";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
-import { ConversationMessageEntity } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
+import type { ConversationEntity } from "@scarn/core/conversations/conversation/domain/conversation-entity";
+import {
+  CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
+  ConversationMessageEntity,
+  type PersonAuthor,
+} from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
 import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
 import { loadWorkItemWaitingOnUserIds } from "@scarn/core/work-items/work-item/application/load-work-item-waiting-on";
 import { WorkItemCommentEntity } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-entity";
@@ -61,6 +68,7 @@ import { taskMaxTurns } from "@scarn/core/tasks/task/domain/task-turns";
 import type { WorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-repo";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import { decide } from "../domain/engine/decide";
+import { queuedTaskForHeldVisit } from "../domain/engine/held-visit";
 import {
   DecideError,
   ENGINE_ERRORS,
@@ -74,13 +82,21 @@ import {
   type VisitStatus,
 } from "../domain/engine/types";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
-import { NodeVisitEntity } from "../domain/node-visit-entity";
+import {
+  NodeVisitEntity,
+  type StepVisitEntity,
+} from "../domain/node-visit-entity";
 import {
   detectRunCompletion,
   type RunCompletion,
 } from "../domain/run-completion";
 import type { NodeVisitQuestionRepo } from "./node-visit-question-repo";
-import type { PipelineRunHistory, PipelineRunRepo } from "./pipeline-run-repo";
+import type {
+  HeldVisitRef,
+  PipelineRunHistory,
+  PipelineRunRepo,
+} from "./pipeline-run-repo";
+import type { PipelineRunEndedPort } from "./pipeline-run-ended-port";
 
 export type AdvancePipelineRunDeps = {
   workItemCommentRepo: WorkItemCommentRepo;
@@ -103,16 +119,26 @@ export type AdvancePipelineRunDeps = {
     ManagedLaunchRepo,
     "closeAllForRun" | "listOperations"
   >;
-  slackThreadReply: SlackThreadReplyPort;
+  /** Told, in the transaction, of every run an advance ends. */
+  pipelineRunEnded: PipelineRunEndedPort;
 };
 
 export type AdvanceOutcome = {
   run: PipelineRunEntity;
   /** Set when this advance moved the run from open to terminal. */
   completion: RunCompletion | null;
+  /**
+   * Every run this advance ended, each once: this run, and runs it ended in
+   * turn (a promoted run, a conversation turn's hand-off). Report each after
+   * the outermost transaction commits.
+   */
+  completions: RunCompletion[];
   /** Why `decide` did nothing, e.g. a late result for a superseded visit. */
   ignored: Ignored | null;
-  /** The steer messages this advance wrote to the conversations of the Tasks it queued. */
+  /**
+   * The messages this advance wrote to the conversations of the Tasks it
+   * queued: a steer's, and a keyed step's input.
+   */
   messages: ConversationMessageEntity[];
   queuedTaskIds: UuidV7[];
   /** Saved agent sessions of the Tasks this advance ended; delete after commit. */
@@ -163,6 +189,14 @@ const ENDED_VISIT_STATUSES: ReadonlySet<VisitStatus> = new Set([
   "superseded",
 ]);
 
+/** A keyed step's input as a message body: its JSON, cut to the body limit. */
+const keyedInputMessageBody = (input: JsonObject): string => {
+  const json = JSON.stringify(input, null, 2);
+  return json.length <= CONVERSATION_MESSAGE_BODY_MAX_LENGTH
+    ? json
+    : `${json.slice(0, CONVERSATION_MESSAGE_BODY_MAX_LENGTH - 1)}…`;
+};
+
 const toTaskInfo = (task: TaskRunOutcome): TaskInfo => ({
   id: task.id,
   status: task.status,
@@ -201,6 +235,12 @@ class CommandWriter {
   public readonly messages: ConversationMessageEntity[] = [];
   public readonly queuedTaskIds: UuidV7[] = [];
   public readonly endedSessionObjectKeys = new Set<string>();
+  /**
+   * Keyed conversations whose Task these commands ended. Their turns pass
+   * once every command is written, so a held visit of this run is read as
+   * the commands left it.
+   */
+  public readonly conversationTurns = new Set<UuidV7>();
   /** Visits whose Task was dropped by a full concurrency group. */
   public readonly droppedVisits: {
     visitId: string;
@@ -243,11 +283,25 @@ class CommandWriter {
     const ended = await onTaskEnded(
       await this.deps.taskRepo.save(cancelled, this.tx),
       null,
-      { ...this.deps, endedTaskSessions: this.endedSessionObjectKeys },
+      {
+        ...this.deps,
+        endedTaskSessions: this.endedSessionObjectKeys,
+        taskPipelineRun: this.turnCollector,
+      },
       this.tx,
     );
     this.visitTaskEntities.set(ended.id, ended);
   }
+
+  private readonly turnCollector: Pick<
+    TaskPipelineRunPort,
+    "passConversationTurn"
+  > = {
+    passConversationTurn: (conversationId) => {
+      this.conversationTurns.add(conversationId);
+      return Promise.resolve();
+    },
+  };
 
   async apply(command: Command): Promise<void> {
     const { pipelineRunRepo } = this.deps;
@@ -327,22 +381,27 @@ class CommandWriter {
   private async askQuestion(
     command: Extract<Command, { type: "askQuestion" }>,
   ): Promise<void> {
-    await this.deps.workItemCommentRepo.create(
-      WorkItemCommentEntity.createAgentQuestion({
-        id: parseWorkItemCommentId(command.commentId),
-        projectId: this.run.projectId,
-        workItemId: this.run.workItemId,
-        body: command.body,
-        createdAt: this.now,
-      }),
-      this.tx,
-    );
+    const workItemId = this.run.workItemId;
+    if (workItemId !== null) {
+      await this.deps.workItemCommentRepo.create(
+        WorkItemCommentEntity.createAgentQuestion({
+          id: parseWorkItemCommentId(command.commentId),
+          projectId: this.run.projectId,
+          workItemId,
+          body: command.body,
+          createdAt: this.now,
+        }),
+        this.tx,
+      );
+    }
     await this.deps.nodeVisitQuestionRepo.create(
       this.run.id,
       {
         id: command.questionId,
         visitId: command.visitId,
-        commentId: command.commentId,
+        commentId: workItemId === null ? null : command.commentId,
+        body: command.body,
+        answerBody: null,
         status: "open",
         answerCommentId: null,
         answeredByUserId: null,
@@ -464,8 +523,20 @@ class CommandWriter {
       return await this.loadVisitTask(visit.taskId);
     }
     const stepDefinition = await this.stepDefinitionFor(queued.stepKey);
+    const keyed =
+      this.steer === null &&
+      (visit.conversationId !== null || queued.conversationKey !== null)
+        ? await this.claimConversationTurn(visit, queued.conversationKey)
+        : null;
+    if (keyed === "held") {
+      return null;
+    }
     const memberships = await this.deps.taskGroup.groupsOf(
-      { projectId: this.run.projectId, workItemId: this.run.workItemId },
+      {
+        projectId: this.run.projectId,
+        workItemId: this.run.workItemId,
+        pipelineRunId: this.run.id,
+      },
       {
         step: {
           stepKey: stepDefinition.key,
@@ -479,7 +550,7 @@ class CommandWriter {
     const arrival = await this.deps.taskGroup.arrive(memberships, this.tx);
     if (arrival.decision === "drop") {
       const error = new ConcurrencyGroupFullError(
-        arrival.group,
+        scopedToTask(arrival.group, { pipelineRunId: this.run.id }),
         arrival.heldBy,
       );
       const group = fullConcurrencyGroupRef(arrival.group);
@@ -502,6 +573,7 @@ class CommandWriter {
         id: parseUuidV7(queued.taskId),
         projectId: this.run.projectId,
         workItemId: this.run.workItemId,
+        pipelineRunId: this.run.id,
         stepDefinitionId: stepDefinition.id,
         stepGrantRequests: stepDefinition.grantRequests,
         ...instructions,
@@ -522,10 +594,12 @@ class CommandWriter {
         startedByAutomationId: this.run.startedByAutomationId,
         previousTaskId: this.steer
           ? this.steer.previousTaskId
-          : previousRun?.kind === instructions.kind
-            ? previousRun.taskId
-            : null,
-        conversationId: this.steer?.conversationId ?? null,
+          : keyed
+            ? await this.newestSessionTaskOfStep(keyed.id, stepDefinition)
+            : previousRun?.kind === instructions.kind
+              ? previousRun.taskId
+              : null,
+        conversationId: this.steer?.conversationId ?? keyed?.id ?? null,
         createdAt: this.now,
       }),
       this.tx,
@@ -534,7 +608,129 @@ class CommandWriter {
     this.visitTaskEntities.set(task.id, task);
     await this.deps.pipelineRunRepo.setVisitTask(visit.id, task.id, this.tx);
     this.visits.set(visit.id, visit.withTaskId(task.id));
+    if (keyed) {
+      await this.writeKeyedInputMessage(keyed, queued.input);
+    }
     return task;
+  }
+
+  /**
+   * Locks a keyed visit's conversation, finding or creating it by `key` on
+   * entry (decision 6) and recording it on the visit. The visit takes the
+   * turn when no Task of the conversation is live (with the floor or
+   * waiting) and no older visit is held for it; otherwise it is held
+   * (decision 8): it stays `active` with no Task until the conversation's
+   * turn passes to it.
+   */
+  private async claimConversationTurn(
+    visit: StepVisitEntity,
+    key: string | null,
+  ): Promise<ConversationEntity | "held"> {
+    const conversation = visit.conversationId
+      ? await this.deps.conversationRepo.lock(visit.conversationId, this.tx)
+      : key === null
+        ? null
+        : await this.deps.conversationRepo.findOrCreateByKey(
+            this.run.projectId,
+            key,
+            this.now,
+            this.tx,
+          );
+    if (!conversation) {
+      throw new InvariantViolationError(
+        `Conversation ${visit.conversationId ?? "(none)"} of visit ${visit.id} is missing`,
+        "PIPELINE_RUN_VISIT_CONVERSATION_MISSING",
+      );
+    }
+    if (visit.conversationId !== conversation.id) {
+      await this.deps.pipelineRunRepo.setVisitConversation(
+        visit.id,
+        conversation.id,
+        this.tx,
+      );
+      this.visits.set(visit.id, visit.withConversationId(conversation.id));
+    }
+    const [live, held] = await Promise.all([
+      this.deps.taskRepo.listLiveByConversationId(conversation.id, this.tx),
+      this.deps.pipelineRunRepo.listHeldVisits(conversation.id, this.tx),
+    ]);
+    const place = held.findIndex((each) => each.visitId === visit.id);
+    const olderHeld = place === -1 ? held.length > 0 : place > 0;
+    return live.length > 0 || olderHeld ? "held" : conversation;
+  }
+
+  /**
+   * The Task a keyed step resumes (decision 7): the newest Task in the
+   * conversation from the same step definition (by key, so a new version of
+   * the step still resumes) with a saved session. Null starts fresh.
+   */
+  private async newestSessionTaskOfStep(
+    conversationId: UuidV7,
+    step: StepDefinitionEntity,
+  ): Promise<UuidV7 | null> {
+    const sessions = await this.deps.taskRunRepo.listSavedSessions(
+      { conversationId },
+      this.tx,
+    );
+    const checked = new Set<UuidV7>();
+    for (const session of [...sessions].reverse()) {
+      if (checked.has(session.taskId)) {
+        continue;
+      }
+      checked.add(session.taskId);
+      const task = await this.deps.taskRepo.load(session.taskId, this.tx);
+      const stepDefinitionId = task?.stepDefinitionId ?? null;
+      if (stepDefinitionId === null) {
+        continue;
+      }
+      if (stepDefinitionId === step.id) {
+        return session.taskId;
+      }
+      const other = await this.deps.stepDefinitionRepo.load(
+        stepDefinitionId,
+        this.tx,
+      );
+      if (other?.key === step.key) {
+        return session.taskId;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The keyed step's input as the conversation's person message, written
+   * when its Task is created so the transcript stays in turn order. Authored
+   * by the run's starter; a run no person started (an automation) writes it
+   * as Scarn, an external author.
+   */
+  private async writeKeyedInputMessage(
+    conversation: ConversationEntity,
+    input: JsonObject,
+  ): Promise<void> {
+    const author: PersonAuthor = this.run.triggeredByUserId
+      ? { authorUserId: this.run.triggeredByUserId }
+      : {
+          authorExternal: {
+            provider: "scarn",
+            id: this.run.startedByAutomationId ?? this.run.id,
+            displayName: "Scarn automation",
+          },
+        };
+    await this.deps.conversationRepo.save(
+      conversation.acceptPersonMessage(this.now),
+      this.tx,
+    );
+    this.messages.push(
+      await this.deps.conversationRepo.insertMessage(
+        ConversationMessageEntity.person({
+          conversationId: conversation.id,
+          ...author,
+          body: keyedInputMessageBody(input),
+          createdAt: this.now,
+        }),
+        this.tx,
+      ),
+    );
   }
 
   private async queueTask(queued: QueuedTask): Promise<void> {
@@ -635,6 +831,7 @@ class CommandWriter {
         ...this.deps,
         taskOutcomePort: noopTaskOutcomePort,
         endedTaskSessions: this.endedSessionObjectKeys,
+        taskPipelineRun: this.turnCollector,
       },
       this.tx,
     );
@@ -659,7 +856,9 @@ export const loadRunState = async (
 }> => {
   const [history, workItem, questions] = await Promise.all([
     deps.pipelineRunRepo.loadHistory(run.id, tx),
-    deps.workItemRepo.load(parseWorkItemId(run.workItemId), tx),
+    run.workItemId === null
+      ? null
+      : deps.workItemRepo.load(parseWorkItemId(run.workItemId), tx),
     deps.nodeVisitQuestionRepo.loadByRunId(run.id, tx),
   ]);
   const outcomes = await deps.taskRunSnapshotReader.loadOutcomes(
@@ -671,26 +870,129 @@ export const loadRunState = async (
     workItem,
     state: {
       run: run.toRunInfo(),
+      input: run.inputJson,
       visits: history.visits.map((visit) => visit.toEngineVisit()),
       laneGroups: history.laneGroups,
       lanes: history.lanes,
       visitTasks: history.visitTasks,
       tasks: outcomes.map(toTaskInfo),
       questions,
-      workItem: {
-        title: workItem?.title ?? "",
-        description: workItem?.description ?? null,
-        fields: workItem?.fields ?? {},
-      },
     },
   };
+};
+
+/**
+ * Creates the Task of a held visit (a keyed step visit waiting for its
+ * conversation's turn, decision 8) once the turn may pass to it, in `tx`:
+ * locks the run, then the conversation, and queues the Task as entering the
+ * step would have, with the step's input as the conversation's person
+ * message. The visit stays held while a Task of the conversation is live or
+ * an older visit is held for it. Null when the visit is no longer held (it
+ * ended, or already has a Task) or its run is gone.
+ */
+export const createTaskForHeldVisit = async (
+  ref: HeldVisitRef,
+  deps: AdvancePipelineRunDeps,
+  tx: DbExecutor,
+): Promise<AdvanceOutcome | null> => {
+  const before = await deps.pipelineRunRepo.lock(ref.pipelineRunId, tx);
+  if (!before?.isOpen) {
+    return null;
+  }
+  const version = await deps.pipelineGraphVersionRepo.load(
+    before.pipelineGraphVersionId,
+    tx,
+  );
+  if (!version) {
+    return null;
+  }
+  const { state, history, workItem } = await loadRunState(before, deps, tx);
+  const visit = history.visits.find((each) => each.id === ref.visitId);
+  if (visit?.nodeKind !== "step" || !visit.isHeld) {
+    return null;
+  }
+  const now = deps.timeProvider.now();
+  const task = queuedTaskForHeldVisit(version.definitionJson, state, visit.id, {
+    newId: createUuidV7,
+    now: now.toISOString(),
+  });
+  const writer = new CommandWriter(
+    before,
+    history,
+    version,
+    workItem,
+    now,
+    deps,
+    tx,
+    null,
+  );
+  await writer.apply({ type: "queueTask", task });
+  const outcome: AdvanceOutcome = {
+    run: before,
+    completion: null,
+    completions: [],
+    ignored: null,
+    messages: [...writer.messages],
+    queuedTaskIds: [...writer.queuedTaskIds],
+    endedSessionObjectKeys: [...writer.endedSessionObjectKeys],
+  };
+  for (const dropped of writer.droppedVisits) {
+    const advanced = Result.unwrap(
+      await advancePipelineRun(
+        ref.pipelineRunId,
+        { type: "task_dropped", ...dropped },
+        deps,
+        tx,
+      ),
+    );
+    outcome.run = advanced.run;
+    outcome.completion = advanced.completion;
+    outcome.completions.push(...advanced.completions);
+    outcome.messages.push(...advanced.messages);
+    outcome.queuedTaskIds.push(...advanced.queuedTaskIds);
+    outcome.endedSessionObjectKeys.push(...advanced.endedSessionObjectKeys);
+  }
+  return outcome;
+};
+
+/**
+ * Gives a keyed conversation's turn to its oldest held visit (decision 8 of
+ * `docs/plans/slack-mention-pipelines.md`), in `tx`, once no Task of the
+ * conversation is live. A held visit that queues no Task (its run closed,
+ * or its concurrency group was full) passes the turn to the next. Returns
+ * the runs the hand-off ended (a held visit's Task dropped by a full group).
+ */
+export const passConversationTurn = async (
+  conversationId: UuidV7,
+  deps: AdvancePipelineRunDeps,
+  tx: DbExecutor,
+  endedTaskSessions?: EndedTaskSessions,
+): Promise<RunCompletion[]> => {
+  const completions: RunCompletion[] = [];
+  const held = await deps.pipelineRunRepo.listHeldVisits(conversationId, tx);
+  for (const visit of held) {
+    const live = await deps.taskRepo.listLiveByConversationId(
+      conversationId,
+      tx,
+    );
+    if (live.length > 0) {
+      break;
+    }
+    const outcome = await createTaskForHeldVisit(visit, deps, tx);
+    for (const key of outcome?.endedSessionObjectKeys ?? []) {
+      endedTaskSessions?.add(key);
+    }
+    completions.push(...(outcome?.completions ?? []));
+  }
+  return completions;
 };
 
 /**
  * Every change to a run goes through here. In one transaction it locks the
  * run row (`SELECT … FOR UPDATE`), loads the whole run, asks the pure
  * `decide` what to do about `event`, and writes the commands it returns in
- * order. Report `completion` once the outermost transaction commits.
+ * order. A run it ends is told to `deps.pipelineRunEnded` in the same
+ * transaction; report `completions` once the outermost transaction commits.
  */
 export const advancePipelineRun = async (
   pipelineRunId: UuidV7,
@@ -766,16 +1068,19 @@ export const advancePipelineRun = async (
     for (const command of decided.commands) {
       await writer.apply(command);
     }
-    let after =
+    const written =
       writer.run === before
         ? before
         : await deps.pipelineRunRepo.save(writer.run, tx);
+    let after = written;
     const messages = [...writer.messages];
     const queuedTaskIds = [...writer.queuedTaskIds];
     const endedSessionObjectKeys = new Set([
       ...hookSessions,
       ...writer.endedSessionObjectKeys,
     ]);
+    const ownCompletion = detectRunCompletion(before, written);
+    const completions: RunCompletion[] = ownCompletion ? [ownCompletion] : [];
 
     for (const dropped of writer.droppedVisits) {
       const outcome = await advancePipelineRun(
@@ -793,11 +1098,38 @@ export const advancePipelineRun = async (
       for (const key of outcome.value.endedSessionObjectKeys) {
         endedSessionObjectKeys.add(key);
       }
+      completions.push(...outcome.value.completions);
+    }
+
+    for (const conversationId of writer.conversationTurns) {
+      completions.push(
+        ...(await passConversationTurn(
+          conversationId,
+          deps,
+          tx,
+          endedSessionObjectKeys,
+        )),
+      );
+    }
+
+    if (ownCompletion) {
+      const effects = await deps.pipelineRunEnded.ended(
+        written,
+        ownCompletion,
+        tx,
+      );
+      messages.push(...effects.messages);
+      queuedTaskIds.push(...effects.queuedTaskIds);
+      for (const key of effects.endedSessionObjectKeys) {
+        endedSessionObjectKeys.add(key);
+      }
+      completions.push(...effects.completions);
     }
 
     return Result.ok({
       run: after,
       completion: detectRunCompletion(before, after),
+      completions,
       ignored: decided.ignored ?? null,
       messages,
       queuedTaskIds,

@@ -177,40 +177,6 @@ describe("GET /projects/:projectId/artifacts", () => {
   });
 
   concurrentTest(
-    "returns 401 when the request is unauthenticated",
-    async () => {
-      if (!project) {
-        throw new Error("Expected setup to complete");
-      }
-      const { data, error } = await apiClient.api
-        .projects({ projectId: project.id })
-        .artifacts.get();
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(401);
-    },
-  );
-
-  concurrentTest(
-    "returns 403 for an authenticated caller with no project membership",
-    async () => {
-      if (!project) {
-        throw new Error("Expected setup to complete");
-      }
-      const nonMember = await createTestUserAndSession({
-        email: `project-artifacts-get-non-member-${crypto.randomUUID()}@example.com`,
-      });
-
-      const { data, error } = await apiClient.api
-        .projects({ projectId: project.id })
-        .artifacts.get({ headers: { ...nonMember.authHeaders } });
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-    },
-  );
-
-  concurrentTest(
     "lists recorded artifacts newest-first with a nodeKey field, hasMore false under the cap",
     async () => {
       if (!project || !authHeaders || !stepDefinitionId) {

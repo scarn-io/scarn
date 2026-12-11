@@ -1,15 +1,15 @@
 import type {
   RunDisplayStatus,
+  RunDetail,
   RunListPage,
-  RunWithVisits,
   PipelineDefinitionSummary,
   VisitThread,
 } from "./run-api-types";
 import type { ApiResult } from "./api-result";
 
 /**
- * The slice of the generated `ScarnClient` that `runs list` and
- * `runs thread` call. A real client matches it at runtime but not
+ * The slice of the generated `ScarnClient` that `runs list`,
+ * `runs get` and `runs thread` call. A real client matches it at runtime but not
  * structurally (the generated nullable fields are `unknown`; see
  * `./api-result.ts`), so the CLI casts once with
  * `as unknown as RunReadClient`.
@@ -29,7 +29,7 @@ export type RunReadClient = {
     }) => Promise<ApiResult<RunListPage>>;
     getPipelineExecution: (options: {
       path: { pipelineExecutionId: string };
-    }) => Promise<ApiResult<RunWithVisits>>;
+    }) => Promise<ApiResult<RunDetail>>;
     getVisitThread: (options: {
       path: { pipelineExecutionId: string; visitId: string };
     }) => Promise<ApiResult<VisitThread>>;

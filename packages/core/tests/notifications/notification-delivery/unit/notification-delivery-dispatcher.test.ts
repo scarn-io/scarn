@@ -81,6 +81,10 @@ class FakeNotificationRepo implements UserNotificationRepo {
     return Promise.resolve(0);
   }
 
+  deleteByPipelineRunIds(): Promise<number> {
+    return Promise.resolve(0);
+  }
+
   deleteByProjectId(): Promise<number> {
     return Promise.resolve(0);
   }

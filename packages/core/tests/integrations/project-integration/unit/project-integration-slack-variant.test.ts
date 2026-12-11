@@ -5,14 +5,12 @@ import {
   isIssueTrackerIntegration,
   isSlackIntegration,
   isUserCredentialIntegration,
-  type SlackIntegrationSettings,
 } from "@/integrations/project-integration/domain/project-integration-entity";
 import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 
 const projectId = parseUuidV7("0196917c-532c-75aa-b7d5-0a84b71a1f02");
 const installationRef = "0196917c-532c-75aa-b7d5-0a84b71a1f99";
-const updatedAt = new Date("2026-12-01T12:00:00Z");
 
 const slack = (
   channels = [
@@ -46,14 +44,11 @@ describe("SlackProjectIntegration", () => {
     expect(isUserCredentialIntegration(integration)).toBe(false);
   });
 
-  test("a new integration is active with read-only git and every other field from the project", () => {
+  test("a new integration is active with no error", () => {
     const integration = slack();
     expect(integration.status).toBe("active");
     expect(integration.lastError).toBeNull();
     expect(integration.installationRef).toBe(installationRef);
-    expect(integration.settings).toEqual({
-      git: { baseBranch: null, gitCredentials: "none" },
-    });
   });
 
   test("create through the companion dispatches on kind", () => {
@@ -91,7 +86,7 @@ describe("SlackProjectIntegration", () => {
     ).toBe("PROJECT_INTEGRATION_INSTALLATION_REQUIRED");
   });
 
-  test("withChannels replaces the channels and keeps the team and settings", () => {
+  test("withChannels replaces the channels and keeps the team", () => {
     const integration = slack();
     const next = integration.withChannels([
       { channelId: "C0EXAMPLE3", name: "ops" },
@@ -102,7 +97,6 @@ describe("SlackProjectIntegration", () => {
       teamId: "T0EXAMPLE1",
       channels: [{ channelId: "C0EXAMPLE3", name: "ops" }],
     });
-    expect(next.settings).toEqual(integration.settings);
     expect(integration.scope.channels).toHaveLength(2);
   });
 
@@ -121,34 +115,8 @@ describe("SlackProjectIntegration", () => {
     ).toBe("PROJECT_INTEGRATION_SLACK_CHANNEL_INVALID");
   });
 
-  test("withSettings replaces the override and stamps updatedAt", () => {
-    const integration = slack();
-    const settings: SlackIntegrationSettings = {
-      instructions: "Answer billing questions.",
-      git: { gitCredentials: "auto" },
-      timeoutSeconds: 600,
-    };
-    const next = integration.withSettings(settings, updatedAt);
-    expect(next.settings).toEqual(settings);
-    expect(next.updatedAt).toEqual(updatedAt);
-    expect(next.scope).toEqual(integration.scope);
-    expect(integration.settings).toEqual({
-      git: { baseBranch: null, gitCredentials: "none" },
-    });
-
-    settings.timeoutSeconds = 1;
-    expect(next.settings.timeoutSeconds).toBe(600);
-  });
-
-  test("withSettings to an empty override uses the project default for every field", () => {
-    expect(slack().withSettings({}, updatedAt).settings).toEqual({});
-  });
-
   test("round-trips through the flat row", () => {
-    const integration = slack().withSettings(
-      { environment: { name: "staging" } },
-      updatedAt,
-    );
+    const integration = slack();
     const row = integration.toJSON();
     expect(row).toMatchObject({
       kind: "slack",
@@ -156,7 +124,6 @@ describe("SlackProjectIntegration", () => {
       slackInstallationId: installationRef,
       lastSyncedAt: null,
       firstSyncHorizonDays: null,
-      settingsJson: { environment: { name: "staging" } },
     });
 
     const restored = ProjectIntegrationEntity.rehydrate(row);
@@ -164,7 +131,7 @@ describe("SlackProjectIntegration", () => {
     expect(restored.toJSON()).toEqual(row);
   });
 
-  test("rehydrate rejects a Slack row without its installation or settings", () => {
+  test("rehydrate rejects a Slack row without its installation", () => {
     const row = slack().toJSON();
     expect(
       errorCode(() =>
@@ -172,11 +139,6 @@ describe("SlackProjectIntegration", () => {
           ...row,
           slackInstallationId: null,
         }),
-      ),
-    ).toBe("PROJECT_INTEGRATION_ROW_INVALID");
-    expect(
-      errorCode(() =>
-        ProjectIntegrationEntity.rehydrate({ ...row, settingsJson: null }),
       ),
     ).toBe("PROJECT_INTEGRATION_ROW_INVALID");
     expect(
@@ -207,11 +169,6 @@ describe("SlackProjectIntegration", () => {
           ...jiraRow,
           slackInstallationId: installationRef,
         }),
-      ),
-    ).toBe("PROJECT_INTEGRATION_ROW_INVALID");
-    expect(
-      errorCode(() =>
-        ProjectIntegrationEntity.rehydrate({ ...jiraRow, settingsJson: {} }),
       ),
     ).toBe("PROJECT_INTEGRATION_ROW_INVALID");
     expect(ProjectIntegrationEntity.rehydrate(jiraRow).kind).toBe("jira");

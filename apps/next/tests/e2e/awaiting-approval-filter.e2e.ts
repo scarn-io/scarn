@@ -1,61 +1,36 @@
 import { expect, test } from "@playwright/test";
-import { LoginPage } from "./models/pages/login-page";
 import { ProjectWorkItemsPage } from "./models/pages/project-work-items-page";
 import { projectRoutePath } from "./models/pages/project-route";
 import { goToPage } from "./support/go-to-page";
 import { seedPendingCommentDraft } from "./support/seed-pending-comment-draft";
+import { createProject, createWorkItem } from "./support/seed";
 
 test("filters and badges work items by a pending agent-drafted comment", async ({
   page,
 }) => {
   test.slow();
-  const email = `awaiting-approval-${crypto.randomUUID()}@scarn.local`;
-
-  const loginPage = await goToPage(page, LoginPage, LoginPage.path());
-  const dashboard = await loginPage.signInAsDevUser(email);
-  const project = await dashboard.createProject({
+  const project = await createProject(page, {
     name: "Awaiting approval filter e2e",
-    gitUrl: "https://github.com/example/awaiting-approval-filter-e2e",
     description: "Covers the awaiting-approval filter and badge.",
   });
   const workItemsPath = `${projectRoutePath(project.location)}/work-items`;
 
-  // A detail-page URL, distinguished from `/work-items/new` (which already
-  // matches a bare `**/work-items/**` glob before the create navigation even
-  // happens) by requiring a UUID-shaped final segment.
-  const WORK_ITEM_DETAIL_URL_PATTERN =
-    /\/work-items\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
   // Two items: one that will get a pending draft, one that never does — the
   // filter and the badge both have to tell them apart.
-  await page.goto(`${workItemsPath}/new`);
-  await page.getByLabel("Add a title").fill("Retry logic drops the last job");
-  await page
-    .getByLabel("Add a description")
-    .fill("The retry backoff never terminates.");
-  await page.getByRole("button", { name: "Create" }).click();
-  await page.waitForURL(WORK_ITEM_DETAIL_URL_PATTERN);
-  const flaggedWorkItemId = new URL(page.url()).pathname.split("/").at(-1);
-  if (!flaggedWorkItemId) throw new Error("Expected a work item id in the URL");
-
-  await page.goto(`${workItemsPath}/new`);
-  await page.getByLabel("Add a title").fill("Unrelated housekeeping item");
-  await page.getByLabel("Add a description").fill("Nothing pending here.");
-  await page.getByRole("button", { name: "Create" }).click();
-  await page.waitForURL(WORK_ITEM_DETAIL_URL_PATTERN);
-
-  const resolveResponse = await page.request.get("/api/projects/resolve", {
-    params: {
-      username: project.location.username,
-      slug: project.location.projectSlug,
-    },
+  const flagged = await createWorkItem(page, {
+    projectId: project.id,
+    title: "Retry logic drops the last job",
+    description: "The retry backoff never terminates.",
   });
-  expect(resolveResponse.ok()).toBe(true);
-  const { id: projectId } = (await resolveResponse.json()) as { id: string };
+  await createWorkItem(page, {
+    projectId: project.id,
+    title: "Unrelated housekeeping item",
+    description: "Nothing pending here.",
+  });
 
   await seedPendingCommentDraft(page, {
-    projectId,
-    workItemId: flaggedWorkItemId,
+    projectId: project.id,
+    workItemId: flagged.id,
     body: "Draft comment awaiting approval for the e2e suite",
   });
 

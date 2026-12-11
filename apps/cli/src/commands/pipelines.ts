@@ -47,6 +47,7 @@ import {
 } from "../lib/push-connection-status";
 import {
   readPushedMcpServers,
+  readPushWarnings,
   resolvePushedMcpServerUrlsInRepo,
 } from "../lib/push-mcp-server-urls";
 import {
@@ -201,6 +202,7 @@ const runPush = (args: ArgumentsCamelCase<PushArguments>): Promise<void> =>
       });
     });
     const pushedMcpServers = readPushedMcpServers(resultPath);
+    const pushWarnings = readPushWarnings(resultPath);
     rmSync(resultDir, { recursive: true, force: true });
 
     if (exitCode !== 0) {
@@ -219,6 +221,7 @@ const runPush = (args: ArgumentsCamelCase<PushArguments>): Promise<void> =>
 
     task.succeed("Pushed environments, steps, built pipelines and automations");
     captureMilestone(AnalyticsEvents.CliPipelinePushed);
+    for (const warning of pushWarnings) reporter.warn(warning);
 
     const report = await pushConnectionReport({
       baseUrl,
@@ -331,9 +334,8 @@ const runPullBuilderDirectory = (
       );
     }
 
-    const fieldsMsg = result.workItemFieldsFile ? ", work-item-fields.ts" : "";
     reporter.success(
-      `Pull complete. ${String(result.pipelineFiles)} pipeline document(s), ${String(result.stepFiles)} step file(s)${fieldsMsg}.`,
+      `Pull complete. ${String(result.pipelineFiles)} pipeline document(s), ${String(result.stepFiles)} step file(s).`,
     );
   });
 

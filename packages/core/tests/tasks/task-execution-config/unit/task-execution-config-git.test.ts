@@ -135,4 +135,15 @@ describe("task execution config git", () => {
       onPushFailure: "warn",
     });
   });
+
+  concurrentTest.each([
+    { mode: "readWrite", message: "fix: {{workItem.title}}" },
+    { mode: "readOnly", baseBranch: "feature/{{workItem.platformKey}}" },
+  ] as const)("rejects a {{workItem.…}} token on write: %j", (git) => {
+    const parsed = repoConfigInputSchema.safeParse(git);
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.message).toMatch(
+      /is no longer supported: bind it into the step's input and use \{\{input\.…\}\}$/,
+    );
+  });
 });

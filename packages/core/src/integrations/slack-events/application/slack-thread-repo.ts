@@ -7,11 +7,27 @@ export type SlackThreadRepo = {
     key: SlackThreadKey,
     dbExecutor?: DbExecutor,
   ): Promise<SlackThread | null>;
-  /** The thread bound to Conversation `conversationId`, if any. */
-  findByConversationId(
-    conversationId: UuidV7,
-    dbExecutor?: DbExecutor,
-  ): Promise<SlackThread | null>;
+  findById(id: UuidV7, dbExecutor?: DbExecutor): Promise<SlackThread | null>;
+  /**
+   * The thread's row, inserted with `create` when it has none, locked for
+   * update until the transaction ends, so a concurrent mention in the same
+   * thread waits and the retention prune can't delete it meanwhile. An
+   * existing row is returned as it is (never replaced).
+   */
+  findOrCreate(
+    create: SlackThreadKey & { slackIntegrationId: UuidV7 },
+    dbExecutor: DbExecutor,
+  ): Promise<SlackThread>;
+  /**
+   * Deletes those of `ids` created before `createdBefore` that no pipeline
+   * run references, skipping threads another transaction holds. Returns
+   * the number deleted.
+   */
+  deleteWithoutRuns(
+    ids: readonly UuidV7[],
+    createdBefore: Date,
+    dbExecutor: DbExecutor,
+  ): Promise<number>;
   /**
    * Inserts the thread's row. Returns false, inserting nothing, when the
    * thread already has one: a row is never replaced.

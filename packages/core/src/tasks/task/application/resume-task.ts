@@ -45,7 +45,6 @@ export type ActOnTaskDeps = ConversationWriteDeps & {
   taskPipelineRun: TaskPipelineRunPort;
   endedTaskSessions?: OnTaskEndedDeps["endedTaskSessions"];
   taskGroup: OnTaskEndedDeps["taskGroup"];
-  slackThreadReply: OnTaskEndedDeps["slackThreadReply"];
   workNotifier: WorkNotifier;
 };
 

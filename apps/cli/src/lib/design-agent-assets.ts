@@ -15,9 +15,10 @@
 // The default pipeline is the scaffolder's starter pipeline
 // (`STARTER_PIPELINE_FILE` in `@scarn/worker`), so the file the agent is
 // told about is byte-for-byte the file already sitting in the user's
-// directory. `test/design-agent-default-pipeline.test.ts` compiles it against
-// the real SDK in one `tsc` pass and builds it, so SDK drift fails the build
-// instead of silently rotting the agent's reference material.
+// directory. `bun run typecheck` compiles it against the real SDK (see
+// `script/write-pipeline-asset-typecheck.ts`) and
+// `test/design-agent-default-pipeline.test.ts` builds it, so SDK drift fails
+// the build instead of silently rotting the agent's reference material.
 import agentPrompt from "../templates/design-agent/AGENT_PROMPT.md" with { type: "text" };
 import authoringReference from "../templates/design-agent/AUTHORING.md" with { type: "text" };
 import { STARTER_PIPELINE_FILE, STARTER_PIPELINE_KEY } from "@scarn/worker";
@@ -222,7 +223,7 @@ const HEALTH_CHECK_CATALOG_RENDERED: readonly HealthCheckCatalogExample[] =
 /**
  * Rendered examples, one per catalog entry, in catalog order.
  *
- * Exported so `test/design-agent-default-pipeline.test.ts` can compile each
+ * Exported so `script/write-pipeline-asset-typecheck.ts` can compile each
  * one against the real SDK through the same harness the default pipeline uses,
  * the same way `DEFAULT_PIPELINE_TEMPLATE` is compiled directly rather than
  * re-extracted from markdown.

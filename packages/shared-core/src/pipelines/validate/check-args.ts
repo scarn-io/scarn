@@ -3,7 +3,10 @@
  * missing, no extras, and every value's type compatible with the input.
  * A `partial` route's args are checked field by field without requiring the
  * fields it leaves out (the merge checks those), and a `{ list }` arg is
- * checked element by element against the input's item schema.
+ * checked element by element against the input's item schema. Args into a
+ * `succeed` node are the run's output, checked the same way against the
+ * document's `outputSchema`; with one, every transition into a succeed node
+ * must pass args, and without one, succeed takes none.
  */
 import {
   jsonPointer,
@@ -165,6 +168,15 @@ function checkReplyQuestions(
   }
 }
 
+/** What a transition's args are checked against: a step's input, or the run's output for a `succeed` node. */
+interface ArgsTarget {
+  /** How messages name the target, e.g. `"fix"` or `succeed node "done"`. */
+  label: string;
+  /** What one arg is called: `input` for a step, `output field` for a succeed node. */
+  field: string;
+  schema: RootedSchema;
+}
+
 export function checkArgs(ctx: ValidationContext, edge: Edge): void {
   const transition = transitionOf(ctx, edge);
   const args = transition.args ?? {};
@@ -174,13 +186,37 @@ export function checkArgs(ctx: ValidationContext, edge: Edge): void {
     return;
   }
   const site = siteFor(ctx, edge, "args");
+  const outputSchema = ctx.document.outputSchema;
+  if (target.kind === "succeed" && outputSchema !== undefined) {
+    if (transition.args === undefined) {
+      ctx.errors.push({
+        code: "missing_output",
+        path: jsonPointer(edge.pointer),
+        message: `"${edge.to}" is a succeed node and the pipeline declares an output, so every transition into it needs args: the run's output`,
+        hint: 'Pass args matching "outputSchema"',
+      });
+      return;
+    }
+    checkObjectArgs(ctx, site, edge, args, pointer, {
+      label: `succeed node "${edge.to}"`,
+      field: "output field",
+      schema: rooted(outputSchema),
+    });
+    return;
+  }
   if (target.kind === "succeed" || target.kind === "fail") {
     for (const name of Object.keys(args)) {
       ctx.errors.push({
         code: "extra_arg",
         path: jsonPointer([...pointer, name]),
-        message: `"${edge.to}" is a ${target.kind} node and takes no args`,
-        hint: `Remove "${name}"`,
+        message:
+          target.kind === "succeed"
+            ? `"${edge.to}" is a succeed node and the pipeline declares no output, so it takes no args`
+            : `"${edge.to}" is a fail node and takes no args`,
+        hint:
+          target.kind === "succeed"
+            ? `Remove "${name}", or declare "outputSchema"`
+            : `Remove "${name}"`,
       });
     }
     return;
@@ -194,7 +230,7 @@ export function checkArgs(ctx: ValidationContext, edge: Edge): void {
           resolveReferenceSchema(ctx, site, arg, [...pointer, name]),
         );
       } else if ("list" in arg) {
-        checkList(ctx, site, arg.list, rooted(true), name, edge.to, [
+        checkList(ctx, site, arg.list, rooted(true), name, `"${edge.to}"`, [
           ...pointer,
           name,
         ]);
@@ -209,7 +245,23 @@ export function checkArgs(ctx: ValidationContext, edge: Edge): void {
   if (ctx.steps[target.step] === undefined) {
     return;
   }
-  const input = inputSchemaOf(ctx, edge.to);
+  checkObjectArgs(ctx, site, edge, args, pointer, {
+    label: targetLabel(ctx, edge.to),
+    field: "input",
+    schema: inputSchemaOf(ctx, edge.to),
+  });
+}
+
+function checkObjectArgs(
+  ctx: ValidationContext,
+  site: Site,
+  edge: Edge,
+  args: Record<string, ArgValue>,
+  pointer: Segment[],
+  target: ArgsTarget,
+): void {
+  const transition = transitionOf(ctx, edge);
+  const { label, field, schema: input } = target;
   const declared = propertyNames(input);
   const extrasAllowed = acceptsExtras(input);
   for (const [name, arg] of Object.entries(args)) {
@@ -223,18 +275,18 @@ export function checkArgs(ctx: ValidationContext, edge: Edge): void {
       ctx.errors.push({
         code: "extra_arg",
         path: jsonPointer(at),
-        message: `${targetLabel(ctx, edge.to)} has no input "${name}"`,
+        message: `${label} has no ${field} "${name}"`,
         hint:
           suggestion !== undefined
             ? `Did you mean "${suggestion}"?`
             : declared.length > 0
-              ? `Its inputs are ${quoteList(declared)}`
-              : "It takes no inputs; remove the arg",
+              ? `Its ${field}s are ${quoteList(declared)}`
+              : `It takes no ${field}s; remove the arg`,
       });
       if (typeof arg === "string") {
         resolveReferenceSchema(ctx, site, arg, at);
       } else if ("list" in arg) {
-        checkList(ctx, site, arg.list, rooted(true), name, edge.to, at);
+        checkList(ctx, site, arg.list, rooted(true), name, label, at);
       }
       continue;
     }
@@ -253,7 +305,7 @@ export function checkArgs(ctx: ValidationContext, edge: Edge): void {
         arg.list,
         itemsSchema(targetSchema),
         name,
-        edge.to,
+        label,
         at,
       );
       continue;
@@ -274,7 +326,7 @@ export function checkArgs(ctx: ValidationContext, edge: Edge): void {
       ctx.errors.push({
         code: "type_mismatch",
         path: jsonPointer(at),
-        message: `"${arg}" is ${describeSchema(source)}, but ${targetLabel(ctx, edge.to)} needs "${name}" to be ${describeSchema(targetSchema)}`,
+        message: `"${arg}" is ${describeSchema(source)}, but ${label} needs "${name}" to be ${describeSchema(targetSchema)}`,
         ...(suggestion === undefined
           ? {}
           : { hint: `Did you mean "${suggestion}"?` }),
@@ -293,7 +345,7 @@ export function checkArgs(ctx: ValidationContext, edge: Edge): void {
     ctx.errors.push({
       code: "missing_arg",
       path: jsonPointer([...pointer, name]),
-      message: `missing; ${targetLabel(ctx, edge.to)} requires ${name} (${describeSchema(expected)})`,
+      message: `missing; ${label} requires ${name} (${describeSchema(expected)})`,
       ...(suggestion === undefined
         ? {}
         : { hint: `Did you mean "${suggestion}"?` }),
@@ -307,7 +359,7 @@ function checkList(
   list: readonly ArgElement[],
   item: RootedSchema,
   name: string,
-  to: string,
+  label: string,
   pointer: Segment[],
 ): void {
   list.forEach((element, index) => {
@@ -327,7 +379,7 @@ function checkList(
       ctx.errors.push({
         code: "type_mismatch",
         path: jsonPointer(at),
-        message: `"${element}" is ${describeSchema(source)}, but ${targetLabel(ctx, to)} needs each element of "${name}" to be ${describeSchema(item)}`,
+        message: `"${element}" is ${describeSchema(source)}, but ${label} needs each element of "${name}" to be ${describeSchema(item)}`,
       });
     }
   });

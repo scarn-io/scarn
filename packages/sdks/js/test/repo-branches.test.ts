@@ -56,19 +56,19 @@ describe("Repo branch options", () => {
 describe("compileRepo — baseBranch tokens", () => {
   test("each token kind compiles from proxies", () => {
     const config = compileRepo<
-      { ticket: { id: string } },
+      { ticket: { id: string; platformKey: string } },
       unknown,
       { TICKET_NUMBER: string }
-    >(({ input, env, workItem }) =>
+    >(({ input, env }) =>
       Repo.readWrite({
-        baseBranch: `feature/${input.ticket.id}-${env.TICKET_NUMBER}-${workItem.platformKey}`,
+        baseBranch: `feature/${input.ticket.id}-${env.TICKET_NUMBER}-${input.ticket.platformKey}`,
         workBranch: WorkBranch.base(),
       }),
     );
     expect(config).toEqual({
       mode: "readWrite",
       baseBranch:
-        "feature/{{input.ticket.id}}-{{env.TICKET_NUMBER}}-{{workItem.platformKey}}",
+        "feature/{{input.ticket.id}}-{{env.TICKET_NUMBER}}-{{input.ticket.platformKey}}",
       workBranch: { kind: "base" },
     });
   });
@@ -93,8 +93,6 @@ describe("compileRepo — baseBranch tokens", () => {
 
   test.each([
     ["{{scarn.artifactsDir}}", "unknown root"],
-    ["{{workItem.title}}", "workItem key other than platformKey"],
-    ["{{workItem}}", "bare workItem"],
     ["{{env}}", "bare env"],
     ["{{env.A.B}}", "nested env"],
     ["{{result.branch}}", "result"],

@@ -40,7 +40,8 @@ const stepTargetShape = {
 const pipelineTargetShape = {
   kind: z.literal("pipeline"),
   to: z.string(),
-  on: storedSubjectSchema,
+  args: z.record(z.string(), storedArgValueSchema).optional(),
+  on: storedSubjectSchema.optional(),
 };
 const attachTargetShape = { kind: z.literal("attach"), automation: z.string() };
 const skipTargetShape = { kind: z.literal("skip") };
@@ -91,6 +92,11 @@ const storedRuleV1Schema = z.discriminatedUnion("event", [
     timezone: z.string().optional(),
     concurrency: z.object({ max: z.number(), waiting: z.number() }).optional(),
     concurrencyGroups: z.array(z.string()).optional(),
+    next: storedNextV1Schema,
+  }),
+  z.object({
+    key: storedRuleKeySchema,
+    event: z.literal("slack.mention"),
     next: storedNextV1Schema,
   }),
 ]);

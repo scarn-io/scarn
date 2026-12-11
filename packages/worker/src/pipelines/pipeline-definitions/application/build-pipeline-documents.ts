@@ -15,7 +15,11 @@ import {
   type StepCatalog,
 } from "@scarn/sdk/contracts/pipeline-document";
 import { formatIssue } from "@scarn/sdk/pipelines";
-import { validatePipeline } from "@scarn/shared-core/pipelines";
+import {
+  validatePipeline,
+  type ValidationError,
+  type ValidationWarning,
+} from "@scarn/shared-core/pipelines";
 import {
   formatBuildFailure,
   formatLocatedValidationError,
@@ -67,11 +71,7 @@ export type BuildPipelineDocumentsResult = {
 };
 
 /** Generated or config files in the builder directory that are never pipelines. */
-const NON_PIPELINE_SOURCES = new Set([
-  "push.ts",
-  BUILD_SCRIPT_FILENAME,
-  "work-item-fields.ts",
-]);
+const NON_PIPELINE_SOURCES = new Set(["push.ts", BUILD_SCRIPT_FILENAME]);
 
 /** The `.ts` files `build` imports when no file is given. */
 export function listPipelineSourceFiles(builderDir: string): string[] {
@@ -146,25 +146,30 @@ async function serverCatalogFor(
   return fetch(missing);
 }
 
+/** The validator's errors and warnings, each located in the pipeline's source. */
 function validate(
   pipeline: BuiltPipeline,
   server: ServerCatalogResult,
-): string[] {
+): { errors: string[]; warnings: string[] } {
   const unknown = missingStepKeys(pipeline);
   if (!server.ok && unknown.length > 0) {
-    return unknown.map(
+    const errors = unknown.map(
       (key) =>
         `Step "${key}" isn't defined in this directory, and the server's steps couldn't be read (${server.reason}). Define the step locally, or run \`scarn auth login\` so the build can check it against the server.`,
     );
+    return { errors, warnings: [] };
   }
   const catalog = mergeCatalogs(
     pipeline.steps,
     server.ok ? server.catalog : {},
   );
   const result = validatePipeline(pipeline.document, catalog);
-  return result.errors.map((error) =>
-    formatLocatedValidationError(pipeline.sourceMap, error),
-  );
+  const locate = (issue: ValidationError | ValidationWarning) =>
+    formatLocatedValidationError(pipeline.sourceMap, issue);
+  return {
+    errors: result.errors.map(locate),
+    warnings: result.warnings.map(locate),
+  };
 }
 
 function duplicateKeyErrors(reports: BuiltFileReport[]): void {
@@ -223,7 +228,9 @@ export async function buildPipelineDocuments(
     }
     if (!result.pipeline) continue;
     const report = emit("pipeline", result.pipeline, result.file, check);
-    report.errors.push(...validate(result.pipeline, server));
+    const { errors, warnings } = validate(result.pipeline, server);
+    report.errors.push(...errors);
+    report.warnings.push(...warnings);
     reports.push(report);
   }
   duplicateKeyErrors(reports);

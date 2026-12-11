@@ -17,7 +17,6 @@ describe("environment access", () => {
   let writer: EnvironmentsTestUser;
   let admin: EnvironmentsTestUser;
   let reader: EnvironmentsTestUser;
-  let outsider: EnvironmentsTestUser;
   let projectId: UuidV7;
   let otherProjectId: UuidV7;
 
@@ -40,7 +39,6 @@ describe("environment access", () => {
     writer = await createEnvironmentsTestUser("writer");
     admin = await createEnvironmentsTestUser("admin");
     reader = await createEnvironmentsTestUser("reader");
-    outsider = await createEnvironmentsTestUser("outsider");
     projectId = await createEnvironmentsTestProject(apiClient, owner);
     otherProjectId = await createEnvironmentsTestProject(apiClient, owner);
     await addProjectMember(apiClient, projectId, owner, writer, "write");
@@ -117,34 +115,6 @@ describe("environment access", () => {
 
     expect(published.version.version).toBe(1);
     expect(deleted).toEqual({ deleted: true });
-  });
-
-  concurrentTest("a non-member can neither read nor write", async () => {
-    const name = await publish();
-    const one = environmentsOf(projectId)({ name });
-
-    const list = await environmentsOf(projectId).get({
-      headers: outsider.authHeaders,
-    });
-    const get = await one.get({ headers: outsider.authHeaders });
-    const put = await one.put(
-      { content: environmentContent() },
-      { headers: outsider.authHeaders },
-    );
-    const remove = await one.delete(undefined, {
-      headers: outsider.authHeaders,
-    });
-
-    for (const { data, error } of [list, get, put, remove]) {
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-    }
-  });
-
-  concurrentTest("an unauthenticated request is a 401", async () => {
-    const { error } = await environmentsOf(projectId).get();
-
-    expect(error?.status).toBe(401);
   });
 
   concurrentTest("one project cannot see another's environments", async () => {

@@ -58,6 +58,24 @@ function reach(target: object): object {
   };
 }
 
+const NO_INPUT_SCHEMA: JsonSchema = {
+  type: "object",
+  properties: {},
+  additionalProperties: false,
+};
+
+/**
+ * The pipeline run: `run.input` is the input the run was started with. Its
+ * refs mean the same value in every callback, so they have no owner.
+ */
+export function makeRun(inputSchema: JsonSchema | undefined): object {
+  return {
+    get input() {
+      return rootPlaceholder("run.input", inputSchema ?? NO_INPUT_SCHEMA);
+    },
+  };
+}
+
 export type ContextKind = "next" | "catch";
 
 /** The `r` for a callback on `node`'s chain. */
@@ -78,6 +96,20 @@ export function makeContext(node: NodeDef, kind: ContextKind): object {
       input: owned("input", schemaOf(node, "input")),
     });
   }
+  return context;
+}
+
+/** The `r` for a step's `conversation` callback: the run, and the step's own input. */
+export function makeConversationContext(node: NodeDef, run: object): object {
+  const context: Record<string, unknown> = {};
+  Object.defineProperties(context, {
+    run: { value: run, enumerable: true },
+    input: {
+      get: () =>
+        rootPlaceholder("input", schemaOf(node, "input"), { owner: context }),
+      enumerable: true,
+    },
+  });
   return context;
 }
 

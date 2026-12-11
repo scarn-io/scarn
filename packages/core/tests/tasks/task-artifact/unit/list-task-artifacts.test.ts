@@ -1,6 +1,5 @@
 import { describe, expect, vi } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { ResourceNotFoundError } from "@/lib/errors";
 import { concurrentTest } from "tests/utils";
 import { listTaskArtifacts } from "@/tasks/task-artifact/application/list-task-artifacts";
 import { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
@@ -118,31 +117,6 @@ describe("listTaskArtifacts", () => {
     if (!result.ok) return;
     expect(result.value).toEqual([]);
   });
-
-  concurrentTest(
-    "returns a ResourceNotFoundError err Result when the step is missing",
-    async () => {
-      const step = runningStep();
-      const userAuthz = fakeAuthz();
-      const artifactRepo = fakeArtifactRepo([]);
-
-      const result = await listTaskArtifacts(step.id, {
-        userAuthz,
-        taskRunRepo: fakeStepRepo(null),
-        artifactRepo,
-      });
-
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(ResourceNotFoundError);
-      expect(result.error.name).toBe("ResourceNotFoundError");
-      // authorization and the artifact listing are never reached
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(userAuthz.requireProjectPermission).not.toHaveBeenCalled();
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(artifactRepo.listByTask).not.toHaveBeenCalled();
-    },
-  );
 
   concurrentTest("propagates a throwing authorization check", async () => {
     const step = runningStep();

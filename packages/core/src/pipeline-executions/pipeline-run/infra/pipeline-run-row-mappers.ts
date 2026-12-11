@@ -22,6 +22,8 @@ import {
   readStoredLane,
   readStoredNodeVisit,
   readStoredPipelineRunError,
+  readStoredPipelineRunInput,
+  readStoredPipelineRunOutput,
 } from "../contracts/pipeline-run-state-stored";
 
 /**
@@ -56,19 +58,33 @@ export const readRunRow = (
   if (!error.success) {
     return error;
   }
+  const input = readStoredPipelineRunInput(row.inputJson);
+  if (!input.success) {
+    return input;
+  }
+  const output = readStoredPipelineRunOutput(row.outputJson);
+  if (!output.success) {
+    return output;
+  }
   return {
     success: true,
     value: PipelineRunEntity.rehydrate({
       id: row.id as UuidV7,
       projectId: row.projectId as UuidV7,
-      workItemId: row.workItemId as UuidV7,
+      workItemId: row.workItemId as UuidV7 | null,
       pipelineGraphId: row.pipelineGraphId as UuidV7,
       pipelineGraphVersionId: row.pipelineGraphVersionId as UuidV7,
       status: row.status,
+      inputJson: input.value,
+      outputJson: output.value,
       endNodeId: row.endNodeId,
       errorJson: error.value as AnyJsonValue | null,
       triggeredByUserId: row.triggeredByUserId as UuidV7 | null,
       startedByAutomationId: row.startedByAutomationId as UuidV7 | null,
+      startedByScheduleId: row.startedByScheduleId as UuidV7 | null,
+      scheduledFor: row.scheduledFor,
+      startedBySlackThreadId: row.startedBySlackThreadId as UuidV7 | null,
+      startedBySlackEventId: row.startedBySlackEventId,
       cancelledByUserId: row.cancelledByUserId as UuidV7 | null,
       startedAt: row.startedAt,
       completedAt: row.completedAt,
@@ -97,6 +113,7 @@ export const runEntityToUpdate = (run: PipelineRunEntity) => ({
   status: run.status,
   endNodeId: run.endNodeId,
   errorJson: run.errorJson,
+  outputJson: run.outputJson,
   cancelledByUserId: run.cancelledByUserId,
   startedAt: run.startedAt,
   completedAt: run.completedAt,
@@ -109,8 +126,13 @@ export const runEntityToRow = (run: PipelineRunEntity) => ({
   workItemId: run.workItemId,
   pipelineGraphId: run.pipelineGraphId,
   pipelineGraphVersionId: run.pipelineGraphVersionId,
+  inputJson: run.inputJson,
   triggeredByUserId: run.triggeredByUserId,
   startedByAutomationId: run.startedByAutomationId,
+  startedByScheduleId: run.startedByScheduleId,
+  scheduledFor: run.scheduledFor,
+  startedBySlackThreadId: run.startedBySlackThreadId,
+  startedBySlackEventId: run.startedBySlackEventId,
   createdAt: run.createdAt ?? new Date(),
   ...runEntityToUpdate(run),
 });
@@ -135,8 +157,9 @@ export const resultTaskIdOf = (
  * with `resultTaskIdOf`.
  */
 /**
- * `conversationId` is the visit's Task's (`tasks.conversation_id`). A wait
- * visit whose `result` doesn't match its shapes is unreadable too.
+ * `conversationId` is the visit's own (`node_visits.conversation_id`, a keyed
+ * step's), else its Task's (`tasks.conversation_id`); the loader picks it.
+ * A wait visit whose `result` doesn't match its shapes is unreadable too.
  */
 export const readVisitRow = (
   row: VisitRow,

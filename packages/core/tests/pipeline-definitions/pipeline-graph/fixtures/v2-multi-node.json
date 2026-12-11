@@ -5,17 +5,12 @@
     "schemaVersion": 1,
     "key": "release-train",
     "title": "Release train",
-    "workItemFields": {
-      "scan": "scan",
-      "services": "services",
-      "failMode": "failMode"
-    },
     "start": {
       "to": "prepare-release",
       "args": {
-        "title": "workItem.title",
-        "scan": "workItem.fields.scan",
-        "services": "workItem.fields.services",
+        "title": { "value": "Release 4.2" },
+        "scan": { "value": true },
+        "services": { "value": [{ "name": "api" }, { "name": "web" }] },
         "pinned": { "value": { "channel": "stable" } }
       }
     },

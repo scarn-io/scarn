@@ -5,7 +5,6 @@ import {
   createShowCommand,
   type PipelineShowDependencies,
 } from "../src/commands/pipelines-show";
-import { runCli } from "./utils";
 
 setDefaultTimeout(15_000);
 
@@ -115,13 +114,6 @@ async function rejection(promise: Promise<unknown>): Promise<Error> {
 }
 
 describe("scarn pipelines show", () => {
-  test("pipelines --help lists show", async () => {
-    const result = await runCli(["pipelines", "--help"]);
-
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("show <pipeline>");
-  });
-
   test("prints the active version's nodes and ends with the runs hint", async () => {
     const { stdout, versionPaths } = await runShow(["ship-it"]);
 

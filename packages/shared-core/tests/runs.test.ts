@@ -1,14 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { formatRunList, formatVisitThread } from "../src/format-runs";
+import {
+  formatRun,
+  formatRunList,
+  formatVisitThread,
+} from "../src/format-runs";
 import {
   findPipelineDefinition,
+  gatherRun,
   gatherRunList,
   gatherVisitThread,
 } from "../src/gather-runs";
 import type {
+  RunDetail,
   RunListItem,
   RunVisit,
-  RunWithVisits,
   VisitThread,
 } from "../src/lib/run-api-types";
 import type { RunReadClient } from "../src/lib/run-read-client";
@@ -28,14 +33,16 @@ function visit(overrides: Partial<RunVisit>): RunVisit {
     status: "succeeded",
     routing: null,
     tasks: [],
+    questions: [],
     createdAt: "2026-01-02T00:00:00.000Z",
     completedAt: null,
     ...overrides,
   };
 }
 
-const run: RunWithVisits = {
+const run: RunDetail = {
   id: RUN_ID,
+  projectId: PROJECT_ID,
   workItemId: "work-item-1",
   workItemTitle: "Fix login",
   pipelineDefinitionId: PIPELINE_ID,
@@ -51,6 +58,14 @@ const run: RunWithVisits = {
     }),
     visit({ id: "wait-1", nodeId: "approve", nodeKind: "wait" }),
   ],
+  waitingFor: "decision",
+  endNodeId: null,
+  error: null,
+  startedAt: "2026-01-02T00:00:00.000Z",
+  completedAt: null,
+  createdAt: "2026-01-02T00:00:00.000Z",
+  input: { ticket: "LOGIN-1" },
+  output: null,
 };
 
 const listItem: RunListItem = {
@@ -101,7 +116,7 @@ const thread: VisitThread = {
 
 type Calls = { listQuery?: unknown; threadPath?: unknown };
 
-function fakeClient(calls: Calls): RunReadClient {
+function fakeClient(calls: Calls, detail: RunDetail = run): RunReadClient {
   return {
     pipelineExecutions: {
       listPipelineExecutions: ({ query }) => {
@@ -111,7 +126,7 @@ function fakeClient(calls: Calls): RunReadClient {
           pagination: { page: 1, pageSize: 1, total: 3 },
         });
       },
-      getPipelineExecution: () => ok(run),
+      getPipelineExecution: () => ok(detail),
       getVisitThread: ({ path }) => {
         calls.threadPath = path;
         return ok(thread);
@@ -200,6 +215,57 @@ describe("runs list", () => {
 `);
   });
 
+  test("a run with no work item shows only its pipeline", () => {
+    expect(
+      formatRunList({
+        page: {
+          items: [
+            {
+              ...listItem,
+              workItemId: null,
+              workItemTitle: null,
+              status: "running",
+              error: null,
+              completedAt: null,
+              openNodeIds: ["build"],
+            },
+          ],
+          pagination: { page: 1, pageSize: 25, total: 1 },
+        },
+        pipelineKeys: { [PIPELINE_ID]: "ship-it" },
+      }),
+    ).toMatchInlineSnapshot(`
+      "Pipeline runs (1 of 1), newest first
+        ● 0196a000…00bb  ship-it
+            0196a000-0000-7000-8000-0000000000bb  running  at build  started 2026-01-02T00:00:00.000Z
+            no work item
+
+      → scarn runs thread 0196a000-0000-7000-8000-0000000000bb --step build"
+    `);
+  });
+
+  test("a waiting run names what it waits for", () => {
+    const text = formatRunList({
+      page: {
+        items: [
+          {
+            ...listItem,
+            status: "waiting",
+            waitingFor: "reply",
+            error: null,
+            completedAt: null,
+            openNodeIds: ["build"],
+          },
+        ],
+        pagination: { page: 1, pageSize: 25, total: 1 },
+      },
+      pipelineKeys: { [PIPELINE_ID]: "ship-it" },
+    });
+
+    expect(text).toContain("ship-it  Fix login");
+    expect(text).toContain("waiting for reply  at build");
+  });
+
   test("says so when nothing matches", () => {
     expect(
       formatRunList({
@@ -207,6 +273,65 @@ describe("runs list", () => {
         pipelineKeys: {},
       }),
     ).toBe("No pipeline runs match.");
+  });
+});
+
+describe("runs get", () => {
+  test("renders a waiting run with its input and no output", async () => {
+    const gathered = await gatherRun({ client: fakeClient({}), runId: RUN_ID });
+
+    expect(formatRun(gathered)).toMatchInlineSnapshot(`
+      "Pipeline run 0196a000-0000-7000-8000-0000000000bb
+      Pipeline:  ship-it
+      Status:    ‼ waiting for decision
+      Work item: work-item-1  Fix login
+      Created:   2026-01-02T00:00:00.000Z
+      Started:   2026-01-02T00:00:00.000Z
+      Completed: not yet
+
+      Input:
+        {
+          "ticket": "LOGIN-1"
+        }
+
+      Output: none
+
+      → scarn runs thread 0196a000-0000-7000-8000-0000000000bb --step build"
+    `);
+  });
+
+  test("renders a succeeded run's output and a failed run's error", async () => {
+    const succeeded = await gatherRun({
+      client: fakeClient(
+        {},
+        {
+          ...run,
+          status: "succeeded",
+          waitingFor: null,
+          endNodeId: "done",
+          completedAt: "2026-01-02T00:10:00.000Z",
+          output: { summary: "Fixed", prUrl: "https://example.test/pr/1" },
+        },
+      ),
+      runId: RUN_ID,
+    });
+    const text = formatRun(succeeded);
+    expect(text).toContain("succeeded at done");
+    expect(text).toContain('"prUrl": "https://example.test/pr/1"');
+
+    const failed = await gatherRun({
+      client: fakeClient(
+        {},
+        {
+          ...run,
+          status: "failed",
+          waitingFor: null,
+          error: { name: "StepFailed", message: "build failed" },
+        },
+      ),
+      runId: RUN_ID,
+    });
+    expect(formatRun(failed)).toContain("Error:     StepFailed: build failed");
   });
 });
 
@@ -239,6 +364,20 @@ Run 2  ● running  run-2  2026-01-02T00:05:00.000Z  session restored
 
 → scarn logs run-2"
 `);
+  });
+
+  test("a visit with no Task runs yet says so", () => {
+    const text = formatVisitThread({
+      runId: RUN_ID,
+      stepKey: "build",
+      visit: visit({ status: "waiting" }),
+      attemptNumber: 1,
+      attemptCount: 1,
+      thread: { visitId: "visit-1", nodeId: "build", runs: [] },
+    });
+
+    expect(text).toContain('Thread of step "build"');
+    expect(text).toContain("No Task runs yet.");
   });
 
   test("refuses wait nodes, which have no thread", async () => {

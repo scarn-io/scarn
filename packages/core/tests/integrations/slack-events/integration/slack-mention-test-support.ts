@@ -4,7 +4,7 @@ import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-co
 import { SlackProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
 import { SLACK_MESSAGE_TOPIC } from "@/integrations/slack-events/contracts/slack-message-payload-stored";
 import { getDb } from "@/lib/db";
-import { outboxMessages, projects, tasks } from "@/lib/db/schema";
+import { outboxMessages, projects } from "@/lib/db/schema";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { environmentContent } from "tests/pipeline-definitions/environment/integration/environment-test-support";
 import { createScarnTreaty } from "tests/treaty";
@@ -17,8 +17,7 @@ export const CHANNEL_NAME = "general";
 
 /**
  * A project whose Slack integration listens in {@link CHANNEL}, with the
- * calls the mention tests make as its owner: the integration's settings, the
- * project's chat defaults and environments, and a worker's claim, context
+ * calls the mention tests make as its owner: the project's chat defaults and environments, and a worker's claim, context
  * and answer for a chat's run.
  */
 export const setUpSlackMentionProject = async (
@@ -58,14 +57,6 @@ export const setUpSlackMentionProject = async (
     }),
   );
   const integrationId = parseUuidV7(integration.id);
-
-  const setSettings = async (settings: ChatConfigLayer) =>
-    await unwrapAsync(
-      apiClient.api
-        .projects({ projectId })
-        .integrations({ integrationId })
-        .slack.patch({ settings }, { headers }),
-    );
 
   const setChatDefaults = async (chatDefaults: ChatConfigLayer | null) => {
     await getDb()
@@ -143,7 +134,6 @@ export const setUpSlackMentionProject = async (
     projectId,
     installationId,
     integrationId,
-    setSettings,
     setChatDefaults,
     publishEnvironment,
     listed,
@@ -158,12 +148,6 @@ export const setUpSlackMentionProject = async (
 export type SlackMentionProject = Awaited<
   ReturnType<typeof setUpSlackMentionProject>
 >;
-
-export const tasksOf = (integrationId: UuidV7) =>
-  getDb()
-    .select()
-    .from(tasks)
-    .where(eq(tasks.startedByIntegrationId, integrationId));
 
 export const slackMessagesIn = (orderingKey: string) =>
   getDb()

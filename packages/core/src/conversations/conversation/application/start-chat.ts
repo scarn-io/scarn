@@ -23,14 +23,10 @@ import {
   validateChatConfig,
   type ValidateChatConfigDeps,
 } from "@scarn/core/conversations/chat-config/application/validate-chat-config";
-import {
-  chatConcurrencyDeclarer,
-  integrationChatConfigSource,
-} from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
+import { chatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
 import {
   resolveChatConfig,
   type ChatConfig,
-  type ChatConfigLayer,
 } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import {
   createRepoConversationInputSchema,
@@ -38,61 +34,16 @@ import {
   type CreatedRepoConversationContract,
 } from "../contracts/conversation-contracts";
 import { ConversationEntity } from "../domain/conversation-entity";
-import {
-  ConversationMessageEntity,
-  type ConversationMessageExternalAuthor,
-} from "../domain/conversation-message-entity";
+import { ConversationMessageEntity } from "../domain/conversation-message-entity";
 import { REPO_ASK_PROMPT } from "../domain/repo-ask-prompt";
 import type { ConversationRepo } from "./conversation-repo";
 
 /**
- * Where a chat was started, and so who starts it and the surface layer of
- * its config (decision 10).
- *
- * - `web`: a person in the web app. Needs `executions:write` on the
- *   project; the person starts the Task and writes the first message. No
- *   surface layer.
- * - `integration`: a project integration (a mapped Slack channel) on behalf
- *   of someone outside Scarn. The caller has already decided the start is
- *   allowed (being in a mapped channel is the permission) and that
- *   `integrationId` belongs to the project. The Task has no starting user
- *   (decision 13) and `author` writes the first message (decision 14).
+ * Where a chat was started: a person in the web app (`web`). They need
+ * `executions:write` on the project, start the Task and write the first
+ * message.
  */
-export type ChatSource =
-  | { kind: "web"; userAuthz: UserAuthorizationService }
-  | {
-      kind: "integration";
-      integrationId: UuidV7;
-      surface: ChatConfigLayer | null;
-      author: ConversationMessageExternalAuthor;
-    };
-
-const surfaceLayerOf = (source: ChatSource): ChatConfigLayer | null => {
-  switch (source.kind) {
-    case "web":
-      return null;
-    case "integration":
-      return source.surface;
-  }
-};
-
-const starterOf = (source: ChatSource) => {
-  switch (source.kind) {
-    case "web":
-      return {
-        task: { startedByUserId: source.userAuthz.actorId },
-        author: { authorUserId: source.userAuthz.actorId },
-      };
-    case "integration":
-      return {
-        task: {
-          startedByUserId: null,
-          startedByIntegrationId: source.integrationId,
-        },
-        author: { authorExternal: source.author },
-      };
-  }
-};
+export type ChatSource = { kind: "web"; userAuthz: UserAuthorizationService };
 
 export type StartChatDeps = StartTaskDeps &
   ApplyEnvironmentSelectionDeps &
@@ -129,8 +80,8 @@ const chatExecutionConfig = (projectId: UuidV7, config: ChatConfig) =>
  * its chat Task (no work item; its grants are the config's
  * `features.workItems`, all on `project`) with a queued `initial` run.
  * The Task is marked with the chat config resolved from the input's
- * `overrides` (environment and git for this chat only), `source`'s surface
- * layer and the project's chat defaults (decision 10), checked again here
+ * `overrides` (environment and git for this chat only) and the project's
+ * chat defaults (decision 10), checked again here
  * (decision 5; a 422 `CHAT_CONFIG_*` stores nothing). Its prompt is the
  * config's `instructions`, else the built-in repo-ask prompt (decision 4);
  * its execution config takes the config's git, and runs in the config's
@@ -141,10 +92,9 @@ const chatExecutionConfig = (projectId: UuidV7, config: ChatConfig) =>
  * leaves it `waiting_for_concurrency_slot` with no run (`taskRunId` null),
  * and one with no room throws `ConcurrencyGroupFullError` (409) and the
  * transaction stores nothing. Each run times out after the config's
- * `timeoutSeconds` (decision 8). A web start needs
- * `executions:write`, which also covers turning on git credentials in
- * `overrides` (decision 11); an integration start is authorized by its caller
- * (see `ChatSource`). The repo is the project's `gitUrl`, which every
+ * `timeoutSeconds` (decision 8). A start needs `executions:write`, which
+ * also covers turning on git credentials in `overrides` (decision 11).
+ * The repo is the project's `gitUrl`, which every
  * project has: a project row without a valid one fails to load (422
  * `INVALID_PROJECT_GIT_URL`). Wakes workers once the caller's notify scope
  * ends.
@@ -161,13 +111,11 @@ export const startChat = async (
     if (!project) {
       return Result.err(new ResourceNotFoundError("Project", parsed.projectId));
     }
-    if (source.kind === "web") {
-      source.userAuthz.requirePermissionOnProject(project, "executions:write");
-    }
-    const starter = starterOf(source);
+    source.userAuthz.requirePermissionOnProject(project, "executions:write");
+    const actorId = source.userAuthz.actorId;
     const chatConfig = resolveChatConfig({
       person: parsed.overrides ?? null,
-      surface: surfaceLayerOf(source),
+      surface: null,
       project: project.chatDefaults,
     });
     await validateChatConfig(
@@ -175,16 +123,7 @@ export const startChat = async (
       deps,
       tx,
     );
-    const chatConcurrency = chatConcurrencyDeclarer({
-      surface:
-        source.kind === "integration" && source.surface
-          ? {
-              source: integrationChatConfigSource(source.integrationId),
-              layer: source.surface,
-            }
-          : null,
-      project: project.chatDefaults,
-    });
+    const chatConcurrency = chatConcurrencyDeclarer(project.chatDefaults);
     const now = deps.timeProvider.now();
     const conversation = await deps.conversationRepo.create(
       ConversationEntity.open({ projectId: project.id, now }),
@@ -193,7 +132,7 @@ export const startChat = async (
     await deps.conversationRepo.insertMessage(
       ConversationMessageEntity.person({
         conversationId: conversation.id,
-        ...starter.author,
+        authorUserId: actorId,
         body: parsed.body,
         createdAt: now,
       }),
@@ -234,7 +173,7 @@ export const startChat = async (
           chatConcurrency,
           inputJson: null,
           executionTimeoutSeconds: chatConfig.timeoutSeconds,
-          ...starter.task,
+          startedByUserId: actorId,
         },
         deps,
         tx,

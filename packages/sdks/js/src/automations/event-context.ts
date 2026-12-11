@@ -12,6 +12,8 @@ import { rootPlaceholder } from "../pipelines/refs";
 import { markSubject } from "./targets";
 
 const PROPERTY_SCHEMAS: Record<string, JsonSchema | undefined> = {
+  id: { type: "string" },
+  platformKey: { type: "string" },
   title: { type: "string" },
   description: { type: ["string", "null"] },
   fields: undefined,
@@ -24,6 +26,21 @@ const SCHEDULE_SCHEMAS: Record<string, JsonSchema> = {
   scheduledFor: { type: "string", format: "date-time" },
   previousScheduledFor: { type: ["string", "null"], format: "date-time" },
   timezone: { type: "string" },
+};
+
+const SLACK_MENTION_SCHEMAS: Record<string, JsonSchema> = {
+  text: { type: "string" },
+  userId: { type: "string" },
+  userName: { type: "string" },
+  ts: { type: "string" },
+};
+
+const SLACK_THREAD_SCHEMAS: Record<string, JsonSchema> = {
+  key: { type: "string" },
+  channelId: { type: "string" },
+  channelName: { type: "string" },
+  threadTs: { type: "string" },
+  isNew: { type: "boolean" },
 };
 
 function placeholders(
@@ -55,6 +72,19 @@ export function eventContext(event: AutomationEvent): object {
     context["schedule"] = placeholders(
       "event.schedule",
       SCHEDULE_SCHEMAS,
+      context,
+    );
+    return context;
+  }
+  if (event === "slack.mention") {
+    context["mention"] = placeholders(
+      "event.mention",
+      SLACK_MENTION_SCHEMAS,
+      context,
+    );
+    context["thread"] = placeholders(
+      "event.thread",
+      SLACK_THREAD_SCHEMAS,
       context,
     );
     return context;

@@ -133,7 +133,7 @@ export interface ReachBack {
   pointer: string;
   /** The node whose transition holds the reference; null for the start transition. */
   sourceId: string | null;
-  site: "start" | "route" | "otherwise" | "catch";
+  site: "start" | "route" | "otherwise" | "catch" | "conversation";
   nodeId: string;
   source: "result" | "input";
   /** The splits whose lanes the transition's args and conditions are evaluated in, outermost first. */
@@ -217,7 +217,7 @@ function checkReachBack(
       code: "reference_not_allowed",
       path: pointer,
       message: `The start transition can't reach back to "${nodeId}": no node has run yet`,
-      hint: 'Use "workItem.title", "workItem.description", "workItem.fields.<alias>" or { "value": ... }',
+      hint: 'Bind the run\'s input (run.input.<field>) or a literal ({ "value": ... }) instead',
     };
   }
   if (nodeId === sourceId) {

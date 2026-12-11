@@ -20,6 +20,7 @@ const visit = (
   status,
   routing: null,
   tasks: [],
+  questions: [],
   createdAt,
   completedAt: null,
 });

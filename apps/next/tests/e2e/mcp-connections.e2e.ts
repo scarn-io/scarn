@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { LoginPage } from "./models/pages/login-page";
+import { DashboardPage } from "./models/pages/dashboard-page";
 import { InvitePage } from "./models/pages/invite-page";
-import { createLoggedInContext } from "./support/create-logged-in-context";
+import { createSecondUserContext } from "./support/create-logged-in-context";
 import { goToPage } from "./support/go-to-page";
 
 /**
@@ -27,13 +27,10 @@ test.fixme("an admin connects Notion, confirms the candidate, then disconnects",
   page,
 }) => {
   test.slow();
-  const login = await goToPage(page, LoginPage, LoginPage.path());
-  const dashboard = await login.signInAsDevUser(
-    `mcp-admin-${crypto.randomUUID()}@scarn.local`,
-  );
+  const dashboard = await DashboardPage.goTo(page);
   const projectPage = await dashboard.createProject({
     name: "MCP connections e2e",
-    gitUrl: "https://github.com/example/mcp-connections-e2e",
+    gitUrl: `https://github.com/example/mcp-connections-e2e-${crypto.randomUUID()}`,
     description: "Connects a project to the fake Notion provider.",
   });
   await projectPage.projectNav.goToSettings();
@@ -85,13 +82,10 @@ test("a member without secrets:write sees the connections panel read-only", asyn
   page,
 }) => {
   test.slow();
-  const login = await goToPage(page, LoginPage, LoginPage.path());
-  const dashboard = await login.signInAsDevUser(
-    `mcp-owner-${crypto.randomUUID()}@scarn.local`,
-  );
+  const dashboard = await DashboardPage.goTo(page);
   const projectPage = await dashboard.createProject({
     name: "MCP connections read-only e2e",
-    gitUrl: "https://github.com/example/mcp-connections-readonly-e2e",
+    gitUrl: `https://github.com/example/mcp-connections-readonly-e2e-${crypto.randomUUID()}`,
     description: "A writer sees the connections panel without actions.",
   });
   const settingsPage = await projectPage.projectNav.goToSettings();
@@ -104,10 +98,7 @@ test("a member without secrets:write sees the connections panel read-only", asyn
     ).createUnrestrictedInvite({ role: "write" })
   ).getInviteUrl();
 
-  const writer = await createLoggedInContext(
-    browser,
-    `mcp-writer-${crypto.randomUUID()}@scarn.local`,
-  );
+  const writer = await createSecondUserContext(browser);
   const invitePage = await goToPage(writer.page, InvitePage, inviteUrl);
   const writerProject = await invitePage.accept();
   await writerProject.goToSettings();

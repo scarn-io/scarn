@@ -51,7 +51,7 @@ export function ExecutionsList({
       {executions.map((execution, index) => {
         const definition = definitionsById.get(execution.pipelineDefinitionId);
         const pipelineName = definition?.name ?? null;
-        const title = execution.workItemTitle;
+        const title = execution.workItemTitle ?? pipelineName ?? "Pipeline run";
         const isRunning = execution.status === "running";
         const query = from ? `?from=${encodeURIComponent(from)}` : "";
         const href = `${projectPath("runs", execution.id)}${query}`;

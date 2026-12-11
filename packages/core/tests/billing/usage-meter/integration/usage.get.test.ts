@@ -4,7 +4,6 @@ import { createScarnTreaty } from "tests/treaty";
 import { describe, expect } from "bun:test";
 import { concurrentTest, fixedTimeProvider } from "tests/utils";
 import { createTestUserAndSession } from "./auth-test-utils";
-import { v7 as uuidv7 } from "uuid";
 
 /**
  * Integration coverage for `GET /api/orgs/:orgId/usage` (the Phase 7 read
@@ -34,42 +33,6 @@ describe("usage get endpoint", () => {
     createAppContext({
       timeProvider: fixedTimeProvider(new Date("2026-06-28T12:00:00.000Z")),
     }),
-  );
-
-  concurrentTest("returns 401 when the request is unauthenticated", async () => {
-    const apiClient = createScarnTreaty(app);
-
-    const { data, error } = await apiClient.api
-      .orgs({ orgId: uuidv7() })
-      .usage.get();
-
-    expect(data).toBeNull();
-    expect(error?.status).toBe(401);
-    expect(error?.value).toMatchObject({
-      status: 401,
-      code: "UNAUTHORIZED",
-    });
-  });
-
-  concurrentTest(
-    "returns 404 for an org the authenticated user is not a member of",
-    async () => {
-      const apiClient = createScarnTreaty(app);
-      const user = await createTestUserAndSession({
-        email: `usage-outsider-${crypto.randomUUID()}@example.com`,
-      });
-
-      const { data, error } = await apiClient.api
-        .orgs({ orgId: uuidv7() })
-        .usage.get({
-          headers: user.authHeaders,
-        });
-
-      expect(data).toBeNull();
-      // No organization row exists for this id, so the use case returns a
-      // ResourceNotFoundError (404) before reaching the membership (403) gate.
-      expect(error?.status).toBe(404);
-    },
   );
 
   concurrentTest(

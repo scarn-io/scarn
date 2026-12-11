@@ -260,6 +260,7 @@ describe("fireSchedule", () => {
       expect(await fire(skipping, at(0))).toEqual({
         outcome: "fired",
         taskId: null,
+        pipelineRunId: null,
       });
       expect(await scheduledTasksOf(skipping.schedule)).toEqual([]);
       expect(await reload(skipping.schedule)).toMatchObject({

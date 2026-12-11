@@ -1,6 +1,14 @@
 import { ActionError, unwrapAction } from "./lib/action-error";
-import type { RunActionClient, SentVisitMessage } from "./lib/action-clients";
-import type { RunVisit, RunWithVisits } from "./lib/run-api-types";
+import type {
+  AnsweredQuestion,
+  RunActionClient,
+  SentVisitMessage,
+} from "./lib/action-clients";
+import type {
+  RunVisit,
+  RunVisitQuestion,
+  RunWithVisits,
+} from "./lib/run-api-types";
 import {
   resolveStepVisit,
   visitsForNode,
@@ -8,8 +16,8 @@ import {
 } from "./lib/run-visits";
 
 /**
- * The safe actions on a pipeline run: rerun step visits, message a step, and
- * cancel the run. Each is split into a read that finds what the action will
+ * The safe actions on a pipeline run: rerun step visits, message a step,
+ * answer a question, and cancel the run. Each is split into a read that finds what the action will
  * touch (so the CLI can confirm it) and the call that does it.
  */
 
@@ -29,6 +37,26 @@ export async function loadRun(
     throw new ActionError("not_found", `Pipeline run ${runId} not found.`);
   }
   return unwrapAction(`load pipeline run ${runId}`, result);
+}
+
+/**
+ * What a prompt calls the run: its work item's title, or its pipeline's name
+ * when it has no work item.
+ */
+export async function runSubject(
+  options: RunActionOptions,
+  run: RunWithVisits,
+): Promise<string> {
+  if (run.workItemTitle !== null) {
+    return run.workItemTitle;
+  }
+  const pipeline = unwrapAction(
+    `load pipeline ${run.pipelineDefinitionId}`,
+    await options.client.pipelineDefinitions.getPipelineDefinition({
+      path: { pipelineDefinitionId: run.pipelineDefinitionId },
+    }),
+  );
+  return pipeline.name;
 }
 
 /** One visit an action targets, with its step key and attempt number. */
@@ -188,4 +216,43 @@ export async function cancelRun(
       path: { pipelineExecutionId: runId },
     }),
   );
+}
+
+/**
+ * Finds `questionId` among the run's questions and answers it; the wait
+ * visit asking it resumes. Works on runs with or without a work item. A
+ * question that isn't open is refused before calling.
+ */
+export async function answerRunQuestion(
+  options: RunActionOptions & { questionId: string; body: string },
+): Promise<{ question: RunVisitQuestion; answered: AnsweredQuestion }> {
+  const { client, runId, questionId } = options;
+  const run = await loadRun(options);
+  const questions = run.visits.flatMap((visit) => visit.questions);
+  const question = questions.find(
+    (candidate) => candidate.questionId === questionId,
+  );
+  if (question === undefined) {
+    const open = questions
+      .filter((candidate) => candidate.status === "open")
+      .map((candidate) => candidate.questionId);
+    throw new ActionError(
+      "not_found",
+      `Pipeline run ${runId} has no question ${questionId}. Open questions: ${open.join(", ") || "(none)"}.`,
+    );
+  }
+  if (question.status !== "open") {
+    throw new ActionError(
+      "conflict",
+      `Question ${questionId} is already ${question.status.replace("_", " ")}.`,
+    );
+  }
+  const answered = unwrapAction(
+    `answer question ${questionId}`,
+    await client.pipelineExecutions.answerQuestion({
+      path: { pipelineExecutionId: runId, questionId },
+      body: { body: options.body },
+    }),
+  );
+  return { question, answered };
 }

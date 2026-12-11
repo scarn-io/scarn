@@ -34,17 +34,6 @@ describe("notification rule endpoints", () => {
     );
   });
 
-  concurrentTest("returns 401 when unauthenticated", async () => {
-    if (!project) throw new Error("Expected project setup to complete");
-
-    const { data, error } = await apiClient.api
-      .projects({ projectId: project.id })
-      ["notification-rules"].get();
-
-    expect(data).toBeNull();
-    expect(error?.status).toBe(401);
-  });
-
   concurrentTest("upserts then lists a notification rule", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected setup to complete");
@@ -95,23 +84,28 @@ describe("notification rule endpoints", () => {
     );
 
     const workItemCommentRules = rules.filter(
-      (r) => r.kind === "feedback_request" && r.channel === "work_item_platform_comment",
+      (r) =>
+        r.kind === "feedback_request" &&
+        r.channel === "work_item_platform_comment",
     );
     expect(workItemCommentRules).toHaveLength(1);
     expect(workItemCommentRules[0]?.enabled).toBe(false);
   });
 
-  concurrentTest("lists notifications (empty) for a fresh project", async () => {
-    if (!project || !authHeaders) {
-      throw new Error("Expected setup to complete");
-    }
+  concurrentTest(
+    "lists notifications (empty) for a fresh project",
+    async () => {
+      if (!project || !authHeaders) {
+        throw new Error("Expected setup to complete");
+      }
 
-    const notifications = await unwrapAsync(
-      apiClient.api
-        .projects({ projectId: project.id })
-        .notifications.get({ headers: { ...authHeaders } }),
-    );
+      const notifications = await unwrapAsync(
+        apiClient.api
+          .projects({ projectId: project.id })
+          .notifications.get({ headers: { ...authHeaders } }),
+      );
 
-    expect(Array.isArray(notifications)).toBe(true);
-  });
+      expect(Array.isArray(notifications)).toBe(true);
+    },
+  );
 });

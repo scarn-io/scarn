@@ -51,7 +51,10 @@ export function itemsPipeline() {
   return {
     schemaVersion: 1,
     key: "items-pipeline",
-    start: { to: "plan-changes", args: { request: "workItem.title" } },
+    start: {
+      to: "plan-changes",
+      args: { request: { value: "Checkout crashes" } },
+    },
     nodes: {
       "plan-changes": {
         kind: "step",

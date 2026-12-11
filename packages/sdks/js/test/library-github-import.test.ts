@@ -1,17 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { defineAutomation } from "../src/automations";
 import {
-  createFakeMcpClients,
   createFakeWorkItems,
   Env,
   McpToolError,
   toStepSpec,
   WorkItemsRefusedError,
 } from "../src/definitions/steps";
-import { findCodeStepInModule } from "../src/push/code-step-lookup";
 import { githubIssueImport, type GitHubIssue } from "../src/library/github";
-import { githubImportFn } from "../src/library/github/github-issue-import";
-import { githubServerFor } from "../src/library/github/mcp-adapter";
 import {
   GITHUB_CURSOR_OVERLAP_MS,
   runGitHubIssueImport,
@@ -251,19 +246,6 @@ describe("runGitHubIssueImport", () => {
 });
 
 describe("githubIssueImport", () => {
-  test("keeps only failed and manual runs' logs unless told otherwise", () => {
-    expect(importGitHub.logs).toEqual({ archive: "on-failure" });
-    expect(
-      "logs" in
-        githubIssueImport({
-          key: "import-github",
-          repos: ["acme/web"],
-          auth,
-          logs: { archive: "always" },
-        }),
-    ).toBe(false);
-  });
-
   test("grants read, and create and update per repo, under its label", () => {
     expect(toStepSpec(importGitHub)).toMatchObject({
       key: "import-github",
@@ -299,49 +281,6 @@ describe("githubIssueImport", () => {
     });
   });
 
-  test("the user's module is where the worker finds its fn", () => {
-    expect(findCodeStepInModule({ importGitHub }, "import-github")).toBe(
-      importGitHub.entrypoint?.fn,
-    );
-  });
-
-  test("its fn runs the import over context.mcp and context.workItems", async () => {
-    const mcp = createFakeMcpClients(
-      { github: githubServerFor(auth).handle },
-      {
-        github: {
-          listIssues: () => ({
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify({
-                  issues: [issue(7, "2026-11-24T11:00:00Z")],
-                  totalCount: 1,
-                  pageInfo: { hasNextPage: false, hasPreviousPage: false },
-                }),
-              },
-            ],
-            structuredContent: null,
-          }),
-        },
-      },
-    );
-    const workItems = fakeWorkItems();
-    const fn = githubImportFn({
-      repos: ["acme/web"],
-      labels: ["github"],
-      now: () => now,
-    });
-    expect(await fn({}, { mcp, workItems })).toEqual({
-      upserted: 1,
-      repos: [{ repo: "acme/web", seen: 1, upserted: 1 }],
-    });
-    expect(workItems.items()[0]).toMatchObject({
-      platformKey: "acme/web#7",
-      sourceUpdatedAt: "2026-11-24T11:00:00Z",
-    });
-  });
-
   test.each([
     [{ repos: ["acme"] }, /repo "acme" must be "owner\/repo"/],
     [{ repos: ["acme/web/extra"] }, /must be "owner\/repo"/],
@@ -356,25 +295,5 @@ describe("githubIssueImport", () => {
         ...(patch as object),
       }),
     ).toThrow(message);
-  });
-
-  test("schedule returns a rule that starts the step every 5 minutes by default", () => {
-    const automation = defineAutomation({
-      key: "github-intake",
-      title: "GitHub intake",
-      scope: "project",
-      rules: [githubIssueImport.schedule(importGitHub)],
-    });
-    expect(JSON.stringify(automation)).toContain("*/5 * * * *");
-    expect(JSON.stringify(automation)).toContain("import-github");
-  });
-
-  test("schedule takes a cron, timezone and key", () => {
-    const rule = githubIssueImport.schedule(importGitHub, {
-      cron: "0 * * * *",
-      timezone: "Europe/London",
-      key: "hourly",
-    });
-    expect(rule.key).toBe("hourly");
   });
 });

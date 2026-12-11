@@ -6,27 +6,24 @@ import {
   slackMessageOrderingKey,
 } from "@/integrations/slack-events/contracts/slack-message-payload-stored";
 import { readStoredSlackMessageResult } from "@/integrations/slack-events/contracts/slack-message-result-stored";
-import v1Ack from "../fixtures/v1-slack-message-ack.json";
-import v1AckWithMention from "../fixtures/v1-slack-message-ack-with-mention.json";
-import v1Answer from "../fixtures/v1-slack-message-answer.json";
-import v1Cancelled from "../fixtures/v1-slack-message-cancelled.json";
 import v1Ephemeral from "../fixtures/v1-slack-message-ephemeral.json";
 import v1Reaction from "../fixtures/v1-slack-message-reaction.json";
+import v1RunAck from "../fixtures/v1-slack-message-run-ack.json";
+import v1RunCancelled from "../fixtures/v1-slack-message-run-cancelled.json";
+import v1RunFailed from "../fixtures/v1-slack-message-run-failed.json";
+import v1RunReply from "../fixtures/v1-slack-message-run-reply.json";
 
 describe("readStoredSlackMessagePayload", () => {
   test("reads the v1 fixtures", () => {
-    expect(v1Ack.schemaVersion).toBe(
+    expect(v1RunReply.schemaVersion).toBe(
       CURRENT_SLACK_MESSAGE_PAYLOAD_SCHEMA_VERSION,
     );
-    expect(readStoredSlackMessagePayload(1, v1Ack)).toEqual({
-      success: true,
-      value: { ...v1Ack.payloadJson, mentionTs: null } as never,
-    });
     for (const fixture of [
-      v1AckWithMention,
-      v1Answer,
-      v1Cancelled,
       v1Reaction,
+      v1RunAck,
+      v1RunReply,
+      v1RunFailed,
+      v1RunCancelled,
     ]) {
       expect(readStoredSlackMessagePayload(1, fixture)).toEqual({
         success: true,
@@ -53,14 +50,38 @@ describe("readStoredSlackMessagePayload", () => {
     } as never);
   });
 
-  test("a cancel without a canceller reads it as null", () => {
-    const withoutBy: Record<string, unknown> = { ...v1Cancelled.payloadJson };
-    delete withoutBy["byUserId"];
-    const read = readStoredSlackMessagePayload(1, { payloadJson: withoutBy });
-    expect(read.success && read.value).toEqual({
-      ...withoutBy,
-      byUserId: null,
-    } as never);
+  test("a run's end without its completedAt is unreadable", () => {
+    for (const fixture of [v1RunReply, v1RunFailed, v1RunCancelled]) {
+      const withoutCompletedAt: Record<string, unknown> = {
+        ...fixture.payloadJson,
+      };
+      delete withoutCompletedAt["completedAt"];
+      expect(
+        readStoredSlackMessagePayload(1, { payloadJson: withoutCompletedAt })
+          .success,
+      ).toBe(false);
+    }
+  });
+
+  test("the chat kinds and refusal reasons v1 dropped are unreadable", () => {
+    for (const kind of ["ack", "answer", "failed", "cancelled"]) {
+      expect(
+        readStoredSlackMessagePayload(1, {
+          payloadJson: { ...v1Reaction.payloadJson, kind },
+        }).success,
+      ).toBe(false);
+    }
+    for (const reason of [
+      "environment_invalid",
+      "chat_config_invalid",
+      "concurrency_group_full",
+    ]) {
+      expect(
+        readStoredSlackMessagePayload(1, {
+          payloadJson: { ...v1Ephemeral.payloadJson, reason },
+        }).success,
+      ).toBe(false);
+    }
   });
 
   test("a reaction without the mention's ts is unreadable", () => {
@@ -71,11 +92,29 @@ describe("readStoredSlackMessagePayload", () => {
     ).toBe(false);
   });
 
+  test("a run ack without held is unreadable", () => {
+    const withoutHeld: Record<string, unknown> = { ...v1RunAck.payloadJson };
+    delete withoutHeld["held"];
+    expect(
+      readStoredSlackMessagePayload(1, { payloadJson: withoutHeld }).success,
+    ).toBe(false);
+  });
+
+  test("reads the pipeline path's refusal reasons", () => {
+    for (const reason of ["no_rule", "start_failed", "thread_busy"]) {
+      expect(
+        readStoredSlackMessagePayload(1, {
+          payloadJson: { ...v1Ephemeral.payloadJson, reason },
+        }).success,
+      ).toBe(true);
+    }
+  });
+
   test("an unknown version, kind or reason is unreadable", () => {
-    expect(readStoredSlackMessagePayload(2, v1Ack).success).toBe(false);
+    expect(readStoredSlackMessagePayload(2, v1RunAck).success).toBe(false);
     expect(
       readStoredSlackMessagePayload(1, {
-        payloadJson: { ...v1Ack.payloadJson, kind: "edit" },
+        payloadJson: { ...v1RunAck.payloadJson, kind: "edit" },
       }).success,
     ).toBe(false);
     expect(
@@ -93,17 +132,28 @@ describe("readStoredSlackMessagePayload", () => {
 });
 
 describe("slack message keys", () => {
-  test("dedupes on kind and ref, orders per thread", () => {
+  test("dedupes on kind and ref, a run's end on its completion too, orders per thread", () => {
+    const target = {
+      installationId: "i",
+      channelId: "C1",
+      threadTs: "1.0",
+      ref: "run-1",
+    };
     expect(
       slackMessageDedupeKey({
-        kind: "ack",
-        installationId: "i",
-        channelId: "C1",
-        threadTs: "1.0",
-        ref: "task-1",
+        ...target,
+        kind: "run_ack",
         mentionTs: "1.0",
+        held: false,
       }),
-    ).toBe("ack:task-1");
+    ).toBe("run_ack:run-1");
+    expect(
+      slackMessageDedupeKey({
+        ...target,
+        kind: "run_reply",
+        completedAt: "2025-12-09T17:10:00.000Z",
+      }),
+    ).toBe("run_reply:run-1:2025-12-09T17:10:00.000Z");
     expect(
       slackMessageOrderingKey({
         teamId: "T1",

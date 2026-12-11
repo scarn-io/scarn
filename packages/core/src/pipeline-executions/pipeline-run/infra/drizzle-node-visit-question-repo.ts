@@ -19,6 +19,8 @@ const questionRowToEngine = (row: QuestionRow): VisitQuestion => ({
   id: row.id,
   visitId: row.visitId,
   commentId: row.commentId,
+  body: row.body,
+  answerBody: row.answerBody,
   status: row.status,
   answerCommentId: row.answerCommentId,
   answeredByUserId: row.answeredByUserId,
@@ -31,6 +33,7 @@ const questionPatchToRow = (patch: QuestionPatch) =>
     ? {
         status: patch.status,
         answerCommentId: patch.answerCommentId,
+        answerBody: patch.answerBody,
         answeredByUserId: patch.answeredByUserId,
         resolvedAt: new Date(patch.resolvedAt),
       }
@@ -115,7 +118,9 @@ export class DrizzleNodeVisitQuestionRepo implements NodeVisitQuestionRepo {
         eq(workItemComments.id, nodeVisitQuestions.commentId),
       )
       .where(eq(workItemComments.workItemId, workItemId));
-    return new Set(rows.map((row) => row.commentId));
+    return new Set(
+      rows.flatMap((row) => (row.commentId === null ? [] : [row.commentId])),
+    );
   }
 
   async findOpenByCommentId(
@@ -152,6 +157,8 @@ export class DrizzleNodeVisitQuestionRepo implements NodeVisitQuestionRepo {
       pipelineRunId,
       visitId: question.visitId,
       commentId: question.commentId,
+      body: question.body,
+      answerBody: question.answerBody,
       status: question.status,
       answerCommentId: question.answerCommentId,
       answeredByUserId: question.answeredByUserId,

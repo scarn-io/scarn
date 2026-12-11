@@ -4,7 +4,6 @@ import {
   equal,
   fail,
   succeed,
-  workItem,
 } from "@scarn/sdk/pipelines";
 import * as steps from "./steps";
 
@@ -23,7 +22,7 @@ const rejected = fail("rejected", { error: "FixRejected" });
 export default definePipeline({
   key: "catalog-decision",
   title: "Review a fix before applying it",
-  start: proposeFix({ title: workItem.title }),
+  start: proposeFix({ title: "Checkout button does nothing on Safari" }),
   flow: [
     proposeFix.settings({ title: "Propose a fix" }).next({
       routes: [

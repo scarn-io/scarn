@@ -8,6 +8,10 @@ import {
   taskExecutionConfigConverters,
   type TaskExecutionConfigContentV3,
 } from "@/tasks/task-execution-config/contracts/task-execution-config-stored";
+import {
+  repoConfigInputSchema,
+  repoConfigSchema,
+} from "@/common/contracts/repo-config";
 import { concurrentTest } from "tests/utils";
 import v3BranchFixture from "../fixtures/v3-branch.json";
 import v3Fixture from "../fixtures/v3.json";
@@ -149,6 +153,28 @@ describe("task execution config stored v4", () => {
           healthChecks: v4Fixture.healthChecksJson,
         },
       });
+    },
+  );
+
+  concurrentTest(
+    "reads a row whose repo still has the removed {{workItem.…}} tokens",
+    () => {
+      const git = {
+        mode: "readWrite",
+        message: "fix: {{workItem.title}} ({{workItem.platformKey}})",
+        onPushFailure: "fail",
+        gitCredentials: "auto",
+        baseBranch: "feature/{{workItem.platformKey}}",
+        workBranch: { kind: "create" },
+      } as const;
+      const read = readStoredTaskExecutionConfig(4, {
+        ...v4Fixture,
+        gitJson: git,
+      });
+      expect(read.success).toBe(true);
+      expect(read.success && read.content.git).toEqual(git);
+      expect(repoConfigSchema.safeParse(git).success).toBe(true);
+      expect(repoConfigInputSchema.safeParse(git).success).toBe(false);
     },
   );
 });

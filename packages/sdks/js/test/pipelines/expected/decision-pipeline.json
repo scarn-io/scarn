@@ -5,7 +5,7 @@
   "start": {
     "to": "propose-fix",
     "args": {
-      "title": "workItem.title"
+      "title": { "value": "Fix the flaky checkout test" }
     }
   },
   "nodes": {
@@ -65,7 +65,7 @@
             },
             "to": "propose-fix",
             "args": {
-              "title": "workItem.title",
+              "title": { "value": "Fix the flaky checkout test" },
               "feedback": "result.body"
             }
           }

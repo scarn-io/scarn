@@ -19,14 +19,11 @@ export interface ReferenceContext {
   input?: JsonValue;
   item?: JsonValue;
   error?: { name: string; message: string; cause?: JsonValue };
+  /** The pipeline run, for `run.input.*`. */
+  run?: { input?: JsonValue };
   nodes?:
     | Readonly<Record<string, NodeValues>>
     | ((nodeId: string) => NodeValues | undefined);
-  workItem?: {
-    title: string;
-    description: string | null;
-    fields: Readonly<Record<string, JsonValue>>;
-  };
 }
 
 export class ReferenceError extends Error {
@@ -88,6 +85,8 @@ export function resolveReference(
     case "input":
     case "item":
       return readPath(context[reference.kind], reference.path);
+    case "runInput":
+      return readPath(context.run?.input, reference.path);
     case "error": {
       if (context.error === undefined) {
         return undefined;
@@ -102,17 +101,6 @@ export function resolveReference(
       return node === undefined
         ? undefined
         : readPath(node[reference.source], reference.path);
-    }
-    case "workItemTitle":
-      return context.workItem?.title;
-    case "workItemDescription":
-      return context.workItem?.description;
-    case "workItemField": {
-      const fields = context.workItem?.fields;
-      if (fields === undefined || !Object.hasOwn(fields, reference.alias)) {
-        return undefined;
-      }
-      return readPath(fields[reference.alias], reference.path);
     }
   }
 }
@@ -186,7 +174,10 @@ export function resolveArgsReporting(
         if (value !== undefined) {
           values.push(value);
         } else if (typeof element === "string") {
-          missing.push({ arg: `${name}[${String(index)}]`, reference: element });
+          missing.push({
+            arg: `${name}[${String(index)}]`,
+            reference: element,
+          });
         }
       }
       resolved[name] = values;

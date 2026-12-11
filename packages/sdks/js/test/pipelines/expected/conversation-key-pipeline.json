@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "key": "conversation-key",
+  "title": "Answer a request in its thread's conversation",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "request": {
+        "type": "string"
+      },
+      "threadKey": {
+        "type": "string"
+      }
+    },
+    "required": ["request", "threadKey"],
+    "additionalProperties": false
+  },
+  "start": {
+    "to": "screen",
+    "args": {
+      "request": "run.input.request"
+    }
+  },
+  "nodes": {
+    "screen": {
+      "kind": "step",
+      "step": "screen",
+      "conversation": {
+        "key": "run.input.threadKey"
+      },
+      "next": {
+        "routes": [
+          {
+            "when": {
+              "path": "result.safe",
+              "op": "equal",
+              "value": true
+            },
+            "to": "answer",
+            "args": {
+              "request": "input.request"
+            }
+          }
+        ],
+        "otherwise": {
+          "to": "refused"
+        }
+      }
+    },
+    "answer": {
+      "kind": "step",
+      "step": "answer",
+      "conversation": {
+        "key": "run.input.threadKey"
+      },
+      "next": {
+        "routes": [
+          {
+            "to": "answered"
+          }
+        ]
+      }
+    },
+    "refused": {
+      "kind": "succeed"
+    },
+    "answered": {
+      "kind": "succeed"
+    }
+  }
+}

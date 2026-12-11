@@ -89,7 +89,7 @@ describe("project runs: SQL and hydrated statuses agree", () => {
             endNodeId: detail.endNodeId,
             waitingOnYou: row.waitingOnYou,
           }),
-          title: detail.workItemTitle,
+          title: detail.workItemTitle ?? row.whatRan.name,
           openNodeIds: [
             ...new Set(
               detail.visits

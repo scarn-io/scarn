@@ -16,14 +16,12 @@ import v1GitHubFixture from "../fixtures/v1-github.json";
 import v1BitbucketFixture from "../fixtures/v1-bitbucket.json";
 import v1JiraFixture from "../fixtures/v1-jira.json";
 import v1SlackFixture from "../fixtures/v1-slack.json";
-import v1SlackSettingsFixture from "../fixtures/v1-slack-settings.json";
 
 type StoredRow = {
   schemaVersion: number;
   kind: "github_app" | "github_token" | "bitbucket" | "jira" | "slack";
   installationId: string | null;
   externalScopeJson: unknown;
-  settingsJson?: unknown;
 };
 
 const recordingLogger = () => {
@@ -67,7 +65,6 @@ const insertRow = async (
       slackInstallationId:
         row.kind === "slack" ? await seedSlackInstallation() : null,
       externalScopeJson: row.externalScopeJson,
-      settingsJson: row.settingsJson ?? null,
       schemaVersion: row.schemaVersion,
       status: "active",
     });
@@ -109,14 +106,11 @@ describe("project integration stored scope compatibility", () => {
   }
 
   concurrentTest(
-    "reads the v1 slack fixture and its settings through the repo",
+    "reads the v1 slack fixture through the repo",
     async () => {
       const projectId = await seedProject();
       try {
-        const id = await insertRow(projectId, {
-          ...(v1SlackFixture as StoredRow),
-          settingsJson: v1SlackSettingsFixture.settingsJson,
-        });
+        const id = await insertRow(projectId, v1SlackFixture as StoredRow);
         const integration = await new DrizzleProjectIntegrationRepo().findById(
           id,
         );
@@ -124,9 +118,6 @@ describe("project integration stored scope compatibility", () => {
         const row = integration?.toJSON();
         expect(row?.externalScopeJson).toEqual(
           v1SlackFixture.externalScopeJson,
-        );
-        expect(row?.settingsJson as unknown).toEqual(
-          v1SlackSettingsFixture.settingsJson,
         );
       } finally {
         await getDb().delete(projects).where(eq(projects.id, projectId));

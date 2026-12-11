@@ -1,8 +1,10 @@
 /**
  * Lanes: the agent plans the change as one `editFile` lane per file
- * (`fields.files` fixes the count), at most two at a time. The first
- * `fields.failFiles` lanes throw; one failure is tolerated. Every lane merges into `collectEdits`, then a person approves the
- * merged list before the PR opens.
+ * (the input's `files` fixes the count), at most two at a time. The first
+ * `failFiles` lanes throw (both bound from the work item's fields by the
+ * default automation); one failure is tolerated. Every lane merges into
+ * `collectEdits`, then a person approves the merged list before the PR
+ * opens.
  */
 import {
   decision,
@@ -11,10 +13,9 @@ import {
   equal,
   fail,
   succeed,
-  workItem,
-  workItemField,
 } from "@scarn/sdk/pipelines";
 import { z } from "zod";
+import { description } from "./shop";
 import { collectEdits, editFile, openPr, planFiles } from "./steps";
 
 const approveEdits = decision("approve-edits", {
@@ -32,12 +33,19 @@ const editsRejected = fail("edits-rejected", { error: "EditsRejected" });
 export default definePipeline({
   key: "ld-lanes-merge",
   title: "Local dev: edit files in lanes",
-  start: planFiles({
-    title: workItem.title,
-    description: workItem.description,
-    files: workItemField("files", "files"),
-    failFiles: workItemField("failFiles", "failFiles"),
+  input: z.object({
+    title: z.string(),
+    description,
+    files: z.number().optional(),
+    failFiles: z.number().optional(),
   }),
+  start: (run) =>
+    planFiles({
+      title: run.input.title,
+      description: run.input.description,
+      files: run.input.files,
+      failFiles: run.input.failFiles,
+    }),
   flow: [
     planFiles
       .settings({ title: "Plan files" })

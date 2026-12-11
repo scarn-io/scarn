@@ -129,18 +129,18 @@ const answerCommand = (
         const body = await readBody(args.body, deps.io.body);
         const { workItemId } = await deps.resolveRef(args.ref, args);
         const { client } = await deps.connect(args);
-        const { question, comment } = await answerQuestion({
+        const { question, answered } = await answerQuestion({
           client,
           workItemId,
           questionId: args.questionId,
           body,
         });
         if (args.json) {
-          writeJson(comment);
+          writeJson(answered);
           return;
         }
         writeText([
-          `Answered question ${question.questionId} with comment ${comment.id}; pipeline run ${question.pipelineExecutionId} resumes.`,
+          `Answered question ${question.questionId}${answered.commentId === null ? "" : ` with comment ${answered.commentId}`}; pipeline run ${question.pipelineExecutionId} resumes.`,
           nextHint(`scarn work-items comments ${args.ref}`),
           nextHint(`scarn runs list --work-item ${args.ref}`),
         ]);

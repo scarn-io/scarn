@@ -30,7 +30,9 @@ import type { OrgRepo } from "@scarn/core/organizations/organization/application
 import type { UsernameReader } from "@scarn/core/organizations/organization/application/username-reader";
 import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
 import { resolveProjectOwnerUsernames } from "@scarn/core/projects/project/application/resolve-project-owner-usernames";
-import { namedRunError } from "@scarn/core/tasks/task/domain/run-error";
+import { ENGINE_ERRORS } from "@scarn/core/pipeline-executions/pipeline-run/domain/engine/types";
+import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
+import { isPipelineRunOpen } from "@scarn/core/pipeline-executions/pipeline-run/domain/pipeline-run-entity";
 import type { SlackReplyReader } from "../application/slack-reply-reader";
 import type { SlackThreadRepo } from "../application/slack-thread-repo";
 import {
@@ -47,6 +49,7 @@ import {
   type SlackMessageView,
 } from "../domain/slack-message-blocks";
 import type { SlackThreadKey } from "../domain/slack-thread";
+import { slackRunReplyOf } from "../domain/slack-run-reply";
 
 /** Decision 19 of `docs/plans/slack-integration.md`. */
 export const SLACK_MESSAGE_POLICY: OutboxPolicy = {
@@ -93,6 +96,16 @@ export type SlackMessageOutboxDeps = {
 
 type Outcome = OutboxSendOutcome<SlackMessageResult>;
 
+const runErrorOf = (errorJson: AnyJsonValue | null): { name: string } => {
+  const name =
+    typeof errorJson === "object" &&
+    errorJson !== null &&
+    !Array.isArray(errorJson)
+      ? errorJson["name"]
+      : undefined;
+  return { name: typeof name === "string" ? name : ENGINE_ERRORS.failed };
+};
+
 const cancelled = (reason: string): Outcome => ({ kind: "cancelled", reason });
 
 const threadKeyOf = (
@@ -107,10 +120,10 @@ const threadKeyOf = (
 /**
  * The `slack.message` sender (decision 19 of
  * `docs/plans/slack-integration.md`). `send` loads the installation (gone
- * or revoked: cancelled), what the message is about (gone: cancelled) and
- * the thread, renders with `slack-message-blocks.ts` and posts; an `ack`
- * first adds the 👀 reaction on the mention, and a `reaction` is the 👀
- * alone. `onSent` reports `slack_reply_sent` and records an ack's `ts` on
+ * or revoked: cancelled), the run the message is about (gone, or reopened
+ * since the completion a run's end reports: cancelled) and the thread,
+ * renders with `slack-message-blocks.ts` and posts; a `run_ack` first adds
+ * the 👀 reaction on the mention, and a `reaction` is the 👀 alone. `onSent` reports `slack_reply_sent` and records an ack's `ts` on
  * its thread; `onGaveUp` sets the integration's `last_error` for a channel
  * Slack refuses and revokes the installation (`revokeSlackInstallation`)
  * when Slack rejects its token.
@@ -137,18 +150,17 @@ export const createSlackMessageOutboxHandler = (
       : `${deps.appUrl}/${encodeURIComponent(owner)}/${encodeURIComponent(project.slug)}`;
   };
 
-  const taskUrl = async (
+  const runUrl = async (
     projectId: UuidV7,
-    taskId: UuidV7,
+    runId: UuidV7,
   ): Promise<string | null> => {
     const base = await projectBaseUrl(projectId);
-    return base === null ? null : `${base}/runs/tasks/${taskId}`;
+    return base === null ? null : `${base}/runs/${runId}`;
   };
 
-  const cancellerName = async (byUserId: string | null) => {
+  const cancellerName = async (byUserId: UuidV7 | null) => {
     if (byUserId === null) return null;
     const { usernameReader } = getDeps();
-    if (!isUuidV7(byUserId)) return null;
     const found = await usernameReader.loadUsernamesByUserId([byUserId]);
     return found.get(byUserId)?.username ?? null;
   };
@@ -158,58 +170,47 @@ export const createSlackMessageOutboxHandler = (
     payload: Exclude<SlackMessagePayload, { kind: "reaction" }>,
   ): Promise<SlackMessageView | { gone: string }> => {
     const { slackReplyReader } = getDeps();
+    if (payload.kind === "ephemeral") {
+      return {
+        kind: "ephemeral",
+        reason: payload.reason,
+        subject: payload.subject,
+      };
+    }
+    const run = await slackReplyReader.run(payload.ref);
+    if (!run) return { gone: "run_gone" };
+    const url = await runUrl(run.projectId, run.id);
+    if (payload.kind === "run_ack") {
+      return { kind: "run_ack", held: payload.held, runUrl: url };
+    }
+    const reopened =
+      isPipelineRunOpen(run.status) ||
+      (run.completedAt !== null &&
+        run.completedAt.toISOString() !== payload.completedAt);
+    if (reopened) {
+      return { gone: "run_reopened" };
+    }
     switch (payload.kind) {
-      case "ack": {
-        const task = await slackReplyReader.task(payload.ref);
-        return task
-          ? {
-              kind: "ack",
-              taskUrl: await taskUrl(task.projectId, task.id),
-              waitingFor: task.waiting,
-            }
-          : { gone: "task_gone" };
+      case "run_reply": {
+        const reply = slackRunReplyOf(run.output);
+        return reply === null
+          ? { kind: "run_failed", failure: "no_reply", runUrl: url }
+          : { kind: "run_reply", reply, runUrl: url };
       }
-      case "answer": {
-        const answer = await slackReplyReader.answer(payload.ref);
-        return answer
-          ? {
-              kind: "answer",
-              body: answer.body,
-              branch: answer.branch,
-              runUrl: await taskUrl(answer.projectId, answer.taskId),
-            }
-          : { gone: "agent_message_gone" };
-      }
-      case "failed": {
-        const run = await slackReplyReader.failedRun(payload.ref);
-        if (!run) return { gone: "run_gone" };
-        const url = await taskUrl(run.projectId, run.taskId);
+      case "run_failed":
         return {
-          kind: "failed",
-          error: namedRunError(run),
+          kind: "run_failed",
+          failure: payload.noReply ? "no_reply" : runErrorOf(run.errorJson),
           runUrl: url,
-          taskUrl: url,
         };
-      }
-      case "cancelled": {
-        const task = await slackReplyReader.task(payload.ref);
-        return task
-          ? {
-              kind: "cancelled",
-              by: await cancellerName(payload.byUserId),
-              taskUrl: await taskUrl(task.projectId, task.id),
-            }
-          : { gone: "task_gone" };
-      }
-      case "ephemeral":
+      case "run_cancelled":
         return {
-          kind: "ephemeral",
-          reason: payload.reason,
-          subject: payload.subject,
+          kind: "run_cancelled",
+          by: await cancellerName(run.cancelledByUserId),
+          runUrl: url,
         };
     }
   };
-
   const react = async (
     token: string,
     payload: SlackMessagePayload,
@@ -295,7 +296,7 @@ export const createSlackMessageOutboxHandler = (
 
     try {
       const mentionTs =
-        payload.kind === "reaction" || payload.kind === "ack"
+        payload.kind === "reaction" || payload.kind === "run_ack"
           ? payload.mentionTs
           : null;
       if (mentionTs !== null) {
@@ -336,7 +337,7 @@ export const createSlackMessageOutboxHandler = (
       AnalyticsEvents.SlackReplySent,
       { kind: payload.kind, attempts: message.attempts },
     );
-    if (payload.kind !== "ack") return;
+    if (payload.kind !== "run_ack" || payload.held) return;
     const installation = isUuidV7(payload.installationId)
       ? await deps.slackInstallationRepo.findById(payload.installationId, tx)
       : null;

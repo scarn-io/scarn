@@ -35,6 +35,17 @@ export const fixedTimeProvider = (now: Date): TimeProvider => ({
   nowIso: () => now.toISOString(),
 });
 
+/** A clock that moves forward `stepMs` on every read, so successive writes get distinct, ordered times. */
+export const steppingTimeProvider = (start: Date, stepMs = 1): TimeProvider => {
+  let next = start.getTime();
+  const now = () => {
+    const current = new Date(next);
+    next += stepMs;
+    return current;
+  };
+  return { now, nowIso: () => now().toISOString() };
+};
+
 export const concurrentTest =
   "concurrent" in test &&
   typeof (test as typeof test & { concurrent?: typeof test }).concurrent ===

@@ -1,0 +1,7 @@
+{
+  "outputJson": {
+    "reply": "The regex requires a trailing slash.",
+    "links": ["https://example.test/runs/1"],
+    "meta": { "confident": true, "tokens": 42 }
+  }
+}

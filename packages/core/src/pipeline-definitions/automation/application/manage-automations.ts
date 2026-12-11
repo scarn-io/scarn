@@ -7,8 +7,8 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import {
   setAutomationEnabledInputSchema,
-  type AutomationContract,
   type AutomationListItemContract,
+  type EnableAutomationResult,
   type SetAutomationEnabledInput,
 } from "../contracts/automation-contracts";
 import type { AutomationEntity } from "../domain/automation-entity";
@@ -22,6 +22,7 @@ import {
   checkScheduleLimit,
   rescheduleAutomationSchedules,
 } from "./automation-schedules";
+import { slackMentionOverlapWarnings } from "./slack-mention-checks";
 
 /** `GET /projects/:projectId/automations`: every automation in the project, in key order. */
 export const listAutomations = async (
@@ -110,11 +111,15 @@ const enable = async (
  * makes the automation's schedules due at their next cron time, with no
  * backfill, and fails when the project would go over its schedule limit.
  * Disabling leaves the schedules as they are; the tick skips them.
+ * Enabling an automation with a `slack.mention` rule warns about every other
+ * enabled automation that has one too (decision 20); disabling never warns.
  */
 export const setAutomationEnabled = async (
   input: SetAutomationEnabledInput,
   deps: SetAutomationEnabledDeps,
-): Promise<Result<AutomationContract, ResourceNotFoundError | CoreError>> => {
+): Promise<
+  Result<EnableAutomationResult, ResourceNotFoundError | CoreError>
+> => {
   const { userAuthz, automationRepo, timeProvider, dbExecutor } = deps;
   const { projectId, key, enabled } =
     setAutomationEnabledInputSchema.parse(input);
@@ -125,7 +130,9 @@ export const setAutomationEnabled = async (
   });
   const run = async (
     tx: DbExecutor,
-  ): Promise<Result<AutomationContract, ResourceNotFoundError | CoreError>> => {
+  ): Promise<
+    Result<EnableAutomationResult, ResourceNotFoundError | CoreError>
+  > => {
     const automation = await automationRepo.lockByKey(projectId, key, tx);
     if (!automation) {
       return Result.err(new ResourceNotFoundError("Automation", key));
@@ -154,12 +161,22 @@ export const setAutomationEnabled = async (
       }
       updated = changed.value;
     }
-    return Result.ok(
-      automationToContract({
-        automation: updated,
-        latestVersion: await automationRepo.loadLatestVersion(updated.id, tx),
-      }),
+    const latestVersion = await automationRepo.loadLatestVersion(
+      updated.id,
+      tx,
     );
+    return Result.ok({
+      ...automationToContract({ automation: updated, latestVersion }),
+      warnings: enabled
+        ? await slackMentionOverlapWarnings(
+            projectId,
+            key,
+            latestVersion?.document,
+            automationRepo,
+            tx,
+          )
+        : [],
+    });
   };
   return dbExecutor
     ? await dbExecutor.transaction(run)

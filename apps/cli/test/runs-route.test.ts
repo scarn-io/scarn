@@ -68,6 +68,7 @@ function makeRun(taken: Taken): RunWithVisits {
         status: "succeeded",
         routing: { checked: [], taken },
         tasks: [],
+        questions: [],
         createdAt: "2026-01-01T00:00:00.000Z",
         completedAt: null,
       },
@@ -89,6 +90,7 @@ function setup(
       rerunPipelineExecutionVisit: () => ok(run),
       sendVisitMessage: () => Promise.reject(new Error("unused")),
       cancelPipelineExecution: () => ok(run),
+      answerQuestion: () => Promise.reject(new Error("unused")),
       overrulePipelineExecutionRoute: ({ body }) => {
         bodies.push(body);
         if (options.refuse !== undefined && !body.acceptMissing) {
@@ -101,6 +103,7 @@ function setup(
       },
     },
     pipelineDefinitions: {
+      getPipelineDefinition: () => Promise.reject(new Error("unused")),
       listPipelineDefinitionVersions: () =>
         ok([
           {
@@ -130,8 +133,7 @@ function setup(
     },
   };
   const command = createRunsCommand(unusedReads, {
-    connect: () =>
-      Promise.resolve({ client }),
+    connect: () => Promise.resolve({ client }),
     io,
   });
   return {

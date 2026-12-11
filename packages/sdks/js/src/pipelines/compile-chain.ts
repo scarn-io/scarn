@@ -15,12 +15,13 @@ import {
   type CompileState,
   type Segment,
 } from "./compile-state";
-import { makeContext, makeItem } from "./context";
+import { makeContext, makeConversationContext, makeItem } from "./context";
 import { AuthoringError } from "./errors";
 import type {
   ChainData,
   EachData,
   OtherwiseData,
+  RawArgs,
   TargetData,
   TargetSpec,
 } from "./model";
@@ -32,7 +33,7 @@ import {
   nodeOf,
   targetOf,
 } from "./registry";
-import { useRef, withOwners } from "./refs";
+import { refData, useRef, withOwners } from "./refs";
 import type { SourceSite } from "./source";
 
 type Json = Record<string, unknown>;
@@ -71,6 +72,11 @@ function resolve(spec: TargetSpec, context: object | null): Resolved {
       ? "a chain isn't a target; put chains in flow and target the step (step(args) or a bare step)"
       : "this isn't a target: call a step with its args, or use a bare step, decision, succeed or fail",
   );
+}
+
+// eslint-disable-next-line local/no-unknown-parameter-type -- inspects author values
+function isArgsObject(value: unknown): value is RawArgs {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function compileArgs(
@@ -194,6 +200,29 @@ export function compileTransition(
   if (target === undefined) {
     return undefined;
   }
+  if (target.node.kind === "succeed" && target.node.args !== undefined) {
+    const spec = target.node.args;
+    const args = attempt(state, pointer, target.site ?? site, () =>
+      withOwners(owners, () => {
+        const value = typeof spec === "function" ? spec(context ?? {}) : spec;
+        if (!isArgsObject(value)) {
+          throw new AuthoringError(
+            `succeed "${target.node.id}"'s args must be an object of output fields`,
+          );
+        }
+        return value;
+      }),
+    );
+    if (args === undefined) {
+      return undefined;
+    }
+    return targetJson(
+      state,
+      { ...target, args, site: target.site ?? site },
+      owners,
+      pointer,
+    );
+  }
   if (target.partial === true && kind !== "next") {
     issue(
       state,
@@ -248,8 +277,40 @@ export function wireChain(
   wireBody(state, chain, placed.json);
 }
 
+/** Compiles a step's `conversation` setting to `{ key }`: a reference string, or a `{ "value": ... }` literal. */
+function compileConversation(
+  state: CompileState,
+  chain: ChainData,
+): Json | undefined {
+  const spec = chain.settings.conversation;
+  if (spec === undefined) {
+    return undefined;
+  }
+  const pointer = ["nodes", chain.node.id, "conversation", "key"];
+  const context = makeConversationContext(chain.node, state.run ?? {});
+  const key = attempt(state, pointer, chain.site, () =>
+    withOwners([context], () => {
+      const value: unknown =
+        typeof spec === "function"
+          ? (spec as (r: object) => unknown)(context)
+          : spec;
+      if (refData(value) === undefined && typeof value !== "string") {
+        throw new AuthoringError(
+          `"${chain.node.id}"'s conversation key must be a string or a ref to one, such as r.run.input.threadKey`,
+        );
+      }
+      return compileArg("conversation", value as RawArgs[string]);
+    }),
+  );
+  return key === undefined ? undefined : { key };
+}
+
 function wireBody(state: CompileState, chain: ChainData, json: Json): void {
   const id = chain.node.id;
+  const conversation = compileConversation(state, chain);
+  if (conversation !== undefined) {
+    json["conversation"] = conversation;
+  }
   if (chain.retry.length > 0) {
     json["retry"] = chain.retry.map((entry) => ({
       on: [...entry.on],

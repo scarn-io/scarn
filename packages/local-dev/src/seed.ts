@@ -88,7 +88,7 @@ async function main(): Promise<void> {
 
   await runCliChecked(["pipelines", "push"], paths.checkout);
   log(
-    "pushed concurrency groups, steps, pipelines and the default, ld-schedule, ld-concurrency-sync and ld-github-import automations",
+    "pushed concurrency groups, steps, pipelines and the default, ld-schedule, ld-slack, ld-concurrency-sync and ld-github-import automations",
   );
 
   if (QUEUE_ALL) {
@@ -101,6 +101,9 @@ async function main(): Promise<void> {
 
   await runCliChecked(["automations", "enable", "ld-schedule"], paths.checkout);
   log("enabled the ld-schedule automation");
+
+  await runCliChecked(["automations", "enable", "ld-slack"], paths.checkout);
+  log("enabled the ld-slack automation");
 
   const seeded = await seedWorkItems({
     auth,

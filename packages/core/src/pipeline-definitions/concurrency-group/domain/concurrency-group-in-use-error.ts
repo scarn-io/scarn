@@ -4,9 +4,7 @@ import { CoreError } from "@scarn/core/lib/errors";
 const chatConfigLabel = (source: string) =>
   source === "project"
     ? "the project's chat defaults"
-    : source.startsWith("integration:")
-      ? `Slack integration ${source.slice("integration:".length)}`
-      : `chat config ${source}`;
+    : `chat config ${source}`;
 
 /**
  * Deleting a named group that an active step version, live schedule rule or

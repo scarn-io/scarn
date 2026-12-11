@@ -7,23 +7,22 @@ import { z } from "zod";
  * - `readOnly`: clones and checks out the base branch, but creates no work
  *   branch, commits nothing and pushes nothing.
  * - `readWrite`: creates a work branch, commits and pushes. `message` is the
- *   commit message template (`{{input.…}}`, `{{result.…}}`,
- *   `{{workItem.title}}` and `{{workItem.platformKey}}` tokens only) and
- *   `onPushFailure` picks whether a failed push fails the step.
+ *   commit message template (`{{input.…}}` and `{{result.…}}` tokens only)
+ *   and `onPushFailure` picks whether a failed push fails the step.
  *
  * `readOnly` and `readWrite` also carry `gitCredentials` (`"auto"` or
  * `"none"`): whether git inside the container gets credentials through the
  * worker's credential relay when the worker offers one; `baseBranch`, a branch
- * template (`{{input.…}}`, `{{env.NAME}}` and `{{workItem.platformKey}}`
- * tokens only) the worker renders, which beats the previous step's work
- * branch when set. `readWrite` also carries
- * `workBranch`: a new branch, or the branch the step started from.
+ * template (`{{input.…}}` and `{{env.NAME}}` tokens only) the worker renders,
+ * which beats the previous step's work branch when set. `readWrite` also
+ * carries `workBranch`: a new branch, or the branch the step started from.
  *
  * Two shapes of the same data. `RepoConfigInput` is what an author or API client
  * sends and may leave things out; `RepoConfig` is what is stored, returned and
  * handed to the worker, fully resolved by `resolveRepoConfig`. A resolved
  * `RepoConfig` is also a valid `RepoConfigInput`, so a client can send back what
- * it read (hence a `null` message is accepted on input).
+ * it read (hence a `null` message is accepted on input), except one stored
+ * with a `{{workItem.…}}` token: those are still read but no longer written.
  *
  * Every runtime accepts both repository modes.
  */
@@ -33,25 +32,7 @@ export const MAX_REPO_COMMIT_MESSAGE_LENGTH = 500;
 export const REPO_COMMIT_MESSAGE_TOKEN_ROOTS: readonly string[] = [
   "input",
   "result",
-  "workItem",
 ];
-
-/**
- * The only `{{workItem.…}}` paths a commit message may use. The worker fills
- * them from a live read of the Task's work item when it commits.
- */
-export const REPO_COMMIT_MESSAGE_WORK_ITEM_KEYS: readonly string[] = [
-  "title",
-  "platformKey",
-];
-
-/** Whether `message` has a `{{workItem.…}}` token. */
-export function commitMessageUsesWorkItem(message: string): boolean {
-  for (const match of message.matchAll(TOKEN_PATTERN)) {
-    if ((match[1] ?? "").split(".")[0] === "workItem") return true;
-  }
-  return false;
-}
 
 export type RepoMode = "readOnly" | "readWrite";
 export type RepoOnPushFailure = "fail" | "warn";
@@ -60,19 +41,21 @@ const TOKEN_PATTERN = /\{\{([^}]+)\}\}/g;
 
 /**
  * Which `{{…}}` tokens a repo template may use. A root in `roots` passes
- * with any path, except that `workItem` takes only `workItemKeys` and a root
- * in `singleSegmentRoots` takes exactly one path segment.
+ * with any path, except that a root in `singleSegmentRoots` takes exactly one
+ * path segment. A path in `legacyPaths` also passes: what stored configs
+ * written before work item tokens were removed may still hold.
  */
 type TemplateTokenRules = {
   readonly roots: readonly string[];
-  readonly workItemKeys: readonly string[];
   readonly singleSegmentRoots?: readonly string[];
+  readonly legacyPaths?: readonly string[];
 };
 
 /**
  * Every `{{…}}` token in `template` that `rules` disallow, in order of
  * appearance: its root when that is not one of `rules.roots`, else the whole
- * path. Tokens are parsed the way `renderPromptTemplate` renders them.
+ * path. A `workItem` token is always listed by its whole path. Tokens are
+ * parsed the way `renderPromptTemplate` renders them.
  */
 function findDisallowedTemplateTokens(
   template: string,
@@ -82,13 +65,11 @@ function findDisallowedTemplateTokens(
   for (const match of template.matchAll(TOKEN_PATTERN)) {
     const path = match[1] ?? "";
     const [root = "", ...rest] = path.split(".");
-    if (!rules.roots.includes(root)) {
-      disallowed.push(root);
-    } else if (
-      root === "workItem" &&
-      (rest.length !== 1 || !rules.workItemKeys.includes(rest[0] ?? ""))
-    ) {
+    if (rules.legacyPaths?.includes(path)) continue;
+    if (root === "workItem") {
       disallowed.push(path);
+    } else if (!rules.roots.includes(root)) {
+      disallowed.push(root);
     } else if (
       rules.singleSegmentRoots?.includes(root) &&
       (rest.length !== 1 || rest[0] === "")
@@ -100,18 +81,54 @@ function findDisallowedTemplateTokens(
 }
 
 /**
+ * Checks `template`'s tokens against `rules`: one issue per `{{workItem.…}}`
+ * token, telling the author to bind it into the step's input, and one issue
+ * listing the allowed tokens (`allowed`) when any other token is disallowed.
+ */
+function checkTemplateTokens(rules: TemplateTokenRules, allowed: string) {
+  return (template: string, ctx: z.RefinementCtx): void => {
+    const disallowed = findDisallowedTemplateTokens(template, rules);
+    const workItemTokens = disallowed.filter(
+      (token) => token.split(".")[0] === "workItem",
+    );
+    for (const token of workItemTokens) {
+      ctx.addIssue({
+        code: "custom",
+        message: `{{${token}}} is no longer supported: bind it into the step's input and use {{input.…}}`,
+      });
+    }
+    if (disallowed.length > workItemTokens.length) {
+      ctx.addIssue({
+        code: "custom",
+        message: `may only use ${allowed} tokens`,
+      });
+    }
+  };
+}
+
+const COMMIT_MESSAGE_TOKEN_RULES: TemplateTokenRules = {
+  roots: REPO_COMMIT_MESSAGE_TOKEN_ROOTS,
+};
+
+/**
+ * The `{{workItem.…}}` tokens a commit message could use before they were
+ * removed. Accepted only when reading a stored or returned `RepoConfig`.
+ */
+const LEGACY_COMMIT_MESSAGE_WORK_ITEM_PATHS: readonly string[] = [
+  "workItem.title",
+  "workItem.platformKey",
+];
+
+/**
  * Every `{{…}}` token in `message` a commit message may not use, in order of
  * appearance: its root when that is not one of
- * `REPO_COMMIT_MESSAGE_TOKEN_ROOTS`, or the whole path for a `workItem` token
- * other than `REPO_COMMIT_MESSAGE_WORK_ITEM_KEYS`.
+ * `REPO_COMMIT_MESSAGE_TOKEN_ROOTS`, or the whole path for a `{{workItem.…}}`
+ * token (no longer supported).
  */
 export function findDisallowedCommitMessageTokenRoots(
   message: string,
 ): string[] {
-  return findDisallowedTemplateTokens(message, {
-    roots: REPO_COMMIT_MESSAGE_TOKEN_ROOTS,
-    workItemKeys: REPO_COMMIT_MESSAGE_WORK_ITEM_KEYS,
-  });
+  return findDisallowedTemplateTokens(message, COMMIT_MESSAGE_TOKEN_RULES);
 }
 
 export const MAX_REPO_BASE_BRANCH_LENGTH = 255;
@@ -121,15 +138,16 @@ export const MAX_REPO_BASE_BRANCH_LENGTH = 255;
  * result before the step runs. `{{env.X}}` names one variable of the step's
  * environment.
  */
-export const REPO_BASE_BRANCH_TOKEN_ROOTS: readonly string[] = [
-  "input",
-  "env",
-  "workItem",
-];
+export const REPO_BASE_BRANCH_TOKEN_ROOTS: readonly string[] = ["input", "env"];
 
-/** The only `{{workItem.…}}` path a `baseBranch` may use. */
-export const REPO_BASE_BRANCH_WORK_ITEM_KEYS: readonly string[] = [
-  "platformKey",
+const BASE_BRANCH_TOKEN_RULES: TemplateTokenRules = {
+  roots: REPO_BASE_BRANCH_TOKEN_ROOTS,
+  singleSegmentRoots: ["env"],
+};
+
+/** The `{{workItem.…}}` token a `baseBranch` could use before it was removed. */
+const LEGACY_BASE_BRANCH_WORK_ITEM_PATHS: readonly string[] = [
+  "workItem.platformKey",
 ];
 
 /**
@@ -138,11 +156,7 @@ export const REPO_BASE_BRANCH_WORK_ITEM_KEYS: readonly string[] = [
  * name exactly one variable.
  */
 export function findDisallowedBaseBranchTokens(baseBranch: string): string[] {
-  return findDisallowedTemplateTokens(baseBranch, {
-    roots: REPO_BASE_BRANCH_TOKEN_ROOTS,
-    workItemKeys: REPO_BASE_BRANCH_WORK_ITEM_KEYS,
-    singleSegmentRoots: ["env"],
-  });
+  return findDisallowedTemplateTokens(baseBranch, BASE_BRANCH_TOKEN_RULES);
 }
 
 /** Why a `{{env.X}}` token in a `baseBranch` doesn't fit the environment. */
@@ -223,22 +237,27 @@ export function isValidBaseBranchTemplate(template: string): boolean {
   return isValidGitBranchName(template.replace(TOKEN_PATTERN, "x"));
 }
 
-export const repoBaseBranchSchema = z
-  .string()
-  .max(MAX_REPO_BASE_BRANCH_LENGTH)
-  .refine((baseBranch) => !/[\r\n]/.test(baseBranch), {
-    message: "must be a single line",
-  })
-  .refine(
-    (baseBranch) => findDisallowedBaseBranchTokens(baseBranch).length === 0,
-    {
-      message:
-        "may only use {{input.…}}, {{env.NAME}} and {{workItem.platformKey}} tokens",
-    },
-  )
-  .refine(isValidBaseBranchTemplate, {
-    message: "must be a valid branch name (git check-ref-format --branch)",
-  });
+const BASE_BRANCH_ALLOWED_TOKENS = "{{input.…}} and {{env.NAME}}";
+
+const baseBranchSchema = (rules: TemplateTokenRules) =>
+  z
+    .string()
+    .max(MAX_REPO_BASE_BRANCH_LENGTH)
+    .refine((baseBranch) => !/[\r\n]/.test(baseBranch), {
+      message: "must be a single line",
+    })
+    .superRefine(checkTemplateTokens(rules, BASE_BRANCH_ALLOWED_TOKENS))
+    .refine(isValidBaseBranchTemplate, {
+      message: "must be a valid branch name (git check-ref-format --branch)",
+    });
+
+export const repoBaseBranchSchema = baseBranchSchema(BASE_BRANCH_TOKEN_RULES);
+
+/** `repoBaseBranchSchema`, also accepting the legacy `{{workItem.platformKey}}`. */
+const storedRepoBaseBranchSchema = baseBranchSchema({
+  ...BASE_BRANCH_TOKEN_RULES,
+  legacyPaths: LEGACY_BASE_BRANCH_WORK_ITEM_PATHS,
+});
 
 /**
  * Which branch a `readWrite` step commits to. `create`: a new
@@ -250,18 +269,27 @@ export const repoWorkBranchSchema = z.discriminatedUnion("kind", [
 ]);
 export type RepoWorkBranch = z.output<typeof repoWorkBranchSchema>;
 
-export const repoCommitMessageSchema = z
-  .string()
-  .max(MAX_REPO_COMMIT_MESSAGE_LENGTH)
-  .refine((message) => !/[\r\n]/.test(message), {
-    message: "must be a single line",
-  })
-  .refine(
-    (message) => findDisallowedCommitMessageTokenRoots(message).length === 0,
-    {
-      message: `may only use {{input.…}}, {{result.…}}, {{${REPO_COMMIT_MESSAGE_WORK_ITEM_KEYS.map((key) => `workItem.${key}`).join("}} and {{")}}} tokens`,
-    },
-  );
+const commitMessageSchema = (rules: TemplateTokenRules) =>
+  z
+    .string()
+    .max(MAX_REPO_COMMIT_MESSAGE_LENGTH)
+    .refine((message) => !/[\r\n]/.test(message), {
+      message: "must be a single line",
+    })
+    .superRefine(checkTemplateTokens(rules, "{{input.…}} and {{result.…}}"));
+
+export const repoCommitMessageSchema = commitMessageSchema(
+  COMMIT_MESSAGE_TOKEN_RULES,
+);
+
+/**
+ * `repoCommitMessageSchema`, also accepting the legacy `{{workItem.title}}`
+ * and `{{workItem.platformKey}}`.
+ */
+const storedRepoCommitMessageSchema = commitMessageSchema({
+  ...COMMIT_MESSAGE_TOKEN_RULES,
+  legacyPaths: LEGACY_COMMIT_MESSAGE_WORK_ITEM_PATHS,
+});
 
 const onPushFailureSchema = z.enum(["fail", "warn"]);
 
@@ -297,21 +325,26 @@ export const repoConfigInputSchema = z.discriminatedUnion("mode", [
     .strict(),
 ]);
 
+/**
+ * The resolved shape, as stored, returned and handed to the worker. Unlike
+ * `repoConfigInputSchema` it still accepts the `{{workItem.…}}` tokens configs
+ * stored before their removal may hold, so reading those keeps working.
+ */
 export const repoConfigSchema = z.discriminatedUnion("mode", [
   z
     .object({
       mode: z.literal("readOnly"),
       gitCredentials: repoGitCredentialsSchema,
-      baseBranch: repoBaseBranchSchema.nullable(),
+      baseBranch: storedRepoBaseBranchSchema.nullable(),
     })
     .strict(),
   z
     .object({
       mode: z.literal("readWrite"),
-      message: repoCommitMessageSchema.nullable(),
+      message: storedRepoCommitMessageSchema.nullable(),
       onPushFailure: onPushFailureSchema,
       gitCredentials: repoGitCredentialsSchema,
-      baseBranch: repoBaseBranchSchema.nullable(),
+      baseBranch: storedRepoBaseBranchSchema.nullable(),
       workBranch: repoWorkBranchSchema,
     })
     .strict(),

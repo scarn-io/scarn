@@ -3,6 +3,7 @@ import type {
   JsonObject,
   JsonValue,
 } from "@scarn/sdk/contracts/pipeline-document";
+import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import {
   createStoredReader,
   createTolerantReader,
@@ -184,4 +185,25 @@ export const readStoredNodeVisit = createStoredReader<
  */
 export const readStoredPipelineRunError = createTolerantReader(
   storedErrorV1.nullable() as unknown as z.ZodType<EngineError | null>,
+);
+
+/**
+ * Reads `pipeline_runs.input_json`: the run's resolved input, a JSON object
+ * shaped by the pipeline's own `inputSchema`. Tolerant, not versioned: the
+ * caller owns the shape, and the engine only hands it to `run.input` refs.
+ */
+export const readStoredPipelineRunInput = createTolerantReader(
+  z.record(z.string(), z.json()) as unknown as z.ZodType<AnyJsonObject>,
+);
+
+/**
+ * Reads `pipeline_runs.output_json`: the run's output, the args of the
+ * succeed node that completed it, shaped by the pipeline's own
+ * `outputSchema`; null until the run succeeds. Tolerant, not versioned: the
+ * pipeline author owns the shape, and the engine never branches on it.
+ */
+export const readStoredPipelineRunOutput = createTolerantReader(
+  z
+    .record(z.string(), z.json())
+    .nullable() as unknown as z.ZodType<AnyJsonObject | null>,
 );

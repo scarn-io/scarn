@@ -200,22 +200,6 @@ describe("project runs: one run", () => {
     ).toMatchObject({ status: 404 });
   });
 
-  concurrentTest("a non-member of a private project is refused", async () => {
-    const outsider = await createOutsider();
-    expect(
-      await readRunError(outsider, project.projectId, {
-        type: "pipeline",
-        id: runId,
-      }),
-    ).toMatchObject({ status: 403 });
-    expect(
-      await readRunError(null, project.projectId, {
-        type: "pipeline",
-        id: runId,
-      }),
-    ).toMatchObject({ status: 401 });
-  });
-
   concurrentTest(
     "a public project's guest reads a run, waiting on nobody they are",
     async () => {

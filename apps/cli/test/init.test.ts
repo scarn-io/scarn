@@ -2,7 +2,7 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { runCli, hasReporterLine } from "./utils";
+import { runCli, runCliInProcess, hasReporterLine } from "./utils";
 
 // Spawns the CLI from source; under a loaded machine (test-all-workspaces)
 // that overruns bun's 5s default.
@@ -10,21 +10,10 @@ setDefaultTimeout(15_000);
 
 describe("scarn init", () => {
   describe("help output", () => {
-    test("init appears in top-level help", async () => {
-      const result = await runCli(["--help"]);
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain("init");
-    });
-
-    test("init --help shows base-url option", async () => {
-      const result = await runCli(["init", "--help"]);
+    test("init --help shows the base-url and work-item-id options", async () => {
+      const result = await runCliInProcess(["init", "--help"]);
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain("--base-url");
-    });
-
-    test("init --help shows work-item-id option", async () => {
-      const result = await runCli(["init", "--help"]);
-      expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain("--work-item-id");
     });
   });

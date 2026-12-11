@@ -46,10 +46,10 @@ describe("findBaseBranchEnvProblems", () => {
     ]);
   });
 
-  test("ignores input and workItem tokens", () => {
-    expect(
-      findBaseBranchEnvProblems("{{input.x}}/{{workItem.platformKey}}", []),
-    ).toEqual([]);
+  test("ignores input tokens", () => {
+    expect(findBaseBranchEnvProblems("{{input.x}}/{{input.y}}", [])).toEqual(
+      [],
+    );
   });
 });
 

@@ -218,6 +218,7 @@ describe("pushFromDirectory publishing built pipelines", () => {
       unchangedPipelines: [],
       publishedAutomations: [],
       unchangedAutomations: [],
+      automationWarnings: [],
       mcpServers: [],
     });
 
@@ -262,6 +263,28 @@ describe("pushFromDirectory publishing built pipelines", () => {
         .map((r) => new URL(r.url).pathname)
         .every((path) => path.endsWith("/versions")),
     ).toBe(true);
+  });
+
+  test("logs what the server warns about a published version", async () => {
+    globalThis.fetch = makeMockFetch(captured, {
+      pipelineWarnings: ["/nodes/a/conversation/key: shared key"],
+    });
+    const lines: string[] = [];
+    await pushFromDirectory(dir, {
+      baseUrl: BASE_URL,
+      projectId: "proj-5",
+      fetch: viaGlobalFetch,
+      log: (line) => lines.push(line),
+    });
+    await pushFromDirectory(dir, {
+      baseUrl: BASE_URL,
+      projectId: "proj-5",
+      fetch: viaGlobalFetch,
+      log: (line) => lines.push(line),
+    });
+    expect(lines).toContain(
+      "⚠ pipeline triage: /nodes/a/conversation/key: shared key",
+    );
   });
 });
 

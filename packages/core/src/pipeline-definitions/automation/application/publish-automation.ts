@@ -10,21 +10,18 @@ import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
+import type { PipelineGraphVersionEntity } from "@scarn/core/pipeline-definitions/pipeline-graph/domain/pipeline-graph-version-entity";
 import {
   automationDocumentSchema,
   schedulesOf,
   type AutomationDocument,
 } from "@scarn/sdk/contracts/automation-document";
-import type { StepCatalog } from "@scarn/sdk/contracts/pipeline-document";
+import type {
+  JsonSchema,
+  StepCatalog,
+} from "@scarn/sdk/contracts/pipeline-document";
 import { validateAutomation } from "@scarn/shared-core/automations";
-import {
-  formatValidationError,
-  type ValidationError,
-} from "@scarn/shared-core/pipelines";
-import {
-  workItemScopedGrants,
-  type Grant,
-} from "@scarn/core/tasks/task/domain/grants";
+import { formatValidationError } from "@scarn/shared-core/pipelines";
 import {
   publishAutomationInputSchema,
   type PublishAutomationInput,
@@ -34,6 +31,14 @@ import { AutomationEntity } from "../domain/automation-entity";
 import { AutomationVersionEntity } from "../domain/automation-version-entity";
 import type { AutomationRepo } from "./automation-repo";
 import type { AutomationScheduleRepo } from "./automation-schedule-repo";
+import {
+  noWorkItemPipelineGrantWarnings,
+  scheduledStepGrantErrors,
+} from "./no-work-item-target-grants";
+import {
+  slackMentionOverlapWarnings,
+  slackTargetNoReplyError,
+} from "./slack-mention-checks";
 import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
 import { checkScheduleConcurrencyGroups } from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
 import { automationToContract } from "./automation-contract-mapper";
@@ -71,24 +76,37 @@ const targetKeysOf = (document: AnyJsonObject) => {
   return { steps: keysOf("step"), pipelines: keysOf("pipeline") };
 };
 
-/** Keys of the pipelines (among `keys`) that are unarchived and have an active version. */
-const activePipelineKeys = async (
+/**
+ * The pipelines (among `keys`) that are unarchived and have an active
+ * version, with that version.
+ */
+const activePipelineVersions = async (
   projectId: UuidV7,
   keys: readonly string[],
   pipelineGraphRepo: PipelineGraphRepo,
   tx: DbExecutor,
-): Promise<Set<string>> => {
+): Promise<Map<string, PipelineGraphVersionEntity>> => {
   const handles = await Promise.all(
     keys.map((key) => pipelineGraphRepo.findHandleByKey(projectId, key, tx)),
   );
-  return new Set(
+  const loaded = await Promise.all(
     handles.flatMap((handle) =>
       handle && !handle.isArchived && handle.currentVersionId !== null
-        ? [handle.key]
+        ? [pipelineGraphRepo.load(handle.id, tx)]
+        : [],
+    ),
+  );
+  return new Map(
+    loaded.flatMap((graph) =>
+      graph?.currentVersion
+        ? [[graph.handle.key, graph.currentVersion] as const]
         : [],
     ),
   );
 };
+
+/** A valid document, and what publishing it should tell the author. */
+type Validated = { document: AutomationDocument; warnings: string[] };
 
 const validate = async (
   projectId: UuidV7,
@@ -96,7 +114,7 @@ const validate = async (
   document: AnyJsonObject,
   deps: PublishAutomationDeps,
   tx: DbExecutor,
-): Promise<Result<AutomationDocument, CoreValidationError>> => {
+): Promise<Result<Validated, CoreValidationError>> => {
   const keys = targetKeysOf(document);
   const stepDefinitions = await deps.stepDefinitionRepo.listLatestActiveByKeys(
     projectId,
@@ -118,13 +136,19 @@ const validate = async (
   if (scope !== undefined) {
     automations.set(key, scope);
   }
+  const pipelineVersions = await activePipelineVersions(
+    projectId,
+    keys.pipelines,
+    deps.pipelineGraphRepo,
+    tx,
+  );
   const validation = validateAutomation(document, {
     steps,
-    pipelines: await activePipelineKeys(
-      projectId,
-      keys.pipelines,
-      deps.pipelineGraphRepo,
-      tx,
+    pipelines: new Map<string, JsonSchema | undefined>(
+      [...pipelineVersions].map(([pipelineKey, version]) => [
+        pipelineKey,
+        version.definitionJson.inputSchema,
+      ]),
     ),
     automations,
   });
@@ -158,49 +182,32 @@ const validate = async (
       ),
     );
   }
-  return Result.ok(validation.document);
-};
-
-/**
- * A scheduled Task has no work item, so it keeps only its step's `project`
- * grants: a `schedule` rule may not start a step with grants on `self` or
- * `children`, which would silently do nothing.
- */
-const scheduledStepGrantErrors = (
-  document: AutomationDocument,
-  grantsByStep: ReadonlyMap<string, readonly Grant[]>,
-): ValidationError[] =>
-  document.rules.flatMap((rule, ruleIndex) => {
-    if (rule.event !== "schedule") {
-      return [];
-    }
-    const targets = [
-      ...rule.next.routes.map((target, index) => ({
-        target,
-        path: `routes/${String(index)}`,
-      })),
-      ...(rule.next.otherwise
-        ? [{ target: rule.next.otherwise, path: "otherwise" }]
-        : []),
-    ];
-    return targets.flatMap(({ target, path }) => {
-      if (target.kind !== "step") {
-        return [];
-      }
-      const offending = workItemScopedGrants(grantsByStep.get(target.to) ?? []);
-      if (offending.length === 0) {
-        return [];
-      }
-      return [
-        {
-          code: "schema" as const,
-          path: `/rules/${String(ruleIndex)}/next/${path}/to`,
-          message: `Schedule rule '${rule.key}' starts step '${target.to}', which has grants a scheduled Task can't use: ${offending.map((grant) => `${grant.action} on ${grant.scope}`).join(", ")}`,
-          hint: "A scheduled Task has no work item; give the step only `project` grants",
-        },
-      ];
-    });
+  const noReply = slackTargetNoReplyError(
+    validation.document,
+    pipelineVersions,
+  );
+  if (noReply) {
+    return Result.err(noReply);
+  }
+  return Result.ok({
+    document: validation.document,
+    warnings: [
+      ...(await noWorkItemPipelineGrantWarnings(
+        validation.document,
+        pipelineVersions,
+        deps,
+        tx,
+      )),
+      ...(await slackMentionOverlapWarnings(
+        projectId,
+        key,
+        validation.document,
+        deps.automationRepo,
+        tx,
+      )),
+    ],
   });
+};
 
 /** The automation with this key, created (disabled, with no versions) when the project has none. */
 const lockOrCreate = async (
@@ -257,7 +264,7 @@ export const publishAutomationDocument = async (
   if (!validated.ok) {
     return validated;
   }
-  const validDocument = validated.value;
+  const { document: validDocument, warnings } = validated.value;
   const groupError = await checkScheduleConcurrencyGroups(
     projectId,
     schedulesOf(validDocument),
@@ -281,6 +288,7 @@ export const publishAutomationDocument = async (
   if (latest?.contentHash === contentHash) {
     return Result.ok({
       published: false,
+      warnings,
       automation: automationToContract({ automation, latestVersion: latest }),
     });
   }
@@ -314,6 +322,7 @@ export const publishAutomationDocument = async (
   );
   return Result.ok({
     published: true,
+    warnings,
     automation: automationToContract({
       automation: updated,
       latestVersion: version,

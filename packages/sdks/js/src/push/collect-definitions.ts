@@ -365,7 +365,12 @@ function referencedStepsOf(
   value: unknown,
   sourceFile: string,
 ): ReferencedSteps | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
+  if (
+    (typeof value !== "object" && typeof value !== "function") ||
+    value === null
+  ) {
+    return undefined;
+  }
   const pipeline = value as {
     _tag?: unknown;
     key?: unknown;

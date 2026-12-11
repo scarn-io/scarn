@@ -1,0 +1,812 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`scarn --help scarn --help 1`] = `
+"scarn <command>
+
+Commands:
+  scarn artifacts <command>    List and download a Task run's artifacts
+  scarn auth <command>         Authenticate the Scarn CLI
+  scarn automations <command>  List, enable, disable, run, attach and detach
+                               automations
+  scarn connections <command>  Manage the project's managed MCP connections
+  scarn hello [name]           Print a friendly greeting
+  scarn inbox                  Show what waits on you: questions, decisions,
+                               Tasks, comment drafts and notifications
+  scarn init                   Initialize scarn globally and for the current
+                               project
+  scarn logs <id>              Show a Task run's logs (pass a Task id for its
+                               latest run); saves the full log to
+                               ~/.scarn/task-logs/
+  scarn mcp <command>          Pull MCP servers' tool catalogs into the pipeline
+                               builder
+  scarn report-bug             File a bug report against the CLI
+  scarn runs <command>         List pipeline runs, read one or its steps'
+                               threads, and rerun, message, reroute or cancel
+                               them
+  scarn runtime <command>      Inspect or clean up local runtime artifacts
+  scarn pipelines <command>    Manage pipeline definitions
+  scarn task-runs <command>    Read a Task run
+  scarn tasks <command>        List Tasks, read one with its runs, retry or
+                               cancel one, and answer its access request
+  scarn telemetry <command>    Manage CLI telemetry (see also
+                               SCARN_TELEMETRY_DISABLED and
+                               SCARN_TELEMETRY_DEBUG)
+  scarn work [project]         Start the background worker if needed and add
+                               this checkout's project to it
+  scarn work-items <command>   Read work items, their comments and activity;
+                               comment or answer questions
+  scarn worker <command>       Control this machine's background worker
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn artifacts --help 1`] = `
+"scarn artifacts <command>
+
+List and download a Task run's artifacts
+
+Commands:
+  scarn artifacts list <taskRunId>          List the artifacts a Task run
+                                            recorded
+  scarn artifacts download <taskRunId>      Download an artifact (by id or path)
+  <artifact>                                to --out, or ./<file name> by
+                                            default
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn auth --help 1`] = `
+"scarn auth <command>
+
+Authenticate the Scarn CLI
+
+Commands:
+  scarn auth login   Authenticate this CLI via browser approval
+  scarn auth status  Show current CLI authentication status
+  scarn auth whoami  Print the authenticated user email
+  scarn auth logout  Remove stored CLI credentials
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn automations --help 1`] = `
+"scarn automations <command>
+
+List, enable, disable, run, attach and detach automations
+
+Commands:
+  scarn automations list                    List the project's automations with
+                                            each schedule's next run, last Task
+                                            and errors
+  scarn automations attach <workItem>       Attach a work-item automation to a
+  <key>                                     work item
+  scarn automations detach <workItem>       Detach a work-item automation from a
+  <key>                                     work item
+  scarn automations enable <key>            Turn on a project automation
+  scarn automations disable <key>           Turn off a project automation
+  scarn automations run <key> <ruleKey>     Run a project automation's schedule
+                                            now, even while the automation is
+                                            disabled; its next run doesn't move
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn connections --help 1`] = `
+"scarn connections <command>
+
+Manage the project's managed MCP connections
+
+Commands:
+  scarn connections list              List the project's managed MCP connections
+  scarn connections connect <name>    Sign a managed MCP connection in through
+                                      your browser: the remote server named
+                                      <name> in the project's MCP config, else
+                                      the service <name>. A config entry without
+                                      oauth.clientId whose url is a service's
+                                      uses that service.
+  scarn connections reconnect <name>  Sign an existing managed MCP connection in
+                                      again
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn hello --help 1`] = `
+"scarn hello [name]
+
+Print a friendly greeting
+
+Positionals:
+  name  The name to greet                            [string] [default: "world"]
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn inbox --help 1`] = `
+"scarn inbox
+
+Show what waits on you: questions, decisions, Tasks, comment drafts and
+notifications
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --project              The project, as owner/slug (defaults to "project"
+                             in .scarn/scarn.jsonc)                     [string]
+      --baseUrl, --base-url  Scarn API URL                              [string]
+      --json                 Print the result as a single JSON document
+                                                      [boolean] [default: false]
+      --limit                Maximum number of entries to show          [number]
+"
+`;
+
+exports[`scarn --help scarn init --help 1`] = `
+"scarn init
+
+Initialize scarn globally and for the current project
+
+Options:
+      --help                        Show help                          [boolean]
+      --version                     Show version number                [boolean]
+      --envFile, --env-file         Path to an env file to load (defaults to
+                                    .env)                               [string]
+  -v, --verbose                     Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --base-url                    Scarn API URL                       [string]
+      --app-url                     Scarn web app URL for browser links
+                                    (defaults to SCARN_APP_URL, then --base-url)
+                                                                        [string]
+      --workItemId, --work-item-id  Carry this work item ID into the designer
+                                    handoff, instead of letting it pick from the
+                                    project's recent items              [string]
+      --studio                      Open the live pipeline graph in your browser
+                                    alongside the session (--no-studio to skip)
+                                                       [boolean] [default: true]
+"
+`;
+
+exports[`scarn --help scarn logs --help 1`] = `
+"scarn logs <id>
+
+Show a Task run's logs (pass a Task id for its latest run); saves the full log
+to ~/.scarn/task-logs/
+
+Positionals:
+  id  A Task run ID, or a Task ID for its latest run         [string] [required]
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --baseUrl, --base-url  Scarn API URL                              [string]
+      --turn                 With a Task ID: show the latest attempt of turn N
+                             instead of the latest run                  [number]
+      --attempt              With --turn: show attempt N of that turn   [number]
+      --stream               Only this stream (default: all three)
+                                [choices: "worker", "ai-server", "conversation"]
+      --tail                 Only the last N lines                      [number]
+      --grep                 Only lines matching this regular expression, with
+                             their line numbers                         [string]
+      --since-line           Only lines after line N of the saved log   [number]
+      --follow               Keep printing new lines every 2s until the run
+                             finishes and its log is archived
+                                                      [boolean] [default: false]
+      --json                 Print the selected lines as a single JSON document
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn mcp --help 1`] = `
+"scarn mcp <command>
+
+Pull MCP servers' tool catalogs into the pipeline builder
+
+Commands:
+  scarn mcp pull [server]  List an MCP server's tools and write its lock and
+                           typed catalog into .scarn/pipeline-builder/mcp
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn report-bug --help 1`] = `
+"scarn report-bug
+
+File a bug report against the CLI
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --title                Short summary of the bug                   [string]
+      --description          Detailed description of what happened      [string]
+      --browser              Open the prefilled issue in your browser (use
+                             --no-browser to print the URL only)
+                                                       [boolean] [default: true]
+"
+`;
+
+exports[`scarn --help scarn runs --help 1`] = `
+"scarn runs <command>
+
+List pipeline runs, read one or its steps' threads, and rerun, message, reroute
+or cancel them
+
+Commands:
+  scarn runs list                         List the project's pipeline runs,
+                                          newest first
+  scarn runs get <runId>                  Show a pipeline run: its pipeline,
+                                          status, timing, input, output and
+                                          error
+  scarn runs thread <runId>               Show the messages sent to a step's
+                                          Task runs
+  scarn runs rerun <runId>                Rerun a step of a pipeline run, or
+                                          every failed step (asks first)
+  scarn runs message <runId>              Send a message to a step; it reruns
+                                          with a new Task carrying the message
+  scarn runs answer <runId> <questionId>  Answer a pipeline run's open question;
+                                          the wait asking it resumes. Works on
+                                          runs with or without a work item
+  scarn runs route <runId>                Show the routes a step took and could
+                                          take, or overrule them with a reason
+                                          (asks first)
+  scarn runs cancel <runId>               Cancel a pipeline run and its open
+                                          Tasks (asks first)
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn runtime --help 1`] = `
+"scarn runtime <command>
+
+Inspect or clean up local runtime artifacts
+
+Commands:
+  scarn runtime cleanup-networks  Remove unused Scarn runtime Docker networks
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn pipelines --help 1`] = `
+"scarn pipelines <command>
+
+Manage pipeline definitions
+
+Commands:
+  scarn pipelines init                      Scaffold .scarn/pipeline-builder
+                                            with an example pipeline
+  scarn pipelines design [project]          Interactively design pipelines with
+                                            an AI agent, then push them
+  scarn pipelines studio                    Launch a local visual designer for
+                                            .scarn/pipeline-builder
+  scarn pipelines push [project]            Push the environments, steps, and
+                                            the built pipeline and automation
+                                            JSON in .scarn/pipeline-builder to
+                                            the server
+  scarn pipelines pull [project]            Pull pipeline and step definitions
+                                            from the server into
+                                            .scarn/pipeline-builder, or one
+                                            pipeline document with --key
+  scarn pipelines build [file]              Compile TypeScript pipelines and
+                                            automations in
+                                            .scarn/pipeline-builder to
+                                            <key>.json documents and validate
+                                            them
+  scarn pipelines validate <file>           Check a pipeline JSON document
+                                            against the project's active step
+                                            definitions
+  scarn pipelines publish <file>            Publish a pipeline JSON document as
+                                            the pipeline's next active version
+  scarn pipelines activate <key> <version>  Make an earlier published version of
+                                            a pipeline the active one
+  scarn pipelines run <key>                 Queue a run of a pipeline,
+                                            optionally against a work item
+  scarn pipelines show <pipeline>           Show a published pipeline document:
+                                            its steps and edges, or the document
+                                            itself with --json
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn task-runs --help 1`] = `
+"scarn task-runs <command>
+
+Read a Task run
+
+Commands:
+  scarn task-runs view <taskRunId>  Show a Task run: status, worker and lease,
+                                    timings, result and artifacts
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn tasks --help 1`] = `
+"scarn tasks <command>
+
+List Tasks, read one with its runs, retry or cancel one, and answer its access
+request
+
+Commands:
+  scarn tasks list             List the project's Tasks, newest first
+  scarn tasks view <taskId>    Show a Task: its instructions, input, config,
+                               runs and earlier Tasks
+  scarn tasks retry <taskId>   Retry a failed or cancelled standalone Task (a
+                               pipeline step's Task is rerun with \`runs rerun\`)
+  scarn tasks cancel <taskId>  Cancel an agent Task; a pipeline step's Task
+                               cancels its whole run (asks first)
+  scarn tasks access <taskId>  Approve (all or some) or deny the agent's pending
+                               request for more access
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn telemetry --help 1`] = `
+"scarn telemetry <command>
+
+Manage CLI telemetry (see also SCARN_TELEMETRY_DISABLED and
+SCARN_TELEMETRY_DEBUG)
+
+Commands:
+  scarn telemetry status   Show whether CLI telemetry is enabled and where its
+                           key comes from
+  scarn telemetry disable  Turn off CLI telemetry for every future invocation
+  scarn telemetry enable   Turn CLI telemetry back on
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn work --help 1`] = `
+"scarn work [project]
+
+Start the background worker if needed and add this checkout's project to it
+
+Positionals:
+  project  The project to work on, as owner/slug (defaults to "project" in
+           .scarn/scarn.jsonc)                                          [string]
+
+Options:
+      --help                                Show help                  [boolean]
+      --version                             Show version number        [boolean]
+      --envFile, --env-file                 Path to an env file to load
+                                            (defaults to .env)          [string]
+  -v, --verbose                             Show full diagnostic logs alongside
+                                            the UI    [boolean] [default: false]
+      --baseUrl, --base-url                 Scarn API URL               [string]
+  -c, --concurrency                         Maximum number of this project's
+                                            runs at a time (within the worker's
+                                            --max-concurrency)          [number]
+  -k, --preserveRuntimeOnComplete,          Keep runtime containers and
+  --preserve-runtime-on-complete            workspace after each run (with \`work
+                                            --dry-run\`, after the health report)
+                                                      [boolean] [default: false]
+      --workItemId, --work-item-id          Only process tasks for this work
+                                            item ID                     [string]
+      --dryRun, --dry-run                   Rehearse the environment a real task
+                                            would launch (devcontainer +
+                                            OpenCode + MCP servers) and report
+                                            its health instead of running work
+                                                      [boolean] [default: false]
+      --stepId, --step-id                   Dry run only: fetch this step
+                                            definition's real MCP servers to
+                                            test                        [string]
+      --globalOnly, --global-only           Dry run only: skip step-specific MCP
+                                            injection and test whatever is
+                                            already configured
+                                                      [boolean] [default: false]
+      --pipelineId, --pipeline-id           Dry run only: resolve this pipeline
+                                            definition ID to its first step and
+                                            test that (wins over
+                                            --step-id/--global-only)    [string]
+"
+`;
+
+exports[`scarn --help scarn work-items --help 1`] = `
+"scarn work-items <command>
+
+Read work items, their comments and activity; comment or answer questions
+
+Commands:
+  scarn work-items list                     List the project's work items, most
+                                            recently updated first
+  scarn work-items view <ref>               Show a work item with its blocks,
+                                            children, questions, and latest runs
+                                            and Tasks
+  scarn work-items comments <ref>           Show a work item's comments, oldest
+                                            first
+  scarn work-items activity <ref>           Show a work item's activity log,
+                                            oldest first
+  scarn work-items comment <ref>            Add a comment to a work item
+  scarn work-items answer <ref>             Answer a pipeline run's open
+  <questionId>                              question; the step waiting on it
+                                            resumes
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn worker --help 1`] = `
+"scarn worker <command>
+
+Control this machine's background worker
+
+Commands:
+  scarn worker start [project]     Start this machine's background worker, or
+                                   run it in the foreground
+  scarn worker stop                Stop this machine's background worker,
+                                   letting its runs finish first
+  scarn worker status              Show this machine's background worker, its
+                                   projects and runs
+  scarn worker logs [project]      Show this machine's background worker log,
+                                   even when it is not running
+  scarn worker config              Show this machine's background worker
+                                   settings, or change them with a flag
+  scarn worker add [project]       Add the project in this checkout to the
+                                   background worker, or update its settings
+  scarn worker remove <project>    Remove a project from the background worker;
+                                   its current runs finish
+  scarn worker cancel <taskRunId>  Cancel a Task run's Task on the server and
+                                   stop the run on this worker
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn pipelines init --help 1`] = `
+"scarn pipelines init
+
+Scaffold .scarn/pipeline-builder with an example pipeline
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn pipelines design --help 1`] = `
+"scarn pipelines design [project]
+
+Interactively design pipelines with an AI agent, then push them
+
+Positionals:
+  project  The project to design pipelines for, as owner/slug (defaults to
+           "project" in .scarn/scarn.jsonc)                             [string]
+
+Options:
+      --help                        Show help                          [boolean]
+      --version                     Show version number                [boolean]
+      --envFile, --env-file         Path to an env file to load (defaults to
+                                    .env)                               [string]
+  -v, --verbose                     Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --baseUrl, --base-url         Scarn API URL                       [string]
+      --workItemId, --work-item-id  Design around this specific work item ID
+                                    instead of picking from the project's recent
+                                    items (for one older than the picker shows).
+                                    Falls back to the picker if the id doesn't
+                                    resolve                             [string]
+      --studio                      Open the live pipeline graph in your browser
+                                    alongside the session (--no-studio to skip)
+                                                       [boolean] [default: true]
+"
+`;
+
+exports[`scarn --help scarn pipelines studio --help 1`] = `
+"scarn pipelines studio
+
+Launch a local visual designer for .scarn/pipeline-builder
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --port                 Port to serve the studio on (defaults to a random
+                             free port)                                 [number]
+"
+`;
+
+exports[`scarn --help scarn pipelines push --help 1`] = `
+"scarn pipelines push [project]
+
+Push the environments, steps, and the built pipeline and automation JSON in
+.scarn/pipeline-builder to the server
+
+Positionals:
+  project  The project to push pipelines to, as owner/slug (defaults to
+           "project" in .scarn/scarn.jsonc)                             [string]
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --baseUrl, --base-url  Scarn API URL                              [string]
+"
+`;
+
+exports[`scarn --help scarn pipelines pull --help 1`] = `
+"scarn pipelines pull [project]
+
+Pull pipeline and step definitions from the server into .scarn/pipeline-builder,
+or one pipeline document with --key
+
+Positionals:
+  project  The project to pull pipelines from, as owner/slug (defaults to
+           "project" in .scarn/scarn.jsonc)                             [string]
+
+Options:
+      --help                 Show help                                 [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --baseUrl, --base-url  Scarn API URL                              [string]
+      --key                  Pull only this pipeline's JSON document, into
+                             <key>.json in the current directory        [string]
+      --version              With --key: pull this published version instead of
+                             the active one                             [number]
+      --out                  With --key: the file to write (defaults to
+                             <key>.json)                                [string]
+"
+`;
+
+exports[`scarn --help scarn pipelines build --help 1`] = `
+"scarn pipelines build [file]
+
+Compile TypeScript pipelines and automations in .scarn/pipeline-builder to
+<key>.json documents and validate them
+
+Positionals:
+  file  One pipeline source file to build (defaults to every .ts file in
+        .scarn/pipeline-builder)                                        [string]
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --check                Write nothing; fail if any JSON is missing or out
+                             of date (for CI)         [boolean] [default: false]
+      --project              The project whose steps resolve stepRef keys, as
+                             owner/slug (defaults to "project" in
+                             .scarn/scarn.jsonc)                        [string]
+      --baseUrl, --base-url  Scarn API URL                              [string]
+"
+`;
+
+exports[`scarn --help scarn pipelines validate --help 1`] = `
+"scarn pipelines validate <file>
+
+Check a pipeline JSON document against the project's active step definitions
+
+Positionals:
+  file  Path to the pipeline JSON document                   [string] [required]
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --project              The project, as owner/slug (defaults to "project"
+                             in .scarn/scarn.jsonc)                     [string]
+      --baseUrl, --base-url  Scarn API URL                              [string]
+"
+`;
+
+exports[`scarn --help scarn pipelines publish --help 1`] = `
+"scarn pipelines publish <file>
+
+Publish a pipeline JSON document as the pipeline's next active version
+
+Positionals:
+  file  Path to the pipeline JSON document                   [string] [required]
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --name                 Display name when the pipeline is created (defaults
+                             to the document's title, then its key)     [string]
+      --project              The project, as owner/slug (defaults to "project"
+                             in .scarn/scarn.jsonc)                     [string]
+      --baseUrl, --base-url  Scarn API URL                              [string]
+"
+`;
+
+exports[`scarn --help scarn pipelines activate --help 1`] = `
+"scarn pipelines activate <key> <version>
+
+Make an earlier published version of a pipeline the active one
+
+Positionals:
+  key      The pipeline key                                  [string] [required]
+  version  The version number to activate                    [number] [required]
+
+Options:
+      --help                 Show help                                 [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --project              The project, as owner/slug (defaults to "project"
+                             in .scarn/scarn.jsonc)                     [string]
+      --baseUrl, --base-url  Scarn API URL                              [string]
+"
+`;
+
+exports[`scarn --help scarn pipelines run --help 1`] = `
+"scarn pipelines run <key>
+
+Queue a run of a pipeline, optionally against a work item
+
+Positionals:
+  key  The pipeline key                                      [string] [required]
+
+Options:
+      --help                        Show help                          [boolean]
+      --envFile, --env-file         Path to an env file to load (defaults to
+                                    .env)                               [string]
+  -v, --verbose                     Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --workItemId, --work-item-id  The work item to run the pipeline against
+                                    (optional)                          [string]
+      --input                       The run's input as a JSON object, or @path
+                                    to read it from a file              [string]
+      --version                     Run this published version instead of the
+                                    active one (rollback testing)       [number]
+      --project                     The project, as owner/slug (defaults to
+                                    "project" in .scarn/scarn.jsonc)    [string]
+      --baseUrl, --base-url         Scarn API URL                       [string]
+"
+`;
+
+exports[`scarn --help scarn pipelines show --help 1`] = `
+"scarn pipelines show <pipeline>
+
+Show a published pipeline document: its steps and edges, or the document itself
+with --json
+
+Positionals:
+  pipeline  The pipeline, by key or id                       [string] [required]
+
+Options:
+      --help                 Show help                                 [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --project              The project, as owner/slug (defaults to "project"
+                             in .scarn/scarn.jsonc)                     [string]
+      --baseUrl, --base-url  Scarn API URL                              [string]
+      --version              Show this published version instead of the active
+                             one                                        [number]
+      --json                 Print the pipeline version as a single JSON
+                             document                 [boolean] [default: false]
+"
+`;

@@ -185,8 +185,8 @@ The read-only database is at ${env.READONLY_DB_URL}.
     `Repo.readWrite({ gitCredentials: "none" })`.
     **Branches** are repo settings too; environments and workers have none.
     `baseBranch` is the branch to start from, a one-line template with
-    `input`, `env` (a non-secret var declared in the step's environment's
-    `vars`) and `workItem.platformKey`, never `result`. A set `baseBranch`
+    `input` and `env` (a non-secret var declared in the step's environment's
+    `vars`), never `result` or `workItem`. A set `baseBranch`
     always wins; unset, the step starts from the previous step's work branch,
     else the worker's or project's base, else the remote default.
     `workBranch: WorkBranch.base()` (readWrite only; `WorkBranch` is exported
@@ -622,6 +622,11 @@ How to read it:
   these args". It runs nothing; it records a target. A step whose input has
   no required fields can also be used bare (`start: investigate`).
 - **`start`** is the first node, with its args.
+- **`input`** (optional, `z.object(...)`) is what a run starts with; read it
+  as `run.input.x` by making `start` and `flow` functions of `run`:
+  `start: (run) => investigate({ ticket: run.input.ticket })`,
+  `flow: (run) => [...]`. Chain callbacks' `r` has no `run`. With no `input`
+  the run's input is `{}`.
 - **`flow`** lists at most one **chain** per node: what happens after that
   node finishes. `.next(target)` always goes to one place; `.next({ routes,
   otherwise })` branches (§4). A node with no chain ends its path when it
@@ -631,6 +636,10 @@ How to read it:
   pipeline, give the second one its own id: `investigate.as("re-investigate")`.
 - **Terminals.** `succeed("id")` and `fail("id", { error: "NotReproduced" })`
   end the run. They are targets, never chains: they have nothing to wire.
+- **Output.** `definePipeline({ output: z.object({ reply: z.string() }) })`
+  declares what a run hands back. Every `succeed` then needs args, the
+  output: `succeed("answered", (r) => ({ reply: r.result.summary }))`, with
+  `r` the `r` of each transition into it, or a literal object.
 - **`title`** is optional and shown in the dashboard.
 - Chains are values. Building one never changes the step, so one step can be
   imported into two pipelines with different flows.
@@ -646,6 +655,11 @@ fix
 `maxRuns` caps how many times the node may run in one execution (a loop back
 to it counts); going over it raises `Scarn.MaxRunsExceeded` (§4).
 
+`conversation` names the conversation a step's Tasks write to, by a key the
+pipeline gets from its input:
+`.settings({ conversation: (r) => r.run.input["threadKey"] })`. Visits with the
+same key, in any run, share one conversation and take turns in it.
+
 ## 3. Args and references
 
 Every callback in a chain receives `r`, the values available at that point.
@@ -659,9 +673,7 @@ build records the path; the server reads it at run time.
 | `r.input` | The args that node was called with |
 | `r.node(step).result` / `r.node(step).input` | An earlier node's result or args |
 | `r.error` | The error, in a `.catch` target only |
-| `workItem.title` | The work item's title |
-| `workItem.description` | The work item's description, `string \| null` (null when the reporter wrote none) |
-| `workItemField("alias", "Form label")` | One field from the work item's form |
+| `run.input.x` | The run's input (see §2); the only reference `start` takes |
 
 **Args.** Each arg is either a reference of a matching type or a plain JSON
 value (`appUrl: "https://staging.example.com"`). Missing, extra and
@@ -684,7 +696,7 @@ along through each step's input (`r.input.evaluate`).
 unchanged.
 
 ```ts
-import { definePipeline, succeed, workItemField } from "@scarn/sdk/pipelines";
+import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 import { investigate } from "./steps";
 
 const done = succeed("done");
@@ -692,8 +704,8 @@ const done = succeed("done");
 export default definePipeline({
   key: "scoped-pipeline",
   title: "Scoped",
-  // A form field from the work item, read straight into the step's args.
-  start: investigate({ accountRef: workItemField("account", "Account") }),
+  // `start` takes plain values; there is no earlier node to reference.
+  start: investigate({ accountRef: "acct_1042" }),
   flow: [investigate.next(done)],
 });
 ```
@@ -706,16 +718,21 @@ export default definePipeline({
   reference
   used in a template string, a comparison or arithmetic throws at build time,
   and a field read but never used fails the build.
-- **The work item is not in the step's input.** Nothing is added to a step's
-  input for you: no `input.workItem`, no `input.workItemComments`. An agent
-  reads its work item live with `scarn-get-work-item`, so its prompt should
-  say to. A step that needs the title, description or a form field as data
-  gets it as an arg (`workItem.title`, `workItem.description`,
-  `workItemField(...)`).
-- **A commit message names the work item with `workItem`, not `input`.**
-  ``repo: ({ workItem }) => Repo.readWrite({ message: `fix: ${workItem.title}` })``.
-  Only `workItem.title` and `workItem.platformKey` are allowed; the worker
-  reads them live when it commits.
+- **A pipeline does not read the work item.** Nothing is added to a step's
+  input for you: no `input.workItem`, no `input.workItemComments`, and there
+  is no pipeline reference to the work item's title, description or form
+  fields. Declare what the run needs in `input`; the automation rule that
+  starts it binds it (`triage({ ticket: r.workItem.platformKey })`).
+  A run may have no work item at all (a schedule, or `scarn pipelines run`
+  without `--work-item-id`): its steps then get only `project` grants. An agent reads
+  its work item live with `scarn-get-work-item`, so its prompt should say to.
+- **A repo template reads the step's input, never the work item.** `message`
+  takes `{{input.…}}` and `{{result.…}}` tokens; `baseBranch` takes
+  `{{input.…}}` and `{{env.NAME}}`. To name a ticket in a branch or commit,
+  declare it in the step's `input` schema and have the automation rule bind it
+  (`fix({ ticketKey: r.workItem.platformKey }).on(r.workItem)`):
+  ``repo: ({ input }) => Repo.readWrite({ message: `fix: ${input.ticketKey}` })``.
+  `{{workItem.…}}` tokens fail the build.
 
 ## 4. Branching, decisions, lanes and errors
 
@@ -966,8 +983,11 @@ export default defineAutomation({
 - `workItem.ready`: a top-level item is open with no open blocker (on
   arrival, last blocker closing, reopen). Also `workItem.created`,
   `workItem.label.added` (`r.label`).
-- `r.workItem`: `title`, `description`, `labels`, `state`, `fields.<name>`.
-- Targets: a pipeline (a file's default export), a step call, or `skip`.
+- `r.workItem`: `title`, `description`, `labels`, `state`, `fields.<name>`,
+  `platformKey`, `id`.
+- Targets: a pipeline (a file's default export), called with its `input`
+  args when it has required ones (`p({ ticket: r.workItem.platformKey })
+  .on(r.workItem)`), a step call, or `skip`.
   First matching route wins, else `otherwise`.
 - Every rule needs a `key`, unique within the automation (letters, digits,
   `_`, `-`; not starting with `_` or `-`).
@@ -979,7 +999,7 @@ export default defineAutomation({
 
 Only when the user wants something to run on a timer, such as polling an
 external system for new items. A project automation's `schedule` rule starts
-one step on a cron, as a Task with **no work item**. Put it in its own file
+one step or pipeline on a cron, with **no work item**. Put it in its own file
 (one automation per file, `export default`), not in `default.ts`.
 
 ```ts
@@ -1028,9 +1048,11 @@ export default defineAutomation({
   It can also take one `per: "project"` `defineConcurrencyGroup` handle
   (`@scarn/sdk/definitions/concurrency-groups`), alone or as
   `[{ max, waiting }, handle]`, to share a limit with steps.
-- Targets: a step, **without `.on(...)`**, or `skip`. Never a pipeline or
-  `attach`: both need a work item. To start a pipeline, have the step create
-  work items and route them with a `workItem.ready` rule.
+- Targets: a step or a pipeline call, **without `.on(...)`**, or `skip`;
+  never `attach`. A pipeline gets its input from `r.schedule` and literals
+  (`triage({ ticket: "NIGHTLY" })`); `concurrency` then limits whole runs
+  (over `max` open, a run is held as `queued` up to `waiting`, else skipped),
+  and its `self`/`children` grants don't apply (push warns).
 - `r.schedule`: `key`, `scheduledFor` (the cron time this run is for),
   `previousScheduledFor` (the last **succeeded** run's `scheduledFor`, `null`
   before the first) and `timezone`. Pass both times as the window to poll;
@@ -1098,8 +1120,8 @@ not which pipeline you build.
 
 How it is wired, and why:
 
-- **The report goes in explicitly.** `start` binds `workItem.title` and
-  `workItem.description` into `evaluate`, and `evaluate`'s chain passes them on
+- **The report goes in explicitly.** `start` binds a title and description
+  into `evaluate`, and `evaluate`'s chain passes them on
   (`r.input.title`, `r.input.description`) to `investigateAndReproduce`, which
   trusts the original report over `evaluate.summary` when they differ. Later
   steps work from the earlier results; reach the report with

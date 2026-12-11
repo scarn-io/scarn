@@ -1,11 +1,17 @@
-import type { GatheredRunList, GatheredVisitThread } from "./gather-runs";
-import type { RunListItem } from "./lib/run-api-types";
+import type {
+  GatheredRun,
+  GatheredRunList,
+  GatheredVisitThread,
+} from "./gather-runs";
+import type { RunListItem, RunVisit } from "./lib/run-api-types";
 import { shortId } from "./lib/short-id";
 import { looseStatusGlyph } from "./lib/status-glyphs";
 
-/** Text renderings for `runs list` and `runs thread`. */
+/** Text renderings for `runs list`, `runs get` and `runs thread`. */
 
-function describeStatus(item: RunListItem): string {
+function describeStatus(
+  item: Pick<RunListItem, "status" | "waitingFor">,
+): string {
   return item.waitingFor === null
     ? item.status
     : `${item.status} for ${item.waitingFor}`;
@@ -29,7 +35,7 @@ export function formatRunList(gathered: GatheredRunList): string {
       gathered.pipelineKeys[item.pipelineDefinitionId] ??
       shortId(item.pipelineDefinitionId);
     lines.push(
-      `  ${looseStatusGlyph(item.status)} ${shortId(item.id)}  ${pipeline}  ${item.workItemTitle}`,
+      `  ${looseStatusGlyph(item.status)} ${shortId(item.id)}  ${pipeline}${item.workItemTitle === null ? "" : `  ${item.workItemTitle}`}`,
     );
     const at =
       item.openNodeIds.length === 0
@@ -38,7 +44,11 @@ export function formatRunList(gathered: GatheredRunList): string {
     lines.push(
       `      ${item.id}  ${describeStatus(item)}${at}  ${describeTiming(item)}`,
     );
-    lines.push(`      work item ${item.workItemId}`);
+    lines.push(
+      item.workItemId === null
+        ? "      no work item"
+        : `      work item ${item.workItemId}`,
+    );
     if (item.error !== null) {
       lines.push(`      error: ${item.error.name}: ${item.error.message}`);
     }
@@ -62,6 +72,51 @@ function nextThreadHint(newest: RunListItem | undefined): string {
 
 function indent(text: string, prefix: string): string[] {
   return text.split("\n").map((line) => `${prefix}${line}`);
+}
+
+function jsonLines(label: string, value: Record<string, unknown>): string[] {
+  return [`${label}:`, ...indent(JSON.stringify(value, null, 2), "  ")];
+}
+
+export function formatRun(gathered: GatheredRun): string {
+  const { run } = gathered;
+  const lines = [
+    `Pipeline run ${run.id}`,
+    `Pipeline:  ${gathered.pipelineKey ?? shortId(run.pipelineDefinitionId)}`,
+    `Status:    ${looseStatusGlyph(run.status)} ${describeStatus(run)}${run.endNodeId === null ? "" : ` at ${run.endNodeId}`}`,
+    run.workItemId === null
+      ? "Work item: none"
+      : `Work item: ${run.workItemId}${run.workItemTitle === null ? "" : `  ${run.workItemTitle}`}`,
+    `Created:   ${run.createdAt}`,
+    `Started:   ${run.startedAt ?? "not yet"}`,
+    `Completed: ${run.completedAt ?? "not yet"}`,
+  ];
+  if (run.error !== null) {
+    lines.push(`Error:     ${run.error.name}: ${run.error.message}`);
+  }
+  lines.push("", ...jsonLines("Input", run.input));
+  lines.push(
+    "",
+    ...(run.output === null
+      ? ["Output: none"]
+      : jsonLines("Output", run.output)),
+  );
+  const latestStep = run.visits
+    .filter((visit) => visit.nodeKind === "step")
+    .reduce<RunVisit | undefined>(
+      (latest, visit) =>
+        latest === undefined || visit.createdAt > latest.createdAt
+          ? visit
+          : latest,
+      undefined,
+    );
+  lines.push(
+    "",
+    latestStep === undefined
+      ? "→ scarn runs list"
+      : `→ scarn runs thread ${run.id} --step ${latestStep.nodeId}`,
+  );
+  return lines.join("\n");
 }
 
 export function formatVisitThread(gathered: GatheredVisitThread): string {

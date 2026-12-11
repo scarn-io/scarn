@@ -724,6 +724,9 @@ export class Automations extends HeyApiClient {
         });
     }
     
+    /**
+     * Enables a project automation. `warnings` lists what the author should know but that doesn't fail the enable, e.g. another enabled automation also handles `slack.mention`.
+     */
     public enableAutomation<ThrowOnError extends boolean = false>(options: Options<PostApiProjectsByProjectIdAutomationsByKeyEnableData, ThrowOnError>) {
         return (options.client ?? this.client).post<PostApiProjectsByProjectIdAutomationsByKeyEnableResponses, PostApiProjectsByProjectIdAutomationsByKeyEnableErrors, ThrowOnError>({ url: '/api/projects/{projectId}/automations/{key}/enable', ...options });
     }
@@ -754,7 +757,7 @@ export class PipelineExecutions extends HeyApiClient {
     }
     
     /**
-     * Starts a run of the pipeline's active version, or of `version` when given, and advances it to its first step.
+     * Starts a run of the pipeline's active version, or of `version` when given, and advances it to its first step. `workItemId` is optional: a run without one is not about any work item. `input` (default `{}`) is validated against the pipeline's `inputSchema`; a mismatch is rejected (`PIPELINE_RUN_INPUT_INVALID`, `meta.problems`).
      */
     public createPipelineExecution<ThrowOnError extends boolean = false>(options: Options<PostApiPipelineExecutionsData, ThrowOnError>) {
         return (options.client ?? this.client).post<PostApiPipelineExecutionsResponses, PostApiPipelineExecutionsErrors, ThrowOnError>({
@@ -789,7 +792,7 @@ export class PipelineExecutions extends HeyApiClient {
     }
     
     /**
-     * Answers the visit waiting on an open question: the reply is saved as a threaded comment under the question's comment, the question becomes answered by the caller, and the wait's result is `{ replied: true, body, commentId }`. A question that isn't open is rejected (`PIPELINE_RUN_QUESTION_NOT_OPEN`) and nothing is saved. Requires `comments:write`.
+     * Answers the visit waiting on an open question: the question becomes answered by the caller with the answer's text, and the wait's result is `{ replied: true, body, commentId }`. When the question is mirrored as a work item comment, the answer is saved as a threaded reply under it (requires `comments:write`); on a run with no work item it is stored only on the question (`commentId` null; requires `executions:write`). A question that isn't open is rejected (`PIPELINE_RUN_QUESTION_NOT_OPEN`) and nothing is saved.
      */
     public answerQuestion<ThrowOnError extends boolean = false>(options: Options<PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdAnswerData, ThrowOnError>) {
         return (options.client ?? this.client).post<PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdAnswerResponses, PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdAnswerErrors, ThrowOnError>({
@@ -877,7 +880,7 @@ export class PipelineExecutions extends HeyApiClient {
     }
     
     /**
-     * A run with its visits, lane groups and lanes. The response carries an `ETag` header; send it back as `If-None-Match` to get 304 with no body while nothing the response shows has changed (a lapsed Task lease counts as a change). Requires `executions:read`, checked before any 304.
+     * A run with its visits, lane groups and lanes, its `input`, and its `output`: the args of the succeed node it ended at, null unless it succeeded at one. The response carries an `ETag` header; send it back as `If-None-Match` to get 304 with no body while nothing the response shows has changed (a lapsed Task lease counts as a change). Requires `executions:read`, checked before any 304.
      */
     public getPipelineExecution<ThrowOnError extends boolean = false>(options: Options<GetApiPipelineExecutionsByPipelineExecutionIdData, ThrowOnError>) {
         return (options.client ?? this.client).get<GetApiPipelineExecutionsByPipelineExecutionIdResponses, GetApiPipelineExecutionsByPipelineExecutionIdErrors, ThrowOnError>({ url: '/api/pipeline-executions/{pipelineExecutionId}', ...options });
@@ -1075,7 +1078,7 @@ export class Conversations extends HeyApiClient {
     }
     
     /**
-     * Sends a person's message in a conversation. Requires `comments:write`. The message joins the next turn when one already waits; is the latest Task's next turn when that Task takes turns and has one left (queued at once when it waits for a person, else when its attempt ends); and otherwise starts a follow-up Task with the latest Task's config, which waits for the running turn if there is one. Refused with 409 `Scarn.ConcurrencyGroupFull` only when a concurrency group the follow-up would join is full; `meta.holders` names the Tasks in it, and nothing is stored.
+     * Sends a person's message in a conversation. Requires `comments:write`. The message joins the next turn when one already waits; is the latest Task's next turn when that Task takes turns and has one left (queued at once when it waits for a person, else when its attempt ends); and otherwise starts a follow-up Task with the latest Task's config, which waits for the running turn if there is one. Refused with 409 `Scarn.ConcurrencyGroupFull` only when a concurrency group the follow-up would join is full; `meta.holders` names the Tasks in it, and nothing is stored. A keyed conversation (one a pipeline step names by key) takes no follow-up: a message that would start one is refused with 409 `CONVERSATION_OWNED_BY_RUN` and nothing is stored.
      */
     public sendConversationMessage<ThrowOnError extends boolean = false>(options: Options<PostApiConversationsByConversationIdMessagesData, ThrowOnError>) {
         return (options.client ?? this.client).post<PostApiConversationsByConversationIdMessagesResponses, PostApiConversationsByConversationIdMessagesErrors, ThrowOnError>({
@@ -1381,14 +1384,14 @@ export class SlackIntegrations extends HeyApiClient {
     }
     
     /**
-     * The Slack integration with each channel's live state from Slack (`isMember`, `isPrivate`, `isArchived`; `setup.botInChannels`), and `effective`, the config a new thread starts with. Requires `integrations:read`. 404 when Slack isn't configured.
+     * The Slack integration with each channel's live state from Slack (`isMember`, `isPrivate`, `isArchived`; `setup.botInChannels`), and `handlingAutomations`, the project's automations whose latest version has a `slack.mention` rule (enabled or not, in key order: a mention starts the first enabled one whose rule matches). Requires `integrations:read`. 404 when Slack isn't configured.
      */
     public getSlackIntegration<ThrowOnError extends boolean = false>(options: Options<GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackData, ThrowOnError>) {
         return (options.client ?? this.client).get<GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses, GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors, ThrowOnError>({ url: '/api/projects/{projectId}/integrations/{integrationId}/slack', ...options });
     }
     
     /**
-     * Replaces the Slack integration's channels (the whole list; `join: true` joins a public channel now, a failure is reported in `joins` with Slack's reason), its settings (a chat config override; an absent field is "Use project default"), or both. Settings apply to new threads only. Requires `integrations:write`. 409 `SLACK_CHANNEL_ALREADY_MAPPED` when another project listens in a channel (`meta.project` names it only to its members); 422 when a channel can't be found or the settings can't run.
+     * Replaces the Slack integration's channels (the whole list; `join: true` joins a public channel now, a failure is reported in `joins` with Slack's reason). Requires `integrations:write`. 409 `SLACK_CHANNEL_ALREADY_MAPPED` when another project listens in a channel (`meta.project` names it only to its members); 422 when a channel can't be found.
      */
     public updateSlackIntegration<ThrowOnError extends boolean = false>(options: Options<PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackData, ThrowOnError>) {
         return (options.client ?? this.client).patch<PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses, PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors, ThrowOnError>({

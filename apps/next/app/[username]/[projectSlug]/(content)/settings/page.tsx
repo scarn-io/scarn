@@ -15,7 +15,6 @@ import { ProjectArtifactSharesPanel } from "@/components/settings/project-artifa
 import { ProjectAutomationsPanel } from "@/components/settings/project-automations-panel";
 import { ProjectChatDefaultsPanel } from "@/components/settings/project-chat-defaults-panel";
 import { slackInstallFlash } from "@/components/settings/slack-install-flash";
-import { BUILT_IN_PROJECT_CHAT_CONFIG } from "@/components/settings/slack-settings-form";
 import { NotificationRulesPanel } from "@/components/notifications/notification-rules-panel";
 import {
   getScarnApiClient,
@@ -231,9 +230,6 @@ export default async function ProjectSettingsPage({
           githubAppConfigured={githubAppConfigured}
           slackConfigured={slackConfigured}
           initialSlackIntegrations={slackIntegrations}
-          projectChatConfig={
-            chatDefaults?.effective ?? BUILT_IN_PROJECT_CHAT_CONFIG
-          }
           automations={automations}
           stepGrants={stepGrants}
           flashMessage={flashMessage}

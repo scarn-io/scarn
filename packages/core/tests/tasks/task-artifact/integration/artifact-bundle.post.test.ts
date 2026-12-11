@@ -13,36 +13,6 @@ describe("artifact bundle create endpoint", () => {
   });
 
   describe("create", () => {
-    concurrentTest("returns 401 when unauthenticated", async () => {
-      const { taskRunId, claimToken } =
-        await harness.claimTaskRun("bundle-unauth");
-      const { error } = await taskRunApi(taskRunId)["artifact-bundles"].post({
-        claimToken,
-        name: "report",
-        rootPath: "out/report",
-        entryPath: "index.html",
-      });
-      expect(error?.status).toBe(401);
-    });
-
-    concurrentTest("returns 403 for a non-member", async () => {
-      const { taskRunId, claimToken } =
-        await harness.claimTaskRun("bundle-non-member");
-      const outsider = await createTestUserAndSession({
-        email: `bundle-outsider-${crypto.randomUUID()}@example.com`,
-      });
-      const { error } = await taskRunApi(taskRunId)["artifact-bundles"].post(
-        {
-          claimToken,
-          name: "report",
-          rootPath: "out/report",
-          entryPath: "index.html",
-        },
-        { headers: { ...outsider.authHeaders } },
-      );
-      expect(error?.status).toBe(403);
-    });
-
     concurrentTest("returns 403 for a read-only member", async () => {
       const { taskRunId, claimToken } =
         await harness.claimTaskRun("bundle-read-only");

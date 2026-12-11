@@ -160,8 +160,9 @@ describe("stepThreadRefreshKey", () => {
     const question = {
       questionId: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa720"),
       commentId: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa721"),
-      taskRunId: TASK_ID,
       status: "open" as const,
+      body: "Which browser?",
+      answerBody: null,
     };
     const open = stepThreadRefreshKey(visit("step", [runningTask], [question]));
     const answered = stepThreadRefreshKey(

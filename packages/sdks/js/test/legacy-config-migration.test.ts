@@ -90,7 +90,7 @@ function assertSplitCorrectly(): void {
 }
 
 describe("migrating a legacy .scarn.json", () => {
-  test("loadAuthFile() splits it into auth.jsonc + config.jsonc with artifact defaults", () => {
+  test("loadAuthFile() splits a legacy .scarn.json into auth.jsonc + config.jsonc with artifact defaults", () => {
     writeLegacyJsonFile();
 
     authFile.loadAuthFile();
@@ -98,7 +98,7 @@ describe("migrating a legacy .scarn.json", () => {
     assertSplitCorrectly();
   });
 
-  test("loadConfigFile() splits it into auth.jsonc + config.jsonc with artifact defaults", () => {
+  test("loadConfigFile() splits a legacy .scarn.json into auth.jsonc + config.jsonc with artifact defaults", () => {
     writeLegacyJsonFile();
 
     configFile.loadConfigFile();
@@ -115,7 +115,7 @@ describe("migrating a legacy bare .scarn file", () => {
    * written (see the matching comment in `legacy-config-migration.ts`) —
    * otherwise writing collides with the still-present legacy file (`ENOTDIR`).
    */
-  test("loadAuthFile() splits it into auth.jsonc + config.jsonc with artifact defaults", () => {
+  test("loadAuthFile() splits a legacy bare .scarn file into auth.jsonc + config.jsonc with artifact defaults", () => {
     writeLegacyBareFile();
 
     authFile.loadAuthFile();
@@ -123,7 +123,7 @@ describe("migrating a legacy bare .scarn file", () => {
     assertSplitCorrectly();
   });
 
-  test("loadConfigFile() splits it into auth.jsonc + config.jsonc with artifact defaults", () => {
+  test("loadConfigFile() splits a legacy bare .scarn file into auth.jsonc + config.jsonc with artifact defaults", () => {
     writeLegacyBareFile();
 
     configFile.loadConfigFile();

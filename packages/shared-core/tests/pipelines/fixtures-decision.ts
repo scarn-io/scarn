@@ -26,7 +26,10 @@ export function decisionPipeline(): Doc {
   return clone({
     schemaVersion: 1,
     key: "review-loop",
-    start: { to: "propose-fix", args: { title: "workItem.title" } },
+    start: {
+      to: "propose-fix",
+      args: { title: { value: "Checkout crashes" } },
+    },
     nodes: {
       "propose-fix": {
         kind: "step",
@@ -51,7 +54,10 @@ export function decisionPipeline(): Doc {
             {
               when: { path: "result.action", op: "equal", value: "revise" },
               to: "propose-fix",
-              args: { title: "workItem.title", feedback: "result.body" },
+              args: {
+                title: { value: "Checkout crashes" },
+                feedback: "result.body",
+              },
             },
           ],
           otherwise: { to: "rejected" },

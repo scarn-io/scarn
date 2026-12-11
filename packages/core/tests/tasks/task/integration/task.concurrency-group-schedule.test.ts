@@ -67,7 +67,11 @@ describe("Schedule concurrency groups", () => {
       throw new Error("Expected the schedule");
     }
     return await taskGroup.groupsOf(
-      { projectId: requireSetup().projectId, workItemId: null },
+      {
+        projectId: requireSetup().projectId,
+        workItemId: null,
+        pipelineRunId: null,
+      },
       {
         step: null,
         schedule: {

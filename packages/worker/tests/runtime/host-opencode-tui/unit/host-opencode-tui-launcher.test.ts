@@ -249,7 +249,7 @@ describe("launchOpencodeTui", () => {
     expect(error?.message).toBe("ENOENT");
   });
 
-  test("does not leak signal listeners after the child exits", async () => {
+  test("does not leak signal listeners after the TUI exits", async () => {
     const before = process.listenerCount("SIGINT");
     const { spawnFn, children } = makeSpawnFake();
     const pending = launchOpencodeTui({
@@ -332,7 +332,7 @@ describe("launchOpencodeAuthLogin", () => {
     expect(await pending).toEqual({ exitCode: 1, signal: null });
   });
 
-  test("does not leak signal listeners after the child exits", async () => {
+  test("does not leak signal listeners after auth login exits", async () => {
     const before = process.listenerCount("SIGINT");
     const { spawnFn, children } = makeSpawnFake();
     const pending = launchOpencodeAuthLogin({

@@ -40,6 +40,8 @@ export const slackInboundEventFromRow = (
       status: row.status,
       reason: row.reason,
       taskId: row.taskId === null ? null : parseUuidV7(row.taskId),
+      pipelineRunId:
+        row.pipelineRunId === null ? null : parseUuidV7(row.pipelineRunId),
       receivedAt: row.receivedAt,
       processedAt: row.processedAt,
     },
@@ -65,6 +67,7 @@ export class DrizzleSlackInboundEventRepo implements SlackInboundEventRepo {
         status: event.status,
         reason: event.reason,
         taskId: event.taskId,
+        pipelineRunId: event.pipelineRunId,
         receivedAt: event.receivedAt,
         processedAt: event.processedAt,
       })
@@ -103,6 +106,12 @@ export class DrizzleSlackInboundEventRepo implements SlackInboundEventRepo {
         status: outcome.status,
         reason: outcome.reason,
         taskId: outcome.taskId,
+        pipelineRunId: outcome.pipelineRunId,
+        alsoMatched:
+          outcome.alsoMatched && outcome.alsoMatched.length > 0
+            ? [...outcome.alsoMatched]
+            : null,
+        senderName: outcome.senderName ?? null,
         processedAt,
       })
       .where(eq(slackInboundEvents.id, id));

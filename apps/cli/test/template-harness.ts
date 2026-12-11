@@ -1,5 +1,5 @@
-// Helpers for `design-agent-default-pipeline.test.ts`: pulling code out of the
-// authoring reference and standing up a throwaway project that compiles it.
+// Helpers for pulling code out of the authoring reference and standing up a
+// throwaway project that compiles it (`script/write-pipeline-asset-typecheck.ts`).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

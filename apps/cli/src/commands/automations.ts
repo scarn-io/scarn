@@ -158,13 +158,17 @@ const runToggle =
           PROJECT_ACTIONS.automations,
         );
         const automations = createAutomationsClient(baseUrl, { fetch });
-        await requestAutomation(
-          `${enabled ? "enable" : "disable"} "${args.key}"`,
-          () =>
-            enabled
-              ? automations.enable(projectId, args.key)
-              : automations.disable(projectId, args.key),
-        );
+        const label = `${enabled ? "enable" : "disable"} "${args.key}"`;
+        if (enabled) {
+          const result = await requestAutomation(label, () =>
+            automations.enable(projectId, args.key),
+          );
+          for (const warning of result.warnings) reporter.warn(warning);
+        } else {
+          await requestAutomation(label, () =>
+            automations.disable(projectId, args.key),
+          );
+        }
         reporter.success(
           enabled
             ? `"${args.key}" is enabled; it reacts to new project events.`
@@ -232,6 +236,12 @@ const runSchedule = (args: ArgumentsCamelCase<RunArguments>) =>
         throw error;
       }
     });
+    if (started.pipelineRunId !== null) {
+      reporter.success(
+        `Ran ${label} for ${started.scheduledFor}: started pipeline run ${started.pipelineRunId}.`,
+      );
+      return;
+    }
     if (started.taskId === null) {
       reporter.success(
         `Ran ${label} for ${started.scheduledFor}; the rule routed to skip, so no Task started.`,

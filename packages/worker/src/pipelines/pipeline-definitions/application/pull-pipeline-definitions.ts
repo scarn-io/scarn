@@ -5,15 +5,10 @@ import {
   createPipelineDefinitionsClient,
   type PipelineDefinition,
 } from "@scarn/sdk/definitions/pipelines";
-import { createScarnClient } from "@scarn/sdk/client";
 import {
   generateStepsFileContent,
   type StepDefContract,
 } from "../../../steps/step-definitions/infra/step-file-generator";
-import {
-  generateWorkItemFieldsFileContent,
-  type WorkItemFieldOption,
-} from "../infra/work-item-fields-file-generator";
 import {
   buildPipelineBuilderPackageJson,
   PIPELINE_BUILDER_GITIGNORE,
@@ -41,11 +36,7 @@ export interface PullPipelineDefinitionsResult {
   stepFiles: number;
   /** `<key>.json` documents written, one per pipeline with an active version. */
   pipelineFiles: number;
-  /** true if work-item-fields.ts was written. */
-  workItemFieldsFile: boolean;
 }
-
-export const WORK_ITEM_FIELDS_FILENAME = "work-item-fields.ts";
 
 function ensureScaffold(dir: string, sdkVersion: string): void {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
@@ -66,9 +57,6 @@ function resolveOutputFiles(dir: string, pipelineKeys: string[]): string[] {
   for (const key of pipelineKeys) {
     const name = pipelineDocumentFileName(key);
     if (existsSync(join(dir, name))) files.push(name);
-  }
-  if (existsSync(join(dir, WORK_ITEM_FIELDS_FILENAME))) {
-    files.push(WORK_ITEM_FIELDS_FILENAME);
   }
   return files;
 }
@@ -93,19 +81,11 @@ export async function pullPipelineDefinitions(
   const pipelineDefsClient = createPipelineDefinitionsClient(baseUrl, {
     fetch,
   });
-  const scarnClient = createScarnClient(baseUrl, { fetch });
 
-  const [rawSteps, pipelines, fieldOptionsResult] = (await Promise.all([
+  const [rawSteps, pipelines] = (await Promise.all([
     stepDefsClient.listByProjectId(projectId),
     pipelineDefsClient.listByProjectId(projectId),
-    scarnClient.projects.listProjectWorkItemFieldOptions({
-      path: { projectId },
-    }),
-  ])) as unknown as [
-    StepDefContract[],
-    PipelineDefinition[],
-    { data?: WorkItemFieldOption[]; error?: unknown },
-  ];
+  ])) as unknown as [StepDefContract[], PipelineDefinition[]];
 
   const stepDefs = rawSteps;
 
@@ -117,7 +97,6 @@ export async function pullPipelineDefinitions(
     return {
       stepFiles: 0,
       pipelineFiles: 0,
-      workItemFieldsFile: false,
     };
   }
 
@@ -165,26 +144,9 @@ export async function pullPipelineDefinitions(
     pipelineFiles++;
   }
 
-  // Write work-item-fields.ts: a per-project WorkItemFieldName snapshot.
-  // Always written (even
-  // when the project has no observed fields yet, as `never`) so its
-  // presence never depends on project state.
-  const fieldOptions = fieldOptionsResult.data ?? [];
-  const workItemFieldsContent = generateWorkItemFieldsFileContent(fieldOptions);
-  writeFileSync(
-    join(dir, WORK_ITEM_FIELDS_FILENAME),
-    workItemFieldsContent,
-    "utf-8",
-  );
-  logger.info(
-    { file: WORK_ITEM_FIELDS_FILENAME },
-    `✓ ${WORK_ITEM_FIELDS_FILENAME} (${String(fieldOptions.length)} field${fieldOptions.length !== 1 ? "s" : ""})`,
-  );
-
   return {
     stepFiles,
     pipelineFiles,
-    workItemFieldsFile: true,
   };
 }
 

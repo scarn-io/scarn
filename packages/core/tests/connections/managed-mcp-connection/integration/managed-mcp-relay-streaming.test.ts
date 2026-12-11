@@ -14,22 +14,13 @@ import {
   FAKE_MCP_STREAM_TOOL,
   type StreamToolArguments,
 } from "tests/connections/support/fake-mcp-server";
+import { waitFor } from "tests/support/wait-for";
 import { createManagedConnectionHarness } from "./managed-connection-test-support";
 import {
   createRelayTestClient,
   rpc,
   type RelayLaunch,
 } from "./managed-mcp-relay-test-support";
-
-const waitFor = async (condition: () => boolean | Promise<boolean>) => {
-  const deadline = Date.now() + 5_000;
-  while (!(await condition())) {
-    if (Date.now() > deadline) {
-      throw new Error("timed out waiting for condition");
-    }
-    await Bun.sleep(5);
-  }
-};
 
 const decoder = new TextDecoder();
 

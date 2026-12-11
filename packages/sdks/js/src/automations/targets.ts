@@ -7,7 +7,7 @@
  */
 import type { AutomationSubject } from "../contracts/automation-document";
 import { AuthoringError } from "../pipelines/errors";
-import type { TargetData } from "../pipelines/model";
+import type { RawArgs, TargetData } from "../pipelines/model";
 import { captureSite, type SourceSite } from "../pipelines/source";
 
 const SUBJECT = Symbol("scarn.automation.subject");
@@ -23,6 +23,7 @@ export type AutomationTargetData =
   | {
       kind: "pipeline";
       pipeline: string;
+      args: RawArgs | undefined;
       on: AutomationSubject | undefined;
       site: SourceSite | null;
     }
@@ -81,13 +82,45 @@ export function stepOn(target: TargetData): (subject: object) => object {
     });
 }
 
-/** `.on(subject)` on a pipeline: a run of it, for that work item. */
-export function pipelineOn(pipeline: string): (subject: object) => object {
+/** `.on(subject)` on a pipeline or a pipeline call: a run of it, for that work item. */
+export function pipelineOn(
+  pipeline: string,
+  args: RawArgs | undefined,
+): (subject: object) => object {
   return (subject: object) =>
     registerAutomationTarget({
       kind: "pipeline",
       pipeline,
+      args,
       on: subjectOf(subject),
       site: captureSite(),
     });
+}
+
+/**
+ * Calling a pipeline: a run of it started with `args` as its input. The
+ * target has `.on(subject)` to start it for a work item.
+ */
+export function pipelineCall(pipeline: string): (args?: RawArgs) => object {
+  return (args?: RawArgs) => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- JS callers
+    if (args !== undefined && (typeof args !== "object" || args === null)) {
+      throw new AuthoringError(
+        `args for pipeline "${pipeline}" must be an object`,
+      );
+    }
+    const target = { _tag: "automation_target", kind: "pipeline" };
+    Object.defineProperty(target, "on", {
+      value: pipelineOn(pipeline, args),
+      enumerable: false,
+    });
+    targets.set(Object.freeze(target), {
+      kind: "pipeline",
+      pipeline,
+      args,
+      on: undefined,
+      site: captureSite(),
+    });
+    return target;
+  };
 }

@@ -18,7 +18,8 @@ export type ResetLocalDevProjectResult = {
  * Order matters because of the `restrict` foreign keys:
  * `pipeline_runs.work_item_id`, `tasks.work_item_id`,
  * `task_runs.work_item_id` and `node_visits.task_id`. Runs go first (their visits, lanes and
- * questions cascade), then every Task and TaskRun (log lines, artifacts,
+ * questions cascade, and so do their step Tasks through
+ * `tasks.pipeline_run_id`), then every other Task and TaskRun (log lines, artifacts,
  * agent sessions and messages cascade), then the work items
  * (comments, blocks, conversations and their messages cascade).
  * Notifications go before all of them because their links are `set null`,
@@ -49,10 +50,10 @@ export const resetLocalDevProject = async (
       projectId,
       tx,
     );
-    await pipelineRunRepo.deleteByProjectId(projectId, tx);
-    const tasks = await taskRepo.deleteByProjectId(projectId, tx);
+    const runTasks = await pipelineRunRepo.deleteByProjectId(projectId, tx);
+    const otherTasks = await taskRepo.deleteByProjectId(projectId, tx);
     const workItems = await workItemRepo.deleteByProjectId(projectId, tx);
 
-    return { notifications, tasks, workItems };
+    return { notifications, tasks: runTasks.length + otherTasks, workItems };
   });
 };

@@ -17,7 +17,7 @@ import {
  * the step's environment vars, resolved as the agent would get it, but only
  * from `value` vars and non-secret `inherit` vars, since branch names reach
  * logs, git and the UI. A claimed run renders every token
- * ({@link renderBaseBranch}); a dry run has no input and no work item, so it
+ * ({@link renderBaseBranch}); a dry run has no input, so it
  * renders only `env` tokens ({@link renderEnvOnlyBaseBranch}).
  */
 
@@ -173,24 +173,22 @@ export function assertBaseBranchFitsEnvironment(input: {
 /**
  * A claimed run's `baseBranch`, rendered before checkout. `{{input.…}}` reads
  * the step's input, `{{env.X}}` the step's environment (see
- * {@link assertBaseBranchFitsEnvironment}) and `{{workItem.platformKey}}` the
- * work item, read only when the template names it. Null when the step has no
+ * {@link assertBaseBranchFitsEnvironment}). Null when the step has no
  * `baseBranch`.
  *
  * Throws `MissingStepEnvError` when an `env` var is undeclared or the worker
  * doesn't set it, and `RepoBranchInvalidError` when a token renders empty or
  * the result isn't a valid branch name.
  */
-export async function renderBaseBranch(
+export function renderBaseBranch(
   template: string | null,
   context: {
     inputJson: unknown;
     envVars: readonly BaseBranchEnvVar[];
     workerEnv: WorkerEnv;
-    loadWorkItem?: (() => Promise<{ platformKey: string } | null>) | undefined;
     environmentLabel?: string | undefined;
   },
-): Promise<string | null> {
+): string | null {
   if (template === null) return null;
   assertBaseBranchFitsEnvironment({
     template,
@@ -211,14 +209,7 @@ export async function renderBaseBranch(
   }
   if (missing.length > 0) throw new MissingStepEnvError(missing);
 
-  const usesWorkItem = paths.some((path) => path.startsWith("workItem."));
-  const workItem =
-    usesWorkItem && context.loadWorkItem ? await context.loadWorkItem() : null;
-  const values = {
-    input: context.inputJson,
-    env,
-    workItem: workItem ? { platformKey: workItem.platformKey } : null,
-  };
+  const values = { input: context.inputJson, env };
 
   const empty = paths.filter(
     (path) => renderPromptTemplate(`{{${path}}}`, values) === "",

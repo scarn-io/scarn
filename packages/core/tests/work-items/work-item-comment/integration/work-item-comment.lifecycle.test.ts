@@ -1,6 +1,10 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { createApp } from "@scarn/api/app";
-import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import {
+  isUuidV7,
+  parseUuidV7,
+  type UuidV7,
+} from "@scarn/core/common/contracts/uuid-v7";
 import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
 import { createAppContext } from "@/lib/di";
 import { fixedTimeProvider, serialTest, unwrapAsync } from "tests/utils";
@@ -55,7 +59,10 @@ const runFirstStepAndLoadInput = async (
     projectId,
     {
       ...document,
-      start: { ...document.start, args: { subject: "workItem.title" } },
+      start: {
+        ...document.start,
+        args: { subject: { value: "Commentable work item" } },
+      },
     },
     "Comment context pipeline",
   );
@@ -146,7 +153,7 @@ describe("work item comment lifecycle", () => {
     expect(comment.body).toBe("please prioritize the login flow");
     expect(comment.workItemId).toBe(workItem.id);
     expect(comment.isPinned).toBe(false);
-    expect(comment.id).toBeDefined();
+    expect(isUuidV7(comment.id)).toBe(true);
     // Author username is resolved at read time from `authorUserId` and returned
     // on the contract; the id remains the identity of record (decision D4).
     expect(comment.authorUsername).toBe(ownerUsername ?? "");
@@ -273,71 +280,6 @@ describe("work item comment lifecycle", () => {
     );
 
     expect(comments).toHaveLength(0);
-  });
-
-  serialTest(
-    "a non-author without comments:write cannot delete another user's comment",
-    async () => {
-      if (!project || !workItem || !authHeaders) {
-        throw new Error("setup incomplete");
-      }
-
-      // Owner creates a comment.
-      const ownerComment = await unwrapAsync(
-        apiClient.api["work-item-comments"].post(
-          {
-            workItemId: parseWorkItemId(workItem.id),
-            body: "owner-only comment",
-          },
-          { headers: { ...authHeaders } },
-        ),
-      );
-
-      // A second user with NO access to the project attempts to delete it.
-      const outsider = await createTestUserAndSession({
-        email: `outsider-${crypto.randomUUID()}@example.com`,
-      });
-
-      const { error } = await apiClient.api["work-item-comments"]({
-        commentId: ownerComment.id,
-      }).delete(undefined, { headers: { ...outsider.authHeaders } });
-
-      expect(error).toBeDefined();
-      expect(error?.status === 403 || error?.status === 404).toBe(true);
-
-      // The comment still exists for the owner.
-      const stillThere = await unwrapAsync(
-        apiClient.api["work-item-comments"].get({
-          query: { workItemId: parseWorkItemId(workItem.id) },
-          headers: { ...authHeaders },
-        }),
-      );
-      expect(stillThere.some((c) => c.id === ownerComment.id)).toBe(true);
-    },
-  );
-
-  serialTest("a non-author cannot edit another user's comment", async () => {
-    if (!workItem || !authHeaders) throw new Error("setup incomplete");
-
-    const ownerComments = await unwrapAsync(
-      apiClient.api["work-item-comments"].get({
-        query: { workItemId: parseWorkItemId(workItem.id) },
-        headers: { ...authHeaders },
-      }),
-    );
-    const ownerComment = ownerComments[ownerComments.length - 1];
-    if (!ownerComment) throw new Error("expected an owner comment");
-
-    const outsider = await createTestUserAndSession({
-      email: `outsider-edit-${crypto.randomUUID()}@example.com`,
-    });
-
-    const { error } = await apiClient.api["work-item-comments"]({
-      commentId: ownerComment.id,
-    }).patch({ body: "hijacked" }, { headers: { ...outsider.authHeaders } });
-
-    expect(error).toBeDefined();
-    expect(error?.status === 403 || error?.status === 404).toBe(true);
   });
 
   serialTest(

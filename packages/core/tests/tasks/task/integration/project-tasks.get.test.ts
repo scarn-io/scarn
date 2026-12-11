@@ -149,6 +149,7 @@ describe("project Tasks list", () => {
       pipelineGraphId,
       pipelineGraphVersionId,
       status: "active",
+      inputJson: {},
     });
     await db.insert(nodeVisits).values({
       id: createUuidV7(),

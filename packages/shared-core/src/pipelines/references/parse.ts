@@ -1,6 +1,6 @@
 /**
  * Parses reference strings such as `result.files`, `nodes.fix.input.plan`
- * or `workItem.fields.companyNames` into a structured {@link Reference}.
+ * or `input.plan.0` into a structured {@link Reference}.
  *
  * References are plain data paths: segments are separated by `.`, a numeric
  * segment indexes an array, and `length` on an array or string gives its
@@ -11,10 +11,14 @@ export type Reference =
   | { kind: "input"; path: string[] }
   | { kind: "item"; path: string[] }
   | { kind: "error"; path: string[] }
-  | { kind: "node"; nodeId: string; source: "result" | "input"; path: string[] }
-  | { kind: "workItemTitle" }
-  | { kind: "workItemDescription" }
-  | { kind: "workItemField"; alias: string; path: string[] };
+  /** `run.input[.path]`: the input the pipeline run was started with. */
+  | { kind: "runInput"; path: string[] }
+  | {
+      kind: "node";
+      nodeId: string;
+      source: "result" | "input";
+      path: string[];
+    };
 
 export type ReferenceKind = Reference["kind"];
 
@@ -24,7 +28,7 @@ export type ParseReferenceResult =
 
 export const ERROR_FIELDS = ["name", "message", "cause"] as const;
 
-const ROOTS = ["result", "input", "item", "error", "nodes", "workItem"];
+const ROOTS = ["result", "input", "item", "error", "nodes", "run"];
 
 function fail(message: string, hint?: string): ParseReferenceResult {
   return hint === undefined
@@ -82,22 +86,21 @@ export function parseReference(text: string): ParseReferenceResult {
       }
       return { ok: true, reference: { kind: "node", nodeId, source, path } };
     }
-    case "workItem": {
-      const [field, alias, ...path] = rest;
-      if (field === "title" && alias === undefined) {
-        return { ok: true, reference: { kind: "workItemTitle" } };
+    case "run": {
+      const [field, ...path] = rest;
+      if (field !== "input") {
+        return fail(
+          `"${text}" is not a valid run reference`,
+          'Write "run.input[.path]"',
+        );
       }
-      if (field === "description" && alias === undefined) {
-        return { ok: true, reference: { kind: "workItemDescription" } };
-      }
-      if (field === "fields" && alias !== undefined) {
-        return { ok: true, reference: { kind: "workItemField", alias, path } };
-      }
-      return fail(
-        `"${text}" is not a valid work-item reference`,
-        'Use "workItem.title", "workItem.description" or "workItem.fields.<alias>" with an alias declared in "workItemFields"',
-      );
+      return { ok: true, reference: { kind: "runInput", path } };
     }
+    case "workItem":
+      return fail(
+        `"${text}" is not a reference: pipelines don't read the work item`,
+        `Declare the field in the pipeline's input and read it as "run.input.${rest.join(".") || "<field>"}"`,
+      );
     default:
       return fail(
         `"${text}" is not a reference. Write literals as { "value": ... }`,
@@ -115,14 +118,8 @@ export function formatReference(reference: Reference): string {
         reference.source,
         ...reference.path,
       ].join(".");
-    case "workItemTitle":
-      return "workItem.title";
-    case "workItemDescription":
-      return "workItem.description";
-    case "workItemField":
-      return ["workItem", "fields", reference.alias, ...reference.path].join(
-        ".",
-      );
+    case "runInput":
+      return ["run", "input", ...reference.path].join(".");
     default:
       return [reference.kind, ...reference.path].join(".");
   }

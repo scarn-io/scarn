@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "document": {
+    "kind": "automation",
+    "schemaVersion": 1,
+    "key": "nightly-triage",
+    "title": "Nightly triage",
+    "scope": "project",
+    "rules": [
+      {
+        "key": "nightly",
+        "event": "schedule",
+        "cron": "0 2 * * *",
+        "next": {
+          "routes": [
+            {
+              "kind": "pipeline",
+              "to": "triage",
+              "args": {
+                "ticket": { "value": "NIGHTLY" },
+                "summary": "event.schedule.key"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "key": "on-ready",
+        "event": "workItem.ready",
+        "next": {
+          "routes": [
+            {
+              "kind": "pipeline",
+              "to": "triage",
+              "args": {
+                "ticket": "event.workItem.platformKey",
+                "summary": "event.workItem.title"
+              },
+              "on": "workItem"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

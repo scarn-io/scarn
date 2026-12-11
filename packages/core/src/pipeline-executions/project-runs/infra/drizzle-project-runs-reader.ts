@@ -11,7 +11,6 @@ import {
   nodeVisitQuestions,
   taskRuns,
   tasks,
-  workItemComments,
   workItems,
 } from "@scarn/core/lib/db/schema";
 import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
@@ -252,9 +251,8 @@ export class DrizzleProjectRunsReader implements ProjectRunsReader {
       visit_id: string;
       body: string;
     }>(sql`
-      select distinct on (q.visit_id) q.visit_id, c.body
+      select distinct on (q.visit_id) q.visit_id, q.body
       from ${nodeVisitQuestions} q
-      join ${workItemComments} c on c.id = q.comment_id
       where q.pipeline_run_id in (${uuidList(pipelineRunIds)}) and q.status = 'open'
       order by q.visit_id, q.created_at desc, q.id desc
     `);

@@ -2,17 +2,22 @@
 
 /** Pieces of the Slack setup checklist (decision 8 of `docs/plans/slack-integration.md`). */
 import type { ReactNode } from "react";
-import { Button, Chip, Stack, Typography } from "@mui/material";
+import NextLink from "next/link";
+import { Alert, Button, Chip, Link, Stack, Typography } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import type { SlackProjectIntegrationContract } from "@scarn/core/integrations/project-integration/contracts/project-integration-contracts";
-import type { SlackChannelJoin } from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
+import type {
+  SlackChannelJoin,
+  SlackMentionAutomationContract,
+} from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
 import {
   apiErrorCode,
   apiErrorMeta,
   parseApiError,
 } from "@/app/_lib/api-error";
 import { CopyableCommand } from "@/components/common/copyable-command";
+import { useProjectPath } from "@/components/project-route-context";
 
 type SlackChannel = SlackProjectIntegrationContract["channels"][number];
 
@@ -25,6 +30,78 @@ export const slackChannelLabel = (channel: {
 }) => `${channel.isPrivate === true ? "🔒 " : "#"}${channel.name}`;
 
 export const CHANNELS_FALLBACK = "Couldn't save the channels. Try again.";
+
+export const SLACK_GUIDE_URL = "https://scarn-io.github.io/scarn/how-to/slack/";
+
+/**
+ * The automations whose `slack.mention` rule handles mentions, each linking
+ * to the Pipelines page, with who can start them (decision 18 of
+ * `docs/plans/slack-mention-pipelines.md`) and, when more than one is
+ * enabled, which one wins (decision 20).
+ */
+export function SlackHandlingAutomations({
+  automations,
+}: {
+  automations: readonly SlackMentionAutomationContract[];
+}) {
+  const buildPath = useProjectPath();
+  if (automations.length === 0) {
+    return (
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        data-testid="slack-handling-empty"
+      >
+        No automation handles mentions yet. Add one with a{" "}
+        <code>slack.mention</code> rule to your project&apos;s automations.{" "}
+        <Link href={SLACK_GUIDE_URL} target="_blank" rel="noopener noreferrer">
+          How to set it up
+        </Link>
+      </Typography>
+    );
+  }
+  const enabled = automations.filter((automation) => automation.enabled);
+  return (
+    <Stack spacing={1} data-testid="slack-handling-automations">
+      <Typography variant="caption" color="text.secondary">
+        Handled by
+      </Typography>
+      {automations.map((automation) => (
+        <Stack
+          key={automation.id}
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          data-testid="slack-handling-automation"
+        >
+          <Link
+            component={NextLink}
+            href={buildPath("pipelines")}
+            variant="body2"
+            underline="hover"
+          >
+            {automation.title ?? automation.key}
+          </Link>
+          {automation.enabled ? null : <Chip size="small" label="Disabled" />}
+        </Stack>
+      ))}
+      {enabled.length > 1 ? (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          data-testid="slack-handling-overlap"
+        >
+          More than one is enabled: the first matching rule (by automation key,
+          then rule order) starts a run.
+        </Typography>
+      ) : null}
+      <Alert severity="warning" data-testid="slack-handling-warning">
+        Anyone in a chosen channel can start these automations&apos; pipelines.
+        What a run can do depends on its steps&apos; repo access and grants.
+      </Alert>
+    </Stack>
+  );
+}
 
 /** The message for a failed `PATCH .../slack`, naming the other project when the API does. */
 export const channelSaveError = (

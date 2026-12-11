@@ -33,6 +33,10 @@ import {
 } from "./pipeline-run-display-status";
 import type { NodeVisitQuestionRepo } from "./node-visit-question-repo";
 import type { PipelineRunHistory, PipelineRunRepo } from "./pipeline-run-repo";
+import {
+  loadSlackRunStarts,
+  type SlackRunStartReader,
+} from "./slack-run-start-reader";
 
 export type PipelineRunReadDeps = {
   pipelineRunRepo: PipelineRunRepo;
@@ -42,6 +46,7 @@ export type PipelineRunReadDeps = {
   workItemTitleReader: WorkItemTitleReader;
   usernameReader: UsernameReader;
   automationRepo: Pick<AutomationRepo, "loadMany">;
+  slackRunStartReader: SlackRunStartReader;
   timeProvider: TimeProvider;
   dbExecutor?: DbExecutor | undefined;
 };
@@ -128,8 +133,10 @@ const visitToContract = (
       .filter((question) => question.visitId === visit.id)
       .map((question) => ({
         questionId: question.id as UuidV7,
-        commentId: question.commentId as UuidV7,
+        commentId: question.commentId as UuidV7 | null,
         status: question.status,
+        body: question.body,
+        answerBody: question.answerBody,
       })),
     createdByUserId: visit.createdByUserId,
     resolvedByUserId: engine.resolvedByUserId as UuidV7 | null,
@@ -144,8 +151,10 @@ export type ProjectedRun = {
   run: PipelineRunEntity;
   history: PipelineRunHistory;
   tasksById: ReadonlyMap<string, TaskRunSnapshot>;
-  workItemTitle: string;
+  workItemTitle: string | null;
   startedBy: StartedByContract;
+  /** The `slack.mention` rules the starting mention also matched. */
+  alsoMatched: string[];
   /** The run's pinned pipeline document; null if its version is gone. */
   document: PipelineDocument | null;
   questions: readonly VisitQuestion[];
@@ -200,6 +209,7 @@ export const loadProjectedRuns = async (
     workItemTitleReader,
     usernameReader,
     automationRepo,
+    slackRunStartReader,
     dbExecutor,
   }: PipelineRunReadDeps,
 ): Promise<ProjectedRun[]> => {
@@ -236,15 +246,23 @@ export const loadProjectedRuns = async (
       ? [run.startedByAutomationId]
       : [],
   );
-  const [tasks, titles, usersById, automations] = await Promise.all([
-    taskRunSnapshotReader.loadMany(taskIds, resultTaskIds, dbExecutor),
-    workItemTitleReader.loadTitlesByWorkItemIds(
-      [...new Set(runs.map((run) => parseWorkItemId(run.workItemId)))],
-      dbExecutor,
-    ),
-    usernameReader.loadUsernamesByUserId(userIds, dbExecutor),
-    automationRepo.loadMany([...new Set(automationIds)], dbExecutor),
-  ]);
+  const [tasks, titles, usersById, automations, slackStarts] =
+    await Promise.all([
+      taskRunSnapshotReader.loadMany(taskIds, resultTaskIds, dbExecutor),
+      workItemTitleReader.loadTitlesByWorkItemIds(
+        [
+          ...new Set(
+            runs.flatMap((run) =>
+              run.workItemId === null ? [] : [parseWorkItemId(run.workItemId)],
+            ),
+          ),
+        ],
+        dbExecutor,
+      ),
+      usernameReader.loadUsernamesByUserId(userIds, dbExecutor),
+      automationRepo.loadMany([...new Set(automationIds)], dbExecutor),
+      loadSlackRunStarts(runs, slackRunStartReader, dbExecutor),
+    ]);
   const tasksById = new Map<string, TaskRunSnapshot>(
     tasks.map((task) => [task.id, task]),
   );
@@ -260,16 +278,21 @@ export const loadProjectedRuns = async (
       visitTasks: [],
     },
     tasksById,
-    workItemTitle: titles.get(parseWorkItemId(run.workItemId)) ?? "",
+    workItemTitle:
+      run.workItemId === null
+        ? null
+        : (titles.get(parseWorkItemId(run.workItemId)) ?? ""),
     startedBy: toStartedBy(
       {
         userId: run.triggeredByUserId,
         automation: run.startedByAutomationId
           ? (automationsById.get(run.startedByAutomationId) ?? null)
           : null,
+        integration: slackStarts.get(run.id)?.integration ?? null,
       },
       usersById,
     ),
+    alsoMatched: slackStarts.get(run.id)?.alsoMatched ?? [],
     document: documentsByVersionId.get(run.pipelineGraphVersionId) ?? null,
     questions: questionsByRun.get(run.id) ?? [],
   }));
@@ -279,6 +302,9 @@ export const projectedRunToContract = (
   projected: ProjectedRun,
 ): PipelineExecutionContract => ({
   ...baseContract(projected),
+  input: projected.run.inputJson,
+  output: projected.run.outputJson,
+  alsoMatched: [...projected.alsoMatched],
   visits: projected.history.visits.map((visit) =>
     visitToContract(visit, projected),
   ),

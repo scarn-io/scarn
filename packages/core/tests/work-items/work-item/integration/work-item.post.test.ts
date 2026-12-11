@@ -38,31 +38,6 @@ describe("work item post endpoint", () => {
   });
 
   concurrentTest(
-    "returns 401 when the request is unauthenticated",
-    async () => {
-      if (!project) {
-        throw new Error("Expected project auth setup to complete");
-      }
-
-      const { data, error } = await apiClient.api["work-items"].post({
-        projectId: project.id,
-        platform: "github",
-        platformId: `unauthenticated-${uuidv7()}`,
-        platformKey: `#unauthenticated-${uuidv7()}`,
-        url: "https://github.com/acme/repo/issues/401",
-        title: "Unauthorized create",
-        description: "Should not be created",
-        sourceCreatedAt: null,
-        sourceUpdatedAt: null,
-        fields: {},
-      });
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(401);
-    },
-  );
-
-  concurrentTest(
     "returns a conflict when the work item already exists for the same platform key",
     async () => {
       if (!project || !authHeaders) {

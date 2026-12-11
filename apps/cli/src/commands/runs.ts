@@ -1,8 +1,10 @@
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
 import {
   RUN_DISPLAY_STATUSES,
+  formatRun,
   formatRunList,
   formatVisitThread,
+  gatherRun,
   gatherRunList,
   gatherVisitThread,
   type RunDisplayStatus,
@@ -37,8 +39,8 @@ import {
 } from "./runs-actions";
 
 /**
- * `scarn runs list` and `scarn runs thread`: find pipeline runs and read a
- * step's message thread. The action verbs live in `./runs-actions.ts`.
+ * `scarn runs list`, `scarn runs get` and `scarn runs thread`: find pipeline
+ * runs, read one with its input and output, and read a step's message thread. The action verbs live in `./runs-actions.ts`.
  */
 
 const DEFAULT_LIST_LIMIT = 25;
@@ -154,6 +156,41 @@ const runListCommand = (
     }),
 });
 
+// get
+
+interface GetArguments {
+  runId: string;
+  json: boolean;
+  baseUrl: string | undefined;
+}
+
+const runGetCommand = (
+  deps: RunReadDependencies,
+): CommandModule<object, GetArguments> => ({
+  command: "get <runId>",
+  describe:
+    "Show a pipeline run: its pipeline, status, timing, input, output and error",
+  builder: (argv: Argv<object>) =>
+    withBaseUrlOption(argv)
+      .positional("runId", {
+        describe: "The pipeline run ID",
+        type: "string",
+        demandOption: true,
+      })
+      .option("json", {
+        describe: "Print the API response as a single JSON document",
+        type: "boolean",
+        default: false,
+      }),
+  handler: (args: ArgumentsCamelCase<GetArguments>) =>
+    withReporter("runs-get", async () => {
+      const { client } = await deps.connect(args);
+      const gathered = await gatherRun({ client, runId: args.runId });
+      if (args.json) writeJson(gathered.run);
+      else writeText(formatRun(gathered));
+    }),
+});
+
 // thread
 
 interface ThreadArguments {
@@ -224,10 +261,13 @@ export function createRunsCommand(
   return {
     command: "runs <command>",
     describe:
-      "List pipeline runs, read their steps' threads, and rerun, message, reroute or cancel them",
+      "List pipeline runs, read one or its steps' threads, and rerun, message, reroute or cancel them",
     builder: (argv) =>
       withRunActionCommands(
-        argv.command(runListCommand(deps)).command(runThreadCommand(deps)),
+        argv
+          .command(runListCommand(deps))
+          .command(runGetCommand(deps))
+          .command(runThreadCommand(deps)),
         actionDeps,
       ).demandCommand(1, "A runs command is required."),
     handler: () => undefined,

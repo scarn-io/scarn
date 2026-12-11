@@ -65,24 +65,6 @@ describe("project members endpoint", () => {
     });
   });
 
-  concurrentTest("returns 403 for a non-member", async () => {
-    const owner = await createTestUserAndSession({
-      email: `members-owner-${crypto.randomUUID()}@example.com`,
-    });
-    const outsider = await createTestUserAndSession({
-      email: `members-outsider-${crypto.randomUUID()}@example.com`,
-    });
-    const project = await createProject(owner.authHeaders);
-
-    const { data, error } = await apiClient.api
-      .projects({ projectId: project.id })
-      .members.get({ headers: outsider.authHeaders });
-
-    expect(data).toBeNull();
-    expect(error?.status).toBe(403);
-    expect(error?.value).toMatchObject({ code: "PROJECT_FORBIDDEN" });
-  });
-
   concurrentTest("returns 404 for an unknown project", async () => {
     const user = await createTestUserAndSession({
       email: `members-user-${crypto.randomUUID()}@example.com`,

@@ -186,7 +186,13 @@ export type SlackMentionReceivedProperties = {
 
 /** One Slack message the outbox posted; `attempts` counts this one. */
 export type SlackReplySentProperties = {
-  kind: "ack" | "answer" | "failed" | "cancelled" | "ephemeral" | "reaction";
+  kind:
+    | "ephemeral"
+    | "reaction"
+    | "run_ack"
+    | "run_reply"
+    | "run_failed"
+    | "run_cancelled";
   attempts: number;
 };
 

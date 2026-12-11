@@ -50,16 +50,15 @@ export type ProjectIntegrationEntityBaseProps = {
 /**
  * The flat `project_integrations` row shape every variant's `toJSON()`
  * returns and `ProjectIntegrationEntity.rehydrate` dispatches on. The
- * installation ids, sync fields and settings are nullable and the scope and
- * settings are untyped JSON here; each variant requires or forbids and
- * parses them. Issue-tracker kinds leave the Slack fields out.
+ * installation ids and sync fields are nullable and the scope is untyped
+ * JSON here; each variant requires or forbids and parses them.
+ * Issue-tracker kinds leave the Slack fields out.
  */
 export type ProjectIntegrationRowProps = ProjectIntegrationEntityBaseProps & {
   kind: ProjectIntegrationKind;
   installationId: string | null;
   slackInstallationId?: string | null | undefined;
   externalScopeJson: AnyJsonValue;
-  settingsJson?: AnyJsonValue | null | undefined;
   lastSyncedAt: Date | null;
   firstSyncHorizonDays: number | null;
 };

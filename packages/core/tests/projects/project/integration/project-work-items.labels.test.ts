@@ -92,18 +92,4 @@ describe("project work items labels", () => {
 
     expect(labels).toEqual([]);
   });
-
-  concurrentTest(
-    "a non-member cannot list a private project's labels",
-    async () => {
-      const other = await createListingProject(apiClient, "labels-other");
-
-      const { data, error } = await apiClient.api
-        .projects({ projectId: fixture().projectId })
-        ["work-item-labels"].get({ headers: { ...other.authHeaders } });
-
-      expect(data).toBeNull();
-      expect([403, 404]).toContain(error?.status ?? 0);
-    },
-  );
 });

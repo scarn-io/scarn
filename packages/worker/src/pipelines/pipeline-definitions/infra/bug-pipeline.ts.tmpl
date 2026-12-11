@@ -20,7 +20,6 @@ import {
   greaterThanInclusive,
   lessThan,
   succeed,
-  workItem,
 } from "@scarn/sdk/pipelines";
 
 // The default bug pipeline. An opinionated starting point: change any of it.
@@ -466,8 +465,9 @@ export default definePipeline({
   key: "bug-pipeline",
   title: "Bug Pipeline",
   start: evaluate({
-    title: workItem.title,
-    description: workItem.description,
+    title: "Checkout button does nothing on Safari",
+    description:
+      "Clicking Pay on the checkout page does nothing in Safari 17. No error is shown.",
   }),
   flow: [
     // `quality` is the agent's judgement, so a person can overrule it from

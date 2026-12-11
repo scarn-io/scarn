@@ -2,6 +2,10 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { WorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
 import type {
+  LockedPrunablePipelineRun,
+  PrunablePipelineRun,
+} from "@scarn/core/pipeline-executions/pipeline-run-retention/domain/pipeline-run-retention";
+import type {
   Lane,
   LaneGroup,
   LaneGroupPatch,
@@ -57,6 +61,37 @@ export type PipelineRunRepo = {
   ): Promise<PipelineRunEntity[]>;
   /** `SELECT … FOR UPDATE` on the run row; needs a transaction. */
   lock(id: UuidV7, dbExecutor: DbExecutor): Promise<PipelineRunEntity | null>;
+  /**
+   * `SELECT … FOR UPDATE` on the `automation_schedules` row that owns runs;
+   * its `max`/`waiting`, or null when there is no such schedule.
+   */
+  lockScheduleOwner(
+    scheduleId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<{ max: number; waiting: number } | null>;
+  /** The schedule's open runs (started or held), oldest first. */
+  listOpenByScheduleId(
+    scheduleId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<PipelineRunEntity[]>;
+  /**
+   * `SELECT … FOR UPDATE` on the `slack_threads` row that owns runs; false
+   * when there is no such thread.
+   */
+  lockSlackThreadOwner(
+    slackThreadId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<boolean>;
+  /** The Slack thread's open runs (started or held), oldest first. */
+  listOpenBySlackThreadId(
+    slackThreadId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<PipelineRunEntity[]>;
+  /** The latest `scheduledFor` of the schedule's succeeded runs. */
+  findLatestSucceededScheduledFor(
+    scheduleId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<Date | null>;
   create(
     run: PipelineRunEntity,
     dbExecutor?: DbExecutor,
@@ -86,12 +121,39 @@ export type PipelineRunRepo = {
     projectId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<UuidV7[]>;
-  /** The run whose visit owns the Task `taskId` (`node_visits.task_id`); null for a standalone Task. */
+  /**
+   * Up to `limit` ended runs whose `completed_at` is before `endedBefore`,
+   * oldest first, that no Task outside the run continues (`previous_task_id`
+   * pointing at one of its step Tasks). See `pipeline-run-retention.ts`.
+   */
+  listPrunable(
+    endedBefore: Date,
+    limit: number,
+    dbExecutor?: DbExecutor,
+  ): Promise<PrunablePipelineRun[]>;
+  /**
+   * The given runs the rule still lets go, locked for update with their step
+   * Tasks (`tasks.pipeline_run_id`) until the transaction ends. Runs another
+   * transaction holds are skipped. The outside-follow-up check runs again
+   * once the Tasks are locked, so none can arrive before the delete.
+   */
+  lockPrunable(
+    ids: readonly UuidV7[],
+    endedBefore: Date,
+    dbExecutor: DbExecutor,
+  ): Promise<LockedPrunablePipelineRun[]>;
+  /**
+   * Deletes the runs with their visits, lanes and questions, and, by
+   * cascade from `tasks.pipeline_run_id`, their step Tasks with those Tasks'
+   * runs. Returns the number of runs deleted.
+   */
+  deleteMany(ids: readonly UuidV7[], dbExecutor: DbExecutor): Promise<number>;
+  /** The run that owns the Task `taskId` (`tasks.pipeline_run_id`); null for a standalone Task. */
   findRunIdByTaskId(
     taskId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<UuidV7 | null>;
-  /** The run whose visit owns the Task `taskId`, and who started it; null for a standalone Task. */
+  /** The run that owns the Task `taskId` (`tasks.pipeline_run_id`), and who started it; null for a standalone Task. */
   findRunStarterByTaskId(
     taskId: UuidV7,
     dbExecutor?: DbExecutor,
@@ -156,4 +218,21 @@ export type PipelineRunRepo = {
     taskId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<void>;
+  /** Points a keyed step visit at its conversation (`node_visits.conversation_id`). */
+  setVisitConversation(
+    visitId: UuidV7,
+    conversationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<void>;
+  /**
+   * The conversation's held visits, oldest first: keyed step visits still
+   * `active` with no Task, waiting for the conversation's turn.
+   */
+  listHeldVisits(
+    conversationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<HeldVisitRef[]>;
 };
+
+/** A held visit and the run it belongs to. */
+export type HeldVisitRef = { pipelineRunId: UuidV7; visitId: UuidV7 };

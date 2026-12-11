@@ -4,7 +4,7 @@
   "start": {
     "to": "classify-issue",
     "args": {
-      "title": "workItem.title"
+      "title": { "value": "Login page crashes on submit" }
     }
   },
   "nodes": {
@@ -110,9 +110,7 @@
             "to": "summarise",
             "args": {
               "screenshots": {
-                "list": [
-                  "result.url"
-                ]
+                "list": ["result.url"]
               }
             },
             "partial": true

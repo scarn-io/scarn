@@ -43,6 +43,11 @@ export type NodeDef =
       /** Creation order; terminals are emitted after other nodes, in this order. */
       readonly seq: number;
       readonly title?: string;
+      /**
+       * The run's output: args compiled onto every transition into the node,
+       * or a callback receiving each transition's `r` that returns them.
+       */
+      readonly args: SucceedArgsSpec | undefined;
       readonly site: SourceSite | null;
     }
   | {
@@ -59,6 +64,9 @@ export type NodeDef =
 export type RawArgs = Readonly<
   Record<string, object | string | number | boolean | null | undefined>
 >;
+
+/** A succeed node's args as written: an args object, or a callback returning one. */
+export type SucceedArgsSpec = RawArgs | ((r: object) => RawArgs);
 
 export interface EachData {
   readonly over: RefData;
@@ -86,6 +94,8 @@ export interface NodeSettings {
   heartbeatSeconds?: number;
   maxRuns?: number;
   maxTurns?: number;
+  /** A conversation key as written: a string, a ref, or a callback receiving `r` that returns either. */
+  conversation?: object | string;
 }
 
 /** A target as written: a target value, a bare handle, an `each`, or a callback returning one. */

@@ -10,7 +10,7 @@
  * directly.
  *
  * Mutates `globalThis.fetch` — any test file using this must run serially
- * (plain `test`, not `concurrentTest`) — see the two `approve*.test.ts` files
+ * (plain `test`, not `concurrentTest`) — see the `approve*.test.ts` files
  * for the exact precedent this follows
  * (`run-project-integration-sync.relationships.test.ts`).
  */

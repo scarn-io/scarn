@@ -90,11 +90,24 @@ export const publishAutomationInputSchema = automationRefInputSchema.extend({
 /** `published: false` when the document matched the latest version. */
 export const publishAutomationResultSchema = z.object({
   published: z.boolean(),
+  /**
+   * What the author should know but that doesn't fail the publish, e.g. a
+   * scheduled pipeline's step with `self` grants it won't get.
+   */
+  warnings: z.array(z.string()),
   automation: automationSchema,
 });
 
 export const setAutomationEnabledInputSchema = automationRefInputSchema.extend({
   enabled: z.boolean(),
+});
+
+/**
+ * What enabling returns: the automation, and what the author should know,
+ * e.g. another enabled automation also handles `slack.mention`.
+ */
+export const enableAutomationResultSchema = automationSchema.extend({
+  warnings: z.array(z.string()),
 });
 
 export const runAutomationScheduleInputSchema = automationRefInputSchema.extend(
@@ -104,6 +117,8 @@ export const runAutomationScheduleInputSchema = automationRefInputSchema.extend(
 /** A Run now: `taskId` is null when the rule routed to `skip` or to nothing. */
 export const runAutomationScheduleResultSchema = z.object({
   taskId: uuidV7Schema.nullable(),
+  /** The pipeline run a pipeline target started or held; null otherwise. */
+  pipelineRunId: uuidV7Schema.nullable(),
   scheduledFor: z.iso.datetime(),
 });
 
@@ -114,6 +129,9 @@ export const workItemAutomationRefInputSchema = z.object({
 
 export type AutomationVersionContract = z.infer<typeof automationVersionSchema>;
 export type AutomationContract = z.infer<typeof automationSchema>;
+export type EnableAutomationResult = z.infer<
+  typeof enableAutomationResultSchema
+>;
 export type AutomationScheduleSummaryContract = z.infer<
   typeof automationScheduleSummarySchema
 >;

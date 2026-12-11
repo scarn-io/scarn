@@ -1,6 +1,8 @@
 import { describe, expect } from "bun:test";
+import { sql } from "drizzle-orm";
 import { MANAGED_LAUNCH_MAX_OPEN_OPERATIONS } from "@/connections/managed-mcp-connection/domain/managed-launch-connection-entity";
 import { getDb } from "@/lib/db";
+import { waitFor } from "tests/support/wait-for";
 import { concurrentTest } from "tests/utils";
 import {
   DEADLINE,
@@ -76,24 +78,32 @@ describe("DrizzleManagedLaunchRepo operations", () => {
       const held = new Promise<void>((resolve) => {
         release = resolve;
       });
-      let holderInserted = () => {};
-      const holderReady = new Promise<void>((resolve) => {
-        holderInserted = resolve;
-      });
+      const holderReady = Promise.withResolvers<number>();
       const holder = getDb().transaction(async (tx) => {
         const admitted = await repo.insertOperation(
           newOperation(launch.id),
           tx,
         );
-        holderInserted();
+        const backend = await tx.execute<{ pid: number }>(
+          sql`SELECT pg_backend_pid() AS pid`,
+        );
+        holderReady.resolve(backend.rows[0]?.pid ?? -1);
         await held;
         return admitted;
       });
-      await holderReady;
+      const holderPid = await holderReady.promise;
       const waiter = getDb().transaction((tx) =>
         repo.insertOperation(newOperation(launch.id), tx),
       );
-      await Bun.sleep(100);
+      await waitFor(async () => {
+        const blocked = await getDb().execute<{ waiting: boolean }>(
+          sql`SELECT EXISTS (
+            SELECT 1 FROM pg_stat_activity
+            WHERE ${holderPid}::int = ANY(pg_blocking_pids(pid))
+          ) AS waiting`,
+        );
+        return blocked.rows[0]?.waiting === true;
+      });
       release();
 
       expect(await holder).toBe(true);

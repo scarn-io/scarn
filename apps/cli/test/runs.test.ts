@@ -5,7 +5,7 @@ import {
   createRunsCommand,
   type RunReadDependencies,
 } from "../src/commands/runs";
-import { runCli } from "./utils";
+import { runCliInProcess } from "./utils";
 
 setDefaultTimeout(15_000);
 
@@ -49,7 +49,16 @@ function fakeDependencies(calls: Calls): RunReadDependencies {
           workItemTitle: "Fix login",
           pipelineDefinitionId: PIPELINE_ID,
           pipelineDefinitionVersionId: "pipeline-version-1",
-          status: "waiting",
+          projectId: PROJECT_ID,
+          status: "succeeded",
+          waitingFor: null,
+          endNodeId: "done",
+          error: null,
+          startedAt: "2026-01-02T00:00:00.000Z",
+          completedAt: "2026-01-02T00:10:00.000Z",
+          createdAt: "2026-01-02T00:00:00.000Z",
+          input: { ticket: "LOGIN-1" },
+          output: { summary: "Fixed the login" },
           visits: [
             {
               id: "visit-1",
@@ -58,6 +67,7 @@ function fakeDependencies(calls: Calls): RunReadDependencies {
               status: "waiting",
               routing: null,
               tasks: [],
+              questions: [],
               createdAt: "2026-01-02T00:00:00.000Z",
               completedAt: null,
             },
@@ -82,8 +92,7 @@ function fakeDependencies(calls: Calls): RunReadDependencies {
   };
   return {
     connect: () => Promise.resolve({ client }),
-    connectProject: () =>
-      Promise.resolve({ client, projectId: PROJECT_ID }),
+    connectProject: () => Promise.resolve({ client, projectId: PROJECT_ID }),
     resolveRef: (ref) => {
       calls.refs.push(ref);
       return Promise.resolve({
@@ -130,12 +139,12 @@ async function rejection(promise: Promise<unknown>): Promise<Error> {
   throw new Error("expected the promise to reject");
 }
 
-describe("scarn runs list / thread", () => {
+describe("scarn runs list / get / thread", () => {
   test("--help lists every verb", async () => {
-    const result = await runCli(["runs", "--help"]);
+    const result = await runCliInProcess(["runs", "--help"]);
 
     expect(result.exitCode).toBe(0);
-    for (const verb of ["list", "thread <runId>"]) {
+    for (const verb of ["list", "get <runId>", "thread <runId>"]) {
       expect(result.stdout).toContain(verb);
     }
     expect(result.stdout).not.toContain("view");
@@ -164,11 +173,7 @@ describe("scarn runs list / thread", () => {
       page: 1,
       pageSize: 5,
     });
-    expect(stdout).toContain("ship-it  Fix login");
-    expect(stdout).toContain("waiting for reply  at build");
-    expect(
-      stdout.trimEnd().endsWith(`→ scarn runs thread ${RUN_ID} --step build`),
-    ).toBe(true);
+    expect(stdout).toContain(`→ scarn runs thread ${RUN_ID}`);
   });
 
   test("list --json prints only the API page", async () => {
@@ -186,6 +191,24 @@ describe("scarn runs list / thread", () => {
     );
   });
 
+  test("get prints the run with its input and output", async () => {
+    const { stdout } = await runRuns(["get", RUN_ID]);
+
+    expect(stdout).toContain(`Pipeline run ${RUN_ID}`);
+    expect(stdout).toContain("Pipeline:  ship-it");
+    expect(stdout).toContain("succeeded at done");
+    expect(stdout).toContain('"ticket": "LOGIN-1"');
+    expect(stdout).toContain('"summary": "Fixed the login"');
+  });
+
+  test("get --json prints only the API run", async () => {
+    const { stdout } = await runRuns(["get", RUN_ID, "--json"]);
+    const body = JSON.parse(stdout) as { id: string; output: unknown };
+
+    expect(body.id).toBe(RUN_ID);
+    expect(body.output).toEqual({ summary: "Fixed the login" });
+  });
+
   test("thread maps --step to the visit and prints its thread", async () => {
     const { stdout, calls } = await runRuns([
       "thread",
@@ -199,7 +222,6 @@ describe("scarn runs list / thread", () => {
       visitId: "visit-1",
     });
     expect(stdout).toContain('Thread of step "build"');
-    expect(stdout).toContain("No Task runs yet.");
   });
 
   test("thread --json prints only the thread body", async () => {
@@ -219,7 +241,7 @@ describe("scarn runs list / thread", () => {
   });
 
   test("the old execution noun is gone", async () => {
-    const result = await runCli(["execution", "list"]);
+    const result = await runCliInProcess(["execution", "list"]);
 
     expect(result.exitCode).not.toBe(0);
   });

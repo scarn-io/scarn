@@ -108,6 +108,7 @@ export const runScheduleNow = async (
     }
     return Result.ok({
       taskId: result.taskId,
+      pipelineRunId: result.pipelineRunId,
       scheduledFor: scheduledFor.toISOString(),
     });
   };

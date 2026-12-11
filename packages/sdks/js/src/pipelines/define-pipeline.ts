@@ -5,13 +5,19 @@
  * it reports what only the TS source can show, and throws
  * `PipelineBuildError` when anything is wrong.
  */
-import { pipelineOn } from "../automations/targets";
-import type { AutomationTarget, EventWorkItem } from "../automations/types";
+import { toJSONSchema, type $ZodType } from "zod/v4/core";
+import { pipelineCall, pipelineOn } from "../automations/targets";
+import type {
+  AutomationTarget,
+  EventWorkItem,
+  PipelineCall,
+} from "../automations/types";
 import type {
   AutomationScope,
   AutomationSubject,
 } from "../contracts/automation-document";
 import type {
+  JsonSchemaObject,
   PipelineDocument,
   StepCatalog,
 } from "../contracts/pipeline-document";
@@ -22,21 +28,41 @@ import {
   checkReaches,
   checkUnusedReads,
   unusedChainWarnings,
-  workItemFields,
 } from "./compile-checks";
 import { newState, type CompileState, type PlacedNode } from "./compile-state";
+import { makeRun } from "./context";
 import { PipelineBuildError, type BuildIssue } from "./errors";
 import { withTracker } from "./refs";
 import { stepSourceOf } from "./registry";
 import { captureSite, type SourceSite } from "./source";
-import type { FlowChain, Target } from "./types";
+import type { CallArgs, FlowChain, PipelineRun, Target } from "./types";
 
-export interface PipelineConfig {
+/** A zod schema, typed by its output. */
+interface Schema<T> {
+  readonly _output: T;
+}
+
+export interface PipelineConfig<
+  I = Record<never, never>,
+  O = Record<string, unknown>,
+> {
   key: string;
   title?: string;
-  /** The first node. Only `workItem.*` refs and literals are available here. */
-  start: Target;
-  flow: readonly FlowChain[];
+  /**
+   * The input a run is started with, read as `run.input.*`. Omitted means
+   * the pipeline takes no input (`{}`).
+   */
+  input?: Schema<I>;
+  /**
+   * The run's output: what its `succeed` nodes produce from their args.
+   * With it, every `succeed` the run can reach needs args; omitted means
+   * the run has no output and `succeed` takes none.
+   */
+  output?: Schema<O>;
+  /** The first node: a target, or a callback receiving the run. Only `run.input` and literals are available here. */
+  start: Target | ((run: PipelineRun<I>) => Target);
+  /** The chains, or a callback receiving the run, so chain callbacks can read `run.input`. */
+  flow: readonly FlowChain[] | ((run: PipelineRun<I>) => readonly FlowChain[]);
 }
 
 /** What `definePipeline` returns: the compiled document and what the build needs. */
@@ -64,6 +90,23 @@ export interface PipelineDefinition {
   ): AutomationTarget<AutomationScope>;
 }
 
+export declare const barePipelineBrand: unique symbol;
+
+type NoKeys = Record<never, never>;
+
+/**
+ * What `definePipeline` returns: the definition, callable with the
+ * pipeline's input. In an automation rule, `triage({ ... })` starts a run
+ * with that input, and `.on(r.workItem)` starts it for a work item. The bare
+ * pipeline is a target too when its input has no required keys.
+ */
+export type Pipeline<I = NoKeys> = PipelineDefinition &
+  (NoKeys extends I
+    ? (args?: CallArgs<I>) => PipelineCall
+    : (args: CallArgs<I>) => PipelineCall) & {
+    readonly [barePipelineBrand]: NoKeys extends I ? true : false;
+  };
+
 function nodeJson(placed: PlacedNode): Record<string, unknown> {
   const def = placed.def;
   const settings = placed.chain?.settings ?? {};
@@ -84,7 +127,7 @@ function nodeJson(placed: PlacedNode): Record<string, unknown> {
     if (def.cause !== undefined) head["cause"] = def.cause;
   }
   for (const [key, value] of Object.entries(settings)) {
-    if (key !== "title" && value !== undefined) {
+    if (key !== "title" && key !== "conversation" && value !== undefined) {
       head[key] = value;
     }
   }
@@ -135,21 +178,36 @@ function localStepSources(state: CompileState): object[] {
   return [...sources];
 }
 
-function compile(
-  config: PipelineConfig,
+function schemaJson<T>(
+  schema: Schema<T> | undefined,
+): JsonSchemaObject | undefined {
+  return schema === undefined
+    ? undefined
+    : (toJSONSchema(schema as unknown as $ZodType) as JsonSchemaObject);
+}
+
+function compile<I, O>(
+  config: PipelineConfig<I, O>,
   site: SourceSite | null,
 ): PipelineDefinition {
-  const state = newState();
+  const inputSchema = schemaJson(config.input);
+  const outputSchema = schemaJson(config.output);
+  const run = makeRun(inputSchema);
+  const state = newState(run);
   const start = withTracker(state.tracker, () => {
     const transition = compileTransition(
       state,
       config.start,
-      null,
+      run,
       ["start"],
       site,
       "start",
     );
-    for (const chain of config.flow) {
+    const flow =
+      typeof config.flow === "function"
+        ? config.flow(run as PipelineRun<I>)
+        : config.flow;
+    for (const chain of flow) {
       wireChain(state, chain, site);
     }
     return transition;
@@ -161,7 +219,6 @@ function compile(
   checkDecisionActions(state);
   checkReaches(state);
   checkUnusedReads(state);
-  const fields = workItemFields(state);
   const warnings = unusedChainWarnings(state);
   if (state.issues.length > 0 || start === undefined) {
     throw new PipelineBuildError(config.key, state.issues);
@@ -174,11 +231,12 @@ function compile(
     schemaVersion: 1,
     key: config.key,
     ...(config.title === undefined ? {} : { title: config.title }),
-    ...(fields === undefined ? {} : { workItemFields: fields }),
+    ...(inputSchema === undefined ? {} : { inputSchema }),
+    ...(outputSchema === undefined ? {} : { outputSchema }),
     start,
     nodes,
   } as PipelineDocument;
-  const definition = {
+  const definition = Object.assign(pipelineCall(config.key), {
     _tag: "pipeline_document",
     key: config.key,
     document,
@@ -188,16 +246,17 @@ function compile(
     },
     steps: stepCatalog(state),
     warnings,
-  } as const;
+  } as const);
   Object.defineProperties(definition, {
-    on: { value: pipelineOn(config.key), enumerable: false },
+    on: { value: pipelineOn(config.key, undefined), enumerable: false },
     localSteps: { value: localStepSources(state), enumerable: false },
   });
-  return definition as typeof definition &
-    Pick<PipelineDefinition, "on" | "localSteps">;
+  return definition as unknown as PipelineDefinition;
 }
 
 /** Compiles a pipeline to its JSON document. Throws `PipelineBuildError`. */
-export function definePipeline(config: PipelineConfig): PipelineDefinition {
-  return compile(config, captureSite());
+export function definePipeline<I = NoKeys, O = Record<string, unknown>>(
+  config: PipelineConfig<I, O>,
+): Pipeline<I> {
+  return compile(config, captureSite()) as Pipeline<I>;
 }

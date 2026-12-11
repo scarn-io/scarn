@@ -19,11 +19,14 @@ const projectInboxWaitBaseSchema = z.object({
   nodeId: z.string(),
   /** The pipeline the execution runs. */
   pipelineName: z.string(),
-  workItem: z.object({
-    id: uuidV7Schema,
-    platformKey: z.string(),
-    title: z.string(),
-  }),
+  /** The run's work item; null when the run has none. */
+  workItem: z
+    .object({
+      id: uuidV7Schema,
+      platformKey: z.string(),
+      title: z.string(),
+    })
+    .nullable(),
   /** When the question was asked, or the decision wait was entered. */
   askedAt: z.iso.datetime(),
   /** The people the wait waits on: the work item's creator and the run's starter. */
@@ -39,8 +42,9 @@ export const projectInboxWaitSchema = z.discriminatedUnion("kind", [
   projectInboxWaitBaseSchema.extend({
     kind: z.literal("reply"),
     questionId: uuidV7Schema,
-    commentId: uuidV7Schema,
-    /** The question comment's text. */
+    /** The question's work item comment; null on a run with no work item. */
+    commentId: uuidV7Schema.nullable(),
+    /** The question's text. */
     body: z.string(),
   }),
   projectInboxWaitBaseSchema.extend({

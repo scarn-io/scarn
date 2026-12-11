@@ -9,8 +9,8 @@ them by hand. You usually pick one on the **Issues** step when you
 later from **Project → Settings → Integrations**, which every project has,
 including one created with **Skip for now**.
 
-This page covers issue trackers. Integrations also cover chat: to take
-requests from Slack, see [Ask @scarn in Slack](/scarn/how-to/slack/).
+This page covers issue trackers. To run pipelines on requests from Slack,
+see [Ask @scarn in Slack](/scarn/how-to/slack/).
 
 The GitHub App is the recommended path: issue changes reach Scarn instantly,
 in the background, for as long as the integration is connected. Everything

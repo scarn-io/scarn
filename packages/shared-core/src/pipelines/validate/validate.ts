@@ -17,6 +17,10 @@ import {
 import { checkArgs } from "./check-args";
 import { checkCondition, type ConditionContext } from "./check-condition";
 import {
+  checkConversationKeys,
+  conversationKeyWarnings,
+} from "./check-conversation";
+import {
   inputSchemaOf,
   siteFor,
   transitionOf,
@@ -41,11 +45,22 @@ import {
   parseDocument,
 } from "./structure";
 import { closest, quoteList } from "./suggest";
-import type { ValidationError } from "./types";
+import type { ValidationError, ValidationWarning } from "./types";
 
+/** `warnings` never make a document invalid; they're reported alongside a valid one. */
 export type ValidationResult =
-  | { ok: true; document: PipelineDocument; errors: [] }
-  | { ok: false; document?: PipelineDocument; errors: ValidationError[] };
+  | {
+      ok: true;
+      document: PipelineDocument;
+      errors: [];
+      warnings: ValidationWarning[];
+    }
+  | {
+      ok: false;
+      document?: PipelineDocument;
+      errors: ValidationError[];
+      warnings: ValidationWarning[];
+    };
 
 function checkTargets(
   document: PipelineDocument,
@@ -303,7 +318,7 @@ export function validatePipeline(
 ): ValidationResult {
   const parsed = parseDocument(input);
   if (!parsed.ok) {
-    return { ok: false, errors: parsed.errors };
+    return { ok: false, errors: parsed.errors, warnings: [] };
   }
   const { document } = parsed;
   const errors: ValidationError[] = [
@@ -345,14 +360,16 @@ export function validatePipeline(
     }
     checkArgs(ctx, edge);
   }
+  checkConversationKeys(ctx);
   for (const merge of splits.merges.values()) {
     checkMergeFields(ctx, merge);
   }
   errors.push(...checkReachBacks(graph, splits.scopes, ctx.reachBacks));
   const unique = dedupe(errors);
+  const warnings = conversationKeyWarnings(ctx);
   return unique.length === 0
-    ? { ok: true, document, errors: [] }
-    : { ok: false, document, errors: unique };
+    ? { ok: true, document, errors: [], warnings }
+    : { ok: false, document, errors: unique, warnings };
 }
 
 function dedupe(errors: ValidationError[]): ValidationError[] {

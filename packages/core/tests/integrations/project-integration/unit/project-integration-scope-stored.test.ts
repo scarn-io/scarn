@@ -17,7 +17,6 @@ import v1GitHubFixture from "../fixtures/v1-github.json";
 import v1BitbucketFixture from "../fixtures/v1-bitbucket.json";
 import v1JiraFixture from "../fixtures/v1-jira.json";
 import v1SlackFixture from "../fixtures/v1-slack.json";
-import v1SlackSettingsFixture from "../fixtures/v1-slack-settings.json";
 
 type Fixture = {
   schemaVersion: number;
@@ -48,7 +47,6 @@ const integrationRow = (fixture: Fixture) => ({
   installationId: fixture.installationId,
   slackInstallationId: null,
   externalScopeJson: fixture.externalScopeJson,
-  settingsJson: null,
   schemaVersion: fixture.schemaVersion,
   status: "active" as const,
   lastSyncedAt: null,
@@ -202,14 +200,10 @@ describe("project integration stored scope read", () => {
       }),
       kind: "slack",
       slackInstallationId: createUuidV7(),
-      settingsJson: v1SlackSettingsFixture.settingsJson,
     });
     expect(integration.kind).toBe("slack");
     const row = integration.toJSON();
     expect(row.externalScopeJson).toEqual(v1SlackFixture.externalScopeJson);
-    expect(row.settingsJson as unknown).toEqual(
-      v1SlackSettingsFixture.settingsJson,
-    );
   });
 
   concurrentTest("a Slack scope read as another kind is unreadable", () => {

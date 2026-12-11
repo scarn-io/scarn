@@ -120,7 +120,7 @@ describe("task lifecycle", () => {
     );
 
     expect(task.status).toBe("running");
-    expect(task.startedAt).toBeTruthy();
+    expect(task.startedAt).toBe("2026-04-26T12:00:00.000Z");
   });
 
   serialTest(
@@ -187,7 +187,7 @@ describe("task lifecycle", () => {
 
       expect(task.status).toBe("succeeded");
       expect(task.resultJson).toEqual(resultJson);
-      expect(task.completedAt).toBeTruthy();
+      expect(task.completedAt).toBe("2026-04-26T12:00:00.000Z");
       expect(byProject.map((item) => item.id)).toContain(taskRunId);
     },
   );

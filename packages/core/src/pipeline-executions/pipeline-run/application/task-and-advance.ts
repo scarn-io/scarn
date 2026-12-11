@@ -55,7 +55,7 @@ import {
   type SessionCleanupDeps,
 } from "@scarn/core/tasks/task-run/application/delete-task-sessions";
 import {
-  reportRunCompletion,
+  reportRunCompletions,
   type RunCompletionReportingDeps,
 } from "./report-run-completion";
 
@@ -84,7 +84,7 @@ export const withAdvance = async <T, E>(
   verify?: (outcome: AdvanceOutcome) => AdvanceError | null,
 ): Promise<Result<T, E>> => {
   const db = dbExecutor ?? getDb();
-  let completion: RunCompletion | null = null;
+  let completions: RunCompletion[] = [];
   let endedSessionObjectKeys: string[] = [];
   const outcome = await db.transaction(async (tx) => {
     const result = await operation(tx);
@@ -100,13 +100,14 @@ export const withAdvance = async <T, E>(
       if (rejected) {
         throw rejected;
       }
-      completion = advanced.completion;
+      completions = advanced.completions;
       endedSessionObjectKeys = advanced.endedSessionObjectKeys;
     }
     return result;
   });
   if (!dbExecutor) {
-    await reportRunCompletion(completion, deps);
+    deps.outbox.kickAfterCommit();
+    await reportRunCompletions(completions, deps);
     await deleteTaskSessions(endedSessionObjectKeys, deps);
   }
   return outcome;
@@ -114,7 +115,8 @@ export const withAdvance = async <T, E>(
 
 /** What advances made inside a transaction leave to do after it commits. */
 export type TaskOutcomeEffects = {
-  completion: RunCompletion | null;
+  /** Every run the transaction's advances ended, in order. */
+  completions: RunCompletion[];
   endedTaskSessions: EndedTaskSessions;
 };
 
@@ -193,9 +195,7 @@ export const pipelineTaskOutcomePort = (
     tx: DbExecutor,
     personAction: boolean,
   ) => {
-    const pipelineRunId = event
-      ? await deps.pipelineRunRepo.findRunIdByTaskId(task.id, tx)
-      : null;
+    const pipelineRunId = task.pipelineRunId;
     if (!event || !pipelineRunId) {
       return;
     }
@@ -208,7 +208,7 @@ export const pipelineTaskOutcomePort = (
         "CONVERSATION_VISIT_NOT_WAITING",
       );
     }
-    effects.completion ??= advanced.completion;
+    effects.completions.push(...advanced.completions);
     for (const key of advanced.endedSessionObjectKeys) {
       effects.endedTaskSessions.add(key);
     }
@@ -250,7 +250,7 @@ const withTaskOutcome = async <T, E>(
   options: PipelineTaskOutcomeOptions = {},
 ): Promise<Result<T, E>> => {
   const effects: TaskOutcomeEffects = {
-    completion: null,
+    completions: [],
     endedTaskSessions: new Set(),
   };
   const outcome = await (dbExecutor ?? getDb()).transaction((tx) =>
@@ -262,7 +262,7 @@ const withTaskOutcome = async <T, E>(
   );
   if (!dbExecutor) {
     deps.outbox.kickAfterCommit();
-    await reportRunCompletion(effects.completion, deps);
+    await reportRunCompletions(effects.completions, deps);
     await deleteTaskSessions(effects.endedTaskSessions, deps);
   }
   return outcome;

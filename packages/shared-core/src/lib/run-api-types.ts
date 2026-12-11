@@ -25,8 +25,9 @@ export type RunError = { name: string; message: string };
 /** One row of `GET /pipeline-executions`. */
 export type RunListItem = {
   id: string;
-  workItemId: string;
-  workItemTitle: string;
+  /** Null for a run with no work item. */
+  workItemId: string | null;
+  workItemTitle: string | null;
   pipelineDefinitionId: string;
   status: RunDisplayStatus;
   waitingFor: "decision" | "reply" | null;
@@ -49,6 +50,15 @@ export type RunVisitTask = {
   status: string;
 };
 
+/** A question a wait visit asked; `commentId` is null on a run with no work item. */
+export type RunVisitQuestion = {
+  questionId: string;
+  commentId: string | null;
+  status: "open" | "answered" | "not_needed";
+  body: string;
+  answerBody: string | null;
+};
+
 /** One visit of `GET /pipeline-executions/{id}`'s `visits`. */
 export type RunVisit = {
   id: string;
@@ -58,6 +68,7 @@ export type RunVisit = {
   /** The conditions checked and routes taken; null until the visit routes. */
   routing: VisitRouting | null;
   tasks: RunVisitTask[];
+  questions: RunVisitQuestion[];
   createdAt: string;
   completedAt: string | null;
 };
@@ -65,13 +76,28 @@ export type RunVisit = {
 /** `GET /pipeline-executions/{id}`, visits only. */
 export type RunWithVisits = {
   id: string;
-  workItemId: string;
-  workItemTitle: string;
+  /** Null for a run with no work item. */
+  workItemId: string | null;
+  workItemTitle: string | null;
   pipelineDefinitionId: string;
   /** The published version the run pinned. */
   pipelineDefinitionVersionId: string;
   status: RunDisplayStatus;
   visits: RunVisit[];
+};
+
+/** `GET /pipeline-executions/{id}` as `runs get` shows it: the run without its lanes. */
+export type RunDetail = RunWithVisits & {
+  projectId: string;
+  waitingFor: "decision" | "reply" | null;
+  endNodeId: string | null;
+  error: RunError | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  input: Record<string, unknown>;
+  /** The args of the succeed node the run ended at; null otherwise. */
+  output: Record<string, unknown> | null;
 };
 
 export type VisitThreadMessage = {

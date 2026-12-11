@@ -22,6 +22,7 @@ import type {
   JsonLiteral,
   Placeholder,
   Ref,
+  UntypedPlaceholder,
 } from "./ref-types";
 
 export declare const targetBrand: unique symbol;
@@ -100,6 +101,11 @@ export interface NodeValues<I, R> {
   readonly input: Placeholder<I>;
 }
 
+/** The pipeline run. `input` is the input it was started with, as `run.input`. */
+export interface PipelineRun<I> {
+  readonly input: Placeholder<I>;
+}
+
 export interface Reach {
   /** An earlier node's values, as `nodes.<id>.result` / `nodes.<id>.input`. */
   node<I, R>(handle: NodeHandle<I, R>): NodeValues<I, R>;
@@ -169,12 +175,40 @@ export interface EachOptions {
 
 type ErrorList<E extends string> = readonly [E, ...E[]];
 
-export interface StepSettings {
+/**
+ * `r` in a step's `conversation` callback: the run, and the step's own
+ * input. A step is declared apart from the pipeline, so `r.run.input` is
+ * untyped here; the build types it against the pipeline's `input`.
+ */
+export interface ConversationKeyContext<I> {
+  readonly run: { readonly input: UntypedPlaceholder };
+  readonly input: Placeholder<I>;
+}
+
+/**
+ * A conversation key: a string, a ref to one, or a callback receiving `r`
+ * that returns either. The callback may return `undefined` in the types
+ * only, so `r.run.input["threadKey"]` (an index-signature read) fits; a
+ * placeholder read is never `undefined` at build time.
+ */
+export type ConversationKey<I> =
+  | string
+  | Ref<string>
+  | ((r: ConversationKeyContext<I>) => Ref<string> | string | undefined);
+
+export interface StepSettings<I = unknown> {
   title?: string;
   timeoutSeconds?: number;
   heartbeatSeconds?: number;
   maxRuns?: number;
   maxTurns?: number;
+  /**
+   * Names the conversation the step's Tasks write to, by a project-scoped
+   * key. Visits with the same key, in this run or another, share one
+   * conversation and take turns in it; a visit resumes the newest session
+   * its step left there.
+   */
+  conversation?: ConversationKey<I>;
 }
 
 export interface WaitSettings {
@@ -211,7 +245,7 @@ export interface StepChain<I, R, E extends string> extends StepAfterRetry<
   R,
   E
 > {
-  settings(settings: StepSettings): StepAfterRetry<I, R, E>;
+  settings(settings: StepSettings<I>): StepAfterRetry<I, R, E>;
 }
 
 /** A step in a pipeline: callable as a target, and the start of its chain. */
@@ -244,6 +278,27 @@ export type WaitHandle<I, R> = Call<I> &
   NodeHandle<I, R> &
   WaitChain<I, R> &
   Mergeable<I>;
+
+/**
+ * `r` in a `succeed` args callback. A succeed node is declared apart from
+ * the transitions into it, so its refs are untyped here; the build types
+ * them against the pipeline's `output`. `result` exists after a step or
+ * wait, `error` in a `catch`.
+ */
+export interface SucceedContext extends Reach {
+  readonly result: UntypedPlaceholder;
+  readonly input: UntypedPlaceholder;
+  readonly error: Placeholder<ErrorValue>;
+}
+
+/** A `succeed` node's args, the run's output: an args object, or a callback returning one. */
+export type SucceedArgs<O = unknown> =
+  OutputArgs<O> | ((r: SucceedContext) => OutputArgs<O>);
+
+/** Output args: typed by `O` when given, otherwise any refs and literals, checked by the build. */
+type OutputArgs<O> = unknown extends O
+  ? Readonly<Record<string, Ref<unknown> | JsonLiteral | undefined>>
+  : Args<O>;
 
 /** A `succeed` or `fail` node: a target with no chain. */
 export interface Terminal extends Target {

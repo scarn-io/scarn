@@ -2,16 +2,14 @@ import { CoreError } from "@scarn/core/lib/errors";
 
 export type EnvironmentReferences = {
   stepKeys: readonly string[];
-  /** Chat config sources naming it: `project` for the project's chat defaults, `integration:<id>` for a Slack integration. */
+  /** Chat config sources naming it: `project` for the project's chat defaults. */
   chatConfigs: readonly string[];
 };
 
 const chatConfigLabel = (source: string): string =>
   source === "project"
     ? "the project's chat defaults"
-    : source.startsWith("integration:")
-      ? `Slack integration ${source.slice("integration:".length)}`
-      : `chat config ${source}`;
+    : `chat config ${source}`;
 
 /**
  * Deleting an environment that an active step definition or chat config

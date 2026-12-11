@@ -16,12 +16,27 @@ export type ConversationRepo = {
     conversation: ConversationEntity,
     dbExecutor?: DbExecutor,
   ): Promise<ConversationEntity>;
+  /**
+   * The project's conversation with `key`, created when there is none, and
+   * locked `FOR UPDATE`: two callers with one key get one conversation.
+   */
+  findOrCreateByKey(
+    projectId: UuidV7,
+    key: string,
+    now: Date,
+    dbExecutor: DbExecutor,
+  ): Promise<ConversationEntity>;
   save(
     conversation: ConversationEntity,
     dbExecutor?: DbExecutor,
   ): Promise<ConversationEntity>;
   /** Deletes the conversation and, by cascade, its messages. */
   delete(id: UuidV7, dbExecutor: DbExecutor): Promise<void>;
+  /**
+   * Deletes those of the conversations no Task uses any more, with their
+   * messages by cascade. Returns the number deleted.
+   */
+  deleteUnused(ids: readonly UuidV7[], dbExecutor: DbExecutor): Promise<number>;
   insertMessage(
     message: ConversationMessageEntity,
     dbExecutor?: DbExecutor,

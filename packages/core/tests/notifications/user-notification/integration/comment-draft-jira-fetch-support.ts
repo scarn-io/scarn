@@ -1,6 +1,6 @@
 /**
- * Shared `mock.module` harness for `work-item-comment-draft.approve-jira*
- * .test.ts` — swaps out `@/integrations/jira-ingest/infra/jira-comment
+ * Shared `mock.module` harness for the `work-item-comment-draft.approve*
+ * .test.ts` and `comment-draft-artifacts.approve.test.ts` files — swaps out `@/integrations/jira-ingest/infra/jira-comment
  * -client`'s `postJiraIssueComment` export for a canned resolve/reject
  * implementation, so `approveCommentDraft`'s Jira branch can be exercised
  * end-to-end through the real API without ever making a real network call
@@ -91,7 +91,7 @@ const buildMockedUrl = (baseUrl: string, issueKey: string): string =>
  * Returns the array `postJiraIssueComment` will push every call's input
  * onto, so callers can assert which integration's `baseUrl`/`email` a given
  * approve request actually resolved to and used (see
- * `work-item-comment-draft.approve-jira-integration-resolution.test.ts`).
+ * `work-item-comment-draft.approve-jira.test.ts`).
  */
 export const installJiraCommentClientMock = async (
   options: InstallJiraCommentClientMockOptions = {},

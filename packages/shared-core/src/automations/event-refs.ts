@@ -2,16 +2,20 @@
  * Types the `event.*` references an automation rule reads in `when` and
  * `args`: `event.workItem.<prop>`, `event.child.<prop>` (only on `child.*`
  * events) and `event.label` (only on `workItem.label.added`), where `<prop>`
- * is `title`, `description`, `labels`, `state` or `fields.<name>`. A
+ * is `id`, `platformKey`, `title`, `description`, `labels`, `state` or
+ * `fields.<name>`. A
  * `schedule` rule is about no work item and only has `event.schedule.key`,
  * `.scheduledFor`, `.previousScheduledFor` (null before the first succeeded
- * run) and `.timezone`.
+ * run) and `.timezone`. A `slack.mention` rule is about no work item either
+ * and has `event.mention.<text|userId|userName|ts>` and
+ * `event.thread.<key|channelId|channelName|threadTs|isNew>`.
  *
  * Work item fields are free-form, so `fields.<name>` (and anything below it)
  * types as "any": a field ref passes every type check.
  */
 import {
   eventHasChild,
+  eventHasWorkItem,
   type AutomationEvent,
 } from "@scarn/sdk/contracts/automation-document";
 import {
@@ -31,6 +35,8 @@ import {
 import { closest, quoteList } from "../pipelines/validate/suggest";
 
 const WORK_ITEM_PROPS: Readonly<Record<string, JsonSchema>> = {
+  id: { type: "string" },
+  platformKey: { type: "string" },
   title: { type: "string" },
   description: { type: ["string", "null"] },
   labels: { type: "array", items: { type: "string" } },
@@ -56,9 +62,47 @@ const SCHEDULE_PROPS: Readonly<Record<string, JsonSchema>> = {
   timezone: { type: "string" },
 };
 
+const SLACK_MENTION_PROPS: Readonly<Record<string, JsonSchema>> = {
+  text: { type: "string" },
+  userId: { type: "string" },
+  userName: { type: "string" },
+  ts: { type: "string" },
+};
+
+const SLACK_THREAD_PROPS: Readonly<Record<string, JsonSchema>> = {
+  key: { type: "string" },
+  channelId: { type: "string" },
+  channelName: { type: "string" },
+  threadTs: { type: "string" },
+  isNew: { type: "boolean" },
+};
+
+/** The props of each root that isn't a work item, and what to call it in messages. */
+const OBJECT_ROOTS: Readonly<
+  Record<
+    string,
+    { noun: string; props: Readonly<Record<string, JsonSchema>>; on: string }
+  >
+> = {
+  schedule: { noun: "a schedule", props: SCHEDULE_PROPS, on: "schedule" },
+  mention: {
+    noun: "a Slack mention",
+    props: SLACK_MENTION_PROPS,
+    on: "slack.mention",
+  },
+  thread: {
+    noun: "a Slack thread",
+    props: SLACK_THREAD_PROPS,
+    on: "slack.mention",
+  },
+};
+
 function rootsOf(event: AutomationEvent): string[] {
   if (event === "schedule") {
     return ["event.schedule"];
+  }
+  if (event === "slack.mention") {
+    return ["event.mention", "event.thread"];
   }
   return [
     "event.workItem",
@@ -117,16 +161,19 @@ function workItemProp(
   return found;
 }
 
-function scheduleProp(
+function objectProp(
   ctx: ReportContext,
   site: Site,
   text: string,
+  subject: string,
+  noun: string,
+  props: Readonly<Record<string, JsonSchema>>,
   rest: readonly string[],
   pointer: Segment[],
 ): RootedSchema | null {
   const [prop, ...path] = rest;
-  const names = Object.keys(SCHEDULE_PROPS);
-  const schema = prop === undefined ? undefined : SCHEDULE_PROPS[prop];
+  const names = Object.keys(props);
+  const schema = prop === undefined ? undefined : props[prop];
   if (prop === undefined || schema === undefined) {
     const suggestion = prop === undefined ? undefined : closest(prop, names);
     report(ctx, site, {
@@ -135,11 +182,11 @@ function scheduleProp(
       message:
         prop === undefined
           ? `"${text}" needs a property`
-          : `"${text}" doesn't exist: a schedule has no "${prop}"`,
+          : `"${text}" doesn't exist: ${noun} has no "${prop}"`,
       hint:
         suggestion === undefined
-          ? `A schedule has ${quoteList(names)}`
-          : `Did you mean "event.schedule.${suggestion}"?`,
+          ? `${noun.charAt(0).toUpperCase()}${noun.slice(1)} has ${quoteList(names)}`
+          : `Did you mean "event.${subject}.${suggestion}"?`,
     });
     return null;
   }
@@ -148,7 +195,7 @@ function scheduleProp(
     report(ctx, site, {
       code: "unknown_path",
       path: jsonPointer(pointer),
-      message: `"${text}" doesn't exist: "event.schedule.${prop}" has no "${path.join(".")}"`,
+      message: `"${text}" doesn't exist: "event.${subject}.${prop}" has no "${path.join(".")}"`,
     });
   }
   return found;
@@ -175,17 +222,27 @@ export function resolveEventReference(
   }
   const [, subject, ...rest] = segments;
   const allowed = (root: string) => roots.includes(root);
-  if (subject === "schedule") {
-    if (!allowed("event.schedule")) {
+  const objectRoot = subject === undefined ? undefined : OBJECT_ROOTS[subject];
+  if (subject !== undefined && objectRoot !== undefined) {
+    if (!allowed(`event.${subject}`)) {
       report(ctx, site, {
         code: "reference_not_allowed",
         path: jsonPointer(pointer),
         message: `"${text}" can't be used on "${event}"`,
-        hint: '"event.schedule" only exists on "schedule" rules',
+        hint: `"event.${subject}" only exists on "${objectRoot.on}" rules`,
       });
       return null;
     }
-    return scheduleProp(ctx, site, text, rest, pointer);
+    return objectProp(
+      ctx,
+      site,
+      text,
+      subject,
+      objectRoot.noun,
+      objectRoot.props,
+      rest,
+      pointer,
+    );
   }
   if (subject === "workItem" || subject === "child") {
     if (!allowed(`event.${subject}`)) {
@@ -193,10 +250,9 @@ export function resolveEventReference(
         code: "reference_not_allowed",
         path: jsonPointer(pointer),
         message: `"${text}" can't be used on "${event}"`,
-        hint:
-          event === "schedule"
-            ? 'A schedule rule is about no work item; it has "event.schedule"'
-            : '"event.child" only exists on child.* events',
+        hint: eventHasWorkItem(event)
+          ? '"event.child" only exists on child.* events'
+          : `A ${event} rule is about no work item; it has ${quoteList(roots)}`,
       });
       return null;
     }

@@ -235,7 +235,7 @@ describe("defineStep — runtime", () => {
     });
   });
 
-  test("Runtime.devcontainer({ config }) emits devcontainer and the path", () => {
+  test("Runtime.devcontainer({ config }) on an agent step emits devcontainer and the path", () => {
     const spec = defineStep({
       ...base,
       environment: {
@@ -295,7 +295,7 @@ describe("codeStep — runtime", () => {
     expect(issues[0]?.message).toContain("codeStep");
   });
 
-  test("Runtime.devcontainer({ config }) emits devcontainer and the path", () => {
+  test("Runtime.devcontainer({ config }) on a code step emits devcontainer and the path", () => {
     const spec = codeStep({
       ...base,
       inputSchema: z.object({}),

@@ -8,14 +8,13 @@
  * validator, so their errors carry a clear "not supported in v1" message.
  */
 import { z } from "zod";
-import type { JsonValue } from "./json";
+import type { JsonSchemaObject, JsonValue } from "./json";
 import {
   CONDITION_OPERATORS,
   COMPUTED_FUNCTIONS,
 } from "./conditions/operators";
 
 export const NODE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
-export const ALIAS_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 const nodeIdSchema = z
   .string()
@@ -285,6 +284,13 @@ export const stepNodeSchema = z.strictObject({
    * step's own max.
    */
   maxTurns: z.int().nonnegative().optional(),
+  /**
+   * Names the conversation the step's Tasks write to: `key` is a reference
+   * resolving to a string (or a `{ "value": ... }` string literal), resolved
+   * when the visit is entered. Visits with the same key in one project share
+   * one conversation and take turns in it.
+   */
+  conversation: z.strictObject({ key: scalarArgSchema }).optional(),
 });
 
 /** Whether a decision action needs a body. A missing `body` means `"optional"`. */
@@ -328,23 +334,29 @@ export const nodeSchema = z.discriminatedUnion("kind", [
   failNodeSchema,
 ]);
 
+/** A JSON Schema object, kept as written. */
+const jsonSchemaObjectSchema = z.record(
+  z.string(),
+  jsonValueSchema,
+) as unknown as z.ZodType<JsonSchemaObject>;
+
 export const pipelineDocumentSchema = z.strictObject({
   $schema: z.string().optional(),
   schemaVersion: z.literal(1),
   key: z.string().min(1),
   title: z.string().optional(),
+  /**
+   * The JSON Schema of the input a run is started with, read as
+   * `run.input.*`. Omitted means `{}`: the pipeline takes no input.
+   */
+  inputSchema: jsonSchemaObjectSchema.optional(),
+  /**
+   * The JSON Schema of the run's output. Every transition into a `succeed`
+   * node then passes args, which are the output. Omitted means the
+   * pipeline produces no output, and `succeed` takes no args.
+   */
+  outputSchema: jsonSchemaObjectSchema.optional(),
   timeoutSeconds: z.int().positive().optional(),
-  workItemFields: z
-    .record(
-      z
-        .string()
-        .regex(
-          ALIAS_PATTERN,
-          "Aliases must be identifiers (letters, digits, '_')",
-        ),
-      z.string().min(1),
-    )
-    .optional(),
   start: startSchema,
   nodes: z.record(nodeIdSchema, nodeSchema),
 });

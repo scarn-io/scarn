@@ -12,6 +12,23 @@ function getHeartbeatPollDelayMs(leaseDurationSeconds: number) {
   return Math.max(1_000, Math.floor((leaseDurationSeconds * 1_000) / 2));
 }
 
+/** The clock and timer the heartbeat loop and watchdog run on. */
+export type HeartbeatTimers = {
+  now(): number;
+  /** Runs `callback` after `delayMs`; the returned function cancels it. */
+  schedule(callback: () => void, delayMs: number): () => void;
+};
+
+const systemHeartbeatTimers: HeartbeatTimers = {
+  now: () => Date.now(),
+  schedule(callback, delayMs) {
+    const handle = setTimeout(callback, delayMs);
+    return () => {
+      clearTimeout(handle);
+    };
+  },
+};
+
 /**
  * Statuses the worker's own completion moves a run to. A heartbeat seeing one
  * stops, but aborts nothing: the run already ended the way it meant to.
@@ -34,7 +51,9 @@ const SELF_REPORTED_STATUSES: ReadonlySet<TaskRunStatus> = new Set([
  */
 export function createTaskRunHeartbeatController(
   client: TaskRunWorkerClient,
-  deps: Pick<ProcessProjectWorkDeps, "sleep" | "logger">,
+  deps: Pick<ProcessProjectWorkDeps, "sleep" | "logger"> & {
+    timers?: HeartbeatTimers | undefined;
+  },
   input: {
     taskRunId: UuidV7;
     claimToken: string;
@@ -43,6 +62,7 @@ export function createTaskRunHeartbeatController(
   },
 ) {
   const logger = resolveProjectWorkLogger(deps);
+  const timers = deps.timers ?? systemHeartbeatTimers;
   // Heartbeat ticks are high-frequency, low-signal. Log them at `debug` so they
   // stay in local diagnostics but are dropped from the durable feed/archive
   // (keeps Postgres/S3 volume down).
@@ -58,18 +78,18 @@ export function createTaskRunHeartbeatController(
   const stopSignal = new Promise<void>((resolve) => {
     resolveStopSignal = resolve;
   });
-  let activePollTimeout: ReturnType<typeof setTimeout> | null = null;
+  let cancelActivePoll: (() => void) | null = null;
   let cancelled = false;
   let lastKnownStatus: TaskRunStatus = "running";
-  let lastAcceptedAt = Date.now();
-  let watchdogTimeout: ReturnType<typeof setTimeout> | null = null;
+  let lastAcceptedAt = timers.now();
+  let cancelWatchdog: (() => void) | null = null;
   let watchdogArmed = false;
   let stopped = false;
 
   function clearWatchdog(): void {
-    if (watchdogTimeout !== null) {
-      clearTimeout(watchdogTimeout);
-      watchdogTimeout = null;
+    if (cancelWatchdog !== null) {
+      cancelWatchdog();
+      cancelWatchdog = null;
     }
   }
 
@@ -77,9 +97,9 @@ export function createTaskRunHeartbeatController(
     clearWatchdog();
     if (!watchdogArmed || stopped) return;
     const leaseMs = input.leaseDurationSeconds * 1_000;
-    const remainingMs = Math.max(0, lastAcceptedAt + leaseMs - Date.now());
-    watchdogTimeout = setTimeout(() => {
-      watchdogTimeout = null;
+    const remainingMs = Math.max(0, lastAcceptedAt + leaseMs - timers.now());
+    cancelWatchdog = timers.schedule(() => {
+      cancelWatchdog = null;
       watchdogArmed = false;
       logger.error(
         "heartbeat",
@@ -95,8 +115,8 @@ export function createTaskRunHeartbeatController(
 
   function waitForNextPoll(): Promise<void> {
     return new Promise((resolve) => {
-      activePollTimeout = setTimeout(() => {
-        activePollTimeout = null;
+      cancelActivePoll = timers.schedule(() => {
+        cancelActivePoll = null;
         resolve();
       }, pollDelayMs);
     });
@@ -123,7 +143,7 @@ export function createTaskRunHeartbeatController(
           leaseDurationSeconds: input.leaseDurationSeconds,
         });
         lastKnownStatus = taskRun.status;
-        lastAcceptedAt = Date.now();
+        lastAcceptedAt = timers.now();
         scheduleWatchdog();
         if (taskRun.status !== "running") {
           cancelled = true;
@@ -199,9 +219,9 @@ export function createTaskRunHeartbeatController(
       });
       stopped = true;
       clearWatchdog();
-      if (activePollTimeout !== null) {
-        clearTimeout(activePollTimeout);
-        activePollTimeout = null;
+      if (cancelActivePoll !== null) {
+        cancelActivePoll();
+        cancelActivePoll = null;
       }
       resolveStopSignal?.();
       await runLoop;

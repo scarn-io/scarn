@@ -9,6 +9,7 @@ import { afterAll, afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { FAKE_MCP_SLOW_TOOL } from "tests/connections/support/fake-mcp-server";
+import { waitFor } from "tests/support/wait-for";
 import { unwrapAsync } from "tests/utils";
 import {
   authorityLost,
@@ -45,16 +46,6 @@ const outcomeOf = async (response: Response): Promise<Outcome> => {
     code: parsed.code ?? null,
     reason: parsed.meta?.reason ?? null,
   };
-};
-
-const waitFor = async (condition: () => boolean) => {
-  const deadline = Date.now() + 5_000;
-  while (!condition()) {
-    if (Date.now() > deadline) {
-      throw new Error("timed out waiting for condition");
-    }
-    await Bun.sleep(5);
-  }
 };
 
 const withinDeadline = async <T>(promise: Promise<T>): Promise<T> => {
@@ -326,7 +317,9 @@ describe("managed relay races", () => {
       });
 
       const second = callTool(bystander, 1);
-      await Bun.sleep(50);
+      await waitFor(
+        async () => (await openOperations(bystander.taskRunId)).length === 1,
+      );
       gate.resolve(undefined);
 
       expect(await outcomeOf(await first)).toEqual(served);

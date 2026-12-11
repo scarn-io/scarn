@@ -90,8 +90,9 @@ export const writeFailingTest = defineStep({
   status: "active",
   environment: {
     runtime: Runtime.managed.bun1(),
-    repo: Repo.readWrite({ message: "test: repro {{workItem.title}}" }),
   },
+  repo: ({ input }) =>
+    Repo.readWrite({ message: `test: repro ${input.title}` }),
   agentPrompt: `
 ${SHOP_CONTEXT}
 Write a failing \`bun test\` under \`tests/\` that captures the observed
@@ -103,6 +104,7 @@ Run it and confirm it fails for the reported reason, not because of your setup.
 Don't fix the bug. Return the test's path and the command that runs only it.
 `,
   input: z.object({
+    title: z.string(),
     observedBehavior: z.string(),
     securityNotes: z.string().optional(),
   }),

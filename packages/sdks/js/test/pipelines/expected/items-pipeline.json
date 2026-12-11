@@ -4,7 +4,7 @@
   "start": {
     "to": "plan-changes",
     "args": {
-      "request": "workItem.title"
+      "request": { "value": "Rename the billing module to payments" }
     }
   },
   "nodes": {

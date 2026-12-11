@@ -34,14 +34,31 @@ afterEach(() => {
   globalThis.fetch = previousFetch;
 });
 
-function sseResponse(payloads: readonly unknown[]): Response {
-  const body = payloads
-    .map((payload) => `data: ${JSON.stringify(payload)}\n\n`)
-    .join("");
-  return new Response(body, {
+/** An SSE response whose `drained` resolves once the reader hits its end. */
+function sseResponse(payloads: readonly unknown[]): {
+  response: Response;
+  drained: Promise<undefined>;
+} {
+  const chunks = payloads.map((payload) =>
+    new TextEncoder().encode(`data: ${JSON.stringify(payload)}\n\n`),
+  );
+  const { promise: drained, resolve } = Promise.withResolvers<undefined>();
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const chunk = chunks.shift();
+      if (chunk === undefined) {
+        controller.close();
+        resolve(undefined);
+        return;
+      }
+      controller.enqueue(chunk);
+    },
+  });
+  const response = new Response(body, {
     status: 200,
     headers: { "content-type": "text/event-stream" },
   });
+  return { response, drained };
 }
 
 async function waitFor(
@@ -75,13 +92,16 @@ function createFakeShipper(): {
 describe("OpencodeConversationStreamer", () => {
   test("ships the settled projection of the monitored session from GET /api/event", async () => {
     const requests: { pathname: string; authorization: string | null }[] = [];
+    const drains: Promise<undefined>[] = [];
     globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
       requests.push({
         pathname: url.pathname,
         authorization: new Headers(init?.headers).get("authorization"),
       });
-      return Promise.resolve(sseResponse(events));
+      const { response, drained } = sseResponse(events);
+      drains.push(drained);
+      return Promise.resolve(response);
     }) as typeof fetch;
 
     const expected = (golden[SESSION_ID] ?? [])
@@ -99,7 +119,8 @@ describe("OpencodeConversationStreamer", () => {
     streamer.start();
 
     await waitFor(() => lines.length >= expected.length);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await drains[0];
+    await new Promise((resolve) => setImmediate(resolve));
     streamer.stop();
 
     expect(errors).toEqual([]);

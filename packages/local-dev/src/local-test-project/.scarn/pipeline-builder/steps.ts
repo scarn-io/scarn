@@ -204,8 +204,8 @@ export const applyFix = defineStep({
   status: "active",
   environment: {
     runtime: Runtime.managed.bun1(),
-    repo: Repo.readWrite({ message: "fix: {{workItem.title}}" }),
   },
+  repo: ({ input }) => Repo.readWrite({ message: `fix: ${input.title}` }),
   agentPrompt: `
 ${SHOP_CONTEXT}
 Carry out the fix plan in your input. Make only the edits the plan describes.
@@ -213,7 +213,7 @@ Start the shop and check the fix by hand (curl the API or fetch the page). List
 every file you changed in \`filesChanged\` and say what you verified in
 \`applied\`.
 `,
-  input: z.object({ plan: fixPlan }),
+  input: z.object({ plan: fixPlan, title: z.string() }),
   result: z.object({
     applied: z.string(),
     filesChanged: z.array(z.string()),

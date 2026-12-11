@@ -1,11 +1,24 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type {
   PipelineDefinitionContract,
   WorkItemContract,
 } from "@scarn/api/frontend-contracts";
 import type { WorkItemExecutionsData } from "./use-work-item-executions";
 import { installDom } from "@/tests/support/install-dom";
+
+installDom();
+Object.assign(globalThis, {
+  requestAnimationFrame: (callback: FrameRequestCallback) =>
+    setTimeout(() => {
+      callback(Date.now());
+    }, 0),
+  cancelAnimationFrame: (handle: number) => {
+    clearTimeout(handle);
+  },
+});
+
+const { cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
 
 let postedExecutionBody: Record<string, unknown> | null = null;
 
@@ -129,5 +142,41 @@ describe("NewExecutionButton", () => {
       pipelineDefinitionId: "01966a2c-9494-7db5-aa46-0f8f5cbbe101",
     });
     expect(postedExecutionBody).not.toHaveProperty("inputJson");
+  });
+
+  test("starts a run with no work item, taking JSON input when the pipeline declares it", async () => {
+    const withInput = definitions.map((definition) => ({
+      ...definition,
+      currentVersion: {
+        definition: { inputSchema: { type: "object" } },
+      },
+    })) as unknown as PipelineDefinitionContract[];
+    const view = render(
+      <NewExecutionButton
+        projectId="01966a2c-9494-7db5-aa46-0f8f5cbbe001"
+        data={{ ...executionsData, definitions: withInput }}
+      />,
+    );
+
+    fireEvent.click(view.getByRole("button", { name: "New" }));
+    const field = await view.findByLabelText("Input (JSON)");
+    fireEvent.change(field, { target: { value: "[1]" } });
+    fireEvent.click(view.getByRole("button", { name: "Create" }));
+    expect(
+      await view.findByText("The input must be a JSON object."),
+    ).toBeTruthy();
+    expect(postExecutionMock).not.toHaveBeenCalled();
+
+    fireEvent.change(field, { target: { value: '{"ticket": "ENG-1"}' } });
+    fireEvent.click(view.getByRole("button", { name: "Create" }));
+
+    await waitFor(() => {
+      expect(postExecutionMock).toHaveBeenCalledTimes(1);
+    });
+    expect(postedExecutionBody).toEqual({
+      projectId: "01966a2c-9494-7db5-aa46-0f8f5cbbe001",
+      pipelineDefinitionId: "01966a2c-9494-7db5-aa46-0f8f5cbbe101",
+      input: { ticket: "ENG-1" },
+    });
   });
 });

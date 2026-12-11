@@ -10,12 +10,6 @@ import { captureSite, type SourceSite } from "./source";
 
 const REF = Symbol("scarn.ref");
 
-/** A work-item field a reference reads, collected into `workItemFields`. */
-export interface WorkItemFieldUse {
-  alias: string;
-  label: string;
-}
-
 /** A read of a placeholder field during compilation. */
 export interface ReadRecord {
   readonly path: string;
@@ -33,7 +27,6 @@ export interface RefData {
   readonly scope: "document" | "element";
   /** The JSON Schema of the value, when known. */
   readonly schema: JsonSchema | undefined;
-  readonly field: WorkItemFieldUse | undefined;
   readonly record: ReadRecord | null;
   /** The callback context that created it; null for refs valid anywhere. */
   readonly owner: object | null;
@@ -51,8 +44,6 @@ export interface ReachUse {
 /** Collects reads while `definePipeline` runs the authoring callbacks. */
 export interface ReadTracker {
   readonly records: ReadRecord[];
-  /** Work-item fields used, in order of first use. */
-  readonly fields: WorkItemFieldUse[];
   readonly reaches: ReachUse[];
   pointer: string;
 }
@@ -174,7 +165,6 @@ export function makePlaceholder(data: RefData): object {
       path: joinPath(data.path, key),
       scope: data.scope,
       schema: propertySchema(data.schema, key),
-      field: data.field,
       record,
       owner: data.owner,
       reach: data.reach,
@@ -238,7 +228,6 @@ export function rootPlaceholder(
   schema: JsonSchema | undefined,
   options: {
     scope?: "document" | "element";
-    field?: WorkItemFieldUse;
     owner?: object | null;
     reach?: string;
   } = {},
@@ -261,7 +250,6 @@ export function rootPlaceholder(
     path,
     scope: options.scope ?? "document",
     schema,
-    field: options.field,
     record,
     owner: options.owner ?? null,
     reach: options.reach,
@@ -296,9 +284,6 @@ export function markUsed(data: RefData): void {
  */
 export function useRef(data: RefData): string {
   markUsed(data);
-  if (data.field !== undefined) {
-    active?.fields.push(data.field);
-  }
   if (data.reach !== undefined && active !== null) {
     active.reaches.push({
       node: data.reach,

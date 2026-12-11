@@ -111,6 +111,7 @@ export class TaskEntity {
   public readonly conversationId: UuidV7 | null;
   public readonly startedByScheduleId: UuidV7 | null;
   public readonly scheduledFor: Date | null;
+  public readonly pipelineRunId: UuidV7 | null;
   public readonly chatConfig: ChatConfig | null;
   public readonly createdAt: Date;
   public readonly updatedAt: Date;
@@ -160,14 +161,8 @@ export class TaskEntity {
     this.status = props.status;
     this.resultJson = props.resultJson;
     this.errorJson = props.errorJson;
-    this.startedByUserId =
-      props.startedByUserId === null
-        ? null
-        : parseUuidV7(props.startedByUserId);
-    this.startedByAutomationId =
-      props.startedByAutomationId === null
-        ? null
-        : parseUuidV7(props.startedByAutomationId);
+    this.startedByUserId = subject.startedByUserId;
+    this.startedByAutomationId = subject.startedByAutomationId;
     this.startedByIntegrationId = subject.startedByIntegrationId;
     this.previousTaskId =
       props.previousTaskId === null ? null : parseUuidV7(props.previousTaskId);
@@ -180,6 +175,7 @@ export class TaskEntity {
     this.conversationId = subject.conversationId;
     this.startedByScheduleId = subject.startedByScheduleId;
     this.scheduledFor = normalizeDate(props.scheduledFor) ?? null;
+    this.pipelineRunId = subject.pipelineRunId;
     this.chatConfig = props.chatConfig ?? null;
     this.createdAt = normalizeDate(props.createdAt) ?? new Date(0);
     this.updatedAt = normalizeDate(props.updatedAt) ?? this.createdAt;
@@ -226,6 +222,7 @@ export class TaskEntity {
       conversationId: props.conversationId ?? null,
       startedByScheduleId: props.startedByScheduleId ?? null,
       scheduledFor: props.scheduledFor ?? null,
+      pipelineRunId: props.pipelineRunId ?? null,
       chatConfig: props.chatConfig ?? null,
       createdAt: props.createdAt,
       updatedAt: props.updatedAt ?? props.createdAt,
@@ -461,6 +458,7 @@ export class TaskEntity {
       conversationId: this.conversationId,
       startedByScheduleId: this.startedByScheduleId,
       scheduledFor: this.scheduledFor,
+      pipelineRunId: this.pipelineRunId,
       chatConfig: this.chatConfig,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,

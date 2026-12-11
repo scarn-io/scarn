@@ -1,12 +1,13 @@
 /**
  * Merges with `.partial()`: `prepareRelease` fans out with `match: "all"`.
  * The unit and e2e lanes always run and meet at `combineTests`, a partial
- * merge that carries on as one lane. `fields.scan` adds a dependency-scan
- * lane, and every service in `fields.services` gets a health-check lane;
- * only unhealthy ones arrive at the merge, healthy lanes end quietly.
+ * merge that carries on as one lane. The input's `scan` adds a
+ * dependency-scan lane, and every service in `services` gets a health-check
+ * lane; only unhealthy ones arrive at the merge, healthy lanes end quietly.
  * Everything closes at `decideRelease`, which blocks on a failing suite
- * (`fields.failingSuite`), advisories (`fields.advisories`) or an unhealthy
- * service (`fields.unhealthy`).
+ * (`failingSuite`), advisories (`advisories`) or an unhealthy service
+ * (`unhealthy`). The default automation binds each from the work item's
+ * field of the same name.
  */
 import {
   definePipeline,
@@ -14,9 +15,8 @@ import {
   equal,
   fail,
   succeed,
-  workItem,
-  workItemField,
 } from "@scarn/sdk/pipelines";
+import { z } from "zod";
 import {
   checkService,
   combineTests,
@@ -33,14 +33,23 @@ const releaseBlocked = fail("release-blocked", { error: "ReleaseBlocked" });
 export default definePipeline({
   key: "ld-merges",
   title: "Local dev: merge lanes with .partial()",
-  start: prepareRelease({
-    title: workItem.title,
-    services: workItemField("services", "services"),
-    unhealthy: workItemField("unhealthy", "unhealthy"),
-    failingSuite: workItemField("failingSuite", "failingSuite"),
-    scan: workItemField("scan", "scan"),
-    advisories: workItemField("advisories", "advisories"),
+  input: z.object({
+    title: z.string(),
+    services: z.array(z.string()).optional(),
+    unhealthy: z.array(z.string()).optional(),
+    failingSuite: z.string().optional(),
+    scan: z.boolean().optional(),
+    advisories: z.number().optional(),
   }),
+  start: (run) =>
+    prepareRelease({
+      title: run.input.title,
+      services: run.input.services,
+      unhealthy: run.input.unhealthy,
+      failingSuite: run.input.failingSuite,
+      scan: run.input.scan,
+      advisories: run.input.advisories,
+    }),
   flow: [
     prepareRelease.settings({ title: "Prepare release" }).next({
       match: "all",

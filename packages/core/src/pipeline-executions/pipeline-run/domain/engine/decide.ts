@@ -336,6 +336,7 @@ function onQuestionAnswered(
     patch: {
       status: "answered",
       answerCommentId: event.answer.commentId,
+      answerBody: event.answer.body,
       answeredByUserId: event.userId,
       resolvedAt: now,
     },

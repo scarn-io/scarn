@@ -1,7 +1,7 @@
 import type { ApiResult } from "./api-result";
 import type { PipelineVersion } from "./pipeline-api-types";
 import type { OverrulePreview, OverruleRequest } from "./route-api-types";
-import type { RunWithVisits } from "./run-api-types";
+import type { PipelineDefinitionSummary, RunWithVisits } from "./run-api-types";
 import type { Grant } from "@scarn/sdk/definitions/steps";
 import type {
   TaskDetail,
@@ -16,6 +16,17 @@ import type { WorkItemComment, WorkItemQuestion } from "./work-item-api-types";
  * `./api-result.ts`), so the CLI casts once per client with
  * `as unknown as <Client>`.
  */
+
+/**
+ * `POST /pipeline-executions/{id}/questions/{questionId}/answer`. `commentId`
+ * is the reply on the work item; null on a run with no work item.
+ */
+export type AnsweredQuestion = {
+  questionId: string;
+  pipelineExecutionId: string;
+  body: string;
+  commentId: string | null;
+};
 
 /** `POST /pipeline-executions/{id}/visits/{visitId}/messages`. */
 export type SentVisitMessage = {
@@ -41,12 +52,19 @@ export type RunActionClient = {
     cancelPipelineExecution: (options: {
       path: RunPath;
     }) => Promise<ApiResult<RunWithVisits>>;
+    answerQuestion: (options: {
+      path: RunPath & { questionId: string };
+      body: { body: string };
+    }) => Promise<ApiResult<AnsweredQuestion>>;
     overrulePipelineExecutionRoute: (options: {
       path: VisitPath;
       body: OverruleRequest;
     }) => Promise<ApiResult<RunWithVisits | { preview: OverrulePreview }>>;
   };
   pipelineDefinitions: {
+    getPipelineDefinition: (options: {
+      path: { pipelineDefinitionId: string };
+    }) => Promise<ApiResult<PipelineDefinitionSummary>>;
     listPipelineDefinitionVersions: (options: {
       path: { pipelineDefinitionId: string };
     }) => Promise<ApiResult<Omit<PipelineVersion, "definition" | "steps">[]>>;
@@ -102,6 +120,6 @@ export type WorkItemActionClient = {
     answerQuestion: (options: {
       path: { pipelineExecutionId: string; questionId: string };
       body: { body: string };
-    }) => Promise<ApiResult<WorkItemComment>>;
+    }) => Promise<ApiResult<AnsweredQuestion>>;
   };
 };

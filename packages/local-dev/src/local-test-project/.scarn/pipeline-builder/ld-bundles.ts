@@ -4,18 +4,22 @@
  * agent submits an undeclared `prototype` bundle that stays private, and
  * `post-bundle-links` drafts a comment linking to both.
  */
-import { definePipeline, succeed, workItem } from "@scarn/sdk/pipelines";
+import { definePipeline, succeed } from "@scarn/sdk/pipelines";
+import { z } from "zod";
 import { buildPrototype, postBundleLinks, writeReport } from "./bundles-steps";
+import { description } from "./shop";
 
 const done = succeed("done");
 
 export default definePipeline({
   key: "ld-bundles",
   title: "Local dev: shareable artifact bundles",
-  start: writeReport({
-    title: workItem.title,
-    description: workItem.description,
-  }),
+  input: z.object({ title: z.string(), description }),
+  start: (run) =>
+    writeReport({
+      title: run.input.title,
+      description: run.input.description,
+    }),
   flow: [
     writeReport.settings({ title: "Write the bug report" }).next((r) =>
       buildPrototype({

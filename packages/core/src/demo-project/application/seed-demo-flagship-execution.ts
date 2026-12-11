@@ -194,14 +194,15 @@ export const ensureDemoFlagshipExecution = async (
   const executionResult = await createPipelineRun(
     {
       projectId: input.projectId,
+      pipeline: pipelineDefinitionId,
       workItemId,
-      pipelineDefinitionId,
+      input: {},
+      startedBy: "system",
     },
     {
       ...appContext,
       analytics: noopAnalytics,
       userAuthz: input.userAuthz,
-      triggeredBy: "system",
     },
   );
   const execution = Result.unwrap(executionResult);

@@ -264,7 +264,7 @@ describe("step bridge work-item routes", () => {
     expect(response.status).toBe(502);
   });
 
-  test("rejects a missing token with 401 before forwarding", async () => {
+  test("rejects a work-item upsert with no token with 401 before forwarding", async () => {
     const api = fakeApi();
     const { baseUrl } = await start(api);
     const response = await post(

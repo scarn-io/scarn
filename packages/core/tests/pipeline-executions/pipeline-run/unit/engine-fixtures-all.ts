@@ -90,7 +90,7 @@ export function forkDocument(options: {
   return {
     schemaVersion: 1,
     key: "fork",
-    start: { to: "pick", args: { request: "workItem.title" } },
+    start: { to: "pick", args: { request: { value: "Checkout crashes" } } },
     nodes: {
       pick: {
         kind: "step",

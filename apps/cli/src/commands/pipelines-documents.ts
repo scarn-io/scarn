@@ -19,6 +19,7 @@ import {
   readPipelineDocumentFile,
   validatePipelineDocument,
 } from "../lib/pipeline-documents";
+import { readJsonInput } from "../lib/read-json-input";
 import type { BaseReporter } from "../lib/reporter-types";
 import {
   connectProject,
@@ -97,6 +98,9 @@ const runValidate = (args: ArgumentsCamelCase<ValidateArguments>) =>
     }
 
     const result = validatePipelineDocument(document, steps);
+    for (const line of formatDocumentIssues(result.warnings)) {
+      reporter.warn(line);
+    }
     if (!result.ok) {
       reportIssues(reporter, args.file, result.errors);
     }
@@ -238,12 +242,15 @@ export const activateCommand: CommandModule<object, ActivateArguments> = {
 
 interface RunArguments extends ProjectArguments {
   key: string;
-  workItemId: string;
+  workItemId: string | undefined;
   version: number | undefined;
+  input: string | undefined;
 }
 
 const runRun = (args: ArgumentsCamelCase<RunArguments>) =>
   withReporter("pipelines-run", async ({ reporter }) => {
+    const input =
+      args.input === undefined ? undefined : await readJsonInput(args.input);
     const { baseUrl, client, fetch, projectId } = await connectProject(
       args,
       PROJECT_ACTIONS.run,
@@ -258,9 +265,12 @@ const runRun = (args: ArgumentsCamelCase<RunArguments>) =>
       await client.pipelineExecutions.createPipelineExecution({
         body: {
           projectId,
-          workItemId: args.workItemId,
           pipelineDefinitionId: pipeline.id,
+          ...(args.workItemId === undefined
+            ? {}
+            : { workItemId: args.workItemId }),
           ...(args.version === undefined ? {} : { version: args.version }),
+          ...(input === undefined ? {} : { input }),
         },
       });
     if (error !== undefined) {
@@ -274,15 +284,19 @@ const runRun = (args: ArgumentsCamelCase<RunArguments>) =>
       args.version === undefined
         ? "the active version"
         : `version ${String(args.version)}`;
+    const subject =
+      data.workItemId === null
+        ? ""
+        : ` on "${data.workItemTitle ?? data.workItemId}"`;
     reporter.success(
-      `Queued run ${data.id} of "${args.key}" (${versionLabel}) on "${data.workItemTitle}".`,
+      `Queued run ${data.id} of "${args.key}" (${versionLabel})${subject}.`,
     );
     process.stdout.write(`${data.id}\n`);
   });
 
 export const runCommand: CommandModule<object, RunArguments> = {
   command: "run <key>",
-  describe: "Queue a run of a pipeline against a work item",
+  describe: "Queue a run of a pipeline, optionally against a work item",
   builder: (argv: Argv<object>) =>
     withProjectOptions(
       argv
@@ -295,8 +309,12 @@ export const runCommand: CommandModule<object, RunArguments> = {
         .option("workItemId", {
           alias: "work-item-id",
           type: "string",
-          demandOption: true,
-          describe: "The work item to run the pipeline against",
+          describe: "The work item to run the pipeline against (optional)",
+        })
+        .option("input", {
+          type: "string",
+          describe:
+            "The run's input as a JSON object, or @path to read it from a file",
         })
         .option("version", {
           type: "number",

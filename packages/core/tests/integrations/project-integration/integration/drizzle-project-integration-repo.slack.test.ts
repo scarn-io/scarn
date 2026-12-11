@@ -1,6 +1,6 @@
 /**
- * `DrizzleProjectIntegrationRepo` with Slack integrations: settings and
- * channels round-trip, `slack_channels` mirrors the scope so a channel maps
+ * `DrizzleProjectIntegrationRepo` with Slack integrations: channels
+ * round-trip, `slack_channels` mirrors the scope so a channel maps
  * to at most one integration (`SLACK_CHANNEL_ALREADY_MAPPED`), and the
  * channels go with the integration.
  */
@@ -57,7 +57,7 @@ describe("DrizzleProjectIntegrationRepo — Slack integrations", () => {
   };
 
   concurrentTest(
-    "saves and reads back a Slack integration with its settings and channels",
+    "saves and reads back a Slack integration with its channels",
     async () => {
       const projectId = await seedProject("slack-round-trip");
       const teamId = newTeamId();
@@ -78,18 +78,10 @@ describe("DrizzleProjectIntegrationRepo — Slack integrations", () => {
         if (created.kind !== "slack") throw new Error("expected slack");
 
         const updated = await repo.save(
-          created
-            .withChannels([
-              { channelId: "C2", name: "support" },
-              { channelId: "C3", name: "ops" },
-            ])
-            .withSettings(
-              {
-                instructions: "Answer billing questions.",
-                git: { baseBranch: "main", gitCredentials: "none" },
-              },
-              new Date(),
-            ),
+          created.withChannels([
+            { channelId: "C2", name: "support" },
+            { channelId: "C3", name: "ops" },
+          ]),
         );
 
         const loaded = await repo.findById(updated.id);
@@ -104,10 +96,6 @@ describe("DrizzleProjectIntegrationRepo — Slack integrations", () => {
               { channelId: "C2", name: "support" },
               { channelId: "C3", name: "ops" },
             ],
-          },
-          settingsJson: {
-            instructions: "Answer billing questions.",
-            git: { baseBranch: "main", gitCredentials: "none" },
           },
         });
         expect(await channelRows(created.id)).toEqual([
@@ -209,7 +197,6 @@ describe("DrizzleProjectIntegrationRepo — Slack integrations", () => {
                 kind: "slack",
                 installationId: null,
                 externalScopeJson: { teamId: "T1", channels: [] },
-                settingsJson: {},
                 schemaVersion: 1,
                 status: "active",
               }),

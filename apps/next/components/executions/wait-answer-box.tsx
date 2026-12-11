@@ -21,6 +21,8 @@ export type WaitAsk =
   | {
       kind: "reply";
       to: string | null;
+      /** The question is mirrored on a work item, where a reply also answers it. */
+      onWorkItem: boolean;
       onAnswer: ((body: string) => Promise<boolean>) | null;
     };
 
@@ -117,7 +119,9 @@ export function WaitAnswerBox({
       ? requiring.length > 0
         ? `Add a note (needed to ${requiring.map((choice) => choice.label).join(" or ")})`
         : "Add a note (optional)"
-      : "Answer here, or leave it for a reply on the work item";
+      : ask.onWorkItem
+        ? "Answer here, or leave it for a reply on the work item"
+        : "Answer the question";
   const showField = ask.kind === "decision" || ask.onAnswer !== null;
 
   return (

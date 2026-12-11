@@ -95,15 +95,11 @@ export function bugPipeline() {
     schemaVersion: 1,
     key: "bug-pipeline",
     title: "Bug triage and fix",
-    workItemFields: {
-      companyNames: "What are the Company Name(s):",
-      employeeEmails: "What are the Employee Email(s):",
-    },
     start: {
       to: "evaluate",
       args: {
-        companyNames: "workItem.fields.companyNames",
-        employeeEmails: "workItem.fields.employeeEmails",
+        companyNames: { value: "Acme" },
+        employeeEmails: { value: "ana@example.com" },
       },
     },
     nodes: {
@@ -339,7 +335,10 @@ export function decisionPipeline() {
     schemaVersion: 1,
     key: "review-loop",
     title: "Review loop",
-    start: { to: "propose-fix", args: { title: "workItem.title" } },
+    start: {
+      to: "propose-fix",
+      args: { title: { value: "Checkout crashes" } },
+    },
     nodes: {
       "propose-fix": {
         kind: "step",
@@ -364,7 +363,10 @@ export function decisionPipeline() {
             {
               when: { path: "result.action", op: "equal", value: "revise" },
               to: "propose-fix",
-              args: { title: "workItem.title", feedback: "result.body" },
+              args: {
+                title: { value: "Checkout crashes" },
+                feedback: "result.body",
+              },
             },
           ],
           otherwise: { to: "rejected" },

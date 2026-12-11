@@ -98,7 +98,12 @@ const claimAndFinish = (
     }
     const outcome: SlackEventOutcome = claimed.read.success
       ? await run(claimed.read.value, tx)
-      : { status: "failed", reason: "unreadable", taskId: null };
+      : {
+          status: "failed",
+          reason: "unreadable",
+          taskId: null,
+          pipelineRunId: null,
+        };
     await deps.slackInboundEventRepo.finish(
       id,
       outcome,
@@ -136,7 +141,12 @@ const processClaimed = async (
       "slack event processing failed",
     );
     finished = await claimAndFinish(id, deps, () =>
-      Promise.resolve({ status: "failed", reason: "error", taskId: null }),
+      Promise.resolve({
+        status: "failed",
+        reason: "error",
+        taskId: null,
+        pipelineRunId: null,
+      }),
     );
   }
   deps.outbox.kickAfterCommit();

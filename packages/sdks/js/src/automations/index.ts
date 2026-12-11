@@ -8,11 +8,14 @@ export type {
   AutomationConfig,
   AutomationDefinition,
   AutomationTarget,
+  BarePipeline,
   BareStep,
   ChildEvent,
   EventContext,
   EventOf,
   EventSchedule,
+  EventSlackMention,
+  EventSlackThread,
   EventWorkItem,
   PipelineCall,
   Rule,
@@ -26,6 +29,7 @@ export type {
   ScheduleOptions,
   ScheduleRuleTarget,
   ScopeOf,
+  SlackMentionRuleTarget,
 } from "./types";
 export type {
   AutomationDocument,

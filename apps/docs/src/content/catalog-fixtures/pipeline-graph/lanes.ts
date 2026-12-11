@@ -5,7 +5,6 @@ import {
   equal,
   fail,
   succeed,
-  workItem,
 } from "@scarn/sdk/pipelines";
 import { z } from "zod";
 import * as steps from "./steps";
@@ -27,7 +26,7 @@ const changesRejected = fail("changesRejected", { error: "ChangesRejected" });
 export default definePipeline({
   key: "catalog-lanes",
   title: "Edit and review each file",
-  start: planChanges({ request: workItem.title }),
+  start: planChanges({ request: "Rename the billing module to payments" }),
   flow: [
     planChanges
       .settings({ title: "Plan changes" })

@@ -105,6 +105,7 @@ export function ExecutionDetailView({
     definition: version?.definition ?? null,
     pending: isMutating,
     mutations,
+    hasWorkItem: Boolean(execution?.workItemId),
   });
 
   const refreshRunRow = runRow.refresh;
@@ -277,6 +278,7 @@ export function ExecutionDetailView({
               viewerUserId={viewerUserId}
               stepsSoFar={stepsSoFar(execution)}
               placesAtOnce={placesAtOnce(execution)}
+              alsoMatched={execution.alsoMatched}
               fallbackTitle={
                 workItem?.title ?? definition?.name ?? "Pipeline run"
               }

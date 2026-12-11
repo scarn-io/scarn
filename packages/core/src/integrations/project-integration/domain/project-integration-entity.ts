@@ -33,7 +33,6 @@ import {
 import {
   SlackProjectIntegration,
   type CreateSlackProjectIntegrationProps,
-  type SlackIntegrationSettings,
 } from "../entities/slack-project-integration-entity";
 import type { ProjectIntegrationRowProps } from "../entities/project-integration-entity-base";
 import {
@@ -41,7 +40,6 @@ import {
   readStoredProjectIntegrationScope,
   type StoredProjectIntegrationScope,
 } from "../contracts/project-integration-scope-stored";
-import { readStoredSlackIntegrationSettings } from "../contracts/slack-integration-settings-stored";
 
 export {
   PROJECT_INTEGRATION_STATUSES,
@@ -91,10 +89,8 @@ export {
 } from "../entities/bitbucket-project-integration-entity";
 export {
   SlackProjectIntegration,
-  newSlackIntegrationSettings,
   type SlackChannelRef,
   type SlackProjectIntegrationScope,
-  type SlackIntegrationSettings,
   type SlackProjectIntegrationProps,
   type CreateSlackProjectIntegrationProps,
 } from "../entities/slack-project-integration-entity";
@@ -171,16 +167,13 @@ const rowInvalid = (kind: string, reason: string) =>
 
 /**
  * The flat row with its scope already read through
- * `readStoredProjectIntegrationScope`, so `kind` and `scope` agree, and a
- * Slack row's settings read through `readStoredSlackIntegrationSettings`.
+ * `readStoredProjectIntegrationScope`, so `kind` and `scope` agree.
  */
 export type StoredProjectIntegrationRowProps = Omit<
   ProjectIntegrationRowProps,
-  "kind" | "externalScopeJson" | "settingsJson"
+  "kind" | "externalScopeJson"
 > &
-  StoredProjectIntegrationScope & {
-    settings?: SlackIntegrationSettings | null | undefined;
-  };
+  StoredProjectIntegrationScope;
 
 export const ProjectIntegrationEntity = {
   /** Constructs the variant matching `props.kind`. */
@@ -203,10 +196,10 @@ export const ProjectIntegrationEntity = {
 
   /**
    * Rehydrates the variant matching `row.kind` from the flat row shape,
-   * reading its scope and settings as the current stored version.
+   * reading its scope as the current stored version.
    */
   rehydrate(row: ProjectIntegrationRowProps): ProjectIntegrationEntity {
-    const { kind, externalScopeJson, settingsJson, ...rest } = row;
+    const { kind, externalScopeJson, ...rest } = row;
     const read = readStoredProjectIntegrationScope(
       CURRENT_PROJECT_INTEGRATION_SCHEMA_VERSION,
       { kind, externalScopeJson },
@@ -214,33 +207,17 @@ export const ProjectIntegrationEntity = {
     if (!read.success) {
       throw rowInvalid(kind, "scope does not fit the kind");
     }
-    let settings: SlackIntegrationSettings | null = null;
-    if (settingsJson != null) {
-      const readSettings = readStoredSlackIntegrationSettings(
-        CURRENT_PROJECT_INTEGRATION_SCHEMA_VERSION,
-        { settingsJson },
-      );
-      if (!readSettings.success) {
-        throw rowInvalid(kind, "settings are unreadable");
-      }
-      settings = readSettings.value;
-    }
-    return ProjectIntegrationEntity.fromStored({
-      ...rest,
-      ...read.value,
-      settings,
-    });
+    return ProjectIntegrationEntity.fromStored({ ...rest, ...read.value });
   },
 
   /**
-   * Rehydrates the variant from a row whose scope (and, for Slack, settings)
-   * the stored readers already parsed. Write-time rules are not re-applied.
+   * Rehydrates the variant from a row whose scope the stored reader already
+   * parsed. Write-time rules are not re-applied.
    */
   fromStored(row: StoredProjectIntegrationRowProps): ProjectIntegrationEntity {
     const {
       installationId,
       slackInstallationId = null,
-      settings = null,
       ...rest
     } = row;
     if (rest.kind === "slack") {
@@ -254,20 +231,13 @@ export const ProjectIntegrationEntity = {
       if (slackInstallationId === null) {
         throw rowInvalid(kind, "slackInstallationId is required");
       }
-      if (settings === null) {
-        throw rowInvalid(kind, "settings are required");
-      }
       return SlackProjectIntegration.rehydrate({
         ...props,
         installationRef: slackInstallationId,
-        settings,
       });
     }
     if (slackInstallationId !== null) {
       throw rowInvalid(rest.kind, "slackInstallationId is not allowed");
-    }
-    if (settings !== null) {
-      throw rowInvalid(rest.kind, "settings are not allowed");
     }
     const base = rest;
     switch (base.kind) {

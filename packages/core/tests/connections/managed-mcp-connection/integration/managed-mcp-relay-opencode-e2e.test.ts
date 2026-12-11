@@ -37,6 +37,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
+import { removeUndecryptableSigningKeys } from "@scarn/identity/testing/access-jwt-signing-keys";
 import { setDefaultLogDestination } from "@scarn/observability/logging/host";
 import { setHomeDirForTests } from "@scarn/sdk/defaults";
 import { createDefaultProjectWorkDeps, runProjectWork } from "@scarn/worker";
@@ -84,7 +85,7 @@ const git = (cwd: string, args: string[]) =>
     env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
   });
 
-const createFixtureRepo = async (root: string) => {
+const createFixtureRepo = async (root: string, mcpUrl: string) => {
   const repo = path.join(root, "repo");
   await mkdir(repo);
   await git(repo, ["init", "-b", "main"]);
@@ -93,7 +94,7 @@ const createFixtureRepo = async (root: string) => {
   await writeFile(
     path.join(repo, ".opencode", "opencode.json"),
     JSON.stringify({
-      mcp: { notion: { type: "remote", url: "https://mcp.notion.com/mcp" } },
+      mcp: { notion: { type: "remote", url: mcpUrl } },
     }),
   );
   await git(repo, ["add", "."]);
@@ -201,6 +202,7 @@ describe.skipIf(!integrationEnabled)(
     let previousLogDest: ReturnType<typeof setDefaultLogDestination>;
 
     beforeAll(async () => {
+      await removeUndecryptableSigningKeys();
       root = await mkdtemp(path.join(os.tmpdir(), "scarn-relay-e2e-"));
       home = path.join(root, "home");
       await mkdir(path.join(home, ".scarn"), { recursive: true });
@@ -209,7 +211,7 @@ describe.skipIf(!integrationEnabled)(
         path.join(home, ".scarn", "runtimes"),
         "dir",
       );
-      repo = await createFixtureRepo(root);
+      repo = await createFixtureRepo(root, fake.resource);
       for (const key of ENV_KEYS) savedEnv.set(key, process.env[key]);
       Object.assign(process.env, {
         HOME: home,

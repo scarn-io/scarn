@@ -37,7 +37,6 @@ export const createSlackEventsHarness = (
   options: {
     configured?: boolean;
     slackMentionHandler?: CreateAppContextOverrides["slackMentionHandler"];
-    continueSlackThread?: CreateAppContextOverrides["continueSlackThread"];
     slackApiTimeoutMs?: number;
     objectStore?: CreateAppContextOverrides["objectStore"];
   } = {},
@@ -68,9 +67,6 @@ export const createSlackEventsHarness = (
     }),
     ...(options.slackMentionHandler
       ? { slackMentionHandler: options.slackMentionHandler }
-      : {}),
-    ...(options.continueSlackThread
-      ? { continueSlackThread: options.continueSlackThread }
       : {}),
     ...(options.objectStore === undefined
       ? {}

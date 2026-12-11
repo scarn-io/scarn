@@ -99,7 +99,7 @@ export const createPipelineExecutionReadRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "getPipelineExecution",
           description:
-            "A run with its visits, lane groups and lanes. The response carries an `ETag` header; send it back as `If-None-Match` to get 304 with no body while nothing the response shows has changed (a lapsed Task lease counts as a change). Requires `executions:read`, checked before any 304.",
+            "A run with its visits, lane groups and lanes, its `input`, and its `output`: the args of the succeed node it ended at, null unless it succeeded at one. The response carries an `ETag` header; send it back as `If-None-Match` to get 304 with no body while nothing the response shows has changed (a lapsed Task lease counts as a change). Requires `executions:read`, checked before any 304.",
           tags: ["PipelineExecutions"],
         },
       },

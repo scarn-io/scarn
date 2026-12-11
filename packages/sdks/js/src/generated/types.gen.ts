@@ -11629,6 +11629,7 @@ export type PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsResponses = 
             createdAt: string;
             updatedAt: string;
         };
+        warnings: Array<string>;
     };
 };
 
@@ -12955,6 +12956,7 @@ export type PutApiProjectsByProjectIdAutomationsByKeyResponses = {
      */
     200: {
         published: boolean;
+        warnings: Array<string>;
         automation: {
             id: string;
             projectId: string;
@@ -13132,6 +13134,7 @@ export type PostApiProjectsByProjectIdAutomationsByKeyEnableResponses = {
         } | null;
         createdAt: string;
         updatedAt: string;
+        warnings: Array<string>;
     };
 };
 
@@ -13449,6 +13452,7 @@ export type PostApiProjectsByProjectIdAutomationsByKeySchedulesByRuleKeyRunsResp
      */
     201: {
         taskId: string | null;
+        pipelineRunId: string | null;
         scheduledFor: string;
     };
 };
@@ -13861,8 +13865,8 @@ export type GetApiPipelineExecutionsResponses = {
         items: Array<{
             id: string;
             projectId: string;
-            workItemId: string;
-            workItemTitle: string;
+            workItemId: string | null;
+            workItemTitle: string | null;
             pipelineDefinitionId: string;
             pipelineDefinitionVersionId: string;
             runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
@@ -13931,9 +13935,12 @@ export type GetApiPipelineExecutionsResponse = GetApiPipelineExecutionsResponses
 export type PostApiPipelineExecutionsData = {
     body: {
         projectId: string;
-        workItemId: string;
+        workItemId?: string;
         pipelineDefinitionId: string;
         version?: number;
+        input?: {
+            [key: string]: unknown;
+        };
     };
     path?: never;
     query?: never;
@@ -14085,8 +14092,8 @@ export type PostApiPipelineExecutionsResponses = {
     200: {
         id: string;
         projectId: string;
-        workItemId: string;
-        workItemTitle: string;
+        workItemId: string | null;
+        workItemTitle: string | null;
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
@@ -14140,6 +14147,13 @@ export type PostApiPipelineExecutionsResponses = {
         completedAt: string | null;
         createdAt: string;
         updatedAt: string;
+        input: {
+            [key: string]: unknown;
+        };
+        output: {
+            [key: string]: unknown;
+        } | null;
+        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -14181,8 +14195,10 @@ export type PostApiPipelineExecutionsResponses = {
             }>;
             questions: Array<{
                 questionId: string;
-                commentId: string;
+                commentId: string | null;
                 status: 'open' | 'answered' | 'not_needed';
+                body: string;
+                answerBody: string | null;
             }>;
             conversationId: string | null;
             createdByUserId: string | null;
@@ -14368,8 +14384,8 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunRe
     200: {
         id: string;
         projectId: string;
-        workItemId: string;
-        workItemTitle: string;
+        workItemId: string | null;
+        workItemTitle: string | null;
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
@@ -14423,6 +14439,13 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunRe
         completedAt: string | null;
         createdAt: string;
         updatedAt: string;
+        input: {
+            [key: string]: unknown;
+        };
+        output: {
+            [key: string]: unknown;
+        } | null;
+        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -14464,8 +14487,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunRe
             }>;
             questions: Array<{
                 questionId: string;
-                commentId: string;
+                commentId: string | null;
                 status: 'open' | 'answered' | 'not_needed';
+                body: string;
+                answerBody: string | null;
             }>;
             conversationId: string | null;
             createdByUserId: string | null;
@@ -14665,8 +14690,8 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteRe
     200: {
         id: string;
         projectId: string;
-        workItemId: string;
-        workItemTitle: string;
+        workItemId: string | null;
+        workItemTitle: string | null;
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
@@ -14720,6 +14745,13 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteRe
         completedAt: string | null;
         createdAt: string;
         updatedAt: string;
+        input: {
+            [key: string]: unknown;
+        };
+        output: {
+            [key: string]: unknown;
+        } | null;
+        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -14761,8 +14793,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteRe
             }>;
             questions: Array<{
                 questionId: string;
-                commentId: string;
+                commentId: string | null;
                 status: 'open' | 'answered' | 'not_needed';
+                body: string;
+                answerBody: string | null;
             }>;
             conversationId: string | null;
             createdByUserId: string | null;
@@ -14978,24 +15012,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdA
      * Response for status 200
      */
     200: {
-        id: string;
-        projectId: string;
-        workItemId: string;
-        authorUserId: string | null;
-        authorKind: 'user' | 'agent';
-        agentSessionId: string | null;
-        sourceNotificationId: string | null;
-        externalCommentId: string | null;
-        externalCommentUrl: string | null;
-        authoredByTaskId: string | null;
-        authorName: string | null;
-        parentCommentId: string | null;
-        authorUsername: string | null;
-        authorImage: string | null;
+        questionId: string;
+        pipelineExecutionId: string;
         body: string;
-        isPinned: boolean;
-        createdAt: string;
-        updatedAt: string;
+        commentId: string | null;
     };
 };
 
@@ -15136,8 +15156,8 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelResponses = {
     200: {
         id: string;
         projectId: string;
-        workItemId: string;
-        workItemTitle: string;
+        workItemId: string | null;
+        workItemTitle: string | null;
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
@@ -15191,6 +15211,13 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelResponses = {
         completedAt: string | null;
         createdAt: string;
         updatedAt: string;
+        input: {
+            [key: string]: unknown;
+        };
+        output: {
+            [key: string]: unknown;
+        } | null;
+        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -15232,8 +15259,10 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelResponses = {
             }>;
             questions: Array<{
                 questionId: string;
-                commentId: string;
+                commentId: string | null;
                 status: 'open' | 'answered' | 'not_needed';
+                body: string;
+                answerBody: string | null;
             }>;
             conversationId: string | null;
             createdByUserId: string | null;
@@ -16893,8 +16922,8 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdResponses = {
     200: {
         id: string;
         projectId: string;
-        workItemId: string;
-        workItemTitle: string;
+        workItemId: string | null;
+        workItemTitle: string | null;
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
@@ -16948,6 +16977,13 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdResponses = {
         completedAt: string | null;
         createdAt: string;
         updatedAt: string;
+        input: {
+            [key: string]: unknown;
+        };
+        output: {
+            [key: string]: unknown;
+        } | null;
+        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -16989,8 +17025,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdResponses = {
             }>;
             questions: Array<{
                 questionId: string;
-                commentId: string;
+                commentId: string | null;
                 status: 'open' | 'answered' | 'not_needed';
+                body: string;
+                answerBody: string | null;
             }>;
             conversationId: string | null;
             createdByUserId: string | null;
@@ -17286,9 +17324,10 @@ export type GetApiWorkItemsByWorkItemIdQuestionsResponses = {
         questionId: string;
         commentId: string;
         status: 'open' | 'answered' | 'not_needed';
+        body: string;
+        answerBody: string | null;
         visitId: string;
         pipelineExecutionId: string;
-        body: string;
         askedAt: string;
         waitingOnYou: boolean;
         waitingOn: Array<{
@@ -25101,7 +25140,7 @@ export type GetApiProjectsByProjectIdInboxWaitsResponses = {
                 id: string;
                 platformKey: string;
                 title: string;
-            };
+            } | null;
             askedAt: string;
             waitingOn: Array<{
                 userId: string;
@@ -25109,7 +25148,7 @@ export type GetApiProjectsByProjectIdInboxWaitsResponses = {
             }>;
             kind: 'reply';
             questionId: string;
-            commentId: string;
+            commentId: string | null;
             body: string;
         } | {
             pipelineExecutionId: string;
@@ -25120,7 +25159,7 @@ export type GetApiProjectsByProjectIdInboxWaitsResponses = {
                 id: string;
                 platformKey: string;
                 title: string;
-            };
+            } | null;
             askedAt: string;
             waitingOn: Array<{
                 userId: string;
@@ -25754,69 +25793,6 @@ export type GetApiProjectsByProjectIdIntegrationsResponses = {
             isPrivate: boolean | null;
             isArchived: boolean | null;
         }>;
-        settings: {
-            instructions?: string | null;
-            environment?: {
-                name: string;
-            } | null;
-            git?: {
-                baseBranch?: string | null;
-                gitCredentials?: 'auto' | 'none';
-            };
-            concurrency?: {
-                limit: {
-                    max: number;
-                    waiting: number;
-                } | null;
-                group: string | null;
-            } | null;
-            timeoutSeconds?: number | null;
-            features?: {
-                workItems: Array<{
-                    resource: 'workItem';
-                    action: 'read';
-                    scope: 'self' | 'children' | 'project';
-                } | {
-                    resource: 'workItem';
-                    action: 'update';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'update';
-                    scope: 'project';
-                    keyPrefix?: string;
-                    labels?: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'comment';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'label';
-                    scope: 'self' | 'children';
-                    labels: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'block';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'close';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'create';
-                    scope: 'children';
-                    labels: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'create';
-                    scope: 'project';
-                    labels: Array<string>;
-                    keyPrefix?: string;
-                }>;
-            };
-        };
         setup: {
             installed: boolean;
             channelsChosen: boolean;
@@ -26848,69 +26824,6 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses =
                 isPrivate: boolean | null;
                 isArchived: boolean | null;
             }>;
-            settings: {
-                instructions?: string | null;
-                environment?: {
-                    name: string;
-                } | null;
-                git?: {
-                    baseBranch?: string | null;
-                    gitCredentials?: 'auto' | 'none';
-                };
-                concurrency?: {
-                    limit: {
-                        max: number;
-                        waiting: number;
-                    } | null;
-                    group: string | null;
-                } | null;
-                timeoutSeconds?: number | null;
-                features?: {
-                    workItems: Array<{
-                        resource: 'workItem';
-                        action: 'read';
-                        scope: 'self' | 'children' | 'project';
-                    } | {
-                        resource: 'workItem';
-                        action: 'update';
-                        scope: 'self' | 'children';
-                    } | {
-                        resource: 'workItem';
-                        action: 'update';
-                        scope: 'project';
-                        keyPrefix?: string;
-                        labels?: Array<string>;
-                    } | {
-                        resource: 'workItem';
-                        action: 'comment';
-                        scope: 'self' | 'children';
-                    } | {
-                        resource: 'workItem';
-                        action: 'label';
-                        scope: 'self' | 'children';
-                        labels: Array<string>;
-                    } | {
-                        resource: 'workItem';
-                        action: 'block';
-                        scope: 'self' | 'children';
-                    } | {
-                        resource: 'workItem';
-                        action: 'close';
-                        scope: 'self' | 'children';
-                    } | {
-                        resource: 'workItem';
-                        action: 'create';
-                        scope: 'children';
-                        labels: Array<string>;
-                    } | {
-                        resource: 'workItem';
-                        action: 'create';
-                        scope: 'project';
-                        labels: Array<string>;
-                        keyPrefix?: string;
-                    }>;
-                };
-            };
             setup: {
                 installed: boolean;
                 channelsChosen: boolean;
@@ -26918,69 +26831,12 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses =
                 firstMentionAccepted: boolean | null;
             };
         };
-        effective: {
-            instructions: string | null;
-            environment: {
-                name: string;
-            } | null;
-            git: {
-                baseBranch: string | null;
-                gitCredentials: 'auto' | 'none';
-            };
-            concurrency: {
-                limit: {
-                    max: number;
-                    waiting: number;
-                } | null;
-                group: string | null;
-            } | null;
-            timeoutSeconds: number | null;
-            features: {
-                workItems: Array<{
-                    resource: 'workItem';
-                    action: 'read';
-                    scope: 'self' | 'children' | 'project';
-                } | {
-                    resource: 'workItem';
-                    action: 'update';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'update';
-                    scope: 'project';
-                    keyPrefix?: string;
-                    labels?: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'comment';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'label';
-                    scope: 'self' | 'children';
-                    labels: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'block';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'close';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'create';
-                    scope: 'children';
-                    labels: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'create';
-                    scope: 'project';
-                    labels: Array<string>;
-                    keyPrefix?: string;
-                }>;
-            };
-        };
+        handlingAutomations: Array<{
+            id: string;
+            key: string;
+            title: string | null;
+            enabled: boolean;
+        }>;
     };
 };
 
@@ -26988,73 +26844,10 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponse = 
 
 export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackData = {
     body: {
-        channels?: Array<{
+        channels: Array<{
             channelId: string;
             join?: boolean;
         }>;
-        settings?: {
-            instructions?: string | null;
-            environment?: {
-                name: string;
-            } | null;
-            git?: {
-                baseBranch?: string | null;
-                gitCredentials?: 'auto' | 'none';
-            };
-            concurrency?: {
-                limit: {
-                    max: number;
-                    waiting: number;
-                } | null;
-                group: string | null;
-            } | null;
-            timeoutSeconds?: number | null;
-            features?: {
-                workItems: Array<{
-                    resource: 'workItem';
-                    action: 'read';
-                    scope: 'self' | 'children' | 'project';
-                } | {
-                    resource: 'workItem';
-                    action: 'update';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'update';
-                    scope: 'project';
-                    keyPrefix?: string;
-                    labels?: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'comment';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'label';
-                    scope: 'self' | 'children';
-                    labels: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'block';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'close';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'create';
-                    scope: 'children';
-                    labels: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'create';
-                    scope: 'project';
-                    labels: Array<string>;
-                    keyPrefix?: string;
-                }>;
-            };
-        };
     };
     path: {
         projectId: string;
@@ -27206,69 +26999,6 @@ export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses
                 isPrivate: boolean | null;
                 isArchived: boolean | null;
             }>;
-            settings: {
-                instructions?: string | null;
-                environment?: {
-                    name: string;
-                } | null;
-                git?: {
-                    baseBranch?: string | null;
-                    gitCredentials?: 'auto' | 'none';
-                };
-                concurrency?: {
-                    limit: {
-                        max: number;
-                        waiting: number;
-                    } | null;
-                    group: string | null;
-                } | null;
-                timeoutSeconds?: number | null;
-                features?: {
-                    workItems: Array<{
-                        resource: 'workItem';
-                        action: 'read';
-                        scope: 'self' | 'children' | 'project';
-                    } | {
-                        resource: 'workItem';
-                        action: 'update';
-                        scope: 'self' | 'children';
-                    } | {
-                        resource: 'workItem';
-                        action: 'update';
-                        scope: 'project';
-                        keyPrefix?: string;
-                        labels?: Array<string>;
-                    } | {
-                        resource: 'workItem';
-                        action: 'comment';
-                        scope: 'self' | 'children';
-                    } | {
-                        resource: 'workItem';
-                        action: 'label';
-                        scope: 'self' | 'children';
-                        labels: Array<string>;
-                    } | {
-                        resource: 'workItem';
-                        action: 'block';
-                        scope: 'self' | 'children';
-                    } | {
-                        resource: 'workItem';
-                        action: 'close';
-                        scope: 'self' | 'children';
-                    } | {
-                        resource: 'workItem';
-                        action: 'create';
-                        scope: 'children';
-                        labels: Array<string>;
-                    } | {
-                        resource: 'workItem';
-                        action: 'create';
-                        scope: 'project';
-                        labels: Array<string>;
-                        keyPrefix?: string;
-                    }>;
-                };
-            };
             setup: {
                 installed: boolean;
                 channelsChosen: boolean;
@@ -27276,69 +27006,12 @@ export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses
                 firstMentionAccepted: boolean | null;
             };
         };
-        effective: {
-            instructions: string | null;
-            environment: {
-                name: string;
-            } | null;
-            git: {
-                baseBranch: string | null;
-                gitCredentials: 'auto' | 'none';
-            };
-            concurrency: {
-                limit: {
-                    max: number;
-                    waiting: number;
-                } | null;
-                group: string | null;
-            } | null;
-            timeoutSeconds: number | null;
-            features: {
-                workItems: Array<{
-                    resource: 'workItem';
-                    action: 'read';
-                    scope: 'self' | 'children' | 'project';
-                } | {
-                    resource: 'workItem';
-                    action: 'update';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'update';
-                    scope: 'project';
-                    keyPrefix?: string;
-                    labels?: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'comment';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'label';
-                    scope: 'self' | 'children';
-                    labels: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'block';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'close';
-                    scope: 'self' | 'children';
-                } | {
-                    resource: 'workItem';
-                    action: 'create';
-                    scope: 'children';
-                    labels: Array<string>;
-                } | {
-                    resource: 'workItem';
-                    action: 'create';
-                    scope: 'project';
-                    labels: Array<string>;
-                    keyPrefix?: string;
-                }>;
-            };
-        };
+        handlingAutomations: Array<{
+            id: string;
+            key: string;
+            title: string | null;
+            enabled: boolean;
+        }>;
         joins: Array<{
             channelId: string;
             joined: boolean;

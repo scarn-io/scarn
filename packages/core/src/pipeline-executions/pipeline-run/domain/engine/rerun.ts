@@ -185,6 +185,7 @@ export function reopenRun(ctx: EngineContext): void {
         error: null,
         completedAt: null,
         cancelledByUserId: null,
+        output: null,
       },
     });
   }

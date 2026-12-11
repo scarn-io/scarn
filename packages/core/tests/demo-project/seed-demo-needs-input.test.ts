@@ -76,6 +76,7 @@ const loadRun = async (
       usernameReader: appContext.usernameReader,
       automationRepo: appContext.automationRepo,
       taskRunSnapshotReader: appContext.taskRunSnapshotReader,
+      slackRunStartReader: appContext.slackRunStartReader,
       timeProvider: appContext.timeProvider,
     }),
   );
@@ -143,7 +144,7 @@ describe("seeding the Ask the Reporter demo pipeline", () => {
         NEEDS_INPUT_WAITING_WORK_ITEM_PLATFORM_KEY,
       );
       expect(question?.id as string | undefined).toBe(
-        wait?.questions[0]?.commentId,
+        wait?.questions[0]?.commentId ?? undefined,
       );
       expect(question?.authorKind).toBe("agent");
       expect(question?.body).toContain("Which export is broken: CSV or PDF?");

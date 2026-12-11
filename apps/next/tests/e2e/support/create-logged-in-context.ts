@@ -1,23 +1,16 @@
-import type {
-  Browser,
-  BrowserContext,
-  BrowserContextOptions,
-  Page,
-  TestInfo,
-} from "@playwright/test";
-import { LoginPage } from "../models/pages/login-page";
-import { goToPage } from "./go-to-page";
+import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
+import { secondUser } from "./auth-state";
 
 export const apiHarUrlFilter = /\/api(?:\/|$)/;
 
-export const createLoggedInContext = async (
+/**
+ * Opens a context signed in as the shared second user, from the session
+ * `auth.setup.ts` saved — for specs where someone other than the dev user
+ * (the project owner) has to act.
+ */
+export const createSecondUserContext = async (
   browser: Browser,
-  email: string,
-  options?: {
-    harFileName?: string;
-    testInfo?: TestInfo;
-    contextOptions?: BrowserContextOptions;
-  },
+  options?: { harFileName?: string; testInfo?: TestInfo },
 ): Promise<{
   context: BrowserContext;
   page: Page;
@@ -36,11 +29,8 @@ export const createLoggedInContext = async (
 
   const context = await browser.newContext({
     ...harOptions,
-    ...options?.contextOptions,
+    storageState: secondUser.storageStatePath,
   });
   const page = await context.newPage();
-  const loginPage = await goToPage(page, LoginPage, LoginPage.path());
-  await loginPage.signInAsDevUser(email);
-
   return { context, page };
 };

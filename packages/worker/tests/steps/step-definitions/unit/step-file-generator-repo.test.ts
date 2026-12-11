@@ -279,15 +279,13 @@ describe("generateStepsFileContent repo", () => {
           message: "fix: {{result.summary}}",
           onPushFailure: "fail",
           gitCredentials: "auto",
-          baseBranch:
-            "ephemeral-{{env.TICKET_NUMBER}}-{{workItem.platformKey}}",
+          baseBranch: "ephemeral-{{env.TICKET_NUMBER}}-{{input.ticketKey}}",
           workBranch: { kind: "base" },
         },
         authored: {
           mode: "readWrite",
           message: "fix: {{result.summary}}",
-          baseBranch:
-            "ephemeral-{{env.TICKET_NUMBER}}-{{workItem.platformKey}}",
+          baseBranch: "ephemeral-{{env.TICKET_NUMBER}}-{{input.ticketKey}}",
           workBranch: { kind: "base" },
         },
       },

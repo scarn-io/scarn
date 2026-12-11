@@ -2,7 +2,10 @@
   "schemaVersion": 1,
   "key": "catalog-lanes",
   "title": "Edit and review each file",
-  "start": { "to": "planChanges", "args": { "request": "workItem.title" } },
+  "start": {
+    "to": "planChanges",
+    "args": { "request": { "value": "Rename the billing module to payments" } }
+  },
   "nodes": {
     "planChanges": {
       "kind": "step",

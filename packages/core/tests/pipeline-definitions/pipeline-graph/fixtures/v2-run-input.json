@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "definitionJson": {
+    "schemaVersion": 1,
+    "key": "run-input",
+    "title": "Fix a ticket named by the run's input",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "ticket": { "type": "string" },
+        "summary": { "type": "string" }
+      },
+      "required": ["ticket", "summary"],
+      "additionalProperties": false
+    },
+    "start": {
+      "to": "fix-ticket",
+      "args": {
+        "ticket": "run.input.ticket",
+        "summary": "run.input.summary"
+      }
+    },
+    "nodes": {
+      "fix-ticket": {
+        "kind": "step",
+        "step": "fix-ticket",
+        "next": {
+          "routes": [
+            {
+              "to": "report-fix",
+              "args": {
+                "ticket": "run.input.ticket",
+                "branch": "result.branch"
+              }
+            }
+          ]
+        }
+      },
+      "report-fix": {
+        "kind": "step",
+        "step": "report-fix",
+        "next": { "routes": [{ "to": "done" }] }
+      },
+      "done": { "kind": "succeed" }
+    }
+  }
+}

@@ -24,8 +24,7 @@ import { createTestUserAndSession } from "./auth-test-utils";
  * requires a real approve attempt against GitHub, so this file mutates
  * `globalThis.fetch` (via `makeCommentDraftFetchImpl`) and runs as a plain,
  * ordered `test()` — the same precedent
- * `work-item-comment-draft.approve.test.ts` and
- * `work-item-comment-draft.approve-failure.test.ts` follow.
+ * `work-item-comment-draft.approve.test.ts` follows.
  */
 describe("project work items awaiting approval filter — github-backed statuses", () => {
   useGithubRelationshipsTestEnv();

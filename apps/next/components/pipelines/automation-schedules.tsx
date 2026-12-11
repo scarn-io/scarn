@@ -43,6 +43,7 @@ export const scheduleWhen = (
 
 type RunNowOutcome =
   | { kind: "started"; taskId: string }
+  | { kind: "startedRun"; pipelineRunId: string }
   | { kind: "skipped" }
   | { kind: "busy"; heldBy: string[] }
   | { kind: "error"; message: string };
@@ -74,6 +75,9 @@ async function runScheduleNow(
     };
   }
   const result: RunAutomationScheduleResult = data;
+  if (result.pipelineRunId !== null) {
+    return { kind: "startedRun", pipelineRunId: result.pipelineRunId };
+  }
   return result.taskId === null
     ? { kind: "skipped" }
     : { kind: "started", taskId: result.taskId };
@@ -142,6 +146,19 @@ function RunNowFeedback({ outcome }: { outcome: RunNowOutcome }) {
             underline="hover"
           >
             Open the Task →
+          </Link>
+        </Typography>
+      );
+    case "startedRun":
+      return (
+        <Typography variant="caption" color="success.main" component="div">
+          Started.{" "}
+          <Link
+            component={NextLink}
+            href={buildPath("runs", outcome.pipelineRunId)}
+            underline="hover"
+          >
+            Open the run →
           </Link>
         </Typography>
       );

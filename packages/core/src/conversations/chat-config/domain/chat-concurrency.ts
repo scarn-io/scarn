@@ -2,11 +2,9 @@
  * Which concurrency groups a chat joins (decision 7 of
  * `docs/plans/explicit-chats.md`). Each chat config source has one own-limit
  * group: a `concurrency_groups` row of kind `chat` named after the source
- * (`project` for the project's chat defaults; later one per Slack
- * integration). A chat joins the own group of the layer its resolved
- * `concurrency` came from, with that layer's limit, and the named group it
- * names. A config whose concurrency is the built-in default (null) joins no
- * group. A follow-up joins the groups of the Task it follows, so this is
+ * (`project` for the project's chat defaults). A chat joins the project's
+ * own group with its limit, and the named group it names. A config whose
+ * concurrency is the built-in default (null) joins no group. A follow-up joins the groups of the Task it follows, so this is
  * only decided when a chat starts.
  */
 import type {
@@ -17,10 +15,6 @@ import type {
 
 /** The source name of the project's chat defaults. */
 export const PROJECT_CHAT_CONFIG_SOURCE = "project";
-
-/** The source name of a project integration's surface layer (a Slack integration). */
-export const integrationChatConfigSource = (integrationId: string): string =>
-  `integration:${integrationId}`;
 
 /** What a starting chat's concurrency declares: its source's own group and a named group. */
 export type ChatConcurrencyDeclarer = {
@@ -44,16 +38,10 @@ const declarerOf = (
       };
 
 /**
- * The groups a chat started with these layers joins: the first layer that
- * sets `concurrency` (the surface's, then the project's) declares them.
- * A layer that sets it to null, or none setting it, declares none.
+ * The groups a chat started with the project's chat defaults joins: the
+ * project layer's `concurrency` declares them; null or unset declares none.
  */
-export const chatConcurrencyDeclarer = (layers: {
-  surface: { source: string; layer: ChatConfigLayer } | null;
-  project: ChatConfigLayer | null;
-}): ChatConcurrencyDeclarer | null => {
-  if (layers.surface && layers.surface.layer.concurrency !== undefined) {
-    return declarerOf(layers.surface.source, layers.surface.layer.concurrency);
-  }
-  return declarerOf(PROJECT_CHAT_CONFIG_SOURCE, layers.project?.concurrency);
-};
+export const chatConcurrencyDeclarer = (
+  project: ChatConfigLayer | null,
+): ChatConcurrencyDeclarer | null =>
+  declarerOf(PROJECT_CHAT_CONFIG_SOURCE, project?.concurrency);

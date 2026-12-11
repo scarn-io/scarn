@@ -31,7 +31,7 @@
     "publish:package": "bun run script/publish.ts",
     "test": "bun test test --parallel --path-ignore-patterns=compiled-binary-tests/**",
     "test:compiled": "bun test compiled-binary-tests",
-    "typecheck": "tsgo -p tsconfig.json --noEmit --incremental"
+    "typecheck": "tsgo -p tsconfig.json --noEmit --incremental && bun script/write-pipeline-asset-typecheck.ts && tsgo -p .pipeline-assets-typecheck/tsconfig.json"
   },
   "dependencies": {
     "@scarn/observability": "workspace:*",

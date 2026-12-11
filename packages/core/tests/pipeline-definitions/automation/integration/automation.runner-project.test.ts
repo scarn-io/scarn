@@ -169,6 +169,51 @@ describe("project automations", () => {
   );
 
   concurrentTest(
+    "event.workItem.platformKey and .id resolve to the work item's key and id",
+    async () => {
+      const h = await createRunnerHarness("project-identity");
+      const link = await h.createStep("link", {
+        inputSchemaJson: {
+          type: "object",
+          properties: { key: { type: "string" }, id: { type: "string" } },
+          required: ["key", "id"],
+          additionalProperties: false,
+        },
+      });
+      const key = uniqueKey("identity");
+      await h.publish(
+        projectAutomation(key, [
+          {
+            key: "work-item-label-added",
+            event: "workItem.label.added",
+            next: {
+              routes: [
+                {
+                  kind: "step",
+                  to: link.key,
+                  args: {
+                    key: "event.workItem.platformKey",
+                    id: "event.workItem.id",
+                  },
+                  on: "workItem",
+                },
+              ],
+            },
+          },
+        ]),
+      );
+      await h.enable(key);
+
+      const platformKey = `SYNC-${crypto.randomUUID().slice(0, 8)}`;
+      const synced = await h.syncItem(platformKey, ["triage"]);
+
+      expect(await h.tasksOn(synced)).toMatchObject([
+        { step: link.key, inputJson: { key: platformKey, id: synced } },
+      ]);
+    },
+  );
+
+  concurrentTest(
     "an attach target fires the attached automation's self.attached",
     async () => {
       const h = await createRunnerHarness("project-attach");

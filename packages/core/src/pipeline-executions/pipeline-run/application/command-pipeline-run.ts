@@ -18,7 +18,7 @@ import {
   type PipelineRunReadDeps,
 } from "./pipeline-run-contract-mapper";
 import { deleteTaskSessions } from "@scarn/core/tasks/task-run/application/delete-task-sessions";
-import { reportRunCompletion } from "./report-run-completion";
+import { reportRunCompletions } from "./report-run-completion";
 import type { TaskAndAdvanceDeps } from "./task-and-advance";
 
 export type PipelineRunCommandDeps = TaskAndAdvanceDeps &
@@ -104,7 +104,8 @@ export const runPipelineRunCommand = async (
     return advanced;
   }
   if (!deps.dbExecutor) {
-    await reportRunCompletion(advanced.value.completion, deps);
+    deps.outbox.kickAfterCommit();
+    await reportRunCompletions(advanced.value.completions, deps);
     await deleteTaskSessions(advanced.value.endedSessionObjectKeys, deps);
   }
   return advanced;

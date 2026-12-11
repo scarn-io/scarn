@@ -1,9 +1,8 @@
 /** `useTask` polls a live Task while the tab is visible. */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { api, buildTask, projectId, resetApi } from "./tasks-test-support";
 
-const { act, cleanup, renderHook, waitFor } =
-  await import("@testing-library/react");
+const { act, cleanup, renderHook } = await import("@testing-library/react");
 const { useTask } = await import("./use-task");
 
 const POLL_MS = 30;
@@ -17,14 +16,22 @@ function setHidden(value: boolean) {
   });
 }
 
-async function idle(ms: number) {
+async function flush() {
   await act(async () => {
-    await Bun.sleep(ms);
+    for (let index = 0; index < 10; index += 1) await Promise.resolve();
   });
+}
+
+async function advance(ms: number) {
+  act(() => {
+    jest.advanceTimersByTime(ms);
+  });
+  await flush();
 }
 
 describe("useTask polling", () => {
   beforeEach(() => {
+    jest.useFakeTimers();
     resetApi();
     hidden = false;
     Object.defineProperty(document, "hidden", {
@@ -39,16 +46,20 @@ describe("useTask polling", () => {
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     cleanup();
     delete (document as { hidden?: boolean }).hidden;
   });
 
   test("polls a live Task while visible", async () => {
     renderHook(() => useTask(taskId, projectId, POLL_MS));
+    await flush();
+    expect(api.taskDetailRequests).toBe(1);
 
-    await waitFor(() => {
-      expect(api.taskDetailRequests).toBeGreaterThanOrEqual(3);
-    });
+    await advance(POLL_MS);
+    expect(api.taskDetailRequests).toBe(2);
+    await advance(POLL_MS);
+    expect(api.taskDetailRequests).toBe(3);
   });
 
   test("refreshing a terminal task into queued immediately reloads both resources and resumes polling", async () => {
@@ -58,10 +69,9 @@ describe("useTask polling", () => {
       resultJson: null,
     };
     const { result } = renderHook(() => useTask(taskId, projectId, POLL_MS));
-    await waitFor(() => {
-      expect(result.current.status).toBe("ready");
-    });
-    await idle(POLL_MS * 2);
+    await flush();
+    expect(result.current.status).toBe("ready");
+    await advance(POLL_MS * 2);
     expect(api.taskDetailRequests).toBe(1);
     api.taskDetail = {
       ...buildTask({ status: "queued" }),
@@ -71,41 +81,38 @@ describe("useTask polling", () => {
     act(() => {
       result.current.reload();
     });
-    await waitFor(() => {
-      expect(api.taskDetailRequests).toBeGreaterThanOrEqual(3);
-    });
+    await flush();
+    expect(api.taskDetailRequests).toBe(2);
+    await advance(POLL_MS);
+    expect(api.taskDetailRequests).toBe(3);
     expect(api.taskRunsRequests).toBe(api.taskDetailRequests);
   });
 
   test("a hidden tab skips due polls, then reloads once on becoming visible and resumes", async () => {
     renderHook(() => useTask(taskId, projectId, POLL_MS));
-    await waitFor(() => {
-      expect(api.taskDetailRequests).toBe(1);
-    });
+    await flush();
+    expect(api.taskDetailRequests).toBe(1);
 
     setHidden(true);
-    await idle(POLL_MS * 4);
+    await advance(POLL_MS * 4);
     expect(api.taskDetailRequests).toBe(1);
 
     setHidden(false);
-    await waitFor(() => {
-      expect(api.taskDetailRequests).toBe(2);
-    });
-    await waitFor(() => {
-      expect(api.taskDetailRequests).toBeGreaterThanOrEqual(3);
-    });
+    await flush();
+    expect(api.taskDetailRequests).toBe(2);
+    await advance(POLL_MS);
+    expect(api.taskDetailRequests).toBe(3);
   });
 
   test("mounting in a hidden tab waits until it becomes visible", async () => {
     hidden = true;
     const { result } = renderHook(() => useTask(taskId, projectId, POLL_MS));
-    await idle(POLL_MS * 3);
+    await advance(POLL_MS * 3);
     expect(api.taskDetailRequests).toBe(0);
     expect(result.current.status).toBe("loading");
 
     setHidden(false);
-    await waitFor(() => {
-      expect(result.current.status).toBe("ready");
-    });
+    await flush();
+    expect(result.current.status).toBe("ready");
   });
 });

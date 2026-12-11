@@ -1,14 +1,10 @@
 /**
  * Self-loop: `attempt` reruns with the previous result until it passes on
- * run `fields.passOnAttempt`. `maxRuns: 5` caps it, so `99` gives up.
+ * run `passOnAttempt` (input, bound from the work item's field by the
+ * default automation). `maxRuns: 5` caps it, so `99` gives up.
  */
-import {
-  definePipeline,
-  equal,
-  fail,
-  succeed,
-  workItemField,
-} from "@scarn/sdk/pipelines";
+import { definePipeline, equal, fail, succeed } from "@scarn/sdk/pipelines";
+import { z } from "zod";
 import { attempt } from "./steps";
 
 const done = succeed("done");
@@ -17,9 +13,8 @@ const gaveUp = fail("gave-up", { error: "TestsStillFailing" });
 export default definePipeline({
   key: "ld-loop",
   title: "Local dev: retry until it passes",
-  start: attempt({
-    passOnAttempt: workItemField("passOnAttempt", "passOnAttempt"),
-  }),
+  input: z.object({ passOnAttempt: z.number().optional() }),
+  start: (run) => attempt({ passOnAttempt: run.input.passOnAttempt }),
   flow: [
     attempt
       .settings({ title: "Attempt", maxRuns: 5 })

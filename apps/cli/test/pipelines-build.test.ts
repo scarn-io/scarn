@@ -38,7 +38,7 @@ export const page = codeStep({
 export const ticket = codeStep({ key: "ticket", name: "Ticket", fn: () => ({}) });
 `;
 
-const VALID = `import { definePipeline, equal, succeed, workItem } from "@scarn/sdk/pipelines";
+const VALID = `import { definePipeline, equal, succeed } from "@scarn/sdk/pipelines";
 import { classify, page, ticket } from "./steps";
 
 const done = succeed("done");
@@ -46,7 +46,7 @@ const done = succeed("done");
 export default definePipeline({
   key: "incident",
   title: "Route an incident",
-  start: classify({ title: workItem.title }),
+  start: classify({ title: "Checkout returns 500" }),
   flow: [
     classify.next({
       routes: [
@@ -67,7 +67,10 @@ const EXPECTED_JSON = {
   schemaVersion: 1,
   key: "incident",
   title: "Route an incident",
-  start: { to: "classify", args: { title: "workItem.title" } },
+  start: {
+    to: "classify",
+    args: { title: { value: "Checkout returns 500" } },
+  },
   nodes: {
     classify: {
       kind: "step",
@@ -101,14 +104,14 @@ const EXPECTED_JSON = {
   },
 };
 
-const BUILD_ERROR = `import { definePipeline, succeed, workItem } from "@scarn/sdk/pipelines";
+const BUILD_ERROR = `import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 import { classify } from "./steps";
 
 const done = succeed("done");
 
 export default definePipeline({
   key: "wired-twice",
-  start: classify({ title: workItem.title }),
+  start: classify({ title: "Checkout returns 500" }),
   flow: [classify.next(done), classify.next(done)],
 });
 `;
@@ -145,7 +148,7 @@ export default definePipeline({
 
 const DESCRIPTION = `import { z } from "zod";
 import { codeStep } from "@scarn/sdk/definitions/steps";
-import { definePipeline, succeed, workItem } from "@scarn/sdk/pipelines";
+import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 
 const triage = codeStep({
   key: "triage",
@@ -156,7 +159,7 @@ const triage = codeStep({
 
 export default definePipeline({
   key: "described",
-  start: triage({ title: workItem.title, description: workItem.description }),
+  start: triage({ title: "Checkout returns 500", description: null }),
   flow: [triage.next(succeed("done"))],
 });
 `;
@@ -344,7 +347,7 @@ describe("scarn pipelines build", () => {
     expect(existsSync(join(builder, "wrong-scope.json"))).toBe(false);
   });
 
-  test("binds workItem.description into the start args", async () => {
+  test("binds literal start args, null included", async () => {
     const { root, builder, home } = project({ "described.ts": DESCRIPTION });
 
     const result = await build(root, home);
@@ -355,7 +358,10 @@ describe("scarn pipelines build", () => {
     ) as { start: unknown };
     expect(document.start).toEqual({
       to: "triage",
-      args: { title: "workItem.title", description: "workItem.description" },
+      args: {
+        title: { value: "Checkout returns 500" },
+        description: { value: null },
+      },
     });
   });
 

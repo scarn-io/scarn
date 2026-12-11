@@ -1,3 +1,4 @@
+import { spyOn } from "bun:test";
 import { resolve } from "node:path";
 import type { BaseReporter } from "../src/lib/reporter-types";
 
@@ -45,6 +46,61 @@ export function runCli(
   options?: RunOptions,
 ): Promise<SpawnResult> {
   return runCommand([process.execPath, "run", cliEntrypoint, ...args], options);
+}
+
+type ConsoleMethod = "log" | "info" | "warn" | "error";
+
+/**
+ * Run the CLI's `run()` in this process, capturing what it writes to stdout
+ * and stderr (including yargs' console output) and the exit code it returns.
+ * Much faster than {@link runCli}, but shares this process's env, cwd and
+ * module state, so keep it to help and argument-parsing checks.
+ */
+export async function runCliInProcess(
+  args: readonly string[],
+): Promise<SpawnResult> {
+  const { run } = await import("../src/cli");
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  const capture =
+    (sink: string[]) =>
+    (chunk: string | Uint8Array): boolean => {
+      sink.push(
+        typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk),
+      );
+      return true;
+    };
+  const captureLine =
+    (sink: string[]) =>
+    (...values: readonly string[]): void => {
+      sink.push(`${values.join(" ")}\n`);
+    };
+  const consoleSinks: Record<ConsoleMethod, string[]> = {
+    log: stdout,
+    info: stdout,
+    warn: stderr,
+    error: stderr,
+  };
+
+  const originalIsTty = process.stdout.isTTY;
+  process.stdout.isTTY = false;
+  const spies = [
+    spyOn(process.stdout, "write").mockImplementation(capture(stdout)),
+    spyOn(process.stderr, "write").mockImplementation(capture(stderr)),
+    ...(Object.keys(consoleSinks) as ConsoleMethod[]).map((method) =>
+      spyOn(console, method).mockImplementation(
+        captureLine(consoleSinks[method]),
+      ),
+    ),
+  ];
+
+  try {
+    const exitCode = await run(args);
+    return { stdout: stdout.join(""), stderr: stderr.join(""), exitCode };
+  } finally {
+    for (const spy of spies) spy.mockRestore();
+    process.stdout.isTTY = originalIsTty;
+  }
 }
 
 // eslint-disable-next-line no-control-regex

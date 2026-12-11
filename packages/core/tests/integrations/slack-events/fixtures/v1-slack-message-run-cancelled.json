@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "payloadJson": {
+    "kind": "run_cancelled",
+    "installationId": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+    "channelId": "C0EXAMPLE1",
+    "threadTs": "1765300000.000100",
+    "ref": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a60",
+    "completedAt": "2025-12-09T17:10:00.000Z"
+  }
+}

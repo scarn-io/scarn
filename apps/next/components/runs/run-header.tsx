@@ -4,7 +4,7 @@
  * The header every run's page shares: a breadcrumb back to the Runs list
  * and what ran, the run's title with its status pill and outcome, and a
  * caption (parent › key, or a scheduled Task's schedule · steps so far · places at once · who started it ·
- * when it last changed). It reads the run's Runs-list row, so a run never
+ * other automations a Slack mention matched · when it last changed). It reads the run's Runs-list row, so a run never
  * looks different here and in the list.
  */
 
@@ -17,6 +17,7 @@ import {
   KindIcon,
   RemovedBadge,
   ScheduleIcon,
+  SlackStarter,
   compactAge,
   runNowByText,
   scheduleLabel,
@@ -36,6 +37,12 @@ export type RunHeaderProps = {
   stepsSoFar?: number | undefined;
   /** A pipeline run's open visits; shown only when more than one. */
   placesAtOnce?: number | undefined;
+  /**
+   * The other `slack.mention` rules (`<automationKey>/<ruleKey>`) the
+   * mention that started the run matched (decision 20 of
+   * `docs/plans/slack-mention-pipelines.md`); hidden when empty.
+   */
+  alsoMatched?: readonly string[] | undefined;
   /** Controls at the end of the title row (e.g. End, Cancel). */
   actions?: ReactNode;
   /** The title shown with the actions while the row is not loaded. */
@@ -54,8 +61,9 @@ function captionParts(
   props: RunHeaderProps & { run: ProjectRun },
   workItemHref: (id: string) => string,
   scheduleHref: (scheduleId: string) => string,
+  pipelinesHref: string,
 ): ReactNode[] {
-  const { run, viewerUserId, stepsSoFar, placesAtOnce } = props;
+  const { run, viewerUserId, stepsSoFar, placesAtOnce, alsoMatched } = props;
   const parts: ReactNode[] = [];
   const { startedBy } = run;
   if (run.workItem) {
@@ -101,10 +109,32 @@ function captionParts(
   if (placesAtOnce !== undefined && placesAtOnce > 1) {
     parts.push(`in ${String(placesAtOnce)} places at once`);
   }
-  if (startedBy.kind !== "schedule") {
+  if (startedBy.kind === "integration" && startedBy.slack) {
+    parts.push(
+      <Box component="span" key="started-by" data-testid="run-header-slack">
+        {"started by "}
+        <SlackStarter slack={startedBy.slack} />
+      </Box>,
+    );
+  } else if (startedBy.kind !== "schedule") {
     parts.push(`started by ${startedByText(startedBy, viewerUserId)}`);
   } else if (startedBy.user !== null) {
     parts.push(`run now by ${runNowByText(startedBy.user, viewerUserId)}`);
+  }
+  if (alsoMatched !== undefined && alsoMatched.length > 0) {
+    parts.push(
+      <Box component="span" key="also-matched" data-testid="run-also-matched">
+        {"also matched "}
+        {alsoMatched.map((rule, index) => (
+          <Fragment key={rule}>
+            {index > 0 ? ", " : null}
+            <CrumbLink href={pipelinesHref} title="Automations">
+              {rule}
+            </CrumbLink>
+          </Fragment>
+        ))}
+      </Box>,
+    );
   }
   parts.push(
     <Box
@@ -232,14 +262,17 @@ export function RunHeader(props: RunHeaderProps) {
             data-testid="run-header-caption"
             sx={{ color: "text.disabled", mt: 0.25 }}
           >
-            {captionParts({ ...props, run }, workItemHref, scheduleHref).map(
-              (part, index) => (
-                <Fragment key={index}>
-                  {index > 0 ? " · " : null}
-                  {part}
-                </Fragment>
-              ),
-            )}
+            {captionParts(
+              { ...props, run },
+              workItemHref,
+              scheduleHref,
+              projectPath("pipelines"),
+            ).map((part, index) => (
+              <Fragment key={index}>
+                {index > 0 ? " · " : null}
+                {part}
+              </Fragment>
+            ))}
           </Typography>
         </>
       ) : fallbackTitle !== undefined || actions ? (

@@ -1,7 +1,6 @@
 /**
  * Nodes that aren't step definitions: `decision` and `reply` waits, the
- * `succeed` / `fail` terminals, `stepRef` for server-only steps, and the
- * work-item references.
+ * `succeed` / `fail` terminals, and `stepRef` for server-only steps.
  */
 import { toJSONSchema, type $ZodType } from "zod/v4/core";
 import {
@@ -13,15 +12,15 @@ import {
   type JsonSchema,
 } from "../contracts/pipeline-document";
 import { bareStepHandle, waitHandle } from "./handles";
+import type { SucceedArgsSpec } from "./model";
 import { registerNode, registerTarget } from "./registry";
-import { rootPlaceholder } from "./refs";
-import type { Placeholder, UntypedPlaceholder } from "./ref-types";
 import { captureSite } from "./source";
 import type {
   DecisionResult,
   PipelineStep,
   ReplyInput,
   ReplyResult,
+  SucceedArgs,
   Terminal,
   WaitHandle,
 } from "./types";
@@ -111,9 +110,18 @@ function terminal(node: Parameters<typeof registerNode>[1]): Terminal {
   }) as unknown as Terminal;
 }
 
-/** Ends the run (or, inside a lane, that lane) successfully. */
-export function succeed(
+/**
+ * Ends the run (or, inside a lane, that lane) successfully. When the
+ * pipeline declares `output`, `args` are the run's output: an object of
+ * refs and literals, or a callback receiving the `r` of each transition
+ * into the node (`r.result`, `r.input` and `r.node(...)` after a step or
+ * wait, `r.error` and `r.input` in a `catch`) that returns one. Read
+ * `run.input` from the `flow` callback's `run`. Without `output`, pass no
+ * args.
+ */
+export function succeed<O = unknown>(
   id: string,
+  args?: SucceedArgs<NoInfer<O>>,
   options: { title?: string } = {},
 ): Terminal {
   return terminal({
@@ -121,6 +129,7 @@ export function succeed(
     id,
     seq: terminalSeq++,
     ...(options.title === undefined ? {} : { title: options.title }),
+    args: args as SucceedArgsSpec | undefined,
     site: captureSite(),
   });
 }
@@ -154,34 +163,4 @@ export function stepRef<
     { key, inputSchemaJson: null, resultSchemaJson: null, errors: [] },
     false,
   ) as unknown as PipelineStep<TInput, TResult, TErrors>;
-}
-
-/** Work-item data, readable anywhere. */
-export const workItem: {
-  readonly title: Placeholder<string>;
-  readonly description: Placeholder<string | null>;
-} = {
-  get title() {
-    return rootPlaceholder("workItem.title", {
-      type: "string",
-    }) as Placeholder<string>;
-  },
-  get description() {
-    return rootPlaceholder("workItem.description", {
-      type: ["string", "null"],
-    }) as Placeholder<string | null>;
-  },
-};
-
-/**
- * A work-item form field, as `workItem.fields.<alias>`. `label` is the form
- * label it's read from; the pipeline's `workItemFields` collects them.
- */
-export function workItemField(
-  alias: string,
-  label: string,
-): UntypedPlaceholder {
-  return rootPlaceholder(`workItem.fields.${alias}`, undefined, {
-    field: { alias, label },
-  }) as UntypedPlaceholder;
 }

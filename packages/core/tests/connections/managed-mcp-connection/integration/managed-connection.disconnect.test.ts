@@ -8,6 +8,7 @@ import {
   managedOAuthGrants,
 } from "@/lib/db/schema";
 import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import { waitFor } from "tests/support/wait-for";
 import { createManagedConnectionHarness } from "./managed-connection-test-support";
 
 const grantRowsOf = async (connectionId: string) =>
@@ -199,7 +200,7 @@ describe("managed connection disconnect", () => {
     fake.faults.token = "slow";
 
     const landing = harness.callback(callbackUrl, owner.authHeaders);
-    await Bun.sleep(100);
+    await waitFor(() => fake.callsTo("token").length === 2);
     const response = await harness.disconnect(owner, projectId, connectionId);
     const { location } = await landing;
 

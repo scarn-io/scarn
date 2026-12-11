@@ -108,7 +108,11 @@ export type ServerPipeline = {
  */
 export function makeMockFetch(
   captured: CapturedRequest[],
-  options: { serverEnvironments?: readonly string[] } = {},
+  options: {
+    serverEnvironments?: readonly string[];
+    /** What the server warns about each published pipeline version. */
+    pipelineWarnings?: readonly string[];
+  } = {},
 ): typeof globalThis.fetch {
   const upsertedSteps: Array<{ id: string; key: string; version: number }> = [];
   const pipelines: ServerPipeline[] = [];
@@ -182,6 +186,7 @@ export function makeMockFetch(
         published,
         version: versionContract(pipeline),
         pipelineDefinition: pipelineContract(pipeline),
+        warnings: options.pipelineWarnings ?? [],
       });
     }
     const automation = /^\/api\/projects\/[^/]+\/automations\/([^/]+)$/.exec(
@@ -198,6 +203,7 @@ export function makeMockFetch(
       automations.set(key, versions);
       return json({
         published,
+        warnings: [],
         automation: {
           id: `auto-${key}`,
           key,

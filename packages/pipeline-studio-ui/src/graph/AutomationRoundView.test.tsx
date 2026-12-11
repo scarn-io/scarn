@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+  MENTIONS,
   NO_GRANTS,
   NO_PIPELINES,
   POLLER,
@@ -40,7 +41,7 @@ describe("AutomationRoundView", () => {
       />,
     );
     for (const text of [
-      "Scheduled · no work item",
+      "No work item",
       "0 * * * *",
       "0 9 * * 1-5 Europe/Paris",
       "hourly",
@@ -51,5 +52,21 @@ describe("AutomationRoundView", () => {
       expect(html).toContain(text);
     }
     expect(html).not.toContain("Rule 1");
+  });
+
+  test("renders slack.mention rules as triggers in the no-work-item lane", () => {
+    const html = renderToStaticMarkup(
+      <AutomationRoundView
+        model={buildAutomationRound(MENTIONS, NO_GRANTS, NO_PIPELINES)}
+      />,
+    );
+    for (const text of [
+      "No work item",
+      "Slack mention",
+      "answer",
+      "answer-question",
+    ]) {
+      expect(html).toContain(text);
+    }
   });
 });

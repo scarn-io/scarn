@@ -128,7 +128,7 @@ export const startTask = async (
   const schedule = "schedule" in start ? start.schedule : null;
   const chat = "conversationId" in start ? start.chatConcurrency : null;
   const memberships = await deps.taskGroup.groupsOf(
-    { projectId: start.projectId, workItemId },
+    { projectId: start.projectId, workItemId, pipelineRunId: null },
     { step: concurrencyGroup, schedule, chat },
     tx,
   );

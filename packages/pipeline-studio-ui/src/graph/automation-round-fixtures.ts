@@ -112,3 +112,18 @@ export const POLLER = automation("poller", "project", [
     next: { routes: [{ kind: "step", to: "triage", on: "workItem" }] },
   },
 ]);
+
+/** A project automation answering Slack mentions with a pipeline, and an hourly poll. */
+export const MENTIONS = automation("mentions", "project", [
+  {
+    key: "answer",
+    event: "slack.mention",
+    next: { routes: [{ kind: "pipeline", to: "answer-question" }] },
+  },
+  {
+    key: "hourly",
+    event: "schedule",
+    cron: "0 * * * *",
+    next: { routes: [{ kind: "step", to: "poll-linear" }] },
+  },
+]);

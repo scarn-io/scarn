@@ -27,6 +27,7 @@ import {
 } from "@scarn/core/work-items/work-item-comment/contracts/work-item-comment-contracts";
 import {
   answerQuestionInputSchema,
+  type AnsweredQuestionContract,
   type AnswerQuestionInput,
 } from "../contracts/pipeline-run-contracts";
 import type { NodeVisitQuestionRepo } from "./node-visit-question-repo";
@@ -37,21 +38,23 @@ import {
 } from "./task-and-advance";
 
 /**
- * Answers a wait visit's open question with a reply: the reply is saved as a
- * threaded comment under the question's comment, and the run advances with
- * `question_answered` in the same transaction. A question that isn't open,
- * or whose visit isn't waiting, rolls the reply back
- * (`PIPELINE_RUN_QUESTION_NOT_OPEN`). Needs `comments:write`, the
- * permission `createWorkItemComment` checks.
+ * Answers a wait visit's open question, and the run advances with
+ * `question_answered` in the same transaction. When the question is mirrored
+ * as a work item comment, the answer is saved as a threaded reply under it
+ * (needs `comments:write`, which `createWorkItemComment` checks); otherwise
+ * it is stored only on the question (needs `executions:write`). The answer's
+ * text is stored on the question either way. A question that isn't open, or
+ * whose visit isn't waiting, rolls the reply back
+ * (`PIPELINE_RUN_QUESTION_NOT_OPEN`).
  */
 export const answerQuestionAndAdvance = async (
   input: AnswerQuestionInput,
   deps: CreateWorkItemCommentDeps & TaskAndAdvanceDeps,
-): Promise<WorkItemCommentContract> => {
+): Promise<AnsweredQuestionContract> => {
   const parsed = answerQuestionInputSchema.parse(input);
   const pipelineRunId = parseUuidV7(parsed.pipelineExecutionId);
   return Result.unwrap(
-    await withAdvance<WorkItemCommentContract, ResourceNotFoundError>(
+    await withAdvance<AnsweredQuestionContract, ResourceNotFoundError>(
       async (tx) => {
         const run = await deps.pipelineRunRepo.load(pipelineRunId, tx);
         const question = run
@@ -64,25 +67,40 @@ export const answerQuestionAndAdvance = async (
             new ResourceNotFoundError("Question", parsed.questionId),
           );
         }
-        return Result.ok(
-          await createWorkItemComment(
-            {
-              workItemId: run.workItemId,
-              body: parsed.body,
-              parentCommentId: question.commentId,
-            },
-            { ...deps, dbExecutor: tx },
-          ),
+        const answered = {
+          questionId: parseUuidV7(question.id),
+          pipelineExecutionId: pipelineRunId,
+        };
+        if (run.workItemId === null || question.commentId === null) {
+          await deps.userAuthz.requireProjectPermission({
+            projectId: run.projectId,
+            permission: "executions:write",
+            dbExecutor: tx,
+          });
+          return Result.ok({ ...answered, body: parsed.body, commentId: null });
+        }
+        const comment = await createWorkItemComment(
+          {
+            workItemId: run.workItemId,
+            body: parsed.body,
+            parentCommentId: question.commentId,
+          },
+          { ...deps, dbExecutor: tx },
         );
+        return Result.ok({
+          ...answered,
+          body: comment.body,
+          commentId: parseUuidV7(comment.id),
+        });
       },
-      (comment): Promise<AdvanceTarget> =>
+      (answered): Promise<AdvanceTarget> =>
         Promise.resolve({
           pipelineRunId,
           event: {
             type: "question_answered",
             questionId: parsed.questionId,
             userId: deps.userAuthz.actorId,
-            answer: { commentId: comment.id, body: comment.body },
+            answer: { commentId: answered.commentId, body: answered.body },
           },
         }),
       deps,

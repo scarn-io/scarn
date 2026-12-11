@@ -10,6 +10,7 @@ import { MANAGED_REFRESH_STALE_MS } from "@/connections/managed-mcp-connection/d
 import { getDb } from "@/lib/db";
 import { managedConnectionEvents, managedOAuthGrants } from "@/lib/db/schema";
 import { CoreError } from "@/lib/errors";
+import { waitFor } from "tests/support/wait-for";
 import {
   createManagedConnectionHarness,
   overrideManagedOAuthProviders,
@@ -57,16 +58,6 @@ const failureOf = async (promise: Promise<object>): Promise<Error> => {
 
 const codeOf = (reason: object): string | null =>
   reason instanceof CoreError ? reason.code : null;
-
-const waitFor = async (condition: () => boolean) => {
-  const deadline = Date.now() + 5_000;
-  while (!condition()) {
-    if (Date.now() > deadline) {
-      throw new Error("timed out waiting for condition");
-    }
-    await Bun.sleep(5);
-  }
-};
 
 /**
  * On-demand refresh (ADR 0013 decisions 12–15): one refresh per connection,

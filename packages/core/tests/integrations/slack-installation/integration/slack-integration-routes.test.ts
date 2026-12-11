@@ -129,7 +129,9 @@ describe("Slack integration routes", () => {
       await unwrapAsync(
         patchAs(owner, { channels: [{ channelId: "C0GENERAL" }] }),
       );
-      await unwrapAsync(patchAs(owner, { settings: {} }));
+      await unwrapAsync(
+        patchAs(owner, { channels: [{ channelId: "C0GENERAL" }] }),
+      );
       expect(h.analytics.callsFor("slack_channels_updated")).toEqual([
         {
           distinctId: owner.userId,
@@ -265,10 +267,6 @@ describe("Slack integration routes", () => {
 
     expect(
       (await patchAs(writer, { channels: [{ channelId: "C0HELP" }] })).error
-        ?.status,
-    ).toBe(403);
-    expect(
-      (await patchAs(writer, { settings: { instructions: "x" } })).error
         ?.status,
     ).toBe(403);
     expect(

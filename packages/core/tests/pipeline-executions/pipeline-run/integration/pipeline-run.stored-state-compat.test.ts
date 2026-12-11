@@ -23,6 +23,7 @@ import {
 import v1Lane from "../fixtures/v1-lane.json";
 import v1NodeVisit from "../fixtures/v1-node-visit.json";
 import runError from "../fixtures/pipeline-run-error.json";
+import runOutput from "../fixtures/pipeline-run-output.json";
 
 const repo = new DrizzlePipelineRunRepo();
 
@@ -191,6 +192,34 @@ describe("pipeline-run stored state", () => {
       expect(
         (await repo.loadMany([failed, unreadable])).map((run) => run.id),
       ).toEqual([failed]);
+      expect(await thrownBy(() => repo.load(unreadable))).toMatchObject({
+        code: "PIPELINE_RUN_ROW_UNREADABLE",
+      });
+    },
+  );
+
+  serialTest(
+    "reads a run's output and skips a run whose output doesn't read",
+    async () => {
+      const succeeded = await newRun();
+      const unreadable = await newRun();
+      const withoutOutput = await newRun();
+      await getDb()
+        .update(pipelineRuns)
+        .set({ outputJson: runOutput.outputJson })
+        .where(eq(pipelineRuns.id, succeeded));
+      await getDb()
+        .update(pipelineRuns)
+        .set({ outputJson: ["not", "an", "object"] })
+        .where(eq(pipelineRuns.id, unreadable));
+
+      expect((await repo.load(succeeded))?.outputJson).toEqual(
+        runOutput.outputJson,
+      );
+      expect((await repo.load(withoutOutput))?.outputJson).toBeNull();
+      expect(
+        (await repo.loadMany([succeeded, unreadable])).map((run) => run.id),
+      ).toEqual([succeeded]);
       expect(await thrownBy(() => repo.load(unreadable))).toMatchObject({
         code: "PIPELINE_RUN_ROW_UNREADABLE",
       });

@@ -11,12 +11,30 @@ import {
 import { RemoteSlotPort } from "../../../../src/work/worker-host/infra/remote-slot-port";
 import { FakeControlSupervisor } from "./helpers/fake-control-supervisor";
 
+async function waitUntil(
+  condition: () => boolean,
+  description: string,
+  timeoutMs = 2_000,
+): Promise<void> {
+  const deadline = performance.now() + timeoutMs;
+  while (!condition()) {
+    if (performance.now() > deadline) {
+      throw new Error(`timed out waiting for ${description}`);
+    }
+    await Bun.sleep(2);
+  }
+}
+
 describe("RemoteSlotPort", () => {
   let dir: string;
   let supervisor: FakeControlSupervisor;
   let slots: SlotAllocator;
   let server: ControlServer;
   let ports: RemoteSlotPort[];
+  let requests: { path: string; settled: boolean }[];
+
+  const sent = (pathname: string) =>
+    requests.filter((request) => request.path.endsWith(pathname));
 
   const start = (leaseTtlMs?: number) => {
     server = startControlServer({
@@ -32,8 +50,22 @@ describe("RemoteSlotPort", () => {
   };
 
   const port = (options: { heartbeatMs?: number } = {}) => {
+    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const request = { path: new URL(url).pathname, settled: false };
+      requests.push(request);
+      try {
+        return await fetch(input, init);
+      } finally {
+        request.settled = true;
+      }
+    }) as typeof fetch;
     const created = new RemoteSlotPort({
-      client: createControlClient(server),
+      client: createControlClient({
+        port: server.port,
+        token: server.token,
+        fetcher,
+      }),
       retryMs: 10,
       ...options,
     });
@@ -46,6 +78,7 @@ describe("RemoteSlotPort", () => {
     supervisor = new FakeControlSupervisor();
     slots = new SlotAllocator({ machineLimit: 3 });
     ports = [];
+    requests = [];
   });
 
   afterEach(async () => {
@@ -83,10 +116,17 @@ describe("RemoteSlotPort", () => {
   });
 
   test("the heartbeat keeps the lease alive past its TTL", async () => {
-    start(1_000);
-    const borrower = port({ heartbeatMs: 50 });
+    const leaseTtlMs = 500;
+    start(leaseTtlMs);
+    const borrower = port({ heartbeatMs: 25 });
     expect(await borrower.acquire("p1", 2)).toBe(2);
-    await Bun.sleep(1_500);
+    const acquiredAt = performance.now();
+    await waitUntil(
+      () =>
+        performance.now() - acquiredAt > leaseTtlMs * 1.5 &&
+        sent("/heartbeat").filter((request) => request.settled).length >= 3,
+      "heartbeats past the lease TTL",
+    );
     expect(slots.snapshot().machineInUse).toBe(2);
     await borrower.release("p1", 2);
     expect(slots.snapshot().machineInUse).toBe(0);
@@ -96,7 +136,10 @@ describe("RemoteSlotPort", () => {
     start(40);
     const borrower = port({ heartbeatMs: 10_000 });
     expect(await borrower.acquire("p1", 2)).toBe(2);
-    await Bun.sleep(150);
+    await waitUntil(
+      () => slots.snapshot().machineInUse === 0,
+      "the lease to expire",
+    );
     expect(slots.snapshot().machineInUse).toBe(0);
 
     expect(await borrower.acquire("p1", 1)).toBe(1);
@@ -126,7 +169,13 @@ describe("RemoteSlotPort", () => {
     void woke.then(() => {
       settled = true;
     });
-    await Bun.sleep(30);
+    await waitUntil(
+      () => sent("/slots/changed").length > 0,
+      "the changed long poll to be sent",
+    );
+    expect(sent("/slots/changed").every((request) => !request.settled)).toBe(
+      true,
+    );
     expect(settled).toBe(false);
     await holder.release("p1", 1);
     await woke;
@@ -151,7 +200,10 @@ describe("RemoteSlotPort", () => {
     const borrower = port();
     const controller = new AbortController();
     const woke = borrower.changed(controller.signal);
-    await Bun.sleep(20);
+    await waitUntil(
+      () => sent("/slots/changed").length > 0,
+      "the changed long poll to be sent",
+    );
     controller.abort();
     await woke;
   });

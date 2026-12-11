@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { devUser } from "./tests/e2e/support/auth-state";
 
 const baseURL = process.env["E2E_BASE_URL"] ?? "http://localhost:3100";
 
@@ -23,9 +24,18 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "chromium",
+      name: "setup",
+      testMatch: "auth.setup.ts",
       use: {
         ...devices["Desktop Chrome"],
+      },
+    },
+    {
+      name: "chromium",
+      dependencies: ["setup"],
+      use: {
+        ...devices["Desktop Chrome"],
+        storageState: devUser.storageStatePath,
       },
     },
   ],

@@ -170,6 +170,27 @@ export class DrizzleUserNotificationRepo implements UserNotificationRepo {
     return rows.length;
   }
 
+  async deleteByPipelineRunIds(
+    target: { projectId: UuidV7; pipelineRunIds: UuidV7[] },
+    dbExecutor?: DbExecutor,
+  ): Promise<number> {
+    if (target.pipelineRunIds.length === 0) {
+      return 0;
+    }
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .delete(userNotifications)
+      .where(
+        and(
+          eq(userNotifications.projectId, target.projectId),
+          inArray(userNotifications.pipelineExecutionId, target.pipelineRunIds),
+        ),
+      )
+      .returning({ id: userNotifications.id });
+
+    return rows.length;
+  }
+
   async deleteByProjectId(
     projectId: UuidV7,
     dbExecutor?: DbExecutor,

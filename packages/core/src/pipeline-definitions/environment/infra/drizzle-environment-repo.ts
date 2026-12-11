@@ -5,15 +5,11 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
   environments,
   environmentVersions,
-  projectIntegrations,
   projects,
   stepDefinitions,
   taskExecutionConfigs,
 } from "@scarn/core/lib/db/schema";
-import {
-  integrationChatConfigSource,
-  PROJECT_CHAT_CONFIG_SOURCE,
-} from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
+import { PROJECT_CHAT_CONFIG_SOURCE } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import type {
   EnvironmentRepo,
@@ -305,20 +301,6 @@ export class DrizzleEnvironmentRepo implements EnvironmentRepo {
           sql`${projects.chatDefaultsJson} #>> '{environment,name}' = ${name}`,
         ),
       );
-    const integrations = await db
-      .select({ id: projectIntegrations.id })
-      .from(projectIntegrations)
-      .where(
-        and(
-          eq(projectIntegrations.projectId, projectId),
-          eq(projectIntegrations.kind, "slack"),
-          sql`${projectIntegrations.settingsJson} #>> '{environment,name}' = ${name}`,
-        ),
-      )
-      .orderBy(asc(projectIntegrations.id));
-    return [
-      ...rows.map(() => PROJECT_CHAT_CONFIG_SOURCE),
-      ...integrations.map((row) => integrationChatConfigSource(row.id)),
-    ];
+    return rows.map(() => PROJECT_CHAT_CONFIG_SOURCE);
   }
 }

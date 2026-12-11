@@ -96,14 +96,17 @@ export type {
 } from "./lib/api-types";
 export {
   findPipelineDefinition,
+  gatherRun,
   gatherRunList,
   gatherVisitThread,
+  type GatheredRun,
   type GatheredRunList,
   type GatheredVisitThread,
   type GatherRunListOptions,
+  type GatherRunOptions,
   type GatherVisitThreadOptions,
 } from "./gather-runs";
-export { formatRunList, formatVisitThread } from "./format-runs";
+export { formatRun, formatRunList, formatVisitThread } from "./format-runs";
 export {
   gatherPipelineShow,
   type GatheredPipelineShow,
@@ -147,9 +150,11 @@ export type { RunReadClient } from "./lib/run-read-client";
 export {
   RUN_DISPLAY_STATUSES,
   type RunDisplayStatus,
+  type RunDetail,
   type RunListItem,
   type RunListPage,
   type RunVisit,
+  type RunVisitQuestion,
   type RunVisitTask,
   type RunWithVisits,
   type PipelineDefinitionSummary,
@@ -203,17 +208,20 @@ export {
 } from "./lib/action-error";
 export type {
   RunActionClient,
+  AnsweredQuestion,
   SentVisitMessage,
   TaskAccessClient,
   TaskActionClient,
   WorkItemActionClient,
 } from "./lib/action-clients";
 export {
+  answerRunQuestion,
   cancelRun,
   loadRun,
   messageStep,
   planRerun,
   rerunVisits,
+  runSubject,
   type RerunOutcome,
   type RerunResult,
   type RerunSelection,

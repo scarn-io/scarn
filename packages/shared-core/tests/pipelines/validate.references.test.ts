@@ -73,20 +73,6 @@ describe("reference paths", () => {
     },
   );
 
-  test.concurrent("workItem.fields aliases must be declared", () => {
-    const document = clone(bugPipeline());
-    (document["start"] as { args: Record<string, unknown> }).args[
-      "companyNames"
-    ] = "workItem.fields.companyName";
-    expect(errorsOf(document, bugSteps)).toMatchObject([
-      {
-        code: "unknown_path",
-        path: "/start/args/companyNames",
-        hint: 'Did you mean "workItem.fields.companyNames"?',
-      },
-    ]);
-  });
-
   test.concurrent("decision wait results are { action, body }", () => {
     const document = clone(bugPipeline());
     nextOf(document, "approve-fix", 0)["when"] = {
@@ -104,16 +90,81 @@ describe("reference paths", () => {
   });
 });
 
+describe("run.input", () => {
+  const withInput = () => {
+    const document = clone(bugPipeline());
+    document["inputSchema"] = {
+      type: "object",
+      properties: { company: { type: "string" }, retries: { type: "number" } },
+      required: ["company", "retries"],
+      additionalProperties: false,
+    };
+    return document;
+  };
+  const startArgs = (document: Record<string, unknown>) =>
+    (document["start"] as { args: Record<string, unknown> }).args;
+
+  test.concurrent("is allowed at the start and in later transitions", () => {
+    const document = withInput();
+    startArgs(document)["companyNames"] = "run.input.company";
+    argsOf(document, "evaluate", 1)["companyNames"] = "run.input.company";
+    expect(errorsOf(document, bugSteps)).toEqual([]);
+  });
+
+  test.concurrent("is typed against the pipeline's inputSchema", () => {
+    const document = withInput();
+    startArgs(document)["companyNames"] = "run.input.retries";
+    expect(errorsOf(document, bugSteps)).toMatchObject([
+      { path: "/start/args/companyNames" },
+    ]);
+  });
+
+  test.concurrent("rejects a path the inputSchema doesn't declare", () => {
+    const document = withInput();
+    startArgs(document)["companyNames"] = "run.input.compnay";
+    expect(errorsOf(document, bugSteps)).toContainEqual({
+      code: "unknown_path",
+      path: "/start/args/companyNames",
+      message:
+        '"run.input.compnay" doesn\'t exist: the run\'s input (object) has no "compnay"',
+      hint: 'Did you mean "run.input.company"?',
+    });
+  });
+
+  test.concurrent("with no inputSchema, the input is {}", () => {
+    const document = clone(bugPipeline());
+    startArgs(document)["companyNames"] = "run.input.company";
+    expectError(errorsOf(document, bugSteps), {
+      code: "unknown_path",
+      path: "/start/args/companyNames",
+    });
+  });
+
+  test.concurrent("workItem refs are rejected with a run.input hint", () => {
+    const document = clone(bugPipeline());
+    startArgs(document)["companyNames"] = "workItem.title";
+    expectError(errorsOf(document, bugSteps), {
+      code: "invalid_reference",
+      path: "/start/args/companyNames",
+      hintIncludes: '"run.input.title"',
+    });
+  });
+});
+
 describe("where item and error may appear", () => {
   test.concurrent(
-    "the start transition only takes work-item data and literals",
+    "the start transition only takes run.input and literals",
     () => {
       const document = clone(bugPipeline());
       (document["start"] as { args: Record<string, unknown> }).args[
         "companyNames"
       ] = "result.x";
       expect(errorsOf(document, bugSteps)).toMatchObject([
-        { code: "reference_not_allowed", path: "/start/args/companyNames" },
+        {
+          code: "reference_not_allowed",
+          path: "/start/args/companyNames",
+          hint: 'The start transition can only bind the run\'s input (run.input.<field>) or literals: { "value": ... }',
+        },
       ]);
     },
   );

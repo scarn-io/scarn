@@ -1,12 +1,13 @@
 /**
  * Agent conversation, copied from the root `grill.ts`: the agent grills a
- * person about the work item title in rounds, handing the conversation back
+ * person about its input's `topic` (the work item title, bound by the
+ * default automation) in rounds, handing the conversation back
  * after each one. The node's `maxTurns` lowers the step's `turns.max`; going over it is caught into
  * `grillStopped`. `Runtime.host()` keeps it runnable without a devcontainer.
  */
 import { z } from "zod";
 import { defineStep, Runtime } from "@scarn/sdk/definitions/steps";
-import { definePipeline, succeed, workItem } from "@scarn/sdk/pipelines";
+import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 import { grillStopped } from "./steps";
 
 export const grillStep = defineStep({
@@ -55,7 +56,8 @@ const stopped = succeed("stopped");
 export default definePipeline({
   key: "ld-grill",
   title: "Local dev: grill",
-  start: grillStep({ topic: workItem.title }),
+  input: z.object({ topic: z.string() }),
+  start: (run) => grillStep({ topic: run.input.topic }),
   flow: [
     grillStep
       .settings({ title: "Grill", maxTurns: 5 })

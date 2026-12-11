@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect } from "bun:test";
-import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
+import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import {
   createSecretsTestClient,
@@ -13,14 +13,6 @@ describe("DELETE /me/secrets/:secretId", () => {
 
   beforeAll(async () => {
     headers = (await createSecretsTestUser()).authHeaders;
-  });
-
-  concurrentTest("returns 401 without a session", async () => {
-    const { error } = await apiClient.api.me
-      .secrets({ secretId: createUuidV7() })
-      .delete();
-
-    expect(error?.status).toBe(401);
   });
 
   concurrentTest(

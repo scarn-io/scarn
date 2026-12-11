@@ -7,7 +7,8 @@ type ProjectInboxWaitRecordBase = {
   visitId: UuidV7;
   nodeId: string;
   pipelineName: string;
-  workItem: { id: UuidV7; platformKey: string; title: string };
+  /** Null when the run has no work item. */
+  workItem: { id: UuidV7; platformKey: string; title: string } | null;
   /** The people the wait waits on: the work item's creator and the run's starter, deduplicated. */
   waitingOnUserIds: UuidV7[];
   askedAt: string;
@@ -18,7 +19,8 @@ export type ProjectInboxWaitRecord =
   | (ProjectInboxWaitRecordBase & {
       kind: "reply";
       questionId: UuidV7;
-      commentId: UuidV7;
+      /** Null when the question isn't mirrored as a work item comment. */
+      commentId: UuidV7 | null;
       body: string;
     })
   | (ProjectInboxWaitRecordBase & {

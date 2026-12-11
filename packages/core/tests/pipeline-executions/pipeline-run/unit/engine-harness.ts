@@ -28,15 +28,6 @@ export interface RetriedRun {
   taskId: string;
 }
 
-export const WORK_ITEM = {
-  title: "Checkout crashes",
-  description: "The checkout page crashes after applying a coupon.",
-  fields: {
-    "What are the Company Name(s):": "Acme",
-    "What are the Employee Email(s):": "ana@example.com",
-  },
-};
-
 export interface VisitFilter {
   item?: number;
   status?: Visit["status"];
@@ -57,7 +48,11 @@ export class RunSimulator {
   continued: RetriedRun | null = null;
   private counter = 0;
 
-  constructor(document: object, steps: StepCatalog) {
+  constructor(
+    document: object,
+    steps: StepCatalog,
+    input: RunState["input"] = {},
+  ) {
     const validation = validatePipeline(document, steps);
     if (!validation.ok) {
       throw new Error(
@@ -73,14 +68,15 @@ export class RunSimulator {
         error: null,
         cancelledByUserId: null,
         completedAt: null,
+        output: null,
       },
+      input,
       visits: [],
       laneGroups: [],
       lanes: [],
       visitTasks: [],
       tasks: [],
       questions: [],
-      workItem: structuredClone(WORK_ITEM),
     };
   }
 

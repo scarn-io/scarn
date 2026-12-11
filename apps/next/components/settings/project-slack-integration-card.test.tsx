@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { ProjectChatDefaults } from "@scarn/core/conversations/chat-config/contracts/chat-defaults-contracts";
 import type { SlackProjectIntegrationContract } from "@scarn/core/integrations/project-integration/contracts/project-integration-contracts";
-import type { UpdateSlackIntegrationBody } from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
+import type {
+  SlackMentionAutomationContract,
+  UpdateSlackIntegrationBody,
+} from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { installDom } from "@/tests/support/install-dom";
 
@@ -63,18 +65,6 @@ const { ProjectSlackIntegrationCard } =
 const { ProjectRouteProvider } =
   await import("@/components/project-route-context");
 
-const PROJECT_CONFIG: ProjectChatDefaults["effective"] = {
-  instructions: "Answer like a project maintainer.",
-  environment: null,
-  git: { baseBranch: "develop", gitCredentials: "auto" },
-  concurrency: null,
-  timeoutSeconds: 900,
-  features: { workItems: [] },
-};
-
-const GIT_WARNING =
-  "Anyone in the mapped channels can ask the agent to push branches to this repo. Protect your base branch.";
-
 const slackIntegration = (
   overrides: Partial<SlackProjectIntegrationContract> = {},
 ): SlackProjectIntegrationContract => ({
@@ -89,7 +79,6 @@ const slackIntegration = (
   teamId: "T0ACME",
   teamName: "Acme",
   channels: [],
-  settings: { git: { baseBranch: null, gitCredentials: "none" } },
   setup: {
     installed: true,
     channelsChosen: false,
@@ -114,8 +103,11 @@ const secret = {
   isArchived: false,
 };
 
-const detailOf = (integration: SlackProjectIntegrationContract) => ({
-  data: { integration, effective: PROJECT_CONFIG },
+const detailOf = (
+  integration: SlackProjectIntegrationContract,
+  handlingAutomations: SlackMentionAutomationContract[] = [],
+) => ({
+  data: { integration, handlingAutomations },
   error: null,
 });
 
@@ -134,7 +126,6 @@ const renderCard = (
       <ProjectSlackIntegrationCard
         projectId={PROJECT_ID}
         initialIntegration={integration}
-        projectChatConfig={PROJECT_CONFIG}
         disabled={false}
         onRemove={() => {}}
       />
@@ -166,7 +157,7 @@ describe("ProjectSlackIntegrationCard", () => {
     expect(stepDone(view, 1)).toBe("true");
     expect(stepDone(view, 2)).toBe("false");
     expect(stepDone(view, 3)).toBe("false");
-    expect(stepDone(view, 4)).toBe("false");
+    expect(stepDone(view, 5)).toBe("false");
     expect(view.getByText("@scarn what does this repo do?")).toBeTruthy();
     expect(view.queryByRole("button", { name: /Sync/ })).toBeNull();
   });
@@ -201,8 +192,78 @@ describe("ProjectSlackIntegrationCard", () => {
       expect(stepDone(view, 3)).toBe("true");
     });
     expect(stepDone(view, 2)).toBe("true");
-    expect(stepDone(view, 4)).toBe("true");
+    expect(stepDone(view, 5)).toBe("true");
     expect(view.getByText("@scarn added")).toBeTruthy();
+  });
+
+  test("with no handling automation, step 4 explains how to add one", async () => {
+    const integration = slackIntegration();
+    apiState.detail = detailOf(integration);
+    const view = renderCard(integration);
+
+    const empty = await waitFor(() => view.getByTestId("slack-handling-empty"));
+    expect(empty.textContent).toContain("slack.mention");
+    expect(
+      within(empty)
+        .getByRole("link", { name: "How to set it up" })
+        .getAttribute("href"),
+    ).toBe("https://scarn-io.github.io/scarn/how-to/slack/");
+    expect(stepDone(view, 4)).toBe("false");
+    expect(view.queryByTestId("slack-handling-warning")).toBeNull();
+  });
+
+  test("one enabled automation completes step 4 and is listed with the warning", async () => {
+    const integration = slackIntegration();
+    apiState.detail = detailOf(integration, [
+      { id: "a1", key: "slack", title: "Answer in Slack", enabled: true },
+    ]);
+    const view = renderCard(integration);
+
+    await waitFor(() => {
+      expect(stepDone(view, 4)).toBe("true");
+    });
+    const list = view.getByTestId("slack-handling-automations");
+    expect(
+      within(list)
+        .getByRole("link", { name: "Answer in Slack" })
+        .getAttribute("href"),
+    ).toBe("/tester/demo/pipelines");
+    expect(view.getByTestId("slack-handling-warning").textContent).toContain(
+      "Anyone in a chosen channel",
+    );
+    expect(view.queryByTestId("slack-handling-overlap")).toBeNull();
+  });
+
+  test("two enabled automations show the overlap note", async () => {
+    const integration = slackIntegration();
+    apiState.detail = detailOf(integration, [
+      { id: "a1", key: "helper", title: null, enabled: true },
+      { id: "a2", key: "slack", title: null, enabled: true },
+    ]);
+    const view = renderCard(integration);
+
+    const overlap = await waitFor(() =>
+      view.getByTestId("slack-handling-overlap"),
+    );
+    expect(overlap.textContent).toContain(
+      "the first matching rule (by automation key, then rule order) starts a run",
+    );
+    expect(view.getByRole("link", { name: "helper" })).toBeTruthy();
+  });
+
+  test("a disabled automation is badged and doesn't complete step 4", async () => {
+    const integration = slackIntegration();
+    apiState.detail = detailOf(integration, [
+      { id: "a1", key: "helper", title: null, enabled: false },
+      { id: "a2", key: "slack", title: null, enabled: false },
+    ]);
+    const view = renderCard(integration);
+
+    await waitFor(() => {
+      expect(view.getAllByText("Disabled").length).toBe(2);
+    });
+    expect(stepDone(view, 4)).toBe("false");
+    expect(view.queryByTestId("slack-handling-overlap")).toBeNull();
   });
 
   test("a public channel gets Add @scarn, a private one /invite @scarn", async () => {
@@ -231,7 +292,7 @@ describe("ProjectSlackIntegrationCard", () => {
             channels: [{ ...general, isMember: true }, secret],
             setup: integration.setup,
           }),
-          effective: PROJECT_CONFIG,
+          handlingAutomations: [],
           joins: [{ channelId: "C0GENERAL", joined: true, reason: null }],
         },
         error: null,
@@ -267,7 +328,7 @@ describe("ProjectSlackIntegrationCard", () => {
       {
         data: {
           integration,
-          effective: PROJECT_CONFIG,
+          handlingAutomations: [],
           joins: [
             {
               channelId: "C0GENERAL",
@@ -350,7 +411,7 @@ describe("ProjectSlackIntegrationCard", () => {
           integration: slackIntegration({
             channels: [{ ...general, isMember: true }],
           }),
-          effective: PROJECT_CONFIG,
+          handlingAutomations: [],
           joins: [{ channelId: "C0GENERAL", joined: true, reason: null }],
         },
         error: null,
@@ -371,68 +432,6 @@ describe("ProjectSlackIntegrationCard", () => {
     await waitFor(() => {
       expect(apiState.patchCalls).toEqual([
         { channels: [{ channelId: "C0GENERAL", join: true }] },
-      ]);
-    });
-  });
-
-  test("Use project default shows the project's value; git starts on its own read-only value", () => {
-    const integration = slackIntegration();
-    apiState.detail = detailOf(integration);
-    const view = renderCard(integration);
-
-    expect(
-      field(view.getByRole("switch", { name: "Prompt: use project default" }))
-        .checked,
-    ).toBe(true);
-    expect(field(view.getByLabelText("Instructions")).value).toBe(
-      "Answer like a project maintainer.",
-    );
-    expect(field(view.getByLabelText("Instructions")).disabled).toBe(true);
-    expect(field(view.getByLabelText("Timeout (seconds)")).value).toBe("900");
-
-    expect(
-      field(view.getByRole("switch", { name: "Git: use project default" }))
-        .checked,
-    ).toBe(false);
-    expect(
-      field(view.getByRole("switch", { name: "Agent can push" })).checked,
-    ).toBe(false);
-    expect(view.queryByText(GIT_WARNING)).toBeNull();
-    expect(view.getByText(/apply to new threads only/)).toBeTruthy();
-  });
-
-  test("turning on git credentials shows decision 23's warning", () => {
-    const integration = slackIntegration();
-    apiState.detail = detailOf(integration);
-    const view = renderCard(integration);
-
-    fireEvent.click(view.getByRole("switch", { name: "Agent can push" }));
-
-    expect(view.getByText(GIT_WARNING)).toBeTruthy();
-  });
-
-  test("saves only the fields with their own value", async () => {
-    const integration = slackIntegration();
-    apiState.detail = detailOf(integration);
-    apiState.patchResults = [{ data: detailOf(integration).data, error: null }];
-    const view = renderCard(integration);
-
-    fireEvent.click(
-      view.getByRole("switch", { name: "Timeout: use project default" }),
-    );
-    fireEvent.change(view.getByLabelText("Timeout (seconds)"), {
-      target: { value: "120" },
-    });
-    fireEvent.click(view.getByRole("button", { name: "Save Slack settings" }));
-
-    await waitFor(() => {
-      expect(apiState.patchCalls).toEqual([
-        {
-          settings: {
-            git: { baseBranch: null, gitCredentials: "none" },
-            timeoutSeconds: 120,
-          },
-        },
       ]);
     });
   });

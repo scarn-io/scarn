@@ -64,26 +64,6 @@ export function reachBack(
   return undefined;
 }
 
-/** Work-item fields keyed by alias, read through the document's `workItemFields`. */
-export function workItemContext(
-  ctx: EngineContext,
-): NonNullable<ReferenceContext["workItem"]> {
-  const fields: Record<string, JsonValue> = {};
-  for (const [alias, label] of Object.entries(
-    ctx.document.workItemFields ?? {},
-  )) {
-    const value = ctx.workItem.fields[label];
-    if (value !== undefined) {
-      fields[alias] = value;
-    }
-  }
-  return {
-    title: ctx.workItem.title,
-    description: ctx.workItem.description,
-    fields,
-  };
-}
-
 /** The context a transition out of `source` is resolved in. */
 export function contextFor(
   ctx: EngineContext,
@@ -99,7 +79,7 @@ export function contextFor(
     }
   }
   return {
-    workItem: workItemContext(ctx),
+    run: { input: ctx.runInput },
     nodes: (nodeId) => reachBack(ctx, source, nodeId),
     ...own,
     ...extra,

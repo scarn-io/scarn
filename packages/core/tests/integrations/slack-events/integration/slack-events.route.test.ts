@@ -167,6 +167,7 @@ describe("POST /integrations/slack/events", () => {
             status: "started",
             reason: null,
             taskId: null,
+            pipelineRunId: null,
           });
         },
       },
@@ -231,7 +232,12 @@ describe("POST /integrations/slack/events", () => {
           });
           slowSlackStarted.resolve(null);
           await api.authTest(harness.slack.botToken);
-          return { status: "started", reason: null, taskId: null };
+          return {
+            status: "started",
+            reason: null,
+            taskId: null,
+            pipelineRunId: null,
+          };
         },
       },
     });
@@ -309,6 +315,7 @@ describe("POST /internal/integrations/slack/events/sweep", () => {
             status: "started",
             reason: null,
             taskId: null,
+            pipelineRunId: null,
           });
         },
       },

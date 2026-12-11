@@ -33,18 +33,13 @@ describe("parseReference", () => {
         source: "input",
         path: ["investigation"],
       },
+      "run.input": { kind: "runInput", path: [] },
+      "run.input.ticket.0": { kind: "runInput", path: ["ticket", "0"] },
       "nodes.result.result.x": {
         kind: "node",
         nodeId: "result",
         source: "result",
         path: ["x"],
-      },
-      "workItem.title": { kind: "workItemTitle" },
-      "workItem.description": { kind: "workItemDescription" },
-      "workItem.fields.companyNames": {
-        kind: "workItemField",
-        alias: "companyNames",
-        path: [],
       },
     };
     for (const [text, reference] of Object.entries(cases)) {
@@ -76,13 +71,30 @@ describe("parseReference", () => {
       "nodes",
       "error.stack",
       "error.name.x",
-      "workItem",
-      "workItem.body",
-      "workItem.title.x",
-      "workItem.description.x",
-      "workItem.fields",
+      "run",
+      "run.output",
+      "run.id",
     ]) {
       expect(parseReference(text).ok).toBe(false);
+    }
+  });
+
+  test.concurrent("rejects workItem references with a run.input hint", () => {
+    for (const [text, field] of [
+      ["workItem.title", "title"],
+      ["workItem.description", "description"],
+      ["workItem.fields.companyNames", "fields.companyNames"],
+    ] as const) {
+      const parsed = parseReference(text);
+      expect(parsed.ok).toBe(false);
+      if (!parsed.ok) {
+        expect(parsed.message).toBe(
+          `"${text}" is not a reference: pipelines don't read the work item`,
+        );
+        expect(parsed.hint).toBe(
+          `Declare the field in the pipeline's input and read it as "run.input.${field}"`,
+        );
+      }
     }
   });
 });
@@ -97,13 +109,9 @@ describe("resolveReferenceString", () => {
     input: { plan: { steps: 3 } },
     item: "a.ts",
     error: { name: "Scarn.Timeout", message: "took too long" },
+    run: { input: { ticket: "ENG-12" } },
     nodes: {
       evaluate: { result: { quality: 0.5 }, input: { companyNames: "Acme" } },
-    },
-    workItem: {
-      title: "Bug",
-      description: "It crashes",
-      fields: { companyNames: "Acme" },
     },
   };
 
@@ -125,13 +133,7 @@ describe("resolveReferenceString", () => {
     expect(
       resolveReferenceString("nodes.evaluate.input.companyNames", context),
     ).toBe("Acme");
-    expect(resolveReferenceString("workItem.title", context)).toBe("Bug");
-    expect(resolveReferenceString("workItem.description", context)).toBe(
-      "It crashes",
-    );
-    expect(
-      resolveReferenceString("workItem.fields.companyNames", context),
-    ).toBe("Acme");
+    expect(resolveReferenceString("run.input.ticket", context)).toBe("ENG-12");
   });
 
   test.concurrent("gives undefined for missing values", () => {
@@ -143,18 +145,7 @@ describe("resolveReferenceString", () => {
     expect(
       resolveReferenceString("nodes.other.result", context),
     ).toBeUndefined();
-    expect(
-      resolveReferenceString("workItem.fields.nope", context),
-    ).toBeUndefined();
     expect(resolveReferenceString("error", {})).toBeUndefined();
-  });
-
-  test.concurrent("resolves a work item with no description to null", () => {
-    expect(
-      resolveReferenceString("workItem.description", {
-        workItem: { title: "Bug", description: null, fields: {} },
-      }),
-    ).toBeNull();
   });
 
   test.concurrent(

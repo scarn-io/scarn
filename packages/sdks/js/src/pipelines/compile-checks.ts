@@ -93,27 +93,6 @@ export function checkUnusedReads(state: CompileState): void {
   }
 }
 
-/** The `workItemFields` map, from the fields used, in order of first use. */
-export function workItemFields(
-  state: CompileState,
-): Record<string, string> | undefined {
-  const fields: Record<string, string> = {};
-  for (const field of state.tracker.fields) {
-    const existing = fields[field.alias];
-    if (existing !== undefined && existing !== field.label) {
-      issue(
-        state,
-        null,
-        ["workItemFields", field.alias],
-        `work-item field "${field.alias}" is used with two labels: "${existing}" and "${field.label}"`,
-      );
-    } else {
-      fields[field.alias] = field.label;
-    }
-  }
-  return Object.keys(fields).length === 0 ? undefined : fields;
-}
-
 /** Finished chains for this pipeline's nodes that were never put in a flow. */
 export function unusedChainWarnings(state: CompileState): BuildIssue[] {
   const warnings: BuildIssue[] = [];

@@ -3,7 +3,12 @@
  * every document it writes passes `automationDocumentSchema`.
  */
 import { describe, expect, test } from "bun:test";
-import { PipelineBuildError } from "@scarn/sdk/pipelines";
+import { z } from "zod";
+import {
+  definePipeline,
+  PipelineBuildError,
+  succeed,
+} from "@scarn/sdk/pipelines";
 import {
   attach,
   defineAutomation,
@@ -16,8 +21,16 @@ import {
   plan,
   projectDefault,
   research,
+  triage,
   wayfinder,
 } from "./fixtures/wayfinder";
+
+const investigate = definePipeline({
+  key: "investigate",
+  input: z.object({ ticket: z.string(), summary: z.string() }),
+  start: (run) => research({ question: run.input.summary }),
+  flow: [research.next(succeed("done"))],
+});
 
 function buildError(run: () => unknown): string[] {
   try {
@@ -128,6 +141,104 @@ describe("defineAutomation", () => {
     expect(
       automationDocumentSchema.safeParse(projectDefault.document).success,
     ).toBe(true);
+  });
+
+  test("r.workItem.platformKey and r.child.id compile to event refs", () => {
+    const automation = defineAutomation({
+      key: "identity",
+      scope: "workItem",
+      rules: [
+        onEvent({
+          key: "child-ready",
+          event: "child.ready",
+          to: (r) => research({ question: r.workItem.platformKey }).on(r.child),
+        }),
+        onEvent({
+          key: "child-closed",
+          event: "child.closed",
+          to: (r) => research({ question: r.child.id }).on(r.child),
+        }),
+      ],
+    });
+    expect(
+      automation.document.rules.map((rule) => rule.next.routes[0]),
+    ).toEqual([
+      {
+        kind: "step",
+        to: "research",
+        args: { question: "event.workItem.platformKey" },
+        on: "child",
+      },
+      {
+        kind: "step",
+        to: "research",
+        args: { question: "event.child.id" },
+        on: "child",
+      },
+    ]);
+  });
+
+  test("compiles a pipeline target with args, called and bare", () => {
+    const automation = defineAutomation({
+      key: "ready",
+      scope: "project",
+      rules: [
+        onEvent({
+          key: "on-ready",
+          event: "workItem.ready",
+          match: "all",
+          routes: [
+            {
+              to: (r) =>
+                investigate({
+                  ticket: r.workItem.platformKey,
+                  summary: r.workItem.title,
+                }).on(r.workItem),
+            },
+            { to: (r) => triage.on(r.workItem) },
+            { to: triage },
+          ],
+        }),
+      ],
+    });
+    expect(automation.document.rules[0]?.next.routes).toEqual([
+      {
+        kind: "pipeline",
+        to: "investigate",
+        args: {
+          ticket: "event.workItem.platformKey",
+          summary: "event.workItem.title",
+        },
+        on: "workItem",
+      },
+      { kind: "pipeline", to: "triage", on: "workItem" },
+      { kind: "pipeline", to: "triage", on: "workItem" },
+    ]);
+    expect(
+      automationDocumentSchema.safeParse(automation.document).success,
+    ).toBe(true);
+  });
+
+  test("a pipeline arg nesting a ref in a literal is a build error", () => {
+    expect(
+      buildError(() =>
+        defineAutomation({
+          key: "x",
+          scope: "project",
+          rules: [
+            onEvent({
+              key: "on-ready",
+              event: "workItem.ready",
+              to: (r) =>
+                investigate({
+                  ticket: "X",
+                  summary: { nested: r.workItem.title } as never,
+                }).on(r.workItem),
+            }),
+          ],
+        }),
+      )[0],
+    ).toStartWith("/rules/0/next/routes/0/args/summary:");
   });
 
   test("an event of the other scope is a build error", () => {
@@ -301,98 +412,5 @@ describe("defineAutomation", () => {
     ).toEqual([
       '/rules/1/key: another rule already has the key "same"; rule keys must be unique within an automation',
     ]);
-  });
-});
-
-describe("automationDocumentSchema", () => {
-  const base = { kind: "automation", schemaVersion: 1, key: "k" } as const;
-
-  test("rejects events, attach and child targets that don't fit", () => {
-    const result = automationDocumentSchema.safeParse({
-      ...base,
-      scope: "workItem",
-      rules: [
-        {
-          key: "work-item-created",
-          event: "workItem.created",
-          next: { routes: [{ kind: "attach", automation: "a" }] },
-        },
-        {
-          key: "self-attached",
-          event: "self.attached",
-          next: { routes: [{ kind: "step", to: "s", on: "child" }] },
-        },
-      ],
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues.map((issue) => issue.path.join("/"))).toEqual([
-      "rules/0/event",
-      "rules/0/next",
-      "rules/1/next",
-    ]);
-  });
-
-  const skipRule = (key?: string) => ({
-    ...(key === undefined ? {} : { key }),
-    event: "child.ready",
-    next: { routes: [{ kind: "skip" }] },
-  });
-
-  test("rejects a rule without a key", () => {
-    const result = automationDocumentSchema.safeParse({
-      ...base,
-      scope: "workItem",
-      rules: [skipRule()],
-    });
-    expect(result.error?.issues.map((issue) => issue.path.join("/"))).toEqual([
-      "rules/0/key",
-    ]);
-  });
-
-  test("rejects a rule key with other characters", () => {
-    expect(
-      automationDocumentSchema.safeParse({
-        ...base,
-        scope: "workItem",
-        rules: [skipRule("poll acme")],
-      }).success,
-    ).toBe(false);
-  });
-
-  test("rejects two rules with the same key", () => {
-    const result = automationDocumentSchema.safeParse({
-      ...base,
-      scope: "workItem",
-      rules: [skipRule("a"), skipRule("b"), skipRule("a")],
-    });
-    expect(result.error?.issues).toMatchObject([
-      {
-        path: ["rules", 2, "key"],
-        message:
-          'Another rule already has the key "a"; rule keys must be unique within an automation',
-      },
-    ]);
-  });
-
-  test("rejects an otherwise with a when", () => {
-    expect(
-      automationDocumentSchema.safeParse({
-        ...base,
-        scope: "workItem",
-        rules: [
-          {
-            key: "child-ready",
-            event: "child.ready",
-            next: {
-              routes: [{ kind: "skip" }],
-              otherwise: {
-                kind: "skip",
-                when: { path: "event.label", op: "exists" },
-              },
-            },
-          },
-        ],
-      }).success,
-    ).toBe(false);
   });
 });

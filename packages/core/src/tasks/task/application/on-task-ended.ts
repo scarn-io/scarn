@@ -37,8 +37,8 @@ import { withdrawGrantRequest } from "@scarn/core/tasks/grant-request/domain/gra
 import type { TaskEntity, TaskStatus } from "../domain/task-entity";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import { startConversationWaitingTurn } from "./follow-up";
-import type { SlackThreadReplyPort } from "./slack-thread-reply-port";
 import type { TaskGroup } from "./task-group";
+import type { TaskPipelineRunPort } from "./task-pipeline-run-port";
 import type { TaskRepo } from "./task-repo";
 
 export type OnTaskEndedDeps = Omit<TaskRunSessionsDeps, "taskRunRepo"> & {
@@ -54,8 +54,8 @@ export type OnTaskEndedDeps = Omit<TaskRunSessionsDeps, "taskRunRepo"> & {
   timeProvider: TimeProvider;
   /** Lets the next waiting Task of the ended Task's concurrency group in. */
   taskGroup: Pick<TaskGroup, "ended">;
-  /** Posts the agent's answer to the Slack thread the conversation is bound to, if any. */
-  slackThreadReply: Pick<SlackThreadReplyPort, "answered">;
+  /** Passes a keyed conversation's turn to the oldest step visit held for it. */
+  taskPipelineRun: Pick<TaskPipelineRunPort, "passConversationTurn">;
   /** Collects the ended Tasks' sessions; the transaction's owner deletes them after commit. */
   endedTaskSessions?: EndedTaskSessions | undefined;
 };
@@ -105,10 +105,10 @@ const writeClosingMessage = async (
   run: TaskRunEntity,
   deps: OnTaskEndedDeps,
   tx: DbExecutor,
-): Promise<{ task: TaskEntity; agentMessageId: UuidV7 | null }> => {
+): Promise<TaskEntity> => {
   const parsed = conversationResultSchema.safeParse(run.resultJson);
   if (!parsed.success) {
-    return { task, agentMessageId: null };
+    return task;
   }
   const now = deps.timeProvider.now();
   const conversationId = parseUuidV7(parsed.data.conversationId);
@@ -129,9 +129,9 @@ const writeClosingMessage = async (
     );
   }
   if (!parsed.data.summary) {
-    return { task: ended, agentMessageId: null };
+    return ended;
   }
-  const message = await deps.conversationRepo.insertMessage(
+  await deps.conversationRepo.insertMessage(
     ConversationMessageEntity.agent({
       conversationId,
       taskRunId: run.id,
@@ -140,7 +140,7 @@ const writeClosingMessage = async (
     }),
     tx,
   );
-  return { task: ended, agentMessageId: message.id };
+  return ended;
 };
 
 /** `task` holding no work item changes, saved, when it failed or was cancelled. */
@@ -174,7 +174,8 @@ const withdrawPendingRequest = async (
  * (rule 4), if any, leaves its conversation `idle` unless a next turn waits,
  * releases its runs' sessions (all of them without a conversation, else
  * all but the conversation's newest) and frees its place in
- * its concurrency group (`TaskGroup.ended`). A Task that failed or was
+ * its concurrency group (`TaskGroup.ended`). A keyed conversation's turn
+ * then passes to the oldest step visit held for it. A Task that failed or was
  * cancelled drops the work item changes it held from hand-overs, and a
  * grant request still pending is withdrawn. Returns the Task as saved.
  */
@@ -186,17 +187,14 @@ export const onTaskEnded = async (
 ): Promise<TaskEntity> => {
   const task = await dropHeldWorkItemChanges(endedTask, deps, tx);
   await withdrawPendingRequest(task, deps, tx);
-  const closed =
+  const ended =
     run &&
     task.status === "succeeded" &&
     run.status === "succeeded" &&
     endsAsConversation(run)
       ? await writeClosingMessage(task, run, deps, tx)
-      : { task, agentMessageId: null };
-  const ended = closed.task;
-  if (closed.agentMessageId !== null) {
-    await deps.slackThreadReply.answered(ended, closed.agentMessageId, tx);
-  }
+      : task;
+  let keyedConversationId: UuidV7 | null = null;
   if (ended.conversationId !== null) {
     await startConversationWaitingTurn(ended.conversationId, deps, tx);
     const conversation = await deps.conversationRepo.lock(
@@ -208,6 +206,7 @@ export const onTaskEnded = async (
         conversation.settle(deps.timeProvider.now()),
         tx,
       );
+      keyedConversationId = conversation.key === null ? null : conversation.id;
     }
     await releaseSupersededSessions(sessionScope(ended), deps, tx, {
       endedTaskId: ended.id,
@@ -220,5 +219,12 @@ export const onTaskEnded = async (
     );
   }
   await deps.taskGroup.ended(ended, tx);
+  if (keyedConversationId !== null) {
+    await deps.taskPipelineRun.passConversationTurn(
+      keyedConversationId,
+      tx,
+      deps.endedTaskSessions,
+    );
+  }
   return ended;
 };

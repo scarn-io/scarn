@@ -30,10 +30,10 @@ type GitCredentialsOpt = {
 
 type BranchOpts = {
   /**
-   * The branch to start from, a single-line template: `{{input.…}}`,
-   * `{{env.NAME}}` (a variable declared in the step's environment) and
-   * `{{workItem.platformKey}}` tokens only. Without tokens it must be a valid
-   * branch name. When set, it beats the previous step's work branch. Unset,
+   * The branch to start from, a single-line template: `{{input.…}}` and
+   * `{{env.NAME}}` (a variable declared in the step's environment) tokens
+   * only. Without tokens it must be a valid branch name. For a ticket key,
+   * declare it in the step's `inputSchema` and use `{{input.…}}`. When set, it beats the previous step's work branch. Unset,
    * the step starts from the previous step's work branch, else the worker's
    * or project's base branch, else the remote's default branch.
    */
@@ -49,9 +49,9 @@ export type ReadOnlyRepoSpec = {
 export type ReadWriteRepoSpec = {
   readonly mode: "readWrite";
   /**
-   * Commit message template; `{{input.…}}`, `{{result.…}}`,
-   * `{{workItem.title}}` and `{{workItem.platformKey}}` tokens only, one line,
-   * at most 500 characters. Defaults to `scarn: task <taskId>`.
+   * Commit message template; `{{input.…}}` and `{{result.…}}` tokens only,
+   * one line, at most 500 characters. For a ticket key or title, declare it in
+   * the step's `inputSchema` and use `{{input.…}}`. Defaults to `scarn: task <taskId>`.
    */
   readonly message?: string;
   /** Defaults to `"fail"`: a failed push fails the step. */
@@ -65,9 +65,6 @@ export type ReadWriteRepoSpec = {
   BranchOpts;
 
 export type RepoSpec = ReadOnlyRepoSpec | ReadWriteRepoSpec;
-
-/** The work item values a commit message may name, read live at commit time. */
-export type CommitMessageWorkItem = { title: string; platformKey: string };
 
 /** The default `env` of a repo function: any variable, as a token. */
 export type RepoEnvDefault = PromptInputProxy<
@@ -86,8 +83,6 @@ export type RepoFn<
 > = (context: {
   input: PromptInputProxy<TInput>;
   result: PromptInputProxy<TResult>;
-  /** The Task's work item: `{{workItem.title}}` and `{{workItem.platformKey}}`. */
-  workItem: PromptInputProxy<CommitMessageWorkItem>;
   /** The step's environment variables, for `baseBranch`: `{{env.NAME}}`. */
   env: TEnv;
 }) => TSpec;
@@ -145,8 +140,8 @@ export type CompileRepoContext = {
 };
 
 /**
- * Runs the authored `repo` once (the function form against `input`, `result`,
- * `workItem` and `env` proxies) and returns the wire shape, or `undefined`
+ * Runs the authored `repo` once (the function form against `input`, `result`
+ * and `env` proxies) and returns the wire shape, or `undefined`
  * when the step declares no `repo`. Throws when it breaks the
  * `repoConfigInputSchema` rules, e.g. a `{{result.…}}` token in `baseBranch`.
  */
@@ -161,7 +156,6 @@ export function compileRepo<TInput, TResult, TEnv = RepoEnvDefault>(
       ? repo({
           input: createPromptInputProxy<TInput>(["input"]),
           result: createPromptInputProxy<TResult>(["result"]),
-          workItem: createPromptInputProxy<CommitMessageWorkItem>(["workItem"]),
           env: createPromptInputProxy(["env"]) as unknown as TEnv,
         })
       : repo;

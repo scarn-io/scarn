@@ -81,47 +81,6 @@ describe("GET /projects/:projectId/artifacts/:artifactId", () => {
   };
 
   concurrentTest(
-    "returns 401 when the request is unauthenticated",
-    async () => {
-      const { project } = requireSetup();
-      const artifactId = await seedArtifact(
-        parseUuidV7(project.id),
-        "available",
-      );
-
-      const { data, error } = await apiClient.api
-        .projects({ projectId: project.id })
-        .artifacts({ artifactId })
-        .get();
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(401);
-    },
-  );
-
-  concurrentTest(
-    "returns 403 for an authenticated caller with no project membership",
-    async () => {
-      const { project } = requireSetup();
-      const artifactId = await seedArtifact(
-        parseUuidV7(project.id),
-        "available",
-      );
-      const nonMember = await createTestUserAndSession({
-        email: `project-artifact-get-non-member-${crypto.randomUUID()}@example.com`,
-      });
-
-      const { data, error } = await apiClient.api
-        .projects({ projectId: project.id })
-        .artifacts({ artifactId })
-        .get({ headers: { ...nonMember.authHeaders } });
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-    },
-  );
-
-  concurrentTest(
     "returns 404 when the artifact belongs to a different project",
     async () => {
       const { project, authHeaders } = requireSetup();

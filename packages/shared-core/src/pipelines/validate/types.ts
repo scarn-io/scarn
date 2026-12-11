@@ -11,6 +11,7 @@ export type ValidationErrorCode =
   | "route_without_when"
   | "missing_arg"
   | "extra_arg"
+  | "missing_output"
   | "type_mismatch"
   | "invalid_reference"
   | "unknown_path"
@@ -25,6 +26,17 @@ export type ValidationErrorCode =
 export interface ValidationError {
   code: ValidationErrorCode;
   /** RFC 6901 JSON pointer into the document, e.g. `/nodes/fix/next/routes/1/args/plan`. */
+  path: string;
+  message: string;
+  hint?: string;
+}
+
+export type ValidationWarningCode = "PIPELINE_CONVERSATION_KEY_PARALLEL";
+
+/** Something valid that probably doesn't do what the author meant. It never blocks publishing. */
+export interface ValidationWarning {
+  code: ValidationWarningCode;
+  /** RFC 6901 JSON pointer into the document. */
   path: string;
   message: string;
   hint?: string;

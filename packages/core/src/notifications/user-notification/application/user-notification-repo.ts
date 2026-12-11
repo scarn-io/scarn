@@ -47,6 +47,15 @@ export interface UserNotificationRepo {
     target: { projectId: UuidV7; taskIds: UuidV7[] },
     dbExecutor?: DbExecutor,
   ): Promise<number>;
+  /**
+   * Deletes the project's notifications about the given pipeline runs
+   * (`pipeline_execution_id`) and, by cascade, their deliveries. Returns the
+   * number deleted.
+   */
+  deleteByPipelineRunIds(
+    target: { projectId: UuidV7; pipelineRunIds: UuidV7[] },
+    dbExecutor?: DbExecutor,
+  ): Promise<number>;
   /** Deletes the project's notifications and, by cascade, their deliveries. */
   deleteByProjectId(
     projectId: UuidV7,

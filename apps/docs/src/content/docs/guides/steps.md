@@ -291,7 +291,7 @@ export const implement = defineStep({
 
 | Option           | Type                                         | Default                | Description                                                                                             |
 | ---------------- | -------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `message`        | `string`                                     | `scarn: task <taskId>` | The commit message, rendered from the step's input, its result and the work item's title or key         |
+| `message`        | `string`                                     | `scarn: task <taskId>` | The commit message, rendered from the step's input and its result                                       |
 | `onPushFailure`  | `"fail" \| "warn"`                           | `"fail"`               | Whether a failed push fails the step (`"fail"`) or is logged and ignored (`"warn"`)                     |
 | `gitCredentials` | `"auto" \| "none"`                           | `"auto"`               | Whether git in the container gets the worker's git credentials. See [Git credentials](#git-credentials) |
 | `baseBranch`     | `string`                                     | none                   | The branch to start from. See [Branches](#branches)                                                     |
@@ -299,10 +299,10 @@ export const implement = defineStep({
 
 `Repo.readOnly()` takes `gitCredentials` and `baseBranch`.
 
-**Commit message.** `repo` is a function of `{ input, result, workItem, env }`, the same way `vars` is a function of `{ input }`: both are typed from the step's `input` and `result` schemas, and a template literal built from them (`` `fix: ${result.summary}` ``) becomes a `{{result.summary}}` token that the worker renders when the step finishes. Write the string with a prefix before the interpolation, since a bare `` `${result.summary}` `` trips a lint rule. A static `Repo.readWrite({ message: "fix: {{result.summary}}" })` is the same thing, and the common case when the message needs no tokens.
+**Commit message.** `repo` is a function of `{ input, result, env }`, the same way `vars` is a function of `{ input }`: both are typed from the step's `input` and `result` schemas, and a template literal built from them (`` `fix: ${result.summary}` ``) becomes a `{{result.summary}}` token that the worker renders when the step finishes. Write the string with a prefix before the interpolation, since a bare `` `${result.summary}` `` trips a lint rule. A static `Repo.readWrite({ message: "fix: {{result.summary}}" })` is the same thing, and the common case when the message needs no tokens.
 
-- Only `{{input.…}}`, `{{result.…}}`, `{{workItem.title}}` and `{{workItem.platformKey}}` tokens are allowed. `{{env.…}}` is rejected, so an environment value can never reach git history.
-- `{{workItem.…}}` tokens are filled from a live read of the Task's work item when the worker commits (`` `wayfinder prototype: ${workItem.title}` ``). If the read fails, they render empty. No other work item field may be used.
+- Only `{{input.…}}` and `{{result.…}}` tokens are allowed. `{{env.…}}` is rejected, so an environment value can never reach git history.
+- `{{workItem.…}}` tokens are rejected, in `message` and `baseBranch` alike. To put the ticket's key or title in a message, add it to the step's input and bind it in the pipeline from [the run's input](/scarn/guides/pipelines/#input), as in [A ticket branch](#branches) below.
 - The template is one line and at most 500 characters.
 - The rendered text carries agent output, so the worker reduces it to a safe subject: whitespace runs collapse to one space, control characters are stripped, and the subject is cut to 200 characters. If nothing is left (an empty template, or tokens that render empty), the message is `scarn: task <taskId>`.
 - The same message is used for the superproject commit and for each submodule commit.
@@ -324,9 +324,8 @@ The full order, and how the previous step's branch is chosen, is in [Base branch
 
 - `{{input.…}}`: the step's input.
 - `{{env.X}}`: a variable declared in the step's environment, inline or named. It must be an `Env.value` or a non-secret `Env.inherit`. It reads the step's environment, never the raw worker environment, so `X` must be in the environment's `vars`. Secret variables are rejected, because branch names end up in logs, git and the UI.
-- `{{workItem.platformKey}}`: the work item's key, such as `ABC-123`.
 
-There's no `{{result.…}}`: the step has no result before it runs. Write tokens with the `repo` function's `env`, `input` and `workItem`, as for `message`. With an inline environment that has `vars` as a function, declare `environment` before `repo` so `env` is typed. A template without tokens must be a valid branch name, and it's at most 255 characters.
+There's no `{{result.…}}`: the step has no result before it runs, and no `{{workItem.…}}`: bind the ticket key into the step's input instead. Write tokens with the `repo` function's `env` and `input`, as for `message`. With an inline environment that has `vars` as a function, declare `environment` before `repo` so `env` is typed. A template without tokens must be a valid branch name, and it's at most 255 characters.
 
 An undeclared or secret `{{env.X}}` is rejected when you define the step (a handle or inline `vars`), at publish (`REPO_BASE_BRANCH_INVALID`), and when the run starts, since the environment can change after publish.
 
@@ -375,6 +374,32 @@ export const applyToTicketBranch = defineStep({
     }),
   // …
 });
+```
+
+**Binding the ticket key.** When the branch is named after the work item instead, take the key as input. The pipeline declares it in its [input](/scarn/guides/pipelines/#input), and the rule that starts the run binds it from `r.workItem.platformKey`:
+
+```typescript
+export const fixTicket = defineStep({
+  key: "fix-ticket",
+  input: z.object({ ticket: z.string() }),
+  result: z.object({ summary: z.string() }),
+  repo: ({ input, result }) =>
+    Repo.readWrite({
+      baseBranch: `ephemeral-${input.ticket}`, // "ephemeral-{{input.ticket}}"
+      message: `fix(${input.ticket}): ${result.summary}`,
+    }),
+  // …
+});
+
+export default definePipeline({
+  key: "fix",
+  input: z.object({ ticket: z.string() }),
+  start: (run) => fixTicket({ ticket: run.input.ticket }),
+  flow: [fixTicket.next(succeed("done"))],
+});
+
+// in the automation:
+// to: (r) => fix({ ticket: r.workItem.platformKey }).on(r.workItem)
 ```
 
 `WorkBranch.base()` means "the branch I started from", not "my `baseBranch`". For a step that sets no `baseBranch` mid-pipeline, that's the previous step's branch. So a pipeline whose first step sets `baseBranch` and whose steps all use `WorkBranch.base()` does all its work on that one branch.
@@ -596,7 +621,7 @@ On a Task's page, a person can:
 
 ## Limiting concurrency
 
-A step can limit how many of its Tasks are live at once. The limit belongs to the step, so it applies however a Task of the step starts: a pipeline step, an automation, a schedule, a standalone Task (from the UI or `POST /tasks`) or a Slack mention. No caller can remove it, and pipeline nodes can't set `concurrency`.
+A step can limit how many of its Tasks are live at once. The limit belongs to the step, so it applies however a Task of the step starts: a pipeline step, an automation, a schedule or a standalone Task (from the UI or `POST /tasks`). No caller can remove it, and pipeline nodes can't set `concurrency`.
 
 The Tasks a limit counts form a **concurrency group**. A step's inline `concurrency` is its own group, one per work item by default:
 
@@ -618,7 +643,7 @@ Every version of the step shares its group. A new limit applies to the next Task
 
 ### Per work item or per project
 
-A per-work-item group counts the step's Tasks on one work item, and doesn't apply to a Task with no work item, such as a scheduled Task or a Slack mention. A project-wide group counts every Task of the step in the project, Slack mentions and scheduled Tasks included:
+A per-work-item group counts the step's Tasks on one work item. In a [pipeline run without a work item](/scarn/guides/pipelines/#runs-without-a-work-item) it counts the step's Tasks in that run instead. It doesn't apply to a Task with neither, such as a scheduled step Task. A project-wide group counts every Task of the step in the project, scheduled Tasks included:
 
 ```typescript
 // At most two preview deploys in the whole project
@@ -681,15 +706,15 @@ The **Concurrency groups** tab on the _Pipelines & Automations_ page lists every
 
 ### Several groups at once
 
-A Task joins every group its step declares, and a scheduled Task also joins its [schedule's](/scarn/guides/automations/#schedules) groups. A group it has no value for (a per-work-item group, for a Task with no work item) doesn't apply. The Task starts only when every group it's in has room:
+A Task joins every group its step declares, and a scheduled Task also joins its [schedule's](/scarn/guides/automations/#schedules) groups. A group it has no value for (a per-work-item group, for a Task with neither a work item nor a pipeline run) doesn't apply. The Task starts only when every group it's in has room:
 
 | Task                                    | Groups it joins                                                 |
 | --------------------------------------- | --------------------------------------------------------------- |
 | `plan` on a work item                   | `plan` on the work item                                         |
 | `write-test` on a work item             | `write-test` and `branch`, both on the work item                |
+| `plan` in a run without a work item     | `plan` in that run                                              |
 | `deploy-preview`, any work item or none | `deploy-preview` across the project                             |
-| `jira-sync-now` from a Slack mention    | `jira`                                                          |
-| `propose-fix` from a Slack mention      | none (both groups are per work item)                            |
+| `jira-sync-now`, any work item or none  | `jira`                                                          |
 | A tick of a schedule with `jira`        | the schedule's own group and `jira`                             |
 | A prompt Task                           | none                                                            |
 | A chat                                  | the groups its [chat defaults](/scarn/how-to/chats/#limits) set |
@@ -1061,7 +1086,7 @@ A real specialization of `Features.notifications()`, not an alias — it narrows
 
 ### `Features.workItems.*`
 
-Each `Features.workItems.*` feature grants the step's Tasks one action on a work item, and adds a prompt section naming the tool the agent uses for it. `scope: "self"` is the Task's own work item; `scope: "children"` is its child work items. `read` also takes `scope: "project"`, which covers every work item in the project (its parent, siblings and anything else). Every Task can read its own work item without a grant. Attach each action and scope at most once (per `keyPrefix`, for `create` and `update` on `project`). Code steps use `read`, `create` and `update` on `project` through [`context.workItems`](#writing-work-items-from-a-code-step) instead of tools.
+Each `Features.workItems.*` feature grants the step's Tasks one action on a work item, and adds a prompt section naming the tool the agent uses for it. `scope: "self"` is the Task's own work item; `scope: "children"` is its child work items. `read` also takes `scope: "project"`, which covers every work item in the project (its parent, siblings and anything else). Every Task can read its own work item without a grant. A Task with no work item, such as a step in a [run without one](/scarn/guides/pipelines/#runs-without-a-work-item), gets only its `project` grants. Attach each action and scope at most once (per `keyPrefix`, for `create` and `update` on `project`). Code steps use `read`, `create` and `update` on `project` through [`context.workItems`](#writing-work-items-from-a-code-step) instead of tools.
 
 | Feature                                                    | The agent may                                  | Tool                              |
 | ---------------------------------------------------------- | ---------------------------------------------- | --------------------------------- |

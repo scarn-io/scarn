@@ -12,7 +12,7 @@ import {
   equal,
   PipelineBuildError,
   succeed,
-  workItem,
+  type FlowChain,
   type PipelineConfig,
 } from "@scarn/sdk/pipelines";
 import {
@@ -73,7 +73,7 @@ describe("build errors", () => {
   test("an each whose start is a partial target", () => {
     const errors = buildErrors({
       key: "k",
-      start: planChanges({ request: workItem.title }),
+      start: planChanges({ request: "Rename the billing module" }),
       flow: [
         planChanges.next((r) =>
           each(
@@ -114,7 +114,7 @@ describe("build errors", () => {
   test("a partial target outside .next(...)", () => {
     const errors = buildErrors({
       key: "k",
-      start: openPr.partial({ request: workItem.title }) as never,
+      start: openPr.partial({ request: "Rename the billing module" }) as never,
       flow: [],
     });
     expect(errors).toContainEqual(
@@ -125,7 +125,7 @@ describe("build errors", () => {
   test("an array literal holding refs compiles to a list arg", () => {
     const pipeline = definePipeline({
       key: "k",
-      start: planChanges({ request: workItem.title }),
+      start: planChanges({ request: "Rename the billing module" }),
       flow: [
         planChanges.next((r) =>
           each(r.result.files, (file) =>
@@ -215,7 +215,7 @@ describe("build errors", () => {
   test("refs read but not used", () => {
     const errors = buildErrors({
       key: "k",
-      start: planChanges({ request: workItem.title }),
+      start: planChanges({ request: "Rename the billing module" }),
       flow: [
         planChanges.next({
           routes: [
@@ -237,24 +237,6 @@ describe("build errors", () => {
     ]);
   });
 
-  test("the same work-item alias with two labels", async () => {
-    const { workItemField } = await import("@scarn/sdk/pipelines");
-    const errors = buildErrors({
-      key: "k",
-      start: planChanges({ request: workItemField("req", "Request") }),
-      flow: [
-        planChanges.next(() =>
-          openPr({ request: workItemField("req", "Other"), reviews: [] }),
-        ),
-        openPr.next(done),
-      ],
-    });
-    expect(errors).toEqual([
-      has(
-        '(/workItemFields/req): work-item field "req" is used with two labels',
-      ),
-    ]);
-  });
   test("a target or chain from another copy of @scarn/sdk", () => {
     const foreignTarget = Object.freeze({
       _tag: "pipeline_target",
@@ -267,7 +249,7 @@ describe("build errors", () => {
     const errors = buildErrors({
       key: "k",
       start: foreignTarget as unknown as PipelineConfig["start"],
-      flow: [foreignChain as unknown as PipelineConfig["flow"][number]],
+      flow: [foreignChain as unknown as FlowChain],
     });
     expect(errors).toEqual([
       has(

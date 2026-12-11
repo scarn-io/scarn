@@ -74,6 +74,6 @@ runs it.
 :::caution
 An agent can read any Task in the project that its worker's owner can read,
 including other chats' transcripts, and anyone who can talk to a chat can ask
-it about them. Keep that in mind before opening a chat to many people, such as
-a Slack channel.
+it about them. Keep that in mind before letting many people talk to an agent,
+such as a Slack channel through [@scarn](/scarn/how-to/slack/).
 :::

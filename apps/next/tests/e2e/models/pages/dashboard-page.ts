@@ -16,6 +16,11 @@ export class DashboardPage {
     return new DashboardPage(page);
   }
 
+  static async goTo(page: Page): Promise<DashboardPage> {
+    await page.goto("/");
+    return DashboardPage.fromPage(page);
+  }
+
   async goToProjects(): Promise<ProjectsPage> {
     return ProjectsPage.fromPage(this.page);
   }

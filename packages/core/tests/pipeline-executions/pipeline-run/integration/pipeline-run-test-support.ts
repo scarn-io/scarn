@@ -8,6 +8,7 @@ import type { TimeProvider } from "@/lib/time-provider";
 import type { ObjectStore } from "@/artifacts/object-store";
 import type { WorkNotifier } from "@/tasks/task-run/application/work-notifier";
 import type { AnalyticsPort } from "@/lib/analytics/analytics-port";
+import type { PipelineRunEndedPort } from "@/pipeline-executions/pipeline-run/application/pipeline-run-ended-port";
 import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
@@ -48,10 +49,14 @@ export const createPipelineRunHarness = (
     objectStore,
     workNotifier,
     analytics,
+    pipelineRunEnded,
   }: {
     objectStore?: ObjectStore | undefined;
     workNotifier?: WorkNotifier | undefined;
     analytics?: AnalyticsPort | undefined;
+    pipelineRunEnded?:
+      | ((promoteHeldRuns: PipelineRunEndedPort) => PipelineRunEndedPort)
+      | undefined;
   } = {},
 ) => {
   let currentTime = new Date("2026-06-01T09:00:00.000Z");
@@ -64,6 +69,7 @@ export const createPipelineRunHarness = (
     ...(objectStore ? { objectStore } : {}),
     ...(workNotifier ? { workNotifier } : {}),
     ...(analytics ? { analytics } : {}),
+    ...(pipelineRunEnded ? { pipelineRunEnded } : {}),
   });
   const app = createApp(appContext);
   const apiClient = createScarnTreaty(app);
@@ -162,8 +168,9 @@ export const createPipelineRunHarness = (
       }),
     );
 
+  /** Claims the project's next Tasks; `workItemId` null claims any, e.g. a run's with no work item. */
   const claim = async (
-    workItemId: string,
+    workItemId: string | null,
     { batchSize = 1, leaseDurationSeconds = 30 } = {},
   ): Promise<Claim[]> => {
     const { projectId, headers } = requireSetup();
@@ -174,7 +181,7 @@ export const createPipelineRunHarness = (
           workerId: `${name}-worker`,
           batchSize,
           leaseDurationSeconds,
-          workItemId,
+          ...(workItemId === null ? {} : { workItemId }),
         },
         { headers },
       ),

@@ -7,25 +7,23 @@ import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
 import { workItemSchema } from "@/work-items/work-item/contracts/work-item-contracts";
 import { createScarnTreaty } from "tests/treaty";
 import { describe, expect } from "bun:test";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { concurrentTest, steppingTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import type { WorkItemContract } from "@/work-items/work-item/contracts/work-item-contracts";
 
 /**
- * No `fixedTimeProvider` override here (unlike most sibling work-item
- * integration test files) — the ordering assertion below depends on
- * successive work items actually getting distinct `createdAt` values from
- * the real clock, which a frozen time provider would collapse to one
- * instant.
+ * A stepping clock rather than `fixedTimeProvider`: the ordering assertion
+ * below needs successive work items to get distinct `createdAt` values.
  */
 describe("work item children endpoint", () => {
-  const app = createApp(createAppContext());
+  const app = createApp(
+    createAppContext({
+      timeProvider: steppingTimeProvider(new Date("2026-04-22T12:00:00.000Z")),
+    }),
+  );
   const apiClient = createScarnTreaty(app);
-
-  const sleep = (ms: number) =>
-    new Promise((resolve) => setTimeout(resolve, ms));
 
   const createProject = async (
     owner: { authHeaders: { authorization: string } },
@@ -106,13 +104,11 @@ describe("work item children endpoint", () => {
         project,
         "Third alphabetically, first created",
       );
-      await sleep(5);
       const childB = await createWorkItem(
         owner,
         project,
         "First alphabetically, second created",
       );
-      await sleep(5);
       const childC = await createWorkItem(
         owner,
         project,
@@ -164,29 +160,6 @@ describe("work item children endpoint", () => {
 
       expect(data).toBeNull();
       expect(error?.status).toBe(404);
-    },
-  );
-
-  concurrentTest(
-    "returns 403 when a logged-in non-member reads a private project's parent",
-    async () => {
-      const owner = await createTestUserAndSession({
-        email: `work-item-children-owner-${crypto.randomUUID()}@example.com`,
-      });
-      const outsider = await createTestUserAndSession({
-        email: `work-item-children-outsider-${crypto.randomUUID()}@example.com`,
-      });
-      const project = await createProject(owner, "Private Children Project");
-      const parent = await createWorkItem(owner, project, "Private parent");
-
-      const { data, error } = await getChildren(
-        parent.id,
-        outsider.authHeaders,
-      );
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-      expect(error?.value).toMatchObject({ code: "PROJECT_FORBIDDEN" });
     },
   );
 

@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect } from "bun:test";
-import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -9,44 +8,23 @@ import {
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
-import {
-  conversations,
-  nodeVisitQuestions,
-  nodeVisits,
-  pipelineGraphs,
-  pipelineGraphVersions,
-  pipelineRuns,
-  tasks,
-  workItemComments,
-  workItems,
-} from "@/lib/db/schema";
+import { conversations, tasks } from "@/lib/db/schema";
 import type { TaskStatus } from "@/tasks/task/domain/task-entity";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
-import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
-
-const at = (minute: number) =>
-  new Date(`2026-05-01T10:${String(minute).padStart(2, "0")}:00.000Z`);
-
-const definitionJson = {
-  nodes: {
-    ask: { kind: "wait", for: "reply" },
-    approve: {
-      kind: "wait",
-      for: "decision",
-      title: "Ship it?",
-      actions: [
-        { key: "approve", label: "Approve" },
-        { key: "reject", label: "Reject", body: "required" },
-      ],
-    },
-  },
-};
+import {
+  at,
+  createInboxProject,
+  seedQuestion,
+  seedRun,
+  seedWaitVisit,
+  type InboxSession,
+} from "./project-inbox-test-support";
 
 /** `GET /projects/:projectId/inbox/waits` and `/inbox/summary`. */
 describe("project inbox", () => {
   let apiClient: ReturnType<typeof createScarnTreaty>;
-  let owner: Awaited<ReturnType<typeof createTestUserAndSession>> | undefined;
+  let owner: InboxSession | undefined;
 
   beforeAll(async () => {
     apiClient = createScarnTreaty(createApp(createAppContext()));
@@ -60,133 +38,7 @@ describe("project inbox", () => {
     return owner;
   };
 
-  const createProject = async () => {
-    const projectId = parseUuidV7(
-      (
-        await unwrapAsync(
-          apiClient.api.projects.post(
-            {
-              name: `Project Inbox ${crypto.randomUUID()}`,
-              description: "Project for the inbox",
-              gitUrl: "https://github.com/example/test-project.git",
-            },
-            { headers: { ...requireOwner().authHeaders } },
-          ),
-        )
-      ).id,
-    );
-    const member = await createTestUserAndSession({
-      email: `project-inbox-member-${crypto.randomUUID()}@example.com`,
-    });
-    await unwrapAsync(
-      apiClient.api
-        .projects({ projectId })
-        .members({ userId: member.userId })
-        .role.put(
-          { role: "read" },
-          { headers: { ...requireOwner().authHeaders } },
-        ),
-    );
-    return { projectId, member };
-  };
-
-  const seedRun = async (input: {
-    projectId: UuidV7;
-    createdByUserId: string | null;
-    triggeredByUserId: string | null;
-    status?: "active" | "waiting" | "succeeded";
-  }) => {
-    const db = getDb();
-    const workItemId = await seedWorkItem(input.projectId);
-    if (input.createdByUserId) {
-      await db
-        .update(workItems)
-        .set({ createdByUserId: parseUuidV7(input.createdByUserId) })
-        .where(eq(workItems.id, workItemId));
-    }
-    const pipelineGraphId = createUuidV7();
-    const pipelineGraphVersionId = createUuidV7();
-    await db.insert(pipelineGraphs).values({
-      id: pipelineGraphId,
-      projectId: input.projectId,
-      key: `inbox_graph_${crypto.randomUUID()}`,
-      name: "Review",
-    });
-    await db.insert(pipelineGraphVersions).values({
-      id: pipelineGraphVersionId,
-      pipelineGraphId,
-      version: 1,
-      definitionJson,
-      schemaVersion: 1,
-      contentHash: crypto.randomUUID(),
-    });
-    const runId = createUuidV7();
-    await db.insert(pipelineRuns).values({
-      id: runId,
-      projectId: input.projectId,
-      workItemId,
-      pipelineGraphId,
-      pipelineGraphVersionId,
-      status: input.status ?? "waiting",
-      triggeredByUserId: input.triggeredByUserId
-        ? parseUuidV7(input.triggeredByUserId)
-        : null,
-      createdAt: at(0),
-    });
-    return { workItemId, runId };
-  };
-
-  const seedWaitVisit = async (
-    runId: UuidV7,
-    nodeId: string,
-    minute: number,
-  ) => {
-    const id = createUuidV7();
-    await getDb()
-      .insert(nodeVisits)
-      .values({
-        id,
-        pipelineRunId: runId,
-        nodeId,
-        nodeKind: "wait",
-        transitionJson: { kind: "start", index: 0 },
-        schemaVersion: 1,
-        status: "waiting",
-        inputJson: {},
-        createdAt: at(minute),
-      });
-    return id;
-  };
-
-  const seedQuestion = async (input: {
-    projectId: UuidV7;
-    workItemId: UuidV7;
-    runId: UuidV7;
-    minute: number;
-    status?: "open" | "answered";
-  }) => {
-    const visitId = await seedWaitVisit(input.runId, "ask", input.minute);
-    const commentId = createUuidV7();
-    await getDb().insert(workItemComments).values({
-      id: commentId,
-      projectId: input.projectId,
-      workItemId: input.workItemId,
-      authorKind: "agent",
-      body: "Which database?",
-    });
-    const questionId = createUuidV7();
-    await getDb()
-      .insert(nodeVisitQuestions)
-      .values({
-        id: questionId,
-        pipelineRunId: input.runId,
-        visitId,
-        commentId,
-        status: input.status ?? "open",
-        createdAt: at(input.minute),
-      });
-    return { visitId, commentId, questionId };
-  };
+  const createProject = () => createInboxProject(apiClient, requireOwner());
 
   const seedTask = async (input: {
     projectId: UuidV7;
@@ -365,6 +217,7 @@ describe("project inbox", () => {
       const seeded = await seedProject();
       const { projectId, member } = seeded;
       const workItemId = seeded.mine.workItemId;
+      if (workItemId === null) throw new Error("Expected a work item");
       await seedTask({
         projectId,
         workItemId,

@@ -1,5 +1,5 @@
 import { defineMcp, defineStep, Runtime, z } from "@scarn/sdk/definitions/steps";
-import { definePipeline, succeed, workItem } from "@scarn/sdk/pipelines";
+import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 
 // Web Repro Playwright: reproduces a reported browser issue with Playwright
 // in the repository's devcontainer and summarizes the evidence.
@@ -118,8 +118,9 @@ export default definePipeline({
   key: "web-repro-playwright", // @scarn-template-entry-key
   title: "Web Repro Playwright",
   start: webReproPlaywright({
-    title: workItem.title,
-    description: workItem.description,
+    title: "Checkout button does nothing on Safari",
+    description:
+      "Clicking Pay on the checkout page does nothing in Safari 17. No error is shown.",
   }),
   flow: [webReproPlaywright.next(done)],
 });

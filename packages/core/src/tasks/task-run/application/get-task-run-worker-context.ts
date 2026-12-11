@@ -267,8 +267,10 @@ export const getTaskRunWorkerContext = async (
     steered: pipelineStepKey !== null && followedTaskId !== null,
     loadRunArtifacts,
   });
+  const opensKeyedTurn =
+    task.turn === 1 && chatConversationId === null && conversationId !== null;
   const followUpConversationId =
-    followedTaskId === null ? null : conversationId;
+    followedTaskId !== null || opensKeyedTurn ? conversationId : null;
   const continuedRunId =
     (task.kind === "agent"
       ? await loadFollowedSessionRunId(followedTaskId, taskRunRepo)

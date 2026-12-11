@@ -93,6 +93,7 @@ function makeRun(taken: { kind: "route" | "otherwise"; index: number }[]) {
           taken,
         },
         tasks: [],
+        questions: [],
         createdAt: "2026-01-01",
         completedAt: null,
       },
@@ -113,9 +114,11 @@ function client(
       rerunPipelineExecutionVisit: () => ok(run),
       sendVisitMessage: () => Promise.reject(new Error("unused")),
       cancelPipelineExecution: () => ok(run),
+      answerQuestion: () => Promise.reject(new Error("unused")),
       overrulePipelineExecutionRoute: overrule,
     },
     pipelineDefinitions: {
+      getPipelineDefinition: () => Promise.reject(new Error("unused")),
       listPipelineDefinitionVersions: () =>
         ok([
           {

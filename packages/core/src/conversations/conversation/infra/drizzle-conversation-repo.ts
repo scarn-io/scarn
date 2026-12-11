@@ -1,8 +1,22 @@
-import { and, asc, desc, eq, inArray, isNull, max, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  max,
+  ne,
+  notExists,
+} from "drizzle-orm";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { conversationMessages, conversations } from "@scarn/core/lib/db/schema";
+import {
+  conversationMessages,
+  conversations,
+  tasks,
+} from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import { readStoredConversationMessageExternalAuthor } from "../contracts/conversation-message-author-stored";
 import type {
@@ -24,6 +38,7 @@ const toEntity = (row: ConversationRow): ConversationEntity =>
     projectId: row.projectId as UuidV7,
     workItemId: row.workItemId as UuidV7 | null,
     status: row.status,
+    key: row.key,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -33,6 +48,7 @@ const toRow = (conversation: ConversationEntity) => ({
   projectId: conversation.projectId,
   workItemId: conversation.workItemId,
   status: conversation.status,
+  key: conversation.key,
   createdAt: conversation.createdAt ?? new Date(),
   updatedAt: conversation.updatedAt ?? new Date(),
 });
@@ -116,6 +132,35 @@ export class DrizzleConversationRepo implements ConversationRepo {
     return toEntity(row);
   }
 
+  async findOrCreateByKey(
+    projectId: UuidV7,
+    key: string,
+    now: Date,
+    dbExecutor: DbExecutor,
+  ) {
+    await dbExecutor
+      .insert(conversations)
+      .values(toRow(ConversationEntity.keyed({ projectId, key, now })))
+      .onConflictDoNothing({
+        target: [conversations.projectId, conversations.key],
+      });
+    const [row] = await dbExecutor
+      .select()
+      .from(conversations)
+      .where(
+        and(eq(conversations.projectId, projectId), eq(conversations.key, key)),
+      )
+      .limit(1)
+      .for("update");
+    if (!row) {
+      throw new PersistenceError(
+        `Failed to find or create the conversation keyed "${key}" in project ${projectId}`,
+        "CONVERSATION_KEYED_CREATE_FAILED",
+      );
+    }
+    return toEntity(row);
+  }
+
   async save(conversation: ConversationEntity, dbExecutor?: DbExecutor) {
     const db = dbExecutor ?? getDb();
     const { status, updatedAt } = toRow(conversation);
@@ -135,6 +180,27 @@ export class DrizzleConversationRepo implements ConversationRepo {
 
   async delete(id: UuidV7, dbExecutor: DbExecutor) {
     await dbExecutor.delete(conversations).where(eq(conversations.id, id));
+  }
+
+  async deleteUnused(ids: readonly UuidV7[], dbExecutor: DbExecutor) {
+    if (ids.length === 0) {
+      return 0;
+    }
+    const rows = await dbExecutor
+      .delete(conversations)
+      .where(
+        and(
+          inArray(conversations.id, [...ids]),
+          notExists(
+            dbExecutor
+              .select({ id: tasks.id })
+              .from(tasks)
+              .where(eq(tasks.conversationId, conversations.id)),
+          ),
+        ),
+      )
+      .returning({ id: conversations.id });
+    return rows.length;
   }
 
   async insertMessage(

@@ -205,11 +205,13 @@ export function useExecutionDetail(
                 pipelineDefinitionId: nextExecution.pipelineDefinitionId,
               }).get(),
             ).catch(() => null),
-            unwrapTreatyResponse(
-              apiClient.api["work-items"]({
-                workItemId: nextExecution.workItemId,
-              }).get(),
-            ).catch(() => null),
+            nextExecution.workItemId === null
+              ? Promise.resolve(null)
+              : unwrapTreatyResponse(
+                  apiClient.api["work-items"]({
+                    workItemId: nextExecution.workItemId,
+                  }).get(),
+                ).catch(() => null),
           ]);
           if (isCancelled()) return;
 

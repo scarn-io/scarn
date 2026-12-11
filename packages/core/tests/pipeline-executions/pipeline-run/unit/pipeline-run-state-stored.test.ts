@@ -5,11 +5,15 @@ import {
   readStoredLane,
   readStoredNodeVisit,
   readStoredPipelineRunError,
+  readStoredPipelineRunInput,
+  readStoredPipelineRunOutput,
 } from "@/pipeline-executions/pipeline-run/contracts/pipeline-run-state-stored";
 import { concurrentTest } from "tests/utils";
 import v1Lane from "../fixtures/v1-lane.json";
 import v1NodeVisit from "../fixtures/v1-node-visit.json";
 import runError from "../fixtures/pipeline-run-error.json";
+import runInput from "../fixtures/pipeline-run-input.json";
+import runOutput from "../fixtures/pipeline-run-output.json";
 
 describe("pipeline-run state stored readers", () => {
   concurrentTest("the fixtures are at the current versions", () => {
@@ -129,5 +133,31 @@ describe("pipeline-run state stored readers", () => {
       value: null,
     });
     expect(readStoredPipelineRunError({ name: "X" }).success).toBe(false);
+  });
+
+  concurrentTest("reads a run input, keeping any shape of object", () => {
+    expect(readStoredPipelineRunInput(runInput.inputJson)).toEqual({
+      success: true,
+      value: runInput.inputJson,
+    });
+    expect(readStoredPipelineRunInput({})).toEqual({
+      success: true,
+      value: {},
+    });
+    expect(readStoredPipelineRunInput(null).success).toBe(false);
+    expect(readStoredPipelineRunInput(["x"]).success).toBe(false);
+  });
+
+  concurrentTest("reads a run output, null until the run succeeds", () => {
+    expect(readStoredPipelineRunOutput(runOutput.outputJson)).toEqual({
+      success: true,
+      value: runOutput.outputJson,
+    });
+    expect(readStoredPipelineRunOutput(null)).toEqual({
+      success: true,
+      value: null,
+    });
+    expect(readStoredPipelineRunOutput(["x"]).success).toBe(false);
+    expect(readStoredPipelineRunOutput("reply").success).toBe(false);
   });
 });

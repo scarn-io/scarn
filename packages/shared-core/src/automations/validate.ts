@@ -1,7 +1,8 @@
 /**
  * Validates an automation document against what its routes name: every
  * step `to` is in the step catalog and its args fit the step's input,
- * every pipeline `to` is a pipeline with an active version, and every
+ * every pipeline `to` is a pipeline with an active version and its args fit
+ * the pipeline's `inputSchema` (none means it takes no input), and every
  * `attach` names a work-item automation. `when` conditions and arg refs are
  * typed against the rule's event (see {@link resolveEventReference}).
  *
@@ -21,6 +22,7 @@ import {
 import {
   jsonPointer,
   type ArgValue,
+  type JsonSchema,
   type StepCatalog,
 } from "@scarn/sdk/contracts/pipeline-document";
 import { acceptsExtras, requiredNames } from "../pipelines/validate/check-args";
@@ -49,8 +51,11 @@ import { eventSite, resolveEventReference } from "./event-refs";
 /** What an automation's routes may name. */
 export interface AutomationCatalog {
   steps: StepCatalog;
-  /** Keys of the pipelines with an active version. */
-  pipelines: ReadonlySet<string>;
+  /**
+   * The pipelines with an active version, by key: the active version's
+   * `inputSchema`, or undefined when it takes no input.
+   */
+  pipelines: ReadonlyMap<string, JsonSchema | undefined>;
   /** Scope of every automation in the project, by key (this one included). */
   automations: ReadonlyMap<string, AutomationScope>;
 }
@@ -133,20 +138,26 @@ function checkArg(
   });
 }
 
-function checkStepArgs(
+/** A pipeline with no `inputSchema` takes no input. */
+const NO_INPUT: JsonSchema = {
+  type: "object",
+  properties: {},
+  additionalProperties: false,
+};
+
+function checkTargetArgs(
   ctx: RuleContext,
   event: AutomationEvent,
-  stepKey: string,
+  noun: "step" | "pipeline",
+  key: string,
+  inputSchema: JsonSchema,
   args: Readonly<Record<string, ArgValue>>,
   pointer: Segment[],
 ): void {
-  const contract = ctx.catalog.steps[stepKey];
-  if (contract === undefined) {
-    return;
-  }
-  const input = rooted(contract.inputSchema);
+  const input = rooted(inputSchema);
   const declared = propertyNames(input);
   const extrasAllowed = acceptsExtras(input);
+  const label = `${noun} "${key}"`;
   for (const [name, arg] of Object.entries(args)) {
     const at = [...pointer, "args", name];
     if (!declared.includes(name) && !extrasAllowed) {
@@ -157,7 +168,7 @@ function checkStepArgs(
       ctx.errors.push({
         code: "extra_arg",
         path: jsonPointer(at),
-        message: `Step "${stepKey}" has no input "${name}"`,
+        message: `${noun === "step" ? "Step" : "Pipeline"} "${key}" has no input "${name}"`,
         hint:
           suggestion !== undefined
             ? `Did you mean "${suggestion}"?`
@@ -168,7 +179,7 @@ function checkStepArgs(
       continue;
     }
     const expected = schemaAtPath(input, [name]) ?? rooted(true);
-    checkArg(ctx, event, arg, expected, `"${name}" of step "${stepKey}"`, at);
+    checkArg(ctx, event, arg, expected, `"${name}" of ${label}`, at);
   }
   for (const name of requiredNames(input)) {
     if (!Object.hasOwn(args, name)) {
@@ -176,7 +187,7 @@ function checkStepArgs(
       ctx.errors.push({
         code: "missing_arg",
         path: jsonPointer([...pointer, "args", name]),
-        message: `missing; step "${stepKey}" requires ${name} (${describeSchema(expected)})`,
+        message: `missing; ${label} requires ${name} (${describeSchema(expected)})`,
       });
     }
   }
@@ -210,8 +221,9 @@ function checkTarget(
 ): void {
   const { catalog } = ctx;
   switch (target.kind) {
-    case "step":
-      if (catalog.steps[target.to] === undefined) {
+    case "step": {
+      const contract = catalog.steps[target.to];
+      if (contract === undefined) {
         unknownKey(
           ctx,
           "unknown_step",
@@ -222,8 +234,17 @@ function checkTarget(
         );
         return;
       }
-      checkStepArgs(ctx, event, target.to, target.args ?? {}, pointer);
+      checkTargetArgs(
+        ctx,
+        event,
+        "step",
+        target.to,
+        contract.inputSchema,
+        target.args ?? {},
+        pointer,
+      );
       return;
+    }
     case "pipeline":
       if (!catalog.pipelines.has(target.to)) {
         unknownKey(
@@ -231,11 +252,21 @@ function checkTarget(
           "unknown_pipeline",
           "pipeline",
           target.to,
-          catalog.pipelines,
+          catalog.pipelines.keys(),
           [...pointer, "to"],
           " (or it has no active version)",
         );
+        return;
       }
+      checkTargetArgs(
+        ctx,
+        event,
+        "pipeline",
+        target.to,
+        catalog.pipelines.get(target.to) ?? NO_INPUT,
+        target.args ?? {},
+        pointer,
+      );
       return;
     case "attach": {
       const scope = catalog.automations.get(target.automation);

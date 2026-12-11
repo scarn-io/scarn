@@ -40,3 +40,13 @@ export const reportRunCompletion = async (
     return;
   }
 };
+
+/** {@link reportRunCompletion} for each run a transaction ended. */
+export const reportRunCompletions = async (
+  completions: readonly RunCompletion[],
+  deps: RunCompletionReportingDeps,
+): Promise<void> => {
+  for (const completion of completions) {
+    await reportRunCompletion(completion, deps);
+  }
+};

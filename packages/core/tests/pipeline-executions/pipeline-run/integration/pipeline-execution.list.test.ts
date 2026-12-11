@@ -365,13 +365,24 @@ describe("pipeline executions list: summaries", () => {
 
     expect(page.items).toHaveLength(4);
     for (const item of page.items) {
-      const { visits, laneGroups, lanes, ...detail } = await unwrapAsync(
+      const {
+        visits,
+        laneGroups,
+        lanes,
+        input,
+        output,
+        alsoMatched,
+        ...detail
+      } = await unwrapAsync(
         apiClient.api["pipeline-executions"]({
           pipelineExecutionId: item.id,
         }).get({ headers: { ...project.owner.authHeaders } }),
       );
       expect(laneGroups).toEqual([]);
       expect(lanes).toEqual([]);
+      expect(input).toEqual({});
+      expect(output).toBeNull();
+      expect(alsoMatched).toEqual([]);
       expect(JSON.stringify(item)).toBe(
         JSON.stringify({
           ...detail,

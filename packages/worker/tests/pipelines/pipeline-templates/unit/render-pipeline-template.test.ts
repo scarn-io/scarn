@@ -114,12 +114,13 @@ describe("renderPipelineTemplate", () => {
     }
   });
 
-  test("renders wayfinder as an automation with no pipeline or step input", () => {
+  test("renders wayfinder as an automation whose only step input is the prototype's title", () => {
     const t = template("wayfinder");
     expect(t.entry).toEqual({ kind: "automation", key: "wayfinder" });
     const rendered = renderPipelineTemplate(t, { cliVersion: "0.0.0" });
     expect(rendered).not.toContain("definePipeline");
-    expect(rendered).not.toContain("input:");
+    expect(rendered.match(/input:/g)).toEqual(["input:"]);
+    expect(rendered).toContain("input: z.object({ title: z.string() }),");
     expect(rendered).not.toContain("scarn-start-task");
     expect(rendered).not.toContain("scarn-wait-for-work");
     expect(rendered).not.toContain("WORK_ITEM_INPUT");

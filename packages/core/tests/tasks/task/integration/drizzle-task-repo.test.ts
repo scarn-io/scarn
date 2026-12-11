@@ -1,9 +1,18 @@
 import { describe, expect } from "bun:test";
+import { eq } from "drizzle-orm";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { ConversationEntity } from "@/conversations/conversation/domain/conversation-entity";
 import { DrizzleConversationRepo } from "@/conversations/conversation/infra/drizzle-conversation-repo";
 import { getDb } from "@/lib/db";
-import { projectIntegrations, projects, tasks } from "@/lib/db/schema";
+import {
+  pipelineGraphs,
+  pipelineGraphVersions,
+  pipelineRuns,
+  projectIntegrations,
+  projects,
+  tasks,
+} from "@/lib/db/schema";
+import { CoreValidationError } from "@/lib/errors";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { DrizzleTaskRepo } from "@/tasks/task/infra/drizzle-task-repo";
 import { DrizzleTaskRunRepo } from "@/tasks/task-run/infra/drizzle-task-run-repo";
@@ -49,6 +58,38 @@ const seedIntegration = async (projectId: UuidV7): Promise<UuidV7> => {
       schemaVersion: 1,
     });
   return id;
+};
+
+const seedDetachedRun = async (projectId: UuidV7): Promise<UuidV7> => {
+  const pipelineGraphId = createUuidV7();
+  const pipelineGraphVersionId = createUuidV7();
+  const runId = createUuidV7();
+  await getDb()
+    .insert(pipelineGraphs)
+    .values({
+      id: pipelineGraphId,
+      projectId,
+      key: `task_repo_${crypto.randomUUID()}`,
+      name: "Task repo pipeline",
+    });
+  await getDb().insert(pipelineGraphVersions).values({
+    id: pipelineGraphVersionId,
+    pipelineGraphId,
+    version: 1,
+    definitionJson: {},
+    schemaVersion: 1,
+    contentHash: crypto.randomUUID(),
+  });
+  await getDb().insert(pipelineRuns).values({
+    id: runId,
+    projectId,
+    workItemId: null,
+    pipelineGraphId,
+    pipelineGraphVersionId,
+    status: "active",
+    inputJson: {},
+  });
+  return runId;
 };
 
 const seedChatTask = async () => {
@@ -104,7 +145,7 @@ describe("DrizzleTaskRepo, a Task without a work item", () => {
   );
 
   concurrentTest(
-    "the database rejects a Task with no work item, conversation or schedule",
+    "the database rejects a Task with no work item, conversation, schedule, integration or run",
     async () => {
       const projectId = await seedProject();
 
@@ -123,6 +164,46 @@ describe("DrizzleTaskRepo, a Task without a work item", () => {
             }),
         { code: "23514", constraint: "tasks_owner_check" },
       );
+    },
+  );
+
+  concurrentTest("a Task needs an owner to be created", () => {
+    expect(() =>
+      TaskEntity.create({
+        projectId: createUuidV7(),
+        workItemId: null,
+        ...agentTaskInstructionColumns,
+        status: "queued",
+        createdAt: NOW,
+      }),
+    ).toThrow(CoreValidationError);
+  });
+
+  concurrentTest(
+    "a pipeline run alone owns a step Task, which goes with the run",
+    async () => {
+      const projectId = await seedProject();
+      const pipelineRunId = await seedDetachedRun(projectId);
+      const task = await taskRepo.create(
+        TaskEntity.create({
+          projectId,
+          workItemId: null,
+          pipelineRunId,
+          ...agentTaskInstructionColumns,
+          status: "queued",
+          createdAt: NOW,
+        }),
+      );
+
+      const reloaded = await taskRepo.load(task.id);
+      expect(reloaded?.workItemId).toBeNull();
+      expect(reloaded?.pipelineRunId).toBe(pipelineRunId);
+
+      await getDb()
+        .delete(pipelineRuns)
+        .where(eq(pipelineRuns.id, pipelineRunId));
+
+      expect(await taskRepo.load(task.id)).toBeNull();
     },
   );
 

@@ -2,7 +2,12 @@
   "schemaVersion": 1,
   "key": "catalog-loop-and-catch",
   "title": "Fix until the tests pass",
-  "start": { "to": "fix", "args": { "title": "workItem.title" } },
+  "start": {
+    "to": "fix",
+    "args": {
+      "title": { "value": "Invoice export fails for dates before 1970" }
+    }
+  },
   "nodes": {
     "fix": {
       "kind": "step",

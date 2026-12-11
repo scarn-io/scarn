@@ -103,7 +103,7 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
   },
   {
     table: "project_integrations",
-    columns: ["external_scope_json", "settings_json"],
+    columns: ["external_scope_json"],
     status: "versioned",
     reader:
       "integrations/project-integration/contracts/project-integration-scope-stored.ts",
@@ -158,13 +158,13 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
   },
   {
     table: "pipeline_runs",
-    columns: ["error_json"],
+    columns: ["error_json", "input_json", "output_json"],
     status: "tolerant",
     reader:
       "pipeline-executions/pipeline-run/contracts/pipeline-run-state-stored.ts",
     fixtures: "pipeline-executions/pipeline-run/fixtures",
     reason:
-      "loose error; engine never branches on a run's error; only `message` is read (SQL)",
+      "loose error; engine never branches on a run's error; only `message` is read (SQL); input is caller-shaped data validated by the pipeline's own input schema; output is author-shaped data validated by the pipeline's own output schema, never branched on",
   },
   {
     table: "tasks",

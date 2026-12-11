@@ -54,7 +54,7 @@ export function StepRepoPolicyFields({
           set({ baseBranch: event.target.value });
         }}
         placeholder="Previous step's branch, else project or remote default"
-        helperText="A branch name; may use {{input.…}}, {{env.NAME}} and {{workItem.platformKey}}. When set, it beats the previous step's branch."
+        helperText="A branch name; may use {{input.…}} and {{env.NAME}}. When set, it beats the previous step's branch."
         fullWidth
       />
       {settings.mode === "readWrite" ? (

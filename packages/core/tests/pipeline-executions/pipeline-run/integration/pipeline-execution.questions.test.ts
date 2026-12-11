@@ -59,6 +59,7 @@ describe("pipeline execution questions: replies and reads", () => {
         body: expect.stringContaining(
           "Which browser were you using?",
         ) as string,
+        answerBody: null,
         askedAt: expect.any(String) as string,
         waitingOnYou: true,
         waitingOn: [{ userId, username: expect.any(String) as string }],
@@ -82,11 +83,20 @@ describe("pipeline execution questions: replies and reads", () => {
       const { executionId, workItemId, questionId, commentId } =
         await startWaitingRun();
 
-      const reply = await unwrapAsync(
+      const answer = await unwrapAsync(
         answerRoute(executionId, questionId, "Chrome 120 on macOS"),
       );
-      expect(reply.parentCommentId).toBe(commentId);
-      expect(reply.body).toBe("Chrome 120 on macOS");
+      const reply = (await listComments(workItemId)).find(
+        (comment) => comment.id === answer.commentId,
+      );
+      expect(answer).toEqual({
+        questionId,
+        pipelineExecutionId: executionId,
+        body: "Chrome 120 on macOS",
+        commentId: expect.any(String) as typeof answer.commentId,
+      });
+      expect(reply?.parentCommentId).toBe(commentId);
+      expect(reply?.body).toBe("Chrome 120 on macOS");
       const [answered] = (await listQuestions(workItemId)).filter(
         (question) => question.questionId === questionId,
       );
@@ -105,9 +115,16 @@ describe("pipeline execution questions: replies and reads", () => {
         result: {
           replied: true,
           body: "Chrome 120 on macOS",
-          commentId: reply.id,
+          commentId: answer.commentId,
         },
-        questions: [{ questionId, commentId, status: "answered" }],
+        questions: [
+          {
+            questionId,
+            commentId,
+            status: "answered",
+            answerBody: "Chrome 120 on macOS",
+          },
+        ],
       });
 
       const claimed = await harness.claimOne(workItemId);

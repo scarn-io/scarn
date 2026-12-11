@@ -12,7 +12,6 @@ import {
 import { formatDateTime } from "./format-datetime";
 import { JsonBlock } from "./json-block";
 import { TextLink } from "./thread-parts";
-import { useQuestionBodies } from "./use-question-bodies";
 import type { WaitControls, WaitWaiters } from "./use-wait-controls";
 import { Mono, WaitAnswerBox, type WaitAsk } from "./wait-answer-box";
 import { waitNodeInfo } from "./wait-targets";
@@ -139,15 +138,11 @@ export function WaitVisitPanel({
   onOpenDetails,
 }: {
   visit: NodeVisitContract;
-  workItemId: string;
+  workItemId: string | null;
   controls: WaitControls;
   onOpenDetails: () => void;
 }) {
   const projectPath = useProjectPath();
-  const bodies = useQuestionBodies(
-    workItemId,
-    visit.questions.map((question) => question.commentId),
-  );
   const node = waitNodeInfo(controls.definition, visit.nodeId);
   const isReply = visit.waitFor === "reply";
   const open = isReply ? isAwaitingReply(visit) : isAwaitingDecision(visit);
@@ -163,6 +158,7 @@ export function WaitVisitPanel({
         ? {
             kind: "reply",
             to: replyTo,
+            onWorkItem: workItemId !== null,
             onAnswer: (body) =>
               controls.answer?.(
                 openQuestion.questionId,
@@ -200,16 +196,28 @@ export function WaitVisitPanel({
     <PaneFrame eyebrow={eyebrowOf(visit, open, controls.waiters)} open={open}>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
         {isReply ? (
-          <>
-            The run asked this on the work item and is paused until someone
-            replies there
-            {replyTo ? (
-              <>
-                ; then it goes on to <Mono>{replyTo}</Mono>
-              </>
-            ) : null}
-            . You can also answer here.
-          </>
+          workItemId !== null ? (
+            <>
+              The run asked this on the work item and is paused until someone
+              replies there
+              {replyTo ? (
+                <>
+                  ; then it goes on to <Mono>{replyTo}</Mono>
+                </>
+              ) : null}
+              . You can also answer here.
+            </>
+          ) : (
+            <>
+              The run is paused until someone answers here
+              {replyTo ? (
+                <>
+                  ; then it goes on to <Mono>{replyTo}</Mono>
+                </>
+              ) : null}
+              .
+            </>
+          )
         ) : (
           "The run is paused until someone decides. Each choice sends it down a different branch."
         )}
@@ -225,17 +233,18 @@ export function WaitVisitPanel({
                 overflowWrap: "anywhere",
               }}
             >
-              {bodies.get(question.commentId) ??
-                "Question asked on the work item."}
+              {question.body}
             </Typography>
-            <MuiLink
-              component={Link}
-              href={`${projectPath("work-items", workItemId)}#comment-${question.commentId}`}
-              variant="caption"
-              underline="hover"
-            >
-              View on the work item
-            </MuiLink>
+            {workItemId !== null && question.commentId !== null ? (
+              <MuiLink
+                component={Link}
+                href={`${projectPath("work-items", workItemId)}#comment-${question.commentId}`}
+                variant="caption"
+                underline="hover"
+              >
+                View on the work item
+              </MuiLink>
+            ) : null}
           </Quote>
         ))
       ) : (

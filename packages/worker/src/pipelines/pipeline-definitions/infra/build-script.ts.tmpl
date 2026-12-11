@@ -26,7 +26,7 @@ function hasTag(
   tag: "pipeline_document" | "automation_document",
 ): value is Record<string, unknown> {
   return (
-    typeof value === "object" &&
+    (typeof value === "object" || typeof value === "function") &&
     value !== null &&
     (value as { _tag?: unknown })._tag === tag
   );

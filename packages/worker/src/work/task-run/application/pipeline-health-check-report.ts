@@ -44,7 +44,7 @@ export type StepHealthCheckReport = {
   healthChecks: HealthCheckReport[];
   /**
    * Set when the step's `baseBranch` could not be rendered without a run
-   * (it uses `input` or `workItem` tokens), so the checks ran on the
+   * (it uses `input` tokens), so the checks ran on the
    * configured or remote default branch instead.
    */
   baseBranchNote?: string | null | undefined;

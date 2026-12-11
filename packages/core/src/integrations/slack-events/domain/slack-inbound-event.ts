@@ -33,12 +33,32 @@ export type SlackEventPayload = {
   revokedBotUserIds: string[] | null;
 };
 
-/** How processing ended for one event. */
+/**
+ * How processing ended for one event. `reason` is free text; besides the
+ * chat path's, a mention that starts pipelines records `no_rule` (no
+ * automation handles it) or `skipped` (a route targets `skip`) when
+ * `ignored`, and `run_held` when its run waits behind the thread's open
+ * run. `pipelineRunId` is the run the mention started or was held for.
+ * `alsoMatched` names the further matching `slack.mention` rules
+ * (`<automationKey>/<ruleKey>`) that weren't started (decision 10).
+ * `senderName` is the mention's sender as Slack displays them, when known.
+ */
 export type SlackEventOutcome = {
   status: SlackInboundEventFinalStatus;
   reason: string | null;
   taskId: UuidV7 | null;
+  pipelineRunId: UuidV7 | null;
+  alsoMatched?: readonly string[];
+  senderName?: string | null;
 };
+
+/** The reasons a mention that starts pipelines records (decision 15). */
+export const SLACK_MENTION_RUN_REASONS = [
+  "no_rule",
+  "skipped",
+  "run_held",
+] as const;
+export type SlackMentionRunReason = (typeof SLACK_MENTION_RUN_REASONS)[number];
 
 /**
  * One signed event from Slack's Events API, stored before the 200 so a
@@ -55,6 +75,7 @@ export type SlackInboundEvent = {
   status: SlackInboundEventStatus;
   reason: string | null;
   taskId: UuidV7 | null;
+  pipelineRunId: UuidV7 | null;
   receivedAt: Date;
   processedAt: Date | null;
 };
@@ -74,6 +95,7 @@ export const receiveSlackInboundEvent = (input: {
   status: "received",
   reason: null,
   taskId: null,
+  pipelineRunId: null,
   receivedAt: input.receivedAt,
   processedAt: null,
 });
@@ -82,6 +104,7 @@ export const ignored = (reason: string): SlackEventOutcome => ({
   status: "ignored",
   reason,
   taskId: null,
+  pipelineRunId: null,
 });
 
 /** The workspace lifecycle events that revoke an installation. */

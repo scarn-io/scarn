@@ -199,13 +199,14 @@ export const ensureDemoNeedsInput = async (
 
     const run = Result.unwrap(
       await createPipelineRun(
-        { projectId, workItemId, pipelineDefinitionId },
         {
-          ...appContext,
-          analytics: noopAnalytics,
-          userAuthz,
-          triggeredBy: "system",
+          projectId,
+          pipeline: pipelineDefinitionId,
+          workItemId,
+          input: {},
+          startedBy: "system",
         },
+        { ...appContext, analytics: noopAnalytics, userAuthz },
       ),
     );
     const input: SeedInput = {

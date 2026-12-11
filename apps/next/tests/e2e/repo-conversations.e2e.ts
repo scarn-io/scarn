@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { LoginPage } from "./models/pages/login-page";
+import { DashboardPage } from "./models/pages/dashboard-page";
 import { projectRoutePath } from "./models/pages/project-route";
-import { goToPage } from "./support/go-to-page";
 
 /**
  * A member starts a Task about the project from the New task page at the
@@ -13,14 +12,11 @@ test("a member starts a Task about the project, sees it queued, then deletes it"
 }) => {
   test.slow();
   const question = `Where is checkout handled? ${crypto.randomUUID()}`;
-  const login = await goToPage(page, LoginPage, LoginPage.path());
-  const dashboard = await login.signInAsDevUser(
-    `repo-conversations-${crypto.randomUUID()}@scarn.local`,
-  );
+  const dashboard = await DashboardPage.goTo(page);
   const project = await dashboard.createProject({
     name: "Repo conversations e2e",
     description: "Ask about the repo",
-    gitUrl: "https://github.com/example/repo-conversations-e2e",
+    gitUrl: `https://github.com/example/repo-conversations-e2e-${crypto.randomUUID()}`,
   });
   const runsPath = `${projectRoutePath(project.location)}/runs`;
   const tasksUrl = `${runsPath}?whatRan=task`;

@@ -6,7 +6,6 @@ import {
   onTaskEnded,
   type OnTaskEndedDeps,
 } from "@/tasks/task/application/on-task-ended";
-import { noopSlackThreadReplyPort } from "@/tasks/task/application/slack-thread-reply-port";
 import type { TaskRepo } from "@/tasks/task/application/task-repo";
 import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
 import { fixedTimeProvider } from "tests/utils";
@@ -52,7 +51,7 @@ const setup = (onWorkItem: boolean, status: TaskStatus) => {
     } as unknown as ConversationRepo,
     timeProvider: fixedTimeProvider(LATER),
     taskGroup: { ended: vi.fn(() => Promise.resolve()) },
-    slackThreadReply: noopSlackThreadReplyPort,
+    taskPipelineRun: { passConversationTurn: vi.fn(() => Promise.resolve()) },
     workNotifier: { enqueued: vi.fn() },
   };
   return { task, deps, save, conversation };

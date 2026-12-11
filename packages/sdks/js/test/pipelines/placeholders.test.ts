@@ -6,7 +6,6 @@ import {
   PipelineBuildError,
   stepRef,
   succeed,
-  workItem,
   type PipelineConfig,
 } from "@scarn/sdk/pipelines";
 import { fix } from "./fixtures/bug-steps";
@@ -47,7 +46,7 @@ describe("coercion", () => {
     for (const target of cases) {
       const errors = messages({
         key: "k",
-        start: planChanges({ request: workItem.title }),
+        start: planChanges({ request: "Rename the billing module" }),
         flow: [planChanges.next(target as never), editFile.next(done)],
       });
       expect(errors.join("\n")).toContain("was coerced to a primitive");
@@ -60,7 +59,7 @@ describe("spread", () => {
   test("spreading a ref expands to one reference per declared input property", () => {
     const pipeline = definePipeline({
       key: "k",
-      start: planChanges({ request: workItem.title }),
+      start: planChanges({ request: "Rename the billing module" }),
       flow: [
         planChanges.next((r) =>
           editFile({
@@ -105,7 +104,7 @@ describe("callback ownership", () => {
     let leaked: object | undefined;
     const errors = messages({
       key: "k",
-      start: planChanges({ request: workItem.title }),
+      start: planChanges({ request: "Rename the billing module" }),
       flow: [
         planChanges.next((r) => {
           leaked = r.result.summary;
@@ -130,7 +129,7 @@ describe("conditions", () => {
   test("compile to JSON when objects", () => {
     const pipeline = definePipeline({
       key: "k",
-      start: planChanges({ request: workItem.title }),
+      start: planChanges({ request: "Rename the billing module" }),
       flow: [
         planChanges.next({
           routes: [

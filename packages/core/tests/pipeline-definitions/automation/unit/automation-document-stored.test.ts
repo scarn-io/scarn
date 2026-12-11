@@ -11,6 +11,8 @@ import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 import v1WithoutRuleKeysFixture from "../fixtures/v1-without-rule-keys.json";
 import v1ScheduleConcurrencyGroupsFixture from "../fixtures/v1-schedule-concurrency-groups.json";
+import v1SchedulePipelineFixture from "../fixtures/v1-schedule-pipeline.json";
+import v1SlackMentionFixture from "../fixtures/v1-slack-mention.json";
 
 const versionRow = (
   schemaVersion: number,
@@ -73,6 +75,51 @@ describe("automation document stored read", () => {
       expect<object>(version.document).toEqual(
         v1ScheduleConcurrencyGroupsFixture.document,
       );
+    },
+  );
+
+  concurrentTest(
+    "reads pipeline targets with args, with and without on",
+    () => {
+      const read = readStoredAutomationDocument(
+        v1SchedulePipelineFixture.schemaVersion,
+        v1SchedulePipelineFixture,
+      );
+      if (!read.success) throw new Error(read.reason);
+      expect<object>(read.value).toEqual(v1SchedulePipelineFixture.document);
+      expect(
+        automationDocumentSchema.safeParse(v1SchedulePipelineFixture.document)
+          .success,
+      ).toBe(true);
+      const version = automationVersionFromRow(
+        versionRow(
+          v1SchedulePipelineFixture.schemaVersion,
+          v1SchedulePipelineFixture,
+        ),
+      );
+      expect<object>(version.document).toEqual(
+        v1SchedulePipelineFixture.document,
+      );
+    },
+  );
+
+  concurrentTest(
+    "reads a slack.mention rule, as stored and through the row mapper",
+    () => {
+      const read = readStoredAutomationDocument(
+        v1SlackMentionFixture.schemaVersion,
+        v1SlackMentionFixture,
+      );
+      if (!read.success) throw new Error(read.reason);
+      expect<object>(read.value).toEqual(v1SlackMentionFixture.document);
+      expect(
+        automationDocumentSchema.safeParse(v1SlackMentionFixture.document)
+          .success,
+      ).toBe(true);
+      const version = automationVersionFromRow(
+        versionRow(v1SlackMentionFixture.schemaVersion, v1SlackMentionFixture),
+      );
+      expect<object>(version.document).toEqual(v1SlackMentionFixture.document);
     },
   );
 

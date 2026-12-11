@@ -13,6 +13,7 @@ import {
   cliProjectRoot as projectRoot,
   hasReporterLine,
   runCli,
+  runCliInProcess,
   runCommand,
 } from "./utils";
 
@@ -59,28 +60,21 @@ describe("scarn CLI", () => {
   });
 
   test("prints a named hello greeting", async () => {
-    const result = await runCli(["hello", "Connor"]);
+    const result = await runCliInProcess(["hello", "Connor"]);
 
     expect(result.exitCode).toBe(0);
     expect(hasReporterLine(result.stderr, "Hello, Connor!")).toBe(true);
     expect(result.stdout).not.toContain("Hello, Connor!");
   });
 
-  test("prints help output", async () => {
-    const result = await runCli(["--help"]);
+  test("exits non-zero on an unknown command", async () => {
+    const result = await runCli(["no-such-command"]);
 
-    expect(result.exitCode).toBe(0);
-    expect(result.stderr).toBe("");
-    expect(result.stdout).toContain("hello [name]");
-    expect(result.stdout).toContain("runtime <command>");
-    expect(result.stdout).toContain("work");
-    expect(result.stdout).toContain("report-bug");
-    expect(result.stdout).toContain("--help");
-    expect(result.stdout).toContain("--version");
+    expect(result.exitCode).toBe(1);
   });
 
   test("prints a prefilled bug-report URL with --no-browser", async () => {
-    const result = await runCli([
+    const result = await runCliInProcess([
       "report-bug",
       "--title",
       "scarn crashes on init",

@@ -471,16 +471,18 @@ scarn pipelines activate bug-pipeline 2
 
 ### `scarn pipelines run <key>`
 
-Queue a run of a pipeline against a work item. A worker ([`scarn work`](#scarn-work-project)) picks it up.
+Queue a run of a pipeline, optionally against a work item. A worker ([`scarn work`](#scarn-work-project)) picks it up. Prints the run id on stdout.
 
 ```bash
-scarn pipelines run bug-pipeline --work-item-id <work-item-id>
+scarn pipelines run bug-pipeline --work-item-id <work-item-id> --input '{"ticket":"ABC-123"}'
+scarn pipelines run nightly-triage --input @input.json
 ```
 
-| Flag                  | Description                                          |
-| --------------------- | ---------------------------------------------------- |
-| `--work-item-id <id>` | Required. The work item to run the pipeline against  |
-| `--version <n>`       | Run this published version instead of the active one |
+| Flag                    | Description                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--input <json\|@file>` | The run's [input](/scarn/guides/pipelines/#input), a JSON object or `@path` to read one. Defaults to `{}`. An input that doesn't fit the pipeline's `inputSchema` fails (`PIPELINE_RUN_INPUT_INVALID`) |
+| `--work-item-id <id>`   | The work item to run the pipeline against. Without it, the run has [no work item](/scarn/guides/pipelines/#runs-without-a-work-item)                                                                   |
+| `--version <n>`         | Run this published version instead of the active one                                                                                                                                                   |
 
 ### `scarn pipelines show <pipeline>`
 
@@ -658,9 +660,9 @@ scarn runs message 0196a000-0000-7000-8000-0000000000bb --step investigate --bod
 
 ## `scarn runs`
 
-List pipeline runs, read their steps' message threads, and rerun, message, reroute or cancel them. Every subcommand prints text by default and ends with the next command to run; `--json` prints the API response as one JSON document and nothing else on stdout.
+List pipeline runs, read one or its steps' message threads, and rerun, message, reroute, answer or cancel them. Every subcommand prints text by default and ends with the next command to run; `--json` prints the API response as one JSON document and nothing else on stdout.
 
-The actions (`rerun`, `message`, `route`, `cancel`) are explicit verbs, never flags on a read. Each prints what it did, with the resulting ids, and the read command to follow up with. `rerun`, `route` and `cancel` ask for confirmation on a terminal and need `--yes` when there is none (they fail with `confirmation_required` otherwise); `message` doesn't ask.
+The actions (`rerun`, `message`, `route`, `answer`, `cancel`) are explicit verbs, never flags on a read. Each prints what it did, with the resulting ids, and the read command to follow up with. `rerun`, `route` and `cancel` ask for confirmation on a terminal and need `--yes` when there is none (they fail with `confirmation_required` otherwise); `message` and `answer` don't ask.
 
 ### `scarn runs list`
 
@@ -681,6 +683,20 @@ scarn runs list --pipeline ship-it --limit 10 --json
 | `--limit <n>`          | `25`    | How many runs to show, at most `100`                                         |
 | `--json`               | `false` | Print the API page (`items`, `pagination`)                                   |
 | `--base-url <url>`     | —       | Override the API server URL                                                  |
+
+### `scarn runs get <runId>`
+
+Show one pipeline run: its pipeline key, status (and the end node it finished at), work item, created/started/completed times, its error when it failed, its input, and its output, the args of the succeed node it ended at (`none` unless it succeeded at one). Ends with `scarn runs thread` for the run's latest step.
+
+```bash
+scarn runs get 0196a000-0000-7000-8000-0000000000bb
+scarn runs get 0196a000-0000-7000-8000-0000000000bb --json
+```
+
+| Flag               | Default | Description                                  |
+| ------------------ | ------- | -------------------------------------------- |
+| `--json`           | `false` | Print the API run, visits and lanes included |
+| `--base-url <url>` | —       | Override the API server URL                  |
 
 ### `scarn runs thread <runId>`
 
@@ -766,6 +782,20 @@ scarn runs route 0196a000-0000-7000-8000-0000000000bb --step triage --add docs -
 | `--json`                    | `false` | Print the visit's `routing` when listing, else the pipeline run          |
 | `--base-url <url>`          | —       | Override the API server URL                                              |
 
+### `scarn runs answer <runId> <questionId>`
+
+Answer a pipeline run's open question; the wait asking it resumes. Works on runs with or without a work item. The answer is stored on the question, and on a run with a work item it is also saved as a reply under the question's comment (as [`scarn work-items answer`](#scarn-work-items-answer-ref-questionid) does). A question on a run without a work item needs `executions:write`. `scarn inbox` shows the question ids. Doesn't ask for confirmation.
+
+```bash
+scarn runs answer 0196a000-0000-7000-8000-0000000000bb 0196a000-0000-7000-8000-0000000000f1 --body "Use Postgres."
+```
+
+| Flag                      | Default | Description                                                                 |
+| ------------------------- | ------- | --------------------------------------------------------------------------- |
+| `--body <text\|@file\|->` | —       | Required. The answer, `@path` to read a file, `-` for stdin                 |
+| `--json`                  | `false` | Print the answer (`questionId`, `pipelineExecutionId`, `body`, `commentId`) |
+| `--base-url <url>`        | —       | Override the API server URL                                                 |
+
 ### `scarn runs cancel <runId>`
 
 Cancel a pipeline run and its open Tasks, after confirming. Ends with `scarn runs list --work-item` for the run's work item.
@@ -784,7 +814,7 @@ scarn runs cancel 0196a000-0000-7000-8000-0000000000bb --yes
 
 ## `scarn inbox`
 
-Show what waits on you in a project: the inbox counts, then open questions and decisions on pipeline runs, Tasks waiting on you, failed Tasks you started, work items with comment drafts to approve, ready work items never given a Task, and the latest notifications. Each entry ends with its next command: a question with `scarn work-items view` and `scarn work-items answer`, a decision with `scarn runs list --work-item`, a Task with `scarn runs thread` or `scarn tasks view`, and a draft with `scarn work-items comments <ref> --drafts`. A list that fails to load shows one `(unavailable: <reason>)` line instead of failing the command.
+Show what waits on you in a project: the inbox counts, then open questions and decisions on pipeline runs, Tasks waiting on you, failed Tasks you started, work items with comment drafts to approve, ready work items never given a Task, and the latest notifications. Each entry ends with its next command: a question with `scarn work-items view` and `scarn work-items answer` (or `scarn runs answer` when its run has no work item), a decision with `scarn runs list --work-item`, a Task with `scarn runs thread` or `scarn tasks view`, and a draft with `scarn work-items comments <ref> --drafts`. A list that fails to load shows one `(unavailable: <reason>)` line instead of failing the command.
 
 ```bash
 scarn inbox

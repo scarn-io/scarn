@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
-import { obj } from "./fixture-schema";
+import type { StepCatalog } from "@scarn/sdk/contracts/pipeline-document";
 import { bugPipeline, bugSteps, clone } from "./fixtures";
 import { itemsPipeline, itemSteps } from "./fixtures-items";
 import {
@@ -112,39 +111,26 @@ describe("args against step inputs", () => {
     ]);
   });
 
-  test.concurrent(
-    "workItem.description is allowed in start and is string | null",
-    () => {
-      const withDescription = (description: JsonSchema) => ({
-        ...bugSteps,
-        evaluate: {
-          ...stepOf(bugSteps, "evaluate"),
-          inputSchema: obj(
-            "EvaluateInput",
-            {
-              companyNames: { type: "string" },
-              employeeEmails: { type: "string" },
-              description,
-            },
-            ["companyNames", "employeeEmails"],
-          ),
-        },
-      });
+  test.concurrent("rejects workItem references with a run.input hint", () => {
+    for (const text of [
+      "workItem.title",
+      "workItem.description",
+      "workItem.fields.companyNames",
+    ]) {
       const document = clone(bugPipeline());
       (document["start"] as { args: Record<string, unknown> }).args[
-        "description"
-      ] = "workItem.description";
-
-      expect(
-        errorsOf(document, withDescription({ type: ["string", "null"] })),
-      ).toEqual([]);
-      expect(
-        errorsOf(document, withDescription({ type: "string" })),
-      ).toMatchObject([
-        { code: "type_mismatch", path: "/start/args/description" },
+        "companyNames"
+      ] = text;
+      expect(errorsOf(document, bugSteps)).toMatchObject([
+        {
+          code: "invalid_reference",
+          path: "/start/args/companyNames",
+          message: `"${text}" is not a reference: pipelines don't read the work item`,
+          hint: `Declare the field in the pipeline's input and read it as "run.input.${text.slice("workItem.".length)}"`,
+        },
       ]);
-    },
-  );
+    }
+  });
 
   test.concurrent("checks literal args against the input schema", () => {
     const document = clone(bugPipeline());
@@ -274,5 +260,135 @@ describe("args against step inputs", () => {
         hint: 'Did you mean "fix"?',
       },
     ]);
+  });
+});
+
+describe("succeed args against the pipeline's outputSchema", () => {
+  const steps: StepCatalog = {
+    answer: {
+      inputSchema: {
+        type: "object",
+        properties: { request: { type: "string" } },
+        required: ["request"],
+        additionalProperties: false,
+      },
+      resultSchema: {
+        type: "object",
+        properties: { summary: { type: "string" }, count: { type: "number" } },
+        required: ["summary", "count"],
+        additionalProperties: false,
+      },
+      errors: [],
+    },
+  };
+  const outputSchema = {
+    type: "object",
+    properties: { reply: { type: "string" } },
+    required: ["reply"],
+    additionalProperties: false,
+  };
+  const document = (
+    args: Record<string, unknown> | undefined,
+    withOutput = true,
+  ) => ({
+    schemaVersion: 1,
+    key: "slack-request",
+    inputSchema: {
+      type: "object",
+      properties: { request: { type: "string" } },
+      required: ["request"],
+      additionalProperties: false,
+    },
+    ...(withOutput ? { outputSchema } : {}),
+    start: { to: "answer", args: { request: "run.input.request" } },
+    nodes: {
+      answer: {
+        kind: "step",
+        step: "answer",
+        catch: [{ on: ["Scarn.All"], to: "failed" }],
+        next: {
+          routes: [{ to: "answered", ...(args === undefined ? {} : { args }) }],
+        },
+      },
+      answered: { kind: "succeed" },
+      failed: { kind: "fail" },
+    },
+  });
+
+  test.concurrent("accepts refs and literals that fit the output", () => {
+    expect(errorsOf(document({ reply: "result.summary" }), steps)).toEqual([]);
+    expect(errorsOf(document({ reply: "run.input.request" }), steps)).toEqual(
+      [],
+    );
+    expect(errorsOf(document({ reply: { value: "hi" } }), steps)).toEqual([]);
+  });
+
+  test.concurrent("reports a ref of the wrong type", () => {
+    expect(errorsOf(document({ reply: "result.count" }), steps)).toEqual([
+      {
+        code: "type_mismatch",
+        path: "/nodes/answer/next/routes/0/args/reply",
+        message:
+          '"result.count" is number, but succeed node "answered" needs "reply" to be string',
+      },
+    ]);
+  });
+
+  test.concurrent("reports unknown refs, extras and missing fields", () => {
+    expectError(errorsOf(document({ reply: "result.nope" }), steps), {
+      path: "/nodes/answer/next/routes/0/args/reply",
+      code: "unknown_path",
+    });
+    expect(
+      errorsOf(
+        document({ reply: "result.summary", extra: "result.summary" }),
+        steps,
+      ),
+    ).toMatchObject([
+      {
+        code: "extra_arg",
+        path: "/nodes/answer/next/routes/0/args/extra",
+        message: 'succeed node "answered" has no output field "extra"',
+      },
+    ]);
+    expect(errorsOf(document({}), steps)).toMatchObject([
+      {
+        code: "missing_arg",
+        path: "/nodes/answer/next/routes/0/args/reply",
+        message: 'missing; succeed node "answered" requires reply (string)',
+      },
+    ]);
+  });
+
+  test.concurrent(
+    "a succeed without args is rejected when output is declared",
+    () => {
+      expect(errorsOf(document(undefined), steps)).toEqual([
+        {
+          code: "missing_output",
+          path: "/nodes/answer/next/routes/0",
+          message:
+            '"answered" is a succeed node and the pipeline declares an output, so every transition into it needs args: the run\'s output',
+          hint: 'Pass args matching "outputSchema"',
+        },
+      ]);
+    },
+  );
+
+  test.concurrent("succeed takes no args without an outputSchema", () => {
+    expect(errorsOf(document(undefined, false), steps)).toEqual([]);
+    expect(
+      errorsOf(document({ reply: "result.summary" }, false), steps),
+    ).toMatchObject([
+      {
+        code: "extra_arg",
+        path: "/nodes/answer/next/routes/0/args/reply",
+        hint: 'Remove "reply", or declare "outputSchema"',
+      },
+    ]);
+  });
+
+  test.concurrent("fail nodes need no args with an output", () => {
+    expect(errorsOf(document({ reply: "result.summary" }), steps)).toEqual([]);
   });
 });

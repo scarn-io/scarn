@@ -142,14 +142,12 @@ describe("step baseBranch at launch", () => {
     });
   });
 
-  test("renders {{input.…}} and {{workItem.platformKey}}", async () => {
+  test("renders {{input.…}}", async () => {
     const { orchestrator, commitPush, input } = setup();
     await orchestrator.launch({
       ...input,
-      repo: readWrite("{{workItem.platformKey}}/{{input.version}}"),
-      stepInputJson: { version: "v2" },
-      loadCommitWorkItem: () =>
-        Promise.resolve({ title: "Fix", platformKey: "ABC-123" }),
+      repo: readWrite("{{input.key}}/{{input.version}}"),
+      stepInputJson: { key: "ABC-123", version: "v2" },
     });
     expect(commitPush.checkoutBaseCalls).toEqual(["ABC-123/v2"]);
   });

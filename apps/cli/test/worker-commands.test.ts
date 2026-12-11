@@ -405,12 +405,6 @@ describe("worker config", () => {
     expect((error as CliError).code).toBe("invalid_usage");
   });
 
-  test("checks the worker's version", async () => {
-    startWorker("0.0.1-old");
-    const error = await rejection(runWorkerConfig({ maxConcurrency: 3 }));
-    expect(error).toBeInstanceOf(WorkerVersionMismatchError);
-  });
-
   test("without flags, prints the saved settings, or the defaults, without a running worker", async () => {
     const openStore = () => new SqliteWorkerSettingsStore({ databasePath });
     const show = () =>

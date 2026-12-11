@@ -18,7 +18,6 @@ import {
   CURRENT_PROJECT_INTEGRATION_SCHEMA_VERSION,
   readStoredProjectIntegrationScope,
 } from "../contracts/project-integration-scope-stored";
-import { readStoredSlackIntegrationSettings } from "../contracts/slack-integration-settings-stored";
 import { SlackChannelAlreadyMappedError } from "../domain/slack-channel-already-mapped-error";
 import {
   PROJECT_INTEGRATION_STATUSES,
@@ -48,7 +47,6 @@ const toRow = (integration: ProjectIntegrationEntity) => {
     installationId: row.installationId,
     slackInstallationId: row.slackInstallationId ?? null,
     externalScopeJson: row.externalScopeJson,
-    settingsJson: row.settingsJson ?? null,
     schemaVersion: CURRENT_PROJECT_INTEGRATION_SCHEMA_VERSION,
     status: row.status,
     lastSyncedAt: row.lastSyncedAt,
@@ -79,17 +77,6 @@ export const readProjectIntegrationRow = (
   if (!scope.success) {
     return scope;
   }
-  let settings = null;
-  if (row.settingsJson !== null) {
-    const readSettings = readStoredSlackIntegrationSettings(
-      row.schemaVersion,
-      row,
-    );
-    if (!readSettings.success) {
-      return readSettings;
-    }
-    settings = readSettings.value;
-  }
   try {
     return {
       success: true,
@@ -99,7 +86,6 @@ export const readProjectIntegrationRow = (
         projectId: parseUuidV7(row.projectId),
         installationId: row.installationId,
         slackInstallationId: row.slackInstallationId,
-        settings,
         status: parseStatus(row.status),
         lastSyncedAt: row.lastSyncedAt,
         lastError: row.lastError,
@@ -227,7 +213,6 @@ export class DrizzleProjectIntegrationRepo implements ProjectIntegrationRepo {
           .update(projectIntegrations)
           .set({
             externalScopeJson: row.externalScopeJson,
-            settingsJson: row.settingsJson,
             schemaVersion: row.schemaVersion,
             status: row.status,
             lastSyncedAt: row.lastSyncedAt,

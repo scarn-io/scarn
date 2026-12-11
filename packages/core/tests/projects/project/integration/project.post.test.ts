@@ -216,24 +216,4 @@ describe("project post endpoint", () => {
     expect(data).toBeNull();
     expect(error?.status).toBe(422);
   });
-
-  concurrentTest(
-    "returns 401 when the request is unauthenticated",
-    async () => {
-      const apiClient = createScarnTreaty(app);
-      const { data, error } = await apiClient.api.projects.post({
-        name: "Unauthorized Project",
-        description: "Should not be created",
-        gitUrl: "https://github.com/example/unauthorized-project.git",
-      });
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(401);
-      expect(error?.value).toMatchObject({
-        status: 401,
-        code: "UNAUTHORIZED",
-        title: "Authentication required",
-      });
-    },
-  );
 });

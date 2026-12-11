@@ -138,8 +138,9 @@ export const prototype = defineStep({
     "Builds a throwaway spike to find out whether an approach works, plus a clickable prototype shared by link when seeing it helps.",
   status: "active",
   environment: { runtime: Runtime.devcontainer() },
+  input: z.object({ title: z.string() }),
   repo: Repo.readWrite({
-    message: "wayfinder prototype: {{workItem.title}}",
+    message: "wayfinder prototype: {{input.title}}",
     onPushFailure: "warn",
   }),
   features: [
@@ -224,7 +225,7 @@ export default defineAutomation({
         },
         {
           when: (r) => contains(r.child.labels, PROTOTYPE_LABEL),
-          to: (r) => prototype().on(r.child),
+          to: (r) => prototype({ title: r.child.title }).on(r.child),
         },
         {
           when: (r) => contains(r.child.labels, GRILLING_LABEL),

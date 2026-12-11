@@ -185,6 +185,46 @@ export const runNowByText = (
 const integrationLabel = (provider: string): string =>
   provider === "slack" ? "Slack" : "Integration";
 
+type SlackStart = NonNullable<
+  Extract<ProjectRun["startedBy"], { kind: "integration" }>["slack"]
+>;
+
+/** "Ann in #support on Slack", or "#support on Slack" when the sender is unknown. */
+export const slackStarterText = (slack: SlackStart): string =>
+  `${slack.senderName ? `${slack.senderName} in ` : ""}#${
+    slack.channelName ?? slack.channelId
+  } on Slack`;
+
+/**
+ * Who started a run from Slack, linking to the thread. It sits above the
+ * row's stretched link, like {@link ItemKey}.
+ */
+export function SlackStarter({ slack }: { slack: SlackStart }) {
+  return (
+    <Box
+      component="a"
+      href={slack.permalink}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-started-by="integration"
+      data-testid="slack-starter"
+      title="Open the thread in Slack"
+      onClick={(event: React.MouseEvent) => {
+        event.stopPropagation();
+      }}
+      sx={{
+        position: "relative",
+        zIndex: 1,
+        color: "primary.main",
+        textDecoration: "none",
+        "&:hover": { textDecoration: "underline" },
+      }}
+    >
+      {slackStarterText(slack)}
+    </Box>
+  );
+}
+
 /** Who started a run, from the viewer's side: their own runs read "you". */
 export function startedByText(
   startedBy: ProjectRun["startedBy"],
@@ -206,7 +246,9 @@ export function startedByText(
       return `Run now by ${runNowByText(startedBy.user, viewerUserId)} · ${label}`;
     }
     case "integration":
-      return integrationLabel(startedBy.provider);
+      return startedBy.slack
+        ? slackStarterText(startedBy.slack)
+        : integrationLabel(startedBy.provider);
     case "system":
       return "System";
   }
@@ -229,6 +271,9 @@ export function StartedBy({
           : `Run now by ${runNowByText(startedBy.user, viewerUserId)}`}
       </Box>
     );
+  }
+  if (startedBy.kind === "integration" && startedBy.slack) {
+    return <SlackStarter slack={startedBy.slack} />;
   }
   const text = startedByText(startedBy, viewerUserId);
   const quiet = text === "you" || startedBy.kind === "system";

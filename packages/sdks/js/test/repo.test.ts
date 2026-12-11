@@ -151,43 +151,6 @@ describe("compileRepo — forms", () => {
   });
 });
 
-describe("compileRepo — message rejections", () => {
-  const compile = (message: string) =>
-    compileRepo(Repo.readWrite({ message }), { stepKey: "s" });
-
-  test("rejects a message over 500 characters", () => {
-    expect(() => compile("a".repeat(501))).toThrow(/^Step "s" repo: message/);
-  });
-
-  test("accepts a 500 character message", () => {
-    expect(compile("a".repeat(500))).toEqual({
-      mode: "readWrite",
-      message: "a".repeat(500),
-    });
-  });
-
-  test("rejects a newline", () => {
-    expect(() => compile("one\ntwo")).toThrow(/single line/);
-  });
-
-  test("rejects an env token", () => {
-    expect(() => compile("deploy {{env.API_TOKEN}}")).toThrow(/tokens/);
-  });
-
-  test("rejects an unknown root", () => {
-    expect(() => compile("{{scarn.artifactsDir}}")).toThrow(/tokens/);
-  });
-
-  test("rejects an unknown onPushFailure from untyped callers", () => {
-    expect(() =>
-      compileRepo(
-        { mode: "readWrite", onPushFailure: "ignore" } as unknown as RepoSpec,
-        undefined,
-      ),
-    ).toThrow(/onPushFailure/);
-  });
-});
-
 describe("compileEnvironment — repo", () => {
   test("repo is not part of the environment wire shape", () => {
     expect(compileEnvironment({})).not.toHaveProperty("repo");

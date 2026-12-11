@@ -3,9 +3,18 @@
  * narrowed deep links show removable chips, the toolbar's filter menus list
  * the facets, and empty lists say why.
  */
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  mock,
+  test,
+} from "bun:test";
 import { withProjectRoute } from "@/components/tasks/tasks-test-support";
 import type { ProjectRun, RunsCounts } from "./runs-api";
+import { RUNS_SEARCH_DEBOUNCE_MS } from "./runs-params";
 import {
   automationId,
   buildCounts,
@@ -151,6 +160,7 @@ describe("RunsList", () => {
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     cleanup();
   });
 
@@ -301,12 +311,16 @@ describe("RunsList", () => {
 
   test("writes search to the URL once typing settles", async () => {
     await renderList("status=all");
+    jest.useFakeTimers();
     fireEvent.change(page().getByLabelText("Search runs"), {
       target: { value: "  login " },
     });
+    act(() => {
+      jest.advanceTimersByTime(RUNS_SEARCH_DEBOUNCE_MS - 1);
+    });
     expect(state.replaced).toEqual([]);
-    await act(async () => {
-      await Bun.sleep(400);
+    act(() => {
+      jest.advanceTimersByTime(1);
     });
     expect(state.replaced).toEqual(["/alice/demo/runs?status=all&q=login"]);
   });

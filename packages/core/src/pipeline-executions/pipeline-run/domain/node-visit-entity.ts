@@ -42,7 +42,10 @@ type NodeVisitBaseProps = {
   createdByUserId: UuidV7 | null;
   createdAt: Date;
   completedAt: Date | null;
-  /** A step visit's conversation, set by its first hand-off; null otherwise. */
+  /**
+   * A step visit's conversation: a keyed step's, set when it is entered,
+   * else its Task's, set by its first hand-off; null otherwise.
+   */
   conversationId: UuidV7 | null;
 };
 
@@ -224,6 +227,19 @@ export class StepVisitEntity extends NodeVisitEntityBase<StepVisitProps> {
 
   withTaskId(taskId: UuidV7): StepVisitEntity {
     return new StepVisitEntity({ ...this.props, taskId });
+  }
+
+  withConversationId(conversationId: UuidV7): StepVisitEntity {
+    return new StepVisitEntity({ ...this.props, conversationId });
+  }
+
+  /** A keyed visit waiting for its conversation's turn: open, with a conversation and no Task. */
+  get isHeld(): boolean {
+    return (
+      this.status === "active" &&
+      this.taskId === null &&
+      this.conversationId !== null
+    );
   }
   get result(): JsonValue | null {
     return this.props.result;

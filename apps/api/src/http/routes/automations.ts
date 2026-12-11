@@ -19,6 +19,7 @@ import { runScheduleNow } from "@scarn/core/pipeline-definitions/automation/appl
 import {
   automationListItemSchema,
   automationSchema,
+  enableAutomationResultSchema,
   publishAutomationResultSchema,
   runAutomationScheduleResultSchema,
   workItemAutomationSchema,
@@ -142,10 +143,15 @@ export const createAutomationRoutes = (appContext: AppContext) =>
           {
             params: automationParamsSchema,
             response: responseSchemas({
-              200: automationSchema,
+              200: enableAutomationResultSchema,
               ...errorResponses,
             }),
-            detail: { operationId: "enableAutomation", tags },
+            detail: {
+              operationId: "enableAutomation",
+              description:
+                "Enables a project automation. `warnings` lists what the author should know but that doesn't fail the enable, e.g. another enabled automation also handles `slack.mention`.",
+              tags,
+            },
           },
           async ({ params, auth }) =>
             Result.unwrap(

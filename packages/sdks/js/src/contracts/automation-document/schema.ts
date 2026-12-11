@@ -34,7 +34,8 @@
  * - Every rule has a `key` (letters, digits, `_` and `-`), unique within the
  *   automation.
  * - `scope` limits `event`: work-item automations react to `self.attached`
- *   and `child.*`, project automations to `workItem.*` and `schedule`.
+ *   and `child.*`, project automations to `workItem.*`, `schedule` and
+ *   `slack.mention`.
  * - A `schedule` rule also has `cron` (5 fields or an `@` alias, see
  *   `cron.ts`), an optional IANA `timezone` (default `UTC`) and an optional
  *   `concurrency` (`{ max, waiting }`, default `{ max: 1, waiting: 0 }`), its
@@ -44,17 +45,20 @@
  *   default, or `"all"`), `routes`, each with an optional `when`, and
  *   `otherwise`. A rule with one target compiles to one route without `when`.
  * - Each route is a target: `step` (a step key, with args) or `pipeline` (a
- *   pipeline key), each started for the work item `on` names (`"workItem"`,
- *   the one the rule is about, or `"child"`, only on `child.*` events);
- *   `attach` (another automation's key, project scope only); or `skip`.
- *   `schedule` rules are about no work item: they only start steps, without
- *   `on`, or skip.
+ *   pipeline key, with args bound to its input), each started for the work
+ *   item `on` names (`"workItem"`, the one the rule is about, or `"child"`,
+ *   only on `child.*` events); `attach` (another automation's key, project
+ *   scope only); or `skip`. `schedule` rules are about no work item: they
+ *   start steps and pipelines without `on`, or skip, and never attach.
+ *   `slack.mention` rules are about no work item too, and only start
+ *   pipelines (without `on`) or skip: the reply comes from the run's output.
  * - Refs in `when` and `args` read the event: `event.workItem.<prop>`,
  *   `event.child.<prop>` (on `child.*` events) and `event.label` (on
  *   `workItem.label.added`), where `<prop>` is `title`, `description`,
  *   `labels`, `state` or `fields.<name>`; on `schedule`, only
  *   `event.schedule.key`, `.scheduledFor`, `.previousScheduledFor` and
- *   `.timezone`. Args use the pipeline arg format (a ref string,
+ *   `.timezone`; on `slack.mention`, `event.mention.<text|userId|userName|ts>`
+ *   and `event.thread.<key|channelId|channelName|threadTs|isNew>`. Args use the pipeline arg format (a ref string,
  *   `{ "value": ... }` or `{ "list": [...] }`).
  *
  * The schema checks structure and that events fit the scope. Whether `to`
@@ -86,13 +90,14 @@ export const WORK_ITEM_AUTOMATION_EVENTS = [
 
 /**
  * Events of a project automation: about any top-level work item in the
- * project, and `schedule`, which is about no work item.
+ * project, and `schedule` and `slack.mention`, which are about no work item.
  */
 export const PROJECT_AUTOMATION_EVENTS = [
   "workItem.created",
   "workItem.ready",
   "workItem.label.added",
   "schedule",
+  "slack.mention",
 ] as const;
 
 export const AUTOMATION_EVENTS = [
@@ -100,7 +105,7 @@ export const AUTOMATION_EVENTS = [
   ...PROJECT_AUTOMATION_EVENTS,
 ] as const;
 
-/** Events about a work item: every event but `schedule`. */
+/** Events about a work item: every event but `schedule` and `slack.mention`. */
 export const WORK_ITEM_EVENTS = [
   ...WORK_ITEM_AUTOMATION_EVENTS,
   "workItem.created",
@@ -133,7 +138,7 @@ export function eventHasChild(event: AutomationEvent): boolean {
 
 /** Whether `event` is about a work item, so its targets start for one (`on`). */
 export function eventHasWorkItem(event: AutomationEvent): boolean {
-  return event !== "schedule";
+  return event !== "schedule" && event !== "slack.mention";
 }
 
 const keySchema = z.string().min(1);
@@ -143,14 +148,17 @@ const stepTargetShape = {
   kind: z.literal("step"),
   to: keySchema,
   args: z.record(z.string().min(1), argValueSchema).optional(),
-  /** Required on events about a work item; left out on `schedule` rules. */
+  /** Required on events about a work item; left out on events about none. */
   on: subjectSchema.optional(),
 };
 
 const pipelineTargetShape = {
   kind: z.literal("pipeline"),
   to: keySchema,
-  on: subjectSchema,
+  /** The run's input, bound from event refs and literals; omitted means `{}`. */
+  args: z.record(z.string().min(1), argValueSchema).optional(),
+  /** Required on events about a work item; left out on events about none. */
+  on: subjectSchema.optional(),
 };
 
 const attachTargetShape = {
@@ -252,9 +260,20 @@ export const scheduleRuleSchema = z.strictObject({
 /** The most named concurrency groups one schedule rule may join. */
 export const MAX_SCHEDULE_CONCURRENCY_GROUPS = 1;
 
+/**
+ * A `slack.mention` rule: starts a pipeline whenever someone mentions the
+ * bot in a mapped channel. It has no schedule settings.
+ */
+export const slackMentionRuleSchema = z.strictObject({
+  key: ruleKeySchema,
+  event: z.literal("slack.mention"),
+  next: automationNextSchema,
+});
+
 export const automationRuleSchema = z.discriminatedUnion("event", [
   eventRuleSchema,
   scheduleRuleSchema,
+  slackMentionRuleSchema,
 ]);
 
 export type ScheduleRule = z.infer<typeof scheduleRuleSchema>;
@@ -331,19 +350,32 @@ export const automationDocumentSchema = z
       }
       for (const { target, path } of targetsOf(rule)) {
         const at = ["rules", index, "next", ...path];
-        if (rule.event === "schedule") {
-          if (target.kind === "pipeline" || target.kind === "attach") {
-            ctx.addIssue({
-              code: "custom",
-              message: `A schedule rule can only start a step or skip; "${target.kind}" needs a work item, so start a step that creates one instead`,
-              path: [...at, "kind"],
-            });
-          }
-          if (target.kind === "step" && target.on !== undefined) {
+        if (!eventHasWorkItem(rule.event)) {
+          if (target.kind === "attach") {
             ctx.addIssue({
               code: "custom",
               message:
-                'A schedule rule\'s step runs for no work item, so it has no "on"',
+                rule.event === "slack.mention"
+                  ? 'A slack.mention rule can\'t "attach": attaching needs a work item; start a pipeline instead'
+                  : 'A schedule rule can\'t "attach": attaching needs a work item, so start a step or pipeline that creates one instead',
+              path: [...at, "kind"],
+            });
+          }
+          if (target.kind === "step" && rule.event === "slack.mention") {
+            ctx.addIssue({
+              code: "custom",
+              message:
+                "A slack.mention rule can't start a step: the reply comes from a pipeline run's output, so start a pipeline instead",
+              path: [...at, "kind"],
+            });
+          }
+          if (
+            (target.kind === "step" || target.kind === "pipeline") &&
+            target.on !== undefined
+          ) {
+            ctx.addIssue({
+              code: "custom",
+              message: `A ${rule.event} rule's ${target.kind} runs for no work item, so it has no "on"`,
               path: [...at, "on"],
             });
           }
@@ -356,10 +388,13 @@ export const automationDocumentSchema = z
             path: ["rules", index, "next"],
           });
         }
-        if (target.kind === "step" && target.on === undefined) {
+        if (
+          (target.kind === "step" || target.kind === "pipeline") &&
+          target.on === undefined
+        ) {
           ctx.addIssue({
             code: "custom",
-            message: `A step target needs "on": "workItem"${eventHasChild(rule.event) ? ' or "child"' : ""}`,
+            message: `A ${target.kind} target needs "on": "workItem"${eventHasChild(rule.event) ? ' or "child"' : ""}`,
             path: [...at, "on"],
           });
         }

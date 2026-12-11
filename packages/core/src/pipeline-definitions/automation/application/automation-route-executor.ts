@@ -137,14 +137,15 @@ const startPipeline = async (
   const created = await createPipelineRun(
     {
       projectId: on.projectId,
-      workItemId: on.id,
-      pipelineDefinitionId: handle.id,
+      pipeline: handle.id,
+      workItemId: parseUuidV7(on.id),
+      input: resolveTargetArgs(target.args, context) ?? {},
+      startedBy: { automationId: automation.id },
     },
     {
       ...deps.pipelineRuns,
       pipelineGraphRepo: deps.pipelineGraphRepo,
       userAuthz: deps.systemAuthz,
-      triggeredBy: { automationId: automation.id },
       dbExecutor: tx,
     },
   );

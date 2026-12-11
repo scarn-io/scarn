@@ -1,11 +1,8 @@
 import { beforeAll, describe, expect } from "bun:test";
-import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
-import { getDb } from "@/lib/db";
-import { workItems } from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
@@ -97,17 +94,6 @@ describe("task work item input and prompt Tasks", () => {
       ),
     );
 
-  const loadItem = async (workItemId: UuidV7) => {
-    const [row] = await getDb()
-      .select({ platformKey: workItems.platformKey, title: workItems.title })
-      .from(workItems)
-      .where(eq(workItems.id, workItemId));
-    if (!row) {
-      throw new Error(`Expected work item ${workItemId}`);
-    }
-    return row;
-  };
-
   const postTask = (body: Record<string, unknown>) =>
     apiClient.api.tasks.post(
       body as Parameters<typeof apiClient.api.tasks.post>[0],
@@ -142,11 +128,6 @@ describe("task work item input and prompt Tasks", () => {
     async () => {
       const { projectId, headers, stepDefinition } = requireSetup();
       const item = await seedWorkItem(projectId);
-      await getDb()
-        .update(workItems)
-        .set({ fields: { "Severity:": "high" } })
-        .where(eq(workItems.id, item));
-      const { title } = await loadItem(item);
       const document = singleStepPipelineDocument(
         `work_item_input_${crypto.randomUUID()}`,
         stepDefinition.key,
@@ -157,12 +138,11 @@ describe("task work item input and prompt Tasks", () => {
         projectId,
         {
           ...document,
-          workItemFields: { severity: "Severity:" },
           start: {
             ...document.start,
             args: {
-              subject: "workItem.title",
-              severity: "workItem.fields.severity",
+              subject: { value: "Fix login" },
+              severity: { value: "high" },
             },
           },
         },
@@ -183,7 +163,10 @@ describe("task work item input and prompt Tasks", () => {
         }).get({ headers }),
       );
 
-      expect(task.inputJson).toEqual({ subject: title, severity: "high" });
+      expect(task.inputJson).toEqual({
+        subject: "Fix login",
+        severity: "high",
+      });
     },
     30_000,
   );

@@ -242,13 +242,18 @@ export function JunctionNode({ data, selected }: NodeProps<MemberNodeType>) {
   );
 }
 
-/** A `schedule` rule with its cron: an entry point that fires on time. */
+/** A `schedule` rule with its cron, or a `slack.mention` rule: an entry point with no work item. */
 export function TriggerNode({ data, selected }: NodeProps<MemberNodeType>) {
+  const node = data.node;
   return (
     <Pill
       data={data}
       selected={selected}
-      icon="schedule"
+      icon={
+        node.kind === "trigger" && node.event === "slack.mention"
+          ? "event"
+          : "schedule"
+      }
       color={palette.attention}
       caption={ruleCaption(data.node)}
     />

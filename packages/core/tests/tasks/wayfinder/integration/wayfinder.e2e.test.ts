@@ -93,6 +93,7 @@ describe("wayfinder end to end", () => {
         unchangedPipelines: [],
         publishedAutomations: ["wayfinder"],
         unchangedAutomations: [],
+        automationWarnings: [],
         mcpServers: [],
       });
     },

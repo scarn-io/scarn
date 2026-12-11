@@ -1,11 +1,12 @@
 ---
 title: Ask @scarn in Slack
-description: Add Scarn's bot to Slack channels so anyone there can start a chat with @scarn and get the answer in the thread
+description: Add Scarn's bot to Slack channels so anyone there can run a pipeline with @scarn and get its reply in the thread
 ---
 
 Add **@scarn** to your Slack channels, and anyone there can write
-`@scarn <request>` to start a [chat](/scarn/how-to/chats/) about your repo.
-Scarn answers in the thread.
+`@scarn <request>` to run a pipeline of yours. A
+[project automation](/scarn/guides/automations/#slack-mentions) says which
+pipeline, and the run's reply posts in the thread.
 
 ## Add @scarn
 
@@ -18,53 +19,106 @@ Open **Project settings → Integrations → Add to Slack** and approve the app
    one project at most.
 3. **Add @scarn to each channel**: click **Add @scarn** for a public channel;
    run `/invite @scarn` in a private one.
-4. **Try it**: post `@scarn what does this repo do?` in a chosen channel.
+4. **Handle mentions**: enable an automation with a `slack.mention` rule. The
+   card lists the automations that handle mentions.
+5. **Try it**: post `@scarn what does this repo do?` in a chosen channel.
+
+## Write the pipeline and the rule
+
+The pipeline takes the request and the thread's key as input, and declares an
+[output](/scarn/guides/pipelines/#output) with a string `reply`: that is what
+the thread sees.
+
+```typescript
+export default definePipeline({
+  key: "slack-request",
+  input: z.object({ request: z.string(), threadKey: z.string() }),
+  output: z.object({ reply: z.string() }),
+  start: (run) => screen({ request: run.input.request }),
+  flow: [
+    screen.settings({ conversation: (r) => r.run.input.threadKey }).next({
+      routes: [
+        {
+          when: (r) => equal(r.result.safe, true),
+          to: (r) => answer({ request: r.input.request }),
+        },
+      ],
+      otherwise: refused,
+    }),
+    answer
+      .settings({ conversation: (r) => r.run.input.threadKey })
+      .next(answered),
+  ],
+});
+```
+
+`screen` judges whether the request is safe to act on; `answer` answers it.
+`refused` and `answered` are `succeed` nodes that set the `reply`, such as
+`succeed("answered", (r) => ({ reply: r.result.summary }))`. Both steps name
+the thread as their [conversation](/scarn/guides/pipelines/#conversation-keys),
+so a later mention in the thread resumes each step's session, and screening
+understands "ok, fix it then".
+
+A project automation starts it:
+
+```typescript
+export default defineAutomation({
+  key: "slack",
+  scope: "project",
+  rules: [
+    onEvent({
+      key: "answer-mentions",
+      event: "slack.mention",
+      to: (r) =>
+        slackRequest({ request: r.mention.text, threadKey: r.thread.key }),
+    }),
+  ],
+});
+```
+
+Push both, then turn the automation on with `scarn automations enable slack`.
+Publishing fails with `AUTOMATION_SLACK_TARGET_NO_REPLY` when the pipeline's
+output has no string `reply`.
 
 ## Mention it
 
-`@scarn <request>` starts a chat. No Scarn account is needed: the integration
-starts the chat, and the message shows its Slack sender's name. Scarn reacts
-👀, replies "On it" with a link, then posts the agent's answer, with any branch
-it pushed. A failed run posts ❌ with **View run** and **Retry**; a cancelled
-one says who cancelled it.
+`@scarn <request>` runs the automation's pipeline. No Scarn account is needed:
+the automation starts the run, and the run page shows its Slack sender and
+channel. For the first run in a thread, Scarn reacts 👀 and replies "On it"
+with **View run**; a later mention in the thread gets 👀. When the run ends,
+Scarn posts its `reply` with **View run**, cut at Slack's length limits. A
+failed run posts ❌ and what kind of error it was; a cancelled one says who
+cancelled it. A run that succeeds without a `reply` posts "The pipeline
+returned no reply." A rerun or steer that completes the run again posts its new
+result once.
 
-The thread is one conversation. Mention @scarn in it again, even a week later,
-and the agent answers with the whole thread as context. Messages without
-@scarn are ignored. Replies typed in Scarn reach the agent but don't appear in
-Slack; their answers do.
+A thread runs one request at a time. Mention @scarn in it while a run is open
+and the mention waits: Scarn replies "Queued behind the previous request" and
+starts it when the open one ends. Up to 10 mentions can wait per thread; past
+that, only the sender is told the thread is busy. Each mention is its own run,
+answered in order: mentions sent close together aren't merged. Messages
+without @scarn are ignored.
 
 A mention starts nothing, and only its sender sees why, if its channel isn't
-chosen, nothing follows @scarn, the settings below don't work, or a
-concurrency limit is full.
-
-## Choose its settings
-
-**Chat settings** on the card are the
-[chat defaults](/scarn/how-to/chats/#set-the-chat-defaults) fields. Each uses
-the project default or its own value. Changes apply to new threads only.
-
-## Let it push
-
-@scarn starts read-only: **Agent can push** is off for Slack even when the
-project's chats can push. The agent answers and proposes changes.
-
-Turn it on and the agent pushes a feature branch and names it in its answer.
-Later mentions in the thread continue on that branch. See
-[Git and branches](/scarn/how-to/chats/#git-and-branches).
-
-:::caution
-Anyone in the chosen channels can then ask the agent to push branches to this
-repo. Protect your base branch.
-:::
+chosen, nothing follows @scarn, no enabled automation has a `slack.mention`
+rule that matches, or the run couldn't start. A rule that targets `skip` posts
+nothing at all.
 
 ## Who can use it
 
 - **Anyone in a chosen channel can start runs**, guests included. Choosing a
   channel trusts its members.
-- **The channel sees the agent's answers.** The agent writes what it's asked
-  to.
-- **The agent can read any Task in the project**, including other chats. See
-  [What a chat can read](/scarn/how-to/chats/#what-a-chat-can-read).
+- **The pipeline's steps decide what a run can do.** Each step's
+  [repo access](/scarn/reference/sdk/#repo) and `project` grants apply; a run
+  from Slack has no work item, so `self` and `children` grants don't. A step
+  with `Repo.readWrite()` can push branches for anyone in the channel.
+- **The channel sees the reply.** The agent writes what it's asked to; a
+  screening step before the answering one is the place to refuse requests.
+
+:::caution
+Anyone in the chosen channels can start the pipeline. Keep its steps read-only
+unless you mean them to push, and protect your base branch.
+:::
 
 ## Remove it
 

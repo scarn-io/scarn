@@ -32,59 +32,39 @@ function finishLane(run: RunSimulator, item: number, confidence = 0.9) {
 }
 
 describe("decide: reruns in a linear chain", () => {
-  test.concurrent(
-    "supersedes the visit and everything after it, re-resolving args from the current work item",
-    () => {
-      const run = new RunSimulator(bugPipeline(), bugSteps).start();
-      run.succeed("evaluate", evaluation);
-      run.succeed("reproduce-from-logs", reproduced);
-      const reproduceTask = run.latestTaskId(
-        run.visits("reproduce-from-logs")[0]?.id as string,
-      );
-      const failingTestTask = run.latestTaskId(run.open("failing-test").id);
-      run.state.workItem.fields = {
-        ...run.state.workItem.fields,
-        "What are the Company Name(s):": "Globex",
-      };
-      const target = run.visits("reproduce-from-logs")[0];
-      run.rerun(target?.id as string, "try again");
-      expect(run.trail()).toEqual([
-        "evaluate:succeeded",
-        "reproduce-from-logs:superseded",
-        "failing-test:superseded",
-        "reproduce-from-logs:active",
-      ]);
-      expect(run.cancelledTasks()).toEqual([failingTestTask]);
-      const fresh = run.open("reproduce-from-logs");
-      expect(fresh).toMatchObject({
-        fromVisitId: target?.fromVisitId,
-        transition: target?.transition,
-        createdByUserId: "rerunner",
-      });
-      expect(fresh.input["companyNames"]).toBe("Acme");
-      expect(run.queued()).toHaveLength(1);
-      expect(run.queued()[0]).toMatchObject({
-        visitId: fresh.id,
-        previousTaskId: reproduceTask,
-        message: "try again",
-      });
-      const late = run.succeedTask(failingTestTask, { testPath: "x" });
-      expect(late.ignored?.message).toContain("superseded");
-    },
-  );
-
-  test.concurrent(
-    "rerunning the start visit resolves start args from the current work item",
-    () => {
-      const run = new RunSimulator(bugPipeline(), bugSteps).start();
-      run.state.workItem.fields = {
-        ...run.state.workItem.fields,
-        "What are the Company Name(s):": "Globex",
-      };
-      run.rerun(run.open("evaluate").id);
-      expect(run.open("evaluate").input["companyNames"]).toBe("Globex");
-    },
-  );
+  test.concurrent("supersedes the visit and everything after it", () => {
+    const run = new RunSimulator(bugPipeline(), bugSteps).start();
+    run.succeed("evaluate", evaluation);
+    run.succeed("reproduce-from-logs", reproduced);
+    const reproduceTask = run.latestTaskId(
+      run.visits("reproduce-from-logs")[0]?.id as string,
+    );
+    const failingTestTask = run.latestTaskId(run.open("failing-test").id);
+    const target = run.visits("reproduce-from-logs")[0];
+    run.rerun(target?.id as string, "try again");
+    expect(run.trail()).toEqual([
+      "evaluate:succeeded",
+      "reproduce-from-logs:superseded",
+      "failing-test:superseded",
+      "reproduce-from-logs:active",
+    ]);
+    expect(run.cancelledTasks()).toEqual([failingTestTask]);
+    const fresh = run.open("reproduce-from-logs");
+    expect(fresh).toMatchObject({
+      fromVisitId: target?.fromVisitId,
+      transition: target?.transition,
+      createdByUserId: "rerunner",
+    });
+    expect(fresh.input["companyNames"]).toBe("Acme");
+    expect(run.queued()).toHaveLength(1);
+    expect(run.queued()[0]).toMatchObject({
+      visitId: fresh.id,
+      previousTaskId: reproduceTask,
+      message: "try again",
+    });
+    const late = run.succeedTask(failingTestTask, { testPath: "x" });
+    expect(late.ignored?.message).toContain("superseded");
+  });
 
   test.concurrent(
     "rerunning after the run finished reopens it, and gives maxRuns a fresh allowance",

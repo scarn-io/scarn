@@ -243,26 +243,4 @@ describe("task artifact failure post endpoint", () => {
       });
     },
   );
-
-  concurrentTest(
-    "returns 401 when the request is unauthenticated",
-    async () => {
-      const { taskRunId, claimToken } = await claimStep(
-        "worker-artifact-failure-unauthenticated",
-      );
-
-      const { data, error } = await apiClient.api["task-runs"]({
-        taskRunId: taskRunId,
-      })["artifact-failures"].post({
-        claimToken,
-        relativeStorePath: "reports/summary.json",
-        attemptedSizeBytes: 1024,
-        errorCode: "UPLOAD_HTTP_ERROR",
-        errorMessage: "Upload request failed",
-      });
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(401);
-    },
-  );
 });

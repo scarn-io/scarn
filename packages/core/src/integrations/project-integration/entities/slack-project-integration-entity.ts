@@ -2,7 +2,6 @@ import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import type { ChatConfigLayer } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import {
   createSharedProps,
@@ -22,16 +21,9 @@ export type SlackProjectIntegrationScope = {
   channels: SlackChannelRef[];
 };
 
-/**
- * The chat config a mention starts its chat with, as an override of the
- * project's chat defaults: an absent field is "Use project default".
- */
-export type SlackIntegrationSettings = ChatConfigLayer;
-
 export type SlackProjectIntegrationProps = ProjectIntegrationEntityBaseProps & {
   installationRef: string;
   scope: SlackProjectIntegrationScope;
-  settings: SlackIntegrationSettings;
 };
 
 export type CreateSlackProjectIntegrationProps = {
@@ -40,19 +32,6 @@ export type CreateSlackProjectIntegrationProps = {
   installationRef: string;
   scope: SlackProjectIntegrationScope;
 };
-
-/**
- * A new integration's settings: read-only git, set explicitly rather than
- * inherited, so allowing pushes for the project's chats doesn't reach Slack.
- * Every other field uses the project default.
- */
-export const newSlackIntegrationSettings = (): SlackIntegrationSettings => ({
-  git: { baseBranch: null, gitCredentials: "none" },
-});
-
-const copySettings = (
-  settings: SlackIntegrationSettings,
-): SlackIntegrationSettings => structuredClone(settings);
 
 const normalizeChannels = (
   channels: readonly SlackChannelRef[],
@@ -92,7 +71,8 @@ const normalizeSlackScope = (
 
 /**
  * A Slack workspace integration (ADR 0023): `@scarn` mentions in its
- * channels start chats in the project, configured by its settings.
+ * channels start the project's automations with a `slack.mention` rule
+ * (ADR 0027).
  * `installationRef` is the workspace's `slack_installations` id, shared by
  * every project connected to that workspace.
  */
@@ -101,10 +81,9 @@ export class SlackProjectIntegration extends ProjectIntegrationEntityBase {
   public readonly category = "chat" as const;
   public readonly installationRef: string;
   public readonly scope: SlackProjectIntegrationScope;
-  public readonly settings: SlackIntegrationSettings;
 
   private constructor(props: SlackProjectIntegrationProps) {
-    const { installationRef, scope, settings, ...baseProps } = props;
+    const { installationRef, scope, ...baseProps } = props;
     super(baseProps);
     const trimmed = installationRef.trim();
     if (!trimmed) {
@@ -115,7 +94,6 @@ export class SlackProjectIntegration extends ProjectIntegrationEntityBase {
     }
     this.installationRef = trimmed;
     this.scope = scope;
-    this.settings = settings;
   }
 
   static create(
@@ -125,7 +103,6 @@ export class SlackProjectIntegration extends ProjectIntegrationEntityBase {
       ...createSharedProps({ ...props, id: props.id ?? createUuidV7() }),
       installationRef: props.installationRef,
       scope: normalizeSlackScope(props.scope),
-      settings: newSlackIntegrationSettings(),
     });
   }
 
@@ -143,19 +120,6 @@ export class SlackProjectIntegration extends ProjectIntegrationEntityBase {
         teamId: this.scope.teamId,
         channels: normalizeChannels(channels),
       },
-    }) as this;
-  }
-
-  /**
-   * The integration with `settings` as its chat config override. Validate
-   * them first (`validateChatConfig`, inheriting the project's chat
-   * defaults).
-   */
-  withSettings(settings: SlackIntegrationSettings, updatedAt: Date): this {
-    return new SlackProjectIntegration({
-      ...this.props(),
-      settings: copySettings(settings),
-      updatedAt,
     }) as this;
   }
 
@@ -202,7 +166,6 @@ export class SlackProjectIntegration extends ProjectIntegrationEntityBase {
       ...this.baseJSON(),
       installationRef: this.installationRef,
       scope: this.scope,
-      settings: this.settings,
     };
   }
 
@@ -219,7 +182,6 @@ export class SlackProjectIntegration extends ProjectIntegrationEntityBase {
           name: channel.name,
         })),
       },
-      settingsJson: copySettings(this.settings),
       lastSyncedAt: null,
       firstSyncHorizonDays: null,
     };

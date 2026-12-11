@@ -316,8 +316,6 @@ export async function createTaskPlaneWorkerClient(
     reportTaskRunBaseCommit: async (input) =>
       await planeClient.reportTaskRunBaseCommit(input),
     loadTaskLogLines: buildLoadTaskLogLines(planeClient),
-    readTaskRunWorkItem: async (input) =>
-      await planeClient.readTaskRunWorkItem(input),
     workItems: {
       upsertTaskRunWorkItems: (input) =>
         relayWorkItemsAnswer(() => planeClient.upsertTaskRunWorkItems(input)),

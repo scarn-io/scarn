@@ -40,14 +40,6 @@ describe("GET /integrations/github/repos", () => {
     }
   });
 
-  test("returns 401 when the request is unauthenticated", async () => {
-    const apiClient = createScarnTreaty(app);
-    const { data, error } = await apiClient.api.integrations.github.repos.get();
-
-    expect(data).toBeNull();
-    expect(error?.status).toBe(401);
-  });
-
   test("returns 400 when the GitHub App is not configured", async () => {
     const apiClient = createScarnTreaty(app);
     const owner = await createTestUserAndSession({

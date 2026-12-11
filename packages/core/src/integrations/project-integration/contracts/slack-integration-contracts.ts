@@ -1,12 +1,11 @@
 import { z } from "zod";
-import { chatConfigLayerInputSchema } from "@scarn/core/conversations/chat-config/domain/chat-config";
-import { chatConfigSchema } from "@scarn/core/conversations/chat-config/contracts/chat-defaults-contracts";
 import { slackProjectIntegrationSchema } from "./project-integration-contracts";
 
 /**
  * `GET /projects/:projectId/integrations/slack/channels`, `GET` and `PATCH
  * /projects/:projectId/integrations/:integrationId/slack` (Phase 3 of
- * `docs/plans/slack-integration.md`).
+ * `docs/plans/slack-integration.md`, Phase 8 of
+ * `docs/plans/slack-mention-pipelines.md`).
  */
 
 /** A channel the picker offers: public channels, plus private ones the bot is in. */
@@ -35,20 +34,10 @@ const slackChannelChoiceSchema = z.strictObject({
   join: z.boolean().optional(),
 });
 
-/**
- * Replaces the channels, the settings or both. `channels` is the whole
- * list; `settings` replaces the chat config override as a whole (an absent
- * field is "Use project default").
- */
-export const updateSlackIntegrationBodySchema = z
-  .strictObject({
-    channels: z.array(slackChannelChoiceSchema).max(100).optional(),
-    settings: chatConfigLayerInputSchema.optional(),
-  })
-  .refine(
-    (body) => body.channels !== undefined || body.settings !== undefined,
-    { message: "set channels, settings or both" },
-  );
+/** Replaces the channels: `channels` is the whole list. */
+export const updateSlackIntegrationBodySchema = z.strictObject({
+  channels: z.array(slackChannelChoiceSchema).max(100),
+});
 
 export type UpdateSlackIntegrationBody = z.input<
   typeof updateSlackIntegrationBodySchema
@@ -64,11 +53,25 @@ export const slackChannelJoinSchema = z.object({
   reason: z.string().nullable(),
 });
 
-/** The integration with live channel state and the config a new thread would get. */
+/**
+ * A project automation that handles mentions: its latest version has a
+ * `slack.mention` rule (decision 18 of `docs/plans/slack-mention-pipelines.md`).
+ */
+export const slackMentionAutomationSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  title: z.string().nullable(),
+  enabled: z.boolean(),
+});
+
+/** The integration with live channel state and the automations that handle its mentions. */
 export const slackIntegrationDetailSchema = z.object({
   integration: slackProjectIntegrationSchema,
-  /** The settings resolved over the project's chat defaults: what a new thread starts with. */
-  effective: chatConfigSchema,
+  /**
+   * In key order, enabled or not. A mention starts the first enabled one
+   * whose rule matches; more than one enabled is an overlap (decision 20).
+   */
+  handlingAutomations: z.array(slackMentionAutomationSchema),
 });
 
 export const updateSlackIntegrationResultSchema =
@@ -79,6 +82,9 @@ export const updateSlackIntegrationResultSchema =
 export type SlackChannelOption = z.infer<typeof slackChannelOptionSchema>;
 export type SlackChannelList = z.infer<typeof slackChannelListSchema>;
 export type SlackChannelJoin = z.infer<typeof slackChannelJoinSchema>;
+export type SlackMentionAutomationContract = z.infer<
+  typeof slackMentionAutomationSchema
+>;
 export type SlackIntegrationDetail = z.infer<
   typeof slackIntegrationDetailSchema
 >;

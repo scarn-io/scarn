@@ -2,8 +2,8 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
-import { resolveChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
-import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
+import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
+import { listSlackMentionAutomations } from "@scarn/core/pipeline-definitions/automation/application/slack-mention-checks";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 import { slackIntegrationToContract } from "@scarn/core/integrations/project-integration/application/project-integration-contract-mapper";
 import type { SlackIntegrationDetail } from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
@@ -20,15 +20,15 @@ import { loadProjectSlackIntegration } from "./slack-integration-access";
 
 export type SlackIntegrationDetailDeps = {
   timeProvider: TimeProvider;
-  projectRepo: Pick<ProjectRepo, "load">;
+  automationRepo: Pick<AutomationRepo, "listByProjectId">;
   slackInstallationRepo: Pick<SlackInstallationRepo, "findById">;
   slackThreadRepo: Pick<SlackThreadRepo, "listIntegrationIdsWithThreads">;
 };
 
 /**
  * The integration's contract with its installation, the live channel
- * states when the caller has them, and the config a new thread resolves
- * to over the project's chat defaults.
+ * states when the caller has them, and the project's automations that
+ * handle mentions.
  */
 export const toSlackIntegrationDetail = async (
   integration: SlackProjectIntegration,
@@ -37,9 +37,9 @@ export const toSlackIntegrationDetail = async (
   }: { channelStates: ReadonlyMap<string, SlackChannelState> | null },
   deps: SlackIntegrationDetailDeps,
 ): Promise<SlackIntegrationDetail> => {
-  const [installation, project, withThreads] = await Promise.all([
+  const [installation, handlingAutomations, withThreads] = await Promise.all([
     deps.slackInstallationRepo.findById(integration.installationRef as UuidV7),
-    deps.projectRepo.load(integration.projectId),
+    listSlackMentionAutomations(integration.projectId, deps.automationRepo),
     deps.slackThreadRepo.listIntegrationIdsWithThreads([integration.id]),
   ]);
   return {
@@ -52,10 +52,7 @@ export const toSlackIntegrationDetail = async (
         firstMentionAccepted: withThreads.has(integration.id),
       },
     ),
-    effective: resolveChatConfig({
-      surface: integration.settings,
-      project: project?.chatDefaults ?? null,
-    }),
+    handlingAutomations,
   };
 };
 

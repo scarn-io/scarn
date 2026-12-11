@@ -12,7 +12,6 @@ import { join, resolve } from "node:path";
 import { collectDefinitionsFromDirectory } from "@scarn/sdk/push";
 import {
   buildPipelineDocuments,
-  PIPELINE_BUILDER_TSCONFIG,
   STARTER_PIPELINE_FILE,
   STARTER_PIPELINE_JSON_FILE,
   STARTER_PIPELINE_JSON_FILENAME,
@@ -28,25 +27,15 @@ import {
   PIPELINE_AUTHORING_REFERENCE,
 } from "../src/lib/design-agent-assets";
 import { expectPhrase } from "./design-agent-prompt-helpers";
-import {
-  extractCompilableSnippets,
-  extractFencedBlocks,
-  KNOWN_FENCE_TAGS,
-  writeHarnessTsconfig,
-  writeSnippetFixtures,
-} from "./template-harness";
+import { extractFencedBlocks, KNOWN_FENCE_TAGS } from "./template-harness";
 
-// The default pipeline and the authoring reference are TEXT assets: nothing in
-// the normal typecheck looks at them, so an SDK signature change would silently
-// rot the material the `pipeline-designer` agent copies from. This suite
-// compiles the default pipeline plus every non-fragment snippet in
-// `AUTHORING.md` against the real SDK source, in ONE `tsc` invocation, under the
-// same compiler options the user's `.scarn/pipeline-builder/` directory uses,
-// then builds the default pipeline the way `scarn pipelines build` does.
+// The default pipeline and the authoring reference are TEXT assets the
+// `pipeline-designer` agent copies from. `bun run typecheck` compiles them
+// against the SDK (see `script/write-pipeline-asset-typecheck.ts`); this suite
+// checks their content and builds the default pipeline the way
+// `scarn pipelines build` does.
 
-const REPO_ROOT = resolve(import.meta.dir, "../../..");
 const CLI_NODE_MODULES = resolve(import.meta.dir, "../node_modules");
-const TSC = join(REPO_ROOT, "node_modules", ".bin", "tsc");
 const { name, source } = DEFAULT_PIPELINE_TEMPLATE;
 const RETIRED_PIPELINE_API = ["blockWhen", "signals:", "Rule.", "states:"];
 
@@ -233,85 +222,6 @@ describe("the health check catalog section", () => {
     expect(PIPELINE_AUTHORING_REFERENCE).not.toContain("playwright-mcp");
     expect(buildPipelineAuthoringReference()).not.toContain("playwright-mcp");
     expect(source).not.toContain("playwright-mcp");
-  });
-});
-
-describe("everything the agent is told to copy compiles against the SDK", () => {
-  let dir = "";
-  let elapsedMs = 0;
-  let output = "";
-  let exitCode = -1;
-
-  beforeAll(
-    () => {
-      dir = mkdtempSync(join(tmpdir(), "scarn-default-pipeline-"));
-
-      // The SDK is reached through `paths` (see writeHarnessTsconfig) but `zod` is
-      // a real resolution: Bun installs it per workspace, so borrow the CLI's.
-      symlinkSync(CLI_NODE_MODULES, join(dir, "node_modules"), "dir");
-
-      writeFileSync(join(dir, `${name}.ts`), source, "utf-8");
-
-      // The health check catalog's rendered examples, compiled the same way as
-      // the default pipeline — written directly from the exported array rather
-      // than re-extracted from markdown, since that array (not the generated
-      // section's markdown) is their source of truth.
-      for (const example of HEALTH_CHECK_CATALOG_EXAMPLES) {
-        writeFileSync(
-          join(dir, `health-check-${example.id}.ts`),
-          example.source,
-          "utf-8",
-        );
-      }
-
-      writeSnippetFixtures(dir);
-
-      const snippets = extractCompilableSnippets(PIPELINE_AUTHORING_REFERENCE);
-      expect(snippets.length).toBeGreaterThan(2);
-      snippets.forEach((snippet, index) => {
-        writeFileSync(
-          join(dir, `snippet-${String(index)}.ts`),
-          snippet,
-          "utf-8",
-        );
-      });
-
-      writeHarnessTsconfig({
-        dir,
-        repoRoot: REPO_ROOT,
-        tsconfig: PIPELINE_BUILDER_TSCONFIG,
-      });
-
-      const startedAt = Bun.nanoseconds();
-      const result = Bun.spawnSync([TSC, "-p", "tsconfig.json"], {
-        cwd: dir,
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      elapsedMs = (Bun.nanoseconds() - startedAt) / 1_000_000;
-      output = `${result.stdout.toString()}${result.stderr.toString()}`.trim();
-      exitCode = result.exitCode;
-      // A cold `tsc` invocation that typechecks the real (unbuilt) SDK source
-      // tree against the default pipeline, health-check examples, and
-      // authoring-doc snippets routinely takes several seconds — well past
-      // bun:test's default 5000ms hook timeout under CI load.
-    },
-    { timeout: 30_000 },
-  );
-
-  afterAll(() => {
-    if (dir) rmSync(dir, { recursive: true, force: true });
-  });
-
-  test("one tsc invocation reports zero errors", () => {
-    expect(output).toBe("");
-    expect(exitCode).toBe(0);
-  });
-
-  test("the harness actually compiled, rather than silently doing nothing", () => {
-    // A misconfigured `include` would produce an empty program and a clean
-    // exit. Any real compile of the SDK source costs far more than this.
-    expect(elapsedMs).toBeGreaterThan(50);
   });
 });
 

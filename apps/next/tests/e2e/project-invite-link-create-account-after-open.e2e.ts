@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { InvitePage } from "./models/pages/invite-page";
-import { LoginPage } from "./models/pages/login-page";
+import { DashboardPage } from "./models/pages/dashboard-page";
+import { signedOut } from "./support/auth-state";
 import { goToPage } from "./support/go-to-page";
 
 test("accepts an invite link when the invitee creates an account after opening the link", async ({
@@ -8,15 +9,12 @@ test("accepts an invite link when the invitee creates an account after opening t
   page,
 }) => {
   test.slow();
-  const ownerEmail = `owner-${crypto.randomUUID()}@scarn.local`;
   const inviteeEmail = `new-invitee-${crypto.randomUUID()}@scarn.local`;
 
-  const loginPage = await goToPage(page, LoginPage, LoginPage.path());
-  const ownerDashboard = await loginPage.signInAsDevUser(ownerEmail);
+  const ownerDashboard = await DashboardPage.goTo(page);
   const projectPage = await ownerDashboard.createProject({
     name: "Invite flow create account after open e2e",
-    gitUrl:
-      "https://github.com/example/invite-flow-create-account-after-open-e2e",
+    gitUrl: `https://github.com/example/invite-flow-create-account-after-open-e2e-${crypto.randomUUID()}`,
     description: "Covers invite flow when invitee signs up after opening link.",
   });
   const settingsPage = await projectPage.projectNav.goToSettings();
@@ -29,7 +27,7 @@ test("accepts an invite link when the invitee creates an account after opening t
   const inviteUrl = await successPanel.getInviteUrl();
   expect(inviteUrl).toContain("/invite/");
 
-  const inviteeContext = await browser.newContext();
+  const inviteeContext = await browser.newContext({ storageState: signedOut });
   const inviteePage = await inviteeContext.newPage();
   const invitePage = await goToPage(inviteePage, InvitePage, inviteUrl);
   const inviteLoginPage = await invitePage.clickSignInToAccept();

@@ -103,6 +103,11 @@ export type TaskEntityProps = {
   /** The cron time a scheduled Task runs for. */
   scheduledFor: Date | null;
   /**
+   * The pipeline run a step Task belongs to, which owns it (deleting the run
+   * deletes it). Omitted means null.
+   */
+  pipelineRunId?: UuidV7 | null | undefined;
+  /**
    * The resolved chat config of a chat Task (ADR 0025), copied when its
    * conversation starts; null on every other Task. A chat always has a
    * conversation. Omitted means null.

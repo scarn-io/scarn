@@ -3,16 +3,12 @@
  * to a pipeline JSON document with `definePipeline`.
  */
 export { definePipeline } from "./define-pipeline";
-export type { PipelineConfig, PipelineDefinition } from "./define-pipeline";
-export {
-  decision,
-  reply,
-  succeed,
-  fail,
-  stepRef,
-  workItem,
-  workItemField,
-} from "./nodes";
+export type {
+  Pipeline,
+  PipelineConfig,
+  PipelineDefinition,
+} from "./define-pipeline";
+export { decision, reply, succeed, fail, stepRef } from "./nodes";
 export type { DecisionActionOptions } from "./nodes";
 export { each } from "./each";
 export {
@@ -73,10 +69,15 @@ export type {
   NodeHandle,
   OtherwiseRoute,
   PartialTarget,
+  PipelineRun,
   PipelineStep,
   ReplyInput,
   ReplyResult,
   StepSettings,
+  ConversationKey,
+  ConversationKeyContext,
+  SucceedArgs,
+  SucceedContext,
   Target,
   Terminal,
   WaitError,

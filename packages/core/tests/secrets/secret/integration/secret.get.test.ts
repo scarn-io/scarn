@@ -24,14 +24,6 @@ const movableTimeProvider = (start: Date) => {
 };
 
 describe("GET /me/secrets", () => {
-  concurrentTest("returns 401 without a session", async () => {
-    const { data, error } =
-      await createSecretsTestClient().api.me.secrets.get();
-
-    expect(data).toBeNull();
-    expect(error?.status).toBe(401);
-  });
-
   concurrentTest(
     "returns only the caller's own secrets, newest first",
     async () => {

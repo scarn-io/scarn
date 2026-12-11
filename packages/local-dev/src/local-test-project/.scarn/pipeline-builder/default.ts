@@ -20,7 +20,9 @@ import ldSecrets from "./ld-secrets";
  * and the issues `ld-github-import` imports (labelled `github`) are skipped;
  * `fields.demo` (a pipeline key without `ld-`) picks the
  * pipeline; anything else runs `ld-linear`, including the items the
- * `ld-schedule` automation creates (`demo: "schedule"`).
+ * `ld-schedule` automation creates (`demo: "schedule"`). Each route binds
+ * the pipeline's input from the work item's title, description and the
+ * fields that steer it.
  */
 export default defineAutomation({
   key: "default",
@@ -41,55 +43,113 @@ export default defineAutomation({
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "choice"),
-          to: ldChoice,
+          to: (r) =>
+            ldChoice({
+              title: r.workItem.title,
+              description: r.workItem.description,
+              severity: r.workItem.fields.severity,
+            }).on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "decision"),
-          to: ldDecision,
+          to: (r) =>
+            ldDecision({
+              title: r.workItem.title,
+              description: r.workItem.description,
+              requiresApproval: r.workItem.fields.requiresApproval,
+            }).on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "reply"),
-          to: ldReply,
+          to: (r) =>
+            ldReply({
+              title: r.workItem.title,
+              description: r.workItem.description,
+              detail: r.workItem.fields.detail,
+            }).on(r.workItem),
         },
-        { when: (r) => equal(r.workItem.fields.demo, "loop"), to: ldLoop },
+        {
+          when: (r) => equal(r.workItem.fields.demo, "loop"),
+          to: (r) =>
+            ldLoop({ passOnAttempt: r.workItem.fields.passOnAttempt }).on(
+              r.workItem,
+            ),
+        },
         {
           when: (r) => equal(r.workItem.fields.demo, "errors"),
-          to: ldErrors,
+          to: (r) =>
+            ldErrors({ failMode: r.workItem.fields.failMode }).on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "lanes-merge"),
-          to: ldLanesMerge,
+          to: (r) =>
+            ldLanesMerge({
+              title: r.workItem.title,
+              description: r.workItem.description,
+              files: r.workItem.fields.files,
+              failFiles: r.workItem.fields.failFiles,
+            }).on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "routes-all"),
-          to: ldRoutesAll,
+          to: (r) =>
+            ldRoutesAll({
+              title: r.workItem.title,
+              description: r.workItem.description,
+              category: r.workItem.fields.category,
+              affectedPages: r.workItem.fields.affectedPages,
+            }).on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "merges"),
-          to: ldMerges,
+          to: (r) =>
+            ldMerges({
+              title: r.workItem.title,
+              services: r.workItem.fields.services,
+              unhealthy: r.workItem.fields.unhealthy,
+              failingSuite: r.workItem.fields.failingSuite,
+              scan: r.workItem.fields.scan,
+              advisories: r.workItem.fields.advisories,
+            }).on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "grill"),
-          to: ldGrill,
+          to: (r) => ldGrill({ topic: r.workItem.title }).on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "secrets"),
-          to: ldSecrets,
+          to: (r) => ldSecrets.on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "codestep-with-mcp"),
-          to: ldCodestepWithMcp,
+          to: (r) =>
+            ldCodestepWithMcp({
+              sku: r.workItem.fields.sku,
+              quantity: r.workItem.fields.quantity,
+            }).on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "bundles"),
-          to: ldBundles,
+          to: (r) =>
+            ldBundles({
+              title: r.workItem.title,
+              description: r.workItem.description,
+            }).on(r.workItem),
         },
         {
           when: (r) => equal(r.workItem.fields.demo, "concurrency"),
-          to: ldConcurrency,
+          to: (r) =>
+            ldConcurrency({
+              title: r.workItem.title,
+              holdSeconds: r.workItem.fields.holdSeconds,
+            }).on(r.workItem),
         },
       ],
-      otherwise: ldLinear,
+      otherwise: (r) =>
+        ldLinear({
+          title: r.workItem.title,
+          description: r.workItem.description,
+        }).on(r.workItem),
     }),
   ],
 });

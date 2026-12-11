@@ -6,15 +6,12 @@
  * Both merge into `deploy-preview`, limited to one in the whole project with
  * one waiting. Seed three items and the third preview usually arrives with
  * no room: the step fails with `Scarn.ConcurrencyGroupFull`, caught into
- * `skip-preview`. `fields.holdSeconds` sets how long each step holds its
- * place.
+ * `skip-preview`. The input's `holdSeconds` (bound from the work item's
+ * `holdSeconds` field by the default automation) sets how long each step
+ * holds its place.
  */
-import {
-  definePipeline,
-  succeed,
-  workItem,
-  workItemField,
-} from "@scarn/sdk/pipelines";
+import { definePipeline, succeed } from "@scarn/sdk/pipelines";
+import { z } from "zod";
 import {
   deployPreview,
   planChange,
@@ -29,10 +26,12 @@ const previewSkipped = succeed("preview-skipped");
 export default definePipeline({
   key: "ld-concurrency",
   title: "Local dev: concurrency groups",
-  start: planChange({
-    title: workItem.title,
-    holdSeconds: workItemField("holdSeconds", "holdSeconds"),
-  }),
+  input: z.object({ title: z.string(), holdSeconds: z.number().optional() }),
+  start: (run) =>
+    planChange({
+      title: run.input.title,
+      holdSeconds: run.input.holdSeconds,
+    }),
   flow: [
     planChange.settings({ title: "Plan the change" }).next({
       match: "all",

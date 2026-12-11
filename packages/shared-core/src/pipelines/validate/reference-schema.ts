@@ -6,17 +6,13 @@
 import {
   ERROR_SCHEMA,
   jsonPointer,
-  type JsonSchema,
 } from "@scarn/sdk/contracts/pipeline-document";
-import {
-  formatReference,
-  parseReference,
-  type ReferenceKind,
-} from "../references/parse";
+import { parseReference, type ReferenceKind } from "../references/parse";
 import {
   inputSchemaOf,
   report,
   resultSchemaOf,
+  runInputSchemaOf,
   type Site,
   type ValidationContext,
 } from "./context";
@@ -32,9 +28,6 @@ import {
 } from "./json-schema";
 import { describeSchema } from "./schema-relations";
 import { closest, quoteList } from "./suggest";
-
-const WORK_ITEM_TITLE_SCHEMA: JsonSchema = { type: "string" };
-const WORK_ITEM_DESCRIPTION_SCHEMA: JsonSchema = { type: ["string", "null"] };
 
 function describeBase(kind: string, owner: string | null): string {
   return owner === null ? kind : `"${owner}"'s ${kind}`;
@@ -110,15 +103,19 @@ export function resolveReferenceSchema(
         ? "the start transition"
         : site.kind === "catch"
           ? "a catch"
-          : "this transition";
+          : site.kind === "conversation"
+            ? "a conversation key"
+            : "this transition";
     report(ctx, site, {
       code: "reference_not_allowed",
       path: jsonPointer(pointer),
       message: `"${text}" can't be used in ${where}`,
       hint:
         site.kind === "start"
-          ? 'The start transition can only use "workItem.title", "workItem.description", "workItem.fields.<alias>" and { "value": ... }'
-          : (KIND_HINTS[reference.kind] ??
+          ? 'The start transition can only bind the run\'s input (run.input.<field>) or literals: { "value": ... }'
+          : site.kind === "conversation"
+            ? 'A conversation key can only read the run\'s input (run.input.<field>), the step\'s own input (input.<field>) or a literal: { "value": ... }'
+            : (KIND_HINTS[reference.kind] ??
             "Reach back with nodes.<id>.result or pass it along in args"),
     });
     return null;
@@ -151,6 +148,17 @@ export function resolveReferenceSchema(
         text,
         "item",
         "the list item",
+        pointer,
+      );
+    case "runInput":
+      return checkedPath(
+        ctx,
+        site,
+        runInputSchemaOf(ctx),
+        reference.path,
+        text,
+        "run.input",
+        "the run's input",
         pointer,
       );
     case "error":
@@ -198,27 +206,6 @@ export function resolveReferenceSchema(
         describeBase(reference.source, reference.nodeId),
         pointer,
       );
-    }
-    case "workItemTitle":
-      return rooted(WORK_ITEM_TITLE_SCHEMA);
-    case "workItemDescription":
-      return rooted(WORK_ITEM_DESCRIPTION_SCHEMA);
-    case "workItemField": {
-      const aliases = Object.keys(ctx.document.workItemFields ?? {});
-      if (!aliases.includes(reference.alias)) {
-        const suggestion = closest(reference.alias, aliases);
-        report(ctx, site, {
-          code: "unknown_path",
-          path: jsonPointer(pointer),
-          message: `"${formatReference(reference)}" uses an alias that isn't declared in "workItemFields"`,
-          hint:
-            suggestion === undefined
-              ? `Add "${reference.alias}" to "workItemFields", mapping it to the form label`
-              : `Did you mean "workItem.fields.${suggestion}"?`,
-        });
-        return null;
-      }
-      return ANY;
     }
   }
 }

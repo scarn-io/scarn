@@ -54,7 +54,7 @@ export const readHistories = async (
     db
       .select({
         visit: nodeVisits,
-        conversationId: tasks.conversationId,
+        taskConversationId: tasks.conversationId,
       })
       .from(nodeVisits)
       .leftJoin(tasks, eq(tasks.id, nodeVisits.taskId))
@@ -101,12 +101,12 @@ export const readHistories = async (
   const runIdByGroupId = new Map(
     groupRows.map((row) => [row.id, row.pipelineRunId as UuidV7]),
   );
-  for (const { visit, conversationId } of visitRows) {
+  for (const { visit, taskConversationId } of visitRows) {
     const runId = visit.pipelineRunId as UuidV7;
     const read = readVisitRow(
       visit,
       resultTaskIdOf(visit, latestRunByVisitId.get(visit.id)),
-      conversationId as UuidV7 | null,
+      (visit.conversationId ?? taskConversationId) as UuidV7 | null,
     );
     if (read.success) {
       histories.get(runId)?.visits.push(read.value);
