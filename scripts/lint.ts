@@ -11,6 +11,12 @@ import path from "node:path";
 //
 // Usage: `bun run lint` / `bun run lint:fix` (extra args are forwarded to
 // ESLint). Set LINT_CONCURRENCY to lint more workspaces in parallel.
+//
+// LINT_WORKSPACES, a comma/whitespace-separated list of repo-relative
+// workspace dirs (e.g. `apps/cli,packages/sdks/js`), lints only those and
+// skips the repo-root target. `validate` sets it only when no root file
+// changed: any non-ignored root file makes it run everything, which leaves
+// LINT_WORKSPACES unset.
 
 const repoRoot = path.resolve(__dirname, "..");
 const workspaceParents = ["apps", "packages", "packages/sdks"];
@@ -32,7 +38,12 @@ const listWorkspaces = (): string[] =>
       ),
   );
 
-const buildTargets = (): LintTarget[] => [
+const onlyWorkspaces = (process.env["LINT_WORKSPACES"] ?? "")
+  .split(/[,\s]+/u)
+  .map((dir) => dir.trim().replace(/\/+$/u, ""))
+  .filter((dir) => dir.length > 0);
+
+const allTargets = (): LintTarget[] => [
   ...listWorkspaces().map((dir) => ({ name: dir, args: [dir] })),
   {
     name: "(repo root)",
@@ -45,6 +56,19 @@ const buildTargets = (): LintTarget[] => [
     ],
   },
 ];
+
+const buildTargets = (): LintTarget[] => {
+  if (onlyWorkspaces.length === 0) {
+    return allTargets();
+  }
+  const known = new Set(listWorkspaces());
+  const unknown = onlyWorkspaces.filter((dir) => !known.has(dir));
+  if (unknown.length > 0) {
+    throw new Error(`LINT_WORKSPACES: not a workspace: ${unknown.join(", ")}`);
+  }
+  console.log(`Linting only (LINT_WORKSPACES): ${onlyWorkspaces.join(", ")}`);
+  return onlyWorkspaces.map((dir) => ({ name: dir, args: [dir] }));
+};
 
 const runEslint = (target: LintTarget): Promise<number> => {
   const cacheFile = path.join(

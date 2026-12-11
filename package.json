@@ -55,7 +55,7 @@
     "db:push": "bun run --elide-lines=0 --sequential --filter @scarn/core --filter @scarn/identity db:push",
     "clientGen:ts": "bun run --filter @scarn/sdk generate",
     "build": "bun run --filter '*' build",
-    "typecheck": "bun run --filter '@scarn/identity' --filter '@scarn/core' --filter '@scarn/containers' declarations && bun run --filter '@scarn/api' declarations && bun run --filter '@scarn/opencode-plugin' declarations && bun run --filter '*' --filter '!@scarn/next' --filter '!@scarn/core' --filter '!scarn-docs' typecheck && bun run --filter '@scarn/next' --filter '@scarn/core' --filter 'scarn-docs' --sequential typecheck",
+    "typecheck": "bun run ./scripts/typecheck.ts",
     "lint": "bun run ./scripts/lint.ts",
     "lint:fix": "bun run ./scripts/lint.ts --fix",
     "cli:link": "bun run --filter @scarn/cli build && bun run --filter @scarn/cli link",
