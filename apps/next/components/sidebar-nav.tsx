@@ -6,13 +6,29 @@ import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Box, ButtonBase, Tooltip } from "@mui/material";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 export const SidebarRailContext = createContext(false);
 
 /** Whether the sidebar is currently the collapsed icon rail. */
 export function useSidebarRail() {
   return useContext(SidebarRailContext);
+}
+
+/** Registers a page's own side pane; returns the unregister call. */
+export const SidebarPaneContext = createContext<() => () => void>(
+  () => () => {},
+);
+
+/**
+ * For a page that adds its own vertical pane beside `main` (e.g. a run's step
+ * rail): while it is mounted the `AppShell` sidebar shows as the icon rail, so
+ * at most one text column of navigation sits beside the content. The user
+ * can still expand it for this page; their stored choice is left alone.
+ */
+export function useCompactSidebar() {
+  const register = useContext(SidebarPaneContext);
+  useEffect(() => register(), [register]);
 }
 
 function SidebarNavBadge({

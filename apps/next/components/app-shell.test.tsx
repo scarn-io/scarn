@@ -254,6 +254,37 @@ describe("AppShell", () => {
     ).toBeNull();
   });
 
+  test("shows the rail while a page has its own side pane, without storing it", async () => {
+    mockPathname = "/pam-beesly/dunder/runs/1";
+    const { useCompactSidebar } = await import("./sidebar-nav");
+    const PagePane = () => {
+      useCompactSidebar();
+      return <div>pane</div>;
+    };
+    const shell = (pane: boolean) => (
+      <AppShell sidebarContent={<ProjectsSidebarNav />}>
+        {pane ? <PagePane /> : <div>content</div>}
+      </AppShell>
+    );
+
+    const view = render(shell(true));
+    const nav = view.getByRole("navigation", { name: "Main" });
+    expect(within(nav).queryByText("Projects")).toBeNull();
+
+    fireEvent.click(view.getByRole("button", { name: "Expand sidebar" }));
+    expect(within(nav).getByText("Projects")).toBeTruthy();
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY)).toBe(
+      "0",
+    );
+
+    mockPathname = "/pam-beesly/dunder/runs/2";
+    view.rerender(shell(true));
+    expect(within(nav).queryByText("Projects")).toBeNull();
+
+    view.rerender(shell(false));
+    expect(within(nav).getByText("Projects")).toBeTruthy();
+  });
+
   test("opens the mobile drawer from the top bar and closes it on navigation", async () => {
     mockPathname = "/pam-beesly/dunder";
 

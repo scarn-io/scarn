@@ -3,7 +3,8 @@
 /**
  * Global chrome: a left sidebar (brand, a page-supplied middle section, the
  * profile menu and the collapse toggle) next to `main`. The sidebar collapses
- * to an icon rail on desktop and becomes a temporary drawer below `md`.
+ * to an icon rail on desktop (by choice, or while a page's own side pane is
+ * shown; see `useCompactSidebar`) and becomes a temporary drawer below `md`.
  */
 
 import MenuIcon from "@mui/icons-material/Menu";
@@ -19,12 +20,12 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import * as analytics from "@scarn/observability/analytics/browser";
 import { authClient } from "@/app/_lib/auth-client";
 import { AppShellProfileMenu } from "./app-shell-profile-menu";
 import { type CurrentProject, ProjectSwitcher } from "./project-switcher";
-import { SidebarRailContext } from "./sidebar-nav";
+import { SidebarPaneContext, SidebarRailContext } from "./sidebar-nav";
 
 export const SIDEBAR_WIDTH = 248;
 export const RAIL_WIDTH = 56;
@@ -246,6 +247,27 @@ export function AppShell({
   const userEmail = user?.email;
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
+  const [paneCount, setPaneCount] = useState(0);
+  // Expanding over a page pane lasts until the path changes.
+  const [expandedOn, setExpandedOn] = useState<string | null>(null);
+  const registerPane = useCallback(() => {
+    setPaneCount((count) => count + 1);
+    return () => {
+      setPaneCount((count) => count - 1);
+    };
+  }, []);
+  const hasPane = paneCount > 0;
+  const rail = collapsed || (hasPane && expandedOn !== pathname);
+  const toggleRail = () => {
+    if (rail) {
+      setCollapsed(false);
+      if (hasPane) setExpandedOn(pathname);
+    } else if (hasPane) {
+      setExpandedOn(null);
+    } else {
+      setCollapsed(true);
+    }
+  };
   // The drawer remembers the path it was opened on, so any navigation
   // closes it without an effect.
   const [drawerOpenedAt, setDrawerOpenedAt] = useState<string | null>(null);
@@ -273,12 +295,10 @@ export function AppShell({
         }}
       >
         <SidebarFrame
-          rail={collapsed}
+          rail={rail}
           user={user}
           currentProject={currentProject}
-          onToggleCollapsed={() => {
-            setCollapsed(!collapsed);
-          }}
+          onToggleCollapsed={toggleRail}
           footer={sidebarFooter}
         >
           {sidebarContent}
@@ -337,7 +357,9 @@ export function AppShell({
             {title ?? pageNameFromPathname(pathname)}
           </Typography>
         </Box>
-        {children}
+        <SidebarPaneContext.Provider value={registerPane}>
+          {children}
+        </SidebarPaneContext.Provider>
       </Box>
     </Box>
   );

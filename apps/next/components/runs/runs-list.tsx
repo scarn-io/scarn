@@ -2,8 +2,8 @@
 
 /**
  * The Runs tab: one row per thing an agent did (a pipeline run, or a step,
- * prompt or no-work-item Task started on its own), with a sidebar of who started
- * it and what ran, status tabs, a search box and filter chips. All of it is
+ * prompt or no-work-item Task started on its own), with status tabs, "Started
+ * by" and "What ran" filters, a search box and filter chips. All of it is
  * URL state (`?status&whatRan&by&item&at&q`); the client reads the URL and
  * navigates to change it.
  */
@@ -17,6 +17,7 @@ import { CONTENT_MAX_WIDTH } from "@/components/theme-provider";
 import { ColumnHeader, RunRow, type RunColumns } from "./run-row";
 import { rememberRunsQuery } from "./runs-back-target";
 import { RunsEmpty } from "./runs-empty";
+import { RunsFilterMenus, type RunsAutomation } from "./runs-filter-menus";
 import { RunsHeader } from "./runs-header";
 import {
   parseRunsNav,
@@ -26,16 +27,15 @@ import {
   type RunsNav,
 } from "./runs-params";
 import { runsTitle, scopedSchedule, scopedWorkItem } from "./runs-scope";
-import { RunsSidebar, type RunsSidebarAutomation } from "./runs-sidebar";
 import { useRunsSelection } from "./runs-selection";
 import { RunsToolbar } from "./runs-toolbar";
 import { useProjectRuns } from "./use-project-runs";
 
 type NavPatch = Partial<Record<keyof RunsNav, string | undefined>>;
 
-/** The project's automations for the sidebar's hints; empty if they fail to load. */
-function useSidebarAutomations(projectId: string): RunsSidebarAutomation[] {
-  const [automations, setAutomations] = useState<RunsSidebarAutomation[]>([]);
+/** The project's automations for the filters' hints; empty if they fail to load. */
+function useRunsAutomations(projectId: string): RunsAutomation[] {
+  const [automations, setAutomations] = useState<RunsAutomation[]>([]);
   useEffect(() => {
     let cancelled = false;
     fetchProjectAutomations(projectId)
@@ -89,22 +89,18 @@ export function RunsList({ projectId }: { projectId: string }) {
     queryKey: searchParamsString,
     onCancelled: refresh,
   });
-  const automations = useSidebarAutomations(projectId);
+  const automations = useRunsAutomations(projectId);
   const viewerUserId = authClient.useSession().data?.user.id ?? null;
 
   const hrefFor = useCallback(
     (patch: NavPatch) => runsNavHref(pathname, patchRunsNav(nav, patch)),
     [pathname, nav],
   );
-  const scopeHref = useCallback(
-    (scope: { whatRan?: string; by?: string }) =>
-      hrefFor({
-        whatRan: scope.whatRan,
-        by: scope.by,
-        item: undefined,
-        schedule: undefined,
-        at: undefined,
-      }),
+  const facetHref = useCallback(
+    (facet: { whatRan?: string; by?: string }) =>
+      hrefFor(
+        "whatRan" in facet ? { whatRan: facet.whatRan } : { by: facet.by },
+      ),
     [hrefFor],
   );
   const onSearch = useCallback(
@@ -130,88 +126,87 @@ export function RunsList({ projectId }: { projectId: string }) {
 
   return (
     <Box
-      sx={{
-        flex: 1,
-        minHeight: 0,
-        display: "flex",
-        maxWidth: CONTENT_MAX_WIDTH,
-        mx: "auto",
-        width: "100%",
-      }}
+      component="section"
+      sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto" }}
     >
-      <RunsSidebar
-        nav={nav}
-        counts={counts}
-        automations={automations}
-        scopeHref={scopeHref}
-      />
-      <Box component="section" sx={{ flex: 1, minWidth: 0, overflowY: "auto" }}>
-        <Box sx={{ maxWidth: 1080, mx: "auto", px: { xs: 2, md: 4 }, py: 3 }}>
-          <RunsHeader title={title} />
-          <RunsToolbar
-            nav={nav}
-            counts={counts}
-            itemKey={item?.platformKey ?? null}
-            scheduleLabel={schedule?.label ?? null}
-            hrefFor={hrefFor}
-            onSearch={onSearch}
-            actions={selection.actions}
-          />
-          {selection.feedback}
-          {error ? (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {error}
-            </Alert>
-          ) : null}
-          {loading ? (
-            <LinearProgress aria-label="Loading runs" />
-          ) : runs.length > 0 ? (
-            <>
-              <Box
-                data-testid="runs-list"
-                sx={{
-                  border: 1,
-                  borderColor: "divider",
-                  borderRadius: 2,
-                  overflow: "hidden",
-                }}
-              >
-                <ColumnHeader
+      <Box
+        sx={{
+          maxWidth: CONTENT_MAX_WIDTH,
+          mx: "auto",
+          px: { xs: 2, md: 4 },
+          py: 3,
+        }}
+      >
+        <RunsHeader title={title} />
+        <RunsToolbar
+          nav={nav}
+          counts={counts}
+          itemKey={item?.platformKey ?? null}
+          scheduleLabel={schedule?.label ?? null}
+          hrefFor={hrefFor}
+          onSearch={onSearch}
+          filters={
+            <RunsFilterMenus
+              nav={nav}
+              counts={counts}
+              automations={automations}
+              facetHref={facetHref}
+            />
+          }
+          actions={selection.actions}
+        />
+        {selection.feedback}
+        {error ? (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        ) : null}
+        {loading ? (
+          <LinearProgress aria-label="Loading runs" />
+        ) : runs.length > 0 ? (
+          <>
+            <Box
+              data-testid="runs-list"
+              sx={{
+                border: 1,
+                borderColor: "divider",
+                borderRadius: 2,
+                overflow: "hidden",
+              }}
+            >
+              <ColumnHeader
+                columns={columns}
+                leading={selection.headerLeading}
+              />
+              {runs.map((run, index) => (
+                <RunRow
+                  key={`${run.type}:${run.id}`}
+                  run={run}
                   columns={columns}
-                  leading={selection.headerLeading}
+                  viewerUserId={viewerUserId}
+                  divider={index > 0}
+                  leading={
+                    selection.selecting ? selection.leadingFor(run) : undefined
+                  }
                 />
-                {runs.map((run, index) => (
-                  <RunRow
-                    key={`${run.type}:${run.id}`}
-                    run={run}
-                    columns={columns}
-                    viewerUserId={viewerUserId}
-                    divider={index > 0}
-                    leading={
-                      selection.selecting
-                        ? selection.leadingFor(run)
-                        : undefined
-                    }
-                  />
-                ))}
+              ))}
+            </Box>
+            {hasMore ? (
+              <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  disabled={loadingMore}
+                  onClick={loadMore}
+                >
+                  {loadingMore ? "Loading…" : "Load more"}
+                </Button>
               </Box>
-              {hasMore ? (
-                <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    disabled={loadingMore}
-                    onClick={loadMore}
-                  >
-                    {loadingMore ? "Loading…" : "Load more"}
-                  </Button>
-                </Box>
-              ) : null}
-            </>
-          ) : error ? null : (
-            <RunsEmpty nav={nav} />
-          )}
-        </Box>
+            ) : null}
+          </>
+        ) : error ? null : (
+          <RunsEmpty nav={nav} />
+        )}
       </Box>
     </Box>
   );

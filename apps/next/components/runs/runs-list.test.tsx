@@ -1,7 +1,7 @@
 /**
  * The Runs page body: the URL becomes the API query, tabs show the counts,
- * narrowed deep links show removable chips, the sidebar lists the facets,
- * and empty lists say why.
+ * narrowed deep links show removable chips, the toolbar's filter menus list
+ * the facets, and empty lists say why.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { withProjectRoute } from "@/components/tasks/tasks-test-support";
@@ -133,7 +133,10 @@ const renderList = async (
 
 /** Queries `document.body` as it is now; other runs tests swap the DOM. */
 const page = () => within(document.body);
-const sidebar = () => within(page().getByRole("navigation"));
+const openFacetMenu = (name: string) => {
+  fireEvent.click(page().getByRole("button", { name: new RegExp(name) }));
+  return within(page().getByRole("list", { name }));
+};
 const columnHeader = () => within(page().getByTestId("runs-column-header"));
 
 describe("RunsList", () => {
@@ -234,30 +237,50 @@ describe("RunsList", () => {
     expect(page().getByRole("heading").textContent).toBe("Triage new issues");
   });
 
-  test("lists the facets with counts, hints and needs-you dots", async () => {
-    await renderList("");
-    const links = sidebar().getAllByTestId("runs-side-link");
-    expect(links.map((link) => link.textContent)).toEqual([
-      "All runs●3",
+  test("lists who started runs with counts, hints and needs-you dots", async () => {
+    await renderList("status=all");
+    const menu = openFacetMenu("Started by");
+    const options = menu.getAllByTestId("runs-facet-option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Anyone",
       "Triage new issuesproject●2",
       "You1",
-      "Ship it●2",
-      "Busy step1",
-      "Tasks",
     ]);
+    expect(menu.getByRole("link", { name: /You/ }).getAttribute("href")).toBe(
+      "/alice/demo/runs?status=all&by=me",
+    );
     expect(
-      sidebar()
-        .getByRole("link", { name: /Ship it/ })
-        .getAttribute("href"),
-    ).toBe(`/alice/demo/runs?whatRan=${pipelineId}`);
-    expect(
-      sidebar()
+      page()
         .getByRole("link", { name: /Pipelines & Automations/ })
         .getAttribute("href"),
     ).toBe("/alice/demo/pipelines");
+  });
 
-    fireEvent.click(sidebar().getByText("Show all 2 steps"));
-    expect(sidebar().getByText("Idle step")).toBeTruthy();
+  test("lists what ran, keeping the other filters when one is picked", async () => {
+    await renderList(`by=me&item=${itemId}`);
+    const menu = openFacetMenu("What ran");
+    const options = menu.getAllByTestId("runs-facet-option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Anything",
+      "Ship it●2",
+      "Busy step1",
+      "Idle step",
+      "Tasks",
+    ]);
+    expect(
+      menu.getByRole("link", { name: /Ship it/ }).getAttribute("href"),
+    ).toBe(`/alice/demo/runs?whatRan=${pipelineId}&by=me&item=${itemId}`);
+  });
+
+  test("names the active facet on its button and offers to clear it", async () => {
+    await renderList(`whatRan=${pipelineId}`);
+    expect(
+      page().getByRole("button", { name: /What ran: Ship it/ }),
+    ).toBeTruthy();
+    const menu = openFacetMenu("What ran");
+    expect(
+      menu.getByRole("link", { name: "Anything" }).getAttribute("href"),
+    ).toBe("/alice/demo/runs");
   });
 
   test("says nothing waits on you on an empty Needs you tab", async () => {

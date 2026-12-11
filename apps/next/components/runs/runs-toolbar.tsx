@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Above the Runs list: the status tabs with their counts, the search box,
- * and removable chips for filters a deep link narrowed the list with.
+ * Above the Runs list: the status tabs with their counts, the facet filters,
+ * the search box, and removable chips for filters a deep link narrowed the
+ * list with.
  */
 
 import { Box, ButtonBase, IconButton, InputBase, Stack } from "@mui/material";
@@ -40,6 +41,8 @@ export type RunsToolbarProps = {
   hrefFor: (patch: NavPatch) => string;
   /** Writes `q`; called once typing settles. */
   onSearch: (q: string | undefined) => void;
+  /** Filter controls shown before the search box, e.g. "Started by". */
+  filters?: ReactNode;
   /** Controls shown beside the search box, e.g. batch selection. */
   actions?: ReactNode;
 };
@@ -51,6 +54,7 @@ export function RunsToolbar({
   scheduleLabel = null,
   hrefFor,
   onSearch,
+  filters,
   actions,
 }: RunsToolbarProps) {
   const theme = useTheme();
@@ -137,9 +141,12 @@ export function RunsToolbar({
           direction="row"
           alignItems="center"
           spacing={1}
+          flexWrap="wrap"
+          useFlexGap
           sx={{ pb: 0.75 }}
         >
           {actions}
+          {filters}
           <SearchBox value={nav.q ?? ""} onSearch={onSearch} />
         </Stack>
       </Box>

@@ -56,7 +56,7 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
   }),
 }));
 
-const { cleanup, render, waitFor, within } =
+const { cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
 const { RunsList } = await import("./runs-list");
 
@@ -97,9 +97,12 @@ describe("RunsList scoped to schedules", () => {
     await renderList("by=scheduled");
     expect(state.requests[0]).toMatchObject({ startedBy: "scheduled" });
     expect(page().getByRole("heading").textContent).toBe("Scheduled");
-    const facet = within(page().getByRole("navigation")).getByRole("link", {
-      name: /^Scheduled/,
-    });
+    fireEvent.click(
+      page().getByRole("button", { name: "Started by: Scheduled" }),
+    );
+    const facet = within(
+      page().getByRole("list", { name: "Started by" }),
+    ).getByRole("link", { name: /^Scheduled/ });
     expect(facet.getAttribute("href")).toBe("/alice/demo/runs?by=scheduled");
     expect(facet.getAttribute("aria-current")).toBe("page");
   });

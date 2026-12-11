@@ -8,6 +8,7 @@ import {
   useHasProjectPermission,
   useIsProjectMember,
 } from "@/components/project-route-context";
+import { useCompactSidebar } from "@/components/sidebar-nav";
 import { useProjectRun } from "@/components/runs/use-project-run";
 import { CONTENT_MAX_WIDTH } from "../theme-provider";
 import { ExecutionDetailHeader } from "./execution-detail-header";
@@ -63,6 +64,7 @@ export function ExecutionDetailView({
   /** Overrides the run row's poll interval (tests). */
   runPollIntervalMs?: number;
 }) {
+  useCompactSidebar();
   const runRow = useProjectRun(
     projectId,
     { type: "pipeline", id: executionId },
