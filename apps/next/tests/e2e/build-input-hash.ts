@@ -3,7 +3,7 @@
  * workspace packages it (transitively) bundles from source, root build config,
  * `.env` files Next or Bun may load, and the build env. Lets the e2e runner
  * skip rebuilding when nothing relevant changed since the last successful
- * build. Paths come from `git ls-files`, so ignored output (`.next/`,
+ * build. Paths come from `git ls-files`, so ignored output (`.next/`, `.next-e2e/`,
  * `node_modules/`, `dist/`) is excluded and untracked new files are included.
  * `next-env.d.ts` is excluded because `next build` itself rewrites it.
  */

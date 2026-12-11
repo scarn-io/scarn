@@ -22,6 +22,9 @@ const devLoginBuildEnabled =
     : "true";
 
 const nextConfig: NextConfig = {
+  // The e2e runner builds into its own folder (NEXT_DIST_DIR=.next-e2e) so the
+  // production build in `bun validate` doesn't wipe its cached build.
+  distDir: process.env["NEXT_DIST_DIR"] ?? ".next",
   // Standalone output traces from the repo root so workspace packages
   // (packages/*, apps/api) land in .next/standalone. Vercel builds leave it off.
   ...(standaloneOutput && {
@@ -34,10 +37,10 @@ const nextConfig: NextConfig = {
     "@scarn/core",
     "@scarn/api",
   ],
-  // The e2e runner sets E2E_SKIP_TYPECHECK=1: CI's `Lint & typecheck` job
-  // already typechecks, and it's most of `next build`'s wall time.
+  // The e2e runner and `bun validate` set NEXT_SKIP_TYPECHECK=1: both already
+  // typecheck separately, and it's most of `next build`'s wall time.
   typescript: {
-    ignoreBuildErrors: process.env["E2E_SKIP_TYPECHECK"] === "1",
+    ignoreBuildErrors: process.env["NEXT_SKIP_TYPECHECK"] === "1",
   },
   outputFileTracingIncludes: {
     // The demo-project-refresh maintenance route (mounted on the catch-all

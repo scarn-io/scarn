@@ -20,7 +20,9 @@ const isCi = Boolean(process.env["CI"]);
 // because Next inlines NEXT_PUBLIC_* / `env` config values at BUILD time; a
 // mismatch would bake wrong values into the bundle. Keeping VERCEL_ENV out of
 // "production" ensures the build keeps the dev-login route (see next.config.ts).
-// E2E_SKIP_TYPECHECK skips `next build`'s type check (see next.config.ts).
+// NEXT_SKIP_TYPECHECK skips `next build`'s type check, and NEXT_DIST_DIR keeps
+// this build apart from the regular `.next` (see next.config.ts).
+const nextDistDir = ".next-e2e";
 const nextServerEnv: Record<string, string> = {
   DATABASE_URL: e2eDatabaseUrl,
   NEXT_PUBLIC_SCARN_API_URL: e2eBaseUrl,
@@ -32,7 +34,8 @@ const nextServerEnv: Record<string, string> = {
     process.env["BETTER_AUTH_SECRET"] ?? "e2e-local-secret-not-for-production",
   ENABLE_DEV_LOGIN: "true",
   VERCEL_ENV: process.env["VERCEL_ENV"] ?? "development",
-  E2E_SKIP_TYPECHECK: "1",
+  NEXT_SKIP_TYPECHECK: "1",
+  NEXT_DIST_DIR: nextDistDir,
 };
 
 const e2eApiPort = process.env["E2E_API_PORT"] ?? "3101";
@@ -61,9 +64,10 @@ const runtimeEnv: Record<string, string> = {
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const repoRoot = resolve(appRoot, "../..");
-const nextLockFile = resolve(appRoot, ".next/dev/lock");
-const nextBuildIdFile = resolve(appRoot, ".next/BUILD_ID");
-const buildInputHashFile = resolve(appRoot, ".next/e2e-input-hash");
+const nextLockFile = resolve(appRoot, nextDistDir, "dev/lock");
+const nextBuildIdFile = resolve(appRoot, nextDistDir, "BUILD_ID");
+const buildInputHashFile = resolve(appRoot, nextDistDir, "e2e-input-hash");
+const nextEnvTypesFile = resolve(appRoot, "next-env.d.ts");
 const databaseNamePattern = /^[A-Za-z0-9_]+$/u;
 
 const childProcesses = new Set<Bun.Subprocess>();
@@ -164,8 +168,11 @@ const readStoredBuildInputHash = (): string | null =>
  * alongside `setupDatabase`.
  *
  * `E2E_BUILD=false` always reuses the existing build. Locally (not in CI) the
- * build is also skipped when the input hash stored next to `.next/BUILD_ID`
+ * build is also skipped when the input hash stored next to `.next-e2e/BUILD_ID`
  * matches the current sources and build env.
+ *
+ * `next build` rewrites the tracked `next-env.d.ts` to import route types from
+ * its `distDir`, so the file is restored afterwards to keep pointing at `.next`.
  */
 const buildNextApp = async (): Promise<void> => {
   if (!shouldBuild) {
@@ -182,10 +189,15 @@ const buildNextApp = async (): Promise<void> => {
   }
 
   rmSync(buildInputHashFile, { force: true });
-  await runBunCommand(
-    ["run", "--filter", "@scarn/next", "build"],
-    nextServerEnv,
-  );
+  const nextEnvTypes = readFileSync(nextEnvTypesFile, "utf8");
+  try {
+    await runBunCommand(
+      ["run", "--filter", "@scarn/next", "build"],
+      nextServerEnv,
+    );
+  } finally {
+    writeFileSync(nextEnvTypesFile, nextEnvTypes);
+  }
   if (inputHash) {
     writeFileSync(buildInputHashFile, `${inputHash}\n`);
   }

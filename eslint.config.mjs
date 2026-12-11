@@ -43,6 +43,7 @@ export default defineConfig(
     ignores: [
       "**/.next/**",
       ".next/**",
+      "**/.next-e2e/**",
       "**/.astro/**",
       "**/dist/**",
       "**/coverage/**",

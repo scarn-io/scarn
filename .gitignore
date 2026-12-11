@@ -1,6 +1,7 @@
 .DS_Store
 node_modules/
 .next/
+.next-e2e/
 .astro/
 dist/
 coverage/
