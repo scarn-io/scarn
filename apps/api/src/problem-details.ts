@@ -19,6 +19,11 @@ import { ConcurrencyGroupInUseError } from "@scarn/core/pipeline-definitions/con
 import { ConcurrencyGroupScopeChangedError } from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-scope-changed-error";
 import { EnvironmentInUseError } from "@scarn/core/pipeline-definitions/environment/domain/environment-in-use-error";
 import { SlackChannelAlreadyMappedError } from "@scarn/core/integrations/project-integration/domain/slack-channel-already-mapped-error";
+import {
+  BuilderBundleConflictError,
+  BuilderBundleStaleBaseError,
+  BuilderBundleWorkItemAutomationError,
+} from "@scarn/core/pipeline-definitions/builder/domain/builder-bundle-conflict-error";
 import { ConcurrencyGroupFullError } from "@scarn/core/tasks/task/application/task-group";
 import type { ApiErrorResponse } from "./contracts";
 
@@ -220,7 +225,8 @@ function describeProblem(error: unknown): Problem {
 /** Only client-facing validation errors, concurrency group drops (`meta.group`
  * `{ kind, name, scope }` naming the full group, `meta.heldBy` its holders'
  * Task IDs, plus `meta.stepKey` / `meta.scheduleId` for a step / schedule
- * group), scope changes and in-use deletes, Slack channels mapped elsewhere
+ * group), scope changes and in-use deletes, builder bundle conflicts
+ * (`meta.kind`, `meta.key`), Slack channels mapped elsewhere
  * (`meta.project` only for its members), not-ready managed connections, CLI-only sign-ins, changed custom-server
  * issuers and failed loopback completions carry their
  * structured `meta` to the response; other errors' meta may hold internal
@@ -233,6 +239,9 @@ function getPublicErrorMeta(error: unknown): ApiErrorResponse["meta"] {
     error instanceof ConcurrencyGroupInUseError ||
     error instanceof EnvironmentInUseError ||
     error instanceof SlackChannelAlreadyMappedError ||
+    error instanceof BuilderBundleConflictError ||
+    error instanceof BuilderBundleStaleBaseError ||
+    error instanceof BuilderBundleWorkItemAutomationError ||
     error instanceof ManagedConnectionNotReadyError ||
     error instanceof ManagedConnectionRequiresCliError ||
     error instanceof ManagedConnectionIssuerChangedError ||

@@ -20,6 +20,7 @@ import {
   checkConversationKeys,
   conversationKeyWarnings,
 } from "./check-conversation";
+import { sideEffectWarnings } from "./check-side-effects";
 import {
   inputSchemaOf,
   siteFor,
@@ -366,7 +367,10 @@ export function validatePipeline(
   }
   errors.push(...checkReachBacks(graph, splits.scopes, ctx.reachBacks));
   const unique = dedupe(errors);
-  const warnings = conversationKeyWarnings(ctx);
+  const warnings = [
+    ...conversationKeyWarnings(ctx),
+    ...sideEffectWarnings(ctx),
+  ];
   return unique.length === 0
     ? { ok: true, document, errors: [], warnings }
     : { ok: false, document, errors: unique, warnings };

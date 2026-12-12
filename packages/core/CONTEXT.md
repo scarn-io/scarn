@@ -242,6 +242,16 @@ _Avoid_: access level, permission set
 What a step declares it will do with work items, such as `Features.workItems.update({ scope: "project", keyPrefix: "acme:" })`; stored as the step's grants. A feature never adds a power: a step's work-item call is allowed only when the claiming user has the project permission, checked on every call, and the step declares a matching feature. Removing a member's role stops their worker's writes on its next call. A Task starts with its step's grants; they can grow during the Task only by a person approving a grant request, and the growth stays on that Task. See `docs/adr/0018-user-built-issue-import.md` and `docs/adr/0019-tasks-gain-grants-by-approval.md`.
 _Avoid_: permission (that's the user's), sync grant, import grant
 
+### Machines
+
+**Machine**:
+One install of the CLI for one user, identified by the random `machineId` the CLI writes once to `~/.scarn/config.jsonc`. The server records it by `(user_id, machine_id)` with a name (the hostname by default), the CLI version and the names of the AI providers it can use, never their credentials. It is not a worker process: restarting the worker, or running it for several projects, is still one machine. The server records machines but never drives them; only the local CLI starts or stops the worker. See `docs/adr/0028-machine-presence.md`.
+_Avoid_: worker (that's the background process on a machine), runner, agent, device, host (in prose)
+
+**Presence**:
+Whether a project has a machine able to pick up its work: `online`, `offline` or `unknown`. `online` means a machine holds a socket in the project's work-signal Durable Object; it is read from the DO, never from a database heartbeat. `unknown` means Scarn can't tell: push isn't configured, the org is over its push-session meter, the DO read failed, or a machine polled the project recently without a socket. Only a confirmed `offline` blocks or warns; `unknown` behaves as if a machine might be there. Any member's machine counts for the project, but only the viewer's own machines are named. See `docs/adr/0028-machine-presence.md`.
+_Avoid_: status, heartbeat, last seen, connected (that's one socket's)
+
 ### Work items
 
 **Label**:
@@ -350,6 +360,32 @@ _Avoid_: override (in code, use `overrule` everywhere), force, skip
 
 **Overridable route**:
 A route the author marked `overridable: true` (directly or through `next`), meaning it's a judgement call a person may overrule.
+
+### Pipeline builder
+
+**Starter**:
+A ready-made builder bundle a member picks to begin a pipeline in the builder, such as "Reproduce incoming bugs". It holds agent step definitions (`user_defined` only, so nothing is committed to the repo), a pipeline document, optionally an automation document, and copy: a name, a pitch, and what triggers it. Starters are code in `packages/core`, versioned with the app, not rows; each must pass pipeline and automation validation. They are separate from the CLI's templates.
+_Avoid_: template (in prose; that's the CLI's registry), preset, recipe, example
+
+**Builder bundle**:
+Agent step definitions, a pipeline and optionally a project automation, built together in the builder. Each item carries `base`: null to create, or the active version number it edits. Saving drafts and Save are separate calls on a **Builder session**. Saving drafts stores the bundle as **Draft versions**, validated as Save would, in one transaction; nothing goes live, and creating a key that already exists fails so the author can rename. Save makes the session's latest drafts active and enables the automation, recording who enabled it, all or nothing; it fails if an edited item's active version is no longer its `base`. Only project-scope automations can be saved. Turning it off is disabling the automation.
+_Avoid_: bundle alone (that's an **Artifact bundle**), package, kit
+
+**Builder session**:
+One pass at building a builder bundle, identified by its designer chat's conversation id. Its draft versions carry it as `builder_session_id`, and the builder shows only its own session's latest drafts. A session starts when a member describes what should happen or picks a starter (which saves the starter's bundle as the first draft, with no AI turn) and ends in Save or is left. See `docs/adr/0029-designer-chats-and-drafts.md`.
+_Avoid_: design session, builder conversation, draft session
+
+**Draft version**:
+A step definition version, pipeline graph version or automation version with status `draft`, saved by a **Builder session** beside the live versions. Live code (run starts, automation routes, schedules, standalone Tasks, publishing, the Pipelines & Automations lists) reads only the latest **active** version, so a draft version never runs, never fires and never appears in a live list. A draft pipeline version pins draft step versions from the same bundle. Each records `builder_session_id` and `saved_by_task_run_id` (null when a person saved it), and is kept, never deleted. Save makes it active.
+_Avoid_: unpublished version, pending version, staged version
+
+**Designer chat**:
+A Chat whose chat config turns on the `designer` feature: short designer instructions, read-only git, the project's catalog in its first turn, and the `pipelineDraft:create` grant. A member starts one from the builder by describing what should happen or picking a starter; its conversation id is the **Builder session**. It runs on a machine with an AI online for the project, reads the repo, suggests options in plain text (there is no question tool) and saves drafts with `scarn-save-pipeline-draft` during its turn. It can never Save. It is an ordinary chat otherwise, not a kind of conversation. See `docs/adr/0029-designer-chats-and-drafts.md`.
+_Avoid_: designer conversation, designer kind, design session, `scarn pipelines design` (that's the CLI's TUI designer)
+
+**Draft**:
+A builder session's builder bundle as draft versions: what the builder shows as the graph. The agent saves one mid-turn with `scarn-save-pipeline-draft` (`POST /task-runs/:id/pipeline-drafts`, needing the `pipelineDraft:create` grant and the claiming user's `pipelines:write`), and gets validation errors and side-effect warnings back in the same turn; a person saves one by picking a starter or restoring an older draft. The session's latest draft is the current one; older ones stay as history, each noted under the message of the run that saved it. Save makes it live; a draft itself never runs. See `docs/adr/0029-designer-chats-and-drafts.md`.
+_Avoid_: proposal, suggestion; draft alone for a step definition's `draft` status or a comment draft (name those in full)
 
 ### Wayfinding
 

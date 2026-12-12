@@ -19,8 +19,15 @@
 // `script/write-pipeline-asset-typecheck.ts`) and
 // `test/design-agent-default-pipeline.test.ts` builds it, so SDK drift fails
 // the build instead of silently rotting the agent's reference material.
+//
+// The authoring rules and reference are the `pipeline-authoring` skill that
+// ships with `@scarn/opencode-plugin`. The TUI designer runs the user's own
+// OpenCode without that plugin, so it cannot load the skill by name; instead
+// `{{pipeline-authoring:<file>[#<section>]}}` tokens in the templates are
+// filled in from the skill's files here, and the prompt carries them inline.
 import agentPrompt from "../templates/design-agent/AGENT_PROMPT.md" with { type: "text" };
 import authoringReference from "../templates/design-agent/AUTHORING.md" with { type: "text" };
+import { BUNDLED_SKILL_FILES } from "@scarn/opencode-plugin";
 import { STARTER_PIPELINE_FILE, STARTER_PIPELINE_KEY } from "@scarn/worker";
 import {
   HEALTH_CHECK_CATALOG,
@@ -29,14 +36,69 @@ import {
 
 export { HEALTH_CHECK_CATALOG, type HealthCheckCatalogEntry };
 
-/** The designer's role, interview procedure, and behavioural rules. */
-export const DESIGN_AGENT_PROMPT: string = agentPrompt;
+const PIPELINE_AUTHORING_SKILL = "pipeline-authoring";
+
+const SKILL_TOKEN = /\{\{pipeline-authoring:([^#}]+)(?:#([^}]+))?\}\}/g;
+
+/** The skill file's text without its front matter and its `#` title. */
+function skillFileBody(relativePath: string): string {
+  const file = BUNDLED_SKILL_FILES.find(
+    (candidate) =>
+      candidate.relativePath === `${PIPELINE_AUTHORING_SKILL}/${relativePath}`,
+  );
+  if (file === undefined) {
+    throw new Error(
+      `The ${PIPELINE_AUTHORING_SKILL} skill has no file ${JSON.stringify(relativePath)}.`,
+    );
+  }
+  return file.content
+    .replace(/^---\n[\s\S]*?\n---\n/u, "")
+    .replace(/^\s*# [^\n]*\n/u, "")
+    .trim();
+}
+
+/** The body of one `## <heading>` section of a skill file. */
+function skillSection(relativePath: string, heading: string): string {
+  const body = skillFileBody(relativePath);
+  const start = body.indexOf(`\n## ${heading}\n`);
+  if (start === -1) {
+    throw new Error(
+      `The ${PIPELINE_AUTHORING_SKILL} skill's ${relativePath} has no "## ${heading}" section.`,
+    );
+  }
+  const rest = body.slice(start + heading.length + 5);
+  const end = rest.indexOf("\n## ");
+  return (end === -1 ? rest : rest.slice(0, end)).trim();
+}
+
+/**
+ * Replace every `{{pipeline-authoring:<file>}}` token with that skill file's
+ * body, and every `{{pipeline-authoring:<file>#<heading>}}` with one of its
+ * `##` sections. Throws on an unknown file or heading, so a rename in the
+ * skill fails at load time instead of reaching the agent.
+ */
+export function expandPipelineAuthoringSkill(template: string): string {
+  return template.replace(
+    SKILL_TOKEN,
+    (_token, file: string, heading: string | undefined) =>
+      heading === undefined ? skillFileBody(file) : skillSection(file, heading),
+  );
+}
+
+/**
+ * The designer's role, interview procedure, and behavioural rules, with the
+ * rules it shares with the web designer filled in from the
+ * `pipeline-authoring` skill.
+ */
+export const DESIGN_AGENT_PROMPT: string =
+  expandPipelineAuthoringSkill(agentPrompt);
 
 /**
  * The SDK cheatsheet, invariant catalog, default pipeline guidance, prompt-
  * writing guidance, and validation workflow.
  */
-export const PIPELINE_AUTHORING_REFERENCE: string = authoringReference;
+export const PIPELINE_AUTHORING_REFERENCE: string =
+  expandPipelineAuthoringSkill(authoringReference);
 
 /** The one complete, compile-verified pipeline file the agent adapts in place. */
 export const DEFAULT_PIPELINE_TEMPLATE: {

@@ -24,6 +24,8 @@ function step(
     inputSchemaJson: objectSchema({}),
     resultSchemaJson: objectSchema({}),
     errors: [],
+    grants: [],
+    repo: { mode: "readOnly" },
     ...overrides,
   };
 }
@@ -81,6 +83,18 @@ describe("buildStepCatalog", () => {
 
     expect(Object.keys(catalog)).toEqual(["summarize"]);
     expect(catalog["summarize"]?.errors).toEqual(["Latest"]);
+  });
+
+  test("marks a step with a write grant or a readWrite repo as having side effects", () => {
+    const catalog = buildStepCatalog([
+      step({ key: "reader", grants: [{ action: "read" }] }),
+      step({ key: "commenter", grants: [{ action: "comment" }] }),
+      step({ key: "pusher", repo: { mode: "readWrite" } }),
+    ]);
+
+    expect(catalog["reader"]?.sideEffects).toBe(false);
+    expect(catalog["commenter"]?.sideEffects).toBe(true);
+    expect(catalog["pusher"]?.sideEffects).toBe(true);
   });
 });
 

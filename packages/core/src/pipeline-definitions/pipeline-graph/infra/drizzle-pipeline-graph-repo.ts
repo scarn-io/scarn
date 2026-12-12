@@ -1,4 +1,14 @@
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
@@ -134,18 +144,60 @@ export class DrizzlePipelineGraphRepo implements PipelineGraphRepo {
     dbExecutor?: DbExecutor,
   ): Promise<ResolvedPipelineGraph[]> {
     const db = dbExecutor ?? getDb();
+    const notOnlyDrafts = or(
+      exists(
+        db
+          .select({ id: pipelineGraphVersions.id })
+          .from(pipelineGraphVersions)
+          .where(
+            and(
+              eq(pipelineGraphVersions.pipelineGraphId, pipelineGraphs.id),
+              eq(pipelineGraphVersions.status, "active"),
+            ),
+          ),
+      ),
+      notExists(
+        db
+          .select({ id: pipelineGraphVersions.id })
+          .from(pipelineGraphVersions)
+          .where(eq(pipelineGraphVersions.pipelineGraphId, pipelineGraphs.id)),
+      ),
+    );
     const rows = await db
       .select()
       .from(pipelineGraphs)
       .where(
-        options?.includeArchived
-          ? eq(pipelineGraphs.projectId, projectId)
-          : and(
-              eq(pipelineGraphs.projectId, projectId),
-              isNull(pipelineGraphs.archivedAt),
-            ),
+        and(
+          eq(pipelineGraphs.projectId, projectId),
+          options?.includeArchived
+            ? undefined
+            : isNull(pipelineGraphs.archivedAt),
+          notOnlyDrafts,
+        ),
       );
     return await this.resolve(rows, db);
+  }
+
+  async hasPublishedVersion(
+    projectId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<boolean> {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select({ id: pipelineGraphVersions.id })
+      .from(pipelineGraphVersions)
+      .innerJoin(
+        pipelineGraphs,
+        eq(pipelineGraphs.id, pipelineGraphVersions.pipelineGraphId),
+      )
+      .where(
+        and(
+          eq(pipelineGraphs.projectId, projectId),
+          eq(pipelineGraphVersions.status, "active"),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
   }
 
   async listCurrentByStepDefinitionIds(

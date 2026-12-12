@@ -5,8 +5,6 @@ import * as clack from "@clack/prompts";
 import { isProjectRef, PROJECT_REF_FORMAT_HINT } from "@scarn/sdk/defaults";
 import {
   assertInteractiveTerminal,
-  checkOpencodeProviderCredentials,
-  detectInstalledAiTools,
   discoverRepoAgentTools,
   hasDevcontainer,
   launchOpencodeTui,
@@ -28,7 +26,7 @@ import {
   type DesignPreflightPorts,
 } from "../lib/design-preflight";
 import { createManagedConnectionsAdapters } from "../lib/design-managed-connections-adapters";
-import { runOpencodeAuthLogin } from "../lib/design-provider-connect";
+import { createAiConnectPorts } from "../lib/ensure-ai-connected";
 import { MCP_TOOLS_DIR, readMcpToolLocks } from "../lib/mcp-pull-context";
 import {
   pipelineNeedsProjectDevcontainer,
@@ -197,10 +195,7 @@ export function buildDesignPreflightPorts(
       await runBuilderInstall({ builderDir, installer });
     },
     ensureRuntime: () => ensureDesignRuntime({ reporter: ctx.reporter }),
-    checkCredentials: (launcherPath) =>
-      checkOpencodeProviderCredentials({ launcherPath }),
-    detectInstalledTools: () => detectInstalledAiTools({}),
-    runAuthLogin: runOpencodeAuthLogin,
+    ...createAiConnectPorts(),
     discoverAgentTools: () => discoverRepoAgentTools(projectRoot),
     readToolEnv: async () => ({
       ...processEnvStrings(),
@@ -306,11 +301,7 @@ function buildDesignSessionPorts(ctx: CommandContext): DesignSessionPorts {
   };
 }
 
-/**
- * The command body, callable without yargs' argv envelope so `scarn init`
- * can hand straight over to the designer in-process (see `lib/init-handoff.ts`)
- * instead of re-spawning the CLI.
- */
+/** The command body, callable without yargs' argv envelope. */
 export const runPipelineDesign = (args: DesignArguments): Promise<void> =>
   withReporter("pipelines-design", async (ctx) => {
     // The TUI owns the terminal; without a real tty it renders into the void.

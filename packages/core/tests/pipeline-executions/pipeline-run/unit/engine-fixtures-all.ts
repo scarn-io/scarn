@@ -41,18 +41,26 @@ export const forkSteps: StepCatalog = {
       right: { type: "boolean" },
     }),
     errors: [],
+    sideEffects: false,
   },
   left: {
     inputSchema: none,
     resultSchema: obj("LeftResult", { v: { type: "string" } }),
     errors: [],
+    sideEffects: false,
   },
   right: {
     inputSchema: none,
     resultSchema: obj("RightResult", { v: { type: "string" } }),
     errors: [],
+    sideEffects: false,
   },
-  fallback: { inputSchema: none, resultSchema: none, errors: [] },
+  fallback: {
+    inputSchema: none,
+    resultSchema: none,
+    errors: [],
+    sideEffects: false,
+  },
   collect: {
     inputSchema: obj(
       "CollectInput",
@@ -61,6 +69,7 @@ export const forkSteps: StepCatalog = {
     ),
     resultSchema: none,
     errors: [],
+    sideEffects: false,
   },
 };
 

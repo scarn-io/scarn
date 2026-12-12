@@ -22,6 +22,8 @@ import type { UserAuthorizationService } from "@scarn/core/access/authorization/
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import { UsageMeter } from "@scarn/core/billing/usage-meter/domain/usage-meter-entity";
 import type { WorkSignalConnectionConfig } from "@scarn/core/tasks/task-run/application/work-signal";
+import type { MachineRepo } from "@scarn/core/machines/machine/application/machine-repo";
+import type { MachineReport } from "@scarn/core/machines/machine/domain/machine";
 import { apiErrorHandler } from "../error-handler";
 import { createWorkSignalTokenRoutes } from "./work-signal-token";
 
@@ -83,6 +85,14 @@ const fakeUserAuthz = (actorId: UuidV7): UserAuthorizationService => ({
   },
 });
 
+const reports: { report: MachineReport; projectId: UuidV7 }[] = [];
+const fakeMachineRepo = {
+  recordReport: (report: MachineReport, reportProjectId: UuidV7) => {
+    reports.push({ report, projectId: reportProjectId });
+    return Promise.resolve({ inserted: false });
+  },
+} as unknown as MachineRepo;
+
 const buildApp = (workSignalConnection: WorkSignalConnectionConfig | null) =>
   new Elysia()
     .onError((context) => apiErrorHandler(context))
@@ -91,6 +101,7 @@ const buildApp = (workSignalConnection: WorkSignalConnectionConfig | null) =>
         createAppContext({
           createUserAuthorizationService: fakeUserAuthz,
           usageMeterRepo: fakeUsageMeterRepo,
+          machineRepo: fakeMachineRepo,
           workSignalConnection,
           timeProvider: {
             now: () => NOW,
@@ -103,7 +114,7 @@ const buildApp = (workSignalConnection: WorkSignalConnectionConfig | null) =>
 const issue = (
   app: ReturnType<typeof buildApp>,
   userId: UuidV7,
-  body?: { workerId: string },
+  body?: Record<string, unknown>,
 ) =>
   app.handle(
     new Request(`http://localhost/projects/${projectId}/work-signal-token`, {
@@ -182,6 +193,7 @@ describe("POST /projects/:projectId/work-signal-token", () => {
 
   afterEach(() => {
     mock.restore();
+    reports.length = 0;
   });
 
   test("issues a verifiable token for a project member", async () => {
@@ -237,5 +249,50 @@ describe("POST /projects/:projectId/work-signal-token", () => {
   test("returns 404 when push is not configured", async () => {
     const res = await issue(buildApp(null), memberId);
     expect(res.status).toBe(404);
+  });
+
+  test("records the reported machine and signs its id as mid", async () => {
+    const res = await issue(configured, memberId, {
+      workerId: "laptop-1",
+      machineId: "m-0f3c9a",
+      machineName: "dev-laptop",
+      cliVersion: "1.4.0",
+      providers: { ids: ["anthropic"], defaultModel: null },
+    });
+
+    expect(res.status).toBe(200);
+    const { token } = (await res.json()) as { token: string };
+    expect(decodeSegment(token.split(".")[1] ?? "")).toMatchObject({
+      sub: "laptop-1",
+      mid: "m-0f3c9a",
+    });
+    expect(reports).toEqual([
+      {
+        projectId,
+        report: {
+          userId: memberId,
+          machineId: "m-0f3c9a",
+          name: "dev-laptop",
+          cliVersion: "1.4.0",
+          providers: { ids: ["anthropic"], defaultModel: null },
+        },
+      },
+    ]);
+  });
+
+  test("rejects credentials sent as providers with 422", async () => {
+    const res = await issue(configured, memberId, {
+      machineId: "m-0f3c9a",
+      providers: { ids: ["anthropic"], apiKey: "sk-ant-not-real" },
+    });
+
+    expect(res.status).toBe(422);
+    expect(reports).toEqual([]);
+  });
+
+  test("does not record a non-member's machine", async () => {
+    const res = await issue(configured, outsiderId, { machineId: "m-1" });
+    expect(res.status).toBe(403);
+    expect(reports).toEqual([]);
   });
 });

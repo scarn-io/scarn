@@ -729,6 +729,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     leaseDurationSeconds: number,
     dbExecutor?: DbExecutor,
     workItemId?: string,
+    machineId?: string,
   ): Promise<TaskRunEntity[]> {
     const db = dbExecutor ?? getDb();
     const safeBatchSize = Math.max(1, Math.min(batchSize, 100));
@@ -759,6 +760,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         status = 'running',
         claimed_by = ${workerId},
         claimed_by_user_id = ${claimedByUserId}::uuid,
+        claimed_by_machine_id = ${machineId ?? null},
         claim_token = gen_random_uuid()::text,
         claimed_at = ${boundNow},
         last_heartbeat_at = ${boundNow},

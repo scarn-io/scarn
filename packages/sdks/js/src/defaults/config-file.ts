@@ -23,6 +23,12 @@ export interface ConfigFile {
    */
   anonymousId?: string;
   /**
+   * A random id for this CLI install, written once — the server lists the
+   * install as a machine under this id. Functional, so unlike `anonymousId`
+   * it does not depend on telemetry. See `getOrCreateMachineId`.
+   */
+  machineId?: string;
+  /**
    * User-level telemetry opt-out, set via `scarn telemetry disable` (or
    * the `SCARN_TELEMETRY_DISABLED` env var, checked separately at the
    * call site). Global — unlike auth profiles, it is not scoped to a
@@ -71,6 +77,9 @@ function isConfigFile(value: unknown): value is ConfigFile {
     obj["anonymousId"] !== undefined &&
     typeof obj["anonymousId"] !== "string"
   ) {
+    return false;
+  }
+  if (obj["machineId"] !== undefined && typeof obj["machineId"] !== "string") {
     return false;
   }
   if (
@@ -145,6 +154,21 @@ export const getOrCreateAnonymousId = (): string => {
   const anonymousId = randomUUID();
   writeConfigFile({ ...configFile, anonymousId });
   return anonymousId;
+};
+
+/**
+ * The persisted id of this CLI install as a machine, creating and persisting
+ * one the first time it is read. Not gated on the telemetry opt-out: the
+ * worker sends it with work-signal token requests and claims so the server
+ * can show which machines can run work.
+ */
+export const getOrCreateMachineId = (): string => {
+  const configFile = loadConfigFile();
+  if (configFile.machineId) return configFile.machineId;
+
+  const machineId = randomUUID();
+  writeConfigFile({ ...configFile, machineId });
+  return machineId;
 };
 
 /** The persisted telemetry opt-out flag. Defaults to `false` (enabled). */

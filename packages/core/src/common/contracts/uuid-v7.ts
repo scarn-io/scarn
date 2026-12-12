@@ -20,6 +20,11 @@ export const parseUuidV7 = (value: string): UuidV7 => {
   return normalizedValue;
 };
 
+/** {@link parseUuidV7}, with null or undefined read as null. */
+export const parseNullableUuidV7 = (
+  value: string | null | undefined,
+): UuidV7 | null => (value == null ? null : parseUuidV7(value));
+
 export const createUuidV7 = (): UuidV7 => parseUuidV7(uuidv7());
 
 export const uuidV7Schema = z.string().trim().refine(isUuidV7, {

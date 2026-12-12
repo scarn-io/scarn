@@ -415,11 +415,10 @@ with `npx --no-install` so a missing package fails instead of downloading.
 Take the test runner from the repository's own scripts and config, never a
 guess. The default pipeline file shows all three.
 
-A workspace step that only reads code (investigation, triage, review) should
-say so with `environment: { repo: Repo.readOnly() }`: it still gets the clone,
-but no work branch, commit or push, so the remote does not collect empty
-branches. Leave `repo` off every step that edits code; the default commits and
-pushes its work, and a failed push fails the step.
+Give every step `repo: Repo.readOnly()` unless it must change the repository:
+it still gets the clone, but no work branch, commit or push. Only a step whose
+changes must be kept (applying a fix) leaves `repo` off; the default,
+`readWrite`, commits and pushes its work, and a failed push fails the step.
 
 Keep repository-wide config in the repository, not in each step. The
 devcontainer, `.opencode/` (plugins, tools, MCP server definitions) and
@@ -434,16 +433,11 @@ writing a second devcontainer config.
 Use `status: "active"`. The default pipeline has two stops:
 `investigateAndReproduce`'s chain ends the run when the reproduction is not
 confident, and `approveFix` waits for a human to approve the proposal before
-`fix` runs. Keep both unless the user asks otherwise, and add no other
-`decision` nodes unless they ask for one: each step reports what it could not
-do, and the next one works from that. A decision is only for where the run
-should stop and ask before it goes on.
+`fix` runs. Keep both unless the user asks otherwise.
 
-Label every route. Mark each threshold over an agent's judgement (a
-confidence, quality or severity score) `overridable: true`, usually on the
-whole `next`, so a person who disagrees can overrule it after the fact without
-stopping every run. Never mark a policy gate (an approval, "tests must
-pass"). See "Labels and overrules" in the reference's §4.
+{{pipeline-authoring:SKILL.md#Side effects}}
+
+{{pipeline-authoring:SKILL.md#Routes}} See "Labels and overrules" in the reference's §4.
 
 Every time you change a pipeline's `.ts`, rebuild its JSON (section 9 of the
 reference). A build error names the `.ts` line; fix it there.

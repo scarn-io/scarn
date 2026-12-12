@@ -11,8 +11,11 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
+import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import {
   pipelineDocumentSchema,
+  stepHasSideEffects,
   type PipelineDocument,
   type StepCatalog,
 } from "@scarn/sdk/contracts/pipeline-document";
@@ -42,6 +45,7 @@ export type PublishPipelineGraphVersionDeps = {
   pipelineGraphRepo: PipelineGraphRepo;
   pipelineGraphVersionRepo: PipelineGraphVersionRepo;
   stepDefinitionRepo: StepDefinitionRepo;
+  taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "loadMany">;
   timeProvider: TimeProvider;
 };
 
@@ -96,34 +100,47 @@ export const hashPipelineVersion = (
     )
     .digest("hex");
 
+/** A pipeline document ready to store as a version of its pipeline. */
+export type PreparedPipelineVersion = {
+  document: PipelineDocument;
+  steps: PinnedStep[];
+  contentHash: string;
+  warnings: string[];
+};
+
 /**
  * Validates `document` against the latest active version of every step it
- * uses, pins those versions, and stores it as the pipeline's next version,
- * which becomes the active one. When the content hash matches the latest
- * version, nothing is written and that version is returned. Must run inside
- * the caller's transaction.
+ * uses, or the version in `stepOverrides` for its key (a builder draft's
+ * own steps, ADR 0029), and works out the step versions it pins and its
+ * content hash. Writes nothing.
  */
-export const publishPipelineGraphVersion = async (
+export const preparePipelineVersion = async (
   handle: PipelineGraphEntity,
   document: AnyJsonObject,
-  deps: PublishPipelineGraphVersionDeps,
+  deps: Pick<
+    PublishPipelineGraphVersionDeps,
+    "stepDefinitionRepo" | "taskExecutionConfigRepo"
+  >,
   tx: DbExecutor,
-): Promise<
-  Result<
-    {
-      published: boolean;
-      handle: PipelineGraphEntity;
-      version: PipelineGraphVersionEntity;
-      warnings: string[];
-    },
-    CoreValidationError
-  >
-> => {
-  const stepDefinitions = await deps.stepDefinitionRepo.listLatestActiveByKeys(
-    handle.projectId,
-    stepKeysOf(document),
+  stepOverrides: readonly StepDefinitionEntity[] = [],
+): Promise<Result<PreparedPipelineVersion, CoreValidationError>> => {
+  const keys = stepKeysOf(document);
+  const overridden = stepOverrides.filter((step) => keys.includes(step.key));
+  const stepDefinitions = [
+    ...overridden,
+    ...(await deps.stepDefinitionRepo.listLatestActiveByKeys(
+      handle.projectId,
+      keys.filter((key) => !overridden.some((step) => step.key === key)),
+      tx,
+    )),
+  ];
+  const configs = await deps.taskExecutionConfigRepo.loadMany(
+    stepDefinitions.flatMap((step) =>
+      step.taskExecutionConfigId === null ? [] : [step.taskExecutionConfigId],
+    ),
     tx,
   );
+  const gitById = new Map(configs.map((config) => [config.id, config.git]));
   const catalog: StepCatalog = Object.fromEntries(
     stepDefinitions.map((step) => [
       step.key,
@@ -131,6 +148,13 @@ export const publishPipelineGraphVersion = async (
         inputSchema: step.inputSchemaJson,
         resultSchema: step.resultSchemaJson,
         errors: step.errors,
+        sideEffects: stepHasSideEffects({
+          grants: step.grants,
+          repo:
+            step.taskExecutionConfigId === null
+              ? null
+              : gitById.get(step.taskExecutionConfigId),
+        }),
       },
     ]),
   );
@@ -166,8 +190,42 @@ export const publishPipelineGraphVersion = async (
     stepKey: step.key,
     stepDefinitionId: step.id,
   }));
-  const contentHash = hashPipelineVersion(validDocument, steps);
-  const latest = await deps.pipelineGraphVersionRepo.loadLatestByGraphId(
+  return Result.ok({
+    document: validDocument,
+    steps,
+    contentHash: hashPipelineVersion(validDocument, steps),
+    warnings,
+  });
+};
+
+/**
+ * Validates `document` (`preparePipelineVersion`), pins the latest active
+ * step versions, and stores it as the pipeline's next version, which
+ * becomes the active one. When the content hash matches the latest
+ * version, nothing is written and that version is returned. Must run inside
+ * the caller's transaction.
+ */
+export const publishPipelineGraphVersion = async (
+  handle: PipelineGraphEntity,
+  document: AnyJsonObject,
+  deps: PublishPipelineGraphVersionDeps,
+  tx: DbExecutor,
+): Promise<
+  Result<
+    {
+      published: boolean;
+      handle: PipelineGraphEntity;
+      version: PipelineGraphVersionEntity;
+      warnings: string[];
+    },
+    CoreValidationError
+  >
+> => {
+  const prepared = await preparePipelineVersion(handle, document, deps, tx);
+  if (!prepared.ok) return prepared;
+  const { document: validDocument, steps, contentHash, warnings } =
+    prepared.value;
+  const latest = await deps.pipelineGraphVersionRepo.loadLatestActiveByGraphId(
     handle.id,
     tx,
   );
@@ -176,10 +234,12 @@ export const publishPipelineGraphVersion = async (
   }
 
   const now = deps.timeProvider.now();
+  const latestNumber =
+    await deps.pipelineGraphVersionRepo.loadLatestVersionNumber(handle.id, tx);
   const version = await deps.pipelineGraphVersionRepo.insert(
     PipelineGraphVersionEntity.create({
       pipelineGraphId: handle.id,
-      version: (latest?.version ?? 0) + 1,
+      version: latestNumber + 1,
       definitionJson: validDocument,
       schemaVersion: CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION,
       contentHash,
@@ -189,7 +249,7 @@ export const publishPipelineGraphVersion = async (
     tx,
   );
   const updatedHandle = await deps.pipelineGraphRepo.updateHandle(
-    handle.withCurrentVersionId(version.id, now),
+    handle.withCurrentVersion(version, now),
     tx,
   );
   return Result.ok({

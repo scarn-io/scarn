@@ -5,7 +5,12 @@
  * see `metering.ts`. Routes:
  * - `GET /health`
  * - `POST /projects/:projectId/notify` (bearer `WORK_SIGNAL_NOTIFY_SECRET`)
- * - `GET /projects/:projectId/connect?token=…` (WebSocket upgrade)
+ * - `GET /internal/projects/:projectId/presence` (bearer
+ *   `WORK_SIGNAL_NOTIFY_SECRET`, the secret the API already holds for
+ *   notify) → `{ machineIds: string[] }`, the distinct `mid`s of the
+ *   project's live sockets
+ * - `GET /projects/:projectId/connect?token=…` (WebSocket upgrade; the
+ *   token's optional `mid` is kept on the socket for the presence read)
  * - `POST /internal/task-runs/:taskRunId/{append,read,read-all,seal}`
  *   (bearer `LOG_FEED_INTERNAL_SECRET`; see `internal-log-feed.ts`)
  * - `GET /task-runs/:taskRunId/ws?token=…&from=N` (WebSocket upgrade; the
@@ -17,7 +22,11 @@ import { bearerMatches, methodNotAllowed } from "./http";
 import { clientIp, rejectAuth, rejectRate, withinLimit } from "./limits";
 import { type LogFeedClaims, verifyLogFeedToken } from "./log-feed-token";
 import { record } from "./metering";
-import { TOKEN_EXP_HEADER, WORKER_ID_HEADER } from "./project-work-signal";
+import {
+  MACHINE_ID_HEADER,
+  TOKEN_EXP_HEADER,
+  WORKER_ID_HEADER,
+} from "./project-work-signal";
 import {
   FROM_HEADER,
   ROLE_HEADER,
@@ -29,6 +38,7 @@ export { ProjectWorkSignal } from "./project-work-signal";
 export { TaskRunLogFeed } from "./task-run-log-feed";
 
 const PROJECT_ROUTE = /^\/projects\/([^/]+)\/(notify|connect)$/;
+const PRESENCE_ROUTE = /^\/internal\/projects\/([^/]+)\/presence$/;
 const LOG_FEED_WS_ROUTE = /^\/task-runs\/([^/]+)\/ws$/;
 
 export default {
@@ -40,6 +50,12 @@ export default {
 
     const internal = INTERNAL_ROUTE.exec(url.pathname);
     if (internal) return handleInternalLogFeed(request, env, url, internal);
+
+    const presenceMatch = PRESENCE_ROUTE.exec(url.pathname);
+    if (presenceMatch) {
+      if (request.method !== "GET") return methodNotAllowed("GET");
+      return presence(request, env, decodeURIComponent(presenceMatch[1] ?? ""));
+    }
 
     const logFeed = LOG_FEED_WS_ROUTE.exec(url.pathname);
     if (logFeed) {
@@ -87,6 +103,19 @@ async function notify(
   return Response.json({ notified });
 }
 
+async function presence(
+  request: Request,
+  env: Cloudflare.Env,
+  projectId: string,
+): Promise<Response> {
+  const auth = request.headers.get("Authorization") ?? "";
+  if (!bearerMatches(auth, env.WORK_SIGNAL_NOTIFY_SECRET)) {
+    return rejectAuth(request, env, { pid: projectId });
+  }
+  const machineIds = await projectStub(env, projectId).presence();
+  return Response.json({ machineIds });
+}
+
 async function connect(
   request: Request,
   env: Cloudflare.Env,
@@ -117,6 +146,8 @@ async function connect(
   const headers = new Headers(request.headers);
   headers.set(WORKER_ID_HEADER, claims.sub);
   headers.set(TOKEN_EXP_HEADER, String(claims.exp));
+  if (claims.mid) headers.set(MACHINE_ID_HEADER, claims.mid);
+  else headers.delete(MACHINE_ID_HEADER);
   return projectStub(env, projectId).fetch(
     new Request(request.url, { headers }),
   );

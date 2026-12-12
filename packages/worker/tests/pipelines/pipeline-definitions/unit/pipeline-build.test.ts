@@ -63,7 +63,14 @@ describe("missingStepKeys", () => {
           },
         },
         sourceMap: {},
-        steps: { local: { inputSchema: true, resultSchema: true, errors: [] } },
+        steps: {
+          local: {
+            inputSchema: true,
+            resultSchema: true,
+            errors: [],
+            sideEffects: false,
+          },
+        },
         warnings: [],
       }),
     ).toEqual(["remote"]);

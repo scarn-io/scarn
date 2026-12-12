@@ -87,7 +87,7 @@ const investigation = z.object({
 const failingTestResult = z.object({
   testWritten: z.boolean(),
   reason: z.string().nullable(),
-  testPaths: z.array(z.string()),
+  tests: z.array(z.object({ path: z.string(), content: z.string() })),
   testCommand: z.string().nullable(),
   failureOutput: z.string().nullable(),
   summary: z.string(),
@@ -107,6 +107,7 @@ export const evaluate = defineStep({
   description: "Score whether the report holds enough detail to act on.",
   status: "active",
   environment: { runtime: Runtime.host() },
+  repo: Repo.readOnly(),
 
   agentPrompt: `
 Judge how actionable this bug report is. The report is the \`title\` and
@@ -142,6 +143,7 @@ export const requestDetails = codeStep({
   key: "request-details",
   name: "Request Details",
   description: "Ask the reporter for the details the report is missing.",
+  repo: Repo.readOnly(),
   inputSchema: z.object({ evaluate: evaluation }),
   resultSchema: z.object({ requestedDetails: z.array(z.string()) }),
   features: [Features.notifications()],
@@ -281,6 +283,7 @@ export const reportReproduction = codeStep({
   key: "report-reproduction",
   name: "Report Reproduction",
   description: "Show the reporter the recording of the reproduced failure.",
+  repo: Repo.readOnly(),
   inputSchema: z.object({ investigateAndReproduce: investigation }),
   resultSchema: z.object({ reportedSteps: z.array(z.string()) }),
   features: [Features.notifications()],
@@ -313,6 +316,7 @@ export const failingTest = defineStep({
   name: "Failing Test",
   description: "Encode the bug as a test that fails for the reported reason.",
   status: "active",
+  repo: Repo.readOnly(),
 
   // Replace the command with one that starts this repository's test runner
   // without running the suite. `required`: this step's whole job is the test.
@@ -343,9 +347,11 @@ If the bug still cannot be captured in a test (the suite cannot exercise that
 layer), do not force one: set \`testWritten\` false and give the \`reason\`.
 That is a useful result.
 
-Report \`testPaths\` (every file you touched), \`testCommand\` (the exact command
-running just these tests), \`failureOutput\` (verbatim, not a paraphrase) and a
-\`summary\` saying what the test captures and what it does not.
+Nothing you change is kept: \`fix\` writes your test once a human approves the
+fix. Report \`tests\` (every file you touched, with its path and full content),
+\`testCommand\` (the exact command running just these tests), \`failureOutput\`
+(verbatim, not a paraphrase) and a \`summary\` saying what the test captures
+and what it does not.
 `,
 
   input: z.object({
@@ -367,8 +373,8 @@ export const proposeFix = defineStep({
 
   agentPrompt: `
 Propose the smallest credible fix for the reported bug. You can read the code,
-including the failing test on this branch, but you must not change anything:
-a human reviews this proposal before the next step applies it.
+and the failing test is in your input's \`failingTest.tests\`, but you must not
+change anything: a human reviews this proposal before the next step applies it.
 
 Your input holds every earlier step's whole output: \`evaluate\`,
 \`investigateAndReproduce\` and \`failingTest\`. If \`failingTest.testWritten\` is
@@ -416,7 +422,8 @@ output: \`evaluate\`, \`investigateAndReproduce\`, \`failingTest\` and
 \`proposeFix\`, the reviewed plan. Implement that plan; if you have to depart
 from it, say where and why in \`summary\`.
 
-If \`failingTest.testWritten\` is true, make that test pass. You may not weaken,
+If \`failingTest.testWritten\` is true, first write each file in
+\`failingTest.tests\` as given, then make that test pass. You may not weaken,
 skip or delete it; if you believe the test itself is wrong, leave it alone and
 say so in \`summary\`.
 

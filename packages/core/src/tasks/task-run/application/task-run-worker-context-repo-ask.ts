@@ -8,7 +8,10 @@
  */
 
 import { workItemPrompt } from "@scarn/sdk/definitions/steps/work-item-features";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import {
+  isWorkItemGrant,
+  type Grant,
+} from "@scarn/core/tasks/task/domain/grants";
 
 export type ChatRepoContext = {
   taskRunId: string;
@@ -20,8 +23,10 @@ export type ChatRepoContext = {
   baseCommit: string | null;
   /** Whether the run's git can push (`"auto"`) or not (`"none"`). */
   gitCredentials: "auto" | "none";
-  /** The chat Task's grants: its config's `features.workItems`, all on `project`. */
+  /** The chat Task's grants (`chatTaskGrants` of its config), all on `project`. */
   grants: readonly Grant[];
+  /** A designer chat (its config's `features.designer`; ADR 0029). */
+  designer: boolean;
 };
 
 /**
@@ -72,15 +77,17 @@ const gitLines = (context: ChatRepoContext): string[] =>
  * `docs/plans/explicit-chats.md`): nothing without grants, else a
  * `workItemPrompt` section per grant, worded as a step's.
  */
-const workItemLines = (grants: readonly Grant[]): string[] =>
-  grants.length === 0
+const workItemLines = (grants: readonly Grant[]): string[] => {
+  const workItemGrants = grants.filter(isWorkItemGrant);
+  return workItemGrants.length === 0
     ? ["Do not create, change or close work items."]
     : [
         "Work items: you may do only what these sections allow.",
         "",
-        grants.map(workItemPrompt).join("\n\n"),
+        workItemGrants.map(workItemPrompt).join("\n\n"),
         "",
       ];
+};
 
 /** The chat instruction: grounded in the checked-out commit. */
 export const buildRepoAskPromptLines = (context: ChatRepoContext): string[] => [
@@ -89,6 +96,52 @@ export const buildRepoAskPromptLines = (context: ChatRepoContext): string[] => [
   ...gitLines(context),
   "Cite files by their path at the checked-out commit, with line numbers where they help.",
   "When you have answered, end your turn: your final message is sent to the person, and you continue here when they reply.",
+];
+
+/**
+ * A designer chat's instruction (ADR 0029): the repo is read-only context
+ * and the deliverable is a draft pipeline, so nothing here asks for code
+ * changes, patches or work item changes.
+ */
+export const buildDesignerPromptLines = (
+  context: ChatRepoContext,
+): string[] => [
+  `You are reading this repository: ${describeCheckout(context)}.`,
+  "Read it to design the pipeline; don't change its code or offer code changes, patches or snippets as your answer. What you deliver is a draft pipeline.",
+  "Do not create, change or close work items.",
+  "When you have replied, end your turn: your final message is sent to the person, and you continue here when they reply.",
+];
+
+/** The chat instruction for `context`: a designer chat's, else the repo-ask lines. */
+export const buildChatInstructionLines = (context: ChatRepoContext): string[] =>
+  context.designer
+    ? buildDesignerPromptLines(context)
+    : buildRepoAskPromptLines(context);
+
+/** The opening line of a chat run's context. */
+export const chatOpeningLine = (
+  context: ChatRepoContext,
+  projectId: string,
+): string =>
+  context.designer
+    ? `You are designing a Scarn pipeline in the web builder for project ${projectId}.`
+    : `You are answering questions in a Scarn repo conversation for project ${projectId}.`;
+
+/**
+ * The head of a fresh chat session's context: who the agent is, the run,
+ * the stored prompt as its instructions, then the chat's instruction lines.
+ */
+export const buildChatHeadLines = (
+  context: ChatRepoContext,
+  input: { projectId: string; taskRunId: string; prompt: string },
+): string[] => [
+  chatOpeningLine(context, input.projectId),
+  `Task run id: ${input.taskRunId}`,
+  "",
+  "Step instructions:",
+  input.prompt,
+  "",
+  ...buildChatInstructionLines(context),
 ];
 
 const FRESH_CHECKOUT_TEXT =
@@ -102,7 +155,7 @@ const FRESH_CHECKOUT_TEXT =
 export const buildChatTurnPreamble = (context: ChatRepoContext): string =>
   [
     `This is a new turn (task run ${context.taskRunId}).`,
-    ...buildRepoAskPromptLines(context),
+    ...buildChatInstructionLines(context),
     FRESH_CHECKOUT_TEXT,
     "",
     "",

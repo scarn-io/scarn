@@ -1,14 +1,13 @@
-import type {
-  AnyJsonObject,
-  AnyJsonValue,
-} from "@scarn/core/common/contracts/json";
+import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import {
   createUuidV7,
+  parseNullableUuidV7,
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import type { HealthCheck } from "@scarn/core/common/contracts/health-checks";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import type { BuilderDraftProps } from "@scarn/core/pipeline-definitions/builder/domain/version-status";
 import type { RetryPolicyEntry } from "@scarn/core/tasks/task/domain/retry-decision";
 import {
   grantKindRefusals,
@@ -26,6 +25,10 @@ import {
   type StepConcurrency,
 } from "./step-concurrency";
 import { assertRetryPolicy, assertUniqueErrorNames } from "./step-error-rules";
+import type {
+  StepDefinitionEntrypoint,
+  StepDefinitionToolCall,
+} from "./step-definition-shapes";
 
 // `code` steps are plain functions instead of LLM prompts — the worker
 // resolves `entrypointJson` (below) against the target repo's checkout, finds
@@ -49,36 +52,13 @@ export const stepDefinitionStatusValues = [
 export type StepDefinitionKind = (typeof stepDefinitionKindValues)[number];
 export type StepDefinitionStatus = (typeof stepDefinitionStatusValues)[number];
 
-/**
- * A `kind: "code"` step's portable entrypoint: the module that defines the
- * step. The unserializable `fn` reference is never sent over the wire; the
- * worker later `import()`s `sourceFile` from its own checkout and locates the
- * step in that module by the step definition's `key`.
- */
-export type StepDefinitionEntrypoint = {
-  sourceFile: string;
-};
+export type {
+  StepDefinitionEntrypoint,
+  StepDefinitionToolCall,
+  StoredJsonSchema,
+} from "./step-definition-shapes";
 
-/** A JSON Schema as stored: an object schema or a boolean schema. */
-export type StoredJsonSchema = AnyJsonObject | boolean;
-
-/**
- * A `kind: "mcp_tool"` step's tool call spec: the server key in the step's
- * `opencodeMcpJson`, the tool's name on that server, the args template
- * rendered against the step's input at run time, and the tool's JSON Schemas
- * from the catalog.
- */
-export type StepDefinitionToolCall = {
-  server: string;
-  tool: string;
-  argsTemplate: AnyJsonValue;
-  toolSchemas: {
-    input: StoredJsonSchema;
-    output: StoredJsonSchema | null;
-  };
-};
-
-export type StepDefinitionEntityProps = {
+export type StepDefinitionEntityProps = BuilderDraftProps & {
   id: UuidV7;
   projectId: UuidV7;
   key: string;
@@ -239,6 +219,9 @@ export class StepDefinitionEntity {
   public readonly grantRequests: boolean;
   public readonly taskExecutionConfigId: UuidV7 | null;
   public readonly status: StepDefinitionStatus;
+  public readonly builderSessionId: UuidV7 | null;
+  public readonly savedByTaskRunId: UuidV7 | null;
+  public readonly baseVersion: number | null;
   public readonly createdAt: Date | null | undefined;
   public readonly updatedAt: Date | null | undefined;
 
@@ -268,6 +251,9 @@ export class StepDefinitionEntity {
         ? null
         : parseUuidV7(props.taskExecutionConfigId);
     this.status = props.status;
+    this.builderSessionId = parseNullableUuidV7(props.builderSessionId);
+    this.savedByTaskRunId = parseNullableUuidV7(props.savedByTaskRunId);
+    this.baseVersion = props.baseVersion ?? null;
     this.createdAt = normalizeDate(props.createdAt);
     this.updatedAt = normalizeDate(props.updatedAt);
   }
@@ -449,13 +435,16 @@ export class StepDefinitionEntity {
 
   /**
    * Replaces this step definition's fields, applying the write rules. The id
-   * and `createdAt` are kept.
+   * and `createdAt` are kept; so are the builder draft fields `props` omits.
    */
   update(
     props: Omit<StepDefinitionEntityProps, "id" | "createdAt">,
   ): StepDefinitionEntity {
     return new StepDefinitionEntity(
       StepDefinitionEntity.validated({
+        builderSessionId: this.builderSessionId,
+        savedByTaskRunId: this.savedByTaskRunId,
+        baseVersion: this.baseVersion,
         ...props,
         id: this.id,
         createdAt: this.createdAt,
@@ -495,6 +484,9 @@ export class StepDefinitionEntity {
       grantRequests: this.grantRequests,
       taskExecutionConfigId: this.taskExecutionConfigId,
       status: this.status,
+      builderSessionId: this.builderSessionId,
+      savedByTaskRunId: this.savedByTaskRunId,
+      baseVersion: this.baseVersion,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

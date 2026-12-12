@@ -20,7 +20,7 @@ import {
 export const SCHEDULE_TICK_BATCH_LIMIT = 50;
 
 export type TickAutomationSchedulesDeps = FireScheduleDeps & {
-  automationRepo: Pick<AutomationRepo, "loadMany" | "loadLatestVersion">;
+  automationRepo: Pick<AutomationRepo, "loadMany" | "loadLatestActiveVersion">;
   automationScheduleRepo: Pick<
     AutomationScheduleRepo,
     | "claimNextDue"
@@ -99,7 +99,7 @@ const fireInSavepoint = async (
     if (!automation) {
       throw new Error(`Automation ${schedule.automationId} not found`);
     }
-    const latestVersion = await deps.automationRepo.loadLatestVersion(
+    const latestVersion = await deps.automationRepo.loadLatestActiveVersion(
       automation.id,
       savepoint,
     );

@@ -161,6 +161,7 @@ function stepCatalog(state: CompileState): StepCatalog {
         inputSchema: def.inputSchema ?? true,
         resultSchema: def.conversation ? null : (def.resultSchema ?? true),
         errors: [...def.errors],
+        sideEffects: def.sideEffects,
       };
     }
   }

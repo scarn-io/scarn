@@ -19,6 +19,7 @@ import { SCARN_CREATE_WORK_ITEM_TOOL } from "./tools/scarn-create-work-item";
 import { SCARN_GET_WORK_ITEM_TOOL } from "./tools/scarn-get-work-item";
 import { SCARN_REQUEST_ACCESS_TOOL } from "./tools/scarn-request-access";
 import { SCARN_GET_TASK_TOOL } from "./tools/scarn-get-task";
+import { SCARN_SAVE_PIPELINE_DRAFT_TOOL } from "./tools/scarn-save-pipeline-draft";
 import { SCARN_GET_TASK_TRANSCRIPT_TOOL } from "./tools/scarn-get-task-transcript";
 import {
   SCARN_BLOCK_WORK_ITEM_TOOL,
@@ -185,6 +186,43 @@ describe("ScarnOpencodePlugin", () => {
       [...RUN_TOOLS, SCARN_REQUEST_ACCESS_TOOL].sort(),
     );
     expect(await registeredToolNames(refused)).toEqual(RUN_TOOLS.sort());
+  });
+
+  test("setup registers scarn-save-pipeline-draft only when the Task holds pipelineDraft:create", async () => {
+    const pipelineDraftGrant = {
+      resource: "pipelineDraft",
+      action: "create",
+      scope: "project",
+    };
+    const granted = await workItemTestWorkspace({
+      workItemId: null,
+      grants: [pipelineDraftGrant],
+      conversationId: "conversation-1",
+    });
+    const withWorkItemGrants = await workItemTestWorkspace({
+      workItemId: null,
+      grants: [grant("read", "project"), pipelineDraftGrant],
+      conversationId: "conversation-1",
+    });
+    const notGranted = await workItemTestWorkspace({
+      workItemId: null,
+      grants: [grant("read", "project")],
+      conversationId: "conversation-1",
+    });
+
+    expect(await registeredToolNames(granted)).toEqual(
+      [...RUN_TOOLS, SCARN_SAVE_PIPELINE_DRAFT_TOOL].sort(),
+    );
+    expect(await registeredToolNames(withWorkItemGrants)).toEqual(
+      [
+        ...RUN_TOOLS,
+        SCARN_GET_WORK_ITEM_TOOL,
+        SCARN_SAVE_PIPELINE_DRAFT_TOOL,
+      ].sort(),
+    );
+    expect(await registeredToolNames(notGranted)).toEqual(
+      [...RUN_TOOLS, SCARN_GET_WORK_ITEM_TOOL].sort(),
+    );
   });
 
   test("setup registers the Task read tools on every run that can reach the API", async () => {

@@ -13,10 +13,14 @@ export type NotifyWaitingForPersonDeps = Pick<
   | "adapterRegistry"
 >;
 
-/** What Scarn is waiting on: an agent's message in a conversation, or a question comment. */
+/**
+ * What Scarn is waiting on: an agent's message in a conversation, a question
+ * comment, or a pipeline run's decision wait visit.
+ */
 export type WaitingSubject =
   | { conversationId: UuidV7; source: "agent" }
-  | { questionId: UuidV7; source: "system" };
+  | { questionId: UuidV7; source: "system" }
+  | { visitId: UuidV7; source: "system" };
 
 export type NotifyWaitingForPersonInput = {
   projectId: UuidV7;

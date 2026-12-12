@@ -5,7 +5,10 @@
  */
 import { assertNever } from "../assert-never";
 import { stepOn } from "../automations/targets";
-import type { JsonSchema } from "../contracts/pipeline-document";
+import {
+  stepHasSideEffects,
+  type JsonSchema,
+} from "../contracts/pipeline-document";
 import { attachChainMethods } from "./chain";
 import { AuthoringError } from "./errors";
 import type { NodeDef, RawArgs } from "./model";
@@ -27,6 +30,9 @@ export interface StepSource {
   kind?: "built_in" | "user_defined" | "code" | "mcp_tool";
   /** The step's `turns.max`; omitted for a default-mode step. */
   maxTurns?: number | null;
+  grants?: readonly { action: string }[];
+  /** Omitted: the repo default, `readWrite`. */
+  repo?: { mode: "readOnly" | "readWrite" };
 }
 
 function checkArgs(node: NodeDef, args: RawArgs | undefined): void {
@@ -127,6 +133,7 @@ export function stepNode(source: StepSource, local = true): NodeDef {
     conversation:
       local && kindCanConverse(source.kind) && source.resultSchemaJson === null,
     errors: [...(source.errors ?? [])],
+    sideEffects: stepHasSideEffects(source),
     turns: local ? source.maxTurns != null : null,
     site: captureSite(),
   };

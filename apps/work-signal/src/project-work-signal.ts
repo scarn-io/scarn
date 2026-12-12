@@ -15,13 +15,22 @@ import { KEEPALIVE_PING, KEEPALIVE_PONG } from "./keepalive";
  * holds {@link MAX_SOCKETS_PER_PROJECT} sockets, or when that worker id holds
  * {@link MAX_SOCKETS_PER_WORKER} live ones; its expired sockets are closed
  * first so they never hold a slot.
+ *
+ * A socket also carries its machine id (the token's `mid`) in its attachment
+ * when the token has one, so {@link ProjectWorkSignal.presence} can list the
+ * connected machines. It is not a socket tag, so it never collides with a
+ * worker id and leaves both caps counting exactly as before. Like `notify`,
+ * the presence read only looks at `getWebSockets()`, so it keeps the object
+ * hibernation-eligible.
  */
 export interface SocketAttachment {
   workerId: string;
   exp: number;
+  machineId?: string;
 }
 
 export const WORKER_ID_HEADER = "X-Work-Signal-Worker-Id";
+export const MACHINE_ID_HEADER = "X-Work-Signal-Machine-Id";
 export const TOKEN_EXP_HEADER = "X-Work-Signal-Token-Exp";
 export const WORK_MESSAGE = JSON.stringify({ t: "work" });
 
@@ -62,9 +71,26 @@ export class ProjectWorkSignal extends DurableObject {
       WebSocket,
       WebSocket,
     ];
+    const machineId = request.headers.get(MACHINE_ID_HEADER);
+    const attachment: SocketAttachment = machineId
+      ? { workerId, exp, machineId }
+      : { workerId, exp };
     this.ctx.acceptWebSocket(server, [workerId]);
-    server.serializeAttachment({ workerId, exp } satisfies SocketAttachment);
+    server.serializeAttachment(attachment);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /**
+   * The distinct machine ids of the live sockets. Sockets without one (older
+   * CLIs) and expired sockets are left out; nothing is closed or stored.
+   */
+  presence(): string[] {
+    const machineIds = new Set<string>();
+    for (const socket of this.ctx.getWebSockets()) {
+      const attachment = liveAttachment(socket);
+      if (attachment?.machineId) machineIds.add(attachment.machineId);
+    }
+    return [...machineIds];
   }
 
   /** Sends `{"t":"work"}` to every live socket; returns how many were sent. */
@@ -99,9 +125,13 @@ export class ProjectWorkSignal extends DurableObject {
   }
 }
 
-function closeIfExpired(socket: WebSocket): boolean {
+function liveAttachment(socket: WebSocket): SocketAttachment | null {
   const attachment = socket.deserializeAttachment() as SocketAttachment | null;
-  if (attachment && attachment.exp > Date.now() / 1000) return false;
+  return attachment && attachment.exp > Date.now() / 1000 ? attachment : null;
+}
+
+function closeIfExpired(socket: WebSocket): boolean {
+  if (liveAttachment(socket)) return false;
   socket.close(CLOSE_TOKEN_EXPIRED, "token expired");
   return true;
 }

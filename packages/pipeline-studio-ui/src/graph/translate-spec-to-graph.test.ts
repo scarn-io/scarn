@@ -73,6 +73,7 @@ const CATALOG: StepCatalog = {
       properties: { score: { type: "number" }, files: { type: "array" } },
     },
     errors: ["Triage.Unclear"],
+    sideEffects: false,
   },
 };
 

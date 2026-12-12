@@ -1,0 +1,304 @@
+import { getDb } from "@scarn/core/lib/db";
+import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import { PersistenceError } from "@scarn/core/lib/errors";
+import type { AnalyticsPort } from "@scarn/core/lib/analytics/analytics-port";
+import { AnalyticsEvents } from "@scarn/observability/analytics/events";
+import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
+import type { TimeProvider } from "@scarn/core/lib/time-provider";
+import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
+import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
+import { syncStepConcurrencyGroup } from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
+import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
+import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-version-repo";
+import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
+import type { AutomationScheduleRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-schedule-repo";
+import {
+  checkScheduleLimit,
+  syncAutomationSchedules,
+} from "@scarn/core/pipeline-definitions/automation/application/automation-schedules";
+import { schedulesOf } from "@scarn/sdk/contracts/automation-document";
+import { enableAutomation } from "@scarn/core/pipeline-definitions/automation/application/manage-automations";
+import {
+  builderSessionInputSchema,
+  type BuilderSessionInput,
+  type SaveBuilderSessionResult,
+} from "../contracts/builder-bundle-contracts";
+import {
+  BuilderBundleStaleBaseError,
+  BuilderBundleWorkItemAutomationError,
+} from "../domain/builder-bundle-conflict-error";
+import type { BuilderDraftRepo } from "./builder-draft-repo";
+import {
+  loadBuilderSessionBundle,
+  lockBuilderSession,
+  type BuilderSessionDeps,
+} from "./builder-session";
+
+export type SaveBuilderSessionDeps = BuilderSessionDeps & {
+  builderDraftRepo: BuilderDraftRepo;
+  stepDefinitionRepo: StepDefinitionRepo;
+  concurrencyGroupRepo: ConcurrencyGroupRepo;
+  pipelineGraphRepo: PipelineGraphRepo;
+  pipelineGraphVersionRepo: PipelineGraphVersionRepo;
+  automationRepo: AutomationRepo;
+  automationScheduleRepo: AutomationScheduleRepo;
+  timeProvider: TimeProvider;
+  analytics: AnalyticsPort;
+};
+
+/** Save fails once a draft's `base` is no longer its key's active version. */
+const checkStepBase = async (
+  step: StepDefinitionEntity,
+  deps: SaveBuilderSessionDeps,
+  tx: DbExecutor,
+) => {
+  const [active] = await deps.stepDefinitionRepo.listLatestActiveByKeys(
+    step.projectId,
+    [step.key],
+    tx,
+  );
+  const current = active?.version ?? null;
+  if (current !== step.baseVersion) {
+    throw new BuilderBundleStaleBaseError(
+      "step",
+      step.key,
+      step.baseVersion,
+      current,
+    );
+  }
+};
+
+/**
+ * Within `tx`, after the caller has locked the session: makes the session's
+ * latest draft active (`loadBuilderSessionBundle`) once every one's `base`
+ * is still its key's active version, and records it as saved. A draft with the active version's
+ * content stays a draft: there is nothing to change. Steps become active and sync their
+ * concurrency groups; the pipeline's current version moves to its draft;
+ * the automation's draft becomes active, its schedules sync, and it is
+ * enabled with `actorId` as who enabled it. Throws, for the caller's
+ * transaction to roll back, on a stale `base`, a work-item automation or a
+ * schedule limit.
+ */
+export const saveBuilderSessionInTx = async (
+  sessionId: BuilderSessionInput["sessionId"],
+  actorId: UserAuthorizationService["actorId"],
+  deps: SaveBuilderSessionDeps,
+  tx: DbExecutor,
+): Promise<SaveBuilderSessionResult & { createdPipelineId: string | null }> => {
+  const bundle = await loadBuilderSessionBundle(
+    builderSessionInputSchema.shape.sessionId.parse(sessionId),
+    deps,
+    tx,
+  );
+  const draftSteps = bundle.steps.filter((step) => step.status === "draft");
+  for (const step of draftSteps) {
+    await checkStepBase(step, deps, tx);
+  }
+  const handle = bundle.pipeline
+    ? await deps.pipelineGraphRepo.lockHandle(bundle.pipeline.pipelineGraphId, tx)
+    : null;
+  if (bundle.pipeline && !handle) {
+    throw new PersistenceError(
+      `Pipeline ${bundle.pipeline.pipelineGraphId} of version ${bundle.pipeline.id} is missing`,
+    );
+  }
+  const activePipeline =
+    handle && bundle.pipeline?.status === "draft"
+      ? await deps.pipelineGraphVersionRepo.loadLatestActiveByGraphId(
+          handle.id,
+          tx,
+        )
+      : null;
+  const pipelineDraft =
+    bundle.pipeline?.status === "draft" &&
+    bundle.pipeline.contentHash !== activePipeline?.contentHash
+      ? bundle.pipeline
+      : null;
+  if (pipelineDraft && handle) {
+    const current = activePipeline?.version ?? null;
+    if (current !== pipelineDraft.baseVersion) {
+      throw new BuilderBundleStaleBaseError(
+        "pipeline",
+        handle.key,
+        pipelineDraft.baseVersion,
+        current,
+      );
+    }
+  }
+  const [automation] = bundle.automation
+    ? await deps.automationRepo.loadMany([bundle.automation.automationId], tx)
+    : [];
+  const locked = automation
+    ? await deps.automationRepo.lockByKey(
+        automation.projectId,
+        automation.key,
+        tx,
+      )
+    : null;
+  if (bundle.automation && !locked) {
+    throw new PersistenceError(
+      `Automation ${bundle.automation.automationId} of version ${bundle.automation.id} is missing`,
+    );
+  }
+  if (locked && locked.scope !== "project") {
+    throw new BuilderBundleWorkItemAutomationError(locked.key);
+  }
+  const activeAutomation =
+    locked && bundle.automation?.status === "draft"
+      ? await deps.automationRepo.loadLatestActiveVersion(locked.id, tx)
+      : null;
+  const automationDraft =
+    bundle.automation?.status === "draft" &&
+    bundle.automation.contentHash !== activeAutomation?.contentHash
+      ? bundle.automation
+      : null;
+  if (automationDraft && locked) {
+    const current = activeAutomation?.version ?? null;
+    if (current !== automationDraft.baseVersion) {
+      throw new BuilderBundleStaleBaseError(
+        "automation",
+        locked.key,
+        automationDraft.baseVersion,
+        current,
+      );
+    }
+  }
+
+  await deps.builderDraftRepo.activate(
+    {
+      stepIds: draftSteps.map((step) => step.id),
+      pipelineVersionIds: pipelineDraft ? [pipelineDraft.id] : [],
+      automationVersionIds: automationDraft ? [automationDraft.id] : [],
+    },
+    tx,
+  );
+  const now = deps.timeProvider.now();
+  if (bundle.draftId) {
+    await deps.builderDraftRepo.markDraftSaved(bundle.draftId, now, tx);
+  }
+  for (const step of draftSteps) {
+    await syncStepConcurrencyGroup(step, now, deps, tx);
+  }
+
+  let createdPipelineId: string | null = null;
+  if (pipelineDraft && handle) {
+    const activated = await deps.pipelineGraphVersionRepo.load(
+      pipelineDraft.id,
+      tx,
+    );
+    if (!activated) {
+      throw new PersistenceError(
+        `Pipeline version ${pipelineDraft.id} is missing after activating it`,
+      );
+    }
+    if (handle.currentVersionId === null) {
+      createdPipelineId = handle.id;
+    }
+    await deps.pipelineGraphRepo.updateHandle(
+      handle.withCurrentVersion(activated, now),
+      tx,
+    );
+  }
+
+  let enabled = locked?.enabled ?? false;
+  if (locked && !locked.enabled && !automationDraft) {
+    const outcome = await enableAutomation(locked, actorId, deps, tx);
+    if (!outcome.ok) throw outcome.error;
+    enabled = outcome.value.enabled;
+  }
+  if (automationDraft && locked) {
+    if (locked.enabled) {
+      const overLimit = await checkScheduleLimit(
+        locked,
+        schedulesOf(automationDraft.document).length,
+        deps.automationScheduleRepo,
+        tx,
+      );
+      if (overLimit) throw overLimit;
+    }
+    await syncAutomationSchedules(locked, automationDraft.document, now, deps, tx);
+    const titled = await deps.automationRepo.update(
+      locked.withTitle(automationDraft.document.title ?? null, now),
+      tx,
+    );
+    if (!titled.enabled) {
+      const outcome = await enableAutomation(titled, actorId, deps, tx);
+      if (!outcome.ok) throw outcome.error;
+      enabled = outcome.value.enabled;
+    }
+  }
+
+  return {
+    steps: bundle.steps.map((step) => ({
+      key: step.key,
+      id: step.id,
+      version: step.version,
+      activated: step.status === "draft",
+    })),
+    pipeline:
+      bundle.pipeline && handle
+        ? {
+            id: handle.id,
+            key: handle.key,
+            versionId: bundle.pipeline.id,
+            version: bundle.pipeline.version,
+            activated: pipelineDraft !== null,
+          }
+        : null,
+    automation:
+      bundle.automation && locked
+        ? {
+            id: locked.id,
+            key: locked.key,
+            versionId: bundle.automation.id,
+            version: bundle.automation.version,
+            activated: automationDraft !== null,
+            enabled,
+          }
+        : null,
+    createdPipelineId,
+  };
+};
+
+/**
+ * `POST /projects/:projectId/builder/sessions/:sessionId/save`: Save (ADR
+ * 0029 decision 5). Makes the session's latest drafts active and turns the
+ * automation on, recording the caller as who enabled it, all in one
+ * transaction (`saveBuilderSessionInTx`). Saving again with no newer drafts
+ * changes nothing. Needs `pipelines:write`; a session that isn't a
+ * designer chat of the project is not found.
+ */
+export const saveBuilderSession = async (
+  input: BuilderSessionInput,
+  {
+    userAuthz,
+    dbExecutor,
+    ...deps
+  }: SaveBuilderSessionDeps & {
+    userAuthz: UserAuthorizationService;
+    dbExecutor?: DbExecutor | undefined;
+  },
+): Promise<SaveBuilderSessionResult> => {
+  const { projectId, sessionId } = builderSessionInputSchema.parse(input);
+  await userAuthz.requireProjectPermission({
+    projectId,
+    permission: "pipelines:write",
+    dbExecutor,
+  });
+  const run = async (tx: DbExecutor) => {
+    await lockBuilderSession(projectId, sessionId, deps, tx);
+    return await saveBuilderSessionInTx(sessionId, userAuthz.actorId, deps, tx);
+  };
+  const { createdPipelineId, ...saved } = dbExecutor
+    ? await dbExecutor.transaction(run)
+    : await getDb().transaction(run);
+  if (createdPipelineId) {
+    deps.analytics.capture(userAuthz.actorId, AnalyticsEvents.PipelineCreated, {
+      project_id: projectId,
+      pipeline_definition_id: createdPipelineId,
+      via: "web",
+    });
+  }
+  return saved;
+};

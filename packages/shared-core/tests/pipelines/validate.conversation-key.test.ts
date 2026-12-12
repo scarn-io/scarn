@@ -12,11 +12,13 @@ const steps: StepCatalog = {
       files: { type: "array", items: { type: "string" } },
     }),
     errors: [],
+    sideEffects: false,
   },
   answer: {
     inputSchema: obj("AnswerInput", { request: { type: "string" } }),
     resultSchema: null,
     errors: [],
+    sideEffects: false,
   },
 };
 

@@ -229,8 +229,4 @@ describe("--studio flag wiring", () => {
   test("pipelines design --help lists --studio", async () => {
     expect(await help(["pipelines", "design"])).toContain("--studio");
   });
-
-  test("init --help lists --studio", async () => {
-    expect(await help(["init"])).toContain("--studio");
-  });
 });

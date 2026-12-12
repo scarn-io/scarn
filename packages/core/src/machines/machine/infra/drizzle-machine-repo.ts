@@ -1,0 +1,207 @@
+import { and, asc, eq, sql } from "drizzle-orm";
+import type { Logger } from "@scarn/observability/logging";
+import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import { getDb } from "@scarn/core/lib/db";
+import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import { machineProjects, machines } from "@scarn/core/lib/db/schema";
+import {
+  readRowsSkippingUnreadable,
+  type StoredReadResult,
+} from "@scarn/core/lib/db/stored-json";
+import type { MachineRepo } from "../application/machine-repo";
+import {
+  CURRENT_MACHINE_SCHEMA_VERSION,
+  readStoredMachineProviders,
+} from "../contracts/machine-providers-stored";
+import {
+  MACHINE_POLL_RECORD_INTERVAL_MS,
+  NO_MACHINE_PROVIDERS,
+  type Machine,
+  type MachineReport,
+  type ProjectMachine,
+} from "../domain/machine";
+
+type MachineRow = typeof machines.$inferSelect;
+
+/** Reads a `machines` row through `readStoredMachineProviders`. */
+export const readMachineRow = (row: MachineRow): StoredReadResult<Machine> => {
+  const read = readStoredMachineProviders(row.schemaVersion, row);
+  if (!read.success) {
+    return read;
+  }
+  return {
+    success: true,
+    value: {
+      userId: parseUuidV7(row.userId),
+      machineId: row.machineId,
+      name: row.name,
+      cliVersion: row.cliVersion,
+      providers: read.value,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    },
+  };
+};
+
+const describeRow = (row: { machine: MachineRow }) => ({
+  table: "machines",
+  userId: row.machine.userId,
+  machineId: row.machine.machineId,
+});
+
+export class DrizzleMachineRepo implements MachineRepo {
+  constructor(private readonly logger: Logger) {}
+
+  async recordReport(
+    report: MachineReport,
+    projectId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<{ inserted: boolean }> {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .insert(machines)
+      .values({
+        userId: report.userId,
+        machineId: report.machineId,
+        name: report.name ?? report.machineId,
+        cliVersion: report.cliVersion,
+        providersJson: report.providers ?? NO_MACHINE_PROVIDERS,
+        schemaVersion: CURRENT_MACHINE_SCHEMA_VERSION,
+      })
+      .onConflictDoUpdate({
+        target: [machines.userId, machines.machineId],
+        set: {
+          ...(report.name === null ? {} : { name: report.name }),
+          ...(report.cliVersion === null
+            ? {}
+            : { cliVersion: report.cliVersion }),
+          ...(report.providers === null
+            ? {}
+            : {
+                providersJson: report.providers,
+                schemaVersion: CURRENT_MACHINE_SCHEMA_VERSION,
+              }),
+          updatedAt: sql`now()`,
+        },
+      })
+      .returning({ inserted: sql<boolean>`(xmax = 0)` });
+    await db
+      .insert(machineProjects)
+      .values({ userId: report.userId, machineId: report.machineId, projectId })
+      .onConflictDoNothing();
+    return { inserted: row?.inserted === true };
+  }
+
+  async recordProjectPoll(
+    poll: { userId: UuidV7; machineId: string; projectId: UuidV7; now: Date },
+    dbExecutor?: DbExecutor,
+  ): Promise<boolean> {
+    const db = dbExecutor ?? getDb();
+    const throttledBefore = new Date(
+      poll.now.getTime() - MACHINE_POLL_RECORD_INTERVAL_MS,
+    );
+    const written = await db
+      .insert(machineProjects)
+      .select(
+        db
+          .select({
+            userId: machines.userId,
+            machineId: machines.machineId,
+            projectId: sql<string>`${poll.projectId}::uuid`.as("project_id"),
+            lastPolledAt: sql<Date>`${poll.now.toISOString()}::timestamptz`.as(
+              "last_polled_at",
+            ),
+            createdAt: sql<Date>`now()`.as("created_at"),
+          })
+          .from(machines)
+          .where(
+            and(
+              eq(machines.userId, poll.userId),
+              eq(machines.machineId, poll.machineId),
+            ),
+          ),
+      )
+      .onConflictDoUpdate({
+        target: [
+          machineProjects.userId,
+          machineProjects.machineId,
+          machineProjects.projectId,
+        ],
+        set: { lastPolledAt: poll.now },
+        setWhere: sql`${machineProjects.lastPolledAt} IS NULL OR ${machineProjects.lastPolledAt} <= ${throttledBefore.toISOString()}::timestamptz`,
+      })
+      .returning({ machineId: machineProjects.machineId });
+    return written.length > 0;
+  }
+
+  async listByUser(userId: UuidV7, dbExecutor?: DbExecutor) {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select()
+      .from(machines)
+      .where(eq(machines.userId, userId))
+      .orderBy(asc(machines.createdAt), asc(machines.machineId));
+    return readRowsSkippingUnreadable(
+      rows.map((machine) => ({ machine })),
+      ({ machine }) => readMachineRow(machine),
+      this.logger,
+      describeRow,
+    );
+  }
+
+  async listByProject(
+    projectId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<ProjectMachine[]> {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select({
+        machine: machines,
+        projectId: machineProjects.projectId,
+        lastPolledAt: machineProjects.lastPolledAt,
+      })
+      .from(machineProjects)
+      .innerJoin(
+        machines,
+        and(
+          eq(machines.userId, machineProjects.userId),
+          eq(machines.machineId, machineProjects.machineId),
+        ),
+      )
+      .where(eq(machineProjects.projectId, projectId))
+      .orderBy(asc(machines.createdAt), asc(machines.machineId));
+    return readRowsSkippingUnreadable(
+      rows,
+      (row): StoredReadResult<ProjectMachine> => {
+        const read = readMachineRow(row.machine);
+        return read.success
+          ? {
+              success: true,
+              value: {
+                ...read.value,
+                projectId: parseUuidV7(row.projectId),
+                lastPolledAt: row.lastPolledAt,
+              },
+            }
+          : read;
+      },
+      this.logger,
+      describeRow,
+    );
+  }
+
+  async remove(
+    userId: UuidV7,
+    machineId: string,
+    dbExecutor?: DbExecutor,
+  ): Promise<boolean> {
+    const db = dbExecutor ?? getDb();
+    const deleted = await db
+      .delete(machines)
+      .where(
+        and(eq(machines.userId, userId), eq(machines.machineId, machineId)),
+      )
+      .returning({ machineId: machines.machineId });
+    return deleted.length > 0;
+  }
+}

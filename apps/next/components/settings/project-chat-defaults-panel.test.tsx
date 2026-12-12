@@ -62,7 +62,7 @@ const BUILT_IN: ProjectChatDefaults["effective"] = {
   git: { baseBranch: null, gitCredentials: "none" },
   concurrency: null,
   timeoutSeconds: null,
-  features: { workItems: [] },
+  features: { workItems: [], designer: false },
 };
 
 const defaults = (
@@ -140,6 +140,7 @@ describe("ProjectChatDefaultsPanel", () => {
           workItems: [
             { resource: "workItem", action: "read", scope: "project" },
           ],
+          designer: false,
         },
       }),
     );

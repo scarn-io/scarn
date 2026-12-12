@@ -240,7 +240,7 @@ describe("validateChatConfig", () => {
         code: "CHAT_CONFIG_GRANT_SCOPE",
         meta: {
           refusals: [
-            "A chat may only hold work item grants on project, not comment on self",
+            "A chat may only hold grants on project, not comment on self",
           ],
         },
       });

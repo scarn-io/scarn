@@ -27,6 +27,7 @@ export const AnalyticsEvents = {
   SlackChannelsUpdated: "slack_channels_updated",
   SlackMentionReceived: "slack_mention_received",
   SlackReplySent: "slack_reply_sent",
+  MachineFirstSeen: "machine_first_seen",
   // Captured by `@scarn/growth` when a visitor opens a `/s/<code>` share
   // link, under the visitor's browser distinct id.
   ShareLinkClicked: "share_link_clicked",
@@ -143,6 +144,16 @@ export type InvestigationReportProducedProperties = {
   task_id: string;
   reproduced: boolean;
   has_trace: boolean;
+};
+
+/**
+ * A worker's machine reported for the first time. No machine id or name:
+ * names default to the hostname.
+ */
+export type MachineFirstSeenProperties = {
+  project_id: string;
+  cli_version: string | null;
+  providers: string[];
 };
 
 export type InviteAcceptedProperties = {
@@ -333,6 +344,7 @@ export type AnalyticsEventProperties = {
   slack_channels_updated: SlackChannelsUpdatedProperties;
   slack_mention_received: SlackMentionReceivedProperties;
   slack_reply_sent: SlackReplySentProperties;
+  machine_first_seen: MachineFirstSeenProperties;
   share_link_clicked: ShareLinkClickedProperties;
   cli_init_started: UntypedEventProperties;
   cli_requirements_verified: UntypedEventProperties;

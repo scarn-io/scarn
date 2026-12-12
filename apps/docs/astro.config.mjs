@@ -174,6 +174,14 @@ export default defineConfig({
           label: "How-to",
           items: [
             {
+              label: "Describe a pipeline",
+              slug: "how-to/describe-a-pipeline",
+            },
+            {
+              label: "Start from a starter",
+              slug: "how-to/start-from-a-starter",
+            },
+            {
               label: "Change the pipeline you built",
               slug: "how-to/change-a-pipeline",
             },

@@ -255,17 +255,15 @@ describe("PipelinePageTabs", () => {
     cleanup();
   });
 
-  test("leads with the page title and New Pipeline", async () => {
+  test("leads with the page title, New with AI and New Pipeline", async () => {
     const view = await renderPage();
 
     expect(
       view.getByRole("heading", { name: "Pipelines & Automations" }),
     ).toBeTruthy();
-    expect(
-      view.getByText(
-        "Automations decide when a run starts; pipelines are what runs.",
-      ),
-    ).toBeTruthy();
+    expect(view.getByText(/Automations decide when a run starts/)).toBeTruthy();
+    const newWithAi = view.getByRole("link", { name: "New with AI" });
+    expect(newWithAi.getAttribute("href")).toBe("/alice/demo/pipelines/new");
     expect(view.getByRole("button", { name: "New Pipeline" })).toBeTruthy();
   });
 
@@ -384,6 +382,7 @@ describe("PipelinePageTabs", () => {
     const view = await renderPage({ permissions: ["executions:write"] });
 
     expect(view.queryByRole("button", { name: "New Pipeline" })).toBeNull();
+    expect(view.queryByRole("link", { name: "New with AI" })).toBeNull();
     expect(
       card(view).queryByRole("button", { name: "Pipeline actions" }),
     ).toBeNull();
@@ -431,6 +430,7 @@ describe("PipelinePageTabs", () => {
     const view = await renderPage({ isMember: false });
 
     expect(view.queryByRole("button", { name: "New Pipeline" })).toBeNull();
+    expect(view.queryByRole("link", { name: "New with AI" })).toBeNull();
     expect(
       automationsSection(view).queryByLabelText("Enable Triage new issues"),
     ).toBeNull();

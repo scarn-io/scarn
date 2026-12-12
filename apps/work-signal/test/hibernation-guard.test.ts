@@ -60,6 +60,37 @@ describe.each(SOURCES)("%s hibernation guard", (file, source) => {
   });
 });
 
+/**
+ * The presence read (`GET /internal/projects/:id/presence`) must only read
+ * the sockets and their attachments: no sends, closes or storage, so a
+ * polled read never keeps the object awake or changes what it holds.
+ */
+describe("ProjectWorkSignal presence read", () => {
+  const source = codeOnly(projectWorkSignalSource);
+  const presenceBody = methodBodies(source).get("presence") ?? "";
+  const liveAttachmentBody =
+    /^function liveAttachment\([\s\S]*?^\}$/m.exec(source)?.[0] ?? "";
+  const SIDE_EFFECTS: [label: string, pattern: RegExp][] = [
+    ["storage", /\bstorage\b/],
+    [".close(", /\.close\(/],
+    [".send(", /\.send\(/],
+    ["closeIfExpired", /\bcloseIfExpired\b/],
+  ];
+
+  it("reads getWebSockets() through liveAttachment", () => {
+    expect(presenceBody).toMatch(/getWebSockets\(\)/);
+    expect(presenceBody).toMatch(/\bliveAttachment\(/);
+    expect(liveAttachmentBody).not.toBe("");
+  });
+
+  it.each(SIDE_EFFECTS)("does not use %s", (label, pattern) => {
+    expect(
+      pattern.test(presenceBody) || pattern.test(liveAttachmentBody),
+      `ProjectWorkSignal.presence must not use "${label}"`,
+    ).toBe(false);
+  });
+});
+
 describe("setAlarm", () => {
   it("is never used by ProjectWorkSignal", () => {
     const [label, pattern] = SET_ALARM;

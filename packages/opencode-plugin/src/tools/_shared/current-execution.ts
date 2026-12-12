@@ -16,6 +16,11 @@ export type CurrentExecutionInfo = {
   workItemId: string | null;
   /** What the run's Task may do to work items; `[]` when none were given. */
   grants: Grant[];
+  /**
+   * Whether the Task holds `pipelineDraft:create` on `project`, so its agent
+   * may save builder drafts; kept apart from `grants`, which are work item ones.
+   */
+  pipelineDraftCreate: boolean;
   /** How the agent's tools reach the API live; `null` when unavailable. */
   api: CurrentExecutionApi | null;
   /** What work item page URLs are built from; `null` when unknown. */
@@ -105,6 +110,22 @@ function parseGrants(record: Record<string, unknown>): Grant[] {
     const grant = parseGrant(entry);
     return grant === null ? [] : [grant];
   });
+}
+
+/** Whether the `grants` in `record` hold `pipelineDraft:create` on `project`. */
+function parsePipelineDraftCreate(record: Record<string, unknown>): boolean {
+  const value = record["grants"];
+  return (
+    Array.isArray(value) &&
+    value.some(
+      (entry) =>
+        entry !== null &&
+        typeof entry === "object" &&
+        (entry as Record<string, unknown>)["resource"] === "pipelineDraft" &&
+        (entry as Record<string, unknown>)["action"] === "create" &&
+        (entry as Record<string, unknown>)["scope"] === "project",
+    )
+  );
 }
 
 /** Whether `grants` hold `action` on any scope. */
@@ -214,6 +235,7 @@ export async function loadCurrentExecutionInfo(
         ? workItemId
         : null,
     grants: parseGrants(parsedRecord),
+    pipelineDraftCreate: parsePipelineDraftCreate(parsedRecord),
     api: parseApi(parsedRecord),
     workItemLinks: parseWorkItemLinks(parsedRecord),
     conversationId:

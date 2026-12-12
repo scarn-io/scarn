@@ -170,4 +170,62 @@ describe("HttpWorkSignal", () => {
 
     expect(performance.now() - startedAt).toBeLessThan(1000);
   });
+  describe("readConnectedMachines", () => {
+    const presenceSignal = (url: string, presenceTimeoutMs = 1000) =>
+      new HttpWorkSignal({
+        url,
+        notifySecret: "notify-secret",
+        logger: noopLogger,
+        presenceTimeoutMs,
+      });
+
+    test("GETs the project's presence with the bearer secret", async () => {
+      reset(() => Response.json({ machineIds: ["m-1", "m-2"] }));
+
+      const read = await presenceSignal(
+        server.url.origin,
+      ).readConnectedMachines("project/1");
+
+      expect(read).toEqual({ status: "ok", machineIds: ["m-1", "m-2"] });
+      expect(received).toEqual([
+        {
+          method: "GET",
+          path: "/internal/projects/project%2F1/presence",
+          authorization: "Bearer notify-secret",
+        },
+      ]);
+    });
+
+    test("reads an error status as unavailable without retrying", async () => {
+      reset(() => new Response("nope", { status: 503 }));
+
+      const read = await presenceSignal(
+        server.url.origin,
+      ).readConnectedMachines("project-1");
+
+      expect(read).toEqual({ status: "unavailable" });
+      expect(received).toHaveLength(1);
+    });
+
+    test("reads a malformed body as unavailable", async () => {
+      reset(() => Response.json({ machineIds: [1] }));
+
+      const read = await presenceSignal(
+        server.url.origin,
+      ).readConnectedMachines("project-1");
+
+      expect(read).toEqual({ status: "unavailable" });
+    });
+
+    test("reads a timeout as unavailable", async () => {
+      reset(() => delayed(200, () => Response.json({ machineIds: [] })));
+
+      const read = await presenceSignal(
+        server.url.origin,
+        20,
+      ).readConnectedMachines("project-1");
+
+      expect(read).toEqual({ status: "unavailable" });
+    });
+  });
 });

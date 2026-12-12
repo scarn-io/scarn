@@ -5,6 +5,7 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
+import type { VersionStatus } from "@scarn/core/pipeline-definitions/builder/domain/version-status";
 
 export type PipelineGraphEntityProps = {
   id: UuidV7;
@@ -87,13 +88,20 @@ export class PipelineGraphEntity {
     });
   }
 
-  withCurrentVersionId(
-    currentVersionId: UuidV7,
+  /** Points the pipeline at `version`; only an active version can be current. */
+  withCurrentVersion(
+    version: { id: UuidV7; status: VersionStatus },
     now: Date,
   ): PipelineGraphEntity {
+    if (version.status !== "active") {
+      throw new CoreValidationError(
+        `Pipeline version ${version.id} is a draft and can't be made current`,
+        "PIPELINE_GRAPH_VERSION_DRAFT",
+      );
+    }
     return new PipelineGraphEntity({
       ...this.toJSON(),
-      currentVersionId,
+      currentVersionId: version.id,
       updatedAt: now,
     });
   }

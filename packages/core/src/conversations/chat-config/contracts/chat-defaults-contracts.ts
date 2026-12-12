@@ -43,7 +43,10 @@ export const chatConfigSchema = z.object({
   }),
   concurrency: chatConcurrencySchema.nullable(),
   timeoutSeconds: z.number().nullable(),
-  features: z.object({ workItems: z.array(grantSchema) }),
+  features: z.object({
+    workItems: z.array(grantSchema),
+    designer: z.boolean(),
+  }),
 }) satisfies z.ZodType<ChatConfig>;
 
 export const chatConfigLayerSchema = z.object({

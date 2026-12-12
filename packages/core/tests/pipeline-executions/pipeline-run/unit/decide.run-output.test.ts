@@ -13,6 +13,7 @@ const steps: StepCatalog = {
       [],
     ),
     errors: [],
+    sideEffects: false,
   },
   list: {
     inputSchema: obj("ListInput", {}),
@@ -20,6 +21,7 @@ const steps: StepCatalog = {
       files: { type: "array", items: { type: "string" } },
     }),
     errors: [],
+    sideEffects: false,
   },
 };
 

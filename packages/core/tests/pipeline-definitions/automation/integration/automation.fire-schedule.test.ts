@@ -72,7 +72,7 @@ const publishSchedule = async (h: RunnerHarness, rule: Rule) => {
   if (!schedule) {
     throw new Error("Expected the publish to create the schedule");
   }
-  const latestVersion = await appContext.automationRepo.loadLatestVersion(
+  const latestVersion = await appContext.automationRepo.loadLatestActiveVersion(
     automation.id,
   );
   return { schedule, automation: { automation, latestVersion } };

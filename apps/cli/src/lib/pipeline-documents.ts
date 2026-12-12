@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import type { StepCatalog } from "@scarn/sdk/contracts/pipeline-document";
+import {
+  stepHasSideEffects,
+  type StepCatalog,
+} from "@scarn/sdk/contracts/pipeline-document";
 import {
   formatValidationError,
   validatePipeline,
@@ -90,6 +93,8 @@ export type CatalogStepDefinition = {
   /** Null for a conversation step; the generated SDK types a nullable object as `unknown`. */
   resultSchemaJson: unknown;
   errors: string[];
+  grants: { action: string }[];
+  repo: { mode: "readOnly" | "readWrite" };
 };
 
 const resultSchemaJsonSchema = z.record(z.string(), z.unknown()).nullable();
@@ -116,6 +121,7 @@ export function buildStepCatalog(
         inputSchema: step.inputSchemaJson,
         resultSchema: resultSchemaJsonSchema.parse(step.resultSchemaJson),
         errors: step.errors,
+        sideEffects: stepHasSideEffects(step),
       },
     ]),
   );

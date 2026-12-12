@@ -7,6 +7,7 @@ export type StepDefinitionRepo = {
     id: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<StepDefinitionEntity | null>;
+  /** A step with this key; builder drafts (ADR 0029) are skipped. */
   findByKey(
     projectId: UuidV7,
     key: string,
@@ -28,10 +29,17 @@ export type StepDefinitionRepo = {
     name: string,
     dbExecutor?: DbExecutor,
   ): Promise<StepDefinitionEntity[]>;
+  /** Every version in the project except builder drafts (ADR 0029). */
   listByProjectId(
     projectId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<StepDefinitionEntity[]>;
+  /** The highest version number of `key`, builder drafts included; 0 when none. */
+  loadLatestVersionNumber(
+    projectId: UuidV7,
+    key: string,
+    dbExecutor?: DbExecutor,
+  ): Promise<number>;
   create(
     stepDefinition: StepDefinitionEntity,
     dbExecutor?: DbExecutor,

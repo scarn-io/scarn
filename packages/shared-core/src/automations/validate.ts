@@ -23,7 +23,7 @@ import {
   jsonPointer,
   type ArgValue,
   type JsonSchema,
-  type StepCatalog,
+  type StepContract,
 } from "@scarn/sdk/contracts/pipeline-document";
 import { acceptsExtras, requiredNames } from "../pipelines/validate/check-args";
 import {
@@ -50,7 +50,7 @@ import { eventSite, resolveEventReference } from "./event-refs";
 
 /** What an automation's routes may name. */
 export interface AutomationCatalog {
-  steps: StepCatalog;
+  steps: Readonly<Record<string, Pick<StepContract, "inputSchema">>>;
   /**
    * The pipelines with an active version, by key: the active version's
    * `inputSchema`, or undefined when it takes no input.

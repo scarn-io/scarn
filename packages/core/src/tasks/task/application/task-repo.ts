@@ -221,6 +221,11 @@ export type TaskRepo = {
     conversationId: UuidV7,
     dbExecutor: DbExecutor,
   ): Promise<TaskEntity | null>;
+  /** The conversation's latest Task, as `lockByConversationId` picks it, without a lock. */
+  findLatestByConversationId(
+    conversationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskEntity | null>;
   /**
    * The conversation's Tasks that haven't ended, oldest first: the one with
    * the floor and a follow-up waiting to start. Reads without locks.

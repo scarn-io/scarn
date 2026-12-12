@@ -60,7 +60,8 @@ export const storedChatConfigLayerV1Schema = z
 /**
  * A chat Task's resolved config in `tasks.chat_config_json`: every field
  * present. A `gitCredentials` this code doesn't know reads as `"none"`
- * (read-only), the safe default.
+ * (read-only), the safe default. `features.designer` (ADR 0029) was added
+ * without a version: a config stored before it reads as off.
  */
 export const storedChatConfigV1Schema = z
   .object({
@@ -72,7 +73,10 @@ export const storedChatConfigV1Schema = z
     }),
     concurrency: storedChatConcurrencyV1.nullable(),
     timeoutSeconds: z.number().nullable(),
-    features: z.object({ workItems: storedGrantsV1 }),
+    features: z.object({
+      workItems: storedGrantsV1,
+      designer: z.boolean().optional(),
+    }),
   })
   .transform(({ git, features, ...rest }): ChatConfig => ({
     ...rest,
@@ -80,7 +84,10 @@ export const storedChatConfigV1Schema = z
       baseBranch: git.baseBranch,
       gitCredentials: git.gitCredentials === "auto" ? "auto" : "none",
     },
-    features: { workItems: features.workItems as Grant[] },
+    features: {
+      workItems: features.workItems as Grant[],
+      designer: features.designer === true,
+    },
   }));
 
 export const CURRENT_CHAT_DEFAULTS_SCHEMA_VERSION = 1;

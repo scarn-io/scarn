@@ -5,16 +5,19 @@ import { SqliteLocalRuntimeSessionStore } from "../infra/sqlite-local-runtime-se
 import { DefaultLocalProjectRuntimeEnvironmentOrchestrator } from "../infra/local-project-runtime-environment";
 import { DefaultOpencodeStepRunner } from "../infra/opencode-step-runner";
 import { createTaskPlaneWorkerClient } from "../infra/worker-api-client";
+import type { MachineReporter } from "../infra/machine-report";
 import type { ProjectWorkHostDeps } from "./project-work-setup";
 
 /**
  * The production dependencies of a project loop: the real API client, the
  * sqlite run tracker, the local runtime orchestrators and OpenCode runner,
- * and a pino logger writing to `dest`.
+ * and a pino logger writing to `dest`. Pass `machine` to report this CLI
+ * install as a machine (see `ProjectWorkHostDeps.machine`).
  */
 export function createDefaultProjectWorkDeps(
   dest?: DestinationStream,
   reporter?: WorkReporter,
+  machine?: MachineReporter,
 ): ProjectWorkHostDeps {
   const logger = createLogger(
     {
@@ -55,5 +58,6 @@ export function createDefaultProjectWorkDeps(
       },
     },
     reporter,
+    machine,
   };
 }

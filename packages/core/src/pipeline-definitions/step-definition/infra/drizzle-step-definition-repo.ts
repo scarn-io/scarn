@@ -1,5 +1,8 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import { and, desc, eq, inArray, isNull, max, ne, or, sql } from "drizzle-orm";
+import {
+  parseNullableUuidV7,
+  parseUuidV7,
+} from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
@@ -51,6 +54,9 @@ const toStepDefinitionRow = (stepDefinition: StepDefinitionEntity) => ({
   schemaVersion: CURRENT_STEP_DEFINITION_SCHEMA_VERSION,
   taskExecutionConfigId: stepDefinition.taskExecutionConfigId,
   status: stepDefinition.status,
+  builderSessionId: stepDefinition.builderSessionId,
+  savedByTaskRunId: stepDefinition.savedByTaskRunId,
+  baseVersion: stepDefinition.baseVersion,
   createdAt: stepDefinition.createdAt ?? new Date(),
   updatedAt: stepDefinition.updatedAt ?? new Date(),
 });
@@ -98,6 +104,9 @@ export const readStepDefinitionRow = (
             ? null
             : parseUuidV7(row.taskExecutionConfigId),
         status: row.status,
+        builderSessionId: parseNullableUuidV7(row.builderSessionId),
+        savedByTaskRunId: parseNullableUuidV7(row.savedByTaskRunId),
+        baseVersion: row.baseVersion,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       }),
@@ -151,6 +160,12 @@ export class DrizzleStepDefinitionRepo implements StepDefinitionRepo {
     );
   }
 
+  /** Excludes builder drafts: `draft` rows a designer chat saved (ADR 0029). */
+  private static readonly notBuilderDraft = or(
+    ne(stepDefinitions.status, "draft"),
+    isNull(stepDefinitions.builderSessionId),
+  );
+
   async load(id: StepDefinitionEntityProps["id"], dbExecutor?: DbExecutor) {
     const db = dbExecutor ?? getDb();
     const [row] = await db
@@ -179,6 +194,7 @@ export class DrizzleStepDefinitionRepo implements StepDefinitionRepo {
         and(
           eq(stepDefinitions.projectId, projectId),
           eq(stepDefinitions.key, key),
+          DrizzleStepDefinitionRepo.notBuilderDraft,
         ),
       )
       .limit(1);
@@ -198,9 +214,32 @@ export class DrizzleStepDefinitionRepo implements StepDefinitionRepo {
     const rows = await db
       .select()
       .from(stepDefinitions)
-      .where(eq(stepDefinitions.projectId, projectId));
+      .where(
+        and(
+          eq(stepDefinitions.projectId, projectId),
+          DrizzleStepDefinitionRepo.notBuilderDraft,
+        ),
+      );
 
     return this.loadManyFromRows(rows);
+  }
+
+  async loadLatestVersionNumber(
+    projectId: StepDefinitionEntityProps["projectId"],
+    key: string,
+    dbExecutor?: DbExecutor,
+  ) {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({ version: max(stepDefinitions.version) })
+      .from(stepDefinitions)
+      .where(
+        and(
+          eq(stepDefinitions.projectId, projectId),
+          eq(stepDefinitions.key, key),
+        ),
+      );
+    return row?.version ?? 0;
   }
 
   async loadMany(
@@ -343,6 +382,9 @@ export class DrizzleStepDefinitionRepo implements StepDefinitionRepo {
             schemaVersion: CURRENT_STEP_DEFINITION_SCHEMA_VERSION,
             taskExecutionConfigId: stepDefinition.taskExecutionConfigId,
             status: stepDefinition.status,
+            builderSessionId: stepDefinition.builderSessionId,
+            savedByTaskRunId: stepDefinition.savedByTaskRunId,
+            baseVersion: stepDefinition.baseVersion,
             updatedAt: stepDefinition.updatedAt ?? new Date(),
           },
         });

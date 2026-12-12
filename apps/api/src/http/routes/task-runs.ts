@@ -83,6 +83,8 @@ const createTaskRunWriteRoutes = (appContext: AppContext) => {
         await claimTaskRuns(claimTaskRunsInputSchema.parse(body), {
           userAuthz: auth.userAuthz,
           ...claimDeps,
+          machineRepo: appContext.machineRepo,
+          logger: appContext.logger,
         }),
     )
     .put(
@@ -184,6 +186,8 @@ const createTaskRunWriteRoutes = (appContext: AppContext) => {
               usernameReader: appContext.usernameReader,
               orgRepo: appContext.orgRepo,
               grantRequestRepo: appContext.grantRequestRepo,
+              pipelineGraphRepo: appContext.pipelineGraphRepo,
+              automationRepo: appContext.automationRepo,
             },
           ),
         ),

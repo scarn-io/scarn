@@ -279,7 +279,7 @@ describe("Run now", () => {
               automation: {
                 automation,
                 latestVersion:
-                  await appContext.automationRepo.loadLatestVersion(
+                  await appContext.automationRepo.loadLatestActiveVersion(
                     automation.id,
                   ),
               },

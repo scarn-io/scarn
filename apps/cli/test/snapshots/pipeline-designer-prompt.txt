@@ -415,11 +415,10 @@ with `npx --no-install` so a missing package fails instead of downloading.
 Take the test runner from the repository's own scripts and config, never a
 guess. The default pipeline file shows all three.
 
-A workspace step that only reads code (investigation, triage, review) should
-say so with `environment: { repo: Repo.readOnly() }`: it still gets the clone,
-but no work branch, commit or push, so the remote does not collect empty
-branches. Leave `repo` off every step that edits code; the default commits and
-pushes its work, and a failed push fails the step.
+Give every step `repo: Repo.readOnly()` unless it must change the repository:
+it still gets the clone, but no work branch, commit or push. Only a step whose
+changes must be kept (applying a fix) leaves `repo` off; the default,
+`readWrite`, commits and pushes its work, and a failed push fails the step.
 
 Keep repository-wide config in the repository, not in each step. The
 devcontainer, `.opencode/` (plugins, tools, MCP server definitions) and
@@ -434,10 +433,18 @@ writing a second devcontainer config.
 Use `status: "active"`. The default pipeline has two stops:
 `investigateAndReproduce`'s chain ends the run when the reproduction is not
 confident, and `approveFix` waits for a human to approve the proposal before
-`fix` runs. Keep both unless the user asks otherwise, and add no other
-`decision` nodes unless they ask for one: each step reports what it could not
-do, and the next one works from that. A decision is only for where the run
-should stop and ask before it goes on.
+`fix` runs. Keep both unless the user asks otherwise.
+
+Put a `decision` before every step with side effects, so nothing changes
+outside the run until a person says so. A step has side effects when it has a
+grant other than `read` (comment, label, update, create…) or a `readWrite`
+repo, which is what a step without `repo` gets. Every path from `start` to such
+a step must go through one of the decision's routes; its `catch` doesn't count.
+Validation warns `PIPELINE_UNGATED_SIDE_EFFECT` for each step that breaks
+this: fix every one. Never let a run make a change outside Scarn that can't be
+undone (send, charge, delete, deploy, merge) without a decision first. Add no
+other `decision` nodes unless the user asks for one: each read-only step
+reports what it could not do, and the next one works from that.
 
 Label every route. Mark each threshold over an agent's judgement (a
 confidence, quality or severity score) `overridable: true`, usually on the
@@ -559,13 +566,6 @@ work item down to the log line, then fix the `.ts` that caused it:
 
 # Scarn pipeline authoring reference
 
-Everything below is verified against the shipped SDK. Prefer these shapes over
-anything you infer from memory.
-
-Code fences are tagged. A plain `ts` fence is a complete file that compiles as
-written. A `ts fragment` fence is a partial illustration of one field or one
-call — it will not compile on its own, so read it, do not paste it.
-
 ## 0. The directory
 
 You are working inside `.scarn/pipeline-builder/`. `scarn pipelines push`
@@ -586,6 +586,14 @@ A pipeline has two halves. Its **steps** (`defineStep`, `codeStep`) are
 pushed to the server with `scarn pipelines push`. Its **flow** (which step
 runs after which, and with what) is compiled by `scarn pipelines build` into
 `<key>.json`, a pipeline document that `push` also publishes.
+
+The TypeScript SDK (`@scarn/sdk`) for step, pipeline and automation files,
+verified against the shipped SDK. Prefer these shapes over anything you infer
+from memory.
+
+Code fences are tagged. A plain `ts` fence is a complete file that compiles as
+written. A `ts fragment` fence is a partial illustration of one field or one
+call — it will not compile on its own, so read it, do not paste it.
 
 Imports:
 
@@ -726,8 +734,10 @@ The read-only database is at ${env.READONLY_DB_URL}.
     `@scarn/sdk/definitions/steps`. A devcontainer step defaults to
     `Repo.readWrite()` (work branch, commit and push when the step succeeds; a
     failed push fails the step). `Repo.readOnly()` still clones and checks out the
-    base but creates no branch, commits and pushes nothing; use it for analysis,
-    triage and review steps that only read code. `Repo.readWrite({ message,
+    base but creates no branch, commits and pushes nothing; set it on every
+    step that doesn't need to keep changes to the repository (analysis,
+    triage, review, reproduction, proposals). A `readWrite` step has side
+    effects, so it needs a `decision` before it (§4). `Repo.readWrite({ message,
     onPushFailure })` sets the commit message and, with `onPushFailure: "warn"`,
     lets a failed push be logged instead of failing the step. A message may
     use `input` and `result`, so it is a function:
@@ -755,8 +765,9 @@ The read-only database is at ${env.READONLY_DB_URL}.
     so `env` is typed:
     ``repo: ({ env }) => Repo.readWrite({ baseBranch: `ephemeral-${env.TICKET_NUMBER}`, workBranch: WorkBranch.base() })``.
     Only set these when the user asks for a specific branch.
-    `Runtime.host()` has no clone, so it takes only `Repo.none()`, which is its
-    default and never needs writing. Omit `repo` unless a step needs one of these.
+    A `Runtime.host()` step without `repo` also counts as `readWrite`, so give
+    it `Repo.readOnly()` as well. Leave `repo` off only on a step that must
+    keep its changes with the defaults.
 - **Repo config first, step config second.** A step already runs with the
   repository's own `.devcontainer/`, `.opencode/` and `.scarn/`. Anything
   every step needs belongs there, not copied into each step. Put in a step only
@@ -900,8 +911,9 @@ export const classify = defineStep({
   (`remote`) are OpenCode v2's `mcp.servers.<name>` fields. A `local` command
   must be resolvable **inside the execution environment** (the devcontainer
   for `workspace` steps, the worker host for `Runtime.host()`), not on the
-  user's laptop. For a Playwright or Postgres server, see §10 below — do not
-  invent a command for either; there is no single correct invocation.
+  user's laptop. For a Playwright or Postgres server, do not invent a command
+  (the health-check catalog, where you have one, covers both); there is no
+  single correct invocation.
 - Every `environment` and `headers` value must be written as `{env:VAR}`
   (`"Bearer {env:TOKEN}"` is fine); `defineMcp` throws on a literal value,
   because it would be stored in plaintext. Never put a secret in `command` or
@@ -1018,7 +1030,7 @@ several calls whose order depends on what comes back. A tool step is faster,
 cheaper and typed end to end; an agent step is flexible.
 
 **1. Pull the server's catalog.** Never write a tool's schema yourself. It
-runs from anywhere in the repository (`$SCARN_CLI` as in §9):
+runs from anywhere in the repository (`$SCARN_CLI` is the running CLI):
 
 ```sh
 "$SCARN_CLI" mcp pull github
@@ -1422,6 +1434,17 @@ reviewFix.next({
 }),
 ```
 
+**A decision before every side effect.** A step has side effects when it
+holds a grant other than `read` (a comment, a label, an update…) or has a
+`readWrite` repo, which is what a step without `repo` gets. Every path from
+`start` to such a step must pass through a decision's routes; a decision's
+`catch` doesn't count, since nobody decided. Building warns
+`PIPELINE_UNGATED_SIDE_EFFECT` on each step a run can reach without one. Give
+steps that don't need to keep changes `repo: Repo.readOnly()`, and put one
+decision in front of the steps that post or commit, as `reviewFix` gates `fix`
+above. `Features.notifications()` drafts are approved by a person before they
+are posted, so they don't count.
+
 `revise` loops back: `proposeFix` runs again with the feedback, and the
 person decides again. A loop through a decision has no default limit; add
 `maxRuns` (see Loops) only if the user asks for a cap. The args it is called
@@ -1549,7 +1572,7 @@ export default defineAutomation({
   First matching route wins, else `otherwise`.
 - Every rule needs a `key`, unique within the automation (letters, digits,
   `_`, `-`; not starting with `_` or `-`).
-- Started pipelines must be published (§9).
+- Started pipelines must be published.
 - Push publishes it **disabled**; the user runs
   `scarn automations enable default`.
 
@@ -1667,14 +1690,14 @@ not which pipeline you build.
 
 | Node | Kind | What it produces |
 | --- | --- | --- |
-| `evaluate` | step, `Runtime.host()`, given the report's title and description | `quality` (0–1), `missingDetails[]`, a restated summary |
-| `request-details` | `codeStep`, then `insufficient-detail` (`fail`) | a comment draft asking for the missing details |
+| `evaluate` | step, `Runtime.host()`, `Repo.readOnly()`, given the report's title and description | `quality` (0–1), `missingDetails[]`, a restated summary |
+| `request-details` | `codeStep`, `Repo.readOnly()`, then `insufficient-detail` (`fail`) | a comment draft asking for the missing details |
 | `investigate-and-reproduce` | step, devcontainer, `Repo.readOnly()`, given the report's title and description | report, `reproduced`, `reproductionConfidence` (0–1), a `reproVideo` recording (or null), suspected root cause, evidence |
-| `report-reproduction` | `codeStep` | a comment draft embedding the recording |
-| `failing-test` | step, devcontainer | a failing test, or `testWritten: false` with a reason |
+| `report-reproduction` | `codeStep`, `Repo.readOnly()` | a comment draft embedding the recording |
+| `failing-test` | step, devcontainer, `Repo.readOnly()` | a failing test (its files' paths and content), or `testWritten: false` with a reason |
 | `propose-fix` | step, devcontainer, `Repo.readOnly()` | a fix proposal for a human to review |
 | `approve-fix` | `decision` (approve / reject) | the reviewer's `action`; `reject` ends at `fix-rejected` (`fail`) |
-| `fix` | step, devcontainer | the approved fix applied, with a stated confidence |
+| `fix` | step, devcontainer, `readWrite` (the default) | the failing test and the approved fix, committed, with a stated confidence |
 
 How it is wired, and why:
 
@@ -1726,10 +1749,13 @@ How it is wired, and why:
   can use as an arg named after the step that produced it, and declares those
   fields in its `input` schema with the producer's schema. Each chain reads
   them from `r.result`, `r.input` or `r.node(...)`.
-- **Branches.** `investigateAndReproduce` and `proposeFix` are read-only, so
-  they push nothing. `failingTest` commits its test on a work branch, and
-  `proposeFix` and `fix` start from that branch, so the fix lands on top of the
-  test.
+- **Nothing changes before a person decides.** Every step before
+  `approveFix` is `Repo.readOnly()`, so it pushes nothing, and the two code
+  steps only draft notifications a person approves. `failingTest` reports its
+  test files in `tests`; `fix`, the only `readWrite` step, writes them and
+  then the fix, on one work branch. The build has no
+  `PIPELINE_UNGATED_SIDE_EFFECT` warning; keep it that way when you adapt it
+  (§4, "A decision before every side effect").
 
 Adapting `investigateAndReproduce` to what the agent can reach:
 
@@ -1879,7 +1905,7 @@ const investigation = z.object({
 const failingTestResult = z.object({
   testWritten: z.boolean(),
   reason: z.string().nullable(),
-  testPaths: z.array(z.string()),
+  tests: z.array(z.object({ path: z.string(), content: z.string() })),
   testCommand: z.string().nullable(),
   failureOutput: z.string().nullable(),
   summary: z.string(),
@@ -1899,6 +1925,7 @@ export const evaluate = defineStep({
   description: "Score whether the report holds enough detail to act on.",
   status: "active",
   environment: { runtime: Runtime.host() },
+  repo: Repo.readOnly(),
 
   agentPrompt: `
 Judge how actionable this bug report is. The report is the \`title\` and
@@ -1934,6 +1961,7 @@ export const requestDetails = codeStep({
   key: "request-details",
   name: "Request Details",
   description: "Ask the reporter for the details the report is missing.",
+  repo: Repo.readOnly(),
   inputSchema: z.object({ evaluate: evaluation }),
   resultSchema: z.object({ requestedDetails: z.array(z.string()) }),
   features: [Features.notifications()],
@@ -2073,6 +2101,7 @@ export const reportReproduction = codeStep({
   key: "report-reproduction",
   name: "Report Reproduction",
   description: "Show the reporter the recording of the reproduced failure.",
+  repo: Repo.readOnly(),
   inputSchema: z.object({ investigateAndReproduce: investigation }),
   resultSchema: z.object({ reportedSteps: z.array(z.string()) }),
   features: [Features.notifications()],
@@ -2105,6 +2134,7 @@ export const failingTest = defineStep({
   name: "Failing Test",
   description: "Encode the bug as a test that fails for the reported reason.",
   status: "active",
+  repo: Repo.readOnly(),
 
   // Replace the command with one that starts this repository's test runner
   // without running the suite. `required`: this step's whole job is the test.
@@ -2135,9 +2165,11 @@ If the bug still cannot be captured in a test (the suite cannot exercise that
 layer), do not force one: set \`testWritten\` false and give the \`reason\`.
 That is a useful result.
 
-Report \`testPaths\` (every file you touched), \`testCommand\` (the exact command
-running just these tests), \`failureOutput\` (verbatim, not a paraphrase) and a
-\`summary\` saying what the test captures and what it does not.
+Nothing you change is kept: \`fix\` writes your test once a human approves the
+fix. Report \`tests\` (every file you touched, with its path and full content),
+\`testCommand\` (the exact command running just these tests), \`failureOutput\`
+(verbatim, not a paraphrase) and a \`summary\` saying what the test captures
+and what it does not.
 `,
 
   input: z.object({
@@ -2159,8 +2191,8 @@ export const proposeFix = defineStep({
 
   agentPrompt: `
 Propose the smallest credible fix for the reported bug. You can read the code,
-including the failing test on this branch, but you must not change anything:
-a human reviews this proposal before the next step applies it.
+and the failing test is in your input's \`failingTest.tests\`, but you must not
+change anything: a human reviews this proposal before the next step applies it.
 
 Your input holds every earlier step's whole output: \`evaluate\`,
 \`investigateAndReproduce\` and \`failingTest\`. If \`failingTest.testWritten\` is
@@ -2208,7 +2240,8 @@ output: \`evaluate\`, \`investigateAndReproduce\`, \`failingTest\` and
 \`proposeFix\`, the reviewed plan. Implement that plan; if you have to depart
 from it, say where and why in \`summary\`.
 
-If \`failingTest.testWritten\` is true, make that test pass. You may not weaken,
+If \`failingTest.testWritten\` is true, first write each file in
+\`failingTest.tests\` as given, then make that test pass. You may not weaken,
 skip or delete it; if you believe the test itself is wrong, leave it alone and
 say so in \`summary\`.
 

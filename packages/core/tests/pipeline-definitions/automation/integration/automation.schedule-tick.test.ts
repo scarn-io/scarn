@@ -12,6 +12,7 @@ import {
   tickAutomationSchedules,
   type TickAutomationSchedulesOptions,
 } from "@/pipeline-definitions/automation/application/tick-automation-schedules";
+import { AutomationVersionEntity } from "@/pipeline-definitions/automation/domain/automation-version-entity";
 import type { AutomationScheduleEntity } from "@/pipeline-definitions/automation/domain/automation-schedule-entity";
 import { fixedTimeProvider, serialTest } from "tests/utils";
 import {
@@ -311,6 +312,44 @@ describe("tickAutomationSchedules", () => {
       expect(await scheduledTasksOf(schedule)).toHaveLength(1);
     }
   });
+
+  serialTest(
+    "a draft version doesn't fire: the schedule runs the latest active version",
+    async () => {
+      const h = await createRunnerHarness("tick-draft");
+      const poll = await h.createStep("poll");
+      const drafted = await h.createStep("drafted");
+      const schedule = await publishDue(h, poll, at("12:00:00"));
+      const active = await appContext.automationRepo.loadLatestActiveVersion(
+        schedule.automationId,
+      );
+      if (!active) {
+        throw new Error("Expected the published version");
+      }
+      const document = structuredClone(active.document);
+      for (const rule of document.rules) {
+        if (rule.event === "schedule") {
+          rule.next = { routes: [{ kind: "step", to: drafted.key }] };
+        }
+      }
+      await appContext.automationRepo.insertVersion(
+        AutomationVersionEntity.create({
+          automationId: schedule.automationId,
+          version: active.version + 1,
+          document,
+          schemaVersion: active.schemaVersion,
+          contentHash: crypto.randomUUID(),
+          publishedAt: at("11:00:00"),
+          status: "draft",
+        }),
+      );
+
+      expect(await tick(at("12:00:20"))).toMatchObject({ fired: 1 });
+      expect(await scheduledTasksOf(schedule)).toMatchObject([
+        { stepDefinitionId: poll.id },
+      ]);
+    },
+  );
 
   serialTest("a cron reads its timezone", async () => {
     const h = await createRunnerHarness("tick-timezone");

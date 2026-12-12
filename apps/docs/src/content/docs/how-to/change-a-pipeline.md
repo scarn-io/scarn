@@ -69,6 +69,10 @@ scarn pipelines build
 scarn pipelines publish .scarn/pipeline-builder/bug-pipeline.json
 ```
 
+A pipeline saved from a starter in the dashboard has no `.ts` file; edit its
+JSON instead, as in
+[Remove a gate from the CLI](/scarn/how-to/start-from-a-starter/#remove-a-gate-from-the-cli).
+
 For what you can write, see [Defining Steps](/scarn/guides/steps/),
 [Building Pipelines](/scarn/guides/pipelines/), and
 [Project Automations](/scarn/guides/automations/). Then

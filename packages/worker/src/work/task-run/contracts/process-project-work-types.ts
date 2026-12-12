@@ -13,6 +13,7 @@ import type {
   OpenMcpBridgeSessionInput,
 } from "../../../runtime/mcp-bridge/infra";
 import type { UuidV7 } from "../../../common/contracts/uuid-v7";
+import type { MachineReport } from "../infra/machine-report";
 import type { ArtifactStore } from "../../../artifacts/artifact-store/domain/artifact-store";
 import type { RunCodeStepCommand } from "../application/execute-code-step";
 import type { McpToolCaller } from "../application/mcp-tool-caller";
@@ -74,6 +75,8 @@ export type ProcessProjectWorkInput = {
   connectedMaxPollIntervalMs?: number | undefined;
   leaseDurationSeconds: number;
   workerId: string;
+  /** This CLI install's machine id, sent with every claim. */
+  machineId?: string | undefined;
   /**
    * The work item the loop claims runs for, read before every claim so the
    * filter can change while the loop runs. Claims any run when omitted or
@@ -223,10 +226,12 @@ export type TaskRunWorkerClient = TaskRunArtifactClient & {
    * behind them, which keeps the worker on plain polling.
    */
   issueWorkSignalToken?:
-    | ((input: {
-        projectId: UuidV7;
-        workerId: string;
-      }) => Promise<Tokens.WorkSignalToken | null>)
+    | ((
+        input: {
+          projectId: UuidV7;
+          workerId: string;
+        } & Partial<MachineReport>,
+      ) => Promise<Tokens.WorkSignalToken | null>)
     | undefined;
   issueLogFeedWriteToken?: Tokens.IssueLogFeedWriteToken | undefined;
   claimTaskRuns(input: {
@@ -235,6 +240,7 @@ export type TaskRunWorkerClient = TaskRunArtifactClient & {
     batchSize: number;
     leaseDurationSeconds: number;
     workItemId?: string | undefined;
+    machineId?: string | undefined;
   }): Promise<TaskRunWorkerClaim[]>;
   /**
    * Pins a chat run's commit, and its branch when the run has none. The

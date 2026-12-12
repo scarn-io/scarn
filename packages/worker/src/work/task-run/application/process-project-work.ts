@@ -56,6 +56,7 @@ async function claimTaskRuns(
     batchSize,
     leaseDurationSeconds: input.leaseDurationSeconds,
     workItemId: input.readWorkItemId?.(),
+    machineId: input.machineId,
   });
   totals.claimedCount += claims.length;
 

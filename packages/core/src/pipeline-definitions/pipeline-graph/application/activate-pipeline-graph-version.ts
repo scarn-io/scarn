@@ -75,11 +75,19 @@ export const activatePipelineGraphVersion = async (
         ),
       );
     }
+    if (version.status === "draft") {
+      return Result.err(
+        new CoreValidationError(
+          `Version ${String(parsed.version)} of pipeline '${handle.key}' is a draft and can't be activated`,
+          "PIPELINE_GRAPH_VERSION_DRAFT",
+        ),
+      );
+    }
     const updated =
       handle.currentVersionId === version.id
         ? handle
         : await pipelineGraphRepo.updateHandle(
-            handle.withCurrentVersionId(version.id, timeProvider.now()),
+            handle.withCurrentVersion(version, timeProvider.now()),
             tx,
           );
     return Result.ok(

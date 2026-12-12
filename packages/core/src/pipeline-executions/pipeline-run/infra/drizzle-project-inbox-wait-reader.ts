@@ -3,6 +3,7 @@ import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
+  automations,
   nodeVisitQuestions,
   nodeVisits,
   pipelineGraphVersions,
@@ -30,6 +31,7 @@ type RawWaitRow = {
   work_item_title: string | null;
   work_item_created_by_user_id: string | null;
   run_triggered_by_user_id: string | null;
+  automation_enabled_by_user_id: string | null;
   asked_at: string;
   question_id: string | null;
   comment_id: string | null;
@@ -56,33 +58,41 @@ const isoUtc = (column: string) =>
 
 /**
  * Open questions, and waiting decision visits on unfinished runs, in the
- * project that wait on `userId`, as one `union all`. A decision visit is told
- * apart from a reply wait by its node in the run's pinned document.
+ * project that wait on `userId`, as one `union all`. A wait is on the work
+ * item's creator, the run's starter and, for a run an automation started,
+ * whoever last enabled that automation. A decision visit is told apart from
+ * a reply wait by its node in the run's pinned document.
  */
 const openWaitsOnUser = (projectId: UuidV7, userId: UuidV7) => sql`
   select 'reply' as kind, r.id as pipeline_run_id, q.visit_id, v.node_id,
-    r.triggered_by_user_id as run_triggered_by_user_id, r.pipeline_graph_id,
+    r.triggered_by_user_id as run_triggered_by_user_id,
+    a.enabled_by_user_id as automation_enabled_by_user_id, r.pipeline_graph_id,
     r.work_item_id, q.created_at as asked_ts, q.id as question_id,
     q.comment_id, q.body, null::text as title, null::jsonb as actions
   from ${nodeVisitQuestions} q
   join ${pipelineRuns} r on r.id = q.pipeline_run_id
   join ${nodeVisits} v on v.id = q.visit_id
   left join ${workItems} w on w.id = r.work_item_id
+  left join ${automations} a on a.id = r.started_by_automation_id
   where r.project_id = ${projectId} and q.status = 'open'
-    and (w.created_by_user_id = ${userId} or r.triggered_by_user_id = ${userId})
+    and (w.created_by_user_id = ${userId} or r.triggered_by_user_id = ${userId}
+      or a.enabled_by_user_id = ${userId})
   union all
   select 'decision' as kind, r.id, v.id, v.node_id, r.triggered_by_user_id,
-    r.pipeline_graph_id, r.work_item_id, v.created_at, null::uuid, null::uuid,
-    null::text, gv.definition_json -> 'nodes' -> v.node_id ->> 'title',
+    a.enabled_by_user_id, r.pipeline_graph_id, r.work_item_id, v.created_at,
+    null::uuid, null::uuid, null::text,
+    gv.definition_json -> 'nodes' -> v.node_id ->> 'title',
     gv.definition_json -> 'nodes' -> v.node_id -> 'actions'
   from ${nodeVisits} v
   join ${pipelineRuns} r on r.id = v.pipeline_run_id
   join ${pipelineGraphVersions} gv on gv.id = r.pipeline_graph_version_id
   left join ${workItems} w on w.id = r.work_item_id
+  left join ${automations} a on a.id = r.started_by_automation_id
   where r.project_id = ${projectId} and r.status in ('active', 'waiting')
     and v.node_kind = 'wait' and v.status = 'waiting'
     and gv.definition_json -> 'nodes' -> v.node_id ->> 'for' = 'decision'
-    and (w.created_by_user_id = ${userId} or r.triggered_by_user_id = ${userId})
+    and (w.created_by_user_id = ${userId} or r.triggered_by_user_id = ${userId}
+      or a.enabled_by_user_id = ${userId})
 `;
 
 const optionalUuid = (value: string | null): UuidV7 | null =>
@@ -107,6 +117,7 @@ const toRecord = (row: RawWaitRow): ProjectInboxWaitRecord => {
         [
           optionalUuid(row.work_item_created_by_user_id),
           optionalUuid(row.run_triggered_by_user_id),
+          optionalUuid(row.automation_enabled_by_user_id),
         ].filter((id): id is UuidV7 => id !== null),
       ),
     ],
@@ -223,7 +234,8 @@ export class DrizzleProjectInboxWaitReader implements ProjectInboxWaitReader {
         g.name as pipeline_name, w.id as work_item_id,
         w.platform_key as work_item_platform_key, w.title as work_item_title,
         w.created_by_user_id as work_item_created_by_user_id,
-        x.run_triggered_by_user_id, ${isoUtc("x.asked_ts")} as asked_at,
+        x.run_triggered_by_user_id, x.automation_enabled_by_user_id,
+        ${isoUtc("x.asked_ts")} as asked_at,
         x.question_id, x.comment_id, x.body, x.title, x.actions
       from (${openWaitsOnUser(projectId, userId)}) x
       left join ${workItems} w on w.id = x.work_item_id

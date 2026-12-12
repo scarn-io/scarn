@@ -3,6 +3,7 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
+import type { BuilderDraftRepo } from "@scarn/core/pipeline-definitions/builder/application/builder-draft-repo";
 import type { UserNotificationRepo } from "@scarn/core/notifications/user-notification/application/user-notification-repo";
 import {
   deleteRunStorage,
@@ -40,6 +41,7 @@ export type DeleteRepoConversationDeps = Omit<
       UserNotificationRepo,
       "deleteByTaskOrConversation" | "deleteByTaskIds"
     >;
+    builderDraftRepo: Pick<BuilderDraftRepo, "deleteBySession">;
     objectStore: DeleteRunStorageDeps["objectStore"];
     dbExecutor?: DbExecutor | undefined;
   };
@@ -49,7 +51,8 @@ export type DeleteRepoConversationDeps = Omit<
  * docs/adr/0003-conversation-deletion-contract.md): a storage sweep per run,
  * its saved sessions taken off the meter, its notifications, every Task in
  * it (with runs, log lines, agent sessions, artifact records and task
- * messages, by cascade) and its conversation (with messages, by cascade). After commit
+ * messages, by cascade), the draft versions a designer chat saved (ADR 0029)
+ * and its conversation (with messages, by cascade). After commit
  * the runs' stored objects are deleted best-effort; the sweeps delete them
  * again once late uploads can no longer land. A worker still holding a
  * claim then finds no run (404). Same permission and locks as End; 404 when
@@ -86,6 +89,7 @@ export const deleteRepoConversation = async (
       tx,
     );
     await deps.taskRepo.deleteMany(taskIds, tx);
+    await deps.builderDraftRepo.deleteBySession(conversationId, tx);
     await deps.conversationRepo.delete(conversationId, tx);
     return swept;
   });

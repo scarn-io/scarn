@@ -193,6 +193,13 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
     fixtures: "tasks/grant-request/fixtures",
   },
   {
+    table: "machines",
+    columns: ["providers_json"],
+    status: "versioned",
+    reader: "machines/machine/contracts/machine-providers-stored.ts",
+    fixtures: "machines/machine/fixtures",
+  },
+  {
     table: "task_runs",
     columns: ["result_json", "error_json"],
     status: "tolerant",

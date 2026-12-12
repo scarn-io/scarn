@@ -11,6 +11,7 @@ import {
 import type { createScarnTreaty } from "tests/treaty";
 import { getDb } from "@/lib/db";
 import {
+  automations,
   nodeVisitQuestions,
   nodeVisits,
   pipelineGraphs,
@@ -74,12 +75,32 @@ export const createInboxProject = async (
   return { projectId, member };
 };
 
+/** A project automation last enabled by `enabledByUserId`. */
+export const seedAutomation = async (
+  projectId: UuidV7,
+  enabledByUserId: string,
+) => {
+  const id = createUuidV7();
+  await getDb()
+    .insert(automations)
+    .values({
+      id,
+      projectId,
+      key: `inbox_auto_${crypto.randomUUID().slice(0, 8)}`,
+      scope: "project",
+      enabled: true,
+      enabledByUserId: parseUuidV7(enabledByUserId),
+    });
+  return id;
+};
+
 export const seedRun = async (input: {
   projectId: UuidV7;
   createdByUserId: string | null;
   triggeredByUserId: string | null;
   status?: "active" | "waiting" | "succeeded";
   withoutWorkItem?: boolean;
+  startedByAutomationId?: UuidV7;
 }) => {
   const db = getDb();
   const workItemId = input.withoutWorkItem
@@ -119,6 +140,7 @@ export const seedRun = async (input: {
     triggeredByUserId: input.triggeredByUserId
       ? parseUuidV7(input.triggeredByUserId)
       : null,
+    startedByAutomationId: input.startedByAutomationId ?? null,
     createdAt: at(0),
   });
   return { workItemId, runId };

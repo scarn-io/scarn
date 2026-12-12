@@ -14,13 +14,14 @@ export type AutomationEntityProps = {
   title: string | null;
   scope: AutomationScope;
   enabled: boolean;
+  enabledByUserId?: UuidV7 | null | undefined;
   createdAt?: Date | string | null | undefined;
   updatedAt?: Date | string | null | undefined;
 };
 
 export type CreateAutomationEntityProps = Omit<
   AutomationEntityProps,
-  "id" | "enabled"
+  "id" | "enabled" | "enabledByUserId"
 > & { id?: UuidV7 | undefined };
 
 /**
@@ -31,6 +32,9 @@ export type CreateAutomationEntityProps = Omit<
  * every top-level work item once enabled. It starts false, so a first push
  * doesn't start firing. Work-item automations run where they're attached,
  * so they can't be enabled or disabled.
+ *
+ * `enabledByUserId` is who last enabled it, from the pipeline builder's
+ * Save or the enable route. Disabling leaves it as it is.
  */
 export class AutomationEntity {
   public readonly id: UuidV7;
@@ -39,6 +43,7 @@ export class AutomationEntity {
   public readonly title: string | null;
   public readonly scope: AutomationScope;
   public readonly enabled: boolean;
+  public readonly enabledByUserId: UuidV7 | null;
   public readonly createdAt: Date | null | undefined;
   public readonly updatedAt: Date | null | undefined;
 
@@ -56,6 +61,9 @@ export class AutomationEntity {
     this.title = props.title?.trim() || null;
     this.scope = props.scope;
     this.enabled = props.scope === "project" && props.enabled;
+    this.enabledByUserId = props.enabledByUserId
+      ? parseUuidV7(props.enabledByUserId)
+      : null;
     this.createdAt = normalizeDate(props.createdAt);
     this.updatedAt = normalizeDate(props.updatedAt);
   }
@@ -77,14 +85,32 @@ export class AutomationEntity {
   }
 
   /** Only project automations can be enabled; callers check {@link scope} first. */
-  setEnabled(enabled: boolean, now: Date): AutomationEntity {
+  enable(byUserId: UuidV7, now: Date): AutomationEntity {
+    this.requireProjectScope();
+    return new AutomationEntity({
+      ...this.toJSON(),
+      enabled: true,
+      enabledByUserId: byUserId,
+      updatedAt: now,
+    });
+  }
+
+  disable(now: Date): AutomationEntity {
+    this.requireProjectScope();
+    return new AutomationEntity({
+      ...this.toJSON(),
+      enabled: false,
+      updatedAt: now,
+    });
+  }
+
+  private requireProjectScope(): void {
     if (this.scope !== "project") {
       throw new CoreValidationError(
         "Only a project automation can be enabled or disabled",
         "AUTOMATION_NOT_PROJECT_SCOPE",
       );
     }
-    return new AutomationEntity({ ...this.toJSON(), enabled, updatedAt: now });
   }
 
   toJSON(): AutomationEntityProps {
@@ -95,6 +121,7 @@ export class AutomationEntity {
       title: this.title,
       scope: this.scope,
       enabled: this.enabled,
+      enabledByUserId: this.enabledByUserId,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

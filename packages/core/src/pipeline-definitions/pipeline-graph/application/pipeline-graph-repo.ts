@@ -38,6 +38,14 @@ export type PipelineGraphRepo = {
     options?: { includeArchived?: boolean | undefined },
     dbExecutor?: DbExecutor,
   ): Promise<ResolvedPipelineGraph[]>;
+  /**
+   * Whether any of the project's pipelines, archived or not, has ever had a
+   * version published.
+   */
+  hasPublishedVersion(
+    projectId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<boolean>;
   /** Unarchived pipelines whose current version pins one of these exact step versions. */
   listCurrentByStepDefinitionIds(
     projectId: UuidV7,

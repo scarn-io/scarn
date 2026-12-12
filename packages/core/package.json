@@ -27,6 +27,7 @@
     "test": "bun test --parallel --no-isolate",
     "test:unit": "bun test $(find tests -type d -name unit | sort)",
     "test:integration": "for dir in $(find tests -type d -name integration | sort); do bun test --preload ./tests/test-setup.ts \"$dir\" || exit 1; done",
+    "eval:designer": "bun run evals/pipeline-designer/run.ts",
     "db:generate": "bun --env-file=../../.env drizzle-kit generate --config=drizzle.config.ts",
     "db:migrate": "bun --env-file=../../.env drizzle-kit migrate --config=drizzle.config.ts",
     "db:push": "bun --env-file=../../.env drizzle-kit push --config=drizzle.config.ts"

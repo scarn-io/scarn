@@ -16,6 +16,7 @@ export const itemSteps: StepCatalog = {
       count: { type: "integer" },
     }),
     errors: [],
+    sideEffects: false,
   },
   "edit-file": {
     inputSchema: obj("EditFileInput", {
@@ -27,6 +28,7 @@ export const itemSteps: StepCatalog = {
       diff: { type: "string" },
     }),
     errors: [],
+    sideEffects: false,
   },
   "review-edit": {
     inputSchema: obj("ReviewEditInput", {
@@ -35,6 +37,7 @@ export const itemSteps: StepCatalog = {
     }),
     resultSchema: reviewResult,
     errors: [],
+    sideEffects: false,
   },
   "open-pr": {
     inputSchema: obj("OpenPrInput", {
@@ -43,6 +46,7 @@ export const itemSteps: StepCatalog = {
     }),
     resultSchema: obj("OpenPrResult", { url: { type: "string" } }),
     errors: [],
+    sideEffects: false,
   },
 };
 

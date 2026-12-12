@@ -97,6 +97,7 @@ export type {
   ProjectMemberContract,
   ProjectMembershipContract,
 } from "@scarn/core/projects/project/contracts/project-contracts";
+export type { ProjectSetupStatusContract } from "@scarn/core/projects/project/contracts/project-setup-status-contracts";
 export type {
   WorkItemContract,
   WorkItemListItemContract,

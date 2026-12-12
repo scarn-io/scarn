@@ -16,6 +16,7 @@ import {
   resolveProjectSettings,
   withAddProjectOptions,
   type AddProjectArguments,
+  type AddProjectResult,
   type ProjectSettingsDeps,
 } from "./worker/add";
 import {
@@ -39,25 +40,48 @@ export type WorkShortcutDeps = ProjectSettingsDeps &
   EnsureWorkerRunningDeps &
   Pick<ConnectToWorkerDeps, "version" | "protocol">;
 
+export type StartedWorkerForProject = {
+  instance: string;
+  started: boolean;
+  pid: number;
+  result: AddProjectResult;
+};
+
+/**
+ * Starts the background worker when needed, then adds the project to it.
+ * Prints nothing; `scarn work` and `scarn init` report the outcome their own
+ * way.
+ */
+export async function startWorkerForProject(
+  arguments_: AddProjectArguments,
+  deps: WorkShortcutDeps = {},
+): Promise<StartedWorkerForProject> {
+  const instance = resolveWorkerInstance();
+  const settings = await resolveProjectSettings(arguments_, deps);
+  const { started, worker } = await ensureWorkerRunning(
+    { instance, baseUrl: settings.baseUrl },
+    deps,
+  );
+  assertWorkerVersion(instance, worker, deps);
+  const result = await addProjectToWorker(instance, worker, settings);
+  return { instance, started, pid: worker.discovery.pid, result };
+}
+
 /** Starts the background worker when needed, then adds the project to it. */
 export async function runWorkShortcut(
   arguments_: AddProjectArguments,
   deps: WorkShortcutDeps = {},
 ): Promise<void> {
   await withReporter("work-command", async ({ reporter }) => {
-    const instance = resolveWorkerInstance();
-    const settings = await resolveProjectSettings(arguments_, deps);
-    const { started, worker } = await ensureWorkerRunning(
-      { instance, baseUrl: settings.baseUrl },
+    const { instance, started, pid, result } = await startWorkerForProject(
+      arguments_,
       deps,
     );
-    assertWorkerVersion(instance, worker, deps);
     reporter.info(
       started
-        ? `Started worker instance ${instance} (pid ${String(worker.discovery.pid)}).`
-        : `Worker instance ${instance} is already running (pid ${String(worker.discovery.pid)}).`,
+        ? `Started worker instance ${instance} (pid ${String(pid)}).`
+        : `Worker instance ${instance} is already running (pid ${String(pid)}).`,
     );
-    const result = await addProjectToWorker(instance, worker, settings);
     reportAddedProject(instance, result, reporter);
   });
 }

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, is } from "drizzle-orm";
+import { and, desc, eq, inArray, is, max } from "drizzle-orm";
 import { PgAsyncTransaction } from "drizzle-orm/pg-core";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
@@ -42,6 +42,10 @@ const readVersionRow = (
       schemaVersion: row.schemaVersion,
       contentHash: row.contentHash,
       steps,
+      status: row.status,
+      builderSessionId: row.builderSessionId as UuidV7 | null,
+      savedByTaskRunId: row.savedByTaskRunId as UuidV7 | null,
+      baseVersion: row.baseVersion,
       createdAt: row.createdAt,
     }),
   };
@@ -128,8 +132,9 @@ const loadOne = async (
 const VERSION_CACHE_CAPACITY = 500;
 
 /**
- * `load` and `loadMany` keep the versions they read in an in-process LRU: a
- * version row and its pinned steps never change once inserted, and runs keep
+ * `load` and `loadMany` keep the active versions they read in an in-process
+ * LRU: an active version row and its pinned steps never change once
+ * inserted (a draft becomes active when its session is saved), and runs keep
  * the version they're pinned to from being deleted. Misses aren't cached.
  *
  * A transaction sees only committed versions plus the ones it inserted
@@ -199,10 +204,11 @@ export class DrizzlePipelineGraphVersionRepo implements PipelineGraphVersionRepo
     return [...cached.values(), ...loaded];
   }
 
+  /** A builder draft isn't cached: saving its session makes it active. */
   private remember(version: PipelineGraphVersionEntity, db: DbExecutor): void {
     if (
-      is(db, PgAsyncTransaction) &&
-      this.insertedInTransaction.get(version.id)
+      version.status === "draft" ||
+      (is(db, PgAsyncTransaction) && this.insertedInTransaction.get(version.id))
     ) {
       return;
     }
@@ -228,7 +234,7 @@ export class DrizzlePipelineGraphVersionRepo implements PipelineGraphVersionRepo
     return await loadOne(rows, db);
   }
 
-  async loadLatestByGraphId(
+  async loadLatestActiveByGraphId(
     pipelineGraphId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<PipelineGraphVersionEntity | null> {
@@ -236,10 +242,27 @@ export class DrizzlePipelineGraphVersionRepo implements PipelineGraphVersionRepo
     const rows = await db
       .select()
       .from(pipelineGraphVersions)
-      .where(eq(pipelineGraphVersions.pipelineGraphId, pipelineGraphId))
+      .where(
+        and(
+          eq(pipelineGraphVersions.pipelineGraphId, pipelineGraphId),
+          eq(pipelineGraphVersions.status, "active"),
+        ),
+      )
       .orderBy(desc(pipelineGraphVersions.version))
       .limit(1);
     return await loadOne(rows, db);
+  }
+
+  async loadLatestVersionNumber(
+    pipelineGraphId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<number> {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({ version: max(pipelineGraphVersions.version) })
+      .from(pipelineGraphVersions)
+      .where(eq(pipelineGraphVersions.pipelineGraphId, pipelineGraphId));
+    return row?.version ?? 0;
   }
 
   async listByGraphId(
@@ -270,6 +293,10 @@ export class DrizzlePipelineGraphVersionRepo implements PipelineGraphVersionRepo
       definitionJson: version.definitionJson,
       schemaVersion: version.schemaVersion,
       contentHash: version.contentHash,
+      status: version.status,
+      builderSessionId: version.builderSessionId,
+      savedByTaskRunId: version.savedByTaskRunId,
+      baseVersion: version.baseVersion,
       createdAt: version.createdAt ?? new Date(),
     });
     if (version.steps.length > 0) {

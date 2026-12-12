@@ -11,6 +11,8 @@ import {
   issueWorkSignalToken,
   type IssueWorkSignalTokenDeps,
 } from "@/tasks/task-run/application/issue-work-signal-token";
+import type { MachineReport } from "@/machines/machine/domain/machine";
+import { noopAnalytics } from "@/lib/analytics/analytics-port";
 
 const NOW = new Date("2026-07-01T12:00:00.000Z");
 const PERIOD = "2026-07";
@@ -53,10 +55,22 @@ const fakeMetering = (orgId: UuidV7, signalTokens = 0) => {
     signalTokens,
   });
   const published: DomainEvent[] = [];
+  const reports: { report: MachineReport; projectId: UuidV7 }[] = [];
   const deps: Pick<
     IssueWorkSignalTokenDeps,
-    "usageMeterRepo" | "domainEventDispatcher" | "dbExecutor"
+    | "usageMeterRepo"
+    | "domainEventDispatcher"
+    | "dbExecutor"
+    | "machineRepo"
+    | "analytics"
   > = {
+    analytics: noopAnalytics,
+    machineRepo: {
+      recordReport: vi.fn((report: MachineReport, projectId: UuidV7) => {
+        reports.push({ report, projectId });
+        return Promise.resolve({ inserted: false });
+      }),
+    },
     usageMeterRepo: {
       addUsage: vi.fn(
         (_orgId, _period, _planId, usage: UsageMeterIncrement) => {
@@ -86,7 +100,12 @@ const fakeMetering = (orgId: UuidV7, signalTokens = 0) => {
       },
     } as unknown as DbExecutor,
   };
-  return { deps, published, signalTokens: () => meter.signalTokens };
+  return {
+    deps,
+    published,
+    reports,
+    signalTokens: () => meter.signalTokens,
+  };
 };
 
 const decodePayload = (token: string): unknown =>
@@ -228,4 +247,168 @@ describe("issueWorkSignalToken", () => {
       ]);
     },
   );
+
+  concurrentTest(
+    "records the reported machine and carries its id as mid",
+    async () => {
+      const projectId = createUuidV7();
+      const orgId = createUuidV7();
+      const userAuthz = fakeAuthz(orgId);
+      const metering = fakeMetering(orgId);
+
+      const issued = await issueWorkSignalToken(
+        projectId,
+        {
+          workerId: "worker-a",
+          machineId: "m-0f3c9a",
+          machineName: "dev-laptop",
+          cliVersion: "1.4.0",
+          providers: {
+            ids: ["anthropic", "openai", "anthropic"],
+            defaultModel: "anthropic/claude-sonnet-4-5",
+          },
+        },
+        {
+          userAuthz,
+          ...metering.deps,
+          workSignalConnection: WORK_SIGNAL,
+          timeProvider: fixedTimeProvider(NOW),
+        },
+      );
+
+      expect(decodePayload(issued.token)).toMatchObject({
+        sub: "worker-a",
+        mid: "m-0f3c9a",
+      });
+      expect(metering.reports).toEqual([
+        {
+          projectId,
+          report: {
+            userId: userAuthz.actorId,
+            machineId: "m-0f3c9a",
+            name: "dev-laptop",
+            cliVersion: "1.4.0",
+            providers: {
+              ids: ["anthropic", "openai"],
+              defaultModel: "anthropic/claude-sonnet-4-5",
+            },
+          },
+        },
+      ]);
+    },
+  );
+
+  concurrentTest(
+    "records a machine id alone, leaving the other fields unset",
+    async () => {
+      const orgId = createUuidV7();
+      const metering = fakeMetering(orgId);
+
+      await issueWorkSignalToken(
+        createUuidV7(),
+        { machineId: "m-1" },
+        {
+          userAuthz: fakeAuthz(orgId),
+          ...metering.deps,
+          workSignalConnection: WORK_SIGNAL,
+          timeProvider: fixedTimeProvider(NOW),
+        },
+      );
+
+      expect(metering.reports[0]?.report).toMatchObject({
+        machineId: "m-1",
+        name: null,
+        cliVersion: null,
+        providers: null,
+      });
+    },
+  );
+
+  concurrentTest(
+    "records the machine even when push is not configured",
+    async () => {
+      const orgId = createUuidV7();
+      const metering = fakeMetering(orgId);
+
+      const error = await rejectionOf(
+        issueWorkSignalToken(
+          createUuidV7(),
+          { machineId: "m-1" },
+          {
+            userAuthz: fakeAuthz(orgId),
+            ...metering.deps,
+            workSignalConnection: null,
+            timeProvider: fixedTimeProvider(NOW),
+          },
+        ),
+      );
+
+      expect(error).toMatchObject({ status: 404 });
+      expect(metering.reports).toHaveLength(1);
+    },
+  );
+
+  concurrentTest("old bodies record no machine and sign no mid", async () => {
+    const orgId = createUuidV7();
+    const metering = fakeMetering(orgId);
+    const deps = {
+      userAuthz: fakeAuthz(orgId),
+      ...metering.deps,
+      workSignalConnection: WORK_SIGNAL,
+      timeProvider: fixedTimeProvider(NOW),
+    };
+
+    const bare = await issueWorkSignalToken(createUuidV7(), {}, deps);
+    const withWorker = await issueWorkSignalToken(
+      createUuidV7(),
+      { workerId: "worker-a" },
+      deps,
+    );
+
+    expect(decodePayload(bare.token)).not.toHaveProperty("mid");
+    expect(decodePayload(withWorker.token)).not.toHaveProperty("mid");
+    expect(metering.reports).toEqual([]);
+  });
+
+  for (const [name, input] of [
+    ["a machine id with spaces", { machineId: "my machine" }],
+    ["a machine id over 128 characters", { machineId: "m".repeat(129) }],
+    [
+      "too many providers",
+      {
+        machineId: "m-1",
+        providers: {
+          ids: Array.from({ length: 17 }, (_, i) => `p${String(i)}`),
+          defaultModel: null,
+        },
+      },
+    ],
+    [
+      "a provider id that is not a name",
+      { machineId: "m-1", providers: { ids: ["sk-ant-api03 key"] } },
+    ],
+    [
+      "extra provider fields",
+      {
+        machineId: "m-1",
+        providers: { ids: ["anthropic"], apiKey: "sk-ant-123" },
+      },
+    ],
+  ] as const) {
+    concurrentTest(`rejects ${name}`, async () => {
+      const orgId = createUuidV7();
+      const metering = fakeMetering(orgId);
+      const error = await rejectionOf(
+        issueWorkSignalToken(createUuidV7(), input as never, {
+          userAuthz: fakeAuthz(orgId),
+          ...metering.deps,
+          workSignalConnection: WORK_SIGNAL,
+          timeProvider: fixedTimeProvider(NOW),
+        }),
+      );
+      expect(error).toBeInstanceOf(Error);
+      expect(metering.reports).toEqual([]);
+      expect(metering.signalTokens()).toBe(0);
+    });
+  }
 });

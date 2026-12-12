@@ -20,7 +20,10 @@ import {
   Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import {
+  isWorkItemGrant,
+  type Grant,
+} from "@scarn/core/tasks/task/domain/grants";
 import { grantSentence } from "@scarn/sdk/definitions/steps/work-item-features";
 import { formatDateTime } from "@/components/executions/format-datetime";
 import { useHasProjectPermission } from "@/components/project-route-context";
@@ -35,7 +38,10 @@ const NOTE_MAX_LENGTH = 2000;
 
 /** A grant sentence with its `code` spans set in monospace. */
 export function GrantSentence({ grant }: { grant: Grant }) {
-  const parts = grantSentence(grant).split("`");
+  const sentence = isWorkItemGrant(grant)
+    ? grantSentence(grant)
+    : "Save pipeline drafts in its chat's builder session.";
+  const parts = sentence.split("`");
   return (
     <>
       {parts.map((part, index) =>

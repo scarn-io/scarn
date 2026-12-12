@@ -204,6 +204,17 @@ export async function launchOpencodeTui(
 export type LaunchOpencodeAuthLoginInput = {
   /** Absolute path from {@link resolveHostOpencodeBinary}. */
   launcherPath: string;
+  /**
+   * Integration to connect (e.g. `openai`), skipping OpenCode's integration
+   * picker. Omit to show the picker.
+   */
+  integration?: string | undefined;
+  /**
+   * Authentication method id within {@link integration} (e.g.
+   * `chatgpt-token-sharing`), skipping the method picker. Ignored without an
+   * integration.
+   */
+  method?: string | undefined;
   /** Directory the command runs from. Defaults to `process.cwd()`. */
   cwd?: string | undefined;
   /** Extra env applied on top of `process.env`. */
@@ -211,6 +222,23 @@ export type LaunchOpencodeAuthLoginInput = {
   /** Injected spawn (tests). Defaults to `node:child_process.spawn`. */
   spawnFn?: SpawnFn | undefined;
 };
+
+/** The `auth login` argv for {@link launchOpencodeAuthLogin}. */
+export function buildOpencodeAuthLoginArgs(input: {
+  integration?: string | undefined;
+  method?: string | undefined;
+}): string[] {
+  if (input.integration === undefined) {
+    return ["auth", "login", "--standalone"];
+  }
+  return [
+    "auth",
+    "login",
+    input.integration,
+    ...(input.method === undefined ? [] : ["--method", input.method]),
+    "--standalone",
+  ];
+}
 
 /**
  * Spawn `opencode auth login` attached to the current terminal and resolve
@@ -226,7 +254,7 @@ export async function launchOpencodeAuthLogin(
   input: LaunchOpencodeAuthLoginInput,
 ): Promise<LaunchOpencodeTuiResult> {
   const spawnFn = input.spawnFn ?? spawn;
-  const child = spawnFn(input.launcherPath, ["auth", "login", "--standalone"], {
+  const child = spawnFn(input.launcherPath, buildOpencodeAuthLoginArgs(input), {
     cwd: input.cwd ?? process.cwd(),
     env: { ...process.env, ...input.env },
     // Attached: `auth login` needs the real tty to prompt and read input.

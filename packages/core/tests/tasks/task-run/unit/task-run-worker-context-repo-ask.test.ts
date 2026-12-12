@@ -4,9 +4,12 @@ import type { Grant } from "@/tasks/task/domain/grants";
 import { reportedHead } from "@/tasks/task/domain/base-commit";
 import { chatHeadCommit } from "@/tasks/task-run/application/chat-head-commit";
 import {
+  buildChatInstructionLines,
   buildChatTurnPreamble,
+  buildDesignerPromptLines,
   buildRepoAskPromptLines,
   chatCheckoutBranch,
+  chatOpeningLine,
   type ChatRepoContext,
 } from "@/tasks/task-run/application/task-run-worker-context-repo-ask";
 import { BUILT_IN_CHAT_CONFIG } from "@/conversations/chat-config/domain/chat-config";
@@ -25,6 +28,7 @@ const context = (
   baseCommit: SHA,
   gitCredentials: "none",
   grants: [],
+  designer: false,
   ...overrides,
 });
 
@@ -90,6 +94,32 @@ describe("chat framing git lines", () => {
       }),
     );
     expect(lines[0]).toContain("branch the chat's configured base branch");
+  });
+});
+
+describe("designer chat framing", () => {
+  test("a designer chat gets the designer lines, not the repo-ask lines", () => {
+    const designer = context({ designer: true });
+    expect(buildChatInstructionLines(designer)).toEqual(
+      buildDesignerPromptLines(designer),
+    );
+    const text = buildChatTurnPreamble(designer);
+    expect(text).toContain("What you deliver is a draft pipeline.");
+    expect(text).toContain(`branch main, commit ${SHA}`);
+    expect(text).not.toContain("propose them instead");
+    expect(text).not.toContain("Cite files");
+    expect(chatOpeningLine(designer, "p-1")).toBe(
+      "You are designing a Scarn pipeline in the web builder for project p-1.",
+    );
+  });
+
+  test("a normal chat keeps the repo-ask lines", () => {
+    expect(buildChatInstructionLines(context())).toEqual(
+      buildRepoAskPromptLines(context()),
+    );
+    expect(chatOpeningLine(context(), "p-1")).toBe(
+      "You are answering questions in a Scarn repo conversation for project p-1.",
+    );
   });
 });
 

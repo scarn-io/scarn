@@ -7,6 +7,7 @@ import {
   check,
   customType,
   doublePrecision,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -57,6 +58,10 @@ export const stepDefinitionStatusEnum = pgEnum("step_definition_status", [
   "active",
   "archived",
 ]);
+
+// A pipeline graph or automation version: `draft` was saved by a builder
+// session and never runs; `active` is live (ADR 0029).
+export const versionStatusEnum = pgEnum("version_status", ["draft", "active"]);
 
 export const taskLogStreamEnum = pgEnum("task_log_stream", [
   "worker",
@@ -707,6 +712,21 @@ export const stepDefinitions = appSchema.table(
       { onDelete: "restrict" },
     ),
     status: stepDefinitionStatusEnum("status").notNull(),
+    // The designer chat (conversation) that saved this version as a builder
+    // draft, kept once Save makes it active; null for a hand-authored step
+    // (ADR 0029). Deleting the chat deletes its drafts first; this only
+    // clears it on the active ones.
+    builderSessionId: uuid("builder_session_id").references(
+      (): AnyPgColumn => conversations.id,
+      { onDelete: "set null" },
+    ),
+    // The active version a builder draft edits; null when it creates the key
+    // (ADR 0029 decision 4). Save checks it is still the active one.
+    baseVersion: integer("base_version"),
+    savedByTaskRunId: uuid("saved_by_task_run_id").references(
+      (): AnyPgColumn => taskRuns.id,
+      { onDelete: "set null" },
+    ),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
@@ -720,6 +740,10 @@ export const stepDefinitions = appSchema.table(
     index("step_definitions_project_key_idx").on(table.projectId, table.key),
     index("step_definitions_task_execution_config_id_idx").on(
       table.taskExecutionConfigId,
+    ),
+    index("step_definitions_builder_session_id_idx").on(table.builderSessionId),
+    index("step_definitions_saved_by_task_run_id_idx").on(
+      table.savedByTaskRunId,
     ),
     check(
       "step_definitions_schema_version_check",
@@ -824,6 +848,22 @@ export const pipelineGraphVersions = appSchema.table(
     schemaVersion: integer("schema_version").notNull(),
     // sha256 of the canonical document plus the pinned step versions.
     contentHash: text("content_hash").notNull(),
+    status: versionStatusEnum("status").notNull().default("active"),
+    // The designer chat (conversation) that saved this draft, kept once Save
+    // makes it active; null for a version published any other way (ADR
+    // 0029). Deleting the chat deletes its drafts first; this only clears it
+    // on the active ones.
+    builderSessionId: uuid("builder_session_id").references(
+      (): AnyPgColumn => conversations.id,
+      { onDelete: "set null" },
+    ),
+    // The active version a builder draft edits; null when it creates the key
+    // (ADR 0029 decision 4). Save checks it is still the active one.
+    baseVersion: integer("base_version"),
+    savedByTaskRunId: uuid("saved_by_task_run_id").references(
+      (): AnyPgColumn => taskRuns.id,
+      { onDelete: "set null" },
+    ),
     createdAt: createdAtColumn(),
   },
   (table) => [
@@ -832,9 +872,87 @@ export const pipelineGraphVersions = appSchema.table(
       table.version,
     ),
     index("pipeline_graph_versions_graph_id_idx").on(table.pipelineGraphId),
+    index("pipeline_graph_versions_builder_session_id_idx").on(
+      table.builderSessionId,
+    ),
+    index("pipeline_graph_versions_saved_by_task_run_id_idx").on(
+      table.savedByTaskRunId,
+    ),
     check(
       "pipeline_graph_versions_schema_version_check",
       sql`${table.schemaVersion} >= 1`,
+    ),
+  ],
+);
+
+/**
+ * A builder session's drafts (ADR 0029 decision 21): each save of a bundle
+ * that changed what the session holds, numbered from 1 per session. A
+ * draft is the bundle as references to the versions it saved or reused,
+ * each with the `base` it was drafted on; its steps are in
+ * `builder_draft_steps`. Deleting the chat deletes them, as does deleting a
+ * version one references.
+ */
+export const builderDrafts = appSchema.table(
+  "builder_drafts",
+  {
+    id: uuid("id").primaryKey(),
+    builderSessionId: uuid("builder_session_id")
+      .references((): AnyPgColumn => conversations.id, { onDelete: "cascade" })
+      .notNull(),
+    number: integer("number").notNull(),
+    // The designer's task run that saved it; null from a person or a starter.
+    savedByTaskRunId: uuid("saved_by_task_run_id").references(
+      (): AnyPgColumn => taskRuns.id,
+      { onDelete: "set null" },
+    ),
+    pipelineGraphVersionId: uuid("pipeline_graph_version_id").references(
+      () => pipelineGraphVersions.id,
+      { onDelete: "cascade" },
+    ),
+    pipelineBase: integer("pipeline_base"),
+    automationVersionId: uuid("automation_version_id").references(
+      (): AnyPgColumn => automationVersions.id,
+      { onDelete: "cascade" },
+    ),
+    automationBase: integer("automation_base"),
+    // When Save made this draft the session's saved state; null until then.
+    savedAt: timestamp("saved_at", { withTimezone: true }),
+    createdAt: createdAtColumn(),
+  },
+  (table) => [
+    uniqueIndex("builder_drafts_session_number_unique").on(
+      table.builderSessionId,
+      table.number,
+    ),
+    index("builder_drafts_saved_by_task_run_id_idx").on(table.savedByTaskRunId),
+    index("builder_drafts_pipeline_graph_version_id_idx").on(
+      table.pipelineGraphVersionId,
+    ),
+    index("builder_drafts_automation_version_id_idx").on(
+      table.automationVersionId,
+    ),
+    check("builder_drafts_number_check", sql`${table.number} >= 1`),
+  ],
+);
+
+/** The step versions a builder draft holds, each with its `base`. */
+export const builderDraftSteps = appSchema.table(
+  "builder_draft_steps",
+  {
+    builderDraftId: uuid("builder_draft_id")
+      .references(() => builderDrafts.id, { onDelete: "cascade" })
+      .notNull(),
+    stepKey: text("step_key").notNull(),
+    stepDefinitionId: uuid("step_definition_id")
+      .references(() => stepDefinitions.id, { onDelete: "cascade" })
+      .notNull(),
+    base: integer("base"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.builderDraftId, table.stepKey] }),
+    index("builder_draft_steps_step_definition_id_idx").on(
+      table.stepDefinitionId,
     ),
   ],
 );
@@ -877,6 +995,8 @@ export const automations = appSchema.table(
     title: text("title"),
     scope: automationScopeEnum("scope").notNull(),
     enabled: boolean("enabled").notNull().default(false),
+    // Who last enabled it, from the builder's Save or the enable route.
+    enabledByUserId: uuid("enabled_by_user_id"),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
@@ -901,11 +1021,33 @@ export const automationVersions = appSchema.table(
     // sha256 of the canonical document.
     contentHash: text("content_hash").notNull(),
     publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    status: versionStatusEnum("status").notNull().default("active"),
+    // The designer chat (conversation) that saved this draft, kept once Save
+    // makes it active; null for a version published any other way (ADR
+    // 0029). Deleting the chat deletes its drafts first; this only clears it
+    // on the active ones.
+    builderSessionId: uuid("builder_session_id").references(
+      (): AnyPgColumn => conversations.id,
+      { onDelete: "set null" },
+    ),
+    // The active version a builder draft edits; null when it creates the key
+    // (ADR 0029 decision 4). Save checks it is still the active one.
+    baseVersion: integer("base_version"),
+    savedByTaskRunId: uuid("saved_by_task_run_id").references(
+      (): AnyPgColumn => taskRuns.id,
+      { onDelete: "set null" },
+    ),
   },
   (table) => [
     uniqueIndex("automation_versions_automation_version_unique").on(
       table.automationId,
       table.version,
+    ),
+    index("automation_versions_builder_session_id_idx").on(
+      table.builderSessionId,
+    ),
+    index("automation_versions_saved_by_task_run_id_idx").on(
+      table.savedByTaskRunId,
     ),
   ],
 );
@@ -1249,6 +1391,9 @@ export const taskRuns = appSchema.table(
     // References identity.user.id by value; the user whose credentials
     // claimed the run.
     claimedByUserId: uuid("claimed_by_user_id"),
+    // The claiming worker's machine (`machines.machine_id` of
+    // `claimed_by_user_id`), when the worker sent one; by value, no FK.
+    claimedByMachineId: text("claimed_by_machine_id"),
     claimToken: text("claim_token"),
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
     lastHeartbeatAt: timestamp("last_heartbeat_at", { withTimezone: true }),
@@ -2913,5 +3058,58 @@ export const outboxMessages = appSchema.table(
       sql`${table.schemaVersion} >= 1`,
     ),
     check("outbox_messages_attempts_check", sql`${table.attempts} >= 0`),
+  ],
+);
+
+/**
+ * A user's CLI install (ADR 0028). `machine_id` is a random id the CLI keeps
+ * in `~/.scarn/config.jsonc`; the row is written when a worker on it asks for
+ * a work-signal token. `user_id` references `identity.user.id` by value, with
+ * no cross-schema FK. `providers_json` holds AI provider names only, never
+ * credentials; see `machine-providers-stored.ts`.
+ */
+export const machines = appSchema.table(
+  "machines",
+  {
+    userId: uuid("user_id").notNull(),
+    machineId: text("machine_id").notNull(),
+    name: text("name").notNull(),
+    cliVersion: text("cli_version"),
+    providersJson: jsonb("providers_json").notNull(),
+    schemaVersion: integer("schema_version").notNull(),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.machineId] }),
+    check("machines_schema_version_check", sql`${table.schemaVersion} >= 1`),
+  ],
+);
+
+/**
+ * The projects a machine works on. Linked when the machine is issued a
+ * work-signal token for the project; `last_polled_at` is when it last polled
+ * the project's claim route (null until it does), written at most once a
+ * minute.
+ */
+export const machineProjects = appSchema.table(
+  "machine_projects",
+  {
+    userId: uuid("user_id").notNull(),
+    machineId: text("machine_id").notNull(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    lastPolledAt: timestamp("last_polled_at", { withTimezone: true }),
+    createdAt: createdAtColumn(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.machineId, table.projectId] }),
+    foreignKey({
+      name: "machine_projects_machine_fk",
+      columns: [table.userId, table.machineId],
+      foreignColumns: [machines.userId, machines.machineId],
+    }).onDelete("cascade"),
+    index("machine_projects_project_id_idx").on(table.projectId),
   ],
 );

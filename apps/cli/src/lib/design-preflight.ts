@@ -4,9 +4,10 @@ import {
   SEARCH_WORK_ITEM,
 } from "./design-work-item";
 import {
-  ensureProviderConnected,
-  type ProviderConnectPorts,
-} from "./design-provider-connect";
+  CONNECT_DID_NOT_COMPLETE_MESSAGE,
+  ensureAiConnected,
+  type AiConnectPorts,
+} from "./ensure-ai-connected";
 import {
   ensureAgentToolsManifest,
   type AgentToolsPorts,
@@ -23,6 +24,8 @@ import { CliError } from "./cli-error";
 import { ensureSignedIn, type SignInPorts } from "./ensure-signed-in";
 import type { ResolvedProjectRef } from "@scarn/sdk/defaults";
 
+const DESIGNER_TITLE = "Scarn pipeline designer";
+
 /**
  * The preflight for `scarn pipelines design`.
  *
@@ -31,7 +34,7 @@ import type { ResolvedProjectRef } from "@scarn/sdk/defaults";
  * session. A missing session triggers a login; a missing directory is
  * scaffolded; missing dependencies are installed; a missing runtime is
  * downloaded; a missing AI provider connection hands the user to OpenCode's
- * own `auth login`, with guidance for the AI tools they already have. The
+ * own `auth login`, led by the AI tools they already have. The
  * repository's MCP servers and skills are recorded for the designer in
  * `discovered-tools.json` (see `design-agent-tools.ts`), never fatally.
  *
@@ -44,7 +47,7 @@ export interface DesignPreflightPorts
   extends
     EnsureOpencodeRuntimePort,
     SignInPorts,
-    ProviderConnectPorts,
+    AiConnectPorts,
     AgentToolsPorts {
   /** The `owner/slug` ref recorded as `"project"` in `.scarn/scarn.jsonc`, if any. */
   readConfiguredProject(): Promise<string | undefined>;
@@ -559,17 +562,27 @@ async function ensureBuilderDirectory(
 
 /**
  * Step 6 — the AI provider connection. Healed like every other step: see
- * `design-provider-connect.ts`.
+ * `ensure-ai-connected.ts`. The designer cannot run without a model, so a
+ * connection that does not complete fails the preflight.
  */
 async function ensureProviderCredentials(
   launcherPath: string,
   reporter: BaseReporter,
   ports: DesignPreflightPorts,
 ): Promise<readonly string[]> {
-  const { providers } = await ensureProviderConnected({
+  const result = await ensureAiConnected({
+    interactive: true,
     launcherPath,
     reporter,
     ports,
+    resumeTitle: DESIGNER_TITLE,
+    onNotConnected: "fail",
   });
-  return providers;
+  if (result.status !== "connected") {
+    throw new CliError(
+      "opencode_login_failed",
+      CONNECT_DID_NOT_COMPLETE_MESSAGE,
+    );
+  }
+  return result.providers;
 }

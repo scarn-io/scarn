@@ -5,6 +5,7 @@ import { createTaskRunArtifactFailureRoutes } from "./task-run-artifact-failures
 import { createTaskRunSessionRoutes } from "./task-run-sessions";
 import { createTaskRunWorkItemRoutes } from "./task-run-work-items";
 import { createTaskRunTaskReadRoutes } from "./task-run-task-reads";
+import { createTaskRunPipelineDraftRoutes } from "./task-run-pipeline-drafts";
 
 /**
  * The `/task-runs/:taskRunId/…` routes a running Task's agent and runtime
@@ -18,4 +19,5 @@ export const createTaskRunAgentRoutes = (appContext: AppContext) =>
     .use(createTaskRunWorkItemRoutes(appContext))
     .use(createTaskRunTaskReadRoutes(appContext))
     .use(createTaskRunArtifactRoutes(appContext))
-    .use(createTaskRunArtifactFailureRoutes(appContext));
+    .use(createTaskRunArtifactFailureRoutes(appContext))
+    .use(createTaskRunPipelineDraftRoutes(appContext));

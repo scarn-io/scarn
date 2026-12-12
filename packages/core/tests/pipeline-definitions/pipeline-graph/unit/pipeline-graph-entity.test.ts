@@ -63,13 +63,28 @@ describe("pipeline graph entity", () => {
     expect(original.name).toBe("Code Review");
   });
 
-  concurrentTest("withCurrentVersionId sets currentVersionId", () => {
+  concurrentTest("withCurrentVersion sets currentVersionId", () => {
     const original = PipelineGraphEntity.create(baseCreateProps);
     const now = new Date("2026-04-22T12:00:00.000Z");
-    const updated = original.withCurrentVersionId(currentVersionId, now);
+    const updated = original.withCurrentVersion(
+      { id: currentVersionId, status: "active" },
+      now,
+    );
 
     expect(updated.currentVersionId).toBe(currentVersionId);
     expect(original.currentVersionId).toBeNull();
+  });
+
+  concurrentTest("withCurrentVersion refuses a draft version", () => {
+    const original = PipelineGraphEntity.create(baseCreateProps);
+    const now = new Date("2026-04-22T12:00:00.000Z");
+
+    expect(() =>
+      original.withCurrentVersion(
+        { id: currentVersionId, status: "draft" },
+        now,
+      ),
+    ).toThrow(/draft/);
   });
 
   concurrentTest("archive and unarchive toggle isArchived", () => {

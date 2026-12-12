@@ -26,6 +26,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CONVERSATION_MESSAGE_BODY_MAX_LENGTH } from "@scarn/api/frontend-contracts";
 import { notifyInboxChanged } from "@/components/inbox/inbox-api";
+import {
+  MachinePresenceLine,
+  machinePresenceHint,
+} from "@/components/machines/machine-presence-hint";
+import { useProjectPresence } from "@/components/machines/use-project-presence";
 import { useProjectPath } from "@/components/project-route-context";
 import { createRepoConversation } from "@/components/repo-conversations/repo-conversation-api";
 import {
@@ -139,6 +144,7 @@ export function NewTaskComposer({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [options, setOptions] = useState(NO_CHAT_OPTIONS);
   const defaultCanPush = useDefaultAgentCanPush(projectId);
+  const presenceHint = machinePresenceHint(useProjectPresence(projectId));
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -249,6 +255,11 @@ export function NewTaskComposer({
         disabled={sending}
         onChange={setOptions}
       />
+      {presenceHint ? (
+        <Box sx={{ mt: 1, px: 0.5 }}>
+          <MachinePresenceLine hint={presenceHint} />
+        </Box>
+      ) : null}
       {error ? (
         <Alert severity="error" sx={{ mt: 1.5 }}>
           {error}

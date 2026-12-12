@@ -87,8 +87,8 @@ export function buildRemediation(launcherPath?: string): string {
     "",
     `  ${command}`,
     "",
-    "Pick a provider (Anthropic is recommended) and follow the prompts, then",
-    "re-run this command. Alternatively, export a provider API key such as",
+    "Pick a provider and follow the prompts, then re-run this command.",
+    "Alternatively, export a provider API key such as OPENAI_API_KEY or",
     "ANTHROPIC_API_KEY before re-running.",
   ].join("\n");
 }

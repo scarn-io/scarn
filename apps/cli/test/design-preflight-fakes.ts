@@ -141,7 +141,9 @@ export function createPorts(overrides: PortOverrides = {}): {
       return Promise.resolve(LAUNCHER);
     },
     checkCredentials: () => Promise.resolve(OK_CREDENTIALS),
+    envApiKeys: () => [],
     detectInstalledTools: () => Promise.resolve([]),
+    chooseProvider: () => Promise.reject(new Error("not expected")),
     runAuthLogin: () => Promise.reject(new Error("not expected")),
     ...fakeAgentToolsPorts(),
   };

@@ -31,7 +31,7 @@ export const createWorkSignalTokenRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "issueWorkSignalToken",
           description:
-            "Issues a short-lived token for subscribing to push wake-ups for the project's queued work. Each token counts as one push session against the org's monthly limit; 402 (USAGE_LIMIT_EXCEEDED_SIGNAL) once the limit is reached. 404 when push is not configured. On either, workers keep polling.",
+            "Issues a short-lived token for subscribing to push wake-ups for the project's queued work. With `machineId`, records the caller's machine (name, CLI version, provider names) and links it to the project, even on 404, and the token carries it as `mid`. Each token counts as one push session against the org's monthly limit; 402 (USAGE_LIMIT_EXCEEDED_SIGNAL) once the limit is reached. 404 when push is not configured. On either, workers keep polling.",
           tags: ["TaskRuns"],
         },
       },
@@ -42,5 +42,7 @@ export const createWorkSignalTokenRoutes = (appContext: AppContext) =>
           domainEventDispatcher: appContext.domainEventDispatcher,
           workSignalConnection: appContext.workSignalConnection,
           timeProvider: appContext.timeProvider,
+          machineRepo: appContext.machineRepo,
+          analytics: appContext.analytics,
         }),
     );

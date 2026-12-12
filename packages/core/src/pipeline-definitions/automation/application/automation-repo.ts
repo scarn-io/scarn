@@ -4,7 +4,7 @@ import type { AutomationScope } from "@scarn/sdk/contracts/automation-document";
 import type { AutomationEntity } from "../domain/automation-entity";
 import type { AutomationVersionEntity } from "../domain/automation-version-entity";
 
-/** An automation with its latest published version (null only before the first publish completes). */
+/** An automation with its latest active version (null only before the first publish completes). */
 export type ResolvedAutomation = {
   automation: AutomationEntity;
   latestVersion: AutomationVersionEntity | null;
@@ -26,12 +26,15 @@ export type AutomationRepo = {
     ids: readonly UuidV7[],
     dbExecutor?: DbExecutor,
   ): Promise<AutomationEntity[]>;
-  /** Every automation in the project with its latest version, in key order. */
+  /**
+   * Every live automation in the project with its latest active version, in
+   * key order; one with only builder drafts is left out.
+   */
   listByProjectId(
     projectId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<ResolvedAutomation[]>;
-  /** Enabled project automations with their latest version, in key order. */
+  /** Enabled, live project automations with their latest active version, in key order. */
   listEnabledProjectAutomations(
     projectId: UuidV7,
     dbExecutor?: DbExecutor,
@@ -50,10 +53,16 @@ export type AutomationRepo = {
     automation: AutomationEntity,
     dbExecutor?: DbExecutor,
   ): Promise<AutomationEntity>;
-  loadLatestVersion(
+  /** The highest-numbered active version; drafts are skipped. */
+  loadLatestActiveVersion(
     automationId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<AutomationVersionEntity | null>;
+  /** The highest version number in use, drafts included; 0 when none. */
+  loadLatestVersionNumber(
+    automationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<number>;
   insertVersion(
     version: AutomationVersionEntity,
     dbExecutor?: DbExecutor,

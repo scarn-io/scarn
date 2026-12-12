@@ -60,6 +60,8 @@ export const automationSchema = z.object({
   scope: z.enum(AUTOMATION_SCOPES),
   /** Only meaningful for project automations; always false for work-item ones. */
   enabled: z.boolean(),
+  /** Who last enabled it; null when no one has since this was recorded. */
+  enabledByUserId: uuidV7Schema.nullable(),
   /** The version that runs. */
   latestVersion: automationVersionSchema.nullable(),
   createdAt: z.iso.datetime(),

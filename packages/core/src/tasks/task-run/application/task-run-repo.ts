@@ -58,7 +58,10 @@ export type TaskRunWorkItemAccess = {
     | "claimedByUserId"
     | "leaseExpiresAt"
   >;
-  task: Pick<TaskEntity, "id" | "projectId" | "workItemId" | "kind" | "grants">;
+  task: Pick<
+    TaskEntity,
+    "id" | "projectId" | "workItemId" | "conversationId" | "kind" | "grants"
+  >;
 };
 
 /**
@@ -255,6 +258,7 @@ export type TaskRunRepo = {
    * `leaseDurationSeconds`. Returns the actually-claimed entities — fewer than
    * `batchSize` if fewer were available/lockable — in one batched
    * `loadManyFromRows` call regardless of how many rows were claimed.
+   * `machineId` records the claiming worker's machine on each run.
    */
   claimBatch(
     projectId: UuidV7,
@@ -265,6 +269,7 @@ export type TaskRunRepo = {
     leaseDurationSeconds: number,
     dbExecutor?: DbExecutor,
     workItemId?: string,
+    machineId?: string,
   ): Promise<TaskRunEntity[]>;
   /**
    * Sets the run's `baseCommit`, and its `baseBranch` when given, only where

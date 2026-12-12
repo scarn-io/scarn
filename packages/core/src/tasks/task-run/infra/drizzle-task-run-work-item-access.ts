@@ -29,6 +29,7 @@ export const loadTaskRunWorkItemAccess = async (
       taskId: tasks.id,
       taskProjectId: tasks.projectId,
       taskWorkItemId: tasks.workItemId,
+      taskConversationId: tasks.conversationId,
       kind: tasks.kind,
       grants: tasks.grants,
       schemaVersion: tasks.schemaVersion,
@@ -64,6 +65,10 @@ export const loadTaskRunWorkItemAccess = async (
       projectId: parseUuidV7(row.taskProjectId),
       workItemId:
         row.taskWorkItemId === null ? null : parseUuidV7(row.taskWorkItemId),
+      conversationId:
+        row.taskConversationId === null
+          ? null
+          : parseUuidV7(row.taskConversationId),
       kind: row.kind,
       grants: grants.value.grants,
     },

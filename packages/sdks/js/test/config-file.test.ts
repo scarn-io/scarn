@@ -53,6 +53,31 @@ describe("anonymous id", () => {
   });
 });
 
+describe("machine id", () => {
+  test("creates the id once and reuses it", () => {
+    const first = configFile.getOrCreateMachineId();
+    expect(first.length).toBeGreaterThan(0);
+    expect(configFile.getOrCreateMachineId()).toBe(first);
+    expect(configFile.loadConfigFile().machineId).toBe(first);
+  });
+
+  test("is created even when telemetry is disabled", () => {
+    configFile.setTelemetryDisabled(true);
+    const id = configFile.getOrCreateMachineId();
+    expect(configFile.loadConfigFile()).toMatchObject({
+      machineId: id,
+      telemetryDisabled: true,
+    });
+  });
+
+  test("is distinct from the anonymous id and keeps it intact", () => {
+    const anonymousId = configFile.getOrCreateAnonymousId();
+    const machineId = configFile.getOrCreateMachineId();
+    expect(machineId).not.toBe(anonymousId);
+    expect(configFile.getOrCreateAnonymousId()).toBe(anonymousId);
+  });
+});
+
 describe("telemetry opt-out flag", () => {
   test("defaults to not disabled", () => {
     expect(configFile.isTelemetryDisabled()).toBe(false);

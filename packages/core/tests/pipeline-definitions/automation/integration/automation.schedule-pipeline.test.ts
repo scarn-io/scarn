@@ -65,7 +65,7 @@ const setUp = async (
     schedule,
     automation: {
       automation,
-      latestVersion: await appContext.automationRepo.loadLatestVersion(
+      latestVersion: await appContext.automationRepo.loadLatestActiveVersion(
         automation.id,
       ),
     },

@@ -94,7 +94,7 @@ function createdDestination(
   const query = new URLSearchParams();
   if (initialSyncFailed) query.set("syncFailed", "1");
   if (unsavedToken) query.set("connectedWithUnsavedToken", "1");
-  if (query.size === 0) return projectSubPath(username, slug);
+  if (query.size === 0) return projectSubPath(username, slug, "setup");
   // The sync-failed and unsaved-token notices live on Work Items.
   return `${projectSubPath(username, slug, "work-items")}?${query.toString()}`;
 }

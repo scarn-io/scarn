@@ -8,11 +8,13 @@ const grillSteps: StepCatalog = {
     inputSchema: obj("GrillInput", {}),
     resultSchema: null,
     errors: [],
+    sideEffects: false,
   },
   write: {
     inputSchema: obj("WriteInput", { summary: { type: "string" } }),
     resultSchema: obj("WriteResult", {}),
     errors: [],
+    sideEffects: false,
   },
 };
 

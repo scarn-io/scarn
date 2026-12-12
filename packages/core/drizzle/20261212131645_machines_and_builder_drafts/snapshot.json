@@ -1,0 +1,2248 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "3cf83098-e89f-49a3-b847-670a7b45c411",
+  "prevIds": [
+    "60c76c9a-7d4a-4156-ba52-44a37ff63f8d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "version_status"
+      ],
+      "writes": [
+        "s|enum|public.version_status",
+        "n|enum|public.version_status",
+        "e|enum|public.version_status",
+        "n|type|public.version_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_draft_steps"
+      ],
+      "writes": [
+        "s|tbl|app.builder_draft_steps",
+        "n|tbl|app.builder_draft_steps",
+        "e|tbl|app.builder_draft_steps",
+        "n|rel|app.builder_draft_steps",
+        "n|type|app.builder_draft_steps",
+        "n|rel|app.builder_draft_steps_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_drafts"
+      ],
+      "writes": [
+        "s|tbl|app.builder_drafts",
+        "n|tbl|app.builder_drafts",
+        "e|tbl|app.builder_drafts",
+        "n|rel|app.builder_drafts",
+        "n|type|app.builder_drafts",
+        "n|rel|app.builder_drafts_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "machine_projects"
+      ],
+      "writes": [
+        "s|tbl|app.machine_projects",
+        "n|tbl|app.machine_projects",
+        "e|tbl|app.machine_projects",
+        "n|rel|app.machine_projects",
+        "n|type|app.machine_projects",
+        "n|rel|app.machine_projects_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "machines"
+      ],
+      "writes": [
+        "s|tbl|app.machines",
+        "n|tbl|app.machines",
+        "e|tbl|app.machines",
+        "n|rel|app.machines",
+        "n|type|app.machines",
+        "n|rel|app.machines_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_versions",
+        "status"
+      ],
+      "writes": [
+        "s|col|app.automation_versions.status",
+        "n|col|app.automation_versions.status",
+        "e|col|app.automation_versions.status"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app",
+        "n|enum|public.version_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_versions",
+        "builder_session_id"
+      ],
+      "writes": [
+        "s|col|app.automation_versions.builder_session_id",
+        "n|col|app.automation_versions.builder_session_id",
+        "e|col|app.automation_versions.builder_session_id"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_versions",
+        "base_version"
+      ],
+      "writes": [
+        "s|col|app.automation_versions.base_version",
+        "n|col|app.automation_versions.base_version",
+        "e|col|app.automation_versions.base_version"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_versions",
+        "saved_by_task_run_id"
+      ],
+      "writes": [
+        "s|col|app.automation_versions.saved_by_task_run_id",
+        "n|col|app.automation_versions.saved_by_task_run_id",
+        "e|col|app.automation_versions.saved_by_task_run_id"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automations",
+        "enabled_by_user_id"
+      ],
+      "writes": [
+        "s|col|app.automations.enabled_by_user_id",
+        "n|col|app.automations.enabled_by_user_id",
+        "e|col|app.automations.enabled_by_user_id"
+      ],
+      "reads": [
+        "n|tbl|app.automations",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_graph_versions",
+        "status"
+      ],
+      "writes": [
+        "s|col|app.pipeline_graph_versions.status",
+        "n|col|app.pipeline_graph_versions.status",
+        "e|col|app.pipeline_graph_versions.status"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app",
+        "n|enum|public.version_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_graph_versions",
+        "builder_session_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_graph_versions.builder_session_id",
+        "n|col|app.pipeline_graph_versions.builder_session_id",
+        "e|col|app.pipeline_graph_versions.builder_session_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_graph_versions",
+        "base_version"
+      ],
+      "writes": [
+        "s|col|app.pipeline_graph_versions.base_version",
+        "n|col|app.pipeline_graph_versions.base_version",
+        "e|col|app.pipeline_graph_versions.base_version"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_graph_versions",
+        "saved_by_task_run_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_graph_versions.saved_by_task_run_id",
+        "n|col|app.pipeline_graph_versions.saved_by_task_run_id",
+        "e|col|app.pipeline_graph_versions.saved_by_task_run_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "builder_session_id"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.builder_session_id",
+        "n|col|app.step_definitions.builder_session_id",
+        "e|col|app.step_definitions.builder_session_id"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "base_version"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.base_version",
+        "n|col|app.step_definitions.base_version",
+        "e|col|app.step_definitions.base_version"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "saved_by_task_run_id"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.saved_by_task_run_id",
+        "n|col|app.step_definitions.saved_by_task_run_id",
+        "e|col|app.step_definitions.saved_by_task_run_id"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "claimed_by_machine_id"
+      ],
+      "writes": [
+        "s|col|app.task_runs.claimed_by_machine_id",
+        "n|col|app.task_runs.claimed_by_machine_id",
+        "e|col|app.task_runs.claimed_by_machine_id"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "automation_versions",
+        "automation_versions_builder_session_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.automation_versions_builder_session_id_idx",
+        "n|idx|app.automation_versions_builder_session_id_idx",
+        "e|idx|app.automation_versions_builder_session_id_idx",
+        "n|rel|app.automation_versions_builder_session_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app",
+        "n|col|app.automation_versions.builder_session_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "automation_versions",
+        "automation_versions_saved_by_task_run_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.automation_versions_saved_by_task_run_id_idx",
+        "n|idx|app.automation_versions_saved_by_task_run_id_idx",
+        "e|idx|app.automation_versions_saved_by_task_run_id_idx",
+        "n|rel|app.automation_versions_saved_by_task_run_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app",
+        "n|col|app.automation_versions.saved_by_task_run_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "builder_draft_steps",
+        "builder_draft_steps_step_definition_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.builder_draft_steps_step_definition_id_idx",
+        "n|idx|app.builder_draft_steps_step_definition_id_idx",
+        "e|idx|app.builder_draft_steps_step_definition_id_idx",
+        "n|rel|app.builder_draft_steps_step_definition_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.builder_draft_steps",
+        "n|sch|app",
+        "n|col|app.builder_draft_steps.step_definition_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "builder_drafts",
+        "builder_drafts_session_number_unique"
+      ],
+      "writes": [
+        "s|idx|app.builder_drafts_session_number_unique",
+        "n|idx|app.builder_drafts_session_number_unique",
+        "e|idx|app.builder_drafts_session_number_unique",
+        "n|rel|app.builder_drafts_session_number_unique"
+      ],
+      "reads": [
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|col|app.builder_drafts.builder_session_id",
+        "n|col|app.builder_drafts.number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "builder_drafts",
+        "builder_drafts_saved_by_task_run_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.builder_drafts_saved_by_task_run_id_idx",
+        "n|idx|app.builder_drafts_saved_by_task_run_id_idx",
+        "e|idx|app.builder_drafts_saved_by_task_run_id_idx",
+        "n|rel|app.builder_drafts_saved_by_task_run_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|col|app.builder_drafts.saved_by_task_run_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "builder_drafts",
+        "builder_drafts_pipeline_graph_version_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.builder_drafts_pipeline_graph_version_id_idx",
+        "n|idx|app.builder_drafts_pipeline_graph_version_id_idx",
+        "e|idx|app.builder_drafts_pipeline_graph_version_id_idx",
+        "n|rel|app.builder_drafts_pipeline_graph_version_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|col|app.builder_drafts.pipeline_graph_version_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "builder_drafts",
+        "builder_drafts_automation_version_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.builder_drafts_automation_version_id_idx",
+        "n|idx|app.builder_drafts_automation_version_id_idx",
+        "e|idx|app.builder_drafts_automation_version_id_idx",
+        "n|rel|app.builder_drafts_automation_version_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|col|app.builder_drafts.automation_version_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "machine_projects",
+        "machine_projects_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.machine_projects_project_id_idx",
+        "n|idx|app.machine_projects_project_id_idx",
+        "e|idx|app.machine_projects_project_id_idx",
+        "n|rel|app.machine_projects_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.machine_projects",
+        "n|sch|app",
+        "n|col|app.machine_projects.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "pipeline_graph_versions",
+        "pipeline_graph_versions_builder_session_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.pipeline_graph_versions_builder_session_id_idx",
+        "n|idx|app.pipeline_graph_versions_builder_session_id_idx",
+        "e|idx|app.pipeline_graph_versions_builder_session_id_idx",
+        "n|rel|app.pipeline_graph_versions_builder_session_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app",
+        "n|col|app.pipeline_graph_versions.builder_session_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "pipeline_graph_versions",
+        "pipeline_graph_versions_saved_by_task_run_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.pipeline_graph_versions_saved_by_task_run_id_idx",
+        "n|idx|app.pipeline_graph_versions_saved_by_task_run_id_idx",
+        "e|idx|app.pipeline_graph_versions_saved_by_task_run_id_idx",
+        "n|rel|app.pipeline_graph_versions_saved_by_task_run_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app",
+        "n|col|app.pipeline_graph_versions.saved_by_task_run_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "step_definitions",
+        "step_definitions_builder_session_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.step_definitions_builder_session_id_idx",
+        "n|idx|app.step_definitions_builder_session_id_idx",
+        "e|idx|app.step_definitions_builder_session_id_idx",
+        "n|rel|app.step_definitions_builder_session_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app",
+        "n|col|app.step_definitions.builder_session_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "step_definitions",
+        "step_definitions_saved_by_task_run_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.step_definitions_saved_by_task_run_id_idx",
+        "n|idx|app.step_definitions_saved_by_task_run_id_idx",
+        "e|idx|app.step_definitions_saved_by_task_run_id_idx",
+        "n|rel|app.step_definitions_saved_by_task_run_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app",
+        "n|col|app.step_definitions.saved_by_task_run_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "automation_versions"
+      ],
+      "writes": [
+        "s|fk|app.automation_versions.automation_versions_builder_session_id_conversations_id_fkey",
+        "n|fk|app.automation_versions.automation_versions_builder_session_id_conversations_id_fkey",
+        "e|fk|app.automation_versions.automation_versions_builder_session_id_conversations_id_fkey",
+        "n|con|app.automation_versions.automation_versions_builder_session_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.automation_versions.builder_session_id",
+        "n|col|app.conversations.id",
+        "e|uniqueness|app.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "automation_versions"
+      ],
+      "writes": [
+        "s|fk|app.automation_versions.automation_versions_saved_by_task_run_id_task_runs_id_fkey",
+        "n|fk|app.automation_versions.automation_versions_saved_by_task_run_id_task_runs_id_fkey",
+        "e|fk|app.automation_versions.automation_versions_saved_by_task_run_id_task_runs_id_fkey",
+        "n|con|app.automation_versions.automation_versions_saved_by_task_run_id_task_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app",
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.automation_versions.saved_by_task_run_id",
+        "n|col|app.task_runs.id",
+        "e|uniqueness|app.task_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_draft_steps"
+      ],
+      "writes": [
+        "s|fk|app.builder_draft_steps.builder_draft_steps_builder_draft_id_builder_drafts_id_fkey",
+        "n|fk|app.builder_draft_steps.builder_draft_steps_builder_draft_id_builder_drafts_id_fkey",
+        "e|fk|app.builder_draft_steps.builder_draft_steps_builder_draft_id_builder_drafts_id_fkey",
+        "n|con|app.builder_draft_steps.builder_draft_steps_builder_draft_id_builder_drafts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.builder_draft_steps",
+        "n|sch|app",
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|col|app.builder_draft_steps.builder_draft_id",
+        "n|col|app.builder_drafts.id",
+        "e|uniqueness|app.builder_drafts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_draft_steps"
+      ],
+      "writes": [
+        "s|fk|app.builder_draft_steps.builder_draft_steps_step_definition_id_step_definitions_id_fkey",
+        "n|fk|app.builder_draft_steps.builder_draft_steps_step_definition_id_step_definitions_id_fkey",
+        "e|fk|app.builder_draft_steps.builder_draft_steps_step_definition_id_step_definitions_id_fkey",
+        "n|con|app.builder_draft_steps.builder_draft_steps_step_definition_id_step_definitions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.builder_draft_steps",
+        "n|sch|app",
+        "n|tbl|app.step_definitions",
+        "n|sch|app",
+        "n|col|app.builder_draft_steps.step_definition_id",
+        "n|col|app.step_definitions.id",
+        "e|uniqueness|app.step_definitions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_drafts"
+      ],
+      "writes": [
+        "s|fk|app.builder_drafts.builder_drafts_builder_session_id_conversations_id_fkey",
+        "n|fk|app.builder_drafts.builder_drafts_builder_session_id_conversations_id_fkey",
+        "e|fk|app.builder_drafts.builder_drafts_builder_session_id_conversations_id_fkey",
+        "n|con|app.builder_drafts.builder_drafts_builder_session_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.builder_drafts.builder_session_id",
+        "n|col|app.conversations.id",
+        "e|uniqueness|app.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_drafts"
+      ],
+      "writes": [
+        "s|fk|app.builder_drafts.builder_drafts_saved_by_task_run_id_task_runs_id_fkey",
+        "n|fk|app.builder_drafts.builder_drafts_saved_by_task_run_id_task_runs_id_fkey",
+        "e|fk|app.builder_drafts.builder_drafts_saved_by_task_run_id_task_runs_id_fkey",
+        "n|con|app.builder_drafts.builder_drafts_saved_by_task_run_id_task_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.builder_drafts.saved_by_task_run_id",
+        "n|col|app.task_runs.id",
+        "e|uniqueness|app.task_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_drafts"
+      ],
+      "writes": [
+        "s|fk|app.builder_drafts.builder_drafts_9A6LBFNV2XTj_fkey",
+        "n|fk|app.builder_drafts.builder_drafts_9A6LBFNV2XTj_fkey",
+        "e|fk|app.builder_drafts.builder_drafts_9A6LBFNV2XTj_fkey",
+        "n|con|app.builder_drafts.builder_drafts_9A6LBFNV2XTj_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app",
+        "n|col|app.builder_drafts.pipeline_graph_version_id",
+        "n|col|app.pipeline_graph_versions.id",
+        "e|uniqueness|app.pipeline_graph_versions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_drafts"
+      ],
+      "writes": [
+        "s|fk|app.builder_drafts.builder_drafts_EG8gHAc8s2A5_fkey",
+        "n|fk|app.builder_drafts.builder_drafts_EG8gHAc8s2A5_fkey",
+        "e|fk|app.builder_drafts.builder_drafts_EG8gHAc8s2A5_fkey",
+        "n|con|app.builder_drafts.builder_drafts_EG8gHAc8s2A5_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|tbl|app.automation_versions",
+        "n|sch|app",
+        "n|col|app.builder_drafts.automation_version_id",
+        "n|col|app.automation_versions.id",
+        "e|uniqueness|app.automation_versions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "machine_projects"
+      ],
+      "writes": [
+        "s|fk|app.machine_projects.machine_projects_project_id_projects_id_fkey",
+        "n|fk|app.machine_projects.machine_projects_project_id_projects_id_fkey",
+        "e|fk|app.machine_projects.machine_projects_project_id_projects_id_fkey",
+        "n|con|app.machine_projects.machine_projects_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.machine_projects",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.machine_projects.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "machine_projects"
+      ],
+      "writes": [
+        "s|fk|app.machine_projects.machine_projects_machine_fk",
+        "n|fk|app.machine_projects.machine_projects_machine_fk",
+        "e|fk|app.machine_projects.machine_projects_machine_fk",
+        "n|con|app.machine_projects.machine_projects_machine_fk"
+      ],
+      "reads": [
+        "n|tbl|app.machine_projects",
+        "n|sch|app",
+        "n|tbl|app.machines",
+        "n|sch|app",
+        "n|col|app.machine_projects.user_id",
+        "n|col|app.machine_projects.machine_id",
+        "n|col|app.machines.user_id",
+        "n|col|app.machines.machine_id",
+        "e|uniqueness|app.machines.machine_id.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_graph_versions"
+      ],
+      "writes": [
+        "s|fk|app.pipeline_graph_versions.pipeline_graph_versions_ewChbNAABSVB_fkey",
+        "n|fk|app.pipeline_graph_versions.pipeline_graph_versions_ewChbNAABSVB_fkey",
+        "e|fk|app.pipeline_graph_versions.pipeline_graph_versions_ewChbNAABSVB_fkey",
+        "n|con|app.pipeline_graph_versions.pipeline_graph_versions_ewChbNAABSVB_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.pipeline_graph_versions.builder_session_id",
+        "n|col|app.conversations.id",
+        "e|uniqueness|app.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_graph_versions"
+      ],
+      "writes": [
+        "s|fk|app.pipeline_graph_versions.pipeline_graph_versions_saved_by_task_run_id_task_runs_id_fkey",
+        "n|fk|app.pipeline_graph_versions.pipeline_graph_versions_saved_by_task_run_id_task_runs_id_fkey",
+        "e|fk|app.pipeline_graph_versions.pipeline_graph_versions_saved_by_task_run_id_task_runs_id_fkey",
+        "n|con|app.pipeline_graph_versions.pipeline_graph_versions_saved_by_task_run_id_task_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app",
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.pipeline_graph_versions.saved_by_task_run_id",
+        "n|col|app.task_runs.id",
+        "e|uniqueness|app.task_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "step_definitions"
+      ],
+      "writes": [
+        "s|fk|app.step_definitions.step_definitions_builder_session_id_conversations_id_fkey",
+        "n|fk|app.step_definitions.step_definitions_builder_session_id_conversations_id_fkey",
+        "e|fk|app.step_definitions.step_definitions_builder_session_id_conversations_id_fkey",
+        "n|con|app.step_definitions.step_definitions_builder_session_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.step_definitions.builder_session_id",
+        "n|col|app.conversations.id",
+        "e|uniqueness|app.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "step_definitions"
+      ],
+      "writes": [
+        "s|fk|app.step_definitions.step_definitions_saved_by_task_run_id_task_runs_id_fkey",
+        "n|fk|app.step_definitions.step_definitions_saved_by_task_run_id_task_runs_id_fkey",
+        "e|fk|app.step_definitions.step_definitions_saved_by_task_run_id_task_runs_id_fkey",
+        "n|con|app.step_definitions.step_definitions_saved_by_task_run_id_task_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app",
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.step_definitions.saved_by_task_run_id",
+        "n|col|app.task_runs.id",
+        "e|uniqueness|app.task_runs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "builder_draft_steps",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "builder_drafts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "machine_projects",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "machines",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "version_status",
+        "values": [
+          "draft",
+          "active"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "status",
+        "type": "version_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "builder_session_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "base_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "saved_by_task_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automations",
+        "name": "enabled_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_draft_steps",
+        "name": "builder_draft_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_draft_steps",
+        "name": "step_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_draft_steps",
+        "name": "step_definition_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_draft_steps",
+        "name": "base",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_session_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "saved_by_task_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "pipeline_graph_version_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "pipeline_base",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "automation_version_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "automation_base",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "saved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "machine_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "last_polled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "machine_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "cli_version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "providers_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "status",
+        "type": "version_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "builder_session_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "base_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "saved_by_task_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "builder_session_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "base_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "saved_by_task_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "claimed_by_machine_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "automation_versions_builder_session_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "builder_session_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "automation_versions_saved_by_task_run_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "saved_by_task_run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_draft_steps",
+        "name": "builder_draft_steps_step_definition_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "step_definition_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_session_number_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "builder_session_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_saved_by_task_run_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "saved_by_task_run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_pipeline_graph_version_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "pipeline_graph_version_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_automation_version_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "automation_version_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "machine_projects_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "pipeline_graph_versions_builder_session_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "builder_session_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "pipeline_graph_versions_saved_by_task_run_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "saved_by_task_run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "step_definitions_builder_session_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "builder_session_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "step_definitions_saved_by_task_run_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "saved_by_task_run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "automation_versions_builder_session_id_conversations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "builder_session_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "conversations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "automation_versions_saved_by_task_run_id_task_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "saved_by_task_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "task_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_draft_steps",
+        "name": "builder_draft_steps_builder_draft_id_builder_drafts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "builder_draft_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "builder_drafts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_draft_steps",
+        "name": "builder_draft_steps_step_definition_id_step_definitions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "step_definition_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "step_definitions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_builder_session_id_conversations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "builder_session_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "conversations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_saved_by_task_run_id_task_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "saved_by_task_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "task_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_9A6LBFNV2XTj_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "pipeline_graph_version_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "pipeline_graph_versions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_EG8gHAc8s2A5_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "automation_version_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "automation_versions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "machine_projects_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "machine_projects_machine_fk",
+        "nameExplicit": true,
+        "columns": [
+          "user_id",
+          "machine_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "machines",
+        "columnsTo": [
+          "user_id",
+          "machine_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "pipeline_graph_versions_ewChbNAABSVB_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "builder_session_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "conversations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "pipeline_graph_versions_saved_by_task_run_id_task_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "saved_by_task_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "task_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "step_definitions_builder_session_id_conversations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "builder_session_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "conversations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "step_definitions_saved_by_task_run_id_task_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "saved_by_task_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "task_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_draft_steps",
+        "name": "builder_draft_steps_pkey",
+        "columns": [
+          "builder_draft_id",
+          "step_key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "machine_projects_pkey",
+        "columns": [
+          "user_id",
+          "machine_id",
+          "project_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "machines_pkey",
+        "columns": [
+          "user_id",
+          "machine_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_drafts",
+        "name": "builder_drafts_number_check",
+        "value": "\"number\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machines",
+        "name": "machines_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

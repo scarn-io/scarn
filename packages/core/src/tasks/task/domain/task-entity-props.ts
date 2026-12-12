@@ -56,7 +56,7 @@ export type TaskEntityProps = {
    * definition's for a standalone Task.
    */
   retryJson: AnyJsonValue | null;
-  /** The step definition's grants when the Task was created, plus `read` on `self`; a Task with no work item (scheduled, or a chat with its config's `features.workItems`) keeps only its `project` grants (`taskGrants`). */
+  /** The step definition's grants when the Task was created, plus `read` on `self`; a Task with no work item (scheduled, or a chat with its config's `chatTaskGrants`) keeps only its `project` grants (`taskGrants`). */
   grants: readonly Grant[];
   /**
    * Whether the Task's agent may ask a person for more grants, set when the

@@ -1,6 +1,12 @@
 import { z } from "zod";
+import { machineReportInputSchema } from "@scarn/core/machines/machine/contracts/machine-contracts";
 
-export const issueWorkSignalTokenInputSchema = z.object({
+/**
+ * `machineId` (with `machineName`, `cliVersion`, `providers`) records the
+ * worker's machine and becomes the token's `mid`. All optional: older CLIs
+ * send only `workerId` or no body.
+ */
+export const issueWorkSignalTokenInputSchema = machineReportInputSchema.extend({
   /** Becomes the token's `sub`; defaults to the caller's user id. */
   workerId: z.string().trim().min(1).max(200).optional(),
 });

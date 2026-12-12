@@ -32,6 +32,7 @@ import {
 } from "@scarn/worker";
 import type { DestinationStream } from "pino";
 import { resolveWorkerVersion } from "../../lib/worker-version";
+import { createCliMachineReporter } from "../../lib/machine-reporter";
 import {
   acquireInstanceLock,
   isInstanceLock,
@@ -114,7 +115,8 @@ export async function runForegroundWorker(
     const logger = held.hostLogger.logger;
     const createHostDeps =
       deps.createHostDeps ??
-      ((dest: DestinationStream) => createDefaultProjectWorkDeps(dest));
+      ((dest: DestinationStream) =>
+        createDefaultProjectWorkDeps(dest, undefined, createCliMachineReporter()));
     const supervisor = new WorkerSupervisor({
       instance,
       store: held.store,

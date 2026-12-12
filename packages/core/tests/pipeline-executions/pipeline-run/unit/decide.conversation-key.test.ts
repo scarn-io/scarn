@@ -13,6 +13,7 @@ const steps: StepCatalog = {
     inputSchema: obj("AnswerInput", { thread: { type: "string" } }),
     resultSchema: obj("AnswerResult", {}),
     errors: [],
+    sideEffects: false,
   },
 };
 

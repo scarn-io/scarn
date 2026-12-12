@@ -30,6 +30,7 @@ function toolsFor(grants: Grant[]): Map<string, ToolInfo> {
     workItemId: "item-self",
     grants,
     api: null,
+    pipelineDraftCreate: false,
     workItemLinks: null,
     conversationId: null,
   });
@@ -95,6 +96,7 @@ describe("work item tools follow the grants", () => {
         workItemId: null,
         grants: [],
         api: null,
+        pipelineDraftCreate: false,
         workItemLinks: null,
         conversationId: null,
       }),
@@ -109,6 +111,7 @@ describe("work item tools follow the grants", () => {
       workItemId: null,
       grants: [grant("create", "project", ["intake"])],
       api: null,
+      pipelineDraftCreate: false,
       workItemLinks: null,
       conversationId: null,
     });
@@ -135,6 +138,7 @@ describe("work item tools follow the grants", () => {
       workItemId: null,
       grants: [grant("read", "project"), grant("create", "project")],
       api: null,
+      pipelineDraftCreate: false,
       workItemLinks: null,
       conversationId: "conversation-1",
     });

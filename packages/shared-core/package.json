@@ -19,6 +19,11 @@
       "types": "./src/automations/index.ts",
       "bun": "./src/automations/index.ts",
       "default": "./src/automations/index.ts"
+    },
+    "./work-polling": {
+      "types": "./src/work-polling.ts",
+      "bun": "./src/work-polling.ts",
+      "default": "./src/work-polling.ts"
     }
   },
   "scripts": {

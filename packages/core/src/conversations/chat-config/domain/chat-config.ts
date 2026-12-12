@@ -2,7 +2,12 @@ import { z } from "zod";
 import { environmentNameSchema } from "@scarn/sdk/environment";
 import { repoBaseBranchSchema } from "@scarn/sdk/repo-config";
 import { concurrencyGroupKeySchema } from "@scarn/core/pipeline-definitions/concurrency-group/contracts/concurrency-group-contracts";
-import { grantsSchema, type Grant } from "@scarn/core/tasks/task/domain/grants";
+import {
+  grantsSchema,
+  mergeGrants,
+  type Grant,
+  type PipelineDraftCreateGrant,
+} from "@scarn/core/tasks/task/domain/grants";
 
 /**
  * A chat's config (ADR 0025): how a chat Task behaves.
@@ -19,11 +24,15 @@ import { grantsSchema, type Grant } from "@scarn/core/tasks/task/domain/grants";
  *   both; null for no limit. There is no `per`: a chat has no work item.
  * - `timeoutSeconds`: each run's limit, or null for none.
  * - `features.workItems`: work item grants, `project` scope only.
+ * - `features.designer`: a designer chat (ADR 0029). Only
+ *   `createDesignerConversation` sets it; no layer can, so a project's
+ *   chats never become designer chats. A designer chat's Tasks also hold
+ *   `pipelineDraft:create` on `project` ({@link chatTaskGrants}).
  *
- * A {@link ChatConfigLayer} is the same value with every field optional:
- * an absent field inherits from the next layer. Project chat defaults and
- * a surface's override are layers; a chat Task stores the resolved
- * {@link ChatConfig}.
+ * A {@link ChatConfigLayer} is the same value with every field optional
+ * (and no `designer`): an absent field inherits from the next layer.
+ * Project chat defaults and a surface's override are layers; a chat Task
+ * stores the resolved {@link ChatConfig}.
  */
 
 export const chatGitCredentialsValues = ["auto", "none"] as const;
@@ -43,7 +52,10 @@ export type ChatConcurrency = {
   group: string | null;
 };
 
-export type ChatFeatures = { workItems: Grant[] };
+export type ChatFeatures = { workItems: Grant[]; designer: boolean };
+
+/** The features a layer may set: a designer chat is never configured. */
+export type ChatLayerFeatures = Pick<ChatFeatures, "workItems">;
 
 export type ChatConfig = {
   instructions: string | null;
@@ -64,7 +76,7 @@ export type ChatConfigLayer = {
   git?: Partial<ChatGit>;
   concurrency?: ChatConcurrency | null;
   timeoutSeconds?: number | null;
-  features?: ChatFeatures;
+  features?: ChatLayerFeatures;
 };
 
 /** What the person starting a chat may choose for it (decision 11). */
@@ -77,7 +89,7 @@ export const BUILT_IN_CHAT_CONFIG: Readonly<ChatConfig> = {
   git: { baseBranch: null, gitCredentials: "none" },
   concurrency: null,
   timeoutSeconds: null,
-  features: { workItems: [] },
+  features: { workItems: [], designer: false },
 };
 
 export const MAX_CHAT_INSTRUCTIONS_LENGTH = 50_000;
@@ -135,7 +147,9 @@ export const chatConfigInputSchema = z.strictObject({
   git: chatGitInputSchema,
   concurrency: chatConcurrencyInputSchema.nullable(),
   timeoutSeconds: z.int().positive().nullable(),
-  features: chatFeaturesInputSchema,
+  features: chatFeaturesInputSchema.extend({
+    designer: z.boolean().default(false),
+  }),
 }) satisfies z.ZodType<ChatConfig>;
 
 /** A chat config layer as written: project chat defaults, a surface override. */
@@ -221,9 +235,44 @@ export const resolveChatConfig = (layers: ChatConfigLayers): ChatConfig => {
         configLayers.map((layer) => layer.features?.workItems),
         builtIn.features.workItems,
       ).map((grant) => ({ ...grant })),
+      designer: false,
     },
   };
 };
+
+/**
+ * A designer chat's config (ADR 0029): the project's chat config with the
+ * built-in designer instructions, read-only git, no work item grants and
+ * `designer` on, so its Tasks hold `pipelineDraft:create`
+ * ({@link chatTaskGrants}).
+ */
+export const toDesignerChatConfig = (
+  config: ChatConfig,
+  instructions: string,
+): ChatConfig => ({
+  ...config,
+  instructions,
+  git: { ...config.git, gitCredentials: "none" },
+  features: { workItems: [], designer: true },
+});
+
+const PIPELINE_DRAFT_CREATE: PipelineDraftCreateGrant = {
+  resource: "pipelineDraft",
+  action: "create",
+  scope: "project",
+};
+
+/**
+ * The grants a chat's Tasks hold: its config's `features.workItems`, plus
+ * `pipelineDraft:create` on `project` in a designer chat (decision 12 of
+ * `docs/plans/pipeline-builder.md`), which saves its drafts under the
+ * chat's builder session. A follow-up copies its Task's grants.
+ */
+export const chatTaskGrants = (config: ChatConfig): Grant[] =>
+  mergeGrants(
+    config.features.workItems,
+    config.features.designer ? [PIPELINE_DRAFT_CREATE] : [],
+  );
 
 /**
  * Why `grants` can't be a chat's, one message per grant; empty when they
@@ -234,7 +283,7 @@ export const chatGrantRefusals = (grants: readonly Grant[]): string[] =>
   grants.flatMap((grant) => {
     if (grant.scope !== "project") {
       return [
-        `A chat may only hold work item grants on project, not ${grant.action} on ${grant.scope}`,
+        `A chat may only hold grants on project, not ${grant.action} on ${grant.scope}`,
       ];
     }
     return grant.action === "update"

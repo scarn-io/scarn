@@ -13,11 +13,13 @@ export const decisionSteps: StepCatalog = {
     ),
     resultSchema: plan,
     errors: [],
+    sideEffects: false,
   },
   "apply-fix": {
     inputSchema: obj("ApplyFixInput", { plan }),
     resultSchema: obj("ApplyFixResult", { changed: { type: "boolean" } }),
     errors: [],
+    sideEffects: false,
   },
 };
 

@@ -32,13 +32,14 @@ describe("bundled skills", () => {
     }
   });
 
-  test("ship grilling and domain-modeling, each named after its directory", () => {
+  test("ship grilling, domain-modeling and pipeline-authoring, each named after its directory", () => {
     const skillFiles = BUNDLED_SKILL_FILES.filter((file) =>
       file.relativePath.endsWith("/SKILL.md"),
     );
     expect(skillFiles.map((file) => file.relativePath.split("/")[0])).toEqual([
       "grilling",
       "domain-modeling",
+      "pipeline-authoring",
     ]);
     for (const file of skillFiles) {
       const id = file.relativePath.split("/")[0];

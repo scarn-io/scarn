@@ -46,6 +46,7 @@ import type {
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import type { EndedTaskSessions } from "@scarn/core/tasks/task-run/application/delete-task-sessions";
 import { followUpRunBase } from "@scarn/core/tasks/task/application/follow-up";
+import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
 import {
@@ -111,6 +112,7 @@ export type AdvancePipelineRunDeps = {
   conversationRepo: ConversationRepo;
   workItemRepo: WorkItemRepo;
   workItemBlockRepo: WorkItemBlockRepo;
+  automationRepo: Pick<AutomationRepo, "loadMany">;
   taskGroup: Pick<TaskGroup, "arrive" | "ended" | "groupsOf">;
   notifications: NotifyWaitingForPersonDeps;
   timeProvider: TimeProvider;
@@ -231,6 +233,7 @@ class CommandWriter {
   private readonly stepDefinitions = new Map<UuidV7, StepDefinitionEntity>();
   private readonly visitTaskEntities = new Map<UuidV7, TaskEntity>();
   private readonly tasks = new Map<string, TaskRunEntity>();
+  private readonly openedDecisionVisitIds: UuidV7[] = [];
   public run: PipelineRunEntity;
   public readonly messages: ConversationMessageEntity[] = [];
   public readonly queuedTaskIds: UuidV7[] = [];
@@ -260,6 +263,16 @@ class CommandWriter {
   ) {
     this.run = run;
     this.visits = new Map(history.visits.map((visit) => [visit.id, visit]));
+  }
+
+  private isDecisionWait(visit: NodeVisitEntity): boolean {
+    const node = this.version.definitionJson.nodes[visit.nodeId];
+    return (
+      visit.nodeKind === "wait" &&
+      visit.status === "waiting" &&
+      node?.kind === "wait" &&
+      node.for === "decision"
+    );
   }
 
   /**
@@ -313,6 +326,9 @@ class CommandWriter {
         );
         await pipelineRunRepo.insertVisit(visit, this.tx);
         this.visits.set(visit.id, visit);
+        if (this.isDecisionWait(visit)) {
+          this.openedDecisionVisitIds.push(visit.id);
+        }
         return;
       }
       case "updateVisit": {
@@ -417,12 +433,46 @@ class CommandWriter {
     );
   }
 
-  /** Tells the work item's assignee, its creator and the run's starter that Scarn waits on them. */
+  /**
+   * Notifies once for each decision wait visit this advance opened that is
+   * still waiting after every command, so one that failed on entry (bad
+   * args, too many runs) notifies nobody.
+   */
+  async notifyDecisionWaits(): Promise<void> {
+    for (const visitId of this.openedDecisionVisitIds) {
+      const visit = this.visits.get(visitId);
+      if (visit?.status !== "waiting") {
+        continue;
+      }
+      const node = this.version.definitionJson.nodes[visit.nodeId];
+      const title = node?.kind === "wait" ? node.title : undefined;
+      await this.notifyWaiting(
+        { visitId: visit.id, source: "system" },
+        null,
+        title ? `Decision needed: ${title}` : "A decision is needed",
+      );
+    }
+  }
+
+  /**
+   * Tells the work item's assignee, its creator, the run's starter and, for
+   * a run an automation started, whoever last enabled the automation that
+   * Scarn waits on them.
+   */
   private async notifyWaiting(
     subject: WaitingSubject,
     taskId: UuidV7 | null,
     body: string,
   ): Promise<void> {
+    const [workItemPeople, automationEnabler] = await Promise.all([
+      loadWorkItemWaitingOnUserIds(
+        this.workItem,
+        this.run.triggeredByUserId,
+        this.deps.workItemRepo,
+        this.tx,
+      ),
+      this.loadAutomationEnabler(),
+    ]);
     await notifyWaitingForPerson(
       {
         projectId: this.run.projectId,
@@ -432,17 +482,26 @@ class CommandWriter {
         taskId,
         body,
         subject,
-        recipientUserIds: await loadWorkItemWaitingOnUserIds(
-          this.workItem,
-          this.run.triggeredByUserId,
-          this.deps.workItemRepo,
-          this.tx,
-        ),
+        recipientUserIds:
+          automationEnabler === null
+            ? workItemPeople
+            : [...workItemPeople, automationEnabler],
         now: this.now,
       },
       this.deps.notifications,
       this.tx,
     );
+  }
+
+  private async loadAutomationEnabler(): Promise<UuidV7 | null> {
+    if (this.run.startedByAutomationId === null) {
+      return null;
+    }
+    const [automation] = await this.deps.automationRepo.loadMany(
+      [this.run.startedByAutomationId],
+      this.tx,
+    );
+    return automation?.enabledByUserId ?? null;
   }
 
   private async stepDefinitionFor(
@@ -1068,6 +1127,7 @@ export const advancePipelineRun = async (
     for (const command of decided.commands) {
       await writer.apply(command);
     }
+    await writer.notifyDecisionWaits();
     const written =
       writer.run === before
         ? before

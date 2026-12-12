@@ -25,6 +25,7 @@ const fullLayer = (label: string): ChatConfig => ({
   timeoutSeconds: label.length * 100,
   features: {
     workItems: [{ resource: "workItem", action: "read", scope: "project" }],
+    designer: false,
   },
 });
 
@@ -37,7 +38,7 @@ describe("resolveChatConfig", () => {
       git: { baseBranch: null, gitCredentials: "none" },
       concurrency: null,
       timeoutSeconds: null,
-      features: { workItems: [] },
+      features: { workItems: [], designer: false },
     });
   });
 
@@ -214,8 +215,8 @@ describe("chatGrantRefusals", () => {
         { resource: "workItem", action: "comment", scope: "children" },
       ]),
     ).toEqual([
-      "A chat may only hold work item grants on project, not read on self",
-      "A chat may only hold work item grants on project, not comment on children",
+      "A chat may only hold grants on project, not read on self",
+      "A chat may only hold grants on project, not comment on children",
     ]);
   });
 

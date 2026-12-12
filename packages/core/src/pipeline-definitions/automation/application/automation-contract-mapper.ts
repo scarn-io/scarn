@@ -34,6 +34,7 @@ export const automationToContract = ({
   title: automation.title,
   scope: automation.scope,
   enabled: automation.enabled,
+  enabledByUserId: automation.enabledByUserId,
   latestVersion: latestVersion
     ? automationVersionToContract(latestVersion)
     : null,

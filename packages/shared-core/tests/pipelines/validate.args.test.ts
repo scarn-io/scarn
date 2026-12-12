@@ -279,6 +279,7 @@ describe("succeed args against the pipeline's outputSchema", () => {
         additionalProperties: false,
       },
       errors: [],
+      sideEffects: false,
     },
   };
   const outputSchema = {

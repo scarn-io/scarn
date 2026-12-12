@@ -1,13 +1,18 @@
 import {
   createUuidV7,
+  parseNullableUuidV7,
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import type {
+  BuilderDraftProps,
+  VersionStatus,
+} from "@scarn/core/pipeline-definitions/builder/domain/version-status";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
 import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
 
-export type AutomationVersionEntityProps = {
+export type AutomationVersionEntityProps = BuilderDraftProps & {
   id: UuidV7;
   automationId: UuidV7;
   version: number;
@@ -15,6 +20,8 @@ export type AutomationVersionEntityProps = {
   schemaVersion: number;
   contentHash: string;
   publishedAt: Date | string;
+  /** Omitted means `active`. */
+  status?: VersionStatus | undefined;
 };
 
 export type CreateAutomationVersionEntityProps = Omit<
@@ -31,6 +38,10 @@ export class AutomationVersionEntity {
   public readonly schemaVersion: number;
   public readonly contentHash: string;
   public readonly publishedAt: Date;
+  public readonly status: VersionStatus;
+  public readonly builderSessionId: UuidV7 | null;
+  public readonly savedByTaskRunId: UuidV7 | null;
+  public readonly baseVersion: number | null;
 
   private constructor(props: AutomationVersionEntityProps) {
     if (!Number.isInteger(props.version) || props.version < 1) {
@@ -53,6 +64,10 @@ export class AutomationVersionEntity {
     this.schemaVersion = props.schemaVersion;
     this.contentHash = props.contentHash;
     this.publishedAt = publishedAt;
+    this.status = props.status ?? "active";
+    this.builderSessionId = parseNullableUuidV7(props.builderSessionId);
+    this.savedByTaskRunId = parseNullableUuidV7(props.savedByTaskRunId);
+    this.baseVersion = props.baseVersion ?? null;
   }
 
   static create(

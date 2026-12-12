@@ -212,7 +212,7 @@ export class AutomationEventBatch implements WorkItemEventsBatch {
   ): Promise<AutomationVersionEntity | null> {
     let latest = this.latestVersions.get(automationId);
     if (!latest) {
-      latest = this.deps.automationRepo.loadLatestVersion(automationId, tx);
+      latest = this.deps.automationRepo.loadLatestActiveVersion(automationId, tx);
       this.latestVersions.set(automationId, latest);
     }
     return latest;

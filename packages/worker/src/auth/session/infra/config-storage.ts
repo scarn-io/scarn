@@ -2,6 +2,7 @@ export {
   getConfigFilePath,
   loadConfigFile,
   getOrCreateAnonymousId,
+  getOrCreateMachineId,
   isTelemetryDisabled,
   setTelemetryDisabled,
   getArtifactRetentionSettings,

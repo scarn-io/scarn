@@ -118,6 +118,7 @@
         "@scarn/observability": "workspace:*",
         "@scarn/pipeline-studio-ui": "workspace:*",
         "@scarn/sdk": "catalog:",
+        "@scarn/shared-core": "workspace:*",
         "@xyflow/react": "^12.11.5",
         "better-auth": "catalog:",
         "next": "16.1.6",

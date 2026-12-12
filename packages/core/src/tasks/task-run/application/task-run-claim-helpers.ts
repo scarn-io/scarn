@@ -45,7 +45,7 @@ export const requireClaimingUserProjectPermission = async (
     if (error instanceof CoreError && error.code === "PROJECT_FORBIDDEN") {
       throw new CoreError({
         code: "PROJECT_FORBIDDEN",
-        message: `The user who claimed task run ${run.id} doesn't have the ${permission} permission on its project, so its work item grants can't be used`,
+        message: `The user who claimed task run ${run.id} doesn't have the ${permission} permission on its project, so its grants can't be used`,
         status: 403,
         meta: { permission },
       });

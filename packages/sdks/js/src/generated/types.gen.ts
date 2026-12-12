@@ -1633,6 +1633,10 @@ export type GetApiProjectsByProjectIdChatDefaultsResponses = {
                     scope: 'project';
                     labels: Array<string>;
                     keyPrefix?: string;
+                } | {
+                    resource: 'pipelineDraft';
+                    action: 'create';
+                    scope: 'project';
                 }>;
             };
         } | null;
@@ -1696,7 +1700,12 @@ export type GetApiProjectsByProjectIdChatDefaultsResponses = {
                     scope: 'project';
                     labels: Array<string>;
                     keyPrefix?: string;
+                } | {
+                    resource: 'pipelineDraft';
+                    action: 'create';
+                    scope: 'project';
                 }>;
+                designer: boolean;
             };
         };
         inheritedBy: Array<{
@@ -1769,6 +1778,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsData = {
                     scope: 'project';
                     labels: Array<string>;
                     keyPrefix?: string;
+                } | {
+                    resource: 'pipelineDraft';
+                    action: 'create';
+                    scope: 'project';
                 }>;
             };
         } | null;
@@ -1945,6 +1958,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsResponses = {
                     scope: 'project';
                     labels: Array<string>;
                     keyPrefix?: string;
+                } | {
+                    resource: 'pipelineDraft';
+                    action: 'create';
+                    scope: 'project';
                 }>;
             };
         } | null;
@@ -2008,7 +2025,12 @@ export type PatchApiProjectsByProjectIdChatDefaultsResponses = {
                     scope: 'project';
                     labels: Array<string>;
                     keyPrefix?: string;
+                } | {
+                    resource: 'pipelineDraft';
+                    action: 'create';
+                    scope: 'project';
                 }>;
+                designer: boolean;
             };
         };
         inheritedBy: Array<{
@@ -2228,6 +2250,10 @@ export type GetApiStepDefinitionsResponses = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -2519,6 +2545,10 @@ export type PostApiStepDefinitionsData = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         maxTurns?: number | null;
         concurrency?: {
@@ -2951,6 +2981,10 @@ export type PostApiStepDefinitionsResponses = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -3242,6 +3276,10 @@ export type PutApiStepDefinitionsData = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         maxTurns?: number | null;
         concurrency?: {
@@ -3655,6 +3693,10 @@ export type PutApiStepDefinitionsResponses = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4059,6 +4101,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4482,6 +4528,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4906,6 +4956,10 @@ export type PostApiTasksResponses = {
                 scope: 'project';
                 labels: Array<string>;
                 keyPrefix?: string;
+            } | {
+                resource: 'pipelineDraft';
+                action: 'create';
+                scope: 'project';
             }>;
             maxTurns: number | null;
             heartbeatSeconds: number | null;
@@ -5575,6 +5629,10 @@ export type GetApiTasksByTaskIdResponses = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         maxTurns: number | null;
         heartbeatSeconds: number | null;
@@ -6170,6 +6228,7 @@ export type PostApiTaskRunsClaimsData = {
         batchSize?: number;
         leaseDurationSeconds?: number;
         workItemId?: string;
+        machineId?: string;
     };
     path?: never;
     query?: never;
@@ -6874,6 +6933,10 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                 scope: 'project';
                 labels: Array<string>;
                 keyPrefix?: string;
+            } | {
+                resource: 'pipelineDraft';
+                action: 'create';
+                scope: 'project';
             }>;
         };
         runtime: {
@@ -7397,6 +7460,10 @@ export type PostApiTaskRunsByTaskRunIdYieldsData = {
                 scope: 'project';
                 labels: Array<string>;
                 keyPrefix?: string;
+            } | {
+                resource: 'pipelineDraft';
+                action: 'create';
+                scope: 'project';
             }>;
         };
         workItemChanges?: Array<{
@@ -11143,6 +11210,271 @@ export type PostApiTaskRunsByTaskRunIdArtifactFailuresResponses = {
 
 export type PostApiTaskRunsByTaskRunIdArtifactFailuresResponse = PostApiTaskRunsByTaskRunIdArtifactFailuresResponses[keyof PostApiTaskRunsByTaskRunIdArtifactFailuresResponses];
 
+export type PostApiTaskRunsByTaskRunIdPipelineDraftsData = {
+    body: {
+        steps: Array<{
+            key: string;
+            name: string;
+            description: string;
+            prompt: string;
+            version: number;
+            kind: 'user_defined';
+            inputSchemaJson: {
+                [key: string]: unknown;
+            };
+            resultSchemaJson: {
+                [key: string]: unknown;
+            } | null;
+            errors: Array<string>;
+            retry: Array<{
+                on: Array<string>;
+                maxAttempts: number;
+            }>;
+            grants: Array<{
+                resource: 'workItem';
+                action: 'read';
+                scope: 'self' | 'children' | 'project';
+            } | {
+                resource: 'workItem';
+                action: 'update';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'update';
+                scope: 'project';
+                keyPrefix?: string;
+                labels?: Array<string>;
+            } | {
+                resource: 'workItem';
+                action: 'comment';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'label';
+                scope: 'self' | 'children';
+                labels: Array<string>;
+            } | {
+                resource: 'workItem';
+                action: 'block';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'close';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'create';
+                scope: 'children';
+                labels: Array<string>;
+            } | {
+                resource: 'workItem';
+                action: 'create';
+                scope: 'project';
+                labels: Array<string>;
+                keyPrefix?: string;
+            } | {
+                resource: 'pipelineDraft';
+                action: 'create';
+                scope: 'project';
+            }>;
+            maxTurns: number | null;
+            grantRequests: boolean;
+            status: 'active';
+            repo?: {
+                mode: 'readOnly';
+                gitCredentials?: 'auto' | 'none';
+                baseBranch?: string | null;
+            } | {
+                mode: 'readWrite';
+                message?: string | null;
+                onPushFailure?: 'fail' | 'warn';
+                gitCredentials?: 'auto' | 'none';
+                baseBranch?: string | null;
+                workBranch?: {
+                    kind: 'create';
+                } | {
+                    kind: 'base';
+                };
+            };
+            base: number | null;
+        }>;
+        pipeline?: {
+            base: number | null;
+            document: {
+                [key: string]: unknown;
+            };
+        } | null;
+        automation?: {
+            base: number | null;
+            document: {
+                [key: string]: unknown;
+            };
+        } | null;
+        claimToken: string;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/pipeline-drafts';
+};
+
+export type PostApiTaskRunsByTaskRunIdPipelineDraftsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdPipelineDraftsError = PostApiTaskRunsByTaskRunIdPipelineDraftsErrors[keyof PostApiTaskRunsByTaskRunIdPipelineDraftsErrors];
+
+export type PostApiTaskRunsByTaskRunIdPipelineDraftsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        steps: Array<{
+            key: string;
+            id: string;
+            version: number;
+            status: 'draft' | 'active';
+            base: number | null;
+            saved: boolean;
+        }>;
+        pipeline: {
+            id: string;
+            key: string;
+            versionId: string;
+            version: number;
+            status: 'draft' | 'active';
+            base: number | null;
+            saved: boolean;
+        } | null;
+        automation: {
+            id: string;
+            key: string;
+            versionId: string;
+            version: number;
+            status: 'draft' | 'active';
+            base: number | null;
+            saved: boolean;
+        } | null;
+        warnings: Array<string>;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdPipelineDraftsResponse = PostApiTaskRunsByTaskRunIdPipelineDraftsResponses[keyof PostApiTaskRunsByTaskRunIdPipelineDraftsResponses];
+
 export type PostApiPipelineDefinitionsData = {
     body: {
         projectId: string;
@@ -12615,6 +12947,7 @@ export type GetApiProjectsByProjectIdAutomationsResponses = {
         title: string | null;
         scope: 'workItem' | 'project';
         enabled: boolean;
+        enabledByUserId: string | null;
         latestVersion: {
             id: string;
             version: number;
@@ -12797,6 +13130,7 @@ export type GetApiWorkItemsByWorkItemIdAutomationsResponses = {
             title: string | null;
             scope: 'workItem' | 'project';
             enabled: boolean;
+            enabledByUserId: string | null;
             latestVersion: {
                 id: string;
                 version: number;
@@ -12964,6 +13298,7 @@ export type PutApiProjectsByProjectIdAutomationsByKeyResponses = {
             title: string | null;
             scope: 'workItem' | 'project';
             enabled: boolean;
+            enabledByUserId: string | null;
             latestVersion: {
                 id: string;
                 version: number;
@@ -13122,6 +13457,7 @@ export type PostApiProjectsByProjectIdAutomationsByKeyEnableResponses = {
         title: string | null;
         scope: 'workItem' | 'project';
         enabled: boolean;
+        enabledByUserId: string | null;
         latestVersion: {
             id: string;
             version: number;
@@ -13280,6 +13616,7 @@ export type PostApiProjectsByProjectIdAutomationsByKeyDisableResponses = {
         title: string | null;
         scope: 'workItem' | 'project';
         enabled: boolean;
+        enabledByUserId: string | null;
         latestVersion: {
             id: string;
             version: number;
@@ -13741,6 +14078,7 @@ export type PostApiWorkItemsByWorkItemIdAutomationsByKeyResponses = {
             title: string | null;
             scope: 'workItem' | 'project';
             enabled: boolean;
+            enabledByUserId: string | null;
             latestVersion: {
                 id: string;
                 version: number;
@@ -13760,6 +14098,1545 @@ export type PostApiWorkItemsByWorkItemIdAutomationsByKeyResponses = {
 };
 
 export type PostApiWorkItemsByWorkItemIdAutomationsByKeyResponse = PostApiWorkItemsByWorkItemIdAutomationsByKeyResponses[keyof PostApiWorkItemsByWorkItemIdAutomationsByKeyResponses];
+
+export type GetApiProjectsByProjectIdBuilderStartersData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/builder/starters';
+};
+
+export type GetApiProjectsByProjectIdBuilderStartersErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdBuilderStartersError = GetApiProjectsByProjectIdBuilderStartersErrors[keyof GetApiProjectsByProjectIdBuilderStartersErrors];
+
+export type GetApiProjectsByProjectIdBuilderStartersResponses = {
+    /**
+     * Response for status 200
+     */
+    200: Array<{
+        key: string;
+        name: string;
+        pitch: string;
+        trigger: string;
+        steps: Array<{
+            key: string;
+            name: string;
+            description: string;
+            prompt: string;
+            version: number;
+            kind: 'user_defined';
+            inputSchemaJson: {
+                [key: string]: unknown;
+            };
+            resultSchemaJson: {
+                [key: string]: unknown;
+            } | null;
+            errors: Array<string>;
+            retry: Array<{
+                on: Array<string>;
+                maxAttempts: number;
+            }>;
+            grants: Array<{
+                resource: 'workItem';
+                action: 'read';
+                scope: 'self' | 'children' | 'project';
+            } | {
+                resource: 'workItem';
+                action: 'update';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'update';
+                scope: 'project';
+                keyPrefix?: string;
+                labels?: Array<string>;
+            } | {
+                resource: 'workItem';
+                action: 'comment';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'label';
+                scope: 'self' | 'children';
+                labels: Array<string>;
+            } | {
+                resource: 'workItem';
+                action: 'block';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'close';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'create';
+                scope: 'children';
+                labels: Array<string>;
+            } | {
+                resource: 'workItem';
+                action: 'create';
+                scope: 'project';
+                labels: Array<string>;
+                keyPrefix?: string;
+            } | {
+                resource: 'pipelineDraft';
+                action: 'create';
+                scope: 'project';
+            }>;
+            maxTurns: number | null;
+            grantRequests: boolean;
+            status: 'active';
+            repo?: {
+                mode: 'readOnly';
+                gitCredentials?: 'auto' | 'none';
+                baseBranch?: string | null;
+            } | {
+                mode: 'readWrite';
+                message?: string | null;
+                onPushFailure?: 'fail' | 'warn';
+                gitCredentials?: 'auto' | 'none';
+                baseBranch?: string | null;
+                workBranch?: {
+                    kind: 'create';
+                } | {
+                    kind: 'base';
+                };
+            };
+        }>;
+        pipeline: {
+            [key: string]: unknown;
+        };
+        automation: {
+            [key: string]: unknown;
+        } | null;
+        issues: {
+            pipeline: Array<{
+                code: string;
+                path: string;
+                message: string;
+                hint?: string;
+            }>;
+            automation: Array<{
+                code: string;
+                path: string;
+                message: string;
+                hint?: string;
+            }>;
+        };
+    }>;
+};
+
+export type GetApiProjectsByProjectIdBuilderStartersResponse = GetApiProjectsByProjectIdBuilderStartersResponses[keyof GetApiProjectsByProjectIdBuilderStartersResponses];
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsData = {
+    body?: never;
+    path: {
+        projectId: string;
+        sessionId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/builder/sessions/{sessionId}/drafts';
+};
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsError = GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors[keyof GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors];
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: Array<{
+        number: number;
+        savedByTaskRunId: string | null;
+        createdAt: string;
+        saved: boolean;
+    }>;
+};
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsResponse = GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsResponses[keyof GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsResponses];
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsData = {
+    body: {
+        steps: Array<{
+            key: string;
+            name: string;
+            description: string;
+            prompt: string;
+            version: number;
+            kind: 'user_defined';
+            inputSchemaJson: {
+                [key: string]: unknown;
+            };
+            resultSchemaJson: {
+                [key: string]: unknown;
+            } | null;
+            errors: Array<string>;
+            retry: Array<{
+                on: Array<string>;
+                maxAttempts: number;
+            }>;
+            grants: Array<{
+                resource: 'workItem';
+                action: 'read';
+                scope: 'self' | 'children' | 'project';
+            } | {
+                resource: 'workItem';
+                action: 'update';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'update';
+                scope: 'project';
+                keyPrefix?: string;
+                labels?: Array<string>;
+            } | {
+                resource: 'workItem';
+                action: 'comment';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'label';
+                scope: 'self' | 'children';
+                labels: Array<string>;
+            } | {
+                resource: 'workItem';
+                action: 'block';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'close';
+                scope: 'self' | 'children';
+            } | {
+                resource: 'workItem';
+                action: 'create';
+                scope: 'children';
+                labels: Array<string>;
+            } | {
+                resource: 'workItem';
+                action: 'create';
+                scope: 'project';
+                labels: Array<string>;
+                keyPrefix?: string;
+            } | {
+                resource: 'pipelineDraft';
+                action: 'create';
+                scope: 'project';
+            }>;
+            maxTurns: number | null;
+            grantRequests: boolean;
+            status: 'active';
+            repo?: {
+                mode: 'readOnly';
+                gitCredentials?: 'auto' | 'none';
+                baseBranch?: string | null;
+            } | {
+                mode: 'readWrite';
+                message?: string | null;
+                onPushFailure?: 'fail' | 'warn';
+                gitCredentials?: 'auto' | 'none';
+                baseBranch?: string | null;
+                workBranch?: {
+                    kind: 'create';
+                } | {
+                    kind: 'base';
+                };
+            };
+            base: number | null;
+        }>;
+        pipeline?: {
+            base: number | null;
+            document: {
+                [key: string]: unknown;
+            };
+        } | null;
+        automation?: {
+            base: number | null;
+            document: {
+                [key: string]: unknown;
+            };
+        } | null;
+    };
+    path: {
+        projectId: string;
+        sessionId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/builder/sessions/{sessionId}/drafts';
+};
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsError = PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors[keyof PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors];
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        steps: Array<{
+            key: string;
+            id: string;
+            version: number;
+            status: 'draft' | 'active';
+            base: number | null;
+            saved: boolean;
+        }>;
+        pipeline: {
+            id: string;
+            key: string;
+            versionId: string;
+            version: number;
+            status: 'draft' | 'active';
+            base: number | null;
+            saved: boolean;
+        } | null;
+        automation: {
+            id: string;
+            key: string;
+            versionId: string;
+            version: number;
+            status: 'draft' | 'active';
+            base: number | null;
+            saved: boolean;
+        } | null;
+        warnings: Array<string>;
+    };
+};
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsResponse = PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsResponses[keyof PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsResponses];
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveData = {
+    body?: never;
+    path: {
+        projectId: string;
+        sessionId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/builder/sessions/{sessionId}/save';
+};
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveError = PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors[keyof PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors];
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        steps: Array<{
+            key: string;
+            id: string;
+            version: number;
+            activated: boolean;
+        }>;
+        pipeline: {
+            id: string;
+            key: string;
+            versionId: string;
+            version: number;
+            activated: boolean;
+        } | null;
+        automation: {
+            id: string;
+            key: string;
+            versionId: string;
+            version: number;
+            activated: boolean;
+            enabled: boolean;
+        } | null;
+    };
+};
+
+export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveResponse = PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveResponses[keyof PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveResponses];
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestData = {
+    body?: never;
+    path: {
+        projectId: string;
+        sessionId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/builder/sessions/{sessionId}/drafts/latest';
+};
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestError = GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestErrors[keyof GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestErrors];
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        draft: {
+            number: number;
+            savedByTaskRunId: string | null;
+            createdAt: string;
+            saved: boolean;
+            machineName: string | null;
+            provider: string | null;
+            bundle: {
+                steps: Array<{
+                    key: string;
+                    name: string;
+                    description: string;
+                    prompt: string;
+                    version: number;
+                    kind: 'user_defined';
+                    inputSchemaJson: {
+                        [key: string]: unknown;
+                    };
+                    resultSchemaJson: {
+                        [key: string]: unknown;
+                    } | null;
+                    errors: Array<string>;
+                    retry: Array<{
+                        on: Array<string>;
+                        maxAttempts: number;
+                    }>;
+                    grants: Array<{
+                        resource: 'workItem';
+                        action: 'read';
+                        scope: 'self' | 'children' | 'project';
+                    } | {
+                        resource: 'workItem';
+                        action: 'update';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'update';
+                        scope: 'project';
+                        keyPrefix?: string;
+                        labels?: Array<string>;
+                    } | {
+                        resource: 'workItem';
+                        action: 'comment';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'label';
+                        scope: 'self' | 'children';
+                        labels: Array<string>;
+                    } | {
+                        resource: 'workItem';
+                        action: 'block';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'close';
+                        scope: 'self' | 'children';
+                    } | {
+                        resource: 'workItem';
+                        action: 'create';
+                        scope: 'children';
+                        labels: Array<string>;
+                    } | {
+                        resource: 'workItem';
+                        action: 'create';
+                        scope: 'project';
+                        labels: Array<string>;
+                        keyPrefix?: string;
+                    } | {
+                        resource: 'pipelineDraft';
+                        action: 'create';
+                        scope: 'project';
+                    }>;
+                    maxTurns: number | null;
+                    grantRequests: boolean;
+                    status: 'active';
+                    repo?: {
+                        mode: 'readOnly';
+                        gitCredentials?: 'auto' | 'none';
+                        baseBranch?: string | null;
+                    } | {
+                        mode: 'readWrite';
+                        message?: string | null;
+                        onPushFailure?: 'fail' | 'warn';
+                        gitCredentials?: 'auto' | 'none';
+                        baseBranch?: string | null;
+                        workBranch?: {
+                            kind: 'create';
+                        } | {
+                            kind: 'base';
+                        };
+                    };
+                    base: number | null;
+                }>;
+                pipeline: {
+                    base: number | null;
+                    document: {
+                        [key: string]: unknown;
+                    };
+                } | null;
+                automation: {
+                    base: number | null;
+                    document: {
+                        [key: string]: unknown;
+                    };
+                } | null;
+            };
+            versions: {
+                steps: Array<{
+                    key: string;
+                    id: string;
+                    version: number;
+                    status: 'draft' | 'active';
+                }>;
+                pipeline: {
+                    id: string;
+                    key: string;
+                    versionId: string;
+                    version: number;
+                    status: 'draft' | 'active';
+                } | null;
+                automation: {
+                    id: string;
+                    key: string;
+                    versionId: string;
+                    version: number;
+                    status: 'draft' | 'active';
+                } | null;
+            };
+        } | null;
+    };
+};
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestResponse = GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestResponses[keyof GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestResponses];
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberData = {
+    body?: never;
+    path: {
+        projectId: string;
+        sessionId: string;
+        number: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/builder/sessions/{sessionId}/drafts/{number}';
+};
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberError = GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberErrors[keyof GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberErrors];
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        number: number;
+        savedByTaskRunId: string | null;
+        createdAt: string;
+        saved: boolean;
+        machineName: string | null;
+        provider: string | null;
+        bundle: {
+            steps: Array<{
+                key: string;
+                name: string;
+                description: string;
+                prompt: string;
+                version: number;
+                kind: 'user_defined';
+                inputSchemaJson: {
+                    [key: string]: unknown;
+                };
+                resultSchemaJson: {
+                    [key: string]: unknown;
+                } | null;
+                errors: Array<string>;
+                retry: Array<{
+                    on: Array<string>;
+                    maxAttempts: number;
+                }>;
+                grants: Array<{
+                    resource: 'workItem';
+                    action: 'read';
+                    scope: 'self' | 'children' | 'project';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'update';
+                    scope: 'project';
+                    keyPrefix?: string;
+                    labels?: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'comment';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'label';
+                    scope: 'self' | 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'block';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'close';
+                    scope: 'self' | 'children';
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'children';
+                    labels: Array<string>;
+                } | {
+                    resource: 'workItem';
+                    action: 'create';
+                    scope: 'project';
+                    labels: Array<string>;
+                    keyPrefix?: string;
+                } | {
+                    resource: 'pipelineDraft';
+                    action: 'create';
+                    scope: 'project';
+                }>;
+                maxTurns: number | null;
+                grantRequests: boolean;
+                status: 'active';
+                repo?: {
+                    mode: 'readOnly';
+                    gitCredentials?: 'auto' | 'none';
+                    baseBranch?: string | null;
+                } | {
+                    mode: 'readWrite';
+                    message?: string | null;
+                    onPushFailure?: 'fail' | 'warn';
+                    gitCredentials?: 'auto' | 'none';
+                    baseBranch?: string | null;
+                    workBranch?: {
+                        kind: 'create';
+                    } | {
+                        kind: 'base';
+                    };
+                };
+                base: number | null;
+            }>;
+            pipeline: {
+                base: number | null;
+                document: {
+                    [key: string]: unknown;
+                };
+            } | null;
+            automation: {
+                base: number | null;
+                document: {
+                    [key: string]: unknown;
+                };
+            } | null;
+        };
+        versions: {
+            steps: Array<{
+                key: string;
+                id: string;
+                version: number;
+                status: 'draft' | 'active';
+            }>;
+            pipeline: {
+                id: string;
+                key: string;
+                versionId: string;
+                version: number;
+                status: 'draft' | 'active';
+            } | null;
+            automation: {
+                id: string;
+                key: string;
+                versionId: string;
+                version: number;
+                status: 'draft' | 'active';
+            } | null;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberResponse = GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberResponses[keyof GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberResponses];
+
+export type PostApiProjectsByProjectIdBuilderConversationsData = {
+    body: {
+        body: string;
+    } | {
+        starterKey: string;
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/builder/conversations';
+};
+
+export type PostApiProjectsByProjectIdBuilderConversationsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdBuilderConversationsError = PostApiProjectsByProjectIdBuilderConversationsErrors[keyof PostApiProjectsByProjectIdBuilderConversationsErrors];
+
+export type PostApiProjectsByProjectIdBuilderConversationsResponses = {
+    /**
+     * Response for status 201
+     */
+    201: {
+        id: string;
+        projectId: string;
+        workItemId: string | null;
+        status: 'working' | 'queued' | 'idle';
+        latestTaskStatus: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled' | null;
+        messages: Array<{
+            id: string;
+            authorKind: 'agent' | 'person' | 'system';
+            authorName: string | null;
+            authorProvider?: string | null;
+            taskRunId: string | null;
+            grantRequestId?: string | null;
+            kind: 'reply' | 'steer';
+            quoteText: string | null;
+            body: string;
+            createdAt: string;
+        }>;
+        tasks?: Array<{
+            id: string;
+            origin: 'initial' | 'follow_up' | 'steer';
+            status: 'waiting_for_concurrency_slot' | 'waiting_for_work' | 'waiting_for_turn' | 'queued' | 'running' | 'waiting_for_person' | 'succeeded' | 'failed' | 'cancelled';
+            name: string | null;
+            takesTurns: boolean;
+            hasResultSchema: boolean;
+            visitId: string | null;
+            createdAt: string;
+        }>;
+        visit: {
+            pipelineExecutionId: string;
+            visitId: string;
+            nodeId: string;
+        } | null;
+        endsWith: 'findings' | 'conversation' | null;
+        createdAt: string;
+        taskId?: string;
+        creator?: {
+            userId: string;
+            username: string | null;
+            image: string | null;
+        } | null;
+        context?: {
+            kind: 'project_repo';
+            repository: string;
+            branch: string | null;
+            commit: string | null;
+            pinnedAt: string | null;
+        };
+        state?: 'queued' | 'running' | 'retry_queued' | 'waiting' | 'failed' | 'ended';
+        latestRun?: {
+            id: string;
+            status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
+            turn: number;
+            attempt: number;
+        } | null;
+        error?: {
+            code: string;
+            message: string;
+        } | null;
+        capabilities?: {
+            canReply: boolean;
+            canRetry: boolean;
+            canEnd: boolean;
+            canDelete: boolean;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdBuilderConversationsResponse = PostApiProjectsByProjectIdBuilderConversationsResponses[keyof PostApiProjectsByProjectIdBuilderConversationsResponses];
 
 export type GetApiPipelineExecutionsData = {
     body?: never;
@@ -15877,6 +17754,13 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsLiveCountsResponse = Get
 
 export type PostApiProjectsByProjectIdWorkSignalTokenData = {
     body: {
+        machineId?: string;
+        machineName?: string;
+        cliVersion?: string;
+        providers?: {
+            ids: Array<string>;
+            defaultModel?: string | null;
+        };
         workerId?: string;
     };
     path: {
@@ -22716,6 +24600,10 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionData = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         note?: string;
     };
@@ -23079,6 +24967,10 @@ export type GetApiTasksByTaskIdGrantRequestsResponses = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }>;
         status: 'pending' | 'decided' | 'unanswered' | 'withdrawn';
         approved: Array<{
@@ -23123,6 +25015,10 @@ export type GetApiTasksByTaskIdGrantRequestsResponses = {
             scope: 'project';
             labels: Array<string>;
             keyPrefix?: string;
+        } | {
+            resource: 'pipelineDraft';
+            action: 'create';
+            scope: 'project';
         }> | null;
         note: string | null;
         decidedByUserId: string | null;
@@ -28362,6 +30258,370 @@ export type PostApiUsernameResponses = {
 };
 
 export type PostApiUsernameResponse = PostApiUsernameResponses[keyof PostApiUsernameResponses];
+
+export type GetApiProjectsByProjectIdSetupStatusData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/setup-status';
+};
+
+export type GetApiProjectsByProjectIdSetupStatusErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdSetupStatusError = GetApiProjectsByProjectIdSetupStatusErrors[keyof GetApiProjectsByProjectIdSetupStatusErrors];
+
+export type GetApiProjectsByProjectIdSetupStatusResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        project: {
+            createdAt: string | null;
+            origin: 'web' | 'cli_handoff' | 'cli_api' | null;
+        };
+        presence: 'online' | 'offline' | 'unknown';
+        mine: Array<{
+            machineId: string;
+            name: string;
+            online: boolean | null;
+            providers: {
+                ids: Array<string>;
+                defaultModel: string | null;
+            };
+        }>;
+        others: {
+            online: number;
+        };
+        firstPipelinePublished: boolean;
+    };
+};
+
+export type GetApiProjectsByProjectIdSetupStatusResponse = GetApiProjectsByProjectIdSetupStatusResponses[keyof GetApiProjectsByProjectIdSetupStatusResponses];
+
+export type GetApiMeMachinesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/machines';
+};
+
+export type GetApiMeMachinesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiMeMachinesError = GetApiMeMachinesErrors[keyof GetApiMeMachinesErrors];
+
+export type GetApiMeMachinesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: Array<{
+        machineId: string;
+        name: string;
+        cliVersion: string | null;
+        providers: {
+            ids: Array<string>;
+            defaultModel: string | null;
+        };
+        createdAt: string;
+        updatedAt: string;
+    }>;
+};
+
+export type GetApiMeMachinesResponse = GetApiMeMachinesResponses[keyof GetApiMeMachinesResponses];
+
+export type DeleteApiMeMachinesByMachineIdData = {
+    body?: never;
+    path: {
+        machineId: string;
+    };
+    query?: never;
+    url: '/api/me/machines/{machineId}';
+};
+
+export type DeleteApiMeMachinesByMachineIdErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type DeleteApiMeMachinesByMachineIdError = DeleteApiMeMachinesByMachineIdErrors[keyof DeleteApiMeMachinesByMachineIdErrors];
+
+export type DeleteApiMeMachinesByMachineIdResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        deleted: true;
+    };
+};
+
+export type DeleteApiMeMachinesByMachineIdResponse = DeleteApiMeMachinesByMachineIdResponses[keyof DeleteApiMeMachinesByMachineIdResponses];
 
 export type GetApiMeSecretsData = {
     body?: never;

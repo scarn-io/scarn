@@ -25,6 +25,7 @@ import type {
   StudioSnapshot,
   StudioStepCatalog,
 } from "@scarn/pipeline-studio-ui";
+import { stepHasSideEffects } from "@scarn/sdk/contracts/pipeline-document";
 import { collectDefinitionsFromDirectoryTolerant } from "@scarn/sdk/push";
 import type { TolerantCollectedDefinitions } from "@scarn/sdk/push";
 import {
@@ -87,6 +88,7 @@ export function buildLocalStepCatalog(
         inputSchema: step.inputSchemaJson ?? true,
         resultSchema: step.resultSchemaJson ?? true,
         errors: [...(step.errors ?? [])],
+        sideEffects: stepHasSideEffects(step),
         ...(step.toolCall
           ? {
               mcpTool: {

@@ -308,6 +308,28 @@ describe("launchOpencodeAuthLogin", () => {
     expect(await pending).toEqual({ exitCode: 0, signal: null });
   });
 
+  test("passes a chosen integration and method through, skipping the pickers", async () => {
+    const { spawnFn, calls, children } = makeSpawnFake();
+
+    const pending = launchOpencodeAuthLogin({
+      launcherPath: "/cache/launch.sh",
+      integration: "openai",
+      method: "chatgpt-token-sharing",
+      spawnFn,
+    });
+
+    expect(calls[0]?.args).toEqual([
+      "auth",
+      "login",
+      "openai",
+      "--method",
+      "chatgpt-token-sharing",
+      "--standalone",
+    ]);
+    children[0]?.emit("exit", 0, null);
+    await pending;
+  });
+
   test("defaults cwd to process.cwd() when not given", async () => {
     const { spawnFn, calls, children } = makeSpawnFake();
 

@@ -191,22 +191,19 @@ exports[`scarn --help scarn init --help 1`] = `
 Initialize scarn globally and for the current project
 
 Options:
-      --help                        Show help                          [boolean]
-      --version                     Show version number                [boolean]
-      --envFile, --env-file         Path to an env file to load (defaults to
-                                    .env)                               [string]
-  -v, --verbose                     Show full diagnostic logs alongside the UI
-                                                      [boolean] [default: false]
-      --base-url                    Scarn API URL                       [string]
-      --app-url                     Scarn web app URL for browser links
-                                    (defaults to SCARN_APP_URL, then --base-url)
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
                                                                         [string]
-      --workItemId, --work-item-id  Carry this work item ID into the designer
-                                    handoff, instead of letting it pick from the
-                                    project's recent items              [string]
-      --studio                      Open the live pipeline graph in your browser
-                                    alongside the session (--no-studio to skip)
-                                                       [boolean] [default: true]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+      --base-url             Scarn API URL                              [string]
+      --app-url              Scarn web app URL for browser links (defaults to
+                             SCARN_APP_URL, then --base-url)            [string]
+      --ai                   Connect an AI provider for your pipelines (--no-ai
+                             to skip)                  [boolean] [default: true]
+      --worker               Start the background worker for this project
+                             (--no-worker to skip)     [boolean] [default: true]
 "
 `;
 

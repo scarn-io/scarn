@@ -134,6 +134,14 @@ export const createPipelineRun = async (
               ),
             );
       }
+      if (version.status === "draft") {
+        return Result.err(
+          new CoreValidationError(
+            `Version ${String(version.version)} of pipeline "${handle.key}" is a draft and can't be run`,
+            "PIPELINE_GRAPH_VERSION_DRAFT",
+          ),
+        );
+      }
 
       const problems = validateRunInput(
         command.input,

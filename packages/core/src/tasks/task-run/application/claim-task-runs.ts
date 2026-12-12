@@ -14,6 +14,9 @@ import { taskRunEntityToContract } from "./task-run-contract-mapper";
 import type { TerminalTaskRunHandlers } from "./fail-terminal-task-runs";
 import type { LogFeedConnectionConfig } from "@scarn/core/tasks/task-log/application/log-feed-store";
 import { buildLogFeedToken } from "@scarn/core/tasks/task-log/application/issue-log-feed-token";
+import type { Logger } from "@scarn/observability/logging";
+import type { MachineRepo } from "@scarn/core/machines/machine/application/machine-repo";
+import { recordMachinePoll } from "@scarn/core/machines/machine/application/record-machine-report";
 
 /**
  * Small, fixed pad on top of `batchSize` for how many timed-out and abandoned
@@ -31,6 +34,9 @@ const CLAIMABLE_DETECTION_PAD = 5;
  * the race outright or waits until the claim commits. Each claim carries a write
  * token for the run's live log feed, scoped to the project's org, when
  * `logFeedConnection` is set.
+ *
+ * With a `machineId`, records that the machine polled the project, whether or
+ * not the poll claims anything (ADR 0028; throttled to once a minute).
  */
 export const claimTaskRuns = async (
   input: ClaimTaskRunsInput,
@@ -41,6 +47,8 @@ export const claimTaskRuns = async (
     timeProvider,
     terminalTaskHandlers: handlers,
     logFeedConnection,
+    machineRepo,
+    logger,
     dbExecutor,
   }: {
     userAuthz: UserAuthorizationService;
@@ -49,6 +57,8 @@ export const claimTaskRuns = async (
     timeProvider: TimeProvider;
     terminalTaskHandlers: TerminalTaskRunHandlers;
     logFeedConnection: LogFeedConnectionConfig | null;
+    machineRepo?: Pick<MachineRepo, "recordProjectPoll"> | undefined;
+    logger?: Logger | undefined;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<TaskRunClaimContract[]> => {
@@ -58,6 +68,18 @@ export const claimTaskRuns = async (
     permission: "executions:write",
   });
   const now = timeProvider.now();
+  if (machineRepo) {
+    await recordMachinePoll(
+      {
+        userId: userAuthz.actorId,
+        machineId: parsedInput.machineId,
+        projectId: parsedInput.projectId,
+        now,
+      },
+      { machineRepo, logger },
+      dbExecutor,
+    );
+  }
 
   const expired = await taskRunRepo.listExpiredRunningIds(
     parsedInput.projectId,
@@ -85,6 +107,7 @@ export const claimTaskRuns = async (
       parsedInput.leaseDurationSeconds,
       tx,
       parsedInput.workItemId,
+      parsedInput.machineId,
     );
     for (const run of runs) {
       await syncTaskWithRun(run, { taskRepo, taskRunRepo, timeProvider }, tx);

@@ -22,6 +22,7 @@ export const triage: AutomationListItemContract = {
   title: "Triage new issues",
   scope: "project",
   enabled: false,
+  enabledByUserId: null,
   latestVersion: {
     id: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa811"),
     version: 2,

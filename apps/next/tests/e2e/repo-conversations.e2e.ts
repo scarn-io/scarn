@@ -4,8 +4,9 @@ import { projectRoutePath } from "./models/pages/project-route";
 
 /**
  * A member starts a Task about the project from the New task page at the
- * project root, where a new project lands, and deletes it. No worker runs
- * here, so its conversation stays queued with its commit unresolved.
+ * project root (a new project lands on setup first), and deletes it. No
+ * worker runs here, so its conversation stays queued with its commit
+ * unresolved.
  */
 test("a member starts a Task about the project, sees it queued, then deletes it", async ({
   page,

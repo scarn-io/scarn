@@ -389,16 +389,19 @@ describe("the interview configures the default pipeline rather than choosing one
     expectNoPhrase(prompt, "archetype");
   });
 
-  test("only the default pipeline's two stops, no other gates", () => {
+  test("the default pipeline's two stops, and a decision before every side effect", () => {
     expectNoPhrase(build, "Gate on `block`");
     expectNoPhrase(build, "define what confidence means");
     expectPhrase(
       build,
       "`approveFix` waits for a human to approve the proposal",
     );
+    expectPhrase(build, "Put a `decision` before every step with side effects");
+    expectPhrase(build, "PIPELINE_UNGATED_SIDE_EFFECT");
+    expectPhrase(build, "Give every step `repo: Repo.readOnly()`");
     expectPhrase(
       build,
-      "add no other `decision` nodes unless they ask for one",
+      "Add no other `decision` nodes unless the user asks for one",
     );
   });
 

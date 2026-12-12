@@ -212,11 +212,18 @@ describe("attaching and enabling automations", () => {
       ),
     );
     const enabled = await unwrapAsync(toggle(key, "enable", fixture.headers));
-    expect(enabled).toMatchObject({ key, enabled: true });
+    expect(enabled).toMatchObject({
+      key,
+      enabled: true,
+      enabledByUserId: fixture.ownerUserId,
+    });
     const again = await unwrapAsync(toggle(key, "enable", fixture.headers));
     expect(again.enabled).toBe(true);
     const disabled = await unwrapAsync(toggle(key, "disable", fixture.headers));
-    expect(disabled.enabled).toBe(false);
+    expect(disabled).toMatchObject({
+      enabled: false,
+      enabledByUserId: fixture.ownerUserId,
+    });
   });
 
   concurrentTest(

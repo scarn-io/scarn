@@ -27,6 +27,7 @@ describe("buildLocalStepCatalog", () => {
       inputSchema: true,
       resultSchema: true,
       errors: [],
+      sideEffects: true,
     });
   });
 

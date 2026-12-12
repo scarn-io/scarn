@@ -11,6 +11,8 @@ import type {
 } from "@scarn/api/frontend-contracts";
 import { unwrapTreatyResponse } from "../../app/_lib/scarn-treaty";
 import AddIcon from "@mui/icons-material/Add";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import NextLink from "next/link";
 import { Box, Button, Stack, Tab, Tabs } from "@mui/material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
@@ -20,6 +22,7 @@ import { PageHeader } from "../page-header";
 import {
   useHasProjectPermission,
   useIsProjectMember,
+  useProjectPath,
 } from "../project-route-context";
 import { PipelineBuilderModal } from "./pipeline-builder-modal";
 import { PipelineCards } from "./pipeline-cards";
@@ -48,6 +51,7 @@ export function PipelinePageTabs({
   selectedPipelineDefinitionId?: string | null;
 }) {
   const isMember = useIsProjectMember();
+  const projectPath = useProjectPath();
   const canEditPipelines = useHasProjectPermission("pipelines:write");
   const canManage = isMember && canEditPipelines;
   const [libraryTab, setLibraryTab] = useState<LibraryTab>("step-library");
@@ -109,15 +113,25 @@ export function PipelinePageTabs({
         description="Automations decide when a run starts; pipelines are what runs."
         actions={
           canManage ? (
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={() => {
-                setBuilderOpen(true);
-              }}
-            >
-              New Pipeline
-            </Button>
+            <Stack direction="row" spacing={1}>
+              <Button
+                variant="contained"
+                startIcon={<AutoAwesomeIcon />}
+                component={NextLink}
+                href={projectPath("pipelines", "new")}
+              >
+                New with AI
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<AddIcon />}
+                onClick={() => {
+                  setBuilderOpen(true);
+                }}
+              >
+                New Pipeline
+              </Button>
+            </Stack>
           ) : null
         }
       />

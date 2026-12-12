@@ -1,4 +1,4 @@
-# @scarn/cli 0.0.0 — derived from reporter strings in apps/cli/src (lib/design-preflight.ts, lib/design-agent-tools.ts, lib/design-runtime.ts, lib/design-provider-connect.ts), rendered through ClackReporter; not a live capture. Re-derived for the repository tool discovery step.
+# @scarn/cli 0.0.0 — derived from reporter strings in apps/cli/src (lib/design-preflight.ts, lib/design-agent-tools.ts, lib/design-runtime.ts, lib/ensure-ai-connected.ts), rendered through ClackReporter; not a live capture. Re-derived for the shared AI-connect step.
 # Trimmed by hand: clack's blank "│" spacer lines are dropped. The repository shown defines one MCP server and two skills; the guidance line shown is the one for a machine with Claude Code installed.
 ◆  Scaffolded the pipeline builder directory
 ●  Installing pipeline builder dependencies…
@@ -6,8 +6,7 @@
 ◇  Listed the tools of 1 of 1 MCP server(s) [4s]
 ◆  Found 1 MCP server(s) and 2 skill(s) in this repository
 ◇  AI runtime ready [41s]
-●  Connect an AI provider
-●  The designer runs on OpenCode, which needs its own connection to a model.
-●  This is one-time: the same connection runs your pipeline steps later.
-●  You have Claude Code. In the picker choose "Anthropic" and paste an API key from console.anthropic.com — a Claude Pro/Max subscription can't be reused here.
+●  Connect your AI
+●  Scarn runs pipeline steps and the designer on OpenCode, which needs its own connection to a model.
+●  You have Claude Code. Paste an Anthropic API key from console.anthropic.com — a Claude Pro/Max subscription can't be used here.
 └  Opening the provider connection…

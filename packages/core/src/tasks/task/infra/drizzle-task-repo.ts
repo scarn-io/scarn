@@ -252,6 +252,19 @@ export class DrizzleTaskRepo implements TaskRepo {
     return row ? taskRowToEntity(row) : null;
   }
 
+  async findLatestByConversationId(
+    conversationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ) {
+    const [row] = await (dbExecutor ?? getDb())
+      .select()
+      .from(tasks)
+      .where(eq(tasks.conversationId, conversationId))
+      .orderBy(desc(tasks.createdAt), desc(tasks.id))
+      .limit(1);
+    return row ? taskRowToEntity(row) : null;
+  }
+
   async listLiveByConversationId(
     conversationId: UuidV7,
     dbExecutor: DbExecutor,

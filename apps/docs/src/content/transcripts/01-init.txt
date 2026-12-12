@@ -1,5 +1,5 @@
-# @scarn/cli 0.0.0 — derived from reporter strings in apps/cli/src (init.ts, lib/init-*.ts, lib/device-login.ts), rendered through ClackReporter; not a live capture.
-# Trimmed by hand: clack's blank "│" spacer lines and the device-login URL/code lines are dropped.
+# @scarn/cli 0.0.0 — derived from reporter strings in apps/cli/src (init.ts, lib/init-*.ts, lib/ensure-ai-connected.ts, lib/device-login.ts, lib/output.ts), rendered through ClackReporter; not a live capture.
+# Trimmed by hand: clack's blank "│" spacer lines and the device-login URL/code lines are dropped. The machine shown has Codex installed; OpenCode's own sign-in screens are not shown.
 ◇  Repository: ~/my-repo [0s]
 ●  Remote: git@github.com:you/my-repo.git
 ●  Not signed in to https://app.scarn.io. Starting sign-in…
@@ -11,7 +11,13 @@
 ◇  Created project “my-repo” [4s]
 ◇  No devcontainer yet [0s]
 ▲  Scarn runs every step inside your project's devcontainer, and this repository does not have one yet. Nothing to do: `scarn pipelines design` will write a `.devcontainer/devcontainer.json` during the session, and your first pipeline run is what verifies it builds.
-◇  No AI provider connected yet [0s]
-●  The pipeline designer runs on OpenCode and connects it to a model the first time it starts — nothing to do now.
-◆  Design your first pipeline now?
-│  ● Yes / ○ No
+●  Connect your AI
+●  Scarn runs pipeline steps and the designer on OpenCode, which needs its own connection to a model.
+●  You have Codex. Opening OpenAI's “Sign in with ChatGPT” so your ChatGPT subscription runs your pipelines — approve it in the browser.
+◇  AI runtime ready [41s]
+└  Opening the provider connection…
+┌   scarn init
+◆  AI provider ready (openai)
+◇  Worker running on my-laptop [3s]
+└  Project initialized
+→ Open https://app.scarn.io/you/my-repo/pipelines/new?welcome=1

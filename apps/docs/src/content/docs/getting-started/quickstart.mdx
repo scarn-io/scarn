@@ -7,7 +7,6 @@ import { Steps, FileTree } from "@astrojs/starlight/components";
 import Transcript from "../../../components/Transcript.astro";
 import initTranscript from "../../transcripts/01-init.txt?raw";
 import workItemTranscript from "../../transcripts/02-work-item.txt?raw";
-import providerTranscript from "../../transcripts/03-provider.txt?raw";
 import sessionTranscript from "../../transcripts/04-session-start.txt?raw";
 import runOfferTranscript from "../../transcripts/05-run-offer.txt?raw";
 
@@ -17,10 +16,9 @@ the Scarn quickstart in this repo_. The docs are published as
 [`llms-full.txt`](/scarn/llms-full.txt) for exactly that.
 :::
 
-By the end you'll have a pipeline built around one of your own work items,
-running on your machine. It takes about ten minutes in one terminal session;
-the browser only comes in for sign-in, setup the terminal can't finish, and
-the pipeline graph.
+One `scarn init` signs you in, creates the project, connects your AI and
+starts a worker. Then you build a pipeline around one of your work items and
+run it, in about ten minutes.
 
 ## Before you start
 
@@ -42,7 +40,7 @@ Docker — see [Runtime](/scarn/getting-started/concepts/#runtime).
 
    Prefer Bun? See [Installation](/scarn/getting-started/installation/#install-the-cli).
 
-2. **Link your repo**
+2. **Run `scarn init`**
 
    From anywhere inside your repository:
 
@@ -52,48 +50,51 @@ Docker — see [Runtime](/scarn/getting-started/concepts/#runtime).
 
    <Transcript src={initTranscript} />
 
-   `init` signs you in, then finds or creates the
-   [project](/scarn/getting-started/concepts/#project) for this repo. The one
-   decision is `Create Scarn project … from GitHub?` — say yes, and your
-   issues keep syncing in as work items. If it isn't asked, `init` opens a
-   pre-filled page in your browser; finish creating the project there (see
-   [Create a project](/scarn/how-to/create-a-project/)).
+   It does four things, each skipped if already done:
 
-   The notices need nothing from you. Answer yes to
-   `Design your first pipeline now?`.
+   - **Signs you in** in the browser.
+   - **Creates the [project](/scarn/getting-started/concepts/#project)** for
+     this repo. The one decision is `Create Scarn project …?` — say yes.
+     Issues sync in from GitHub when the Scarn GitHub App covers the repo;
+     otherwise pick a tracker later on the web. Said no? Finish on the page
+     `init` opens ([Create a project](/scarn/how-to/create-a-project/)).
+   - **[Connects your AI](#connect-your-ai-tool)** (below).
+   - **Starts the [worker](/scarn/getting-started/concepts/#worker)** that
+     runs your pipelines, and names the machine it's on.
 
-3. **Pick a work item**
+   Every flag is in the [CLI reference](/scarn/reference/cli/#scarn-init).
+
+3. <strong id="connect-your-ai-tool">Connect your AI tool</strong>
+
+   Scarn runs the designer and your steps on a Scarn-managed OpenCode
+   runtime that needs its own connection to a model. `init` picks the login
+   for the AI tool you already have:
+
+   | You have      | What happens                                                                                                                                                      |
+   | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Codex         | OpenAI's **Sign in with ChatGPT** opens, to use your ChatGPT subscription — approve it in the browser                                                             |
+   | Claude Code   | You're asked for an Anthropic API key from console.anthropic.com — a Claude Pro/Max subscription can't be used here                                               |
+   | None of these | Pick **OpenAI** (sign in with ChatGPT), **Anthropic** (API key), or another provider — see OpenCode's [Connecting providers](https://opencode.ai/docs/providers/) |
+
+   It's one-time; Scarn never reads those tools' credentials. Already
+   exported `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`? This step is skipped.
+
+4. **Check your setup**
+
+   `init` ends on a link to your project. Its setup page
+   (`/<owner>/<project>/setup`) shows anything unfinished and the command
+   to run next.
+
+5. **Talk to the designer**
+
+   Back in the terminal, run `scarn pipelines design` and pick a work item:
 
    <Transcript src={workItemTranscript} />
 
    The designer builds every pipeline around one real
-   [work item](/scarn/getting-started/concepts/#work-item) — its interview
-   asks how _this_ item should be handled — so pick something typical. Not
-   listed? Search, paste a ticket link, or describe one in a sentence.
-
-4. <strong id="connect-your-ai-tool">Connect your AI tool</strong>
-
-   The designer runs on a Scarn-managed OpenCode runtime that needs its own
-   connection to a model. First it lists the MCP servers and skills your
-   repository defines, for the designer to offer your steps. The first time,
-   it then names the AI tools it finds and hands you OpenCode's provider menu.
-
-   <Transcript src={providerTranscript} />
-
-   Connect the tool you already have:
-
-   | You have       | In the menu, pick                                                                                                                             |
-   | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-   | Claude Code    | **Anthropic**, then paste an API key from console.anthropic.com — a Claude Pro/Max subscription can't be reused here                          |
-   | GitHub Copilot | **GitHub Copilot**, then **GitHub.com (Public)** (or **GitHub Enterprise**), and enter the device code at github.com/login/device             |
-   | Codex          | **OpenAI**, then **Sign in with ChatGPT** to use your ChatGPT subscription (or **API key**)                                                   |
-   | None of these  | Any provider (Anthropic is recommended), then follow the prompts — see OpenCode's [Connecting providers](https://opencode.ai/docs/providers/) |
-
-   It's one-time: the same connection runs your steps later. Scarn never
-   reads those tools' credentials. Already exported a key such as
-   `ANTHROPIC_API_KEY`? This step is skipped.
-
-5. **Talk to the designer**
+   [work item](/scarn/getting-started/concepts/#work-item), so pick something
+   typical. Not listed? Search, paste a ticket link, or describe one in a
+   sentence.
 
    <Transcript src={sessionTranscript} />
 
@@ -124,9 +125,8 @@ Docker — see [Runtime](/scarn/getting-started/concepts/#runtime).
    ([Secrets](/scarn/guides/steps/#secrets)).
 
    Finally it typechecks, runs `scarn pipelines push` to upload the steps,
-   then builds and publishes the pipeline. Push always asks for permission.
-   Say yes: that's the moment your definitions reach Scarn.
-   Then quit the designer with `/exit`.
+   then builds and publishes the pipeline. Push always asks for permission;
+   say yes. Then quit the designer with `/exit`.
 
 6. **Run it**
 
@@ -134,8 +134,7 @@ Docker — see [Runtime](/scarn/getting-started/concepts/#runtime).
 
    <Transcript src={runOfferTranscript} />
 
-   Say yes. It queues the run and hands it to your background
-   [worker](/scarn/getting-started/concepts/#worker). Follow it with
+   Say yes. It queues the run for your worker. Follow it with
    `scarn worker status`. If a step fails, run `scarn pipelines design`
    again and tell the designer what happened. Said no? See
    [Run a pipeline on any work item](/scarn/how-to/run-on-a-work-item/).
@@ -152,9 +151,6 @@ Docker — see [Runtime](/scarn/getting-started/concepts/#runtime).
    _Output_ holds its result, such as the investigation report, and
    _Artifacts_ its files. **View trace** opens a Playwright trace of the
    reproduction.
-
-   That evidence is the point: you check the agent's work instead of redoing
-   it.
 
 </Steps>
 
@@ -181,6 +177,14 @@ Commit `.scarn/` and `.devcontainer/`; the builder's `.gitignore` already
 skips `node_modules/`, `push.ts`, and
 [lockfiles](/scarn/how-to/commit-your-pipeline/). Never commit
 `.scarn/.env`.
+
+## Describe it
+
+On **Pipelines & Automations**, select **New with AI** and describe what
+should happen. Your AI drafts it on your machine and it appears as a graph;
+ask for changes; **Save** turns it on. It stops to ask before anything
+that can't be undone ([more](/scarn/how-to/describe-a-pipeline/)). Or save
+a [starter](/scarn/how-to/start-from-a-starter/).
 
 ## Next
 

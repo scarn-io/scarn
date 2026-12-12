@@ -77,10 +77,12 @@ export interface TestSocket {
 export async function connectWorker(
   projectId: string,
   workerId = "worker-1",
+  machineId?: string,
 ): Promise<TestSocket> {
+  const claims = validClaims(projectId, workerId);
   const response = await connectRequest(
     projectId,
-    await signToken(validClaims(projectId, workerId)),
+    await signToken(machineId ? { ...claims, mid: machineId } : claims),
   );
   return acceptTestSocket(response);
 }
@@ -121,6 +123,19 @@ export function notifyRequest(
       method: "POST",
       headers: { Authorization: `Bearer ${secret}`, "cf-connecting-ip": ip },
     },
+  );
+}
+
+export function presenceRequest(
+  projectId: string,
+  secret: string | null = env.WORK_SIGNAL_NOTIFY_SECRET,
+  method = "GET",
+): Promise<Response> {
+  const headers = new Headers({ "cf-connecting-ip": randomIp() });
+  if (secret !== null) headers.set("Authorization", `Bearer ${secret}`);
+  return exports.default.fetch(
+    `http://work-signal/internal/projects/${projectId}/presence`,
+    { method, headers },
   );
 }
 

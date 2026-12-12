@@ -114,7 +114,7 @@ describe("pipeline graph version stored document compatibility", () => {
         PersistenceError,
       );
       expect(
-        await rejectionOf(versionRepo.loadLatestByGraphId(graphId)),
+        await rejectionOf(versionRepo.loadLatestActiveByGraphId(graphId)),
       ).toBeInstanceOf(PersistenceError);
     },
   );

@@ -87,12 +87,20 @@ describe("DrizzleTaskRunRepo loadWorkItemAccess", () => {
         leaseExpiresAt: new Date(NOW.getTime() + 60_000),
       });
       expect(Object.keys(access?.task ?? {}).sort()).toEqual(
-        ["grants", "id", "kind", "projectId", "workItemId"].sort(),
+        [
+          "conversationId",
+          "grants",
+          "id",
+          "kind",
+          "projectId",
+          "workItemId",
+        ].sort(),
       );
       expect(access?.task).toMatchObject({
         id: claim.taskId,
         projectId: claim.projectId,
         workItemId: null,
+        conversationId: null,
         kind: "code",
       });
       for (const grant of claim.grants) {

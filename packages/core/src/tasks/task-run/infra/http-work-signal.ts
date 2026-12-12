@@ -1,11 +1,14 @@
 import type { Logger } from "@scarn/observability/logging";
 import type {
+  ConnectedMachinesRead,
   WorkSignal,
   WorkSignalConnectionConfig,
+  WorkSignalPresence,
 } from "../application/work-signal";
 
 const DEFAULT_NOTIFY_TIMEOUT_MS = 1000;
 const DEFAULT_NOTIFY_ATTEMPTS = 2;
+const DEFAULT_PRESENCE_TIMEOUT_MS = 1000;
 
 type AttemptOutcome =
   | { ok: true; durationMs: number; notified: number | null }
@@ -22,13 +25,17 @@ type AttemptOutcome =
  * is bounded by a timeout; a timeout, network error or 5xx is retried, up to
  * `attempts` in total. A 4xx (a wrong secret) is not. Every failure is logged
  * with how long each attempt took, and swallowed so callers never fail.
+ *
+ * It also reads a project's connected machines from the DO's presence route,
+ * once, within `presenceTimeoutMs`; any failure reads as `unavailable`.
  */
-export class HttpWorkSignal implements WorkSignal {
+export class HttpWorkSignal implements WorkSignal, WorkSignalPresence {
   private readonly baseUrl: string;
   private readonly notifySecret: string;
   private readonly logger: Logger;
   private readonly timeoutMs: number;
   private readonly attempts: number;
+  private readonly presenceTimeoutMs: number;
   private readonly fetchImpl: typeof fetch;
 
   public constructor(options: {
@@ -37,6 +44,7 @@ export class HttpWorkSignal implements WorkSignal {
     logger: Logger;
     timeoutMs?: number;
     attempts?: number;
+    presenceTimeoutMs?: number;
     fetch?: typeof fetch;
   }) {
     this.baseUrl = options.url.replace(/\/+$/, "");
@@ -44,7 +52,56 @@ export class HttpWorkSignal implements WorkSignal {
     this.logger = options.logger;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_NOTIFY_TIMEOUT_MS;
     this.attempts = Math.max(1, options.attempts ?? DEFAULT_NOTIFY_ATTEMPTS);
+    this.presenceTimeoutMs =
+      options.presenceTimeoutMs ?? DEFAULT_PRESENCE_TIMEOUT_MS;
     this.fetchImpl = options.fetch ?? fetch;
+  }
+
+  public async readConnectedMachines(
+    projectId: string,
+  ): Promise<ConnectedMachinesRead> {
+    const startedAt = performance.now();
+    try {
+      const response = await this.fetchImpl(
+        `${this.baseUrl}/internal/projects/${encodeURIComponent(projectId)}/presence`,
+        {
+          method: "GET",
+          headers: { Authorization: `Bearer ${this.notifySecret}` },
+          signal: AbortSignal.timeout(this.presenceTimeoutMs),
+        },
+      );
+      if (!response.ok) {
+        await response.body?.cancel();
+        this.logger.warn(
+          { projectId, status: response.status },
+          "work-signal presence read failed",
+        );
+        return { status: "unavailable" };
+      }
+      const body = (await response.json().catch(() => null)) as {
+        machineIds?: unknown;
+      } | null;
+      const machineIds = body?.machineIds;
+      if (
+        !Array.isArray(machineIds) ||
+        !machineIds.every((id) => typeof id === "string")
+      ) {
+        this.logger.warn({ projectId }, "work-signal presence read malformed");
+        return { status: "unavailable" };
+      }
+      return { status: "ok", machineIds };
+    } catch (error) {
+      this.logger.warn(
+        {
+          projectId,
+          durationMs: Math.round(performance.now() - startedAt),
+          timeoutMs: this.presenceTimeoutMs,
+          err: error,
+        },
+        "work-signal presence read failed",
+      );
+      return { status: "unavailable" };
+    }
   }
 
   public async notify(projectId: string): Promise<void> {
@@ -114,14 +171,21 @@ export class HttpWorkSignal implements WorkSignal {
   }
 }
 
-export class NoopWorkSignal implements WorkSignal {
+/** Push not configured: notifies nothing, and presence is always `unavailable`. */
+export class NoopWorkSignal implements WorkSignal, WorkSignalPresence {
   public notify(): Promise<void> {
     return Promise.resolve();
+  }
+
+  public readConnectedMachines(): Promise<ConnectedMachinesRead> {
+    return Promise.resolve({ status: "unavailable" });
   }
 }
 
 /** `HttpWorkSignal` when `WORK_SIGNAL_URL` and the notify secret are set; otherwise a no-op. */
-export const createWorkSignalFromEnv = (logger: Logger): WorkSignal => {
+export const createWorkSignalFromEnv = (
+  logger: Logger,
+): WorkSignal & WorkSignalPresence => {
   const url = process.env["WORK_SIGNAL_URL"];
   const notifySecret = process.env["WORK_SIGNAL_NOTIFY_SECRET"];
   return url && notifySecret

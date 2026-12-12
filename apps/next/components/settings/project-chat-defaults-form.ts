@@ -40,11 +40,17 @@ export const AGENT_CAN_PUSH_WARNING =
   "Agents in chats can push branches to this repo using the worker's git credentials. Protect your base branch.";
 
 const isProjectRead = (grant: Grant) =>
-  grant.action === "read" && grant.scope === "project";
+  grant.resource === "workItem" &&
+  grant.action === "read" &&
+  grant.scope === "project";
 
 const isProjectCreate = (
   grant: Grant,
-): grant is Extract<Grant, { action: "create"; scope: "project" }> =>
+): grant is Extract<
+  Grant,
+  { resource: "workItem"; action: "create"; scope: "project" }
+> =>
+  grant.resource === "workItem" &&
   grant.action === "create" &&
   grant.scope === "project" &&
   grant.keyPrefix === undefined;

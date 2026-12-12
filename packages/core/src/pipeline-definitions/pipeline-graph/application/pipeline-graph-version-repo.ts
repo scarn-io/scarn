@@ -11,15 +11,22 @@ export type PipelineGraphVersionRepo = {
     ids: readonly UuidV7[],
     dbExecutor?: DbExecutor,
   ): Promise<PipelineGraphVersionEntity[]>;
+  /** Drafts and active versions alike; for history and activation by number. */
   loadByNumber(
     pipelineGraphId: UuidV7,
     version: number,
     dbExecutor?: DbExecutor,
   ): Promise<PipelineGraphVersionEntity | null>;
-  loadLatestByGraphId(
+  /** The highest-numbered active version; drafts are skipped. */
+  loadLatestActiveByGraphId(
     pipelineGraphId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<PipelineGraphVersionEntity | null>;
+  /** The highest version number in use, drafts included; 0 when none. */
+  loadLatestVersionNumber(
+    pipelineGraphId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<number>;
   /** Newest first. */
   listByGraphId(
     pipelineGraphId: UuidV7,

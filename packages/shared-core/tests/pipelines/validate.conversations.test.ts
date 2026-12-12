@@ -7,7 +7,12 @@ import { obj } from "./fixture-schema";
 import { errorsOf, expectError } from "./helpers";
 
 const steps: StepCatalog = {
-  grill: { inputSchema: obj("GrillInput", {}), resultSchema: null, errors: [] },
+  grill: {
+    inputSchema: obj("GrillInput", {}),
+    resultSchema: null,
+    errors: [],
+    sideEffects: false,
+  },
   write: {
     inputSchema: obj("WriteInput", {
       conversationId: { type: "string" },
@@ -15,6 +20,7 @@ const steps: StepCatalog = {
     }),
     resultSchema: obj("WriteResult", {}),
     errors: [],
+    sideEffects: false,
   },
 };
 

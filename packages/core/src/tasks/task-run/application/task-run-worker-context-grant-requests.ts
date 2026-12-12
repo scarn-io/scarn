@@ -6,7 +6,10 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UsernameReader } from "@scarn/core/organizations/organization/application/username-reader";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
 import type { GrantRequest } from "@scarn/core/tasks/grant-request/domain/grant-request";
-import { grantsNotHeld } from "@scarn/core/tasks/task/domain/grants";
+import {
+  grantsNotHeld,
+  isWorkItemGrant,
+} from "@scarn/core/tasks/task/domain/grants";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 
 /** What a continuation is told when its access request closed without a decision. */
@@ -31,8 +34,10 @@ export const buildGrantRequestDecisionText = (
   if (request.status !== "decided") {
     return null;
   }
-  const approved = request.approved ?? [];
-  const denied = grantsNotHeld(approved, request.requested);
+  const approved = (request.approved ?? []).filter(isWorkItemGrant);
+  const denied = grantsNotHeld(approved, request.requested).filter(
+    isWorkItemGrant,
+  );
   return [
     `${deciderName} answered your access request.`,
     ...(approved.length > 0

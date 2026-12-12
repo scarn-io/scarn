@@ -21,6 +21,7 @@ import { createWorkItemBlocksRoutes } from "./http/routes/work-item-blocks";
 import { createPipelineDefinitionRoutes } from "./http/routes/pipeline-definitions";
 import { createPipelineDefinitionReadRoutes } from "./http/routes/pipeline-definition-reads";
 import { createAutomationRoutes } from "./http/routes/automations";
+import { createBuilderRoutes } from "./http/routes/builder";
 import { createPipelineExecutionRoutes } from "./http/routes/pipeline-executions";
 import { createPipelineExecutionCancelRoutes } from "./http/routes/pipeline-execution-cancels";
 import { createPipelineExecutionStepMessageRoutes } from "./http/routes/pipeline-execution-step-messages";
@@ -41,6 +42,7 @@ import { createSlackIntegrationRoutes } from "./http/routes/slack-integration";
 import { createSlackEventsRoutes } from "./http/routes/slack-events";
 import { createSlackEventsSweepRoutes } from "./http/routes/slack-events-sweep";
 import { createProjectSetupRoutes } from "./http/routes/projects-setup";
+import { createMachineRoutes } from "./http/routes/machines";
 import { createProjectInviteRoutes } from "./http/routes/project-invites";
 import { createUsageRoutes } from "./http/routes/usage";
 import { createExecutionsMaintenanceRoutes } from "./http/routes/executions-maintenance";
@@ -86,6 +88,7 @@ const createPipelineDomainRoutes = (appContext: CoreAppContext) =>
     .use(createPipelineDefinitionRoutes(appContext))
     .use(createPipelineDefinitionReadRoutes(appContext))
     .use(createAutomationRoutes(appContext))
+    .use(createBuilderRoutes(appContext))
     .use(
       new Elysia()
         .use(createPipelineExecutionRoutes(appContext))
@@ -136,7 +139,8 @@ const createProjectAdminRoutes = (appContext: CoreAppContext) =>
       new Elysia()
         .use(createExecutionsMaintenanceRoutes(appContext))
         .use(createDemoProjectMaintenanceRoutes(appContext))
-        .use(createUsernameRoutes(appContext)),
+        .use(createUsernameRoutes(appContext))
+        .use(createMachineRoutes(appContext)),
     );
 
 const createSecretAndConnectionRoutes = (appContext: CoreAppContext) =>

@@ -10,11 +10,11 @@ setDefaultTimeout(15_000);
 
 describe("scarn init", () => {
   describe("help output", () => {
-    test("init --help shows the base-url and work-item-id options", async () => {
+    test("init --help shows the base-url and worker options", async () => {
       const result = await runCliInProcess(["init", "--help"]);
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain("--base-url");
-      expect(result.stdout).toContain("--work-item-id");
+      expect(result.stdout).toContain("--worker");
     });
   });
 

@@ -174,8 +174,9 @@ describe("task_chat_config migration", () => {
 
     await applyTarget();
 
-    expect(await chatConfigOf(chat)).toEqual(BUILT_IN_CHAT_CONFIG);
-    expect(await chatConfigOf(chatFollowUp)).toEqual(BUILT_IN_CHAT_CONFIG);
+    const backfilled = { ...BUILT_IN_CHAT_CONFIG, features: { workItems: [] } };
+    expect(await chatConfigOf(chat)).toEqual(backfilled);
+    expect(await chatConfigOf(chatFollowUp)).toEqual(backfilled);
     for (const unmarked of [
       stepTask,
       stepFollowUp,

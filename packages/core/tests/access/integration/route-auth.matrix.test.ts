@@ -132,6 +132,7 @@ const matrix: readonly MatrixEntry[] = [
   route("GET", "/api/projects/:projectId/work-item-labels", 403),
   route("GET", "/api/projects/:projectId/work-item-statuses", 403),
   route("POST", "/api/projects/:projectId/work-signal-token", 403),
+  route("GET", "/api/projects/:projectId/setup-status", 404),
 
   // Project invites
   route("GET", "/api/projects/:projectId/invites", 403),
@@ -214,6 +215,38 @@ const matrix: readonly MatrixEntry[] = [
     "/api/projects/:projectId/automations/:key/schedules/:ruleKey/runs",
     403,
   ),
+  // Builder
+  route("GET", "/api/projects/:projectId/builder/starters", 403),
+  route(
+    "POST",
+    "/api/projects/:projectId/builder/sessions/:sessionId/drafts",
+    403,
+    { body: () => ({ steps: [] }) },
+  ),
+  route(
+    "POST",
+    "/api/projects/:projectId/builder/sessions/:sessionId/save",
+    403,
+  ),
+  route(
+    "GET",
+    "/api/projects/:projectId/builder/sessions/:sessionId/drafts/latest",
+    403,
+  ),
+  route(
+    "GET",
+    "/api/projects/:projectId/builder/sessions/:sessionId/drafts",
+    403,
+  ),
+  route(
+    "GET",
+    "/api/projects/:projectId/builder/sessions/:sessionId/drafts/:number",
+    403,
+  ),
+  route("POST", "/api/projects/:projectId/builder/conversations", 403, {
+    body: () => ({ body: "matrix" }),
+  }),
+
   route("GET", "/api/work-items/:workItemId/automations", 403),
   route("POST", "/api/work-items/:workItemId/automations/:key", 403),
   route("DELETE", "/api/work-items/:workItemId/automations/:key", 403),
@@ -704,6 +737,8 @@ const matrix: readonly MatrixEntry[] = [
   route("POST", "/api/username", null, {
     body: () => ({ username: `matrix-${crypto.randomUUID().slice(0, 8)}` }),
   }),
+  route("GET", "/api/me/machines", null),
+  route("DELETE", "/api/me/machines/:machineId", null),
   route("GET", "/api/orgs/:orgId/usage", 404),
   route("GET", "/api/admin/share-links", 404),
   route("POST", "/api/admin/share-links", 404, {
@@ -742,6 +777,8 @@ const exempt: Readonly<Record<string, string>> = {
   "POST /api/task-runs/:taskRunId/work-item-upserts":
     "the run's claim token is the credential; the agent holds no session",
   "POST /api/task-runs/:taskRunId/work-item-source-cursor":
+    "the run's claim token is the credential; the agent holds no session",
+  "POST /api/task-runs/:taskRunId/pipeline-drafts":
     "the run's claim token is the credential; the agent holds no session",
   "POST /api/task-runs/:taskRunId/task-reads":
     "the run's claim token is the credential; the agent holds no session",
@@ -891,6 +928,7 @@ const createFixture = async (): Promise<Fixture> => {
       stepDefinitionId,
       pipelineDefinitionId: definition.id,
       version: "1",
+      number: "1",
       pipelineExecutionId: execution.id,
       visitId: execution.visits[0]?.id ?? createUuidV7(),
       taskId,

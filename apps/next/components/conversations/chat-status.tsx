@@ -6,7 +6,13 @@ import { Box, Stack, Typography } from "@mui/material";
 import type { ConversationContract } from "@scarn/api/frontend-contracts";
 import { ThinkingIndicator } from "@/components/executions/conversation-parts";
 import { SystemLine } from "@/components/executions/thread-parts";
+import { MachinePresence } from "@/components/machines/machine-presence-hint";
+import { useProjectPresence } from "@/components/machines/use-project-presence";
 import { AgentAvatar } from "./conversation-messages";
+
+function QueuedMachinePresence({ projectId }: { projectId: string }) {
+  return <MachinePresence state={useProjectPresence(projectId)} />;
+}
 
 export function ChatStatusLine({
   conversation,
@@ -18,13 +24,19 @@ export function ChatStatusLine({
   switch (conversation.state) {
     case "queued":
       return (
-        <SystemLine icon="…">
-          Queued — waiting for a worker to pick it up.
-        </SystemLine>
+        <Stack spacing={0.5}>
+          <SystemLine icon="…">
+            Queued — waiting for a worker to pick it up.
+          </SystemLine>
+          <QueuedMachinePresence projectId={conversation.projectId} />
+        </Stack>
       );
     case "retry_queued":
       return (
-        <SystemLine icon="↻">Retry queued — waiting for a worker.</SystemLine>
+        <Stack spacing={0.5}>
+          <SystemLine icon="↻">Retry queued — waiting for a worker.</SystemLine>
+          <QueuedMachinePresence projectId={conversation.projectId} />
+        </Stack>
       );
     case "running":
       return (

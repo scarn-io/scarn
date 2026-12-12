@@ -5,8 +5,6 @@ export const catalog: AutomationCatalog = {
   steps: {
     plan: {
       inputSchema: { type: "object", properties: {} },
-      resultSchema: { type: "object" },
-      errors: [],
     },
     research: {
       inputSchema: {
@@ -18,8 +16,6 @@ export const catalog: AutomationCatalog = {
         required: ["question"],
         additionalProperties: false,
       },
-      resultSchema: { type: "object" },
-      errors: [],
     },
   },
   pipelines: new Map([

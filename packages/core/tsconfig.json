@@ -18,6 +18,7 @@
     "tests/**/*.ts",
     "tests/**/*.tsx",
     "tests/**/*.d.ts",
+    "evals/**/*.ts",
     "../worker/src/pipelines/pipeline-studio/infra/tmpl.d.ts",
     "../worker/src/types/process-off-fallback.d.ts"
   ],

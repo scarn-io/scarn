@@ -85,7 +85,7 @@ describe("Concurrency group rows: removed schedules", () => {
       if (!schedule) {
         throw new Error("Expected the publish to create the schedule");
       }
-      const latestVersion = await appContext.automationRepo.loadLatestVersion(
+      const latestVersion = await appContext.automationRepo.loadLatestActiveVersion(
         automation.id,
       );
       const fire = async (minute: number) => {

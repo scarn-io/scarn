@@ -22,7 +22,11 @@ export async function runProjectWork(
 ): Promise<ProcessProjectWorkResult> {
   const setup = await buildProjectWorkSetup(
     options,
-    deps ?? createDefaultProjectWorkDeps(options.dest, options.reporter),
+    deps ?? createDefaultProjectWorkDeps(
+        options.dest,
+        options.reporter,
+        options.machine,
+      ),
   );
   try {
     return await processProjectWorkInCore(setup.input, setup.deps);

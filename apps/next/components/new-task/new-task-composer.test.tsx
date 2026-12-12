@@ -7,6 +7,10 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { installDom } from "@/tests/support/install-dom";
 
 const dom = installDom({ url: "https://app.scarn.io/" });
+Object.defineProperty(dom.window.document, "hidden", {
+  configurable: true,
+  get: () => false,
+});
 
 Object.assign(globalThis, {
   Event: dom.window.Event,
@@ -32,7 +36,19 @@ const state = {
     { name: "staging", description: "Staging stack" },
     { name: "local", description: null },
   ],
+  setupStatus: null as Record<string, unknown> | null,
 };
+
+const setupStatus = (
+  presence: "online" | "offline" | "unknown",
+  others = 0,
+) => ({
+  project: { createdAt: null, origin: null },
+  presence,
+  mine: [],
+  others: { online: others },
+  firstPipelinePublished: false,
+});
 
 void mock.module("next/navigation", () => ({
   useRouter: () => ({
@@ -52,6 +68,14 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
       projects: () => ({
         environments: {
           get: () => Promise.resolve({ data: state.environments, error: null }),
+        },
+        "setup-status": {
+          get: () =>
+            Promise.resolve(
+              state.setupStatus
+                ? { data: state.setupStatus, error: null }
+                : { data: null, error: { status: 500, value: {} } },
+            ),
         },
         "chat-defaults": {
           get: () => Promise.resolve({ data: null, error: null }),
@@ -121,6 +145,7 @@ describe("NewTaskComposer", () => {
     state.posts = [];
     state.postError = null;
     state.taskId = taskId;
+    state.setupStatus = setupStatus("online");
     window.localStorage.clear();
   });
 
@@ -288,5 +313,26 @@ describe("NewTaskComposer", () => {
       },
       'Environment "staging" was not found',
     );
+  });
+
+  test("a confirmed offline project says to run scarn work", async () => {
+    state.setupStatus = setupStatus("offline");
+    const view = await renderComposer();
+    expect(
+      await view.findByText(/No machine is online for this project/),
+    ).toBeTruthy();
+  });
+
+  test("an unreadable status hedges instead of claiming offline", async () => {
+    state.setupStatus = null;
+    const view = await renderComposer();
+    expect(await view.findByText(/can't see your machines/)).toBeTruthy();
+    expect(view.queryByText(/No machine is online/)).toBeNull();
+  });
+
+  test("teammates' machines show as a count", async () => {
+    state.setupStatus = setupStatus("online", 2);
+    const view = await renderComposer();
+    expect(await view.findByText("2 teammates' machines online")).toBeTruthy();
   });
 });

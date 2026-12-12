@@ -29,6 +29,7 @@ import {
 } from "./apply-environment-selection";
 import type { TaskGroup } from "./task-group";
 import type { TaskRepo } from "./task-repo";
+import { isBuilderDraft } from "@scarn/core/pipeline-definitions/builder/domain/version-status";
 import { taskEntityToContract } from "./task-contract-mapper";
 import {
   promptTaskExecutionConfig,
@@ -53,6 +54,12 @@ const stepDefinitionTaskSpec = async (
   );
   if (!stepDefinition || stepDefinition.projectId !== input.projectId) {
     throw new ResourceNotFoundError("Step definition", input.stepDefinitionId);
+  }
+  if (isBuilderDraft(stepDefinition)) {
+    throw new CoreValidationError(
+      `Step definition ${stepDefinition.id} is a builder draft and can't run as a Task`,
+      "STEP_DEFINITION_BUILDER_DRAFT",
+    );
   }
   if (stepDefinition.version !== input.stepDefinitionVersion) {
     throw new CoreValidationError(

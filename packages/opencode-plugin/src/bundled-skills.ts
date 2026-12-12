@@ -2,6 +2,10 @@ import domainModelingAdrFormat from "../skills/domain-modeling/ADR-FORMAT.md" wi
 import domainModelingContextFormat from "../skills/domain-modeling/CONTEXT-FORMAT.md" with { type: "text" };
 import domainModelingSkill from "../skills/domain-modeling/SKILL.md" with { type: "text" };
 import grillingSkill from "../skills/grilling/SKILL.md" with { type: "text" };
+import pipelineAuthoringAgentPrompts from "../skills/pipeline-authoring/reference/agent-prompts.md" with { type: "text" };
+import pipelineAuthoringDocuments from "../skills/pipeline-authoring/reference/documents.md" with { type: "text" };
+import pipelineAuthoringSdk from "../skills/pipeline-authoring/reference/sdk.md" with { type: "text" };
+import pipelineAuthoringSkill from "../skills/pipeline-authoring/SKILL.md" with { type: "text" };
 
 /**
  * Skills that ship with the Scarn OpenCode plugin (`skills/`), embedded as
@@ -32,5 +36,21 @@ export const BUNDLED_SKILL_FILES: readonly BundledSkillFile[] = [
   {
     relativePath: "domain-modeling/CONTEXT-FORMAT.md",
     content: domainModelingContextFormat,
+  },
+  {
+    relativePath: "pipeline-authoring/SKILL.md",
+    content: pipelineAuthoringSkill,
+  },
+  {
+    relativePath: "pipeline-authoring/reference/documents.md",
+    content: pipelineAuthoringDocuments,
+  },
+  {
+    relativePath: "pipeline-authoring/reference/sdk.md",
+    content: pipelineAuthoringSdk,
+  },
+  {
+    relativePath: "pipeline-authoring/reference/agent-prompts.md",
+    content: pipelineAuthoringAgentPrompts,
   },
 ];

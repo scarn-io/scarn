@@ -76,24 +76,24 @@ scarn auth whoami
 
 ## `scarn init`
 
-Interactive project setup: links this repository to a Scarn project, reports what the first design session
-will need, and offers to start it. It writes no pipeline and no analysis of the repo — `pipelines design`
-does both, and its agent reads the repository itself at the start of a session.
+Interactive project setup: links this repository to a Scarn project (creating it if needed), connects an AI
+provider, starts the background worker, and ends on a link to the project's pipeline builder. It writes no
+pipeline and no analysis of the repo.
 
 Project root: the nearest directory at or above the current one that contains `.git`, so it runs from any
 subdirectory. `.scarn/` is read and written there.
 
 ```bash
 scarn init
-scarn init --work-item-id <id>
+scarn init --no-worker
 ```
 
-| Flag                  | Description                                                                                                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--base-url <url>`    | Override the API server URL. Forwarded to `pipelines design` in step 7                                                                                                      |
-| `--app-url <url>`     | Web app URL for the browser links `init` prints or opens; defaults to `SCARN_APP_URL`, then an explicitly set `--base-url` or `SCARN_BASE_URL`, then `https://app.scarn.io` |
-| `--work-item-id <id>` | Forwarded to `pipelines design` in step 7: design around this item instead of picking one                                                                                   |
-| `--no-studio`         | Forwarded to `pipelines design` in step 7: don't open the [studio](#the-studio) in your browser                                                                             |
+| Flag               | Description                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--base-url <url>` | Override the API server URL                                                                                                                                                 |
+| `--app-url <url>`  | Web app URL for the browser links `init` prints or opens; defaults to `SCARN_APP_URL`, then an explicitly set `--base-url` or `SCARN_BASE_URL`, then `https://app.scarn.io` |
+| `--no-ai`          | Skip step 6: don't connect an AI provider                                                                                                                                   |
+| `--no-worker`      | Skip step 7: don't start the background worker                                                                                                                              |
 
 Runs in sequence:
 
@@ -109,8 +109,11 @@ Runs in sequence:
 3. Selects the project matched by the `origin` remote from step 1. If none matches, it creates one:
    - When the remote is a GitHub repository covered by one of **your own** GitHub App installations, it
      asks to create the project from that repo through the API — no browser — and imports its issues.
-   - Otherwise it opens your browser to `/projects/new`, pre-filled with the detected repository, and polls
-     every 3 seconds until the project exists. Press **Enter** to check immediately.
+   - Otherwise — any other remote, or a GitHub repo none of your installations covers — it asks to create the
+     project from the remote URL through the API. Choose where its issues come from later, on the web.
+   - If you decline, the API refuses (for example, the name is taken), or the terminal is non-interactive, it
+     opens your browser to `/projects/new`, pre-filled with the detected repository, and polls every 3 seconds
+     until the project exists. Press **Enter** to check immediately.
    - It gives up after 15 minutes. Finish creating the project in the browser and re-run `scarn init`; it
      finds the new project and carries on from there.
    - In a non-interactive terminal it prints the URL and exits instead.
@@ -126,14 +129,19 @@ Runs in sequence:
    web app first.
 5. Checks the repository root for a `.devcontainer/devcontainer.json`; a missing one is a **notice, not an
    error** (see [Runtime](/scarn/getting-started/concepts/#runtime)).
-6. Checks for an AI provider and reports it — a **notice, not a blocker**. It looks for a credential in
-   OpenCode's own store (`opencode auth export --standalone`, using an already-downloaded runtime only), a
-   leftover OpenCode v1 `auth.json`, or a recognized provider env var, without downloading the runtime. When there is none,
-   `pipelines design` [connects one](#connecting-an-ai-provider) the first time it starts.
-7. Asks `Design your first pipeline now?` and, on yes, runs
-   [`pipelines design`](#scarn-pipelines-design-project) in-process with `--base-url`, `--work-item-id`,
-   and `--no-studio` carried through. On no, or in a non-interactive terminal, it prints that command as the
-   next step.
+6. [Connects an AI provider](#connecting-an-ai-provider) unless `--no-ai`, leading with the AI you already
+   have. A key in the environment is used as is. Otherwise Codex goes straight to OpenAI's **Sign in with
+   ChatGPT**, Claude Code to an Anthropic API key, and with neither it asks: OpenAI first, Anthropic second.
+   The runtime is downloaded only when a login runs. It never fails `init`: cancelling, a login that doesn't
+   connect, or a non-interactive terminal prints how to connect later and carries on.
+7. Starts the [background worker](/scarn/guides/workers/) for the project, as
+   [`scarn work`](#scarn-work-project) does, and prints the machine it runs on (`Worker running on <hostname>`),
+   unless `--no-worker`. It starts in a non-interactive terminal too. Without a connected AI provider the
+   worker still starts, and `init` warns that it can't run tasks until one is connected. A worker that won't
+   start is a warning, not a failure: run `scarn work` to retry.
+8. Prints a link to the project's pipeline builder: `→ Open <app-url>/<owner>/<slug>/pipelines/new?welcome=1`.
+   `init` no longer launches [`pipelines design`](#scarn-pipelines-design-project); run it yourself to design
+   in the terminal.
 
 :::note
 Installations made by other members of a GitHub org aren't visible to the
@@ -141,8 +149,8 @@ API path in step 3, so a repo covered only by a teammate's installation goes
 through the browser instead.
 :::
 
-Re-running `init` on an already-configured project is safe: it re-checks the dev container and the provider
-and offers the handoff again.
+Re-running `init` on an already-configured project is safe: it re-checks the dev container and the provider,
+makes sure the worker runs, and prints the builder link again.
 
 ---
 
@@ -181,11 +189,11 @@ scarn pipelines design
 scarn pipelines design <owner/slug>
 ```
 
-| Flag                  | Description                                                                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `--base-url <url>`    | Override the API server URL. `init` forwards its own                                                                          |
-| `--work-item-id <id>` | Design around this work item and skip the picker — see [Choosing a work item](#choosing-a-work-item). `init` forwards its own |
-| `--no-studio`         | Don't open the [studio](#the-studio) in your browser. `init` forwards its own                                                 |
+| Flag                  | Description                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `--base-url <url>`    | Override the API server URL                                                                          |
+| `--work-item-id <id>` | Design around this work item and skip the picker — see [Choosing a work item](#choosing-a-work-item) |
+| `--no-studio`         | Don't open the [studio](#the-studio) in your browser                                                 |
 
 #### What happens, in order
 
@@ -233,9 +241,10 @@ It checks for a credential the provisioned runtime's `opencode auth export --sta
 OpenCode v1 `auth.json` entry, or one of `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`,
 `GOOGLE_GENERATIVE_AI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `XAI_API_KEY`, `DEEPSEEK_API_KEY`. Steps
 use the same credentials: the worker exports them in memory and injects them into each session's private
-OpenCode server. With none, it names your installed AI tools and their [menu entries](/scarn/getting-started/quickstart/#connect-your-ai-tool),
-runs `opencode auth login --standalone` for the provisioned runtime inline, and rechecks. Still nothing, and it
-stops: re-run `design`, or export a key such as `ANTHROPIC_API_KEY` first. The injected config is layered over
+OpenCode server. With none, it picks the [login for the AI tool you have](/scarn/getting-started/quickstart/#connect-your-ai-tool)
+(or asks), runs `opencode auth login <provider> --method <method> --standalone` for the provisioned runtime
+inline, and rechecks. `scarn init` does the same and carries on without one; `design` stops: re-run it, or
+export a key such as `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` first. The injected config is layered over
 `~/.config/opencode/opencode.json[c]` and omits `model`, so your configured model and provider are used.
 
 #### The studio
@@ -1144,7 +1153,9 @@ Each empty poll doubles the interval, starting from `SCARN_WORK_POLL_INTERVAL_MS
 `SCARN_WORK_MAX_POLL_INTERVAL_MS`. The interval resets as soon as work is claimed. Set the two equal for a
 fixed cadence. An idle worker can take up to `SCARN_WORK_MAX_POLL_INTERVAL_MS` to notice new work. The
 10-minute default is deliberately longer than the database's 5-minute idle-suspend window, so idle workers
-let the database sleep.
+let the database sleep. Keep it at 15 minutes (`900000`) or less: the web app counts a machine with no push
+connection as running only if it polled in the last 15 minutes, so a longer cap can show a running machine as
+offline.
 
 While the [push wake-up](/scarn/guides/workers/#push-wake-up) connection is up, new work wakes the worker
 straight away, so the poll is only a safety net. An empty poll skips the doubling and sleeps for the larger of

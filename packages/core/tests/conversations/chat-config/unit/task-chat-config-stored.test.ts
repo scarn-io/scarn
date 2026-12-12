@@ -11,6 +11,15 @@ import { findMigrationStatement } from "tests/lib/db/core-migrations";
 import { concurrentTest } from "tests/utils";
 import taskV1Fixture from "../fixtures/task-v1.json";
 import taskV1BuiltInFixture from "../fixtures/task-v1-built-in.json";
+import taskV1DesignerFixture from "../fixtures/task-v1-designer.json";
+
+/** A config stored before `features.designer` existed reads it as off. */
+const withDesignerDefault = (stored: {
+  features: { workItems: unknown[]; designer?: boolean };
+}) => ({
+  ...stored,
+  features: { designer: false, ...stored.features },
+});
 
 const backfill = findMigrationStatement('SET "chat_config_json" = \'');
 const backfillSql = backfill.statements[backfill.index] ?? "";
@@ -19,6 +28,7 @@ describe("task chat config stored read", () => {
   concurrentTest.each([
     ["task-v1", taskV1Fixture],
     ["task-v1-built-in", taskV1BuiltInFixture],
+    ["task-v1-designer", taskV1DesignerFixture],
   ])("reads the %s fixture as stored", (_name, fixture) => {
     expect(fixture.schemaVersion).toBeLessThanOrEqual(
       CURRENT_TASK_SCHEMA_VERSION,
@@ -26,8 +36,14 @@ describe("task chat config stored read", () => {
     const read = readStoredTaskRunFacts(fixture.schemaVersion, fixture);
     if (!read.success) throw new Error(read.reason);
     expect<object | null>(read.value.chatConfig).toEqual(
-      fixture.chatConfigJson,
+      withDesignerDefault(fixture.chatConfigJson),
     );
+  });
+
+  concurrentTest("reads a config without designer as designer off", () => {
+    const read = readStoredTaskRunFacts(2, taskV1BuiltInFixture);
+    if (!read.success) throw new Error(read.reason);
+    expect(read.value.chatConfig?.features.designer).toBe(false);
   });
 
   concurrentTest("the task-v1 fixture is valid input today", () => {
@@ -38,9 +54,9 @@ describe("task chat config stored read", () => {
   });
 
   concurrentTest("the built-in fixture is the built-in config", () => {
-    expect<object>(taskV1BuiltInFixture.chatConfigJson).toEqual(
-      BUILT_IN_CHAT_CONFIG,
-    );
+    expect<object>(
+      withDesignerDefault(taskV1BuiltInFixture.chatConfigJson),
+    ).toEqual(BUILT_IN_CHAT_CONFIG);
   });
 
   concurrentTest("the backfill writes the built-in config", () => {
@@ -48,9 +64,13 @@ describe("task chat config stored read", () => {
       backfillSql,
     )?.[1];
     expect(literal).toBeDefined();
-    expect(JSON.parse(literal ?? "null") as unknown).toEqual(
-      BUILT_IN_CHAT_CONFIG,
-    );
+    expect(
+      withDesignerDefault(
+        JSON.parse(literal ?? "null") as Parameters<
+          typeof withDesignerDefault
+        >[0],
+      ),
+    ).toEqual(BUILT_IN_CHAT_CONFIG);
   });
 
   concurrentTest("reads a null or absent column as not a chat", () => {

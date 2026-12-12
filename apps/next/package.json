@@ -20,6 +20,7 @@
     "@scarn/identity": "workspace:*",
     "@scarn/observability": "workspace:*",
     "@scarn/pipeline-studio-ui": "workspace:*",
+    "@scarn/shared-core": "workspace:*",
     "@scarn/sdk": "catalog:",
     "@elysia/eden": "2.0.0-rc.1",
     "@emotion/react": "^11.14.0",

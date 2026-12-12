@@ -61,7 +61,7 @@ const fire = async (
           schedule: target.schedule,
           automation: {
             automation: target.automation,
-            latestVersion: await appContext.automationRepo.loadLatestVersion(
+            latestVersion: await appContext.automationRepo.loadLatestActiveVersion(
               target.automation.id,
             ),
           },

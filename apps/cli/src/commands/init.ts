@@ -1,27 +1,36 @@
+import { hostname } from "node:os";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
-import * as clack from "@clack/prompts";
 import type { createScarnClient } from "@scarn/sdk";
 import { AnalyticsEvents } from "@scarn/observability/analytics/events";
 import { resolveScarnAppUrl } from "@scarn/sdk/defaults";
 import {
-  checkOpencodeProviderCredentials,
   completeProjectHandoff,
   hasDevcontainer,
   localConfigSetup,
+  readProjectConfig,
   resolveScarnBaseUrl,
   resolveGitRepository,
   verifyRequirements,
 } from "@scarn/worker";
 import { openBrowser } from "../auth/browser";
 import { buildProjectsNewUrl } from "../lib/build-projects-new-url";
+import { CliError } from "../lib/cli-error";
 import { withReporter } from "../lib/command-output";
+import { buildPipelineBuilderUrl } from "../lib/init-builder-link";
 import { reportDevcontainerStatus } from "../lib/init-devcontainer-notice";
-import { runInitHandoff, type InitHandoffPorts } from "../lib/init-handoff";
 import {
   buildProjectAutocreatePorts,
   tryAutocreateGitHubProject,
   type ProjectAutocreatePorts,
+  type ProjectAutocreateSkipReason,
 } from "../lib/init-project-autocreate";
+import {
+  buildProjectCreatePorts,
+  tryCreateProjectFromGitUrl,
+  type ProjectCreatePorts,
+} from "../lib/init-project-create";
+import { runInitWorkerStep } from "../lib/init-worker-step";
+import { nextHint, writeText } from "../lib/output";
 import {
   runProjectHandoff,
   type ProjectHandoffPorts,
@@ -31,11 +40,17 @@ import {
   warnAboutStrayProjectConfig,
   type ResolvedRepository,
 } from "../lib/init-repository-resolution";
-import { reportProviderStatus } from "../lib/init-provider-notice";
+import { ensureDesignRuntime } from "../lib/design-runtime";
+import {
+  createAiConnectPorts,
+  ensureAiConnected,
+  type AiConnectPorts,
+  type EnsureAiConnectedResult,
+} from "../lib/ensure-ai-connected";
 import { listenForEnter } from "../lib/listen-for-enter";
 import { captureMilestone, syncIdentityFromDisk } from "../lib/telemetry";
-import { runPipelineDesign } from "./pipelines-design";
 import type { BaseReporter } from "../lib/reporter-types";
+import { startWorkerForProject } from "./work";
 import { createSignInPorts, ensureSignedIn } from "../lib/ensure-signed-in";
 
 /**
@@ -58,30 +73,37 @@ import { createSignInPorts, ensureSignedIn } from "../lib/ensure-signed-in";
  * non-interactive one stops with "run `scarn auth login`". See
  * `lib/ensure-signed-in.ts`.
  *
- * The AI provider is only *reported*, never required: `init` checks the
- * already-provisioned runtime's `auth export`, a v1 `auth.json` entry, or a
- * recognized provider env var without downloading the runtime, and says what
- * it found. Connecting one is the designer's job — the
- * `pipelines design` preflight runs `opencode auth login` right before the TUI
- * launches. See `lib/init-provider-notice.ts` and
- * `lib/design-provider-connect.ts`.
+ * After the project is linked, `init` connects the AI (`--no-ai` skips it),
+ * leading with what the user already has: a provider API key in the
+ * environment, Codex (OpenAI's "Sign in with ChatGPT") or Claude Code (an
+ * Anthropic API key). The check itself downloads nothing; the runtime is
+ * provisioned only when a login actually runs. It never fails `init`: a
+ * declined or cancelled connection, or a non-interactive terminal, reports
+ * how to connect later and carries on. See `lib/ensure-ai-connected.ts`,
+ * shared with the `pipelines design` preflight.
  *
  * When project-matching finds no project for the resolved repo, `init` first
  * offers to create one through the API from the GitHub repo, when one of the
  * user's GitHub App installations covers it (`lib/init-project-autocreate.ts`).
- * Otherwise it opens `/projects/new` (pre-filled from the resolved repo) and
- * polls until the project exists (`lib/init-project-handoff.ts`, #141).
+ * When that path doesn't apply — any other remote, or a GitHub repo no
+ * installation covers — it offers to create the project from the plain remote
+ * URL (`lib/init-project-create.ts`). A non-interactive terminal, a declined
+ * prompt or an API error falls back to opening `/projects/new` (pre-filled
+ * from the resolved repo) and polling until the project exists
+ * (`lib/init-project-handoff.ts`, #141).
  *
  * A missing devcontainer is reported, not enforced — see
- * `lib/init-devcontainer-notice.ts`. Nothing here can fail on account of it,
- * because the handoff below is what fixes it.
+ * `lib/init-devcontainer-notice.ts`.
  *
- * It deliberately does NOT create any pipeline. Authoring happens in exactly
- * one place — `scarn pipelines design` — which this command hands over to.
- * An optional `--work-item-id` is carried straight through to that handoff
- * (see `buildDesignerHandoffPorts`) rather than discarded, for the same
- * reason `pipelines design` accepts it directly: onboarding may already have
- * a work item in hand by the time it reaches this epilogue.
+ * Once the AI step is done, `init` starts the background worker for the
+ * project — the `scarn work` path — and names the machine it runs on
+ * (`--no-worker` skips it; see `lib/init-worker-step.ts`). It starts in a
+ * non-interactive terminal too, as `scarn work` does.
+ *
+ * It deliberately does NOT create any pipeline, and no longer launches the
+ * designer: it ends on a link to the project's pipeline builder on the web
+ * (`lib/init-builder-link.ts`). `scarn pipelines design` keeps working on its
+ * own.
  */
 
 function multipleProjectsMatchMessage(
@@ -91,54 +113,24 @@ function multipleProjectsMatchMessage(
   return `${String(matchCount)} projects match this repo; using ${projectName}.`;
 }
 
-async function promptToLaunchDesigner(): Promise<boolean> {
-  const answer = await clack.confirm({
-    message: "Design your first pipeline now?",
-    initialValue: true,
-  });
-  // Cancelling the epilogue is not a failed init: everything is already done.
-  return !clack.isCancel(answer) && answer;
-}
-
-/**
- * Wire the handoff's ports, carrying `--work-item-id` through to the designer
- * instead of discarding it. Separated from `runInit` purely so the wiring
- * itself — which argument goes where — is unit-testable without spawning a
- * real designer session.
- */
-export function buildDesignerHandoffPorts(input: {
-  baseUrl: string | undefined;
-  workItemId: string | undefined;
-  /** `--no-studio`; the studio is on unless this is `false`. */
-  studio?: boolean | undefined;
-  repoRoot: string;
-  confirmLaunch: () => Promise<boolean>;
-  launchDesign: (args: {
-    project: string | undefined;
-    baseUrl: string | undefined;
-    workItemId: string | undefined;
-    studio: boolean;
-    repoRoot: string;
-  }) => Promise<void>;
-}): InitHandoffPorts {
-  return {
-    confirmLaunch: input.confirmLaunch,
-    launchDesign: () =>
-      input.launchDesign({
-        project: undefined,
-        baseUrl: input.baseUrl,
-        workItemId: input.workItemId,
-        studio: input.studio ?? true,
-        repoRoot: input.repoRoot,
-      }),
-  };
-}
-
 /** The I/O of linking a repository to a project, beyond the API client. */
 export interface LinkProjectPorts {
   autocreate: ProjectAutocreatePorts;
+  create: ProjectCreatePorts;
   handoff: Omit<ProjectHandoffPorts, "checkForProject">;
 }
+
+/**
+ * Autocreate misses that leave the plain-`gitUrl` create worth offering. A
+ * declined prompt, an API error (which already said "finishing in the
+ * browser"), or a non-interactive terminal go straight to the browser
+ * hand-off instead.
+ */
+const CREATE_FROM_GIT_URL_AFTER = new Set<ProjectAutocreateSkipReason>([
+  "not-github",
+  "github-app-not-configured",
+  "repo-not-installed",
+]);
 
 function buildLinkProjectPorts(input: {
   client: ReturnType<typeof createScarnClient>;
@@ -146,6 +138,7 @@ function buildLinkProjectPorts(input: {
 }): LinkProjectPorts {
   return {
     autocreate: buildProjectAutocreatePorts(input),
+    create: buildProjectCreatePorts(input),
     handoff: {
       openBrowser,
       startCheckTrigger: listenForEnter,
@@ -210,6 +203,23 @@ export async function linkInitProject(input: {
     return;
   }
 
+  if (CREATE_FROM_GIT_URL_AFTER.has(autocreated.reason)) {
+    const created = await tryCreateProjectFromGitUrl({
+      interactive,
+      reporter,
+      remoteUrl: setupResult.gitUrl,
+      suggestedName: setupResult.suggestedName,
+      ports: ports.create,
+    });
+    if (created.status === "created") {
+      captureMilestone(AnalyticsEvents.CliProjectLinked, {
+        linked: "new",
+        via: "api",
+      });
+      return;
+    }
+  }
+
   await runProjectHandoff({
     interactive,
     reporter,
@@ -234,11 +244,42 @@ export async function linkInitProject(input: {
   });
 }
 
+export const INIT_TITLE = "scarn init";
+
+export const AI_SKIPPED_LINE =
+  "Skipped connecting an AI provider (--no-ai). Run `scarn init` again to connect one.";
+
+export type InitAiStepResult = EnsureAiConnectedResult | { status: "skipped" };
+
+/**
+ * `init`'s AI step: connect a provider unless `--no-ai`. Never throws on
+ * account of a missing connection — only a failed credential check or
+ * runtime download does.
+ */
+export async function runInitAiStep(input: {
+  ai: boolean;
+  interactive: boolean;
+  reporter: BaseReporter;
+  ports: AiConnectPorts;
+}): Promise<InitAiStepResult> {
+  if (!input.ai) {
+    input.reporter.info(AI_SKIPPED_LINE);
+    return { status: "skipped" };
+  }
+  return ensureAiConnected({
+    interactive: input.interactive,
+    reporter: input.reporter,
+    ports: input.ports,
+    resumeTitle: INIT_TITLE,
+    onNotConnected: "continue",
+  });
+}
+
 interface InitArguments {
   baseUrl?: string;
   appUrl?: string;
-  workItemId?: string;
-  studio?: boolean;
+  ai?: boolean;
+  worker?: boolean;
 }
 
 function runInit(argv: ArgumentsCamelCase<InitArguments>): Promise<void> {
@@ -304,23 +345,50 @@ function runInit(argv: ArgumentsCamelCase<InitArguments>): Promise<void> {
       ports: { hasDevcontainer: () => hasDevcontainer(repo.repoRoot) },
     });
 
-    await reportProviderStatus({
-      reporter,
-      ports: { checkCredentials: () => checkOpencodeProviderCredentials({}) },
-    });
-
-    await runInitHandoff({
+    const ai = await runInitAiStep({
+      ai: argv.ai ?? true,
       interactive,
       reporter,
-      ports: buildDesignerHandoffPorts({
-        baseUrl: argv.baseUrl,
-        workItemId: argv.workItemId,
-        studio: argv.studio,
-        repoRoot: repo.repoRoot,
-        confirmLaunch: promptToLaunchDesigner,
-        launchDesign: runPipelineDesign,
-      }),
+      ports: {
+        ...createAiConnectPorts(),
+        ensureRuntime: () => ensureDesignRuntime({ reporter }),
+      },
     });
+
+    const project = (await readProjectConfig(repo.repoRoot))?.project;
+    if (project === undefined) {
+      throw new CliError(
+        "no_project_id",
+        "The project was linked, but .scarn/scarn.jsonc names no project. Run `scarn init` again.",
+      );
+    }
+
+    await runInitWorkerStep({
+      worker: argv.worker ?? true,
+      aiConnected: ai.status !== "not-connected",
+      reporter,
+      ports: {
+        machineName: () => hostname(),
+        startWorker: async () => {
+          const { result } = await startWorkerForProject(
+            {
+              project,
+              baseUrl: argv.baseUrl,
+              concurrency: undefined,
+              preserveRuntimeOnComplete: false,
+              workItemId: undefined,
+            },
+            { cwd: repo.repoRoot },
+          );
+          return { error: result.error };
+        },
+      },
+    });
+
+    reporter.finish("Project initialized");
+    writeText([
+      nextHint(`Open ${buildPipelineBuilderUrl({ appUrl, project })}`),
+    ]);
   });
 }
 
@@ -335,18 +403,16 @@ const addInitOptions = (argv: Argv<object>) =>
       describe:
         "Scarn web app URL for browser links (defaults to SCARN_APP_URL, then --base-url)",
     })
-    .option("workItemId", {
-      alias: "work-item-id",
-      type: "string",
-      describe:
-        "Carry this work item ID into the designer handoff, instead of " +
-        "letting it pick from the project's recent items",
+    .option("ai", {
+      type: "boolean",
+      default: true,
+      describe: "Connect an AI provider for your pipelines (--no-ai to skip)",
     })
-    .option("studio", {
+    .option("worker", {
       type: "boolean",
       default: true,
       describe:
-        "Open the live pipeline graph in your browser alongside the session (--no-studio to skip)",
+        "Start the background worker for this project (--no-worker to skip)",
     });
 
 export const initCommand: CommandModule = {

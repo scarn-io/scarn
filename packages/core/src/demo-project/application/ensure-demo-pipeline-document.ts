@@ -71,6 +71,7 @@ export const ensureDemoPipelineDocument = async (
     pipelineGraphRepo: appContext.pipelineGraphRepo,
     pipelineGraphVersionRepo: appContext.pipelineGraphVersionRepo,
     stepDefinitionRepo: appContext.stepDefinitionRepo,
+    taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
     concurrencyGroupRepo: appContext.concurrencyGroupRepo,
     timeProvider: appContext.timeProvider,
   };

@@ -16,16 +16,19 @@ import type {
   WorkReporter,
 } from "../contracts/process-project-work-types";
 import type { TaskPlaneWorkerClientOptions } from "../infra/worker-api-client";
+import type { MachineReporter } from "../infra/machine-report";
 import {
   createWorkSignalClient,
   type WorkSignalClient,
   type WorkSignalClientOptions,
 } from "../infra/work-signal-client";
 import type { RunRegistry } from "./run-registry";
+import { DEFAULT_MAX_POLL_INTERVAL_MS } from "@scarn/shared-core/work-polling";
+
+export { DEFAULT_MAX_POLL_INTERVAL_MS };
 
 const DEFAULT_WORK_CONCURRENCY = 1;
 const DEFAULT_POLL_INTERVAL_MS = 5_000;
-const DEFAULT_MAX_POLL_INTERVAL_MS = 600_000;
 const DEFAULT_CONNECTED_MAX_POLL_INTERVAL_MS = 3_600_000;
 const DEFAULT_LEASE_DURATION_SECONDS = 30;
 
@@ -56,6 +59,11 @@ export type ProjectWorkOptions = {
   /** See `TaskPlaneWorkerClientOptions.expectedUserId`. */
   expectedUserId?: string | undefined;
   reporter?: WorkReporter | undefined;
+  /**
+   * Used by `runProjectWork` when it builds the production deps itself; see
+   * `ProjectWorkHostDeps.machine`.
+   */
+  machine?: MachineReporter | undefined;
   /** See `ProcessProjectWorkInput.slots`. */
   slots?: SlotPort | undefined;
   /** See `ProcessProjectWorkInput.runRegistry`. */
@@ -83,6 +91,12 @@ export type ProjectWorkHostDeps = {
   sleep(milliseconds: number, signal?: AbortSignal): Promise<void>;
   logger: ProjectWorkLogger;
   reporter?: WorkReporter | undefined;
+  /**
+   * Reports this CLI install as a machine: its id goes with every claim, and
+   * a fresh report (providers re-checked) with every work-signal token
+   * request. Absent, the worker reports no machine.
+   */
+  machine?: MachineReporter | undefined;
   /** Override the push wake-up client (tests); defaults to the WebSocket one. */
   createWorkSignalClient?:
     ((options: WorkSignalClientOptions) => WorkSignalClient) | undefined;
@@ -152,7 +166,12 @@ async function startWorkSignal(
   }
   const client = (deps.createWorkSignalClient ?? createWorkSignalClient)({
     projectId,
-    fetchToken: () => issueToken({ projectId, workerId }),
+    fetchToken: async () =>
+      issueToken({
+        projectId,
+        workerId,
+        ...(await deps.machine?.report()),
+      }),
     reporter: deps.reporter,
     logger: deps.logger,
   });
@@ -234,6 +253,7 @@ export async function buildProjectWorkSetup(
     input: {
       projectId,
       workerId,
+      machineId: hostDeps.machine?.machineId,
       ...resolveNumericInput(options),
       readWorkItemId: resolveReadWorkItemId(options),
       preserveRuntimeOnComplete: options.preserveRuntimeOnComplete,

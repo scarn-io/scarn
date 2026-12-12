@@ -11,6 +11,8 @@ export type TaskFacts = {
   grants: Grant[];
   grantRequests: boolean;
   chatConversationId: UuidV7 | null;
+  /** Whether the Task is a designer chat (its chat config's `features.designer`). */
+  designer: boolean;
   /** The Task's conversation, whatever kind of Task it is. */
   conversationId: UuidV7 | null;
   /**
@@ -55,6 +57,7 @@ export const loadTaskFacts = async (
     grants,
     grantRequests: task?.grantRequests ?? false,
     chatConversationId,
+    designer: task?.chatConfig?.features.designer ?? false,
     conversationId: task?.conversationId ?? null,
     followedTaskId:
       run.turn === 1 && task?.conversationId ? task.previousTaskId : null,

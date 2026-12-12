@@ -29,6 +29,7 @@ import {
 import { readStepDefinitionRow } from "@scarn/core/pipeline-definitions/step-definition/infra/drizzle-step-definition-repo";
 import { readSecretRow } from "@scarn/core/secrets/secret/infra/drizzle-secret-repo";
 import { readStoredTaskExecutionConfig } from "@scarn/core/tasks/task-execution-config/contracts/task-execution-config-stored";
+import { readMachineRow } from "@scarn/core/machines/machine/infra/drizzle-machine-repo";
 import { readGrantRequestRow } from "@scarn/core/tasks/grant-request/infra/drizzle-grant-request-repo";
 import { readTaskRow } from "@scarn/core/tasks/task/infra/drizzle-task-repo";
 import { readStoredTaskRun } from "@scarn/core/tasks/task-run/contracts/task-run-stored";
@@ -155,6 +156,15 @@ const auditors: Record<string, TableAuditor> = {
     "readGrantRequestRow (readStoredGrantRequest)",
     (row) => readGrantRequestRow(row),
   ),
+  machines: {
+    readPath: "readMachineRow (readStoredMachineProviders)",
+    async *readAll() {
+      const rows = await getDb().select().from(schema.machines);
+      for (let start = 0; start < rows.length; start += pageSize) {
+        yield rows.slice(start, start + pageSize).map(readMachineRow);
+      }
+    },
+  },
   lanes: auditTable(schema.lanes, "readLaneRow (readStoredLane)", (row) =>
     readLaneRow(row),
   ),

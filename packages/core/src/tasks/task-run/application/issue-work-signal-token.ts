@@ -17,6 +17,9 @@ import {
 } from "../contracts/work-signal-token-contracts";
 import { signWorkSignalToken } from "../domain/work-signal-token";
 import type { WorkSignalConnectionConfig } from "./work-signal";
+import type { MachineRepo } from "@scarn/core/machines/machine/application/machine-repo";
+import { recordMachineReport } from "@scarn/core/machines/machine/application/record-machine-report";
+import type { AnalyticsPort } from "@scarn/core/lib/analytics/analytics-port";
 
 const WORK_SIGNAL_TOKEN_TTL_SECONDS = 60 * 60;
 
@@ -26,6 +29,8 @@ export type IssueWorkSignalTokenDeps = {
   domainEventDispatcher: Pick<InMemoryDomainEventDispatcher, "publish">;
   workSignalConnection: WorkSignalConnectionConfig | null;
   timeProvider: TimeProvider;
+  machineRepo: Pick<MachineRepo, "recordReport">;
+  analytics: AnalyticsPort;
   dbExecutor?: DbExecutor | undefined;
 };
 
@@ -33,6 +38,10 @@ export type IssueWorkSignalTokenDeps = {
  * Issues a 60-minute token a worker uses to subscribe to push wake-ups for a
  * project. Requires the same permission as claiming. The token carries the
  * project's org id so the edge Worker can limit and meter per org.
+ *
+ * When the worker sends a `machineId`, its machine is recorded and linked to
+ * the project (ADR 0028), even when push is not configured, and the token
+ * carries it as `mid`.
  *
  * Each issued token counts as one push session against the org's monthly
  * meter, added in one statement before the token is signed. At the cap it
@@ -47,6 +56,18 @@ export const issueWorkSignalToken = async (
   deps: IssueWorkSignalTokenDeps,
 ): Promise<WorkSignalTokenContract> => {
   const { userAuthz, workSignalConnection, timeProvider } = deps;
+  const parsedInput = issueWorkSignalTokenInputSchema.parse(input);
+  const { orgId } = await userAuthz.requireProjectPermission({
+    projectId,
+    permission: "executions:write",
+  });
+  const machineId = await recordMachineReport(
+    userAuthz.actorId,
+    projectId,
+    parsedInput,
+    deps,
+    deps.dbExecutor,
+  );
   if (!workSignalConnection) {
     throw new CoreError({
       code: "WORK_SIGNAL_NOT_CONFIGURED",
@@ -54,11 +75,6 @@ export const issueWorkSignalToken = async (
       status: 404,
     });
   }
-  const parsedInput = issueWorkSignalTokenInputSchema.parse(input);
-  const { orgId } = await userAuthz.requireProjectPermission({
-    projectId,
-    permission: "executions:write",
-  });
 
   await (deps.dbExecutor ?? getDb()).transaction(async (tx) => {
     await recordPushSession(orgId, deps, tx);
@@ -72,6 +88,7 @@ export const issueWorkSignalToken = async (
       pid: projectId,
       oid: orgId,
       sub: parsedInput.workerId ?? userAuthz.actorId,
+      ...(machineId === null ? {} : { mid: machineId }),
       exp,
     },
     workSignalConnection.tokenSecret,

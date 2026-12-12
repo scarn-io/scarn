@@ -9,6 +9,7 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
+import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
 import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
 import type { PipelineGraphVersionEntity } from "@scarn/core/pipeline-definitions/pipeline-graph/domain/pipeline-graph-version-entity";
 import {
@@ -16,11 +17,11 @@ import {
   schedulesOf,
   type AutomationDocument,
 } from "@scarn/sdk/contracts/automation-document";
-import type {
-  JsonSchema,
-  StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
-import { validateAutomation } from "@scarn/shared-core/automations";
+import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
+import {
+  validateAutomation,
+  type AutomationCatalog,
+} from "@scarn/shared-core/automations";
 import { formatValidationError } from "@scarn/shared-core/pipelines";
 import {
   publishAutomationInputSchema,
@@ -108,27 +109,41 @@ const activePipelineVersions = async (
 /** A valid document, and what publishing it should tell the author. */
 type Validated = { document: AutomationDocument; warnings: string[] };
 
+/**
+ * Versions to validate against instead of the latest active ones: a builder
+ * draft's own steps and pipeline (ADR 0029).
+ */
+export type AutomationTargetOverrides = {
+  steps?: readonly StepDefinitionEntity[] | undefined;
+  pipelines?: ReadonlyMap<string, PipelineGraphVersionEntity> | undefined;
+};
+
 const validate = async (
   projectId: UuidV7,
   key: string,
   document: AnyJsonObject,
   deps: PublishAutomationDeps,
   tx: DbExecutor,
+  overrides: AutomationTargetOverrides,
 ): Promise<Result<Validated, CoreValidationError>> => {
   const keys = targetKeysOf(document);
-  const stepDefinitions = await deps.stepDefinitionRepo.listLatestActiveByKeys(
-    projectId,
-    keys.steps,
-    tx,
+  const stepOverrides = (overrides.steps ?? []).filter((step) =>
+    keys.steps.includes(step.key),
   );
-  const steps: StepCatalog = Object.fromEntries(
+  const stepDefinitions = [
+    ...stepOverrides,
+    ...(await deps.stepDefinitionRepo.listLatestActiveByKeys(
+      projectId,
+      keys.steps.filter(
+        (stepKey) => !stepOverrides.some((step) => step.key === stepKey),
+      ),
+      tx,
+    )),
+  ];
+  const steps: AutomationCatalog["steps"] = Object.fromEntries(
     stepDefinitions.map((step) => [
       step.key,
-      {
-        inputSchema: step.inputSchemaJson,
-        resultSchema: step.resultSchemaJson,
-        errors: step.errors,
-      },
+      { inputSchema: step.inputSchemaJson },
     ]),
   );
   const automations = await deps.automationRepo.scopesByKey(projectId, tx);
@@ -138,10 +153,15 @@ const validate = async (
   }
   const pipelineVersions = await activePipelineVersions(
     projectId,
-    keys.pipelines,
+    keys.pipelines.filter((pipelineKey) => !overrides.pipelines?.has(pipelineKey)),
     deps.pipelineGraphRepo,
     tx,
   );
+  for (const [pipelineKey, version] of overrides.pipelines ?? []) {
+    if (keys.pipelines.includes(pipelineKey)) {
+      pipelineVersions.set(pipelineKey, version);
+    }
+  }
   const validation = validateAutomation(document, {
     steps,
     pipelines: new Map<string, JsonSchema | undefined>(
@@ -209,8 +229,50 @@ const validate = async (
   });
 };
 
+/** A valid automation document ready to store as a version. */
+export type PreparedAutomationVersion = Validated & { contentHash: string };
+
+/**
+ * Validates `document` as publishing does, against the latest active
+ * targets or `overrides`, and checks its schedules' named concurrency
+ * groups exist. Writes nothing.
+ */
+export const prepareAutomationVersion = async (
+  projectId: UuidV7,
+  key: string,
+  document: AnyJsonObject,
+  deps: PublishAutomationDeps,
+  tx: DbExecutor,
+  overrides: AutomationTargetOverrides = {},
+): Promise<Result<PreparedAutomationVersion, CoreValidationError>> => {
+  const validated = await validate(
+    projectId,
+    key,
+    document,
+    deps,
+    tx,
+    overrides,
+  );
+  if (!validated.ok) {
+    return validated;
+  }
+  const groupError = await checkScheduleConcurrencyGroups(
+    projectId,
+    schedulesOf(validated.value.document),
+    deps.concurrencyGroupRepo,
+    tx,
+  );
+  if (groupError) {
+    return Result.err(groupError);
+  }
+  return Result.ok({
+    ...validated.value,
+    contentHash: hashAutomationDocument(validated.value.document),
+  });
+};
+
 /** The automation with this key, created (disabled, with no versions) when the project has none. */
-const lockOrCreate = async (
+export const lockOrCreateAutomation = async (
   projectId: UuidV7,
   document: AutomationDocument,
   deps: PublishAutomationDeps,
@@ -260,21 +322,23 @@ export const publishAutomationDocument = async (
   deps: PublishAutomationDeps,
   tx: DbExecutor,
 ): Promise<Result<PublishAutomationResult, CoreValidationError>> => {
-  const validated = await validate(projectId, key, document, deps, tx);
-  if (!validated.ok) {
-    return validated;
-  }
-  const { document: validDocument, warnings } = validated.value;
-  const groupError = await checkScheduleConcurrencyGroups(
+  const prepared = await prepareAutomationVersion(
     projectId,
-    schedulesOf(validDocument),
-    deps.concurrencyGroupRepo,
+    key,
+    document,
+    deps,
     tx,
   );
-  if (groupError) {
-    return Result.err(groupError);
+  if (!prepared.ok) {
+    return prepared;
   }
-  const automation = await lockOrCreate(projectId, validDocument, deps, tx);
+  const { document: validDocument, warnings, contentHash } = prepared.value;
+  const automation = await lockOrCreateAutomation(
+    projectId,
+    validDocument,
+    deps,
+    tx,
+  );
   if (automation.scope !== validDocument.scope) {
     return Result.err(
       new CoreValidationError(
@@ -283,8 +347,7 @@ export const publishAutomationDocument = async (
       ),
     );
   }
-  const contentHash = hashAutomationDocument(validDocument);
-  const latest = await deps.automationRepo.loadLatestVersion(automation.id, tx);
+  const latest = await deps.automationRepo.loadLatestActiveVersion(automation.id, tx);
   if (latest?.contentHash === contentHash) {
     return Result.ok({
       published: false,
@@ -305,10 +368,14 @@ export const publishAutomationDocument = async (
   }
   const now = deps.timeProvider.now();
   await syncAutomationSchedules(automation, validDocument, now, deps, tx);
+  const latestNumber = await deps.automationRepo.loadLatestVersionNumber(
+    automation.id,
+    tx,
+  );
   const version = await deps.automationRepo.insertVersion(
     AutomationVersionEntity.create({
       automationId: automation.id,
-      version: (latest?.version ?? 0) + 1,
+      version: latestNumber + 1,
       document: validDocument,
       schemaVersion: validDocument.schemaVersion,
       contentHash,

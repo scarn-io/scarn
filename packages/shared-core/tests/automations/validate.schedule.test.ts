@@ -41,8 +41,6 @@ describe("validateAutomation", () => {
             },
             additionalProperties: false,
           },
-          resultSchema: { type: "object" },
-          errors: [],
         },
       },
     };

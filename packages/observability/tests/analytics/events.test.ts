@@ -34,6 +34,7 @@ describe("AnalyticsEvents", () => {
     expect(AnalyticsEvents.SlackChannelsUpdated).toBe("slack_channels_updated");
     expect(AnalyticsEvents.SlackMentionReceived).toBe("slack_mention_received");
     expect(AnalyticsEvents.SlackReplySent).toBe("slack_reply_sent");
+    expect(AnalyticsEvents.MachineFirstSeen).toBe("machine_first_seen");
   });
 
   test("evidence milestones use the snake_case wire name", () => {

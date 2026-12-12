@@ -48,6 +48,7 @@ export {
 } from "./auth/session/infra/auth-storage";
 export {
   getOrCreateAnonymousId,
+  getOrCreateMachineId,
   isTelemetryDisabled,
   setTelemetryDisabled,
   getArtifactRetentionSettings,
@@ -163,6 +164,7 @@ export type {
 } from "./runtime/host-opencode-tui/domain/opencode-tui-config";
 export {
   assertInteractiveTerminal,
+  buildOpencodeAuthLoginArgs,
   buildOpencodeTuiArgs,
   buildOpencodeTuiEnv,
   ensureHostOpencodePayload,
@@ -258,6 +260,15 @@ export type {
   LocalRuntimeSessionStore,
 } from "./work/task-run/application/run-project-work";
 export { createDefaultProjectWorkDeps } from "./work/task-run/application/default-project-work-deps";
+export {
+  createMachineReporter,
+  toMachineProviders,
+} from "./work/task-run/infra/machine-report";
+export type {
+  MachineProviders,
+  MachineReport,
+  MachineReporter,
+} from "./work/task-run/infra/machine-report";
 export type { SlotPort } from "./work/worker-host/contracts/slot-port";
 export { noopReporter } from "./work/task-run/contracts/work-reporter";
 export type {

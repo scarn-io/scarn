@@ -8,6 +8,7 @@ import {
 } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
+import type { ProjectEntity } from "@scarn/core/projects/project/domain/project-entity";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import {
@@ -25,6 +26,7 @@ import {
 } from "@scarn/core/conversations/chat-config/application/validate-chat-config";
 import { chatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
 import {
+  chatTaskGrants,
   resolveChatConfig,
   type ChatConfig,
 } from "@scarn/core/conversations/chat-config/domain/chat-config";
@@ -59,7 +61,7 @@ export type StartChatDeps = StartTaskDeps &
  * branch, with the config's `gitCredentials` (`"none"` by default, so
  * nothing the agent changes can be pushed).
  */
-const chatExecutionConfig = (projectId: UuidV7, config: ChatConfig) =>
+export const chatExecutionConfig = (projectId: UuidV7, config: ChatConfig) =>
   TaskExecutionConfigEntity.create({
     projectId,
     content: {
@@ -77,8 +79,8 @@ const chatExecutionConfig = (projectId: UuidV7, config: ChatConfig) =>
 /**
  * A person asks about the project's repo: in one transaction, a
  * `queued` Conversation with their question as its first message, and
- * its chat Task (no work item; its grants are the config's
- * `features.workItems`, all on `project`) with a queued `initial` run.
+ * its chat Task (no work item; its grants are its config's
+ * `chatTaskGrants`, all on `project`) with a queued `initial` run.
  * The Task is marked with the chat config resolved from the input's
  * `overrides` (environment and git for this chat only) and the project's
  * chat defaults (decision 10), checked again here
@@ -112,83 +114,113 @@ export const startChat = async (
       return Result.err(new ResourceNotFoundError("Project", parsed.projectId));
     }
     source.userAuthz.requirePermissionOnProject(project, "executions:write");
-    const actorId = source.userAuthz.actorId;
-    const chatConfig = resolveChatConfig({
-      person: parsed.overrides ?? null,
-      surface: null,
-      project: project.chatDefaults,
-    });
-    await validateChatConfig(
-      { projectId: project.id, config: chatConfig },
+    return Result.ok(
+      await openChat(
+        {
+          project,
+          chatConfig: resolveChatConfig({
+            person: parsed.overrides ?? null,
+            surface: null,
+            project: project.chatDefaults,
+          }),
+          actorId: source.userAuthz.actorId,
+          body: parsed.body,
+        },
+        deps,
+        tx,
+      ),
+    );
+  });
+};
+
+export type OpenChatInput = {
+  project: Pick<ProjectEntity, "id" | "chatDefaults">;
+  chatConfig: ChatConfig;
+  actorId: UuidV7;
+  body: string;
+};
+
+/**
+ * Within `tx`, after the caller has loaded the project and checked the
+ * actor's permissions: checks `chatConfig`, opens the Conversation with
+ * the person's first message and starts its chat Task (see
+ * {@link startChat}).
+ */
+export const openChat = async (
+  { project, chatConfig, actorId, body }: OpenChatInput,
+  deps: StartChatDeps,
+  tx: DbExecutor,
+): Promise<CreatedRepoConversationContract> => {
+  await validateChatConfig(
+    { projectId: project.id, config: chatConfig },
+    deps,
+    tx,
+  );
+  const chatConcurrency = chatConcurrencyDeclarer(project.chatDefaults);
+  const now = deps.timeProvider.now();
+  const conversation = await deps.conversationRepo.create(
+    ConversationEntity.open({ projectId: project.id, now }),
+    tx,
+  );
+  await deps.conversationRepo.insertMessage(
+    ConversationMessageEntity.person({
+      conversationId: conversation.id,
+      authorUserId: actorId,
+      body,
+      createdAt: now,
+    }),
+    tx,
+  );
+  const baseConfig = await deps.taskExecutionConfigRepo.findOrCreate(
+    chatExecutionConfig(project.id, chatConfig),
+    tx,
+  );
+  const applied = Result.unwrap(
+    await applyEnvironmentSelection(
+      {
+        projectId: project.id,
+        baseConfig,
+        stepKind: "agent",
+        override: chatConfig.environment,
+        extraConnectors: [],
+      },
       deps,
       tx,
-    );
-    const chatConcurrency = chatConcurrencyDeclarer(project.chatDefaults);
-    const now = deps.timeProvider.now();
-    const conversation = await deps.conversationRepo.create(
-      ConversationEntity.open({ projectId: project.id, now }),
-      tx,
-    );
-    await deps.conversationRepo.insertMessage(
-      ConversationMessageEntity.person({
+    ),
+  );
+  const { task, run } = Result.unwrap(
+    await startTask(
+      {
+        ...promptTaskSpec(
+          chatConfig.instructions ?? REPO_ASK_PROMPT,
+          applied.taskExecutionConfigId,
+        ),
+        environmentSelection: applied.selection,
+        grants: chatTaskGrants(chatConfig),
+      },
+      {
+        projectId: project.id,
+        workItemId: null,
         conversationId: conversation.id,
-        authorUserId: actorId,
-        body: parsed.body,
-        createdAt: now,
-      }),
+        chatConfig,
+        chatConcurrency,
+        inputJson: null,
+        executionTimeoutSeconds: chatConfig.timeoutSeconds,
+        startedByUserId: actorId,
+      },
+      deps,
       tx,
+    ),
+  );
+  if (run === null && task.status !== "waiting_for_concurrency_slot") {
+    throw new InvariantViolationError(
+      `Chat Task ${task.id} started with no run`,
+      "TASK_RUN_MISSING",
     );
-    const baseConfig = await deps.taskExecutionConfigRepo.findOrCreate(
-      chatExecutionConfig(project.id, chatConfig),
-      tx,
-    );
-    const applied = Result.unwrap(
-      await applyEnvironmentSelection(
-        {
-          projectId: project.id,
-          baseConfig,
-          stepKind: "agent",
-          override: chatConfig.environment,
-          extraConnectors: [],
-        },
-        deps,
-        tx,
-      ),
-    );
-    const { task, run } = Result.unwrap(
-      await startTask(
-        {
-          ...promptTaskSpec(
-            chatConfig.instructions ?? REPO_ASK_PROMPT,
-            applied.taskExecutionConfigId,
-          ),
-          environmentSelection: applied.selection,
-          grants: chatConfig.features.workItems,
-        },
-        {
-          projectId: project.id,
-          workItemId: null,
-          conversationId: conversation.id,
-          chatConfig,
-          chatConcurrency,
-          inputJson: null,
-          executionTimeoutSeconds: chatConfig.timeoutSeconds,
-          startedByUserId: actorId,
-        },
-        deps,
-        tx,
-      ),
-    );
-    if (run === null && task.status !== "waiting_for_concurrency_slot") {
-      throw new InvariantViolationError(
-        `Chat Task ${task.id} started with no run`,
-        "TASK_RUN_MISSING",
-      );
-    }
-    return Result.ok({
-      conversationId: conversation.id,
-      taskId: task.id,
-      taskRunId: run?.id ?? null,
-    });
-  });
+  }
+  return {
+    conversationId: conversation.id,
+    taskId: task.id,
+    taskRunId: run?.id ?? null,
+  };
 };

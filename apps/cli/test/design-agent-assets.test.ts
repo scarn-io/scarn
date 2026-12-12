@@ -241,13 +241,15 @@ describe("composed prompt size", () => {
   // `scarn mcp pull` in phase 6) to ~114,700, and schedules (§1's `project`
   // grants and §5's "Schedules") to ~118,100, and pipeline input and runs
   // without a work item (§2's `input`, §3's `run.input`, §5's pipeline
-  // targets on rules and schedules) to ~119,700
+  // targets on rules and schedules) to ~119,700, and a decision before every
+  // side effect (phase 6, §1's `repo`, §4's decisions, §7 and the template's
+  // read-only steps) to ~122,200
   // — the lower bound is set just under the current value so any further
   // growth is a deliberate decision rather than a drift.
   test("stays within the expected envelope", () => {
     const length = buildPipelineDesignerPrompt().length;
-    expect(length).toBeGreaterThan(119_400);
-    expect(length).toBeLessThan(120_700);
+    expect(length).toBeGreaterThan(121_900);
+    expect(length).toBeLessThan(123_200);
   });
 
   test("survives a round trip through the injected TUI config", () => {

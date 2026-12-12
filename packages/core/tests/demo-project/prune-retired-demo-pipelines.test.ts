@@ -113,6 +113,7 @@ const seedRetiredPipelineWithExecution = async (): Promise<{
         pipelineGraphRepo: appContext.pipelineGraphRepo,
         pipelineGraphVersionRepo: appContext.pipelineGraphVersionRepo,
         stepDefinitionRepo: appContext.stepDefinitionRepo,
+        taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
         timeProvider: appContext.timeProvider,
         analytics: appContext.analytics,
         via: "push",

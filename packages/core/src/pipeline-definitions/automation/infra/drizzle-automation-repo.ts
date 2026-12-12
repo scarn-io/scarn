@@ -1,8 +1,23 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  inArray,
+  max,
+  notExists,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { automations, automationVersions } from "@scarn/core/lib/db/schema";
-import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import {
+  parseNullableUuidV7,
+  parseUuidV7,
+  type UuidV7,
+} from "@scarn/core/common/contracts/uuid-v7";
 import {
   readRowsSkippingUnreadable,
   type StoredReadResult,
@@ -29,6 +44,9 @@ export const automationRowToEntity = (row: AutomationRow): AutomationEntity =>
     title: row.title,
     scope: row.scope,
     enabled: row.enabled,
+    enabledByUserId: row.enabledByUserId
+      ? parseUuidV7(row.enabledByUserId)
+      : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -51,6 +69,10 @@ const readVersionRow = (
       schemaVersion: row.schemaVersion,
       contentHash: row.contentHash,
       publishedAt: row.publishedAt,
+      status: row.status,
+      builderSessionId: parseNullableUuidV7(row.builderSessionId),
+      savedByTaskRunId: parseNullableUuidV7(row.savedByTaskRunId),
+      baseVersion: row.baseVersion,
     }),
   };
 };
@@ -70,7 +92,34 @@ export const automationVersionFromRow = (
 };
 
 /**
- * The latest version of each of `automationIds`, by automation id. An
+ * True for an automation that has an active version, or no version yet (only
+ * inside the publish that creates it). An automation whose versions are all
+ * builder drafts isn't live and is left out of every live list.
+ */
+export const automationIsLive = (db: DbExecutor): SQL | undefined =>
+  or(
+    exists(
+      db
+        .select({ id: automationVersions.id })
+        .from(automationVersions)
+        .where(
+          and(
+            eq(automationVersions.automationId, automations.id),
+            eq(automationVersions.status, "active"),
+          ),
+        ),
+    ),
+    notExists(
+      db
+        .select({ id: automationVersions.id })
+        .from(automationVersions)
+        .where(eq(automationVersions.automationId, automations.id)),
+    ),
+  );
+
+/**
+ * The latest active version of each of `automationIds`, by automation id;
+ * drafts are skipped. An
  * unreadable version is logged and left out, so one bad row doesn't stop
  * every other automation from loading.
  */
@@ -85,7 +134,12 @@ export const loadLatestAutomationVersions = async (
   const rows = await db
     .selectDistinctOn([automationVersions.automationId])
     .from(automationVersions)
-    .where(inArray(automationVersions.automationId, [...automationIds]))
+    .where(
+      and(
+        inArray(automationVersions.automationId, [...automationIds]),
+        eq(automationVersions.status, "active"),
+      ),
+    )
     .orderBy(automationVersions.automationId, desc(automationVersions.version));
   const versions = readRowsSkippingUnreadable(
     rows,
@@ -102,7 +156,7 @@ export const loadLatestAutomationVersions = async (
   );
 };
 
-/** Pairs each automation row with its latest readable version, keeping row order. */
+/** Pairs each automation row with its latest readable active version, keeping row order. */
 export const resolveAutomations = async (
   rows: readonly AutomationRow[],
   db: DbExecutor,
@@ -178,7 +232,7 @@ export class DrizzleAutomationRepo implements AutomationRepo {
     const rows = await db
       .select()
       .from(automations)
-      .where(eq(automations.projectId, projectId))
+      .where(and(eq(automations.projectId, projectId), automationIsLive(db)))
       .orderBy(asc(automations.key));
     return await resolveAutomations(rows, db, this.logger);
   }
@@ -196,6 +250,7 @@ export class DrizzleAutomationRepo implements AutomationRepo {
           eq(automations.projectId, projectId),
           eq(automations.scope, "project"),
           eq(automations.enabled, true),
+          automationIsLive(db),
         ),
       )
       .orderBy(asc(automations.key));
@@ -228,6 +283,7 @@ export class DrizzleAutomationRepo implements AutomationRepo {
         title: automation.title,
         scope: automation.scope,
         enabled: automation.enabled,
+        enabledByUserId: automation.enabledByUserId,
       })
       .onConflictDoNothing({ target: [automations.projectId, automations.key] })
       .returning();
@@ -244,6 +300,7 @@ export class DrizzleAutomationRepo implements AutomationRepo {
       .set({
         title: automation.title,
         enabled: automation.enabled,
+        enabledByUserId: automation.enabledByUserId,
         updatedAt: automation.updatedAt ?? new Date(),
       })
       .where(eq(automations.id, automation.id))
@@ -254,7 +311,7 @@ export class DrizzleAutomationRepo implements AutomationRepo {
     return automationRowToEntity(row);
   }
 
-  async loadLatestVersion(
+  async loadLatestActiveVersion(
     automationId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<AutomationVersionEntity | null> {
@@ -262,10 +319,27 @@ export class DrizzleAutomationRepo implements AutomationRepo {
     const [row] = await db
       .select()
       .from(automationVersions)
-      .where(eq(automationVersions.automationId, automationId))
+      .where(
+        and(
+          eq(automationVersions.automationId, automationId),
+          eq(automationVersions.status, "active"),
+        ),
+      )
       .orderBy(desc(automationVersions.version))
       .limit(1);
     return row ? automationVersionFromRow(row) : null;
+  }
+
+  async loadLatestVersionNumber(
+    automationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<number> {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({ version: max(automationVersions.version) })
+      .from(automationVersions)
+      .where(eq(automationVersions.automationId, automationId));
+    return row?.version ?? 0;
   }
 
   async insertVersion(
@@ -283,6 +357,10 @@ export class DrizzleAutomationRepo implements AutomationRepo {
         schemaVersion: version.schemaVersion,
         contentHash: version.contentHash,
         publishedAt: version.publishedAt,
+        status: version.status,
+        builderSessionId: version.builderSessionId,
+        savedByTaskRunId: version.savedByTaskRunId,
+        baseVersion: version.baseVersion,
       })
       .returning();
     if (!row) {

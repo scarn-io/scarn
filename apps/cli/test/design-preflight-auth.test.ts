@@ -57,7 +57,9 @@ function createPorts(overrides: Partial<DesignPreflightPorts> = {}) {
     installDependencies: () => Promise.resolve(),
     ensureRuntime: () => Promise.resolve(LAUNCHER),
     checkCredentials: () => Promise.resolve(OK_CREDENTIALS),
+    envApiKeys: () => [],
     detectInstalledTools: () => Promise.resolve([]),
+    chooseProvider: () => Promise.reject(new Error("not expected")),
     runAuthLogin: () => Promise.reject(new Error("not expected")),
     ...fakeAgentToolsPorts(),
   };
@@ -117,15 +119,16 @@ describe("runDesignPreflight — AI provider", () => {
             : { ok: true, providers: ["openai"] },
         );
       },
-      runAuthLogin: (launcherPath) => {
-        logins.push(launcherPath);
+      detectInstalledTools: () => Promise.resolve(["codex"]),
+      runAuthLogin: (launcherPath, target) => {
+        logins.push(`${launcherPath} ${target.integration ?? ""}`);
         return Promise.resolve();
       },
     });
 
     const result = await run(ports);
 
-    expect(logins).toEqual([LAUNCHER]);
+    expect(logins).toEqual([`${LAUNCHER} openai`]);
     expect(result.providers).toEqual(["openai"]);
   });
 

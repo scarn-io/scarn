@@ -1,9 +1,14 @@
 import {
   createUuidV7,
+  parseNullableUuidV7,
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import type {
+  BuilderDraftProps,
+  VersionStatus,
+} from "@scarn/core/pipeline-definitions/builder/domain/version-status";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
 import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
 
@@ -13,7 +18,7 @@ export type PinnedStep = {
   stepDefinitionId: UuidV7;
 };
 
-export type PipelineGraphVersionEntityProps = {
+export type PipelineGraphVersionEntityProps = BuilderDraftProps & {
   id: UuidV7;
   pipelineGraphId: UuidV7;
   version: number;
@@ -21,6 +26,8 @@ export type PipelineGraphVersionEntityProps = {
   schemaVersion: number;
   contentHash: string;
   steps: readonly PinnedStep[];
+  /** Omitted means `active`. */
+  status?: VersionStatus | undefined;
   createdAt?: Date | string | null | undefined;
 };
 
@@ -43,6 +50,10 @@ export class PipelineGraphVersionEntity {
   public readonly schemaVersion: number;
   public readonly contentHash: string;
   public readonly steps: readonly PinnedStep[];
+  public readonly status: VersionStatus;
+  public readonly builderSessionId: UuidV7 | null;
+  public readonly savedByTaskRunId: UuidV7 | null;
+  public readonly baseVersion: number | null;
   public readonly createdAt: Date | null | undefined;
 
   private constructor(props: PipelineGraphVersionEntityProps) {
@@ -68,6 +79,10 @@ export class PipelineGraphVersionEntity {
       stepKey: step.stepKey,
       stepDefinitionId: parseUuidV7(step.stepDefinitionId),
     }));
+    this.status = props.status ?? "active";
+    this.builderSessionId = parseNullableUuidV7(props.builderSessionId);
+    this.savedByTaskRunId = parseNullableUuidV7(props.savedByTaskRunId);
+    this.baseVersion = props.baseVersion ?? null;
     this.createdAt = normalizeDate(props.createdAt);
   }
 
@@ -103,6 +118,10 @@ export class PipelineGraphVersionEntity {
       schemaVersion: this.schemaVersion,
       contentHash: this.contentHash,
       steps: this.steps,
+      status: this.status,
+      builderSessionId: this.builderSessionId,
+      savedByTaskRunId: this.savedByTaskRunId,
+      baseVersion: this.baseVersion,
       createdAt: this.createdAt,
     };
   }

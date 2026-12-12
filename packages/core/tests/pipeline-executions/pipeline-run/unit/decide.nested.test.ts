@@ -10,16 +10,19 @@ const nestedSteps: StepCatalog = {
     inputSchema: obj("ModulesInput", { request: { type: "string" } }),
     resultSchema: obj("ModulesResult", { modules: strings }),
     errors: [],
+    sideEffects: false,
   },
   files: {
     inputSchema: obj("FilesInput", { module: { type: "string" } }),
     resultSchema: obj("FilesResult", { files: strings }),
     errors: [],
+    sideEffects: false,
   },
   edit: {
     inputSchema: obj("EditInput", { file: { type: "string" } }),
     resultSchema: obj("EditResult", { file: { type: "string" } }),
     errors: [],
+    sideEffects: false,
   },
   summarize: {
     inputSchema: obj("SummarizeInput", {
@@ -27,6 +30,7 @@ const nestedSteps: StepCatalog = {
     }),
     resultSchema: obj("SummarizeResult", { text: { type: "string" } }),
     errors: [],
+    sideEffects: false,
   },
   publish: {
     inputSchema: obj("PublishInput", {
@@ -37,6 +41,7 @@ const nestedSteps: StepCatalog = {
     }),
     resultSchema: obj("PublishResult", { ok: { type: "boolean" } }),
     errors: [],
+    sideEffects: false,
   },
 };
 

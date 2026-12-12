@@ -20,6 +20,8 @@ import { DrizzleWorkItemAutomationRepo } from "@scarn/core/pipeline-definitions/
 import { DrizzleTaskRunRepo } from "@scarn/core/tasks/task-run/infra/drizzle-task-run-repo";
 import { DrizzleTaskRepo } from "@scarn/core/tasks/task/infra/drizzle-task-repo";
 import { DrizzleGrantRequestRepo } from "@scarn/core/tasks/grant-request/infra/drizzle-grant-request-repo";
+import { DrizzleMachineRepo } from "@scarn/core/machines/machine/infra/drizzle-machine-repo";
+import type { MachineRepo } from "@scarn/core/machines/machine/application/machine-repo";
 import { DrizzleTaskSummaryReader } from "@scarn/core/tasks/task/infra/drizzle-task-summary-reader";
 import type { TaskSummaryReader } from "@scarn/core/tasks/task/application/task-summary-reader";
 import type { UserNotificationRepo } from "@scarn/core/notifications/user-notification/application/user-notification-repo";
@@ -152,6 +154,8 @@ import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipelin
 import { DrizzlePipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/infra/drizzle-pipeline-graph-repo";
 import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-version-repo";
 import { DrizzlePipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/infra/drizzle-pipeline-graph-version-repo";
+import type { BuilderDraftRepo } from "@scarn/core/pipeline-definitions/builder/application/builder-draft-repo";
+import { DrizzleBuilderDraftRepo } from "@scarn/core/pipeline-definitions/builder/infra/drizzle-builder-draft-repo";
 import type { PipelineRunRepo } from "@scarn/core/pipeline-executions/pipeline-run/application/pipeline-run-repo";
 import { DrizzlePipelineRunRepo } from "@scarn/core/pipeline-executions/pipeline-run/infra/drizzle-pipeline-run-repo";
 import type { NodeVisitQuestionRepo } from "@scarn/core/pipeline-executions/pipeline-run/application/node-visit-question-repo";
@@ -230,7 +234,9 @@ import { managedConnectionPresetCatalog } from "@scarn/core/connections/managed-
 import type {
   WorkSignal,
   WorkSignalConnectionConfig,
+  WorkSignalPresence,
 } from "@scarn/core/tasks/task-run/application/work-signal";
+import { CachedWorkSignalPresence } from "@scarn/core/tasks/task-run/infra/cached-work-signal-presence";
 import {
   createWorkSignalFromEnv,
   resolveWorkSignalConnectionFromEnv,
@@ -254,6 +260,7 @@ export type CreateAppContextOverrides = {
   concurrencyGroupRepo?: ConcurrencyGroupRepo;
   taskRepo?: TaskRepo;
   grantRequestRepo?: GrantRequestRepo;
+  machineRepo?: MachineRepo;
   taskSummaryReader?: TaskSummaryReader;
   taskRunRepo?: TaskRunRepo;
   artifactRepo?: ArtifactRepo;
@@ -268,6 +275,7 @@ export type CreateAppContextOverrides = {
   artifactFailureRepo?: ArtifactFailureRepo;
   pipelineGraphRepo?: PipelineGraphRepo;
   pipelineGraphVersionRepo?: PipelineGraphVersionRepo;
+  builderDraftRepo?: BuilderDraftRepo;
   automationRepo?: AutomationRepo;
   automationScheduleRepo?: AutomationScheduleRepo;
   workItemAutomationRepo?: WorkItemAutomationRepo;
@@ -353,6 +361,8 @@ export type CreateAppContextOverrides = {
   logger?: Logger;
   analytics?: AnalyticsPort;
   workSignal?: WorkSignal;
+  /** The uncached presence source; `createAppContext` wraps it in the per-project cache. */
+  workSignalPresence?: WorkSignalPresence;
   workNotifier?: WorkNotifier;
   workSignalConnection?: WorkSignalConnectionConfig | null;
   logFeedConnection?: LogFeedConnectionConfig | null;
@@ -426,6 +436,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const taskRepo = overrides?.taskRepo ?? new DrizzleTaskRepo(logger);
   const grantRequestRepo =
     overrides?.grantRequestRepo ?? new DrizzleGrantRequestRepo();
+  const machineRepo =
+    overrides?.machineRepo ?? new DrizzleMachineRepo(logger);
   const taskSummaryReader =
     overrides?.taskSummaryReader ?? new DrizzleTaskSummaryReader();
   const taskRunRepo =
@@ -444,6 +456,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const pipelineGraphVersionRepo =
     overrides?.pipelineGraphVersionRepo ??
     new DrizzlePipelineGraphVersionRepo(logger);
+  const builderDraftRepo =
+    overrides?.builderDraftRepo ?? new DrizzleBuilderDraftRepo();
   const automationRepo =
     overrides?.automationRepo ?? new DrizzleAutomationRepo(logger);
   const automationScheduleRepo =
@@ -650,7 +664,12 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const runAfterResponse = (task: Promise<unknown>) => {
     scheduleBackgroundTask(task, logger);
   };
-  const workSignal = overrides?.workSignal ?? createWorkSignalFromEnv(logger);
+  const envWorkSignal = createWorkSignalFromEnv(logger);
+  const workSignal = overrides?.workSignal ?? envWorkSignal;
+  const workSignalPresence: WorkSignalPresence = new CachedWorkSignalPresence(
+    overrides?.workSignalPresence ?? envWorkSignal,
+    timeProvider,
+  );
   const workNotifier: WorkNotifier =
     overrides?.workNotifier ?? new AsyncLocalWorkNotifier(logger);
   const workSignalConnection =
@@ -814,6 +833,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     concurrencyGroupRepo,
     taskRepo,
     grantRequestRepo,
+    /** Users' CLI installs and the projects they poll (ADR 0028). */
+    machineRepo,
     taskGroup,
     taskSummaryReader,
     taskRunRepo,
@@ -826,6 +847,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     artifactFailureRepo,
     pipelineGraphRepo,
     pipelineGraphVersionRepo,
+    /** Deletes a designer chat's draft versions when the chat is deleted. */
+    builderDraftRepo,
     automationRepo,
     automationScheduleRepo,
     workItemAutomationRepo,
@@ -910,6 +933,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
      */
     runAfterResponse,
     workSignal,
+    /** Which machines hold a push socket per project, cached a few seconds (ADR 0028). */
+    workSignalPresence,
     workNotifier,
     workSignalConnection,
     logFeedConnection,

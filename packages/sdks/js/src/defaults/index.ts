@@ -10,6 +10,7 @@ export {
   getArtifactRetentionSettings,
   getConfigFilePath,
   getOrCreateAnonymousId,
+  getOrCreateMachineId,
   isTelemetryDisabled,
   loadConfigFile,
   setTelemetryDisabled,

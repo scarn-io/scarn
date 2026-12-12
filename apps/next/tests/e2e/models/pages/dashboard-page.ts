@@ -1,7 +1,8 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { ProjectsPage } from "./projects-page";
 import { ProjectSettingsPage } from "./project-settings-page";
-import { ProjectNewTaskPage } from "./project-new-task-page";
+import type { ProjectNewTaskPage } from "./project-new-task-page";
+import { ProjectSetupPage } from "./project-setup-page";
 import { type ProjectRouteLocation, projectRoutePath } from "./project-route";
 import { assertPageUrl } from "./page-url";
 
@@ -55,6 +56,8 @@ export class DashboardPage {
     await detailsStep.getByRole("button", { name: "Continue" }).click();
 
     await this.page.getByRole("button", { name: "Skip for now" }).click();
-    return ProjectNewTaskPage.fromPage(this.page);
+    const setup = await ProjectSetupPage.fromPage(this.page);
+    await expect(setup.progress).toBeVisible();
+    return setup.goToNewTask();
   }
 }

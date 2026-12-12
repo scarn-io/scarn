@@ -25,6 +25,10 @@ const versionRow = (
   schemaVersion,
   contentHash: "hash",
   publishedAt: new Date("2026-11-01T00:00:00.000Z"),
+  status: "active" as const,
+  builderSessionId: null,
+  savedByTaskRunId: null,
+  baseVersion: null,
 });
 
 describe("automation document stored read", () => {

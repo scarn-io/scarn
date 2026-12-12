@@ -31,7 +31,8 @@ export interface ValidationError {
   hint?: string;
 }
 
-export type ValidationWarningCode = "PIPELINE_CONVERSATION_KEY_PARALLEL";
+export type ValidationWarningCode =
+  "PIPELINE_CONVERSATION_KEY_PARALLEL" | "PIPELINE_UNGATED_SIDE_EFFECT";
 
 /** Something valid that probably doesn't do what the author meant. It never blocks publishing. */
 export interface ValidationWarning {

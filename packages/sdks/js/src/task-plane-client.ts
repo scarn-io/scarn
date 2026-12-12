@@ -19,6 +19,7 @@ import type {
   PostApiTaskRunsByTaskRunIdWorkItemSourceCursorData,
   PostApiTaskRunsByTaskRunIdYieldsData,
   PostApiTaskRunsClaimsData,
+  PostApiProjectsByProjectIdWorkSignalTokenData,
 } from "./generated/types.gen";
 
 type TaskRunRef = { taskRunId: string };
@@ -255,15 +256,11 @@ const buildTaskPlaneClient = (taskRuns: TaskRuns) => {
     /** Not unwrapped: callers read `response.status` (404 = push unavailable). */
     issueWorkSignalToken: ({
       projectId,
-      workerId,
+      ...body
     }: {
       projectId: string;
-      workerId?: string | undefined;
-    }) =>
-      taskRuns.issueWorkSignalToken({
-        path: { projectId },
-        body: workerId === undefined ? {} : { workerId },
-      }),
+    } & PostApiProjectsByProjectIdWorkSignalTokenData["body"]) =>
+      taskRuns.issueWorkSignalToken({ path: { projectId }, body }),
     /** Not unwrapped: callers read `response.status` (404 = live log feed unavailable). */
     issueLogFeedWriteToken: ({
       taskRunId,

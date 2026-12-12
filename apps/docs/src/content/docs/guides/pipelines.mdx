@@ -772,6 +772,7 @@ reviewFix.next({
 - After the decision, read the step's result back with `nodes.<step>.result`. That's always valid, because the step ran on every path to its `wait`.
 - A route can go anywhere, including back to an earlier step with `result.body` as an arg, as `revise` does above (its `run.input.title` needs `flow: (run) => [...]`, see [Input](#input)). A loop like that has no default limit; set `maxRuns` on the node and catch `Scarn.MaxRunsExceeded` to cap it.
 - The run shows **waiting** only when waits are the only open work. If other lanes are still running, it stays **active**.
+- A step has side effects when it has a grant other than `read`, or a `readWrite` repo (the default when it sets no `repo`). MCP servers don't count. When the run can reach such a step without passing a decision's routes, validation warns `PIPELINE_UNGATED_SIDE_EFFECT`. It's only a warning: the pipeline is still valid. [Starters](/scarn/how-to/start-from-a-starter/) put a decision before every such step.
 
 ## Routes, splits and merges
 

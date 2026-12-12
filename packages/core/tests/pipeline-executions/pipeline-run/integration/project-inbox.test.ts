@@ -15,6 +15,7 @@ import { createTestUserAndSession } from "tests/projects/project/integration/aut
 import {
   at,
   createInboxProject,
+  seedAutomation,
   seedQuestion,
   seedRun,
   seedWaitVisit,
@@ -258,6 +259,52 @@ describe("project inbox", () => {
         badgeCount: 7,
         waitingOnOthers: 1,
       });
+    },
+  );
+
+  concurrentTest(
+    "an automation's run waits on whoever enabled the automation",
+    async () => {
+      const { userId } = requireOwner();
+      const { projectId, member } = await createProject();
+      const automationId = await seedAutomation(projectId, member.userId);
+      const automated = await seedRun({
+        projectId,
+        createdByUserId: userId,
+        triggeredByUserId: null,
+        startedByAutomationId: automationId,
+      });
+      const decisionVisitId = await seedWaitVisit(
+        automated.runId,
+        "approve",
+        1,
+      );
+      const question = await seedQuestion({
+        projectId,
+        workItemId: automated.workItemId,
+        runId: automated.runId,
+        minute: 2,
+      });
+      const personStarted = await seedRun({
+        projectId,
+        createdByUserId: userId,
+        triggeredByUserId: userId,
+      });
+      await seedWaitVisit(personStarted.runId, "approve", 3);
+
+      const { waits } = await unwrapAsync(
+        inbox(projectId).waits.get({ headers: { ...member.authHeaders } }),
+      );
+
+      expect(waits.map((wait) => [wait.kind, wait.visitId])).toEqual([
+        ["reply", question.visitId],
+        ["decision", decisionVisitId],
+      ]);
+      for (const wait of waits) {
+        expect(wait.waitingOn.map((person) => person.userId).sort()).toEqual(
+          [parseUuidV7(userId), parseUuidV7(member.userId)].sort(),
+        );
+      }
     },
   );
 

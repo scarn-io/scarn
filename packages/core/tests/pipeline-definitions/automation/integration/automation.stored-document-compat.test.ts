@@ -50,7 +50,7 @@ const insertAutomation = async (
   });
   await repo.insert(created);
   if (enabled) {
-    await repo.update(created.setEnabled(true, new Date()));
+    await repo.update(created.enable(createUuidV7(), new Date()));
   }
   await getDb().insert(automationVersions).values({
     id: createUuidV7(),
@@ -88,7 +88,7 @@ describe("automation stored document compatibility", () => {
       v1Fixture.document.key,
       v1Fixture,
     );
-    const version = await repo.loadLatestVersion(automationId);
+    const version = await repo.loadLatestActiveVersion(automationId);
     expect<object | undefined>(version?.document).toEqual(v1Fixture.document);
   });
 
@@ -105,11 +105,9 @@ describe("automation stored document compatibility", () => {
       const automationId = await insertAutomation(projectId, "keyless", {
         document,
       });
-      const before = await repo.loadLatestVersion(automationId);
+      const before = await repo.loadLatestActiveVersion(automationId);
 
-      await getDb().execute(
-        sql.raw(await readBackfillRuleKeysStatement()),
-      );
+      await getDb().execute(sql.raw(await readBackfillRuleKeysStatement()));
 
       const [row] = await getDb()
         .select({ document: automationVersions.document })
@@ -121,7 +119,7 @@ describe("automation stored document compatibility", () => {
         "rule-2",
         "rule-3",
       ]);
-      const after = await repo.loadLatestVersion(automationId);
+      const after = await repo.loadLatestActiveVersion(automationId);
       expect<object | undefined>(after?.document).toEqual(before?.document);
     },
   );

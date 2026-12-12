@@ -24,6 +24,7 @@ export const reproductionSteps: StepCatalog = {
       ["summary"],
     ),
     errors: [],
+    sideEffects: false,
   },
   "failing-test": {
     ...(failingTest as NonNullable<typeof failingTest>),

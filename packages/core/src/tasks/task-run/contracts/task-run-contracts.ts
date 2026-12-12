@@ -7,6 +7,7 @@ import { repoConfigSchema } from "@scarn/core/common/contracts/repo-config";
 import { healthChecksSchema } from "@scarn/core/common/contracts/health-checks";
 import { openCodeMcpServersSchema } from "@scarn/core/common/contracts/opencode-mcp";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
+import { machineIdSchema } from "@scarn/core/machines/machine/contracts/machine-contracts";
 import { z } from "zod";
 import {
   stepDefinitionEntrypointSchema,
@@ -152,6 +153,8 @@ export const claimTaskRunsInputSchema = z.object({
   batchSize: z.number().int().positive().max(100).default(1),
   leaseDurationSeconds: z.number().int().positive().max(3600).default(30),
   workItemId: z.string().trim().min(1).optional(),
+  /** The worker's machine; records that it polled the project (ADR 0028). */
+  machineId: machineIdSchema.optional(),
 });
 
 export const taskRunClaimCommandInputSchema = z.object({

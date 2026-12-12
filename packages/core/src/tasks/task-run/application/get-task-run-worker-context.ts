@@ -4,7 +4,6 @@ import {
 } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import { Result } from "@scarn/core/lib/result";
-import { assertNever } from "@scarn/core/lib/assert-never";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
 import { inlineConfigFieldsFromTaskExecutionConfig } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-contract-mapper";
@@ -33,10 +32,13 @@ import {
   type ConversationContinuation,
 } from "./task-run-worker-context-conversation";
 import {
-  buildRepoAskPromptLines,
   chatCheckoutBranch,
   type ChatRepoContext,
 } from "./task-run-worker-context-repo-ask";
+import {
+  buildChatPromptText,
+  CURRENT_EXECUTION_INFO_RELATIVE_PATH,
+} from "./task-run-worker-context-chat-prompt";
 import { assertClaimOwnership } from "./task-run-claim-helpers";
 import {
   resolveRunEnvironment,
@@ -44,11 +46,16 @@ import {
 } from "./task-run-worker-context-environment";
 import type { TaskRunHistoryReader } from "./task-run-history-reader";
 import type { TaskRunRepo } from "./task-run-repo";
-import type { TaskRunEntity } from "../domain/task-run-entity";
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import type { TaskRunStepKeyReader } from "./task-run-step-key-reader";
 import { loadTaskFacts } from "./task-run-worker-context-task-facts";
 import { memoizedRunArtifacts } from "./task-run-worker-context-run-artifacts";
+import { workerTaskInstructions } from "./task-run-worker-context-task-instructions";
+import {
+  loadDesignerCatalog,
+  type DesignerCatalog,
+  type DesignerCatalogDeps,
+} from "./task-run-worker-context-designer-catalog";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
 import {
@@ -67,8 +74,6 @@ import {
   workItemPromptLine,
 } from "./task-run-worker-context-tool-lines";
 
-const CURRENT_EXECUTION_INFO_RELATIVE_PATH =
-  ".scarn/current-execution/execution.json";
 const STEP_INSTRUCTIONS_PLACEHOLDER = "__SCARN_STEP_INSTRUCTIONS__";
 
 function buildPromptText(input: {
@@ -83,6 +88,8 @@ function buildPromptText(input: {
   /** Turn 1 of a follow-up: `continuation` is the conversation and its new messages. */
   followUp: boolean;
   chat: ChatRepoContext | null;
+  /** A designer chat's project catalog, for a fresh session's context. */
+  designerCatalog: DesignerCatalog | null;
   baseWorkBranch: string | null;
   stepBaseBranch: string | null;
   turnsRemaining: number | null;
@@ -91,20 +98,11 @@ function buildPromptText(input: {
   grantRequests: boolean;
 }): string {
   if (input.chat && input.continuation) {
-    return [
-      `You are answering questions in a Scarn repo conversation for project ${input.projectId}.`,
-      `Task run id: ${input.taskRunId}`,
-      "",
-      "Step instructions:",
-      input.prompt,
-      "",
-      ...buildRepoAskPromptLines(input.chat),
-      TASK_READ_PROMPT_LINE,
-      "",
-      ...buildChatPromptLines(input.continuation),
-      `Current execution metadata file: \`${CURRENT_EXECUTION_INFO_RELATIVE_PATH}\``,
-      "It contains the current task run id.",
-    ].join("\n");
+    return buildChatPromptText({
+      ...input,
+      chat: input.chat,
+      continuation: input.continuation,
+    });
   }
   return [
     `You are executing a Scarn step for project ${input.projectId}.`,
@@ -150,27 +148,6 @@ function buildPromptText(input: {
   ].join("\n");
 }
 
-const workerTaskInstructions = (task: TaskRunEntity) => {
-  switch (task.kind) {
-    case "agent":
-      return { prompt: task.prompt, entrypointJson: null, toolCall: null };
-    case "code":
-      return {
-        prompt: null,
-        entrypointJson: task.entrypointJson,
-        toolCall: null,
-      };
-    case "mcp_tool":
-      return {
-        prompt: null,
-        entrypointJson: null,
-        toolCall: task.toolCallJson,
-      };
-    default:
-      return assertNever(task);
-  }
-};
-
 export const getTaskRunWorkerContext = async (
   taskIdInput: GetTaskRunInput,
   input: GetTaskRunWorkerContextInput,
@@ -191,7 +168,8 @@ export const getTaskRunWorkerContext = async (
     usernameReader,
     orgRepo,
     grantRequestRepo,
-  }: {
+    ...catalogDeps
+  }: DesignerCatalogDeps & {
     userAuthz: UserAuthorizationService;
     projectRepo: ProjectRepo;
     taskRepo: Pick<TaskRepo, "loadRunFacts" | "listLiveByConversationId">;
@@ -304,7 +282,15 @@ export const getTaskRunWorkerContext = async (
         baseCommit: task.baseCommit,
         gitCredentials: inline.repo.gitCredentials,
         grants,
+        designer: facts.designer,
       }
+    : null;
+  const designerCatalog = chat?.designer
+    ? await loadDesignerCatalog(task.projectId, {
+        ...catalogDeps,
+        stepDefinitionRepo,
+        taskExecutionConfigRepo,
+      })
     : null;
   const { continuation, restoreSession } = await loadRunContinuation({
     task,
@@ -398,6 +384,7 @@ export const getTaskRunWorkerContext = async (
         continuation,
         followUp: followUpConversationId !== null,
         chat,
+        designerCatalog,
         baseWorkBranch,
         stepBaseBranch,
         turnsRemaining,

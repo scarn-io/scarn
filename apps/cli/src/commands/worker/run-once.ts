@@ -24,6 +24,7 @@ import {
 } from "@scarn/worker";
 import type { Logger } from "../../lib/logger";
 import { resolveWorkerVersion } from "../../lib/worker-version";
+import { createCliMachineReporter } from "../../lib/machine-reporter";
 import {
   resolveWorkTarget,
   type ResolveWorkTargetInput,
@@ -83,6 +84,7 @@ export async function runWorkerOnce(
       readLocalEnv: () => readLocalEnv(target.repoDir),
       slots: borrowed,
       reporter,
+      machine: createCliMachineReporter(),
       dest: deps.dest,
     });
     logger.info(

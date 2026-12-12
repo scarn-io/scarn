@@ -24,13 +24,18 @@ export const labelsSchema = z.array(z.string().trim().min(1).max(200)).max(50);
  * one grant per source. A step's work-item grants never go beyond what the
  * claiming user may do: every use also checks the user's project permission.
  *
+ * `create` on `pipelineDraft`, scope `project`, lets the agent save builder
+ * drafts (steps, a pipeline, an automation) under its chat's builder session.
+ * Drafts never run until someone saves the session. Any step may hold it;
+ * every use also needs the claiming user's `pipelines:write`.
+ *
  * `read` includes the item's posted comments under the same scope, with no
  * additional permission. It excludes pending drafts, conversations, execution
  * transcripts and attachment downloads. Reading does not allow posting comments;
  * that requires `comment`. Related-item summaries do not include comments: read
  * the related item explicitly with a grant covering it.
  */
-export const grantResourceValues = ["workItem"] as const;
+export const grantResourceValues = ["workItem", "pipelineDraft"] as const;
 export const grantActionValues = [
   "read",
   "update",
@@ -64,7 +69,7 @@ const resource = z.literal("workItem");
 const scope = z.enum(changeScopeValues);
 const keyPrefix = grantKeyPrefixSchema.optional();
 
-export const grantSchema = z.discriminatedUnion("action", [
+const workItemGrantSchema = z.discriminatedUnion("action", [
   z.object({
     resource,
     action: z.literal("read"),
@@ -106,17 +111,42 @@ export const grantSchema = z.discriminatedUnion("action", [
   ]),
 ]);
 
+const pipelineDraftCreateGrantSchema = z.object({
+  resource: z.literal("pipelineDraft"),
+  action: z.literal("create"),
+  scope: z.literal("project"),
+});
+
+export const grantSchema = z.discriminatedUnion("resource", [
+  workItemGrantSchema,
+  pipelineDraftCreateGrantSchema,
+]);
+
 export type Grant = z.infer<typeof grantSchema>;
+/** A grant on work items. */
+export type WorkItemGrant = z.infer<typeof workItemGrantSchema>;
+/** The `pipelineDraft:create` grant on `project`. */
+export type PipelineDraftCreateGrant = z.infer<
+  typeof pipelineDraftCreateGrantSchema
+>;
 /** A `create` grant on `project`. */
 export type ProjectCreateGrant = Extract<
-  Grant,
+  WorkItemGrant,
   { action: "create"; scope: "project" }
 >;
 /** An `update` grant on `project`. */
 export type ProjectUpdateGrant = Extract<
-  Grant,
+  WorkItemGrant,
   { action: "update"; scope: "project" }
 >;
+
+/** Whether `grant` is on work items. */
+export const isWorkItemGrant = (grant: Grant): grant is WorkItemGrant =>
+  grant.resource === "workItem";
+
+/** Whether `grants` hold `pipelineDraft:create` on `project`. */
+export const holdsPipelineDraftCreate = (grants: readonly Grant[]): boolean =>
+  grants.some((grant) => grant.resource === "pipelineDraft");
 
 /** A grant's `(resource, action, scope, keyPrefix)`. */
 export const grantKey = (grant: Grant) =>
@@ -270,6 +300,7 @@ const projectGrantFor = <G extends ProjectCreateGrant | ProjectUpdateGrant>(
 ): G | undefined => {
   const covering = grants.filter(
     (grant): grant is G =>
+      grant.resource === "workItem" &&
       grant.action === action &&
       grant.scope === "project" &&
       platformKey.startsWith((grant as G).keyPrefix ?? ""),
@@ -303,10 +334,12 @@ export const findGrant = <A extends GrantAction>(
   grants: readonly Grant[],
   action: A,
   scope: GrantScope,
-): Extract<Grant, { action: A }> | undefined =>
+): Extract<WorkItemGrant, { action: A }> | undefined =>
   grants.find(
-    (grant): grant is Extract<Grant, { action: A }> =>
-      grant.action === action && grant.scope === scope,
+    (grant): grant is Extract<WorkItemGrant, { action: A }> =>
+      grant.resource === "workItem" &&
+      grant.action === action &&
+      grant.scope === scope,
   );
 
 /**
@@ -314,7 +347,7 @@ export const findGrant = <A extends GrantAction>(
  * null when every label is in the grant's labels.
  */
 export const grantLabelsRefusal = (
-  grant: Extract<Grant, { labels: string[] }>,
+  grant: Extract<WorkItemGrant, { labels: string[] }>,
   labels: readonly string[],
   workItemId: string,
 ): string | null => {

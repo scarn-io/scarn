@@ -71,13 +71,22 @@ type SetAutomationEnabledDeps = {
   dbExecutor?: DbExecutor | undefined;
 };
 
-const enable = async (
+/**
+ * Enables a locked project automation inside the caller's transaction and
+ * records who enabled it: fails when the project would go over its schedule
+ * limit, and makes the schedules due at their next cron time.
+ */
+export const enableAutomation = async (
   automation: AutomationEntity,
+  byUserId: UuidV7,
   {
     automationRepo,
     automationScheduleRepo,
     timeProvider,
-  }: SetAutomationEnabledDeps,
+  }: Pick<
+    SetAutomationEnabledDeps,
+    "automationRepo" | "automationScheduleRepo" | "timeProvider"
+  >,
   tx: DbExecutor,
 ): Promise<Result<AutomationEntity, CoreError>> => {
   const schedules = await automationScheduleRepo.listLiveByAutomationId(
@@ -101,15 +110,15 @@ const enable = async (
     tx,
   );
   return Result.ok(
-    await automationRepo.update(automation.setEnabled(true, now), tx),
+    await automationRepo.update(automation.enable(byUserId, now), tx),
   );
 };
 
 /**
  * `POST /projects/:projectId/automations/:key/enable|disable`. Only project
  * automations can be enabled: a work-item automation is a `400`. Enabling
- * makes the automation's schedules due at their next cron time, with no
- * backfill, and fails when the project would go over its schedule limit.
+ * records the caller as who enabled it and makes the automation's schedules
+ * due at their next cron time, with no backfill, and fails when the project would go over its schedule limit.
  * Disabling leaves the schedules as they are; the tick skips them.
  * Enabling an automation with a `slack.mention` rule warns about every other
  * enabled automation that has one too (decision 20); disabling never warns.
@@ -149,10 +158,10 @@ export const setAutomationEnabled = async (
     let updated = automation;
     if (automation.enabled !== enabled) {
       const changed = enabled
-        ? await enable(automation, deps, tx)
+        ? await enableAutomation(automation, userAuthz.actorId, deps, tx)
         : Result.ok(
             await automationRepo.update(
-              automation.setEnabled(false, timeProvider.now()),
+              automation.disable(timeProvider.now()),
               tx,
             ),
           );
@@ -161,7 +170,7 @@ export const setAutomationEnabled = async (
       }
       updated = changed.value;
     }
-    const latestVersion = await automationRepo.loadLatestVersion(
+    const latestVersion = await automationRepo.loadLatestActiveVersion(
       updated.id,
       tx,
     );

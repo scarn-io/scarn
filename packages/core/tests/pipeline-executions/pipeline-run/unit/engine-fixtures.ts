@@ -44,16 +44,19 @@ export const bugSteps: StepCatalog = {
     }),
     resultSchema: evaluateResult,
     errors: [],
+    sideEffects: false,
   },
   "reproduce-from-session": {
     inputSchema: reproduceInput,
     resultSchema: reproduceResult,
     errors: [],
+    sideEffects: false,
   },
   "reproduce-from-logs": {
     inputSchema: reproduceInput,
     resultSchema: reproduceResult,
     errors: ["LogsUnavailable"],
+    sideEffects: false,
   },
   "failing-test": {
     inputSchema: obj("FailingTestInput", {
@@ -62,6 +65,7 @@ export const bugSteps: StepCatalog = {
     }),
     resultSchema: failingTestResult,
     errors: [],
+    sideEffects: false,
   },
   "propose-fix": {
     inputSchema: obj("ProposeFixInput", {
@@ -71,6 +75,7 @@ export const bugSteps: StepCatalog = {
     }),
     resultSchema: proposeFixResult,
     errors: [],
+    sideEffects: false,
   },
   fix: {
     inputSchema: obj(
@@ -86,6 +91,7 @@ export const bugSteps: StepCatalog = {
     ),
     resultSchema: fixResult,
     errors: ["MergeConflict"],
+    sideEffects: false,
   },
 };
 
@@ -321,11 +327,13 @@ export const decisionSteps: StepCatalog = {
     ),
     resultSchema: plan,
     errors: [],
+    sideEffects: false,
   },
   "apply-fix": {
     inputSchema: obj("ApplyFixInput", { plan }),
     resultSchema: obj("ApplyFixResult", { changed: { type: "boolean" } }),
     errors: [],
+    sideEffects: false,
   },
 };
 

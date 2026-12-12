@@ -1,0 +1,100 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`scarn init — AI step output ANTHROPIC_API_KEY in the environment 1`] = `
+"success: AI provider ready (anthropic) — using ANTHROPIC_API_KEY from your environment
+= {"status":"connected","providers":["anthropic"]}"
+`;
+
+exports[`scarn init — AI step output OPENAI_API_KEY in the environment 1`] = `
+"success: AI provider ready (openai) — using OPENAI_API_KEY from your environment
+= {"status":"connected","providers":["openai"]}"
+`;
+
+exports[`scarn init — AI step output already connected through OpenCode 1`] = `
+"success: AI provider ready (anthropic, openai)
+= {"status":"connected","providers":["anthropic","openai"]}"
+`;
+
+exports[`scarn init — AI step output Codex detected 1`] = `
+"info: Connect your AI
+info: Scarn runs pipeline steps and the designer on OpenCode, which needs its own connection to a model.
+info: You have Codex. Opening OpenAI's “Sign in with ChatGPT” so your ChatGPT subscription runs your pipelines — approve it in the browser.
+> provision runtime
+finish: Opening the provider connection…
+> opencode auth login openai --method chatgpt-token-sharing
+start: scarn init
+success: AI provider ready (openai)
+= {"status":"connected","providers":["openai"]}"
+`;
+
+exports[`scarn init — AI step output Claude Code detected 1`] = `
+"info: Connect your AI
+info: Scarn runs pipeline steps and the designer on OpenCode, which needs its own connection to a model.
+info: You have Claude Code. Paste an Anthropic API key from console.anthropic.com — a Claude Pro/Max subscription can't be used here.
+> provision runtime
+finish: Opening the provider connection…
+> opencode auth login anthropic --method key
+start: scarn init
+success: AI provider ready (anthropic)
+= {"status":"connected","providers":["anthropic"]}"
+`;
+
+exports[`scarn init — AI step output neither detected, Anthropic chosen 1`] = `
+"info: Connect your AI
+info: Scarn runs pipeline steps and the designer on OpenCode, which needs its own connection to a model.
+> prompt: Which AI should Scarn use?
+> provision runtime
+finish: Opening the provider connection…
+> opencode auth login anthropic --method key
+start: scarn init
+success: AI provider ready (anthropic)
+= {"status":"connected","providers":["anthropic"]}"
+`;
+
+exports[`scarn init — AI step output neither detected, choice cancelled 1`] = `
+"info: Connect your AI
+info: Scarn runs pipeline steps and the designer on OpenCode, which needs its own connection to a model.
+> prompt: Which AI should Scarn use?
+warn: No AI provider connected
+info: Connect one later: run \`scarn init\` again in a terminal, or export OPENAI_API_KEY or ANTHROPIC_API_KEY.
+= {"status":"not-connected"}"
+`;
+
+exports[`scarn init — AI step output login quit without connecting 1`] = `
+"info: Connect your AI
+info: Scarn runs pipeline steps and the designer on OpenCode, which needs its own connection to a model.
+info: You have Codex. Opening OpenAI's “Sign in with ChatGPT” so your ChatGPT subscription runs your pipelines — approve it in the browser.
+> provision runtime
+finish: Opening the provider connection…
+> opencode auth login openai --method chatgpt-token-sharing
+start: scarn init
+warn: No AI provider connected
+info: Connect one later: run \`scarn init\` again in a terminal, or export OPENAI_API_KEY or ANTHROPIC_API_KEY.
+= {"status":"not-connected"}"
+`;
+
+exports[`scarn init — AI step output login fails 1`] = `
+"info: Connect your AI
+info: Scarn runs pipeline steps and the designer on OpenCode, which needs its own connection to a model.
+info: You have Claude Code. Paste an Anthropic API key from console.anthropic.com — a Claude Pro/Max subscription can't be used here.
+> provision runtime
+finish: Opening the provider connection…
+> opencode auth login anthropic --method key
+start: scarn init
+warn: \`opencode auth login\` exited with code 1.
+warn: No AI provider connected
+info: Connect one later: run \`scarn init\` again in a terminal, or export OPENAI_API_KEY or ANTHROPIC_API_KEY.
+= {"status":"not-connected"}"
+`;
+
+exports[`scarn init — AI step output --no-ai 1`] = `
+"info: Skipped connecting an AI provider (--no-ai). Run \`scarn init\` again to connect one.
+= {"status":"skipped"}"
+`;
+
+exports[`scarn init — AI step output non-interactive terminal 1`] = `
+"warn: No AI provider connected
+info: Connecting an AI provider needs an interactive terminal.
+info: Connect one later: run \`scarn init\` again in a terminal, or export OPENAI_API_KEY or ANTHROPIC_API_KEY.
+= {"status":"not-connected"}"
+`;

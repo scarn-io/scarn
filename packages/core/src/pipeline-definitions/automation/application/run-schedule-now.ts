@@ -19,7 +19,7 @@ import { fireSchedule, type FireScheduleDeps } from "./fire-schedule";
 
 export type RunScheduleNowDeps = FireScheduleDeps & {
   userAuthz: UserAuthorizationService;
-  automationRepo: Pick<AutomationRepo, "findByKey" | "loadLatestVersion">;
+  automationRepo: Pick<AutomationRepo, "findByKey" | "loadLatestActiveVersion">;
   automationScheduleRepo: Pick<
     AutomationScheduleRepo,
     "findLive" | "recordFired" | "recordSkipped"
@@ -89,7 +89,7 @@ export const runScheduleNow = async (
         schedule,
         automation: {
           automation,
-          latestVersion: await automationRepo.loadLatestVersion(
+          latestVersion: await automationRepo.loadLatestActiveVersion(
             automation.id,
             tx,
           ),
