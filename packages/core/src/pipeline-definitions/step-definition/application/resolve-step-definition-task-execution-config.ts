@@ -23,6 +23,9 @@ import {
   StepEnvironmentNotFoundError,
 } from "../domain/step-named-environment-errors";
 
+/** What the resolver reads: the step input without its version. */
+type StepDefinitionContentInput = Omit<CreateStepDefinitionInput, "version">;
+
 export type ResolveStepDefinitionTaskExecutionConfigDeps =
   ResolveTaskExecutionConfigDeps & {
     environmentRepo: Pick<EnvironmentRepo, "findLiveWithLatestVersionByName">;
@@ -35,7 +38,7 @@ export type ResolveStepDefinitionTaskExecutionConfigDeps =
  * read its declared, non-secret vars.
  */
 const assertNamedEnvironmentFits = async (
-  input: CreateStepDefinitionInput,
+  input: StepDefinitionContentInput,
   name: string,
   environmentRepo: ResolveStepDefinitionTaskExecutionConfigDeps["environmentRepo"],
   dbExecutor: DbExecutor,
@@ -61,7 +64,7 @@ const assertNamedEnvironmentFits = async (
  * non-secret var of the step's environment.
  */
 const assertBaseBranchFitsVars = (
-  input: CreateStepDefinitionInput,
+  input: StepDefinitionContentInput,
   vars: readonly BaseBranchEnvVar[],
   environmentName?: string,
 ): void => {
@@ -81,7 +84,7 @@ const assertBaseBranchFitsVars = (
  * transaction that persists the step definition.
  */
 export const resolveStepDefinitionTaskExecutionConfig = async (
-  input: CreateStepDefinitionInput,
+  input: StepDefinitionContentInput,
   {
     taskExecutionConfigRepo,
     environmentRepo,

@@ -9,7 +9,7 @@
  * hand-written tool may omit them, and they are then derived from zod.
  */
 import type { ZodType } from "zod";
-import { toJSONSchema, type $ZodType } from "zod/v4/core";
+import { schemaToJson } from "../steps/json-schema";
 import type { JsonSchema } from "../../contracts/pipeline-document/json";
 
 type McpToolBaseOptions<TInput extends ZodType> = {
@@ -165,7 +165,7 @@ export function isMcpToolCatalog(value: unknown): value is McpToolCatalog {
 }
 
 function zodToJsonSchema(schema: ZodType): JsonSchema {
-  return toJSONSchema(schema as unknown as $ZodType) as JsonSchema;
+  return schemaToJson(schema);
 }
 
 function frozenJsonSchema(schema: JsonSchema): JsonSchema {

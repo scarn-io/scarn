@@ -5,7 +5,11 @@
  */
 import { z } from "zod";
 import { managedConnectionNameSchema } from "../../managed-connections";
-import type { EnvInherit, EnvSecret } from "../../definitions/steps/env";
+import {
+  reviveEnvRef,
+  type EnvInherit,
+  type EnvSecret,
+} from "../../definitions/steps/env";
 
 /** The managed connection `oauth` uses when `connection` is left out. */
 export const DEFAULT_ATLASSIAN_CONNECTION = "atlassian";
@@ -93,7 +97,13 @@ export function parseJiraAuth(
   auth: JiraAuth | undefined,
 ): JiraAuth {
   const parsed = jiraAuthSchema.safeParse(
-    auth ?? { type: "oauth", connection: DEFAULT_ATLASSIAN_CONNECTION },
+    auth?.type === "apiKey"
+      ? {
+          ...auth,
+          email: reviveEnvRef(auth.email),
+          token: reviveEnvRef(auth.token),
+        }
+      : (auth ?? { type: "oauth", connection: DEFAULT_ATLASSIAN_CONNECTION }),
   );
   if (!parsed.success) {
     const issue = parsed.error.issues[0];

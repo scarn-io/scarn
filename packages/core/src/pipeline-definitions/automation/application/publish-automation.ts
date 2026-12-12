@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { CoreValidationError, PersistenceError } from "@scarn/core/lib/errors";
+import { CoreValidationError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import { canonicalJson } from "@scarn/core/lib/canonical-json";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
@@ -28,8 +28,13 @@ import {
   type PublishAutomationInput,
   type PublishAutomationResult,
 } from "../contracts/automation-contracts";
-import { AutomationEntity } from "../domain/automation-entity";
 import { AutomationVersionEntity } from "../domain/automation-version-entity";
+import type { SetupRepo } from "@scarn/core/pipeline-definitions/setup/application/setup-repo";
+import {
+  assertDirectWriteAllowed,
+  takesOverSetupKeys,
+} from "@scarn/core/pipeline-definitions/setup/application/take-over-setup-key";
+import { takeOverAutomation } from "./take-over-automation";
 import type { AutomationRepo } from "./automation-repo";
 import type { AutomationScheduleRepo } from "./automation-schedule-repo";
 import type { AutomationEventRuleRepo } from "./automation-event-rule-repo";
@@ -44,13 +49,22 @@ import {
   type IntegrationRuleCheckDeps,
 } from "./integration-rule-checks";
 import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
+import {
+  actorProvenance,
+  versionProvenance,
+  type VersionOriginInput,
+  type VersionProvenanceInput,
+} from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import { automationToContract } from "./automation-contract-mapper";
+import { lockOrCreateAutomation } from "./lock-or-create-automation";
 import {
   checkRuleConcurrencyGroups,
   checkScheduleLimit,
   syncAutomationSchedules,
   syncAutomationEventRules,
 } from "./automation-schedules";
+
+export { lockOrCreateAutomation };
 
 export type PublishAutomationDeps = IntegrationRuleCheckDeps & {
   automationRepo: AutomationRepo;
@@ -158,7 +172,9 @@ const validate = async (
   }
   const pipelineVersions = await activePipelineVersions(
     projectId,
-    keys.pipelines.filter((pipelineKey) => !overrides.pipelines?.has(pipelineKey)),
+    keys.pipelines.filter(
+      (pipelineKey) => !overrides.pipelines?.has(pipelineKey),
+    ),
     deps.pipelineGraphRepo,
     tx,
   );
@@ -282,40 +298,11 @@ export const prepareAutomationVersion = async (
   });
 };
 
-/** The automation with this key, created (disabled, with no versions) when the project has none. */
-export const lockOrCreateAutomation = async (
-  projectId: UuidV7,
-  document: AutomationDocument,
-  deps: PublishAutomationDeps,
-  tx: DbExecutor,
-): Promise<AutomationEntity> => {
-  const existing = await deps.automationRepo.lockByKey(
-    projectId,
-    document.key,
-    tx,
-  );
-  if (existing) {
-    return existing;
-  }
-  await deps.automationRepo.insert(
-    AutomationEntity.create({
-      projectId,
-      key: document.key,
-      title: document.title ?? null,
-      scope: document.scope,
-    }),
-    tx,
-  );
-  const locked = await deps.automationRepo.lockByKey(
-    projectId,
-    document.key,
-    tx,
-  );
-  if (!locked) {
-    throw new PersistenceError(`Automation '${document.key}' was not created`);
-  }
-  return locked;
-};
+/** A published automation document, before any push takeover is told. */
+export type PublishedAutomationDocument = Omit<
+  PublishAutomationResult,
+  "takenOverFrom"
+>;
 
 /**
  * Validates `document` and stores it as the automation's next version,
@@ -330,9 +317,10 @@ export const publishAutomationDocument = async (
   projectId: UuidV7,
   key: string,
   document: AnyJsonObject,
+  provenance: VersionProvenanceInput,
   deps: PublishAutomationDeps,
   tx: DbExecutor,
-): Promise<Result<PublishAutomationResult, CoreValidationError>> => {
+): Promise<Result<PublishedAutomationDocument, CoreValidationError>> => {
   const prepared = await prepareAutomationVersion(
     projectId,
     key,
@@ -353,7 +341,10 @@ export const publishAutomationDocument = async (
       ),
     );
   }
-  const latest = await deps.automationRepo.loadLatestActiveVersion(automation.id, tx);
+  const latest = await deps.automationRepo.loadLatestActiveVersion(
+    automation.id,
+    tx,
+  );
   if (latest?.contentHash === contentHash) {
     return Result.ok({
       published: false,
@@ -387,6 +378,7 @@ export const publishAutomationDocument = async (
       schemaVersion: validDocument.schemaVersion,
       contentHash,
       publishedAt: now,
+      ...versionProvenance(provenance),
     }),
     tx,
   );
@@ -404,15 +396,22 @@ export const publishAutomationDocument = async (
   });
 };
 
-/** `PUT /projects/:projectId/automations/:key`: publish a document as the automation's next version. */
+/**
+ * `PUT /projects/:projectId/automations/:key`: publish a document as the
+ * automation's next version. A push of a setup-owned automation takes it
+ * over (`takenOverFrom`, setups-and-library decision 17), even when the
+ * document is unchanged; any other origin is refused (409
+ * `DEFINITION_OWNED_BY_SETUP`). Enabling and disabling it is not.
+ */
 export const publishAutomation = async (
-  input: PublishAutomationInput,
+  input: PublishAutomationInput & Pick<VersionOriginInput, "origin">,
   {
     userAuthz,
     dbExecutor,
     ...deps
   }: PublishAutomationDeps & {
     userAuthz: UserAuthorizationService;
+    setupRepo: SetupRepo;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<Result<PublishAutomationResult, CoreValidationError>> => {
@@ -422,15 +421,27 @@ export const publishAutomation = async (
     permission: "pipelines:write",
     dbExecutor,
   });
-  const run = (tx: DbExecutor) =>
-    publishAutomationDocument(
+  const run = async (
+    tx: DbExecutor,
+  ): Promise<Result<PublishAutomationResult, CoreValidationError>> => {
+    const ref = { definitionKind: "automation", key: parsed.key } as const;
+    await assertDirectWriteAllowed(parsed.projectId, ref, input.origin, deps, tx);
+    const published = await publishAutomationDocument(
       parsed.projectId,
       parsed.key,
       parsed.document,
+      actorProvenance(input.origin, userAuthz.actorId, parsed),
       deps,
       tx,
     );
+    if (!published.ok) return published;
+    const takenOverFrom = takesOverSetupKeys(input.origin)
+      ? await takeOverAutomation(parsed.projectId, parsed.key, deps, tx)
+      : null;
+    return Result.ok({ ...published.value, takenOverFrom });
+  };
   return dbExecutor
     ? await dbExecutor.transaction(run)
     : await getDb().transaction(run);
 };
+

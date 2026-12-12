@@ -225,10 +225,10 @@ describe("named environment step definitions", () => {
             { headers },
           ),
         );
-        expect(updated.id).toBe(created.id);
+        expect(updated.id).not.toBe(created.id);
         const fetched = await unwrapAsync(
           apiClient.api["step-definitions"]({
-            stepDefinitionId: parseUuidV7(created.id),
+            stepDefinitionId: parseUuidV7(updated.id),
           }).get({ headers }),
         );
         expect(fetched.environment).toEqual({ kind: "named", name: release });
@@ -253,7 +253,7 @@ describe("named environment step definitions", () => {
         expect(published.steps).toEqual([
           {
             stepKey: key,
-            stepDefinitionId: created.id,
+            stepDefinitionId: updated.id,
           },
         ]);
         expect(published.definition).toMatchObject({

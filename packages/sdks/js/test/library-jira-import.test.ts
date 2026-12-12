@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
   createFakeWorkItems,
+  Env,
   McpToolError,
   toStepSpec,
   WorkItemsRefusedError,
 } from "../src/definitions/steps";
 import { jiraIssueImport, type JiraIssue } from "../src/library/jira";
+import { stepPackageFactory } from "../src/library";
+import { stepSpecToUpsertBody } from "../src/definitions/steps/step-spec-body";
 import {
   JIRA_CURSOR_OVERLAP_MS,
   runJiraIssueImport,
@@ -285,6 +288,16 @@ describe("runJiraIssueImport", () => {
 });
 
 describe("jiraIssueImport", () => {
+  test("tags its step with the factory and options that made it, outside the spec", () => {
+    expect(stepPackageFactory(importJira)).toEqual({
+      package: "@scarn/sdk",
+      module: "library/jira",
+      factory: "jiraIssueImport",
+      options: { key: "import-jira", site, projectKeys: ["ABC", "XYZ"] },
+    });
+    expect(toStepSpec(importJira)).not.toHaveProperty("packageFactory");
+  });
+
   test("grants read, and create and update per project key, under its label", () => {
     expect(toStepSpec(importJira)).toMatchObject({
       key: "import-jira",
@@ -335,5 +348,37 @@ describe("jiraIssueImport", () => {
         ...(patch as object),
       }),
     ).toThrow(message);
+  });
+});
+
+describe("jiraIssueImport from stored (JSON) options", () => {
+  const branded = {
+    key: "import-jira",
+    site,
+    projectKeys: ["ABC"] as const,
+    auth: {
+      type: "apiKey" as const,
+      email: Env.inherit({ from: "JIRA_USER" }),
+      token: Env.secret("JIRA_TOKEN"),
+    },
+  };
+
+  test("rebuilds the same step as the branded Env refs", () => {
+    const revived = jiraIssueImport(
+      JSON.parse(JSON.stringify(branded)) as typeof branded,
+    );
+    expect(stepSpecToUpsertBody(toStepSpec(revived))).toEqual(
+      stepSpecToUpsertBody(toStepSpec(jiraIssueImport(branded))),
+    );
+  });
+
+  test("its package factory options rebuild the same step", () => {
+    const step = jiraIssueImport(branded);
+    const stored = JSON.parse(
+      JSON.stringify(stepPackageFactory(step)?.options),
+    ) as typeof branded;
+    expect(stepSpecToUpsertBody(toStepSpec(jiraIssueImport(stored)))).toEqual(
+      stepSpecToUpsertBody(toStepSpec(step)),
+    );
   });
 });

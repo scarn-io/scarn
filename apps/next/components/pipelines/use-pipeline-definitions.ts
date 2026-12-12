@@ -3,25 +3,26 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   parseUuidV7,
-  pipelineDefinitionSchema,
+  pipelineDefinitionListItemSchema,
   type PipelineDefinitionContract,
+  type PipelineDefinitionListItemContract,
 } from "@scarn/api/frontend-contracts";
 import { z } from "zod";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
 
-const pipelineDefinitionsSchema = z.array(pipelineDefinitionSchema);
+const pipelineDefinitionsSchema = z.array(pipelineDefinitionListItemSchema);
 
 export type PipelineDefinitionsState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "loaded"; definitions: PipelineDefinitionContract[] };
+  | { status: "loaded"; definitions: PipelineDefinitionListItemContract[] };
 
 /**
- * The project's pipeline definitions, archived ones too when
- * `includeArchived`. `upsert` puts a created, archived or restored
- * definition in place without a refetch; an archived one drops out unless
- * archived ones are shown.
+ * The project's pipeline definitions with their owning setups, archived ones
+ * too when `includeArchived`. `upsert` puts an archived or restored
+ * definition in place without a refetch, keeping its owner; an archived one
+ * drops out unless archived ones are shown.
  */
 export function usePipelineDefinitions(
   projectId: string,
@@ -81,14 +82,17 @@ export function usePipelineDefinitions(
         );
         const hidden = definition.archivedAt !== null && !includeArchived;
         if (hidden) return { status: "loaded", definitions: others };
-        const exists = others.length < current.definitions.length;
+        const existing = current.definitions.find(
+          (entry) => entry.id === definition.id,
+        );
+        const next = { ...definition, setup: existing?.setup ?? null };
         return {
           status: "loaded",
-          definitions: exists
+          definitions: existing
             ? current.definitions.map((entry) =>
-                entry.id === definition.id ? definition : entry,
+                entry.id === definition.id ? next : entry,
               )
-            : [...current.definitions, definition],
+            : [...current.definitions, next],
         };
       });
     },

@@ -255,6 +255,20 @@ export const concurrencyGroupPerEnum = pgEnum("concurrency_group_per", [
   "project",
 ]);
 
+export const setupKindEnum = pgEnum("setup_kind", ["library", "custom"]);
+
+export const setupStateEnum = pgEnum("setup_state", [
+  "active",
+  "graduating",
+  "graduated",
+]);
+
+export const setupDefinitionKindEnum = pgEnum("setup_definition_kind", [
+  "step",
+  "pipeline",
+  "automation",
+]);
+
 export const appSchema = pgSchema("app");
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -269,6 +283,19 @@ const updatedAtColumn = () =>
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull();
+
+/**
+ * Where a step, pipeline or automation version came from: `push`, `builder`
+ * or `library:<publisher>/<key>@<version>` (see `VersionOrigin`), who made
+ * it (no FK, as with `created_by_user_id` elsewhere) and, for a push, the
+ * git commit and branch the CLI read.
+ */
+const versionOriginColumns = () => ({
+  origin: text("origin").notNull().default("push"),
+  createdByUserId: uuid("created_by_user_id"),
+  gitCommit: text("git_commit"),
+  gitBranch: text("git_branch"),
+});
 
 export const projects = appSchema.table(
   "projects",
@@ -657,6 +684,83 @@ export const taskExecutionConfigs = appSchema.table(
   ],
 );
 
+/**
+ * A setup: the definitions one library entry install (`library`) or one
+ * builder session's Save (`custom`) owns, managed together (ADR 0030,
+ * setups-and-library decision 15). `key` is the base key, unique per
+ * project among live setups; uninstall sets `archived_at`. `options_json`
+ * holds a library setup's member options, read through
+ * `setup-options-stored.ts`; Customize clears it and `version_spec`, and
+ * keeps `entry_ref` as "forked from".
+ */
+export const setups = appSchema.table(
+  "setups",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    kind: setupKindEnum("kind").notNull(),
+    key: text("key").notNull(),
+    // `<publisher>/<entry>`, e.g. `scarn/jira-import`.
+    entryRef: text("entry_ref"),
+    versionSpec: text("version_spec"),
+    resolvedVersion: text("resolved_version"),
+    optionsJson: jsonb("options_json"),
+    // Version of `options_json`'s shape; see `setup-options-stored.ts`.
+    schemaVersion: integer("schema_version").notNull(),
+    // The builder session (designer chat) whose Save last wrote the setup.
+    conversationId: uuid("conversation_id").references(
+      (): AnyPgColumn => conversations.id,
+      { onDelete: "set null" },
+    ),
+    state: setupStateEnum("state").notNull().default("active"),
+    createdByUserId: uuid("created_by_user_id"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (table) => [
+    uniqueIndex("setups_project_key_live_unique")
+      .on(table.projectId, table.key)
+      .where(sql`${table.archivedAt} IS NULL`),
+    index("setups_project_id_idx").on(table.projectId),
+    index("setups_conversation_id_idx").on(table.conversationId),
+    check("setups_schema_version_check", sql`${table.schemaVersion} >= 1`),
+  ],
+);
+
+/**
+ * Every key a setup has owned. `owned_until` is set when a push takes the
+ * key over, so the history survives graduation. `project_id` is copied from
+ * the setup so "who owns key X in project P" needs no join.
+ */
+export const setupKeys = appSchema.table(
+  "setup_keys",
+  {
+    setupId: uuid("setup_id")
+      .references(() => setups.id, { onDelete: "cascade" })
+      .notNull(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    definitionKind: setupDefinitionKindEnum("definition_kind").notNull(),
+    key: text("key").notNull(),
+    ownedSince: timestamp("owned_since", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    ownedUntil: timestamp("owned_until", { withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.setupId, table.definitionKind, table.key],
+    }),
+    index("setup_keys_project_kind_key_owned_idx")
+      .on(table.projectId, table.definitionKind, table.key)
+      .where(sql`${table.ownedUntil} IS NULL`),
+  ],
+);
+
 export const stepDefinitions = appSchema.table(
   "step_definitions",
   {
@@ -728,10 +832,14 @@ export const stepDefinitions = appSchema.table(
       (): AnyPgColumn => taskRuns.id,
       { onDelete: "set null" },
     ),
+    ...versionOriginColumns(),
+    // The setup that owns this version's key; null means git-owned.
+    setupId: uuid("setup_id").references(() => setups.id),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
   (table) => [
+    index("step_definitions_setup_id_idx").on(table.setupId),
     uniqueIndex("step_definitions_project_key_version_unique").on(
       table.projectId,
       table.key,
@@ -823,10 +931,13 @@ export const pipelineGraphs = appSchema.table(
     name: text("name").notNull(),
     currentVersionId: uuid("current_version_id"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    // The setup that owns this pipeline; null means git-owned.
+    setupId: uuid("setup_id").references(() => setups.id),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
   (table) => [
+    index("pipeline_graphs_setup_id_idx").on(table.setupId),
     uniqueIndex("pipeline_graphs_project_key_unique")
       .on(table.projectId, table.key)
       .where(sql`${table.archivedAt} IS NULL`),
@@ -865,6 +976,7 @@ export const pipelineGraphVersions = appSchema.table(
       (): AnyPgColumn => taskRuns.id,
       { onDelete: "set null" },
     ),
+    ...versionOriginColumns(),
     createdAt: createdAtColumn(),
   },
   (table) => [
@@ -937,6 +1049,50 @@ export const builderDrafts = appSchema.table(
   ],
 );
 
+/**
+ * Each library pick in a builder session (setups-and-library decision 33):
+ * the entry, options and base key a `build` ran with, and the draft it
+ * saved. Drafts hold what `build` returned but not its inputs, which a
+ * library setup needs for Reconfigure and Upgrade. One row per pick or
+ * option change, never updated. `build_hash` combines the content hashes of
+ * the draft's items (`builder/domain/build-hash.ts`), so Save can tell when
+ * the session's latest drafts are exactly a pick's build.
+ */
+export const builderLibraryPicks = appSchema.table(
+  "builder_library_picks",
+  {
+    id: uuid("id").primaryKey(),
+    builderSessionId: uuid("builder_session_id")
+      .references((): AnyPgColumn => conversations.id, { onDelete: "cascade" })
+      .notNull(),
+    builderDraftId: uuid("builder_draft_id")
+      .references(() => builderDrafts.id, { onDelete: "cascade" })
+      .notNull(),
+    // `<publisher>/<entry>`, e.g. `scarn/bug-repro`.
+    entryRef: text("entry_ref").notNull(),
+    resolvedVersion: text("resolved_version").notNull(),
+    optionsJson: jsonb("options_json").notNull(),
+    // Version of `options_json`'s shape; see `library-pick-options-stored.ts`.
+    schemaVersion: integer("schema_version").notNull(),
+    baseKey: text("base_key").notNull(),
+    buildHash: text("build_hash").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (table) => [
+    index("builder_library_picks_session_build_hash_idx").on(
+      table.builderSessionId,
+      table.buildHash,
+    ),
+    index("builder_library_picks_builder_draft_id_idx").on(
+      table.builderDraftId,
+    ),
+    check(
+      "builder_library_picks_schema_version_check",
+      sql`${table.schemaVersion} >= 1`,
+    ),
+  ],
+);
+
 /** The step versions a builder draft holds, each with its `base`. */
 export const builderDraftSteps = appSchema.table(
   "builder_draft_steps",
@@ -998,10 +1154,13 @@ export const automations = appSchema.table(
     enabled: boolean("enabled").notNull().default(false),
     // Who last enabled it, from the builder's Save or the enable route.
     enabledByUserId: uuid("enabled_by_user_id"),
+    // The setup that owns this automation; null means git-owned.
+    setupId: uuid("setup_id").references(() => setups.id),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
   (table) => [
+    index("automations_setup_id_idx").on(table.setupId),
     uniqueIndex("automations_project_key_unique").on(
       table.projectId,
       table.key,
@@ -1038,6 +1197,7 @@ export const automationVersions = appSchema.table(
       (): AnyPgColumn => taskRuns.id,
       { onDelete: "set null" },
     ),
+    ...versionOriginColumns(),
   },
   (table) => [
     uniqueIndex("automation_versions_automation_version_unique").on(

@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { StudioNode } from "../graph/studio-graph-types";
 import { DETACHED_NODE_TYPE } from "../graph/studio-graph-visuals";
 import {
+  baseKeyError,
   buildTemplateGraph,
-  decideUseAction,
   describeGrants,
   detachedNodeId,
   detachedStepNotice,
@@ -11,9 +11,8 @@ import {
   formatRepoAccess,
   formatRepoBranches,
   formatRuntime,
-  getUseButtonState,
   missingRequiredParameters,
-  parameterValuesToSubmit,
+  optionsToSubmit,
   useSuccessMessage,
   useTarget,
 } from "./template-detail-model";
@@ -54,16 +53,17 @@ function stepPreview(key: string): TemplateStepPreview {
 }
 
 const NO_CONFLICTS: TemplateConflicts = {
+  baseKeyTaken: false,
   takenStepKeys: [],
-  entryKeyTaken: false,
-  nextEntryKey: "wayfinder",
+  nextBaseKey: "wayfinder",
 };
 
 function detail(overrides: Partial<TemplateDetail> = {}): TemplateDetail {
   return {
     key: "wayfinder",
+    ref: "scarn/wayfinder",
     name: "Wayfinder",
-    summary: "Plans.",
+    pitch: "Plans.",
     tags: [],
     entry: { kind: "pipeline", key: "wayfinder" },
     stepCount: 3,
@@ -214,47 +214,8 @@ test("detachedStepNotice says what starts a detached step", () => {
   expect(detachedStepNotice("pipeline")).toContain("an agent starts it");
 });
 
-describe("getUseButtonState", () => {
-  test("is enabled without conflicts, even when the entry key is taken", () => {
-    expect(
-      getUseButtonState(
-        detail({
-          conflicts: {
-            takenStepKeys: [],
-            entryKeyTaken: true,
-            nextEntryKey: "wayfinder-2",
-          },
-        }),
-      ),
-    ).toEqual({ disabled: false });
-  });
-
-  test("is disabled and lists the keys when a step key is taken", () => {
-    const state = getUseButtonState(
-      detail({
-        conflicts: { ...NO_CONFLICTS, takenStepKeys: ["plan", "research"] },
-      }),
-    );
-    expect(state.disabled).toBe(true);
-    if (state.disabled)
-      expect(state.takenStepKeys).toEqual(["plan", "research"]);
-  });
-});
-
-describe("decideUseAction", () => {
-  test("posts straight away when the template has no parameters", () => {
-    expect(decideUseAction(detail({ parameters: [] }))).toBe("post");
-  });
-
-  test("opens the dialog when it has any, even optional ones", () => {
-    expect(decideUseAction(detail({ parameters: [param("a", false)] }))).toBe(
-      "dialog",
-    );
-  });
-});
-
 describe("useTarget", () => {
-  test("writes the template's own key when it's free", () => {
+  test("writes the entry's default base key when it's free", () => {
     expect(useTarget(detail())).toEqual({
       entryKey: "wayfinder",
       file: ".scarn/pipeline-builder/wayfinder.ts",
@@ -267,9 +228,9 @@ describe("useTarget", () => {
       useTarget(
         detail({
           conflicts: {
+            baseKeyTaken: true,
             takenStepKeys: [],
-            entryKeyTaken: true,
-            nextEntryKey: "wayfinder-2",
+            nextBaseKey: "wayfinder-2",
           },
         }),
       ),
@@ -288,8 +249,30 @@ describe("parameter values", () => {
     expect(missingRequiredParameters(params, { a: "x", b: "" })).toEqual([]);
   });
 
-  test("blank values are left out so the template's defaults apply", () => {
-    expect(parameterValuesToSubmit({ a: "x", b: "  " })).toEqual({ a: "x" });
+  test("blank values are left out so the entry's defaults apply", () => {
+    const params = [param("a", true), param("b", false)];
+    expect(optionsToSubmit(params, { a: "x", b: "  " })).toEqual({
+      ok: true,
+      options: { a: "x" },
+    });
+  });
+
+  test("json values are parsed, naming a field that isn't JSON", () => {
+    const keys = { ...param("keys", true), type: "json" as const };
+    expect(optionsToSubmit([keys], { keys: '["ABC"]' })).toEqual({
+      ok: true,
+      options: { keys: ["ABC"] },
+    });
+    expect(optionsToSubmit([keys], { keys: "[ABC" })).toEqual({
+      ok: false,
+      error: `${keys.label} must be valid JSON.`,
+    });
+  });
+
+  test("a blank or valid base key has no error", () => {
+    expect(baseKeyError("")).toBeNull();
+    expect(baseKeyError("wayfinder-2")).toBeNull();
+    expect(baseKeyError("Bad Key")).not.toBeNull();
   });
 });
 
@@ -348,7 +331,7 @@ describe("useSuccessMessage", () => {
     });
   });
 
-  test("an automation template routes to attach(x)", () => {
+  test("an automation entry routes to attach(x)", () => {
     const message = useSuccessMessage({
       file: "wayfinder.ts",
       entry: { kind: "automation", key: "wayfinder" },

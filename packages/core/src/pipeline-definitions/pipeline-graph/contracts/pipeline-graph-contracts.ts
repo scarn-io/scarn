@@ -1,6 +1,14 @@
 import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
+import {
+  setupOwnerSchema,
+  takenOverFromSchema,
+} from "@scarn/core/pipeline-definitions/setup/contracts/setup-contracts";
+import {
+  pushGitInputSchema,
+  versionProvenanceSchema,
+} from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 
@@ -18,6 +26,7 @@ export const pipelineVersionSchema = z.object({
   contentHash: nonEmptyStringSchema,
   definition: anyJsonObjectSchema,
   steps: z.array(pinnedStepSchema),
+  ...versionProvenanceSchema.shape,
   createdAt: z.iso.datetime(),
 });
 
@@ -38,17 +47,24 @@ export const pipelineDefinitionSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+/** A pipeline as the pipelines list shows it, with the setup that owns it (null when in git). */
+export const pipelineDefinitionListItemSchema = pipelineDefinitionSchema.extend({
+  setup: setupOwnerSchema,
+});
+
 export const createPipelineDefinitionInputSchema = z.object({
   projectId: uuidV7Schema,
   key: nonEmptyStringSchema,
   name: nonEmptyStringSchema,
   /** Published as version 1 when present. */
   document: anyJsonObjectSchema.optional(),
+  ...pushGitInputSchema.shape,
 });
 
 export const publishPipelineVersionInputSchema = z.object({
   pipelineDefinitionId: uuidV7Schema,
   document: anyJsonObjectSchema,
+  ...pushGitInputSchema.shape,
 });
 
 export const pipelineVersionRefInputSchema = z.object({
@@ -69,6 +85,8 @@ export const publishPipelineVersionResultSchema = z.object({
   version: pipelineVersionSchema,
   pipelineDefinition: pipelineDefinitionSchema,
   warnings: z.array(z.string()),
+  /** The setup this push took the pipeline over from, if any. */
+  takenOverFrom: takenOverFromSchema,
 });
 
 export type PinnedStepContract = z.infer<typeof pinnedStepSchema>;
@@ -78,6 +96,9 @@ export type PipelineVersionSummaryContract = z.infer<
 >;
 export type PipelineDefinitionContract = z.infer<
   typeof pipelineDefinitionSchema
+>;
+export type PipelineDefinitionListItemContract = z.infer<
+  typeof pipelineDefinitionListItemSchema
 >;
 export type CreatePipelineDefinitionInput = z.input<
   typeof createPipelineDefinitionInputSchema

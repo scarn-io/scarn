@@ -1,4 +1,5 @@
-// The built documents (`<key>.json`, written by `scarn pipelines build`) in a
+// The built documents (`<key>.json` and `<key>.automation.json`, written by
+// `scarn pipelines build`) in a
 // pipeline-builder directory: pipeline documents (an object with `nodes`)
 // and automation documents (`kind: "automation"`). Offline, like
 // `collect-definitions.ts`, so a bad file fails a push before its first write.
@@ -52,9 +53,10 @@ function documentKind(
 /**
  * Every `.json` file in `dir` that holds a pipeline or automation document,
  * sorted by file name. Other JSON is skipped. Throws on a file that isn't
- * valid JSON, a document without a `key`, or two files with one `key`:
- * pipelines and automations share one key space, like their `<key>.json`
- * file names.
+ * valid JSON, a document without a `key`, or two documents of one kind with
+ * one `key`. A pipeline and an automation may share a key (a setup's do):
+ * pipelines live in `<key>.json`, automations in `<key>.automation.json` (or
+ * a legacy `<key>.json`); the kind is read from the content.
  */
 export function collectBuiltDocuments(dir: string): BuiltDocumentFile[] {
   const absDir = resolve(dir);
@@ -62,6 +64,7 @@ export function collectBuiltDocuments(dir: string): BuiltDocumentFile[] {
     .filter((file) => file.endsWith(".json") && !NON_PIPELINE_JSON.has(file))
     .sort();
 
+  const collected: BuiltDocumentFile[] = [];
   const byKey = new Map<string, BuiltDocumentFile>();
   for (const file of files) {
     const parsed: unknown = parseJsonFile(join(absDir, file), file);
@@ -76,15 +79,17 @@ export function collectBuiltDocuments(dir: string): BuiltDocumentFile[] {
       );
     }
     const { key, title } = header.data;
-    const existing = byKey.get(key);
+    const existing = byKey.get(`${kind}:${key}`);
     if (existing) {
       throw new Error(
-        `${existing.file} and ${file} are both "${key}". Delete the stale one and build again.`,
+        `${existing.file} and ${file} are both ${kind} "${key}". Delete the stale one and build again.`,
       );
     }
-    byKey.set(key, { file, kind, key, title, document });
+    const entry = { file, kind, key, title, document };
+    byKey.set(`${kind}:${key}`, entry);
+    collected.push(entry);
   }
-  return [...byKey.values()];
+  return collected;
 }
 
 function withoutKind(file: BuiltDocumentFile): PipelineDocumentFile {

@@ -1,8 +1,12 @@
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { ResourceNotFoundError } from "@scarn/core/lib/errors";
+import {
+  CoreValidationError,
+  ResourceNotFoundError,
+} from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import type { ProjectEntity } from "@scarn/core/projects/project/domain/project-entity";
 import {
   chatTaskGrants,
@@ -14,12 +18,17 @@ import { validateChatConfig } from "@scarn/core/conversations/chat-config/applic
 import { chatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
 import { promptTaskSpec } from "@scarn/core/tasks/task/application/start-task-from-step-definition";
 import { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
-import { STARTERS } from "@scarn/core/pipeline-definitions/starters/domain/starters";
-import { starterToContract } from "@scarn/core/pipeline-definitions/starters/application/list-starters";
 import {
-  saveBuilderDraftsInTx,
-  type SaveBuilderDraftsDeps,
-} from "@scarn/core/pipeline-definitions/builder/application/save-builder-drafts";
+  defaultLibraryOptions,
+  findLibraryEntry,
+} from "@scarn/core/pipeline-definitions/library/domain/library-bundle";
+import {
+  prepareLibraryPick,
+  saveLibraryPickInTx,
+  type PreparedLibraryPick,
+  type SaveLibraryPickDeps,
+} from "@scarn/core/pipeline-definitions/builder/application/save-library-pick";
+import { versionAuthorId } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import { BuilderBundleConflictError } from "@scarn/core/pipeline-definitions/builder/domain/builder-bundle-conflict-error";
 import {
   createDesignerConversationInputSchema,
@@ -37,34 +46,58 @@ import {
 } from "./start-chat";
 
 export type CreateDesignerConversationDeps = StartChatDeps &
-  SaveBuilderDraftsDeps;
+  SaveLibraryPickDeps;
 
 /**
- * Opens a designer chat from a starter with no turn: an `idle`
+ * Opens a designer chat from a library entry with no turn: an `idle`
  * Conversation with no message, and a chat Task already `succeeded` with no
  * run, so the person's first message becomes its follow-up (`sendMessage`
- * rule 3). The starter's bundle is the session's first draft, every item
- * with `base: null`; when one of its keys clashes with the project's, the
+ * rule 3). The entry's default build (its default options under its
+ * default base key) is the session's first draft, every item with
+ * `base: null` and origin `library:<ref>@<version>`, recorded as the
+ * session's first library pick; when one of its keys clashes with the project's, the
  * session opens with no draft, and drafting the bundle reports the clash.
+ * An entry the builder can't hold yet is refused with nothing stored.
  */
-const openStarterSession = async (
+const openLibrarySession = async (
   {
     project,
     chatConfig,
     actorId,
-    starterKey,
+    entryRef,
   }: {
     project: Pick<ProjectEntity, "id" | "chatDefaults">;
     chatConfig: ChatConfig;
     actorId: UuidV7;
-    starterKey: string;
+    entryRef: string;
   },
   deps: CreateDesignerConversationDeps,
   tx: DbExecutor,
-): Promise<Result<CreatedRepoConversationContract, ResourceNotFoundError>> => {
-  const starter = STARTERS.find((each) => each.key === starterKey);
-  if (!starter) {
-    return Result.err(new ResourceNotFoundError("Starter", starterKey));
+): Promise<
+  Result<
+    CreatedRepoConversationContract,
+    ResourceNotFoundError | CoreValidationError
+  >
+> => {
+  const entry = findLibraryEntry(entryRef);
+  if (!entry) {
+    return Result.err(new ResourceNotFoundError("Library entry", entryRef));
+  }
+  let pick: PreparedLibraryPick;
+  try {
+    pick = prepareLibraryPick(
+      entry,
+      defaultLibraryOptions(entry) as AnyJsonValue,
+      undefined,
+    );
+  } catch (error) {
+    if (
+      error instanceof CoreValidationError &&
+      error.code === "LIBRARY_ENTRY_NOT_OPENABLE"
+    ) {
+      return Result.err(error);
+    }
+    throw error;
   }
   await validateChatConfig(
     { projectId: project.id, config: chatConfig },
@@ -110,23 +143,17 @@ const openStarterSession = async (
     tx,
   );
   await deps.taskRepo.addMemberships(task, memberships, tx);
-  const contract = starterToContract(starter);
   try {
     await tx.transaction(
       async (savepoint) =>
-        await saveBuilderDraftsInTx(
+        await saveLibraryPickInTx(
           {
             projectId: project.id,
             sessionId: conversation.id,
             savedByTaskRunId: null,
+            createdByUserId: versionAuthorId(actorId),
           },
-          {
-            steps: contract.steps.map((step) => ({ ...step, base: null })),
-            pipeline: { base: null, document: contract.pipeline },
-            automation: contract.automation
-              ? { base: null, document: contract.automation }
-              : null,
-          },
+          pick,
           deps,
           savepoint,
         ),
@@ -148,8 +175,9 @@ const openStarterSession = async (
  * on, so its Tasks hold `pipelineDraft:create` and save drafts under the
  * conversation's id: the conversation is the builder session. With a
  * description (`body`), as {@link startChat}: one transaction opens the
- * Conversation with it as its first message and starts its chat Task. With a `starterKey`, no turn is queued: the starter's bundle is the
- * session's first draft (`openStarterSession`), which Save can activate
+ * Conversation with it as its first message and starts its chat Task. With
+ * an `entryRef`, no turn is queued: the library entry's default build is
+ * the session's first draft (`openLibrarySession`), which Save can activate
  * before anyone writes. Needs `pipelines:write`, as saving its drafts will,
  * and `executions:write`, as any chat start does.
  */
@@ -157,7 +185,12 @@ export const createDesignerConversation = async (
   input: CreateDesignerConversationInput,
   source: ChatSource,
   deps: CreateDesignerConversationDeps,
-): Promise<Result<CreatedRepoConversationContract, ResourceNotFoundError>> => {
+): Promise<
+  Result<
+    CreatedRepoConversationContract,
+    ResourceNotFoundError | CoreValidationError
+  >
+> => {
   const parsed = createDesignerConversationInputSchema.parse(input);
   const db = deps.dbExecutor ?? getDb();
   return await db.transaction(async (tx) => {
@@ -171,13 +204,13 @@ export const createDesignerConversation = async (
       resolveChatConfig({ project: project.chatDefaults }),
       DESIGNER_CHAT_PROMPT,
     );
-    if ("starterKey" in parsed) {
-      return await openStarterSession(
+    if ("entryRef" in parsed) {
+      return await openLibrarySession(
         {
           project,
           chatConfig,
           actorId: source.userAuthz.actorId,
-          starterKey: parsed.starterKey,
+          entryRef: parsed.entryRef,
         },
         deps,
         tx,

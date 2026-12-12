@@ -33,7 +33,7 @@ The agent is automatically given the step's input as default context — the ful
 | -------------- | -------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `key`          | `string`                                                                         | Yes      | Unique identifier for this step within the project                                                                                                                      |
 | `name`         | `string`                                                                         | Yes      | Human-readable display name                                                                                                                                             |
-| `version`      | `number`                                                                         | No       | Version number (defaults to 1)                                                                                                                                          |
+| `version`      | `number`                                                                         | No       | Deprecated and ignored: the server numbers step versions. Push warns when it is set.                                                                                                                                          |
 | `description`  | `string`                                                                         | No       | Brief description shown in the UI                                                                                                                                       |
 | `agentPrompt`  | `string \| ((context) => string)`                                                | Yes      | AI prompt given to the worker agent when executing this step                                                                                                            |
 | `input`        | `ZodType`                                                                        | No       | Zod schema for the args a pipeline passes when it calls the step                                                                                                        |
@@ -1409,15 +1409,9 @@ Links go to the file's page in Scarn, `/projects/<projectId>/artifacts/<artifact
 
 ## Versioning
 
-Increment `version` when you make a breaking change to a step's schema or prompt. Old executions referencing version 1 continue using the v1 definition; new executions pick up v2.
+The server numbers step versions. Each push that changes a step's content stores a new version; pushing the same content again stores nothing. Old executions keep the version they started with; new executions pick up the latest.
 
-```typescript
-export const reviewStep = defineStep({
-  key: "code-review",
-  version: 2,
-  // ...
-});
-```
+The `version` option of `defineStep`, `codeStep` and MCP tool steps is deprecated and ignored. Push warns about each step that still sets it; remove it from your definitions.
 
 ## Code steps
 
@@ -1439,7 +1433,7 @@ export const sumScores = codeStep({
 
 `fn` can be an inline function; export the step by name so `push` finds it. Scarn records only the module's `sourceFile` at push time, relative to the repo root (e.g. `.scarn/pipeline-builder/sum-scores.ts`). At run time the worker imports `sourceFile` from the checked-out repo and finds the step in it by `key`, so the file must exist and be committed on whatever branch the pipeline execution runs against. Closures and module-level helpers work because the whole module is imported.
 
-The `key` is the step's identity, and `version` is not part of the lookup. Pushing fails if two code steps share a `key` but differ in `version`, or if two files define the same `key` with different `fn`s. If a module holds more than one distinct `fn` under one `key`, the step fails at run time.
+The `key` is the step's identity. Pushing fails if two files define the same `key` with different `fn`s. If a module holds more than one distinct `fn` under one `key`, the step fails at run time.
 
 The worker resolves the step with `@scarn/sdk/code-step-lookup` from the SDK installed in `.scarn/pipeline-builder/node_modules`, not the version used to push. If that SDK is too old to ship it, the step fails with `the installed @scarn/sdk is too old for inline code steps; upgrade it`, followed by the installed version (for example `installed version: 0.6.0`). Upgrade `@scarn/sdk` in `.scarn/pipeline-builder` (and commit the updated `package.json` and lockfile) to fix it.
 
@@ -1683,4 +1677,4 @@ Push steps from the repository root:
 scarn pipelines push
 ```
 
-This pushes every step exported from the `.ts` files in `.scarn/pipeline-builder/`, then publishes every built `<key>.json` pipeline and automation (see [Writing and publishing](/scarn/guides/pipelines/#writing-and-publishing)). The `key` + `version` pair uniquely identifies each step definition on the server.
+This pushes every step exported from the `.ts` files in `.scarn/pipeline-builder/`, then publishes every built `<key>.json` pipeline and automation (see [Writing and publishing](/scarn/guides/pipelines/#writing-and-publishing)). The `key` identifies each step on the server, which numbers its versions.

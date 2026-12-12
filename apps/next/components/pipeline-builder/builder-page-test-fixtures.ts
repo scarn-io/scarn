@@ -4,7 +4,7 @@
  * serves them.
  */
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
-import type { StarterContract } from "@scarn/core/pipeline-definitions/starters/contracts/starter-contracts";
+import type { BuilderStepDefinitionContract } from "@scarn/core/pipeline-definitions/builder/contracts/builder-bundle-contracts";
 
 export const PROJECT_ID = "01890a5d-ac96-774b-bcce-b302099a8057";
 export const SESSION_ID = "01890a5d-ac96-774b-bcce-b302099a805c";
@@ -12,11 +12,12 @@ export const PIPELINE_DEFINITION_ID = "01890a5d-ac96-774b-bcce-b302099a8058";
 const PIPELINE_VERSION_ID = "01890a5d-ac96-774b-bcce-b302099a8059";
 const AUTOMATION_ID = "01890a5d-ac96-774b-bcce-b302099a805a";
 const AUTOMATION_VERSION_ID = "01890a5d-ac96-774b-bcce-b302099a805b";
+const SETUP_ID = "01890a5d-ac96-774b-bcce-b302099a805d";
 
 export type Response = { data: unknown; error: { value: unknown } | null };
 
 export type Latest = {
-  steps: StarterContract["steps"];
+  steps: BuilderStepDefinitionContract[];
   pipeline: AnyJsonObject | null;
   automation: AnyJsonObject | null;
 };
@@ -62,7 +63,7 @@ export const drafted = (pipelineKey: string): Response =>
     },
     automation: {
       id: AUTOMATION_ID,
-      key: "start-on-bugs",
+      key: "bug-repro",
       versionId: AUTOMATION_VERSION_ID,
       version: 1,
       status: "draft",
@@ -84,11 +85,27 @@ export const sessionSaved = (pipelineKey: string): Response =>
     },
     automation: {
       id: AUTOMATION_ID,
-      key: "start-on-bugs",
+      key: "bug-repro",
       versionId: AUTOMATION_VERSION_ID,
       version: 1,
       activated: true,
       enabled: true,
+    },
+    setup: {
+      id: SETUP_ID,
+      projectId: PROJECT_ID,
+      key: pipelineKey,
+      conversationId: SESSION_ID,
+      state: "active",
+      createdByUserId: null,
+      archivedAt: null,
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+      keys: [],
+      upgradeAvailable: false,
+      kind: "custom",
+      entryRef: null,
+      resolvedVersion: null,
     },
   });
 
@@ -119,6 +136,7 @@ export const draftBody = (draft: FakeDraftRead) => {
     saved: draft.saved,
     machineName: draft.machineName,
     provider: draft.provider,
+    libraryPick: null,
     bundle: {
       steps: latest.steps.map((step) => ({ ...step, base: null })),
       pipeline: latest.pipeline

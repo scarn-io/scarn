@@ -128,7 +128,7 @@ export function PipelineGettingStarted({ projectRef }: { projectRef: string }) {
       <Typography variant="body2" color="text.secondary">
         Then create a work item and run <code>scarn work {projectRef}</code>{" "}
         to watch it execute. Prefer the browser? Use{" "}
-        <strong>New Pipeline</strong> above.
+        <strong>New with AI</strong> above.
       </Typography>
 
       <Box>

@@ -210,24 +210,24 @@ const designerDescriptionBodySchema = sendConversationMessageBodySchema
   .pick({ body: true })
   .strict();
 
-const designerStarterBodySchema = z
-  .object({ starterKey: z.string().trim().min(1) })
+const designerEntryBodySchema = z
+  .object({ entryRef: z.string().trim().min(1) })
   .strict();
 
 /**
  * Opening a designer chat (ADR 0029) takes the person's description
- * (`body`), which queues the designer's first turn, or a starter's key
- * (`starterKey`), which opens the session on that starter as its first
- * draft with no turn.
+ * (`body`), which queues the designer's first turn, or a library entry's
+ * ref (`entryRef`, `<publisher>/<key>`), which opens the session on the
+ * entry's default build as its first draft with no turn.
  */
 export const createDesignerConversationBodySchema = z.union([
   designerDescriptionBodySchema,
-  designerStarterBodySchema,
+  designerEntryBodySchema,
 ]);
 
 export const createDesignerConversationInputSchema = z.union([
   designerDescriptionBodySchema.extend({ projectId: uuidV7Schema }),
-  designerStarterBodySchema.extend({ projectId: uuidV7Schema }),
+  designerEntryBodySchema.extend({ projectId: uuidV7Schema }),
 ]);
 
 export type CreateDesignerConversationInput = z.input<

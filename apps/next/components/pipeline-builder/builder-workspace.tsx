@@ -22,6 +22,8 @@ import {
 import type { MachinePresenceHint } from "@/components/machines/machine-presence-hint";
 import { BuilderChat } from "./builder-chat";
 import { BuilderGraphPane } from "./builder-graph-pane";
+import { BuilderKeyField } from "./builder-save-controls";
+import { LibraryOptionsForm } from "../library/library-options-form";
 import { FOCUS_RING } from "./builder-start";
 import type { BuilderBundle } from "./rename-bundle-key";
 import {
@@ -30,7 +32,8 @@ import {
   type BuilderSave,
 } from "./use-builder-session";
 import { useBuilderDrafts } from "./use-builder-drafts";
-import type { BuilderStarter } from "./use-builder-starters";
+import type { LibraryEntryContract } from "@scarn/core/pipeline-definitions/library/contracts/library-contracts";
+import type { OpenableLibraryEntry } from "./use-library";
 
 const TURN_STATES = new Set<RepoConversationState>([
   "queued",
@@ -89,11 +92,14 @@ export function BuilderWorkspace({
   starter,
   backHref,
   presence,
+  library = [],
   chatPollIntervalsMs = CHAT_POLL_INTERVALS_MS,
 }: {
   projectId: string;
   sessionId: string;
-  starter: BuilderStarter | null;
+  starter: OpenableLibraryEntry | null;
+  /** The library's entries, for the options schema of the latest draft's pick. */
+  library?: LibraryEntryContract[];
   backHref: string;
   /** What to say about the project's machines; `offline` closes the composer. */
   presence: MachinePresenceHint | null;
@@ -104,6 +110,11 @@ export function BuilderWorkspace({
   const drafts = useBuilderDrafts(projectId, sessionId, save);
   const name = starter?.name ?? bundleName(save.bundle);
   const on = save.state.status === "saved" && isBundleOn(save.state.result);
+  const pick = save.latest?.libraryPick ?? null;
+  const pickedEntry =
+    pick === null
+      ? null
+      : (library.find((entry) => entry.ref === pick.entryRef) ?? null);
   return (
     <Stack sx={{ flex: 1, minHeight: 0 }}>
       <Stack
@@ -119,12 +130,12 @@ export function BuilderWorkspace({
           borderColor: colors.border,
         }}
       >
-        <Tooltip title="Back to starters">
+        <Tooltip title="Back to the library">
           <IconButton
             component={NextLink}
             href={backHref}
             size="small"
-            aria-label="Back to starters"
+            aria-label="Back to the library"
             sx={{ color: colors.textMuted, ...FOCUS_RING }}
           >
             <ArrowBackIcon sx={{ fontSize: 18 }} />
@@ -137,7 +148,7 @@ export function BuilderWorkspace({
         >
           {name}
         </Typography>
-        {starter === null ? null : (
+        {starter?.trigger == null ? null : (
           <Typography
             sx={{
               fontSize: 12,
@@ -150,6 +161,8 @@ export function BuilderWorkspace({
             · {starter.trigger}
           </Typography>
         )}
+        <Box sx={{ flex: 1 }} />
+        <BuilderKeyField save={save} />
         {on ? (
           <Chip
             label="On"
@@ -216,6 +229,17 @@ export function BuilderWorkspace({
             chat={chat}
             drafts={drafts}
             presence={presence}
+            options={
+              pick === null || pickedEntry === null ? null : (
+                <LibraryOptionsForm
+                  key={`${pick.entryRef}:${String(save.latest?.number)}`}
+                  schema={pickedEntry.optionsSchema}
+                  options={pick.options}
+                  busy={save.state.status === "saving"}
+                  onApply={save.setOptions}
+                />
+              )
+            }
           />
         </Box>
       </Box>

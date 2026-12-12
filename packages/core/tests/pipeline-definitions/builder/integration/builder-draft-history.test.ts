@@ -97,18 +97,18 @@ describe("builder draft history", () => {
     );
 
   serialTest(
-    "a starter's bundle is draft 1, the same content adds none, each change adds one",
+    "a library entry's bundle is draft 1, the same content adds none, each change adds one",
     async () => {
       const opened = await unwrapAsync(
         project().builder.conversations.post(
-          { starterKey: "bug-repro" },
+          { entryRef: "scarn/bug-repro" },
           headersFor(),
         ),
       );
       const sessionId = parseUuidV7(opened.id);
       const first = await latest(sessionId);
       expect(first).toMatchObject({ number: 1, savedByTaskRunId: null });
-      if (!first) throw new Error("Expected the starter's draft");
+      if (!first) throw new Error("Expected the entry's draft");
 
       await draft(sessionId, first.bundle);
       expect((await list(sessionId)).map((each) => each.number)).toEqual([1]);

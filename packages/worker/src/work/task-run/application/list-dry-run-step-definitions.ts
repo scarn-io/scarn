@@ -27,9 +27,8 @@ export async function listProjectStepDefinitionsForDryRun(input: {
     version: number;
   }>;
 
-  // Dedupe to the latest version per key, matching `pullPipelineDefinitions`'s
-  // convention — the picker should offer one entry per step, not one per
-  // historical version.
+  // Dedupe to the latest version per key — the picker should offer one entry
+  // per step, not one per historical version.
   const latestByKey = new Map<string, (typeof steps)[number]>();
   for (const step of steps) {
     const existing = latestByKey.get(step.key);

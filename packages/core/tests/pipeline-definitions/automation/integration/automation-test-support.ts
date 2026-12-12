@@ -1,6 +1,7 @@
 import type { ProjectRole } from "@/projects/project/domain/project-role";
 import { createApp } from "@scarn/api/app";
 import type { AnyJsonObject } from "@/common/contracts/json";
+import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { createAppContext } from "@/lib/di";
 import { createScarnTreaty } from "tests/treaty";
@@ -92,6 +93,39 @@ export const createAutomationFixture = async (
     pipelineKey: pipeline.key,
   };
 };
+
+/** A project automation that starts `pipeline` on every new work item labelled `label`. */
+export const startOnLabel = (
+  key: string,
+  label: string,
+  pipeline: string,
+): AutomationDocument => ({
+  kind: "automation",
+  schemaVersion: 1,
+  key,
+  title: `Start on ${label}`,
+  scope: "project",
+  rules: [
+    {
+      key: `new-${label}`,
+      event: "workItem.created",
+      next: {
+        routes: [
+          {
+            when: {
+              path: "event.workItem.labels",
+              op: "contains",
+              value: label,
+            },
+            kind: "pipeline",
+            to: pipeline,
+            on: "workItem",
+          },
+        ],
+      },
+    },
+  ],
+});
 
 export const workItemAutomationDocument = (
   key: string,

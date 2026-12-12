@@ -144,27 +144,6 @@ export const inlineStep = codeStep({
     }
   });
 
-  test("throws when two code steps share a key with different versions", async () => {
-    const dir = makeTempDir();
-    try {
-      writeFileSync(
-        join(dir, "versions.ts"),
-        `
-import { codeStep } from "${codeStepImportSpecifier(dir)}";
-
-export const stepV1 = codeStep({ key: "shared", name: "Shared", version: 1, fn: () => 1 });
-export const stepV2 = codeStep({ key: "shared", name: "Shared", version: 2, fn: () => 2 });
-`,
-      );
-
-      expect(await collectionError(dir)).toMatch(
-        /"shared" is defined with different versions/,
-      );
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
   test("throws when two files define the same key with different fn references", async () => {
     const dir = makeTempDir();
     try {

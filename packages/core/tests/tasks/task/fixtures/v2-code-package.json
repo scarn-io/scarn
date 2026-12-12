@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "kind": "code",
+  "owner": "workItem",
+  "status": "queued",
+  "prompt": null,
+  "entrypointJson": {
+    "kind": "package",
+    "package": "@scarn/sdk",
+    "versionSpec": "0.14.2",
+    "resolvedVersion": "0.14.2",
+    "integrity": "sha512-tiBZFsLt5CJeDieX6x097Og5jb8baBSHOsUfQIc5/XzsSkiNYswBQf1iLIacWXXhcmzb6+Pzx8O3jSk40D3Sdw==",
+    "module": "library/jira",
+    "factory": "jiraIssueImport",
+    "options": {
+      "key": "jira-import",
+      "site": "https://example.atlassian.net",
+      "projectKeys": ["ENG"]
+    }
+  },
+  "toolCallJson": null,
+  "resultSchemaJson": {
+    "type": "object",
+    "properties": { "upserted": { "type": "number" } }
+  },
+  "inputJson": {},
+  "retryJson": [],
+  "environmentSelectionJson": null,
+  "grantsJson": [{ "resource": "workItem", "action": "read", "scope": "self" }],
+  "resultJson": null,
+  "errorJson": null
+}

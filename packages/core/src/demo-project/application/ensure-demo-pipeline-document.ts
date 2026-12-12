@@ -42,6 +42,7 @@ export const ensureDemoStepDefinitions = async (
         opencodeMcpJson: null,
         healthChecksJson: null,
         status: "active",
+        origin: "push",
       },
       {
         userAuthz,
@@ -50,6 +51,7 @@ export const ensureDemoStepDefinitions = async (
         taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
         environmentRepo: appContext.environmentRepo,
         timeProvider: appContext.timeProvider,
+        setupRepo: appContext.setupRepo,
       },
     );
   }
@@ -73,6 +75,7 @@ export const ensureDemoPipelineDocument = async (
     stepDefinitionRepo: appContext.stepDefinitionRepo,
     taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
     concurrencyGroupRepo: appContext.concurrencyGroupRepo,
+    setupRepo: appContext.setupRepo,
     timeProvider: appContext.timeProvider,
   };
   const existing = await appContext.pipelineGraphRepo.findHandleByKey(
@@ -82,7 +85,11 @@ export const ensureDemoPipelineDocument = async (
   if (existing) {
     Result.unwrap(
       await publishPipelineVersion(
-        { pipelineDefinitionId: existing.id, document: pipeline.document },
+        {
+          pipelineDefinitionId: existing.id,
+          document: pipeline.document,
+          origin: "push",
+        },
         { ...deps, userAuthz },
       ),
     );
@@ -95,6 +102,7 @@ export const ensureDemoPipelineDocument = async (
         key: pipeline.document.key,
         name: pipeline.name,
         document: pipeline.document,
+        origin: "push",
       },
       { ...deps, userAuthz, analytics: noopAnalytics, via: "push" },
     ),

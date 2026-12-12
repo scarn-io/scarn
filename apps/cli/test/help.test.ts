@@ -28,7 +28,6 @@ const PIPELINES_SUBCOMMANDS = [
   "design",
   "studio",
   "push",
-  "pull",
   "build",
   "validate",
   "publish",

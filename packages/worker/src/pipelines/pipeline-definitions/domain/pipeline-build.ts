@@ -13,7 +13,7 @@ import {
 } from "@scarn/sdk/pipelines";
 import type { ValidationError } from "@scarn/shared-core/pipelines";
 
-/** What a `definePipeline` default export carries across the process boundary. */
+/** What an exported `definePipeline` carries across the process boundary. */
 export type BuiltPipeline = {
   key: string;
   document: Record<string, unknown>;
@@ -22,20 +22,23 @@ export type BuiltPipeline = {
   warnings: BuildIssue[];
 };
 
-/** What a `defineAutomation` default export carries across the process boundary. */
+/** What an exported `defineAutomation` carries across the process boundary. */
 export type BuiltAutomation = {
   key: string;
   document: Record<string, unknown>;
   sourceMap: Record<string, SourceSite>;
 };
 
-/** One source file's outcome, as printed by `build-script.ts.tmpl`. */
+/**
+ * One source file's outcome, as printed by `build-script.ts.tmpl`: every
+ * distinct pipeline and automation it exports, default or named.
+ */
 export type BuildScriptResult =
   | {
       file: string;
       ok: true;
-      pipeline?: BuiltPipeline;
-      automation?: BuiltAutomation;
+      pipelines: BuiltPipeline[];
+      automations: BuiltAutomation[];
     }
   | { file: string; ok: false; message: string; issues?: BuildIssue[] };
 

@@ -160,6 +160,12 @@ import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/
 import { DrizzlePipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/infra/drizzle-pipeline-graph-version-repo";
 import type { BuilderDraftRepo } from "@scarn/core/pipeline-definitions/builder/application/builder-draft-repo";
 import { DrizzleBuilderDraftRepo } from "@scarn/core/pipeline-definitions/builder/infra/drizzle-builder-draft-repo";
+import type { BuilderLibraryPickRepo } from "@scarn/core/pipeline-definitions/builder/application/builder-library-pick-repo";
+import { DrizzleBuilderLibraryPickRepo } from "@scarn/core/pipeline-definitions/builder/infra/drizzle-builder-library-pick-repo";
+import type { SetupRepo } from "@scarn/core/pipeline-definitions/setup/application/setup-repo";
+import { DrizzleSetupRepo } from "@scarn/core/pipeline-definitions/setup/infra/drizzle-setup-repo";
+import type { LibraryPackageInfo } from "@scarn/core/pipeline-definitions/setup/application/library-package-info";
+import { bundledLibraryPackageInfo } from "@scarn/core/pipeline-definitions/setup/infra/bundled-library-package-info";
 import type { PipelineRunRepo } from "@scarn/core/pipeline-executions/pipeline-run/application/pipeline-run-repo";
 import { DrizzlePipelineRunRepo } from "@scarn/core/pipeline-executions/pipeline-run/infra/drizzle-pipeline-run-repo";
 import type { NodeVisitQuestionRepo } from "@scarn/core/pipeline-executions/pipeline-run/application/node-visit-question-repo";
@@ -301,6 +307,10 @@ export type CreateAppContextOverrides = {
   pipelineGraphRepo?: PipelineGraphRepo;
   pipelineGraphVersionRepo?: PipelineGraphVersionRepo;
   builderDraftRepo?: BuilderDraftRepo;
+  builderLibraryPickRepo?: BuilderLibraryPickRepo;
+  setupRepo?: SetupRepo;
+  /** The bundled `@scarn/sdk` library installs build with; defaults to `bundledLibraryPackageInfo(process.env)`. */
+  libraryPackageInfo?: LibraryPackageInfo;
   automationRepo?: AutomationRepo;
   automationScheduleRepo?: AutomationScheduleRepo;
   automationEventRuleRepo?: AutomationEventRuleRepo;
@@ -485,6 +495,12 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     new DrizzlePipelineGraphVersionRepo(logger);
   const builderDraftRepo =
     overrides?.builderDraftRepo ?? new DrizzleBuilderDraftRepo();
+  const builderLibraryPickRepo =
+    overrides?.builderLibraryPickRepo ??
+    new DrizzleBuilderLibraryPickRepo(logger);
+  const setupRepo = overrides?.setupRepo ?? new DrizzleSetupRepo(logger);
+  const libraryPackageInfo =
+    overrides?.libraryPackageInfo ?? bundledLibraryPackageInfo(process.env);
   const automationRepo =
     overrides?.automationRepo ?? new DrizzleAutomationRepo(logger);
   const automationScheduleRepo =
@@ -958,6 +974,9 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     pipelineGraphVersionRepo,
     /** Deletes a designer chat's draft versions when the chat is deleted. */
     builderDraftRepo,
+    builderLibraryPickRepo,
+    setupRepo,
+    libraryPackageInfo,
     automationRepo,
     automationScheduleRepo,
     automationEventRuleRepo,

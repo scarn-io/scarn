@@ -86,7 +86,7 @@ describe("publishing and activating pipeline versions", () => {
     document: PipelineDocument | AnyJsonObject,
   ) =>
     await publishPipelineVersion(
-      { pipelineDefinitionId, document: document },
+      { pipelineDefinitionId, document, origin: "push" },
       { ...appContext, userAuthz },
     );
 

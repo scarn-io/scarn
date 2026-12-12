@@ -29,14 +29,29 @@ describe("BuilderPage", () => {
     cleanup();
   });
 
-  test("the start screen lists every starter", async () => {
+  test("the start screen's Library lists every entry, starters first, and disables what the builder can't open", async () => {
     const view = renderBuilder();
 
     expect(
       view.getByRole("heading", { name: "What should happen, and when?" }),
     ).toBeTruthy();
-    const list = within(await view.findByRole("list", { name: "Starters" }));
-    expect(list.getAllByRole("button")).toHaveLength(state.starters.length);
+    const list = within(await view.findByRole("list", { name: "Library" }));
+    const rows = list.getAllByRole("button");
+    expect(rows).toHaveLength(state.library.length);
+    const starters = state.library.filter((entry) =>
+      entry.tags.includes("starter"),
+    );
+    starters.forEach((entry, index) => {
+      expect(rows[index]?.textContent).toContain(entry.name);
+      expect(rows[index]?.hasAttribute("disabled")).toBe(false);
+    });
+    const closed = state.library.find((entry) => !entry.openable);
+    if (closed?.unavailableReason == null) throw new Error("No closed entry");
+    const closedRow = list.getByRole("button", {
+      name: new RegExp(closed.name),
+    });
+    expect(closedRow.hasAttribute("disabled")).toBe(true);
+    expect(closedRow.textContent).toContain(closed.unavailableReason);
     expect(
       view.getByRole("link", { name: "Pipelines & Automations" }),
     ).toBeTruthy();
@@ -44,7 +59,7 @@ describe("BuilderPage", () => {
 
   test("picking a starter opens a builder session on it and puts it in the URL", async () => {
     const view = renderBuilder({ welcome: true });
-    const list = within(await view.findByRole("list", { name: "Starters" }));
+    const list = within(await view.findByRole("list", { name: "Library" }));
 
     fireEvent.click(
       list.getByRole("button", { name: new RegExp(bugRepro().name) }),
@@ -52,16 +67,16 @@ describe("BuilderPage", () => {
 
     await waitFor(() => {
       expect(state.pushed).toEqual([
-        `/alice/demo/pipelines/new?welcome=1&starter=bug-repro&session=${SESSION_ID}`,
+        `/alice/demo/pipelines/new?welcome=1&starter=scarn%2Fbug-repro&session=${SESSION_ID}`,
       ]);
     });
-    expect(state.opens).toEqual([{ starterKey: "bug-repro" }]);
+    expect(state.opens).toEqual([{ entryRef: "scarn/bug-repro" }]);
     expect(state.drafts).toEqual([]);
   });
 
   test("after onboarding the heading asks what it should do first", async () => {
     const view = renderBuilder({ welcome: true });
-    await view.findByRole("list", { name: "Starters" });
+    await view.findByRole("list", { name: "Library" });
 
     expect(
       view.getByRole("heading", { name: "What should it do first?" }),
@@ -88,7 +103,7 @@ describe("BuilderPage", () => {
     expect(graph.getByText("quality")).toBeTruthy();
     expect(graph.getByText("fix")).toBeTruthy();
     expect(
-      view.getByRole("link", { name: "Back to starters" }).getAttribute("href"),
+      view.getByRole("link", { name: "Back to the library" }).getAttribute("href"),
     ).toBe("/alice/demo/pipelines/new");
     expect(saveButton(view).disabled).toBe(false);
     expect(view.queryByText("On")).toBeNull();
@@ -153,10 +168,27 @@ describe("BuilderPage", () => {
     ).toBeNull();
   });
 
+  test("the toolbar's tag filter narrows the Library and links each tag", async () => {
+    const view = renderBuilder({ tag: "bugs" });
+    const list = within(await view.findByRole("list", { name: "Library" }));
+    const tagged = state.library.filter((entry) => entry.tags.includes("bugs"));
+
+    expect(list.getAllByRole("button")).toHaveLength(tagged.length);
+    const filter = view.getByRole("button", { name: "Tag: bugs" });
+    fireEvent.click(filter);
+    const menu = within(await view.findByRole("menu", { name: "Tag" }));
+    expect(
+      menu.getByRole("menuitem", { name: "Any tag" }).getAttribute("href"),
+    ).toBe("/alice/demo/pipelines/new");
+    expect(
+      menu.getByRole("menuitem", { name: "starter" }).getAttribute("href"),
+    ).toBe("/alice/demo/pipelines/new?tag=starter");
+  });
+
   test("an unknown starter falls back to the start screen", async () => {
     const view = renderBuilder({ starterKey: "nope" });
 
-    expect(await view.findByText(/no starter called/)).toBeTruthy();
-    expect(view.getByRole("list", { name: "Starters" })).toBeTruthy();
+    expect(await view.findByText(/no library entry “nope” to open/)).toBeTruthy();
+    expect(view.getByRole("list", { name: "Library" })).toBeTruthy();
   });
 });

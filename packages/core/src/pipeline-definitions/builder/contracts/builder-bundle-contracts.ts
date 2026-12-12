@@ -1,8 +1,38 @@
 import { z } from "zod";
-import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
+import {
+  anyJsonObjectSchema,
+  anyJsonValueSchema,
+} from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { starterStepDefinitionSchema } from "@scarn/core/pipeline-definitions/starters/contracts/starter-contracts";
+import { repoConfigInputSchema } from "@scarn/core/common/contracts/repo-config";
+import { grantsSchema } from "@scarn/core/tasks/task/domain/grants";
+import { stepRetryEntrySchema } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 import { versionStatusValues } from "../domain/version-status";
+
+const nonEmptyStringSchema = z.string().trim().min(1);
+
+/**
+ * An agent step definition of a builder bundle, resolved to what upserting
+ * it takes (`upsertStepDefinitionInputSchema`) minus `projectId`. Bundles
+ * hold agent steps only.
+ */
+export const builderStepDefinitionSchema = z.object({
+  key: nonEmptyStringSchema,
+  name: nonEmptyStringSchema,
+  description: nonEmptyStringSchema,
+  prompt: nonEmptyStringSchema,
+  version: z.number().int().positive(),
+  kind: z.literal("user_defined"),
+  inputSchemaJson: anyJsonObjectSchema,
+  resultSchemaJson: anyJsonObjectSchema.nullable(),
+  errors: z.array(nonEmptyStringSchema),
+  retry: z.array(stepRetryEntrySchema),
+  grants: grantsSchema,
+  maxTurns: z.number().int().positive().nullable(),
+  grantRequests: z.boolean(),
+  status: z.literal("active"),
+  repo: repoConfigInputSchema.optional(),
+});
 
 /**
  * What an item of a builder bundle builds on (ADR 0029 decision 4): `null`
@@ -12,8 +42,8 @@ import { versionStatusValues } from "../domain/version-status";
  */
 const baseSchema = z.number().int().positive().nullable();
 
-/** A starter's step with its `base`; its `version` is ignored. */
-export const builderBundleStepSchema = starterStepDefinitionSchema.extend({
+/** A bundle's step with its `base`; its `version` is ignored. */
+export const builderBundleStepSchema = builderStepDefinitionSchema.extend({
   base: baseSchema,
 });
 
@@ -25,8 +55,8 @@ export const builderBundleDocumentSchema = z.object({
 /**
  * A **Builder bundle**: agent step definitions, a pipeline document and
  * optionally a project automation document, saved together as a builder
- * session's draft versions. A starter's `steps`, `pipeline` and
- * `automation` fit as they are, with `base: null`.
+ * session's draft versions. A library entry's default build fits as it
+ * is, every item with `base: null` (`GET /projects/:projectId/library`).
  */
 export const saveBuilderDraftsBodySchema = z
   .object({
@@ -35,6 +65,34 @@ export const saveBuilderDraftsBodySchema = z
     automation: builderBundleDocumentSchema.nullish(),
   })
   .strict();
+
+/**
+ * A **library pick** (setups-and-library decision 33): the server runs the
+ * entry's `build` with these options under `baseKey` (the entry's
+ * `defaultBaseKey` when omitted) and saves the result as the session's next
+ * draft, every item `base: null`.
+ */
+export const libraryPickBodySchema = z
+  .object({
+    /** `<publisher>/<key>`, e.g. `scarn/bug-repro`. */
+    entry: z.string().trim().min(1),
+    /** The entry's options; checked against its options schema. */
+    options: anyJsonValueSchema,
+    baseKey: z.string().trim().min(1).optional(),
+  })
+  .strict();
+
+/** `POST …/drafts` takes a bundle or a library pick. */
+export const saveBuilderDraftsRequestSchema = z.union([
+  saveBuilderDraftsBodySchema,
+  libraryPickBodySchema,
+]);
+
+/** A bundle as saved: `pipeline` and `automation` null rather than omitted. */
+export const builderBundleSchema = saveBuilderDraftsBodySchema.extend({
+  pipeline: builderBundleDocumentSchema.nullable(),
+  automation: builderBundleDocumentSchema.nullable(),
+});
 
 export const builderSessionParamsSchema = z.object({
   projectId: uuidV7Schema,
@@ -52,6 +110,11 @@ export const saveBuilderDraftsInputSchema = saveBuilderDraftsBodySchema.extend({
  * A running Task's agent saving a builder bundle under its chat's builder
  * session; the run's claim token is the credential.
  */
+export const saveLibraryPickInputSchema = libraryPickBodySchema.extend({
+  projectId: uuidV7Schema,
+  sessionId: uuidV7Schema,
+});
+
 export const saveTaskRunPipelineDraftsInputSchema = saveBuilderDraftsBodySchema
   .extend({ claimToken: z.string().trim().min(1) })
   .strict();
@@ -102,6 +165,15 @@ export const builderDraftStepVersionSchema = draftedBuilderStepSchema.omit({
 export const builderDraftDocumentVersionSchema =
   draftedBuilderPipelineSchema.omit({ base: true, saved: true });
 
+/** The library pick that saved a draft: the entry and the inputs `build` ran with. */
+export const builderDraftLibraryPickSchema = z.object({
+  entryRef: z.string(),
+  /** The `@scarn/sdk` version that built it. */
+  resolvedVersion: z.string(),
+  options: anyJsonValueSchema,
+  baseKey: z.string(),
+});
+
 /**
  * One draft of a builder session (ADR 0029 decision 21): a save of a bundle
  * that changed what the session holds, numbered from 1 (a starter's
@@ -120,10 +192,9 @@ export const builderDraftSchema = z.object({
   machineName: z.string().nullable(),
   /** The AI provider that machine works with (`anthropic`), when known. */
   provider: z.string().nullable(),
-  bundle: saveBuilderDraftsBodySchema.extend({
-    pipeline: builderBundleDocumentSchema.nullable(),
-    automation: builderBundleDocumentSchema.nullable(),
-  }),
+  /** The library pick that saved it (setups-and-library decision 33); null otherwise. */
+  libraryPick: builderDraftLibraryPickSchema.nullable(),
+  bundle: builderBundleSchema,
   versions: z.object({
     steps: z.array(builderDraftStepVersionSchema),
     pipeline: builderDraftDocumentVersionSchema.nullable(),
@@ -145,6 +216,7 @@ export const builderDraftSummarySchema = builderDraftSchema.pick({
   savedByTaskRunId: true,
   createdAt: true,
   saved: true,
+  libraryPick: true,
 });
 
 export const builderDraftListSchema = z.array(builderDraftSummarySchema);
@@ -180,12 +252,20 @@ export const saveBuilderSessionResultSchema = z.object({
   automation: savedBuilderAutomationSchema.nullable(),
 });
 
+export type BuilderStepDefinitionContract = z.infer<
+  typeof builderStepDefinitionSchema
+>;
 export type BuilderBundleStep = z.infer<typeof builderBundleStepSchema>;
+export type BuilderBundleContract = z.infer<typeof builderBundleSchema>;
 export type SaveBuilderDraftsInput = z.input<
   typeof saveBuilderDraftsInputSchema
 >;
 export type SaveBuilderDraftsResult = z.infer<
   typeof saveBuilderDraftsResultSchema
+>;
+export type SaveLibraryPickInput = z.input<typeof saveLibraryPickInputSchema>;
+export type BuilderDraftLibraryPick = z.infer<
+  typeof builderDraftLibraryPickSchema
 >;
 export type SaveTaskRunPipelineDraftsInput = z.input<
   typeof saveTaskRunPipelineDraftsInputSchema

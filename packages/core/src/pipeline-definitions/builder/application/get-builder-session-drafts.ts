@@ -9,15 +9,16 @@ import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-c
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
 import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
-import type { StarterStepDefinitionContract } from "@scarn/core/pipeline-definitions/starters/contracts/starter-contracts";
 import {
   builderDraftParamsSchema,
   builderSessionInputSchema,
   type BuilderDraft,
   type BuilderDraftInput,
+  type BuilderDraftLibraryPick,
   type BuilderDraftSummary,
   type BuilderSessionDrafts,
   type BuilderSessionInput,
+  type BuilderStepDefinitionContract,
 } from "../contracts/builder-bundle-contracts";
 import type {
   BuilderDraftRecord,
@@ -25,6 +26,37 @@ import type {
   BuilderDrafter,
 } from "./builder-draft-repo";
 import { requireBuilderSession } from "./builder-session";
+import type {
+  BuilderLibraryPick,
+  BuilderLibraryPickRepo,
+} from "./builder-library-pick-repo";
+
+const toLibraryPick = (pick: BuilderLibraryPick): BuilderDraftLibraryPick => ({
+  entryRef: pick.entryRef,
+  resolvedVersion: pick.resolvedVersion,
+  options: pick.options,
+  baseKey: pick.baseKey,
+});
+
+/** The library pick that saved each draft, by draft id: the newest when several did. */
+const picksByDraft = async (
+  sessionId: UuidV7,
+  deps: GetBuilderSessionDraftsDeps,
+  dbExecutor: DbExecutor,
+): Promise<Map<UuidV7, BuilderDraftLibraryPick>> => {
+  const picks = await deps.builderLibraryPickRepo.listBySession(
+    sessionId,
+    dbExecutor,
+  );
+  const byDraft = new Map<UuidV7, BuilderDraftLibraryPick>();
+  for (const pick of picks) {
+    if (!byDraft.has(pick.builderDraftId)) {
+      byDraft.set(pick.builderDraftId, toLibraryPick(pick));
+    }
+  }
+  return byDraft;
+};
+
 
 export type GetBuilderSessionDraftsDeps = {
   taskRepo: Pick<TaskRepo, "findLatestByConversationId">;
@@ -36,6 +68,7 @@ export type GetBuilderSessionDraftsDeps = {
     | "loadDraftVersions"
     | "findDrafter"
   >;
+  builderLibraryPickRepo: Pick<BuilderLibraryPickRepo, "listBySession">;
   pipelineGraphRepo: Pick<PipelineGraphRepo, "loadHandle">;
   taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "loadMany">;
 };
@@ -61,7 +94,7 @@ const bundleStep = async (
   base: number | null,
   deps: GetBuilderSessionDraftsDeps,
   dbExecutor: DbExecutor,
-): Promise<StarterStepDefinitionContract & { base: number | null }> => {
+): Promise<BuilderStepDefinitionContract & { base: number | null }> => {
   const [config] =
     step.taskExecutionConfigId === null
       ? []
@@ -129,6 +162,10 @@ const toBuilderDraft = async (
     saved: draft.savedAt !== null,
     machineName: drafter?.machineName ?? null,
     provider: drafter ? providerOf(drafter) : null,
+    libraryPick:
+      (await picksByDraft(draft.builderSessionId, deps, dbExecutor)).get(
+        draft.id,
+      ) ?? null,
     bundle: {
       steps: await Promise.all(
         steps.map(({ ref, entity }) =>
@@ -223,14 +260,18 @@ export const listBuilderDrafts = async (
   deps: ReadDeps,
 ): Promise<BuilderDraftSummary[]> => {
   const { projectId, sessionId } = builderSessionInputSchema.parse(input);
-  return await readSession(projectId, sessionId, deps, async (db) =>
-    (await deps.builderDraftRepo.listDrafts(sessionId, db)).map((draft) => ({
-      number: draft.number,
-      savedByTaskRunId: draft.savedByTaskRunId,
-      createdAt: draft.createdAt.toISOString(),
-      saved: draft.savedAt !== null,
-    })),
-  );
+  return await readSession(projectId, sessionId, deps, async (db) => {
+    const picks = await picksByDraft(sessionId, deps, db);
+    return (await deps.builderDraftRepo.listDrafts(sessionId, db)).map(
+      (draft) => ({
+        number: draft.number,
+        savedByTaskRunId: draft.savedByTaskRunId,
+        createdAt: draft.createdAt.toISOString(),
+        saved: draft.savedAt !== null,
+        libraryPick: picks.get(draft.id) ?? null,
+      }),
+    );
+  });
 };
 
 /**

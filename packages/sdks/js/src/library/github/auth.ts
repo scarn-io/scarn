@@ -5,7 +5,11 @@
  * connections don't support yet.
  */
 import { z } from "zod";
-import type { EnvInherit, EnvSecret } from "../../definitions/steps/env";
+import {
+  reviveEnvRef,
+  type EnvInherit,
+  type EnvSecret,
+} from "../../definitions/steps/env";
 
 /** A secret read at run time: a project secret or a worker variable. */
 export type GitHubSecretRef = EnvSecret | EnvInherit<true>;
@@ -56,13 +60,21 @@ export const gitHubAuthSchema = z.strictObject({
   }),
 });
 
+// eslint-disable-next-line local/no-unknown-parameter-type -- validates author input
+function reviveToken(auth: unknown): unknown {
+  if (typeof auth !== "object" || auth === null || !("token" in auth)) {
+    return auth;
+  }
+  return { ...auth, token: reviveEnvRef(auth.token) };
+}
+
 /**
  * `auth` checked. Throws, naming the step, when it's missing or invalid,
  * including a literal `token`.
  */
 // eslint-disable-next-line local/no-unknown-parameter-type -- validates author input
 export function parseGitHubAuth(stepKey: string, auth: unknown): GitHubAuth {
-  const parsed = gitHubAuthSchema.safeParse(auth);
+  const parsed = gitHubAuthSchema.safeParse(reviveToken(auth));
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const path = issue?.path.join(".") ?? "";

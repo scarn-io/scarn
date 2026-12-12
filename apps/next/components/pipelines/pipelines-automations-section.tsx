@@ -16,6 +16,8 @@ import {
 import { runsNavHref } from "@/components/runs/runs-params";
 import { AutomationSchedules } from "./automation-schedules";
 import { automationStarts } from "./automation-targets";
+import { matchesOwner, type OwnerFilter } from "./owner-filter";
+import { SetupOwnerBadges } from "./setup-owner";
 import {
   GitHubReadiness,
   ReadinessError,
@@ -120,10 +122,19 @@ function AutomationRow({
         ) : null}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, opacity: dimmed ? 0.6 : 1 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {name}
-          <ScopeTag scope={automation.scope} />
-        </Typography>
+        <Stack
+          direction="row"
+          alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
+          spacing={1}
+        >
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {name}
+            <ScopeTag scope={automation.scope} />
+          </Typography>
+          <SetupOwnerBadges setup={automation.setup} />
+        </Stack>
         <Typography variant="caption" color="text.secondary" component="div">
           {automation.key} · {version}
           {isProject ? "" : " · attached from a work item's page"}
@@ -174,12 +185,15 @@ export function PipelinesAutomationsSection({
   projectId,
   pipelineNames,
   inProgress,
+  owner = null,
 }: {
   projectId: string;
   /** Pipeline key → name, for "Starts …". */
   pipelineNames: ReadonlyMap<string, string>;
   /** In-progress runs by automation id; absent means none. */
   inProgress: ReadonlyMap<string, number>;
+  /** The toolbar's Owner filter; null shows every automation. */
+  owner?: OwnerFilter | null;
 }) {
   const isMember = useIsProjectMember();
   const canToggle = useHasProjectPermission("pipelines:write");
@@ -244,6 +258,13 @@ export function PipelinesAutomationsSection({
     }
   };
 
+  const shown =
+    state.status === "ready"
+      ? state.automations.filter((automation) =>
+          matchesOwner(automation.setup, owner),
+        )
+      : [];
+
   return (
     <Stack component="section" spacing={1} aria-label="Automations">
       <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
@@ -273,7 +294,14 @@ export function PipelinesAutomationsSection({
           <CopyableCommand command="scarn pipelines push" />
         </Stack>
       ) : null}
-      {state.status === "ready" && state.automations.length > 0 ? (
+      {state.status === "ready" &&
+      state.automations.length > 0 &&
+      shown.length === 0 ? (
+        <Typography variant="body2" color="text.secondary">
+          No automations match the Owner filter.
+        </Typography>
+      ) : null}
+      {shown.length > 0 ? (
         <Box
           sx={{
             border: 1,
@@ -282,7 +310,7 @@ export function PipelinesAutomationsSection({
             overflow: "hidden",
           }}
         >
-          {state.automations.map((automation, index) => (
+          {shown.map((automation, index) => (
             <AutomationRow
               key={automation.id}
               projectId={projectId}

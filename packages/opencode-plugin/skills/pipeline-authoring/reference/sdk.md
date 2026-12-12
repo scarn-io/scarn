@@ -44,7 +44,6 @@ export const investigate = defineStep({
   name: "Investigate",
   description: "Find the root cause from logs and data.",
   status: "active",
-  version: 1, // optional, defaults to 1; bump for a breaking redefinition
   environment: {
     runtime: Runtime.host(), // default: Runtime.devcontainer()
     vars: () => ({ READONLY_DB_URL: Env.inherit() }),

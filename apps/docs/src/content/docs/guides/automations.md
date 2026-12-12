@@ -44,7 +44,7 @@ export default defineAutomation({
 });
 ```
 
-Import each pipeline from its own file and route to the value its `definePipeline()` returns, called with the args its [input](/scarn/guides/pipelines/#input) declares. `scarn pipelines build` compiles `default.ts` to `default.json`, like a pipeline.
+Import each pipeline from its own file and route to the value its `definePipeline()` returns, called with the args its [input](/scarn/guides/pipelines/#input) declares. `scarn pipelines build` compiles `default.ts` to `default.automation.json` (automations are built to `<key>.automation.json`, so a pipeline and an automation can share a key).
 
 ## Events
 

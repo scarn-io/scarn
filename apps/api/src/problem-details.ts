@@ -25,6 +25,29 @@ import {
   BuilderBundleWorkItemAutomationError,
 } from "@scarn/core/pipeline-definitions/builder/domain/builder-bundle-conflict-error";
 import { ConcurrencyGroupFullError } from "@scarn/core/tasks/task/application/task-group";
+import {
+  LibraryOptionsInvalidError,
+  LibraryPackageUnavailableError,
+  LibraryStepUnsupportedError,
+  SetupAutomationNotProjectScopeError,
+  SetupKeyTakenError,
+} from "@scarn/core/pipeline-definitions/setup/domain/setup-install-errors";
+import {
+  DefinitionOwnedBySetupError,
+  SetupNotCustomError,
+} from "@scarn/core/pipeline-definitions/setup/domain/setup-ownership-errors";
+import {
+  SetupHasDependentsError,
+  SetupNotActiveError,
+  SetupNotLibraryError,
+  SetupOptionsStaleError,
+  SetupRebuildBreaksDependentsError,
+  SetupUpgradeRequiredError,
+} from "@scarn/core/pipeline-definitions/setup/domain/setup-rebuild-errors";
+import {
+  SetupNotRenderableError,
+  SetupNothingToRenderError,
+} from "@scarn/core/pipeline-definitions/setup/domain/setup-code-errors";
 import type { ApiErrorResponse } from "./contracts";
 
 type ProblemDetailsOptions = {
@@ -242,6 +265,21 @@ function getPublicErrorMeta(error: unknown): ApiErrorResponse["meta"] {
     error instanceof BuilderBundleConflictError ||
     error instanceof BuilderBundleStaleBaseError ||
     error instanceof BuilderBundleWorkItemAutomationError ||
+    error instanceof SetupKeyTakenError ||
+    error instanceof DefinitionOwnedBySetupError ||
+    error instanceof SetupNotCustomError ||
+    error instanceof SetupNotLibraryError ||
+    error instanceof SetupNotActiveError ||
+    error instanceof SetupNothingToRenderError ||
+    error instanceof SetupNotRenderableError ||
+    error instanceof SetupUpgradeRequiredError ||
+    error instanceof SetupOptionsStaleError ||
+    error instanceof SetupRebuildBreaksDependentsError ||
+    error instanceof SetupHasDependentsError ||
+    error instanceof SetupAutomationNotProjectScopeError ||
+    error instanceof LibraryOptionsInvalidError ||
+    error instanceof LibraryPackageUnavailableError ||
+    error instanceof LibraryStepUnsupportedError ||
     error instanceof ManagedConnectionNotReadyError ||
     error instanceof ManagedConnectionRequiresCliError ||
     error instanceof ManagedConnectionIssuerChangedError ||

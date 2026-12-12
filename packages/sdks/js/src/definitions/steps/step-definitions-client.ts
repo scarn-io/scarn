@@ -1,26 +1,22 @@
 import type { ScarnClientOptions } from "../../client";
 import { createApiClient } from "../../create-api-client";
 import { StepDefinitions } from "../../generated/sdk.gen";
-import type {
-  PostApiStepDefinitionsData,
-  PutApiStepDefinitionsData,
-} from "../../generated/types.gen";
+import type { PostApiStepDefinitionsData } from "../../generated/types.gen";
 import type { StepDefinitionSpec } from "./define-step";
+import {
+  stepSpecToUpsertBody,
+  type UpsertStepDefinitionInput,
+} from "./step-spec-body";
 import { toStepSpec } from "./step-handle";
+
+/** The git commit and branch a push was made from, sent with the request body. */
+type PushGit = { gitCommit?: string; gitBranch?: string };
 
 type RequestOptions = {
   headers?: Record<string, unknown> | undefined;
 };
 
 export type CreateStepDefinitionInput = PostApiStepDefinitionsData["body"];
-export type UpsertStepDefinitionInput = PutApiStepDefinitionsData["body"];
-
-/**
- * What a step without an `input` schema accepts, and what a code
- * step without a `resultSchema` returns. An agent step without a `result` is
- * sent with a null result schema: a conversation step.
- */
-const ANY_OBJECT_SCHEMA = { type: "object" };
 
 export function createStepDefinitionsClient(
   baseUrl: string,
@@ -52,59 +48,23 @@ const buildStepDefinitionsClient = (stepDefinitions: StepDefinitions) => {
       return result.data;
     },
     /**
-     * Upserts a step definition keyed by (projectId, key, version). Accepts a
+     * Upserts a step definition by (projectId, key); the server numbers the
+     * version and returns it. Accepts a
      * step handle from `defineStep()`/`codeStep()` or a plain spec directly —
-     * no separate fetch-existing/branch-on-id step needed.
-     *
-     * The request body is built field by field so the spec's transient
-     * `entrypoint.fn` (a live, unserializable function reference — present
-     * only if a caller bypasses `collect-definitions.ts`'s own strip step)
-     * is never included.
+     * no separate fetch-existing/branch-on-id step needed. The body is
+     * `stepSpecToUpsertBody`'s.
      */
     upsertFromSpec: async (
       projectId: string,
       step: StepDefinitionSpec,
-      options?: RequestOptions,
+      options?: RequestOptions & { git?: PushGit | undefined },
     ) => {
-      const spec = toStepSpec(step);
       const body: UpsertStepDefinitionInput = {
-        key: spec.key,
-        name: spec.name,
-        description: spec.description,
-        prompt: spec.prompt ?? null,
-        version: spec.version,
-        kind: spec.kind,
-        entrypointJson: spec.entrypointJson ?? null,
-        environment: spec.environment,
-        repo: spec.repo,
-        inputSchemaJson: spec.inputSchemaJson ?? ANY_OBJECT_SCHEMA,
-        resultSchemaJson:
-          spec.kind === "code"
-            ? (spec.resultSchemaJson ?? ANY_OBJECT_SCHEMA)
-            : spec.resultSchemaJson,
-        opencodeMcpJson: spec.opencodeMcpJson,
-        healthChecksJson: spec.healthChecksJson,
-        errors: [...(spec.errors ?? [])],
-        retry: (spec.retryJson ?? []).map((entry) => ({
-          on: [...entry.on],
-          maxAttempts: entry.maxAttempts,
-        })),
-        maxTurns: spec.maxTurns ?? null,
-        concurrency: spec.concurrency ?? null,
-        concurrencyGroups: [...(spec.concurrencyGroups ?? [])],
-        ...(spec.logs !== undefined
-          ? { logs: { archive: spec.logs.archive } }
-          : {}),
-        grants: (spec.grants ?? []).map((grant) => ({ ...grant })),
-        grantRequests: spec.grantRequests === true,
-        status: spec.status,
+        ...stepSpecToUpsertBody(toStepSpec(step)),
         projectId,
-        ...(spec.toolCall !== undefined
-          ? { toolCallJson: structuredClone(spec.toolCall) }
-          : {}),
       };
       const result = await stepDefinitions.upsertStepDefinition({
-        body,
+        body: { ...body, ...options?.git },
         headers: options?.headers,
       });
       if (result.error) throw new Error(JSON.stringify(result.error));

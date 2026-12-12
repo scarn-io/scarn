@@ -10,6 +10,7 @@ import {
 } from "@scarn/core/pipeline-definitions/pipeline-graph/application/get-pipeline-graph-version";
 import {
   getPipelineDefinitionInputSchema,
+  pipelineDefinitionListItemSchema,
   pipelineDefinitionSchema,
   pipelineVersionSchema,
   pipelineVersionSummarySchema,
@@ -146,7 +147,7 @@ export const createPipelineDefinitionReadRoutes = (appContext: AppContext) =>
         params: pipelineDefinitionProjectParamsSchema,
         query: listPipelineDefinitionsQuerySchema,
         response: responseSchemas({
-          200: z.array(pipelineDefinitionSchema),
+          200: z.array(pipelineDefinitionListItemSchema),
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
           422: apiErrorResponseSchema,
@@ -164,6 +165,8 @@ export const createPipelineDefinitionReadRoutes = (appContext: AppContext) =>
         return await listPipelineDefinitionsByProjectId(projectId, {
           userAuthz: auth.userAuthz,
           pipelineGraphRepo: appContext.pipelineGraphRepo,
+          setupRepo: appContext.setupRepo,
+          libraryPackageInfo: appContext.libraryPackageInfo,
           includeArchived: parsedQuery.includeArchived,
         });
       },

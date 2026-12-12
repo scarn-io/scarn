@@ -88,8 +88,6 @@ scarn pipelines run code-quality-pipeline --input '{"title":"Tidy the parser"}'
 | `pipelines publish <file>`           | Creates the pipeline if its `key` is new, otherwise publishes the next version and makes it active. Publishing content identical to the latest version does nothing  |
 | `pipelines activate <key> <version>` | Makes an earlier version active again, to roll back                                                                                                                  |
 | `pipelines run <key>`                | Queues a run. `--input <json\|@file>` is the run's [input](#input), `--work-item-id <id>` ties it to a work item, `--version <n>` runs a specific version            |
-| `pipelines pull --key <key>`         | Writes the active version (or `--version <n>`) to `<key>.json`, or to `--out <file>`                                                                                 |
-| `pipelines pull`                     | Writes every pipeline's active version as JSON, plus the step files, into `.scarn/pipeline-builder/`. It doesn't write TypeScript pipelines                          |
 
 ### Versions pin their steps
 

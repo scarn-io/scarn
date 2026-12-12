@@ -1,10 +1,12 @@
 import { describe, expect } from "bun:test";
 import { concurrentTest } from "tests/utils";
 import type { AnyJsonObject } from "@/common/contracts/json";
-import { STARTERS } from "@/pipeline-definitions/starters/domain/starters";
-import { starterToContract } from "@/pipeline-definitions/starters/application/list-starters";
-import type { Starter } from "@/pipeline-definitions/starters/domain/starter";
-import { bugReproStarter } from "@/pipeline-definitions/starters/domain/bug-repro-starter";
+import {
+  bugReproEntry,
+  libraryCatalog,
+  type LibraryEntry,
+} from "@scarn/sdk/library";
+import { defaultLibraryBundle } from "@/pipeline-definitions/library/domain/library-bundle";
 import {
   DESIGNER_EVAL_CASES,
   type DesignerEvalCase,
@@ -18,7 +20,7 @@ import { gradeDraft } from "../../../../evals/pipeline-designer/grade";
 
 const emptyCatalog: FixtureCatalog = {
   key: "empty",
-  starterKeys: [],
+  entryRefs: [],
   steps: new Map(),
   pipelines: new Map(),
   automations: new Map(),
@@ -33,24 +35,22 @@ const evalCase = (
   expect: { mustGateSideEffects: true, ...expect },
 });
 
-const starterBundle = (starter: Starter) => {
-  const contract = starterToContract(starter);
-  return {
-    steps: contract.steps.map((step) => ({ ...step, base: null })),
-    pipeline: { base: null, document: contract.pipeline },
-    automation: contract.automation
-      ? { base: null, document: contract.automation }
-      : null,
-  };
+const STARTERS = libraryCatalog.filter((entry) =>
+  entry.tags.includes("starter"),
+);
+
+const starterBundle = (entry: LibraryEntry) => {
+  const { pipeline, ...bundle } = defaultLibraryBundle(entry);
+  if (!pipeline) throw new Error(`${entry.key} has no pipeline`);
+  return { ...bundle, pipeline };
 };
 
 const failed = (grade: ReturnType<typeof gradeDraft>) =>
   grade.checks.filter((check) => !check.ok).map((check) => check.name);
 
-const bugReproNodes = bugReproStarter.pipeline.nodes as unknown as Record<
-  string,
-  AnyJsonObject
->;
+const bugReproNodes = starterBundle(bugReproEntry).pipeline.document[
+  "nodes"
+] as unknown as Record<string, AnyJsonObject>;
 
 describe("designer eval cases", () => {
   concurrentTest("has the 3 prototype prompts and 10 more, ids unique", () => {
@@ -97,7 +97,7 @@ describe("gradeDraft", () => {
       `passes ${starter.key}'s bundle resent unchanged as a reuse`,
       () => {
         const grade = gradeDraft(
-          evalCase({ reusesPipeline: starter.key }),
+          evalCase({ reusesPipeline: starter.defaultBaseKey }),
           starterBundle(starter),
         );
         expect(failed(grade)).toEqual([]);
@@ -152,7 +152,7 @@ describe("gradeDraft", () => {
   );
 
   concurrentTest("passes a pipeline started by hand with no automation", () => {
-    const bundle = { ...starterBundle(bugReproStarter), automation: null };
+    const bundle = { ...starterBundle(bugReproEntry), automation: null };
     const grade = gradeDraft(
       evalCase({ trigger: "manual" }),
       bundle,
@@ -164,7 +164,7 @@ describe("gradeDraft", () => {
   concurrentTest("fails a side effect no decision gates", () => {
     const { review, skipped, ...nodes } = bugReproNodes;
     void [review, skipped];
-    const bundle = starterBundle(bugReproStarter);
+    const bundle = starterBundle(bugReproEntry);
     const grade = gradeDraft(
       evalCase(),
       {
@@ -187,7 +187,7 @@ describe("gradeDraft", () => {
   });
 
   concurrentTest("fails a pipeline naming a step nobody defined", () => {
-    const bundle = starterBundle(bugReproStarter);
+    const bundle = starterBundle(bugReproEntry);
     const grade = gradeDraft(
       evalCase(),
       { ...bundle, steps: bundle.steps.slice(1) },
@@ -204,7 +204,7 @@ describe("gradeDraft", () => {
   concurrentTest(
     "fails creating a key the project has with other content",
     () => {
-      const bundle = starterBundle(bugReproStarter);
+      const bundle = starterBundle(bugReproEntry);
       const [first, ...rest] = bundle.steps;
       if (!first) throw new Error("bug-repro has no steps");
       const grade = gradeDraft(evalCase({ reusesPipeline: "bug-repro" }), {
@@ -218,7 +218,7 @@ describe("gradeDraft", () => {
   concurrentTest(
     "fails a reuse case that drafts a new pipeline instead",
     () => {
-      const bundle = starterBundle(bugReproStarter);
+      const bundle = starterBundle(bugReproEntry);
       const grade = gradeDraft(
         evalCase({ reusesPipeline: "bug-repro" }),
         {
@@ -250,7 +250,7 @@ describe("gradeDraft", () => {
   );
 
   concurrentTest("fails a reuse case that edits the existing pipeline", () => {
-    const bundle = starterBundle(bugReproStarter);
+    const bundle = starterBundle(bugReproEntry);
     const grade = gradeDraft(evalCase({ reusesPipeline: "bug-repro" }), {
       ...bundle,
       pipeline: {
@@ -264,14 +264,14 @@ describe("gradeDraft", () => {
   concurrentTest("fails the wrong trigger", () => {
     const grade = gradeDraft(
       evalCase({ trigger: "schedule" }),
-      starterBundle(bugReproStarter),
+      starterBundle(bugReproEntry),
       emptyCatalog,
     );
     expect(failed(grade)).toEqual(["starts on schedule"]);
   });
 
   concurrentTest("fails a scheduled step that holds work item grants", () => {
-    const bundle = starterBundle(bugReproStarter);
+    const bundle = starterBundle(bugReproEntry);
     const grade = gradeDraft(
       evalCase({ trigger: "schedule" }),
       {
@@ -302,7 +302,7 @@ describe("gradeDraft", () => {
   concurrentTest(
     "fails work that should have a side effect but has none",
     () => {
-      const bundle = starterBundle(bugReproStarter);
+      const bundle = starterBundle(bugReproEntry);
       const grade = gradeDraft(
         evalCase({ sideEffects: true }),
         {

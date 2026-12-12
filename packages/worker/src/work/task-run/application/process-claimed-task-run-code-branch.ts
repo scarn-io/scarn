@@ -115,7 +115,13 @@ export async function runCodeStepBranch(input: {
   input.logger.log("step", "Starting code task", {
     taskRunId: input.taskRunId,
     localRuntimeSessionId: input.localRuntimeSessionId,
-    sourceFile: entrypointJson.sourceFile,
+    ...("kind" in entrypointJson
+      ? {
+          package: `${entrypointJson.package}@${entrypointJson.resolvedVersion}`,
+          module: entrypointJson.module,
+          factory: entrypointJson.factory,
+        }
+      : { sourceFile: entrypointJson.sourceFile }),
     stepKey: workerContext.task.key,
   });
   input.reporter.event({
@@ -141,6 +147,7 @@ export async function runCodeStepBranch(input: {
     },
     {
       runCommand: input.deps.runCodeStepCommand,
+      libraryCache: input.deps.libraryCache,
       onLog: (message, details) => {
         input.logger.log("step", message, {
           taskRunId: input.taskRunId,

@@ -3,7 +3,10 @@
 import { useMemo } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import type { PipelineDefinitionContract } from "@scarn/api/frontend-contracts";
+import type {
+  PipelineDefinitionContract,
+  PipelineDefinitionListItemContract,
+} from "@scarn/api/frontend-contracts";
 import {
   Alert,
   Box,
@@ -22,6 +25,7 @@ import { usePipelineGraphSpec } from "@/components/pipeline-graph/use-pipeline-g
 import { useProjectPath } from "@/components/project-route-context";
 import { runsNavHref } from "@/components/runs/runs-params";
 import { PipelineDefinitionArchiveMenu } from "./pipeline-definition-archive-menu";
+import { SetupOwnerBadges } from "./setup-owner";
 import type { PipelineLiveCounts } from "./use-pipeline-live-counts";
 
 export const STUDIO_COMMAND = "scarn pipelines studio";
@@ -64,7 +68,7 @@ export function PipelineCard({
   selected,
   onChanged,
 }: {
-  definition: PipelineDefinitionContract;
+  definition: PipelineDefinitionListItemContract;
   counts: PipelineLiveCounts | undefined;
   canManage: boolean;
   selected: boolean;
@@ -105,6 +109,7 @@ export function PipelineCard({
           >
             {definition.name}
           </Typography>
+          <SetupOwnerBadges setup={definition.setup} />
           {definition.archivedAt ? (
             <Chip size="small" variant="outlined" label="Archived" />
           ) : null}

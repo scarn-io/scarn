@@ -37,7 +37,6 @@ describe("buildLocalStepCatalog", () => {
         key: "create-issue",
         name: "Create issue",
         description: null,
-        version: 1,
         kind: "mcp_tool",
         status: "active",
         environment: null,
@@ -79,16 +78,17 @@ describe("buildLocalStepCatalog", () => {
     expect(catalog["fix"]?.mcpServers).toEqual(["db", "docs"]);
   });
 
-  test("keeps the highest version of each key", () => {
-    const v1 = defineStep({ key: "s", name: "S", agentPrompt: "p" });
-    const v2 = defineStep({
+  test("keeps the last step of each key", () => {
+    const first = defineStep({ key: "s", name: "S", agentPrompt: "p" });
+    const last = defineStep({
       key: "s",
       name: "S",
       agentPrompt: "p",
-      version: 2,
       errors: ["Late"],
     });
 
-    expect(buildLocalStepCatalog([v2, v1])["s"]?.errors).toEqual(["Late"]);
+    expect(buildLocalStepCatalog([first, last])["s"]?.errors).toEqual([
+      "Late",
+    ]);
   });
 });

@@ -5,9 +5,14 @@ import {
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import type { HealthCheck } from "@scarn/core/common/contracts/health-checks";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { BuilderDraftProps } from "@scarn/core/pipeline-definitions/builder/domain/version-status";
+import {
+  storedVersionProvenance,
+  versionProvenance,
+  type VersionOrigin,
+  type VersionProvenanceProps,
+} from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import type { RetryPolicyEntry } from "@scarn/core/tasks/task/domain/retry-decision";
 import {
   grantKindRefusals,
@@ -25,9 +30,10 @@ import {
   type StepConcurrency,
 } from "./step-concurrency";
 import { assertRetryPolicy, assertUniqueErrorNames } from "./step-error-rules";
-import type {
-  StepDefinitionEntrypoint,
-  StepDefinitionToolCall,
+import {
+  assertCodeEntrypoint,
+  type StepDefinitionEntrypoint,
+  type StepDefinitionToolCall,
 } from "./step-definition-shapes";
 
 // `code` steps are plain functions instead of LLM prompts — the worker
@@ -53,67 +59,76 @@ export type StepDefinitionKind = (typeof stepDefinitionKindValues)[number];
 export type StepDefinitionStatus = (typeof stepDefinitionStatusValues)[number];
 
 export type {
+  PackageEntrypoint,
+  SourceFileEntrypoint,
   StepDefinitionEntrypoint,
   StepDefinitionToolCall,
   StoredJsonSchema,
 } from "./step-definition-shapes";
 
-export type StepDefinitionEntityProps = BuilderDraftProps & {
-  id: UuidV7;
-  projectId: UuidV7;
-  key: string;
-  name: string;
-  description?: string | null | undefined;
-  prompt?: string | null | undefined;
-  version: number;
-  kind: StepDefinitionKind;
-  // Valid on `kind === "code"` only — see the constructor's kind-mismatch
-  // checks.
-  entrypointJson?: StepDefinitionEntrypoint | null | undefined;
-  /** Valid on `kind === "mcp_tool"` only, which requires it. */
-  toolCallJson?: StepDefinitionToolCall | null | undefined;
-  inputSchemaJson: AnyJsonObject;
-  /** Null: a conversation step, whose result is `{ conversationId, summary }`. Agent steps only. */
-  resultSchemaJson: AnyJsonObject | null;
-  /** Error names the step declares, which a pipeline's `retry.on`/`catch.on` may use. */
-  errors?: readonly string[] | undefined;
-  /**
-   * The retry policy a standalone Task of this step copies, shaped like a
-   * pipeline node's `retry`. `on` names built-in or declared errors.
-   */
-  retry?: readonly RetryPolicyEntry[] | undefined;
-  /**
-   * What a Task of this step may do. Every Task also gets `read` on `self`
-   * (see `taskGrants`).
-   */
-  grants?: readonly Grant[] | undefined;
-  /** How many times a standalone Task of this step may hand over; null for the default. */
-  maxTurns?: number | null | undefined;
-  /**
-   * At most `max` live Tasks of this step run on one work item, and up to
-   * `waiting` more wait for a slot; null for no limit.
-   */
-  concurrency?: StepConcurrency | null | undefined;
-  /** Keys of the named concurrency groups every Task of this version joins; omitted means none. */
-  concurrencyGroups?: readonly string[] | undefined;
-  /**
-   * When run logs are archived; omitted means `always`. `on-failure` is for
-   * `code` steps only.
-   */
-  logArchive?: LogArchive | undefined;
-  /**
-   * Whether a Task of this step may ask a person for more grants; omitted
-   * means `false`.
-   */
-  grantRequests?: boolean | undefined;
-  /** `null` runs on the repo's own config (D3). */
-  taskExecutionConfigId: UuidV7 | null;
-  status: StepDefinitionStatus;
-  createdAt?: Date | string | null | undefined;
-  updatedAt?: Date | string | null | undefined;
-};
+export type StepDefinitionEntityProps = BuilderDraftProps &
+  VersionProvenanceProps & {
+    id: UuidV7;
+    projectId: UuidV7;
+    key: string;
+    name: string;
+    description?: string | null | undefined;
+    prompt?: string | null | undefined;
+    version: number;
+    kind: StepDefinitionKind;
+    // Valid on `kind === "code"` only — see the constructor's kind-mismatch
+    // checks.
+    entrypointJson?: StepDefinitionEntrypoint | null | undefined;
+    /** Valid on `kind === "mcp_tool"` only, which requires it. */
+    toolCallJson?: StepDefinitionToolCall | null | undefined;
+    inputSchemaJson: AnyJsonObject;
+    /** The setup that owns this version's key; null or omitted means git-owned. */
+    setupId?: UuidV7 | null | undefined;
+    /** Null: a conversation step, whose result is `{ conversationId, summary }`. Agent steps only. */
+    resultSchemaJson: AnyJsonObject | null;
+    /** Error names the step declares, which a pipeline's `retry.on`/`catch.on` may use. */
+    errors?: readonly string[] | undefined;
+    /**
+     * The retry policy a standalone Task of this step copies, shaped like a
+     * pipeline node's `retry`. `on` names built-in or declared errors.
+     */
+    retry?: readonly RetryPolicyEntry[] | undefined;
+    /**
+     * What a Task of this step may do. Every Task also gets `read` on `self`
+     * (see `taskGrants`).
+     */
+    grants?: readonly Grant[] | undefined;
+    /** How many times a standalone Task of this step may hand over; null for the default. */
+    maxTurns?: number | null | undefined;
+    /**
+     * At most `max` live Tasks of this step run on one work item, and up to
+     * `waiting` more wait for a slot; null for no limit.
+     */
+    concurrency?: StepConcurrency | null | undefined;
+    /** Keys of the named concurrency groups every Task of this version joins; omitted means none. */
+    concurrencyGroups?: readonly string[] | undefined;
+    /**
+     * When run logs are archived; omitted means `always`. `on-failure` is for
+     * `code` steps only.
+     */
+    logArchive?: LogArchive | undefined;
+    /**
+     * Whether a Task of this step may ask a person for more grants; omitted
+     * means `false`.
+     */
+    grantRequests?: boolean | undefined;
+    /** `null` runs on the repo's own config (D3). */
+    taskExecutionConfigId: UuidV7 | null;
+    status: StepDefinitionStatus;
+    createdAt?: Date | string | null | undefined;
+    updatedAt?: Date | string | null | undefined;
+  };
 
 export type { StepConcurrency } from "./step-concurrency";
+export {
+  assertHealthChecksFitStepKind,
+  assertToolCallFitsMcpServers,
+} from "./step-kind-fit";
 
 export type CreateStepDefinitionEntityProps = Omit<
   StepDefinitionEntityProps,
@@ -156,46 +171,6 @@ const assertMcpToolStepShape = (props: StepDefinitionEntityProps) => {
   }
 };
 
-/**
- * An `mcp_tool` step declares exactly one MCP server, the one its tool call
- * names. Other kinds have no tool call, so nothing to check.
- */
-export const assertToolCallFitsMcpServers = (
-  kind: StepDefinitionKind,
-  toolCall: Pick<StepDefinitionToolCall, "server"> | null | undefined,
-  mcpServerKeys: readonly string[],
-): void => {
-  if (kind !== "mcp_tool" || !toolCall) return;
-  if (mcpServerKeys.length !== 1 || mcpServerKeys[0] !== toolCall.server) {
-    throw new CoreValidationError(
-      `Step definition of kind 'mcp_tool' must declare exactly one MCP server, the one its tool call names ("${toolCall.server}")`,
-      "STEP_DEFINITION_TOOL_CALL_SERVER_MISMATCH",
-    );
-  }
-};
-
-/**
- * A `code` step has no agent to run CLI or plugin-tool checks: each health
- * check must be a `tool` check on one of its MCP servers. That the server
- * exists is the execution config's rule
- * (`TASK_EXECUTION_CONFIG_HEALTH_CHECK_MCP_UNKNOWN`). Other kinds are not
- * restricted here.
- */
-export const assertHealthChecksFitStepKind = (
-  kind: StepDefinitionKind,
-  healthChecks: readonly HealthCheck[] | null | undefined,
-): void => {
-  if (kind !== "code") return;
-  for (const [index, check] of (healthChecks ?? []).entries()) {
-    if (check.kind !== "tool" || check.mcp === undefined) {
-      throw new CoreValidationError(
-        `health check #${String(index + 1)}: a step of kind 'code' allows only 'tool' health checks that name one of its MCP servers`,
-        "STEP_DEFINITION_HEALTH_CHECK_NOT_ALLOWED",
-      );
-    }
-  }
-};
-
 export class StepDefinitionEntity {
   public readonly id: UuidV7;
   public readonly projectId: UuidV7;
@@ -222,6 +197,11 @@ export class StepDefinitionEntity {
   public readonly builderSessionId: UuidV7 | null;
   public readonly savedByTaskRunId: UuidV7 | null;
   public readonly baseVersion: number | null;
+  public readonly origin: VersionOrigin;
+  public readonly createdByUserId: UuidV7 | null;
+  public readonly gitCommit: string | null;
+  public readonly gitBranch: string | null;
+  public readonly setupId: UuidV7 | null;
   public readonly createdAt: Date | null | undefined;
   public readonly updatedAt: Date | null | undefined;
 
@@ -254,6 +234,12 @@ export class StepDefinitionEntity {
     this.builderSessionId = parseNullableUuidV7(props.builderSessionId);
     this.savedByTaskRunId = parseNullableUuidV7(props.savedByTaskRunId);
     this.baseVersion = props.baseVersion ?? null;
+    const provenance = storedVersionProvenance(props);
+    this.origin = provenance.origin;
+    this.createdByUserId = provenance.createdByUserId;
+    this.gitCommit = provenance.gitCommit;
+    this.gitBranch = provenance.gitBranch;
+    this.setupId = parseNullableUuidV7(props.setupId);
     this.createdAt = normalizeDate(props.createdAt);
     this.updatedAt = normalizeDate(props.updatedAt);
   }
@@ -298,13 +284,7 @@ export class StepDefinitionEntity {
     // validation before). `built_in` is left unvalidated, matching its own
     // still-dormant status.
     if (props.kind === "code") {
-      const entrypointJson = props.entrypointJson;
-      if (!entrypointJson || !entrypointJson.sourceFile.trim()) {
-        throw new CoreValidationError(
-          "Step definition of kind 'code' requires entrypointJson: { sourceFile }",
-          "STEP_DEFINITION_ENTRYPOINT_REQUIRED",
-        );
-      }
+      assertCodeEntrypoint(key, props.entrypointJson ?? null);
 
       if (props.prompt?.trim()) {
         throw new CoreValidationError(
@@ -403,6 +383,7 @@ export class StepDefinitionEntity {
 
     return {
       ...props,
+      ...versionProvenance({ ...props, origin: props.origin ?? "push" }),
       key,
       name,
       description: props.description?.trim() || null,
@@ -445,6 +426,11 @@ export class StepDefinitionEntity {
         builderSessionId: this.builderSessionId,
         savedByTaskRunId: this.savedByTaskRunId,
         baseVersion: this.baseVersion,
+        origin: this.origin,
+        createdByUserId: this.createdByUserId,
+        gitCommit: this.gitCommit,
+        gitBranch: this.gitBranch,
+        setupId: this.setupId,
         ...props,
         id: this.id,
         createdAt: this.createdAt,
@@ -487,6 +473,11 @@ export class StepDefinitionEntity {
       builderSessionId: this.builderSessionId,
       savedByTaskRunId: this.savedByTaskRunId,
       baseVersion: this.baseVersion,
+      origin: this.origin,
+      createdByUserId: this.createdByUserId,
+      gitCommit: this.gitCommit,
+      gitBranch: this.gitBranch,
+      setupId: this.setupId,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

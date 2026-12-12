@@ -2,10 +2,11 @@
 // each build and deleted after it.
 //
 // Imports each pipeline source file passed on the command line and prints
-// what its default export (`definePipeline` or `defineAutomation`) compiled
-// to, as one JSON line after a marker. The
-// CLI validates, formats and writes the `<key>.json` documents. This script
-// makes no network call and writes no files.
+// what each of its exports (`definePipeline` or `defineAutomation`, default
+// or named, each distinct value once) compiled to, as one JSON line after a
+// marker. The CLI validates, formats and writes the `<key>.json` and
+// `<key>.automation.json` documents. This script makes no network call and
+// writes no files.
 
 import process from "node:process";
 import { pathToFileURL } from "node:url";
@@ -16,8 +17,8 @@ type Result =
   | {
       file: string;
       ok: true;
-      pipeline?: Record<string, unknown>;
-      automation?: Record<string, unknown>;
+      pipelines: Record<string, unknown>[];
+      automations: Record<string, unknown>[];
     }
   | { file: string; ok: false; message: string; issues?: unknown[] };
 
@@ -34,21 +35,30 @@ function hasTag(
 
 async function build(file: string): Promise<Result> {
   try {
-    const mod = (await import(pathToFileURL(file).href)) as {
-      default?: unknown;
-    };
-    const exported = mod.default;
-    if (hasTag(exported, "automation_document")) {
-      const { key, document, sourceMap } = exported;
-      return { file, ok: true, automation: { key, document, sourceMap } };
+    const mod = (await import(pathToFileURL(file).href)) as Record<
+      string,
+      unknown
+    >;
+    const names = Object.keys(mod).sort((a, b) =>
+      a === "default" ? -1 : b === "default" ? 1 : 0,
+    );
+    const seen = new Set<unknown>();
+    const pipelines: Record<string, unknown>[] = [];
+    const automations: Record<string, unknown>[] = [];
+    for (const name of names) {
+      const exported = mod[name];
+      if (seen.has(exported)) continue;
+      if (hasTag(exported, "automation_document")) {
+        seen.add(exported);
+        const { key, document, sourceMap } = exported;
+        automations.push({ key, document, sourceMap });
+      } else if (hasTag(exported, "pipeline_document")) {
+        seen.add(exported);
+        const { key, document, sourceMap, steps, warnings } = exported;
+        pipelines.push({ key, document, sourceMap, steps, warnings });
+      }
     }
-    if (!hasTag(exported, "pipeline_document")) return { file, ok: true };
-    const { key, document, sourceMap, steps, warnings } = exported;
-    return {
-      file,
-      ok: true,
-      pipeline: { key, document, sourceMap, steps, warnings },
-    };
+    return { file, ok: true, pipelines, automations };
   } catch (error) {
     const issues = (error as { issues?: unknown } | null)?.issues;
     return {

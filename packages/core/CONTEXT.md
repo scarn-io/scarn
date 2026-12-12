@@ -371,16 +371,8 @@ A route the author marked `overridable: true` (directly or through `next`), mean
 
 ### Pipeline builder
 
-**Starter**:
-A ready-made builder bundle a member picks to begin a pipeline in the builder, such as "Reproduce incoming bugs". It holds agent step definitions (`user_defined` only, so nothing is committed to the repo), a pipeline document, optionally an automation document, and copy: a name, a pitch, and what triggers it. Starters are code in `packages/core`, versioned with the app, not rows; each must pass pipeline and automation validation. They are separate from the CLI's templates.
-_Avoid_: template (in prose; that's the CLI's registry), preset, recipe, example
-
-**Builder bundle**:
-Agent step definitions, a pipeline and optionally a project automation, built together in the builder. Each item carries `base`: null to create, or the active version number it edits. Saving drafts and Save are separate calls on a **Builder session**. Saving drafts stores the bundle as **Draft versions**, validated as Save would, in one transaction; nothing goes live, and creating a key that already exists fails so the author can rename. Save makes the session's latest drafts active and enables the automation, recording who enabled it, all or nothing; it fails if an edited item's active version is no longer its `base`. Only project-scope automations can be saved. Turning it off is disabling the automation.
-_Avoid_: bundle alone (that's an **Artifact bundle**), package, kit
-
 **Builder session**:
-One pass at building a builder bundle, identified by its designer chat's conversation id. Its draft versions carry it as `builder_session_id`, and the builder shows only its own session's latest drafts. A session starts when a member describes what should happen or picks a starter (which saves the starter's bundle as the first draft, with no AI turn) and ends in Save or is left. See `docs/adr/0029-designer-chats-and-drafts.md`.
+One pass at building a **Setup** in the builder, identified by its designer chat's conversation id: agent step definitions, a pipeline and optionally a project automation, each draft item carrying `base` (null to create, or the active version it edits). Its draft versions carry it as `builder_session_id`, and the builder shows only its own session's latest drafts. A session starts when a member describes what should happen or picks a **Library entry** (a library pick, which saves the entry's build as the first draft, with no AI turn). Save makes the latest drafts active through a setup, all or nothing: a **Library setup** when they are exactly the build of one of the session's library picks, else a **Custom setup** (forked from the latest pick's entry, if any). The session is the setup's conversation: its first Save creates and turns on the setup, a later one updates it. Save fails on a stale `base` or when a key is git's or another setup's, offering a free base key. See `docs/adr/0029-designer-chats-and-drafts.md`.
 _Avoid_: design session, builder conversation, draft session
 
 **Draft version**:
@@ -388,12 +380,54 @@ A step definition version, pipeline graph version or automation version with sta
 _Avoid_: unpublished version, pending version, staged version
 
 **Designer chat**:
-A Chat whose chat config turns on the `designer` feature: short designer instructions, read-only git, the project's catalog in its first turn, and the `pipelineDraft:create` grant. A member starts one from the builder by describing what should happen or picking a starter; its conversation id is the **Builder session**. It runs on a machine with an AI online for the project, reads the repo, suggests options in plain text (there is no question tool) and saves drafts with `scarn-save-pipeline-draft` during its turn. It can never Save. It is an ordinary chat otherwise, not a kind of conversation. See `docs/adr/0029-designer-chats-and-drafts.md`.
+A Chat whose chat config turns on the `designer` feature: short designer instructions, read-only git, the project's catalog in its first turn, and the `pipelineDraft:create` grant. A member starts one from the builder by describing what should happen or picking a **Library entry**; its conversation id is the **Builder session**, and so the conversation of the **Setup** its Save makes. It runs on a machine with an AI online for the project, reads the repo, suggests options in plain text (there is no question tool) and saves drafts with `scarn-save-pipeline-draft` during its turn. It can never Save. It is an ordinary chat otherwise, not a kind of conversation. See `docs/adr/0029-designer-chats-and-drafts.md`.
 _Avoid_: designer conversation, designer kind, design session, `scarn pipelines design` (that's the CLI's TUI designer)
 
 **Draft**:
-A builder session's builder bundle as draft versions: what the builder shows as the graph. The agent saves one mid-turn with `scarn-save-pipeline-draft` (`POST /task-runs/:id/pipeline-drafts`, needing the `pipelineDraft:create` grant and the claiming user's `pipelines:write`), and gets validation errors and side-effect warnings back in the same turn; a person saves one by picking a starter or restoring an older draft. The session's latest draft is the current one; older ones stay as history, each noted under the message of the run that saved it. Save makes it live; a draft itself never runs. See `docs/adr/0029-designer-chats-and-drafts.md`.
+A builder session's definitions as draft versions: what the builder shows as the graph. The agent saves one mid-turn with `scarn-save-pipeline-draft` (`POST /task-runs/:id/pipeline-drafts`, needing the `pipelineDraft:create` grant and the claiming user's `pipelines:write`), and gets validation errors and side-effect warnings back in the same turn; a person saves one by picking a **Library entry** or restoring an older draft. The session's latest draft is the current one; older ones stay as history, each noted under the message of the run that saved it. Save makes it live; a draft itself never runs. See `docs/adr/0029-designer-chats-and-drafts.md`.
 _Avoid_: proposal, suggestion; draft alone for a step definition's `draft` status or a comment draft (name those in full)
+
+### Setups and the Library
+
+**Setup**:
+The server's record that owns a group of definitions it created: steps, an optional pipeline and an optional project automation, all keyed from the setup's base key, which is unique per project among live setups. It is either a **Library setup** or a **Custom setup**, and is `active`, `graduating` or `graduated`; uninstalling archives it. A definition with a `setup_id` can be changed only by the setup's own actions, a **Builder session**'s Save, or a push that takes its key over; a definition without one is owned by git. Creating a setup turns it on; turning it off is disabling its automation. See `docs/adr/0030-setups-own-server-made-definitions.md`.
+_Avoid_: install, installation (that's the act of creating a library setup), deployment, bundle
+
+**Library setup**:
+A **Setup** built from one **Library entry** at an exact package version with the member's options. The server runs the entry's `build`, so its definitions are exactly that build. It is changed only by Reconfigure (new options, same version) and Upgrade (same options, the server's newer SDK), and becomes a **Custom setup** through **Customize**. A builder session's Save creates one when the session's latest drafts are exactly the build of one of its library picks.
+_Avoid_: installed entry, library instance
+
+**Custom setup**:
+A **Setup** whose definitions a **Builder session**'s Save wrote and that aren't exactly a library entry's build: started from the prompt box, a library pick changed in the chat, or a customized library setup (which keeps its entry as "forked from"). Its definitions are its active versions. It is changed only by a later Save from the same designer chat or from a Customize chat for it; it has no options, no Reconfigure and no Upgrade.
+_Avoid_: user setup, forked setup, builder bundle
+
+**Library**:
+The catalog of **Library entries** members pick from on `/pipelines/new`. It is code in `@scarn/sdk/library` (`libraryCatalog`), versioned with the SDK, not rows. Only the `scarn` publisher for now. "Starters" is UI copy for the entries tagged `starter`.
+_Avoid_: marketplace, registry (that's avoided for the **Connector catalog** too), template, starter (in prose), Step Library (the old name of the Steps tab)
+
+**Library entry**:
+One item in the **Library**, named `publisher/key` (`scarn/jira-import`), made with `defineLibraryEntry`: a name, a pitch, a description, tags, a default base key, an options schema, and a `build(options, { baseKey, key })` that returns steps and optionally a pipeline and an automation. The pipeline and automation take the base key; every step key is `key(suffix)`, `<baseKey>-<suffix>`, so an entry can be installed twice and never collides with short git keys. Its code steps are **Package entrypoints** in the same package.
+_Avoid_: template, starter, recipe, package (that's the npm package that ships it)
+
+**Customize**:
+Turning a **Library setup** into a **Custom setup** by opening it in the builder and changing it in a designer chat. The session's first draft is the setup's definitions, each with `base` set to its active version; its Save keeps the keys, run history and enabled state, keeps `entry_ref` as "forked from", and drops the options and version, so Reconfigure and Upgrade go away. One way: a custom setup never becomes a library setup again.
+_Avoid_: fork, eject, edit (a library setup is never edited in place)
+
+**Graduating**:
+A **Setup** some of whose keys a push has taken over: the push wrote its own version, cleared the definition's `setup_id` and set the key's `owned_until`, so git owns that key now. A graduating setup is frozen: Reconfigure, Upgrade and Customize are off; View as code and Uninstall still work, and Uninstall archives only the keys it still owns.
+_Avoid_: migrating, partially synced, detached
+
+**Graduated**:
+A **Setup** that owns no keys any more, because pushes took every one over. It is kept, with the keys it once owned and when each left, so history survives.
+_Avoid_: source-controlled setup (the definitions are source-controlled; the setup is not), retired, archived (that's what Uninstall does)
+
+**Origin**:
+What produced a step definition, pipeline graph or automation version: `push`, `library:<publisher/key>@<version>` or `builder`, stored with the acting user's id. A push also records the git commit and branch when the CLI can read them; a `builder` version is traced by its `builder_session_id` and `saved_by_task_run_id`, so the origin doesn't repeat them. Step versions are immutable: a changed step gets a new row with the next server-assigned version number, and the SDK's step `version` is not used.
+_Avoid_: source (that's a code step's file), author, provenance
+
+**Package entrypoint**:
+A code step's entrypoint that names a function in a published package rather than a file in the checkout: `{ kind: "package", package, versionSpec, resolvedVersion, integrity, module, factory, options }`. `versionSpec` is an exact version for now; `resolvedVersion` is the version the server built with. The worker installs `package@resolvedVersion` into its own cache with scripts off, checks `integrity`, calls `factory(options)` from `module`, checks the step's key and runs its `fn`. Only registry versions: `git:`, `file:`, `workspace:`, `link:` and URL specs are rejected.
+_Avoid_: library step, remote step, `sourceFile` entrypoint (that's the other kind)
 
 ### Wayfinding
 

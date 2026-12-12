@@ -1,5 +1,6 @@
 import {
   createUuidV7,
+  parseNullableUuidV7,
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
@@ -15,6 +16,8 @@ export type AutomationEntityProps = {
   scope: AutomationScope;
   enabled: boolean;
   enabledByUserId?: UuidV7 | null | undefined;
+  /** The setup that owns the automation; null or omitted means git-owned. */
+  setupId?: UuidV7 | null | undefined;
   createdAt?: Date | string | null | undefined;
   updatedAt?: Date | string | null | undefined;
 };
@@ -44,6 +47,7 @@ export class AutomationEntity {
   public readonly scope: AutomationScope;
   public readonly enabled: boolean;
   public readonly enabledByUserId: UuidV7 | null;
+  public readonly setupId: UuidV7 | null;
   public readonly createdAt: Date | null | undefined;
   public readonly updatedAt: Date | null | undefined;
 
@@ -64,6 +68,7 @@ export class AutomationEntity {
     this.enabledByUserId = props.enabledByUserId
       ? parseUuidV7(props.enabledByUserId)
       : null;
+    this.setupId = parseNullableUuidV7(props.setupId);
     this.createdAt = normalizeDate(props.createdAt);
     this.updatedAt = normalizeDate(props.updatedAt);
   }
@@ -82,6 +87,11 @@ export class AutomationEntity {
 
   withTitle(title: string | null, now: Date): AutomationEntity {
     return new AutomationEntity({ ...this.toJSON(), title, updatedAt: now });
+  }
+
+  /** Hands the automation to a setup, or back to git with `null`. */
+  withSetupId(setupId: UuidV7 | null, now: Date): AutomationEntity {
+    return new AutomationEntity({ ...this.toJSON(), setupId, updatedAt: now });
   }
 
   /** Only project automations can be enabled; callers check {@link scope} first. */
@@ -122,6 +132,7 @@ export class AutomationEntity {
       scope: this.scope,
       enabled: this.enabled,
       enabledByUserId: this.enabledByUserId,
+      setupId: this.setupId,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

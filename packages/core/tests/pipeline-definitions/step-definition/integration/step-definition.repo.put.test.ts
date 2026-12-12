@@ -89,7 +89,8 @@ describe("step definition repo put endpoint", () => {
       message: "fix: {{result.summary}}",
       onPushFailure: "warn",
     });
-    expect(withMessage.id).toBe(created.id);
+    expect(withMessage.id).not.toBe(created.id);
+    expect(withMessage.version).toBe(created.version + 1);
     expect(withMessage.repo).toEqual({
       mode: "readWrite",
       message: "fix: {{result.summary}}",
@@ -117,7 +118,9 @@ describe("step definition repo put endpoint", () => {
     });
 
     const reloaded = await unwrapAsync(
-      apiClient.api["step-definitions"]({ stepDefinitionId: created.id }).get({
+      apiClient.api["step-definitions"]({
+        stepDefinitionId: withCredentials.id,
+      }).get({
         headers: { ...authHeaders },
       }),
     );
@@ -153,10 +156,10 @@ describe("step definition repo put endpoint", () => {
           { headers: { ...authHeaders } },
         ),
       );
-      expect(upserted.id).toBe(created.id);
+      expect(upserted.id).not.toBe(created.id);
 
       const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({ stepDefinitionId: created.id }).get(
+        apiClient.api["step-definitions"]({ stepDefinitionId: upserted.id }).get(
           { headers: { ...authHeaders } },
         ),
       );
@@ -220,7 +223,9 @@ describe("step definition repo put endpoint", () => {
       });
 
       const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({ stepDefinitionId: custom.id }).get({
+        apiClient.api["step-definitions"]({
+          stepDefinitionId: toDevcontainer.id,
+        }).get({
           headers: { ...authHeaders },
         }),
       );

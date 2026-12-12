@@ -5,11 +5,11 @@
 // - `GET /api/stream`: SSE that pushes a fresh `StudioSnapshot` (see
 //   `compute-studio-snapshot.ts`) every time `.scarn/pipeline-builder`
 //   changes on disk.
-// - `GET /api/templates` and `GET /api/templates/:key`: the pipeline
-//   templates the CLI ships, each with the name conflicts a "Use" would hit
-//   (and, on the detail, a built preview).
-// - `POST /api/templates/:key/use`: writes the template's `<entry key>.ts`
-//   into the builder directory (see `use-pipeline-template.ts`). This is the
+// - `GET /api/library` and `GET /api/library/:key`: the `@scarn/sdk/library`
+//   entries the studio can write, each with the name conflicts a "Use"
+//   would hit (and, on the detail, a built preview).
+// - `POST /api/library/:key/use`: writes the entry's `<base key>.ts` module
+//   into the builder directory (see `use-library-entry.ts`). This is the
 //   server's only write path, so the server binds to 127.0.0.1 and rejects
 //   requests whose `Host` or `Origin` isn't its own origin.
 //
@@ -36,20 +36,20 @@ import {
 } from "../../pipeline-definitions/application/build-pipeline-documents";
 import { BUILD_SCRIPT_FILENAME } from "../../pipeline-definitions/infra/build-script";
 import {
-  createPipelineTemplatePreviewCache,
-  type PipelineTemplatePreviewCache,
-} from "../../pipeline-templates/application/build-pipeline-template-preview";
+  createLibraryEntryPreviewCache,
+  type LibraryEntryPreviewCache,
+} from "../../library-entries/application/build-library-entry-preview";
 import {
-  describePipelineTemplate,
-  findPipelineTemplate,
-  listPipelineTemplates,
-  toPipelineTemplateCard,
-} from "../../pipeline-templates/application/list-pipeline-templates";
+  describeLibraryEntry,
+  findLibraryEntry,
+  listLibraryEntries,
+  toLibraryEntryCard,
+} from "../../library-entries/application/list-library-entries";
 import {
-  checkPipelineTemplateConflicts,
-  usePipelineTemplate,
+  checkLibraryEntryConflicts,
+  useLibraryEntry,
   type ExistingBuilderDefinitions,
-} from "../../pipeline-templates/application/use-pipeline-template";
+} from "../../library-entries/application/use-library-entry";
 
 const logger = createLazyLogger({
   name: "@scarn/worker",
@@ -96,7 +96,7 @@ export type PipelineStudioServerHandle = {
 export type RunPipelineStudioServerOptions = {
   /** Absolute path to `.scarn/pipeline-builder`. */
   builderDir: string;
-  /** Named in the provenance header of files written from templates. */
+  /** Named in the provenance header of files written from library entries. */
   cliVersion: string;
   /** Fixed port, or omit to let the OS pick a free one. */
   port?: number;
@@ -147,7 +147,7 @@ function resolveStaticAsset(
 
 /**
  * Serves a built asset. A path with no file extension is a client-side route
- * (`/templates/wayfinder`), so it gets `index.html`; a missing asset is a 404.
+ * (`/library/wayfinder`), so it gets `index.html`; a missing asset is a 404.
  */
 function serveStaticAsset(staticDir: string, pathname: string): Response {
   const filePath = resolveStaticAsset(
@@ -241,50 +241,49 @@ function isSameOrigin(request: Request, port: number): boolean {
   return allowedHosts.some((allowed) => origin === `http://${allowed}`);
 }
 
-type TemplateRouteContext = {
+type LibraryRouteContext = {
   builderDir: string;
   cliVersion: string;
-  previews: PipelineTemplatePreviewCache;
+  previews: LibraryEntryPreviewCache;
   currentState: () => StudioState;
 };
 
-async function handleTemplateDetail(
+async function handleLibraryEntryDetail(
   key: string,
-  context: TemplateRouteContext,
+  context: LibraryRouteContext,
 ): Promise<Response> {
-  const template = findPipelineTemplate(key);
-  if (!template) return jsonError(404, `No pipeline template "${key}".`);
-  const preview = await context.previews.get(template);
+  const entry = findLibraryEntry(key);
+  if (!entry) return jsonError(404, `No library entry "${key}".`);
+  const preview = await context.previews.get(entry);
   return Response.json({
-    ...describePipelineTemplate(template),
+    ...describeLibraryEntry(entry),
     preview,
-    conflicts: checkPipelineTemplateConflicts(
-      template,
+    conflicts: checkLibraryEntryConflicts(
+      entry,
       context.builderDir,
       existingDefinitions(context.currentState()),
     ),
   });
 }
 
-async function handleUseTemplate(
+async function handleUseLibraryEntry(
   key: string,
   request: Request,
-  context: TemplateRouteContext,
+  context: LibraryRouteContext,
 ): Promise<Response> {
-  const template = findPipelineTemplate(key);
-  if (!template) return jsonError(404, `No pipeline template "${key}".`);
+  const entry = findLibraryEntry(key);
+  if (!entry) return jsonError(404, `No library entry "${key}".`);
   const contentType = request.headers.get("content-type") ?? "";
   if (contentType.split(";")[0]?.trim().toLowerCase() !== "application/json") {
     return jsonError(415, "Content-Type must be application/json.");
   }
-  const body = useTemplateBodySchema.safeParse(
+  const body = useLibraryEntryBodySchema.safeParse(
     await request.json().catch(() => undefined),
   );
   if (!body.success) {
     return jsonError(
       422,
-      "The request body must be `{ parameterValues: { [key]: string } }`.",
-      { missingParameters: [], unknownParameters: [] },
+      "The request body must be `{ baseKey?: string, options: object }`.",
     );
   }
   const state = await computeStudioState(context.builderDir);
@@ -294,66 +293,63 @@ async function handleUseTemplate(
       `The pipeline builder directory couldn't be read: ${state.snapshot.message}`,
     );
   }
-  const result = usePipelineTemplate(template, {
+  const result = useLibraryEntry(entry, {
     builderDir: context.builderDir,
     cliVersion: context.cliVersion,
-    parameterValues: body.data.parameterValues,
+    ...(body.data.baseKey !== undefined ? { baseKey: body.data.baseKey } : {}),
+    options: body.data.options,
     existing: existingDefinitions(state),
   });
   if (result.ok) {
     return Response.json({ file: result.file, entry: result.entry });
   }
-  if (result.reason === "step-keys-taken") {
-    return jsonError(409, result.message, {
-      takenStepKeys: result.takenStepKeys,
-    });
+  if (result.reason === "keys-taken") {
+    return jsonError(409, result.message, { takenKeys: result.takenKeys });
   }
-  return jsonError(422, result.message, {
-    missingParameters: result.missingParameters,
-    unknownParameters: result.unknownParameters,
-  });
+  return jsonError(422, result.message);
 }
 
-const useTemplateBodySchema = z.object({
-  parameterValues: z.record(z.string(), z.string()).default({}),
+const useLibraryEntryBodySchema = z.object({
+  baseKey: z.string().optional(),
+  options: z.record(z.string(), z.unknown()).default({}),
 });
 
-const TEMPLATE_DETAIL_PATH = /^\/api\/templates\/([^/]+)$/;
-const TEMPLATE_USE_PATH = /^\/api\/templates\/([^/]+)\/use$/;
+const LIBRARY_DETAIL_PATH = /^\/api\/library\/([^/]+)$/;
+const LIBRARY_USE_PATH = /^\/api\/library\/([^/]+)\/use$/;
 
 async function handleApiRequest(
   request: Request,
   pathname: string,
-  context: TemplateRouteContext,
+  context: LibraryRouteContext,
 ): Promise<Response> {
   const isGet = request.method === "GET" || request.method === "HEAD";
-  if (pathname === "/api/templates") {
+  if (pathname === "/api/library") {
     if (!isGet) return jsonError(405, "Method not allowed.");
     const existing = existingDefinitions(context.currentState());
     return Response.json(
-      listPipelineTemplates().map((template) => ({
-        ...toPipelineTemplateCard(template),
-        conflicts: checkPipelineTemplateConflicts(
-          template,
+      listLibraryEntries().map((entry) => ({
+        ...toLibraryEntryCard(entry),
+        conflicts: checkLibraryEntryConflicts(
+          entry,
           context.builderDir,
           existing,
         ),
       })),
     );
   }
-  const useMatch = TEMPLATE_USE_PATH.exec(pathname);
+  const useMatch = LIBRARY_USE_PATH.exec(pathname);
   if (useMatch) {
     if (request.method !== "POST") return jsonError(405, "Method not allowed.");
-    return handleUseTemplate(
+    return handleUseLibraryEntry(
       decodeURIComponent(useMatch[1] ?? ""),
       request,
       context,
     );
   }
-  const detailMatch = TEMPLATE_DETAIL_PATH.exec(pathname);
+  const detailMatch = LIBRARY_DETAIL_PATH.exec(pathname);
   if (detailMatch) {
     if (!isGet) return jsonError(405, "Method not allowed.");
-    return handleTemplateDetail(
+    return handleLibraryEntryDetail(
       decodeURIComponent(detailMatch[1] ?? ""),
       context,
     );
@@ -421,10 +417,10 @@ export async function runPipelineStudioServer(
     },
   );
 
-  const context: TemplateRouteContext = {
+  const context: LibraryRouteContext = {
     builderDir,
     cliVersion,
-    previews: createPipelineTemplatePreviewCache({ builderDir, cliVersion }),
+    previews: createLibraryEntryPreviewCache({ builderDir, cliVersion }),
     currentState: () => state,
   };
 

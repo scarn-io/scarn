@@ -8,6 +8,8 @@ import {
   type PipelineDefinitionContract,
   getPipelineDefinitionInputSchema,
 } from "../contracts/pipeline-graph-contracts";
+import type { SetupRepo } from "@scarn/core/pipeline-definitions/setup/application/setup-repo";
+import { assertKeysNotOwnedBySetup } from "@scarn/core/pipeline-definitions/setup/application/setup-ownership-guard";
 import type { PipelineGraphRepo } from "./pipeline-graph-repo";
 import { pipelineGraphEntityToContract } from "./pipeline-graph-contract-mapper";
 
@@ -16,10 +18,12 @@ export const unarchivePipelineGraph = async (
   {
     userAuthz,
     pipelineGraphRepo,
+    setupRepo,
     timeProvider,
     dbExecutor,
   }: {
     userAuthz: UserAuthorizationService;
+    setupRepo: SetupRepo;
     pipelineGraphRepo: PipelineGraphRepo;
     timeProvider: TimeProvider;
     dbExecutor?: DbExecutor | undefined;
@@ -34,6 +38,12 @@ export const unarchivePipelineGraph = async (
     projectId: existing.handle.projectId,
     permission: "pipelines:write",
   });
+  await assertKeysNotOwnedBySetup(
+    existing.handle.projectId,
+    [{ definitionKind: "pipeline", key: existing.handle.key }],
+    { setupRepo },
+    dbExecutor,
+  );
 
   const restoredHandle = await pipelineGraphRepo.updateHandle(
     existing.handle.unarchive(timeProvider.now()),

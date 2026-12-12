@@ -44,9 +44,31 @@ const storedJsonSchemaV1 = z.union([
   z.boolean(),
 ]);
 
-export const storedStepEntrypointV1 = z.looseObject({
+const storedSourceFileEntrypointV1 = z.looseObject({
   sourceFile: z.string(),
 });
+
+/**
+ * A package entrypoint (added within v1: widening the entrypoint to a union
+ * is not breaking). Version specs, names and integrity are not checked
+ * again; see `packageEntrypointSchema` for the write rules.
+ */
+const storedPackageEntrypointV1 = z.object({
+  kind: z.literal("package"),
+  package: z.string(),
+  versionSpec: z.string(),
+  resolvedVersion: z.string(),
+  integrity: z.string(),
+  module: z.string(),
+  factory: z.string(),
+  options: z.record(z.string(), z.json()),
+});
+
+/** A source-file entrypoint has no `kind`; a package one has `kind: "package"`. */
+export const storedStepEntrypointV1 = z.union([
+  storedPackageEntrypointV1,
+  storedSourceFileEntrypointV1,
+]);
 
 export const storedToolCallV1 = z.looseObject({
   server: z.string(),

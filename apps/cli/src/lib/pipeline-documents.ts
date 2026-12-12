@@ -14,7 +14,7 @@ import { CliError } from "./cli-error";
 
 /**
  * The pure half of the JSON pipeline commands (`validate`, `publish`,
- * `activate`, `run`, `pull --key`): reading a document file, building the
+ * `activate`, `run`): reading a document file, building the
  * step catalog the validator checks it against, and finding a pipeline by key.
  * The commands in `commands/pipelines-documents.ts` wire these to the API.
  */

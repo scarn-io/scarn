@@ -3,44 +3,47 @@ import type { EnvVarSpec } from "@scarn/sdk/env-vars";
 import type { PipelineGraphSnapshot } from "../graph/studio-graph-types";
 
 /**
- * Typed client for the studio server's template endpoints (see
+ * Typed client for the studio server's library endpoints (see
  * `@scarn/worker`'s `run-pipeline-studio-server.ts`). The shapes mirror the
- * server's `list-pipeline-templates.ts`, `build-pipeline-template-preview.ts`
- * and `use-pipeline-template.ts`; the UI never imports `@scarn/worker`.
+ * server's `list-library-entries.ts`, `build-library-entry-preview.ts` and
+ * `use-library-entry.ts`; the UI never imports `@scarn/worker`.
  */
 
+/** One top-level option of a library entry. A `json` value is typed as JSON. */
 export type TemplateParameter = {
   key: string;
   label: string;
   description?: string | null;
-  type: "text" | "textarea";
+  type: "text" | "textarea" | "json";
   required: boolean;
   placeholder?: string | null;
 };
 
 export type TemplateEntryKind = "pipeline" | "automation";
 
-/** What the template's file defines as its entry point, and under which key. */
+/** What the written module default-exports, and its base key. */
 export type TemplateEntry = {
   kind: TemplateEntryKind;
   key: string;
 };
 
-/** The names a "Use" would collide with in the builder directory right now. */
+/** The names the entry's default base key collides with in the builder directory right now. */
 export type TemplateConflicts = {
+  baseKeyTaken: boolean;
   takenStepKeys: string[];
-  entryKeyTaken: boolean;
-  /** The entry key a Use would write: the template's own, or the next free `-N`. */
-  nextEntryKey: string;
+  /** The base key a Use with none picked writes: the default, or the next free `-N`. */
+  nextBaseKey: string;
 };
 
 export type PipelineTemplateCard = {
   key: string;
+  /** `<publisher>/<key>`. */
+  ref: string;
   name: string;
-  summary: string;
+  pitch: string;
   tags: string[];
   entry: TemplateEntry;
-  /** Steps the file exports. */
+  /** Steps the written module exports. */
   stepCount: number;
   parameters: TemplateParameter[];
   conflicts: TemplateConflicts;
@@ -83,7 +86,7 @@ export type TemplateStepPreview = {
 };
 
 export type TemplatePreview = {
-  /** `null` for an automation entry, or when the template failed to build. */
+  /** `null` for an automation entry, or when the entry failed to build. */
   pipeline: PipelineGraphSnapshot | null;
   steps: TemplateStepPreview[];
   errors: string[];
@@ -97,13 +100,8 @@ export type TemplateDetail = PipelineTemplateCard & {
 
 export type UseTemplateResult =
   | { status: "ok"; file: string; entry: TemplateEntry }
-  | { status: "stepKeysTaken"; error: string; takenStepKeys: string[] }
-  | {
-      status: "invalidParameters";
-      error: string;
-      missingParameters: string[];
-      unknownParameters: string[];
-    }
+  | { status: "keysTaken"; error: string; takenKeys: string[] }
+  | { status: "invalidOptions"; error: string }
   | { status: "error"; httpStatus: number; error: string };
 
 /** A non-2xx response the caller didn't expect, with the server's `error` text. */
@@ -129,19 +127,19 @@ async function readError(response: Response): Promise<string> {
 export async function fetchTemplates(
   signal?: AbortSignal,
 ): Promise<PipelineTemplateCard[]> {
-  const response = await fetch("/api/templates", { signal });
+  const response = await fetch("/api/library", { signal });
   if (!response.ok) {
     throw new TemplatesApiError(response.status, await readError(response));
   }
   return (await response.json()) as PipelineTemplateCard[];
 }
 
-/** `null` when the server has no template with this key (404). */
+/** `null` when the server has no library entry with this key (404). */
 export async function fetchTemplate(
   key: string,
   signal?: AbortSignal,
 ): Promise<TemplateDetail | null> {
-  const response = await fetch(`/api/templates/${encodeURIComponent(key)}`, {
+  const response = await fetch(`/api/library/${encodeURIComponent(key)}`, {
     signal,
   });
   if (response.status === 404) return null;
@@ -152,52 +150,39 @@ export async function fetchTemplate(
 }
 
 /**
- * Writes the template into the builder directory. Expected refusals (409 step
- * keys taken, 422 bad parameters) come back as results, not exceptions;
- * anything else is `status: "error"`.
+ * Writes the entry's module into the builder directory. Expected refusals
+ * (409 keys taken, 422 bad options or base key) come back as results, not
+ * exceptions; anything else is `status: "error"`.
  */
 export async function postUseTemplate(
   key: string,
-  parameterValues: Record<string, string>,
+  body: { baseKey?: string; options: Record<string, unknown> },
 ): Promise<UseTemplateResult> {
-  const response = await fetch(
-    `/api/templates/${encodeURIComponent(key)}/use`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ parameterValues }),
-    },
-  );
+  const response = await fetch(`/api/library/${encodeURIComponent(key)}/use`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
   if (response.ok) {
-    const body = (await response.json()) as {
+    const result = (await response.json()) as {
       file: string;
       entry: TemplateEntry;
     };
-    return { status: "ok", file: body.file, entry: body.entry };
+    return { status: "ok", file: result.file, entry: result.entry };
   }
   if (response.status === 409) {
-    const body = (await response.json()) as {
+    const result = (await response.json()) as {
       error: string;
-      takenStepKeys: string[];
+      takenKeys: string[];
     };
     return {
-      status: "stepKeysTaken",
-      error: body.error,
-      takenStepKeys: body.takenStepKeys,
+      status: "keysTaken",
+      error: result.error,
+      takenKeys: result.takenKeys,
     };
   }
   if (response.status === 422) {
-    const body = (await response.json()) as {
-      error: string;
-      missingParameters: string[];
-      unknownParameters: string[];
-    };
-    return {
-      status: "invalidParameters",
-      error: body.error,
-      missingParameters: body.missingParameters,
-      unknownParameters: body.unknownParameters,
-    };
+    return { status: "invalidOptions", error: await readError(response) };
   }
   return {
     status: "error",

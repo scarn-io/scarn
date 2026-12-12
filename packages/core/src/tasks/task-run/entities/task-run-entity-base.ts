@@ -2,10 +2,16 @@ import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
 import { effectiveTaskRunStatus } from "./effective-task-run-status";
+import type { TaskEntrypoint } from "./task-entrypoint";
 import type {
   AnyJsonObject,
   AnyJsonValue,
 } from "@scarn/core/common/contracts/json";
+
+export {
+  type TaskEntrypoint,
+  taskEntrypointIsComplete,
+} from "./task-entrypoint";
 
 // `pending` mirrors `taskStatusEnum`'s own schema-level addition
 // (see schema.ts) — added here purely so this TS union stays a superset of
@@ -65,14 +71,6 @@ export type TaskRunYield = {
   /** Size in bytes of the exported session, as the worker uploaded it. */
   sessionSizeBytes?: number | null | undefined;
   sessionRestored?: boolean | null | undefined;
-};
-
-/**
- * A `kind: "code"` task's portable entrypoint: the module the worker imports
- * from its own checkout to find the step function.
- */
-export type TaskEntrypoint = {
-  sourceFile: string;
 };
 
 /**
@@ -316,9 +314,7 @@ export abstract class TaskRunEntityBase {
     this.errorJson = props.errorJson ?? null;
     this.workBranch = props.workBranch?.trim() || null;
     this.createdFromBranch = props.createdFromBranch?.trim() || null;
-    this.headCommit = this.workBranch
-      ? props.headCommit?.trim() || null
-      : null;
+    this.headCommit = this.workBranch ? props.headCommit?.trim() || null : null;
     this.sessionObjectKey = props.sessionObjectKey?.trim() || null;
     this.sessionSizeBytes = this.sessionObjectKey
       ? (props.sessionSizeBytes ?? null)

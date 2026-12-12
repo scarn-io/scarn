@@ -37,21 +37,25 @@ const step = {
   healthChecksJson: null,
   repo: { mode: "readOnly", gitCredentials: "none", baseBranch: null },
   status: "active",
+  origin: "push",
+  createdByUserId: null,
+  gitCommit: null,
+  gitBranch: null,
   createdAt: "2026-11-01T00:00:00.000Z",
   updatedAt: "2026-11-01T00:00:00.000Z",
 };
-void mock.module("./step-definition-dialog", () => ({
-  StepDefinitionDialog: ({
+void mock.module("./step-detail-dialog", () => ({
+  StepDetailDialog: ({
     open,
     step: selected,
     onClose,
   }: {
     open: boolean;
-    step?: StepDefinitionContract;
+    step: StepDefinitionContract | null;
     onClose: () => void;
   }) =>
-    open ? (
-      <div role="dialog" aria-label={selected?.name ?? "New step"}>
+    open && selected ? (
+      <div role="dialog" aria-label={selected.name}>
         <button onClick={onClose}>Close</button>
       </div>
     ) : null,
@@ -67,7 +71,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 test("usage deep link resolves to the loaded step and can be dismissed", async () => {
-  const view = render(<StepLibraryTab projectId={PROJECT_ID} canManage />);
+  const view = render(<StepLibraryTab projectId={PROJECT_ID} />);
   expect(
     await view.findByRole("dialog", { name: "Review Notion" }),
   ).toBeTruthy();
@@ -75,9 +79,9 @@ test("usage deep link resolves to the loaded step and can be dismissed", async (
   expect(view.queryByRole("dialog")).toBeNull();
 });
 
-test("a missing linked step reports unavailable rather than opening create", async () => {
+test("a missing linked step reports unavailable rather than opening a dialog", async () => {
   apiState.stepDefinitionsResult = { data: [], error: null };
-  const view = render(<StepLibraryTab projectId={PROJECT_ID} canManage />);
+  const view = render(<StepLibraryTab projectId={PROJECT_ID} />);
   expect(
     await view.findByText("The linked step is no longer available."),
   ).toBeTruthy();
@@ -103,7 +107,7 @@ const toolStep = {
 test("the kind filter narrows the library to MCP tool steps", async () => {
   navigationState.search = "";
   apiState.stepDefinitionsResult = { data: [step, toolStep], error: null };
-  const view = render(<StepLibraryTab projectId={PROJECT_ID} canManage />);
+  const view = render(<StepLibraryTab projectId={PROJECT_ID} />);
   expect(await view.findByText("Review Notion")).toBeTruthy();
   expect(view.getByText("linear.create_issue")).toBeTruthy();
   expect(view.getByText("MCP tool")).toBeTruthy();
@@ -113,4 +117,12 @@ test("the kind filter narrows the library to MCP tool steps", async () => {
 
   expect(view.queryByText("Review Notion")).toBeNull();
   expect(view.getByText("Create issue")).toBeTruthy();
+});
+
+test("clicking a step opens its read-only view; there is no create control", async () => {
+  navigationState.search = "";
+  const view = render(<StepLibraryTab projectId={PROJECT_ID} />);
+  fireEvent.click(await view.findByText("Review Notion"));
+  expect(view.getByRole("dialog", { name: "Review Notion" })).toBeTruthy();
+  expect(view.queryByRole("button", { name: /New Step/i })).toBeNull();
 });

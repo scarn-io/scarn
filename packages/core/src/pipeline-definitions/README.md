@@ -15,7 +15,8 @@ Responsibilities in this domain include pipelines, their published versions, and
 - `step-definition` — versioned step definitions with required input/result
   JSON schemas and declared error codes.
 
-Pipeline templates are not stored here: they ship with the CLI and are used
-from `scarn pipelines studio`.
+Library entries are not stored here: they ship in `@scarn/sdk/library`, and
+`scarn pipelines studio`'s Use writes them into the pipeline-builder
+directory.
 
 Do not place runtime execution state, queued or claimed work, or agent/runtime session records in this domain.

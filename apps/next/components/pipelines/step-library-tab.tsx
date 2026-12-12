@@ -7,11 +7,8 @@ import {
 } from "@scarn/api/frontend-contracts";
 import type { StepDefinitionContract } from "@scarn/api/frontend-contracts";
 import { unwrapTreatyResponse } from "../../app/_lib/scarn-treaty";
-import AddIcon from "@mui/icons-material/Add";
 import {
   Alert,
-  Box,
-  Button,
   ButtonBase,
   Chip,
   FormControl,
@@ -26,7 +23,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { PipelineEmptyState } from "./pipeline-execution-table/empty-state";
-import { StepDefinitionDialog } from "./step-definition-dialog";
+import { StepDetailDialog } from "./step-detail-dialog";
 
 const stepDefinitionsArraySchema = z.array(stepDefinitionSchema);
 
@@ -117,13 +114,8 @@ function StepCard({
   );
 }
 
-export function StepLibraryTab({
-  projectId,
-  canManage,
-}: {
-  projectId: string;
-  canManage: boolean;
-}) {
+/** The project's steps; each opens a read-only detail view. */
+export function StepLibraryTab({ projectId }: { projectId: string }) {
   const searchParams = useSearchParams();
   const requestedStepId = searchParams.get("stepDefinitionId");
   const [dismissedStepId, setDismissedStepId] = useState<string | null>(null);
@@ -132,8 +124,7 @@ export function StepLibraryTab({
     "loading",
   );
   const [loadError, setLoadError] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingStep, setEditingStep] = useState<StepDefinitionContract | null>(
+  const [openStep, setOpenStep] = useState<StepDefinitionContract | null>(
     null,
   );
   const [filter, setFilter] = useState<StepKindFilter>("all");
@@ -170,20 +161,9 @@ export function StepLibraryTab({
     [steps, filter],
   );
 
-  const openCreate = () => {
-    setEditingStep(null);
-    setDialogOpen(true);
-  };
-
-  const openEdit = (step: StepDefinitionContract) => {
-    setEditingStep(step);
-    setDialogOpen(true);
-  };
-
   const closeDialog = () => {
     setDismissedStepId(requestedStepId);
-    setDialogOpen(false);
-    setEditingStep(null);
+    setOpenStep(null);
   };
 
   const linkedStep =
@@ -191,15 +171,7 @@ export function StepLibraryTab({
       ? steps.find((step) => step.id === requestedStepId)
       : undefined;
 
-  const handleSaved = (saved: StepDefinitionContract) => {
-    setSteps((prev) => {
-      const idx = prev.findIndex((s) => s.id === saved.id);
-      return idx >= 0
-        ? prev.map((s) => (s.id === saved.id ? saved : s))
-        : [...prev, saved];
-    });
-    closeDialog();
-  };
+  const shownStep = openStep ?? linkedStep ?? null;
 
   return (
     <Stack spacing={2}>
@@ -220,16 +192,6 @@ export function StepLibraryTab({
             <MenuItem value="mcp_tool">MCP tool</MenuItem>
           </Select>
         </FormControl>
-        <Box sx={{ flex: 1 }} />
-        {canManage ? (
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={openCreate}
-          >
-            New Step
-          </Button>
-        ) : null}
       </Stack>
 
       {loadState === "error" ? (
@@ -269,20 +231,16 @@ export function StepLibraryTab({
               key={step.id}
               step={step}
               onClick={() => {
-                openEdit(step);
+                setOpenStep(step);
               }}
             />
           ))}
         </Stack>
       ) : null}
 
-      <StepDefinitionDialog
-        open={dialogOpen || Boolean(linkedStep)}
-        projectId={projectId}
-        {...(editingStep || linkedStep
-          ? { step: editingStep ?? linkedStep }
-          : {})}
-        onSaved={handleSaved}
+      <StepDetailDialog
+        open={shownStep !== null}
+        step={shownStep}
         onClose={closeDialog}
       />
     </Stack>

@@ -30,6 +30,7 @@ import {
   createOptionallyAuthenticated,
 } from "./authenticated";
 import { responseSchemas } from "../response-schemas";
+import { pushGitInputSchema } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 
 const keySchema = z.string().trim().min(1);
 const projectParamsSchema = z.object({ projectId: uuidV7Schema });
@@ -41,7 +42,10 @@ const workItemParamsSchema = z.object({ workItemId: workItemIdSchema });
 const workItemAutomationParamsSchema = workItemParamsSchema.extend({
   key: keySchema,
 });
-const publishAutomationBodySchema = z.object({ document: anyJsonObjectSchema });
+const publishAutomationBodySchema = z.object({
+  document: anyJsonObjectSchema,
+  ...pushGitInputSchema.shape,
+});
 
 const errorResponses = {
   400: apiErrorResponseSchema,
@@ -84,6 +88,8 @@ export const createAutomationRoutes = (appContext: AppContext) =>
               userAuthz: auth.userAuthz,
               automationRepo: appContext.automationRepo,
               automationScheduleRepo: appContext.automationScheduleRepo,
+              setupRepo: appContext.setupRepo,
+              libraryPackageInfo: appContext.libraryPackageInfo,
             }),
         )
         .get(
@@ -116,6 +122,7 @@ export const createAutomationRoutes = (appContext: AppContext) =>
             response: responseSchemas({
               200: publishAutomationResultSchema,
               ...errorResponses,
+              409: apiErrorResponseSchema,
             }),
             detail: { operationId: "publishAutomation", tags },
           },
@@ -124,7 +131,8 @@ export const createAutomationRoutes = (appContext: AppContext) =>
               await publishAutomation(
                 {
                   ...automationParamsSchema.parse(params),
-                  document: publishAutomationBodySchema.parse(body).document,
+                  ...publishAutomationBodySchema.parse(body),
+                  origin: "push",
                 },
                 {
                   userAuthz: auth.userAuthz,
@@ -134,6 +142,7 @@ export const createAutomationRoutes = (appContext: AppContext) =>
                   stepDefinitionRepo: appContext.stepDefinitionRepo,
                   concurrencyGroupRepo: appContext.concurrencyGroupRepo,
                   pipelineGraphRepo: appContext.pipelineGraphRepo,
+                  setupRepo: appContext.setupRepo,
                   projectIntegrationRepo: appContext.projectIntegrationRepo,
                   githubInstallationRepo: appContext.githubInstallationRepo,
                   timeProvider: appContext.timeProvider,

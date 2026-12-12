@@ -38,6 +38,10 @@ const versionRow = (
   builderSessionId: null,
   savedByTaskRunId: null,
   baseVersion: null,
+  origin: "push",
+  createdByUserId: null,
+  gitCommit: null,
+  gitBranch: null,
 });
 
 describe("automation document stored read", () => {

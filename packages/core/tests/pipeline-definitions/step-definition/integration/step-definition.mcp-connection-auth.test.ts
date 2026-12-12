@@ -125,12 +125,12 @@ describe("step definition MCP connection auth", () => {
           { headers },
         ),
       );
-      expect(updated.id).toBe(created.id);
+      expect(updated.id).not.toBe(created.id);
       expect(updated.opencodeMcpJson).toEqual(opencodeMcpJson);
 
       const reloaded = await unwrapAsync(
         apiClient.api["step-definitions"]({
-          stepDefinitionId: created.id,
+          stepDefinitionId: updated.id,
         }).get({ headers }),
       );
       expect(reloaded.opencodeMcpJson).toEqual(opencodeMcpJson);

@@ -23,6 +23,9 @@ import {
   rescheduleAutomationSchedules,
 } from "./automation-schedules";
 import { slackMentionOverlapWarnings } from "./slack-mention-checks";
+import type { LibraryPackageInfo } from "../../setup/application/library-package-info";
+import { loadSetupOwners } from "../../setup/application/setup-owners";
+import type { SetupRepo } from "../../setup/application/setup-repo";
 
 /** `GET /projects/:projectId/automations`: every automation in the project, in key order. */
 export const listAutomations = async (
@@ -31,11 +34,15 @@ export const listAutomations = async (
     userAuthz,
     automationRepo,
     automationScheduleRepo,
+    setupRepo,
+    libraryPackageInfo,
     dbExecutor,
   }: {
     userAuthz: UserAuthorizationService;
     automationRepo: AutomationRepo;
     automationScheduleRepo: AutomationScheduleRepo;
+    setupRepo: SetupRepo;
+    libraryPackageInfo: LibraryPackageInfo;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<AutomationListItemContract[]> => {
@@ -51,6 +58,11 @@ export const listAutomations = async (
       .map(({ automation }) => automation.id),
     dbExecutor,
   );
+  const ownerOf = await loadSetupOwners(
+    projectId,
+    resolved.map(({ automation }) => automation.setupId),
+    { setupRepo, libraryPackageInfo, dbExecutor },
+  );
   return resolved.map((entry) => ({
     ...automationToContract(entry),
     schedules: summaries
@@ -60,6 +72,7 @@ export const listAutomations = async (
       .map((summary) =>
         automationScheduleSummaryToContract(summary, entry.automation.enabled),
       ),
+    setup: ownerOf(entry.automation.setupId),
   }));
 };
 

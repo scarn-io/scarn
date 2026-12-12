@@ -112,6 +112,11 @@ export function makeMockFetch(
     serverEnvironments?: readonly string[];
     /** What the server warns about each published pipeline version. */
     pipelineWarnings?: readonly string[];
+    /**
+     * Keys a setup owns, mapped to the setup's key: the first push of each
+     * takes it over and says so in `takenOverFrom`.
+     */
+    setupOwnedKeys?: Readonly<Record<string, string>>;
   } = {},
 ): typeof globalThis.fetch {
   const upsertedSteps: Array<{ id: string; key: string; version: number }> = [];
@@ -122,6 +127,14 @@ export function makeMockFetch(
   );
   const concurrencyGroups = new Map<string, ServerConcurrencyGroup>();
   let nextId = 1;
+  const setupOwned = new Map(Object.entries(options.setupOwnedKeys ?? {}));
+  const takeOver = (key: string) => {
+    const setupKey = setupOwned.get(key);
+    setupOwned.delete(key);
+    if (setupKey === undefined) return null;
+    const graduated = ![...setupOwned.values()].includes(setupKey);
+    return { setupId: `setup-${setupKey}`, setupKey, graduated };
+  };
 
   const environmentContract = (name: string) => ({
     id: `env-${name}`,
@@ -153,10 +166,12 @@ export function makeMockFetch(
       return json(upsertedSteps);
     }
     if (req.method === "PUT" && path === "/api/step-definitions") {
-      const body = req.body as { key: string; version: number };
+      const body = req.body as { key: string };
       const id = `step-${String(nextId++)}`;
-      upsertedSteps.push({ id, key: body.key, version: body.version });
-      return json({ id, key: body.key, version: body.version });
+      const version =
+        upsertedSteps.filter((step) => step.key === body.key).length + 1;
+      upsertedSteps.push({ id, key: body.key, version });
+      return json({ id, key: body.key, version, takenOverFrom: takeOver(body.key) });
     }
     if (req.method === "GET" && path.endsWith("/pipeline-definitions")) {
       return json(pipelines.map(pipelineContract));
@@ -187,6 +202,7 @@ export function makeMockFetch(
         version: versionContract(pipeline),
         pipelineDefinition: pipelineContract(pipeline),
         warnings: options.pipelineWarnings ?? [],
+        takenOverFrom: takeOver(pipeline.key),
       });
     }
     const automation = /^\/api\/projects\/[^/]+\/automations\/([^/]+)$/.exec(
@@ -210,6 +226,7 @@ export function makeMockFetch(
           enabled: false,
           latestVersion: { version: versions.length },
         },
+        takenOverFrom: takeOver(key),
       });
     }
     if (
@@ -344,7 +361,6 @@ export const stepA = {
   key: "step-a",
   name: "Step A",
   description: null,
-  version: 1,
   kind: "user_defined",
   status: "active",
   prompt: null,

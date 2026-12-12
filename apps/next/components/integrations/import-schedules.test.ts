@@ -16,6 +16,10 @@ const importer = (
     version: 1,
     schemaVersion: 1,
     contentHash: "hash",
+    origin: "push",
+    createdByUserId: null,
+    gitCommit: null,
+    gitBranch: null,
     publishedAt: "2026-11-01T12:00:00.000Z",
     document: {
       kind: "automation",

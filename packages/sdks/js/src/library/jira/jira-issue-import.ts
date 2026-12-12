@@ -14,6 +14,7 @@ import { codeStep } from "../../definitions/steps/define-code-step";
 import type { StepLogs } from "../../definitions/steps/define-step";
 import { workItems as workItemFeatures } from "../../definitions/steps/work-item-features";
 import { z } from "zod";
+import { tagStepPackageFactory } from "../package-factory";
 import { parseJiraAuth, type JiraAuth } from "./auth";
 import type { McpClient } from "../../definitions/steps/code-step-mcp-client";
 import {
@@ -152,7 +153,7 @@ function buildStep(options: JiraIssueImportOptions) {
     ]),
   ];
   const run = jiraImportFn({ ...options, labels });
-  return codeStep({
+  const step = codeStep({
     key: options.key,
     name:
       options.name ?? `Import Jira issues (${options.projectKeys.join(", ")})`,
@@ -166,6 +167,11 @@ function buildStep(options: JiraIssueImportOptions) {
         mcp: context.mcp,
         workItems: context.workItems,
       }),
+  });
+  return tagStepPackageFactory(step, {
+    module: "library/jira",
+    factory: "jiraIssueImport",
+    options,
   });
 }
 

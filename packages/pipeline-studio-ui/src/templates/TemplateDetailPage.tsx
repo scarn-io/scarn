@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { PipelineGraphView } from "../graph/PipelineGraphView";
-import { pipelinePath, TEMPLATES_PATH } from "../router";
+import { LIBRARY_PATH, pipelinePath } from "../router";
 import { Link, navigate } from "../router-react";
 import type { StudioTheme } from "../theme";
 import { Markdown } from "./MarkdownView";
@@ -11,8 +11,6 @@ import {
 } from "./template-card-labels";
 import {
   buildTemplateGraph,
-  decideUseAction,
-  getUseButtonState,
   useSuccessMessage,
   useTarget,
 } from "./template-detail-model";
@@ -33,7 +31,7 @@ type DetailState =
   | { status: "ok"; template: TemplateDetail };
 
 /**
- * Loads the template, and reloads it whenever `refreshToken` changes so its
+ * Loads the library entry, and reloads it whenever `refreshToken` changes so its
  * conflicts follow the builder directory. A reload keeps the page on screen.
  */
 function useTemplateDetail(
@@ -70,16 +68,15 @@ function useTemplateDetail(
   return state;
 }
 
-/** A refused Use: the server's message, plus the step keys it found taken. */
-type UseError = { message: string; takenStepKeys: string[] };
+/** A refused Use: the server's message, plus the keys it found taken. */
+type UseError = { message: string; takenKeys: string[] };
 
 function useErrorFrom(
   result: Exclude<UseTemplateResult, { status: "ok" }>,
 ): UseError {
   return {
     message: result.error,
-    takenStepKeys:
-      result.status === "stepKeysTaken" ? result.takenStepKeys : [],
+    takenKeys: result.status === "keysTaken" ? result.takenKeys : [],
   };
 }
 
@@ -95,11 +92,10 @@ function TemplateSideCard({
   onUse: () => void;
 }) {
   const target = useTarget(template);
-  const button = getUseButtonState(template);
   return (
     <aside className="studio-template-side">
       <h1 className="studio-template-side-name">{template.name}</h1>
-      <p className="studio-template-side-summary">{template.summary}</p>
+      <p className="studio-template-side-summary">{template.pitch}</p>
       {template.tags.length > 0 ? (
         <ul className="studio-template-tags">
           {template.tags.map((tag) => (
@@ -119,7 +115,7 @@ function TemplateSideCard({
           <code>{target.file}</code>
           {target.renamed ? (
             <span className="studio-template-renamed">
-              {` "${template.entry.key}" is taken, so the ${template.entry.kind} is named "${target.entryKey}".`}
+              {` "${template.entry.key}" or its step keys are taken, so the ${template.entry.kind} is named "${target.entryKey}".`}
             </span>
           ) : null}
         </dd>
@@ -127,30 +123,17 @@ function TemplateSideCard({
       <button
         type="button"
         className="studio-button studio-button-primary studio-template-use"
-        disabled={button.disabled || submitting}
+        disabled={submitting}
         onClick={onUse}
       >
-        {submitting ? "Writing…" : "Use template"}
+        {submitting ? "Writing…" : "Use"}
       </button>
-      {button.disabled ? (
-        <div className="studio-template-conflicts" role="status">
-          <p>{button.reason}</p>
-          <ul>
-            {button.takenStepKeys.map((key) => (
-              <li key={key}>
-                <code>{key}</code>
-              </li>
-            ))}
-          </ul>
-          <p>Rename or remove them to use this template.</p>
-        </div>
-      ) : null}
       {error ? (
         <div className="studio-template-use-error" role="alert">
           <p>{error.message}</p>
-          {error.takenStepKeys.length > 0 ? (
+          {error.takenKeys.length > 0 ? (
             <ul>
-              {error.takenStepKeys.map((key) => (
+              {error.takenKeys.map((key) => (
                 <li key={key}>
                   <code>{key}</code>
                 </li>
@@ -181,16 +164,16 @@ function TemplateDetailView({
     graph.nodes.find((node) => node.id === selectedNodeId) ?? null;
   const target = useTarget(template);
 
-  const submit = async (
-    parameterValues: Record<string, string>,
-    fromDialog: boolean,
-  ) => {
+  const submit = async (body: {
+    baseKey?: string;
+    options: Record<string, unknown>;
+  }) => {
     setSubmitting(true);
     setCardError(null);
     setDialogError(null);
     let result: UseTemplateResult;
     try {
-      result = await postUseTemplate(template.key, parameterValues);
+      result = await postUseTemplate(template.key, body);
     } catch (error) {
       result = {
         status: "error",
@@ -206,7 +189,7 @@ function TemplateDetailView({
       }
       return;
     }
-    if (fromDialog && result.status === "invalidParameters") {
+    if (result.status === "invalidOptions" || result.status === "keysTaken") {
       setDialogError(result.error);
       return;
     }
@@ -215,18 +198,14 @@ function TemplateDetailView({
   };
 
   const onUse = () => {
-    if (decideUseAction(template) === "post") {
-      void submit({}, false);
-    } else {
-      setDialogError(null);
-      setDialogOpen(true);
-    }
+    setDialogError(null);
+    setDialogOpen(true);
   };
 
   return (
     <div className="studio-template-detail">
       <p className="studio-template-breadcrumb">
-        <Link href={TEMPLATES_PATH}>← All templates</Link>
+        <Link href={LIBRARY_PATH}>← All library entries</Link>
       </p>
       <div className="studio-template-preview">
         <div className="studio-template-graph">
@@ -282,11 +261,11 @@ function TemplateDetailView({
         <UseTemplateDialog
           templateName={template.name}
           parameters={template.parameters}
-          targetFile={target.file}
+          defaultBaseKey={target.entryKey}
           submitting={submitting}
           error={dialogError}
-          onSubmit={(values) => {
-            void submit(values, true);
+          onSubmit={(body) => {
+            void submit(body);
           }}
           onCancel={() => {
             setDialogOpen(false);
@@ -298,8 +277,8 @@ function TemplateDetailView({
 }
 
 /**
- * `/templates/:key`: a read-only preview graph (steps no graph runs shown
- * as dashed, detached nodes), a sticky side card with the Use button, and the template's
+ * `/library/:key`: a read-only preview graph (steps no graph runs shown
+ * as dashed, detached nodes), a sticky side card with the Use button, and the entry's
  * written description. `refreshToken` is the live snapshot's timestamp, so
  * the conflicts follow the builder directory.
  */
@@ -320,8 +299,8 @@ export function TemplateDetailPage({
   if (state.status === "notFound") {
     return (
       <p className="studio-status">
-        {`No template "${templateKey}". `}
-        <Link href={TEMPLATES_PATH}>See all templates</Link>.
+        {`No library entry "${templateKey}". `}
+        <Link href={LIBRARY_PATH}>See all library entries</Link>.
       </p>
     );
   }

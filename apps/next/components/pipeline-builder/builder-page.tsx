@@ -27,7 +27,7 @@ import { useProjectPresence } from "@/components/machines/use-project-presence";
 import { CONTENT_MAX_WIDTH } from "@/components/theme-provider";
 import { BuilderStart } from "./builder-start";
 import { BuilderWorkspace } from "./builder-workspace";
-import { useBuilderStarters } from "./use-builder-starters";
+import { findOpenable, useLibrary } from "./use-library";
 
 function builderHref(
   base: string,
@@ -35,10 +35,12 @@ function builderHref(
     starter,
     session,
     welcome,
-  }: { starter?: string; session?: string; welcome: boolean },
+    tag,
+  }: { starter?: string; session?: string; welcome: boolean; tag?: string },
 ): string {
   const params = new URLSearchParams();
   if (welcome) params.set("welcome", "1");
+  if (tag !== undefined) params.set("tag", tag);
   if (starter !== undefined) params.set("starter", starter);
   if (session !== undefined) params.set("session", session);
   const query = params.toString();
@@ -60,7 +62,7 @@ function useOpenSession(
   const [error, setError] = useState<string | null>(null);
   const open = useCallback(
     (
-      body: { starterKey: string } | { body: string },
+      body: { entryRef: string } | { body: string },
       fallback: string,
       reset: () => void,
     ) => {
@@ -72,7 +74,7 @@ function useOpenSession(
       )
         .then((opened) => {
           router.push(
-            href("starterKey" in body ? body.starterKey : undefined, opened.id),
+            href("entryRef" in body ? body.entryRef : undefined, opened.id),
           );
         })
         // eslint-disable-next-line local/no-unknown-parameter-type
@@ -84,9 +86,9 @@ function useOpenSession(
     [projectId, href, router],
   );
   const pick = useCallback(
-    (starterKey: string) => {
-      setPicking(starterKey);
-      open({ starterKey }, "Couldn't open that starter. Try again.", () => {
+    (entryRef: string) => {
+      setPicking(entryRef);
+      open({ entryRef }, "Couldn't open that entry. Try again.", () => {
         setPicking(null);
       });
     },
@@ -107,7 +109,8 @@ function useOpenSession(
 /**
  * The pipeline builder at `/{user}/{project}/pipelines/new`: the start
  * screen, or the workspace on the builder session named by `?session=`
- * (`?starter=` names the starter it opened on). Picking a starter, or
+ * (`?starter=` names the library entry it opened on, by ref). `?tag=`
+ * filters the start screen's Library. Picking a library entry, or
  * describing a pipeline, opens a session and puts it in the URL, so a
  * reload returns to it. It fills
  * the main area edge to edge; the start screen re-applies the usual centred
@@ -118,20 +121,28 @@ export function BuilderPage({
   starterKey,
   sessionId,
   welcome,
+  tag = null,
   chatPollIntervalsMs,
 }: {
   projectId: string;
   starterKey: string | null;
   sessionId: string | null;
   welcome: boolean;
+  /** The Library's tag filter, from `?tag=`. */
+  tag?: string | null;
   /** How often the workspace reads its chat; tests shorten it. */
   chatPollIntervalsMs?: { active: number; idle: number };
 }) {
   const path = useProjectPath();
   const { projectSlug } = useProjectRoute();
-  const starters = useBuilderStarters(projectId);
+  const library = useLibrary(projectId);
   const base = path("pipelines", "new");
   const startHref = builderHref(base, { welcome });
+  const tagHref = useCallback(
+    (next: string | null) =>
+      builderHref(base, { welcome, ...(next === null ? {} : { tag: next }) }),
+    [base, welcome],
+  );
   const sessionHref = useCallback(
     (starter: string | undefined, session: string) =>
       builderHref(base, { starter, session, welcome }),
@@ -144,17 +155,14 @@ export function BuilderPage({
   const presence = machinePresenceHint(useProjectPresence(projectId));
 
   if (sessionId !== null && isUuidV7(sessionId)) {
-    if (starterKey !== null && starters.status === "loading") {
+    if (starterKey !== null && library.status === "loading") {
       return (
         <Stack sx={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           <CircularProgress size={24} aria-label="Loading starter" />
         </Stack>
       );
     }
-    const starter =
-      starters.status === "loaded"
-        ? (starters.starters.find((entry) => entry.key === starterKey) ?? null)
-        : null;
+    const starter = findOpenable(library, starterKey);
     return (
       <BuilderWorkspace
         key={sessionId}
@@ -163,6 +171,7 @@ export function BuilderPage({
         starter={starter}
         backHref={startHref}
         presence={presence}
+        library={library.status === "loaded" ? library.entries : []}
         {...(chatPollIntervalsMs ? { chatPollIntervalsMs } : {})}
       />
     );
@@ -197,10 +206,10 @@ export function BuilderPage({
           )}
         </Stack>
         {starterKey !== null &&
-        starters.status === "loaded" &&
-        !starters.starters.some((entry) => entry.key === starterKey) ? (
+        library.status === "loaded" &&
+        findOpenable(library, starterKey) === null ? (
           <Alert severity="warning" sx={{ maxWidth: 680, mx: "auto" }}>
-            There is no starter called “{starterKey}”. Pick one below.
+            There is no library entry “{starterKey}” to open. Pick one below.
           </Alert>
         ) : null}
         <BuilderStart
@@ -209,7 +218,9 @@ export function BuilderPage({
               ? "What should it do first?"
               : "What should happen, and when?"
           }
-          starters={starters}
+          library={library}
+          tag={tag}
+          tagHref={tagHref}
           picking={picking}
           describing={describing}
           error={error}

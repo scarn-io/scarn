@@ -19,6 +19,7 @@ import {
 import { parseWorkItemReference } from "../lib/design-work-item";
 import { findWorkItemByUrl } from "../lib/design-work-item-adapters";
 import { PROJECT_ACTIONS } from "../lib/resolve-project-ref";
+import { formatSetupOwner } from "../lib/setup-owner";
 import { syncIdentityFromDisk } from "../lib/telemetry";
 import {
   connectProject,
@@ -108,7 +109,7 @@ export function formatAutomationList(
         ? "unpublished"
         : `v${String(automation.latestVersion.version)}`;
     lines.push(
-      `  ${automation.key}  ${state}  ${version}${automation.title === null || automation.title === automation.key ? "" : `  ${automation.title}`}`,
+      `  ${automation.key}  ${state}  ${version}  ${formatSetupOwner(automation.setup)}${automation.title === null || automation.title === automation.key ? "" : `  ${automation.title}`}`,
     );
     for (const schedule of automation.schedules) {
       lines.push(...formatScheduleSummary(schedule));

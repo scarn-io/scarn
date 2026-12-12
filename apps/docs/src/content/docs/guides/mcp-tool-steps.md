@@ -99,7 +99,7 @@ export const fileBugPage = notion.tools.createPages.step({
 
 | Option                                                            | Description                                                                             |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `key`, `name`, `description`, `version`                           | As for [`defineStep`](/scarn/guides/steps/#definestep-options). `version` defaults to 1 |
+| `key`, `name`, `description`                                      | As for [`defineStep`](/scarn/guides/steps/#definestep-options)                          |
 | `inputSchema`                                                     | The step's own input. Only with `args`                                                  |
 | `args`                                                            | `({ input, env }) => toolArgs`, compiled to an [args template](#what-args-can-express)  |
 | `environment`, `repo`, `status`, `errors`, `retry`, `concurrency` | As for `codeStep`                                                                       |

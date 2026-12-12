@@ -62,27 +62,27 @@ const builderPath = (driver: DesignerDriver, rest: string) =>
   `/projects/${driver.projectId}/builder${rest}`;
 
 /**
- * Makes the fixture catalog's starters active in the project: opens each
- * starter's builder session and saves it. Content already active saves as
+ * Makes the fixture catalog's library entries active in the project: opens
+ * each entry's builder session and saves it. Content already active saves as
  * it is.
  */
 export const seedCatalog = async (
   driver: DesignerDriver,
   catalogKey: string,
 ): Promise<void> => {
-  for (const starterKey of fixtureCatalog(catalogKey).starterKeys) {
+  for (const entryRef of fixtureCatalog(catalogKey).entryRefs) {
     const session = (await request(
       driver,
       "POST",
       builderPath(driver, "/conversations"),
-      { starterKey },
+      { entryRef },
     )) as Conversation;
     await request(
       driver,
       "POST",
       builderPath(driver, `/sessions/${session.id}/save`),
     );
-    driver.log?.(`seeded ${starterKey}`);
+    driver.log?.(`seeded ${entryRef}`);
   }
 };
 

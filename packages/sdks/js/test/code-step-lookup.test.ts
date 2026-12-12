@@ -19,7 +19,6 @@ function userDefinedStep(key: string): StepDefinitionSpec {
     key,
     name: key,
     description: null,
-    version: 1,
     kind: "user_defined",
     status: "active",
     environment: null,

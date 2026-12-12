@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 import { concurrentTest } from "tests/utils";
-import { starterToContract } from "@/pipeline-definitions/starters/application/list-starters";
-import { bugReproStarter } from "@/pipeline-definitions/starters/domain/bug-repro-starter";
+import { bugReproEntry } from "@scarn/sdk/library";
+import { defaultLibraryBundle } from "@/pipeline-definitions/library/domain/library-bundle";
 import type { DesignerEvalCase } from "../../../../evals/pipeline-designer/cases";
 import {
   NUDGE,
@@ -16,12 +16,7 @@ const sessionId = "0196917c-532c-75aa-b7d5-0a84b71a1f11";
 
 type Call = { method: string; path: string; body: unknown };
 
-const contract = starterToContract(bugReproStarter);
-const bugReproBundle = {
-  steps: contract.steps.map((step) => ({ ...step, base: null })),
-  pipeline: { base: null, document: contract.pipeline },
-  automation: { base: null, document: contract.automation },
-};
+const bugReproBundle = defaultLibraryBundle(bugReproEntry);
 
 const reuseCase: DesignerEvalCase = {
   id: "reuse",
@@ -81,7 +76,7 @@ const fakeDriver = (options: {
 
 describe("drive-designer", () => {
   concurrentTest(
-    "seeds the catalog by saving each starter's session",
+    "seeds the catalog by saving each starter entry's session",
     async () => {
       const { driver, calls } = fakeDriver({ statuses: [], drafts: [] });
       await seedCatalog(driver, "starters");
@@ -91,7 +86,7 @@ describe("drive-designer", () => {
           `POST /projects/${projectId}/builder/sessions/${sessionId}/save`,
         ]),
       );
-      expect(calls[0]?.body).toEqual({ starterKey: "bug-repro" });
+      expect(calls[0]?.body).toEqual({ entryRef: "scarn/bug-repro" });
     },
   );
 

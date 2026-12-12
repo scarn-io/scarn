@@ -6,6 +6,7 @@ import {
   type TaskRunEntityBaseProps,
   type TaskEntrypoint,
   type TaskRunRowProps,
+  taskEntrypointIsComplete,
 } from "./task-run-entity-base";
 
 export type CodeTaskRunEntityProps = TaskRunEntityBaseProps & {
@@ -18,7 +19,8 @@ export type CreateCodeTaskRunEntityProps = CreateTaskRunEntityBaseProps & {
 
 /**
  * A Task the worker performs by running a plain step function, found by
- * importing `entrypointJson.sourceFile` from its own checkout.
+ * importing `entrypointJson.sourceFile` from its own checkout, or by calling
+ * a package entrypoint's factory from the worker's library cache.
  */
 export class CodeTaskRunEntity extends TaskRunEntityBase {
   public readonly kind = "code" as const;
@@ -28,7 +30,7 @@ export class CodeTaskRunEntity extends TaskRunEntityBase {
     const { entrypointJson, ...baseProps } = props;
     super(baseProps);
 
-    if (!entrypointJson.sourceFile.trim()) {
+    if (!taskEntrypointIsComplete(entrypointJson)) {
       throw new CoreValidationError(
         "Task of kind 'code' requires entrypointJson: { sourceFile }",
         "TASK_ENTRYPOINT_REQUIRED",

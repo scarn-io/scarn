@@ -38,6 +38,7 @@ const handleRowToEntity = (row: HandleRow): PipelineGraphEntity =>
     name: row.name,
     currentVersionId: (row.currentVersionId as UuidV7 | null) ?? null,
     archivedAt: row.archivedAt,
+    setupId: (row.setupId as UuidV7 | null) ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -250,6 +251,7 @@ export class DrizzlePipelineGraphRepo implements PipelineGraphRepo {
       name: handle.name,
       currentVersionId: handle.currentVersionId,
       archivedAt: handle.archivedAt,
+      setupId: handle.setupId,
       createdAt: handle.createdAt ?? new Date(),
       updatedAt: handle.updatedAt ?? new Date(),
     });
@@ -274,6 +276,7 @@ export class DrizzlePipelineGraphRepo implements PipelineGraphRepo {
         name: handle.name,
         currentVersionId: handle.currentVersionId,
         archivedAt: handle.archivedAt,
+        setupId: handle.setupId,
         updatedAt: handle.updatedAt ?? new Date(),
       })
       .where(eq(pipelineGraphs.id, handle.id));

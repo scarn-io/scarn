@@ -1,4 +1,5 @@
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
+import { versionProvenanceToContract } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 import type {
   AutomationContract,
   AutomationScheduleSummaryContract,
@@ -21,6 +22,7 @@ const automationVersionToContract = (
   schemaVersion: version.schemaVersion,
   contentHash: version.contentHash,
   document: version.document as unknown as AnyJsonObject,
+  ...versionProvenanceToContract(version),
   publishedAt: version.publishedAt.toISOString(),
 });
 

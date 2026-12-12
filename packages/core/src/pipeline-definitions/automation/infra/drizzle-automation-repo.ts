@@ -10,6 +10,7 @@ import {
   or,
   type SQL,
 } from "drizzle-orm";
+import { versionProvenanceFromRow } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { automations, automationVersions } from "@scarn/core/lib/db/schema";
@@ -47,6 +48,7 @@ export const automationRowToEntity = (row: AutomationRow): AutomationEntity =>
     enabledByUserId: row.enabledByUserId
       ? parseUuidV7(row.enabledByUserId)
       : null,
+    setupId: parseNullableUuidV7(row.setupId),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -73,6 +75,7 @@ const readVersionRow = (
       builderSessionId: parseNullableUuidV7(row.builderSessionId),
       savedByTaskRunId: parseNullableUuidV7(row.savedByTaskRunId),
       baseVersion: row.baseVersion,
+      ...versionProvenanceFromRow(row),
     }),
   };
 };
@@ -284,6 +287,7 @@ export class DrizzleAutomationRepo implements AutomationRepo {
         scope: automation.scope,
         enabled: automation.enabled,
         enabledByUserId: automation.enabledByUserId,
+        setupId: automation.setupId,
       })
       .onConflictDoNothing({ target: [automations.projectId, automations.key] })
       .returning();
@@ -301,6 +305,7 @@ export class DrizzleAutomationRepo implements AutomationRepo {
         title: automation.title,
         enabled: automation.enabled,
         enabledByUserId: automation.enabledByUserId,
+        setupId: automation.setupId,
         updatedAt: automation.updatedAt ?? new Date(),
       })
       .where(eq(automations.id, automation.id))
@@ -361,6 +366,10 @@ export class DrizzleAutomationRepo implements AutomationRepo {
         builderSessionId: version.builderSessionId,
         savedByTaskRunId: version.savedByTaskRunId,
         baseVersion: version.baseVersion,
+        origin: version.origin,
+        createdByUserId: version.createdByUserId,
+        gitCommit: version.gitCommit,
+        gitBranch: version.gitBranch,
       })
       .returning();
     if (!row) {

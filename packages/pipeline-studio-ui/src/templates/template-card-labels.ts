@@ -1,4 +1,4 @@
-/** The text on a template's gallery card, kept free of React so it's unit tested. */
+/** The text on a library entry's gallery card, kept free of React so it's unit tested. */
 import type { PipelineTemplateCard, TemplateParameter } from "./templates-api";
 
 function plural(
@@ -9,14 +9,14 @@ function plural(
   return `${String(count)} ${count === 1 ? singular : pluralForm}`;
 }
 
-/** "N step(s)": every step the template's file exports. */
+/** "N step(s)": every step the written module exports. */
 export function formatStepCount(
   card: Pick<PipelineTemplateCard, "stepCount">,
 ): string {
   return plural(card.stepCount, "step");
 }
 
-/** "Pipeline" or "Automation": what the template's file defines. */
+/** "Pipeline" or "Automation": what the written module defines. */
 export function formatEntryKind(
   card: Pick<PipelineTemplateCard, "entry">,
 ): string {
@@ -41,8 +41,11 @@ export function formatOptionalSettings(
     : `Optional: ${optional.map((param) => param.label).join(", ")}`;
 }
 
-export function hasStepConflicts(
+/** True when the entry's default base key or one of its step keys is taken. */
+export function hasKeyConflicts(
   card: Pick<PipelineTemplateCard, "conflicts">,
 ): boolean {
-  return card.conflicts.takenStepKeys.length > 0;
+  return (
+    card.conflicts.baseKeyTaken || card.conflicts.takenStepKeys.length > 0
+  );
 }

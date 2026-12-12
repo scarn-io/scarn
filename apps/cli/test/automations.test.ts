@@ -253,15 +253,15 @@ describe("scarn automations", () => {
     expect(result.stdout).toBe(
       [
         "Automations (3)",
-        "  nightly  enabled  unpublished",
+        "  nightly  enabled  unpublished  git",
         "    schedule sweep  0 2 * * * (Europe/London)  next 2026-11-23T02:00:00.000Z",
         `      last fired 2026-11-22T02:00:00.000Z  last Task failed (${RUN_TASK_ID})  2 failed in a row`,
         "      last skipped 2026-11-21T02:00:00.000Z (0 since the last fire)",
         `      last error 2026-11-20T02:00:00.000Z: Step "sweep" is gone ${"x".repeat(98)}…`,
-        "  weekly  disabled  unpublished",
+        "  weekly  disabled  unpublished  git",
         "    schedule digest  0 9 * * 1 (UTC)  disabled",
         "      last fired never  no Tasks yet",
-        "  wayfinder  work-item  unpublished",
+        "  wayfinder  work-item  unpublished  git",
         "",
       ].join("\n"),
     );

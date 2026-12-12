@@ -3,84 +3,27 @@
  * making them active and turning the automation on, and the `base` checks.
  */
 import { describe, expect } from "bun:test";
+import { eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import type { AnyJsonObject } from "@/common/contracts/json";
-import { startOnLabel } from "@/pipeline-definitions/starters/domain/starter";
-import type { StarterStepDefinitionContract } from "@/pipeline-definitions/starters/contracts/starter-contracts";
+import { getDb } from "@/lib/db";
+import { automationVersions } from "@/lib/db/schema";
+import { DrizzlePipelineGraphVersionRepo } from "@/pipeline-definitions/pipeline-graph/infra/drizzle-pipeline-graph-version-repo";
+import { DrizzleStepDefinitionRepo } from "@/pipeline-definitions/step-definition/infra/drizzle-step-definition-repo";
 import { serialTest, unwrapAsync } from "tests/utils";
 import { createRepoConversationHarness } from "tests/conversations/conversation/repo-conversation-test-support";
 import { workItemAutomationDocument } from "tests/pipeline-definitions/automation/integration/automation-test-support";
-import { singleStepPipelineDocument } from "../../pipeline-test-support";
-
-type Base = number | null;
-type BundleStep = StarterStepDefinitionContract & { base: Base };
-type Bundle = {
-  steps: BundleStep[];
-  pipeline?: { base: Base; document: AnyJsonObject } | null;
-  automation?: { base: Base; document: AnyJsonObject } | null;
-};
-
-const agentStep = (
-  key: string,
-  base: Base = null,
-  prompt = "Return a result payload.",
-): BundleStep => ({
-  key,
-  name: "Builder step",
-  description: "Step saved by a builder bundle",
-  prompt,
-  version: 1,
-  kind: "user_defined",
-  inputSchemaJson: { type: "object" },
-  resultSchemaJson: { type: "object" },
-  errors: [],
-  retry: [],
-  grants: [],
-  maxTurns: null,
-  grantRequests: false,
-  status: "active",
-  base,
-});
-
-const required = <T>(value: T | null | undefined): T => {
-  if (value === null || value === undefined) {
-    throw new Error("Expected a value");
-  }
-  return value;
-};
-
-const shortKey = (name: string) =>
-  `${name}_${crypto.randomUUID().slice(0, 8)}`;
-
-/** One step, a single-step pipeline over it and an automation starting it on a label, all new. */
-const newBundle = () => {
-  const stepKey = shortKey("step");
-  const pipelineKey = shortKey("pipeline");
-  const automationKey = shortKey("start");
-  return {
-    stepKey,
-    pipelineKey,
-    automationKey,
-    bundle: {
-      steps: [agentStep(stepKey)],
-      pipeline: {
-        base: null,
-        document: singleStepPipelineDocument(
-          pipelineKey,
-          stepKey,
-        ) as unknown as AnyJsonObject,
-      },
-      automation: {
-        base: null,
-        document: startOnLabel(
-          automationKey,
-          "bug",
-          pipelineKey,
-        ) as unknown as AnyJsonObject,
-      },
-    } satisfies Bundle,
-  };
-};
+import {
+  buildAgentStepDefinitionPayload,
+  createPipelineFromDocument,
+  singleStepPipelineDocument,
+} from "../../pipeline-test-support";
+import {
+  agentStep,
+  newBundle,
+  required,
+  shortKey,
+  type Bundle,
+} from "./builder-session-test-support";
 
 describe("builder sessions", () => {
   const { h, headersFor } = createRepoConversationHarness();
@@ -143,10 +86,36 @@ describe("builder sessions", () => {
         (await pipelines()).find((each) => each.key === pipelineKey)
           ?.currentVersion ?? null,
       ).toBeNull();
+      const builderOrigin = {
+        origin: "builder",
+        createdByUserId: h.requireSetup().ownerId,
+        gitCommit: null,
+        gitBranch: null,
+      };
+      expect(
+        await new DrizzleStepDefinitionRepo().load(
+          parseUuidV7(required(drafted.steps[0]).id),
+        ),
+      ).toMatchObject(builderOrigin);
+      expect(
+        await new DrizzlePipelineGraphVersionRepo().load(
+          parseUuidV7(required(drafted.pipeline).versionId),
+        ),
+      ).toMatchObject(builderOrigin);
+      const [automationVersion] = await getDb()
+        .select()
+        .from(automationVersions)
+        .where(
+          eq(automationVersions.id, required(drafted.automation).versionId),
+        );
+      expect(automationVersion).toMatchObject(builderOrigin);
 
       const saved = await unwrapAsync(save(sessionId));
       expect(saved.steps).toMatchObject([{ activated: true }]);
-      expect(saved.pipeline).toMatchObject({ key: pipelineKey, activated: true });
+      expect(saved.pipeline).toMatchObject({
+        key: pipelineKey,
+        activated: true,
+      });
       expect(saved.automation).toMatchObject({
         key: automationKey,
         activated: true,
@@ -188,7 +157,10 @@ describe("builder sessions", () => {
     expect(second.steps).toEqual(
       first.steps.map((step) => ({ ...step, saved: false })),
     );
-    expect(second.pipeline).toEqual({ ...required(first.pipeline), saved: false });
+    expect(second.pipeline).toEqual({
+      ...required(first.pipeline),
+      saved: false,
+    });
     expect(second.automation).toEqual({
       ...required(first.automation),
       saved: false,
@@ -233,13 +205,39 @@ describe("builder sessions", () => {
     },
   );
 
+  /** Pushes the bundle's step, pipeline and automation from git, each at version 1. */
+  const seedFromGit = async ({
+    bundle,
+    stepKey,
+    pipelineKey,
+    automationKey,
+  }: ReturnType<typeof newBundle>) => {
+    await unwrapAsync(
+      h.apiClient.api["step-definitions"].put(
+        { ...buildAgentStepDefinitionPayload(projectId(), stepKey) },
+        headersFor(),
+      ),
+    );
+    const pipeline = await createPipelineFromDocument(
+      h.apiClient,
+      h.requireSetup().headers,
+      projectId(),
+      singleStepPipelineDocument(pipelineKey, stepKey),
+    );
+    await unwrapAsync(
+      project()
+        .automations({ key: automationKey })
+        .put({ document: bundle.automation.document }, headersFor()),
+    );
+    return { pipelineId: parseUuidV7(pipeline.id) };
+  };
+
   serialTest(
-    "Save refuses a stale base and changes nothing",
+    "Save refuses a stale base and changes nothing: a push changed the key between drafts",
     async () => {
-      const { bundle, stepKey, pipelineKey, automationKey } = newBundle();
-      const seed = await openSession();
-      await unwrapAsync(draft(seed, bundle));
-      await unwrapAsync(save(seed));
+      const seeded = newBundle();
+      const { bundle, stepKey, pipelineKey, automationKey } = seeded;
+      const { pipelineId } = await seedFromGit(seeded);
 
       const editing = (title: string): Bundle => ({
         steps: [agentStep(stepKey, 1)],
@@ -250,9 +248,14 @@ describe("builder sessions", () => {
       });
       const slow = await openSession();
       await unwrapAsync(draft(slow, editing("Slow edit")));
-      const fast = await openSession();
-      await unwrapAsync(draft(fast, editing("Fast edit")));
-      await unwrapAsync(save(fast));
+      await unwrapAsync(
+        h.apiClient.api["pipeline-definitions"]({
+          pipelineDefinitionId: pipelineId,
+        }).versions.post(
+          { document: { ...bundle.pipeline.document, title: "Pushed" } },
+          headersFor(),
+        ),
+      );
 
       const { error } = await save(slow);
       expect(error?.status).toBe(409);
@@ -263,7 +266,7 @@ describe("builder sessions", () => {
       expect(
         (await pipelines()).find((each) => each.key === pipelineKey)
           ?.currentVersion?.definition,
-      ).toMatchObject({ title: "Fast edit" });
+      ).toMatchObject({ title: "Pushed" });
 
       const stale = await draft(slow, editing("Slow again"));
       expect(errorCode(stale.error)).toBe("BUILDER_BUNDLE_BASE_STALE");
@@ -277,10 +280,9 @@ describe("builder sessions", () => {
   serialTest(
     "Save is all-or-nothing: a stale automation keeps the session's steps and pipeline drafts",
     async () => {
-      const { bundle, stepKey, pipelineKey, automationKey } = newBundle();
-      const seed = await openSession();
-      await unwrapAsync(draft(seed, bundle));
-      await unwrapAsync(save(seed));
+      const seeded = newBundle();
+      const { bundle, stepKey, pipelineKey, automationKey } = seeded;
+      await seedFromGit(seeded);
 
       const slow = await openSession();
       await unwrapAsync(
@@ -296,17 +298,14 @@ describe("builder sessions", () => {
           },
         }),
       );
-      const fast = await openSession();
       await unwrapAsync(
-        draft(fast, {
-          steps: [agentStep(stepKey, 1)],
-          automation: {
-            base: 1,
-            document: { ...bundle.automation.document, title: "Fast" },
-          },
-        }),
+        project()
+          .automations({ key: automationKey })
+          .put(
+            { document: { ...bundle.automation.document, title: "Pushed" } },
+            headersFor(),
+          ),
       );
-      await unwrapAsync(save(fast));
 
       const { error } = await save(slow);
       expect(errorCode(error)).toBe("BUILDER_BUNDLE_BASE_STALE");
@@ -325,33 +324,29 @@ describe("builder sessions", () => {
     },
   );
 
-  serialTest(
-    "another session's drafts are not activated",
-    async () => {
-      const { bundle, pipelineKey } = newBundle();
-      const mine = await openSession();
-      const theirs = await openSession();
-      const other = newBundle();
-      await unwrapAsync(draft(theirs, other.bundle));
-      await unwrapAsync(draft(mine, bundle));
+  serialTest("another session's drafts are not activated", async () => {
+    const { bundle, pipelineKey } = newBundle();
+    const mine = await openSession();
+    const theirs = await openSession();
+    const other = newBundle();
+    await unwrapAsync(draft(theirs, other.bundle));
+    await unwrapAsync(draft(mine, bundle));
 
-      await unwrapAsync(save(mine));
+    await unwrapAsync(save(mine));
 
-      const keys = (await pipelines())
-        .filter((each) => each.currentVersion !== null)
-        .map((each) => each.key);
-      expect(keys).toContain(pipelineKey);
-      expect(keys).not.toContain(other.pipelineKey);
-      expect(
-        (await automations()).find(
-          (each) => each.key === other.automationKey,
-        )?.enabled ?? false,
-      ).toBe(false);
-      expect((await latest(theirs)).draft?.versions.pipeline?.status).toBe(
-        "draft",
-      );
-    },
-  );
+    const keys = (await pipelines())
+      .filter((each) => each.currentVersion !== null)
+      .map((each) => each.key);
+    expect(keys).toContain(pipelineKey);
+    expect(keys).not.toContain(other.pipelineKey);
+    expect(
+      (await automations()).find((each) => each.key === other.automationKey)
+        ?.enabled ?? false,
+    ).toBe(false);
+    expect((await latest(theirs)).draft?.versions.pipeline?.status).toBe(
+      "draft",
+    );
+  });
 
   serialTest(
     "a work-item automation is refused with 422 and nothing is drafted",
@@ -384,11 +379,13 @@ describe("builder sessions", () => {
     "a chat that isn't a designer chat is not a builder session",
     async () => {
       const chat = await unwrapAsync(
-        project().conversations.post({ body: "How does it work?" }, headersFor()),
+        project().conversations.post(
+          { body: "How does it work?" },
+          headersFor(),
+        ),
       );
       const { error } = await draft(parseUuidV7(chat.id), newBundle().bundle);
       expect(error?.status).toBe(404);
     },
   );
-
 });

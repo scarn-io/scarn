@@ -25,7 +25,7 @@ changes to them in pull requests like any other file.
     - pipeline-builder/
       - `<your-pipeline>.ts` one file per pipeline — commit
       - `<your-pipeline>.json` its build, what you publish — commit
-      - default.ts and default.json, the default automation — commit
+      - default.ts and default.automation.json, the default automation — commit
       - package.json, tsconfig.json, .gitignore — commit
       - node_modules/ ignored
       - push.ts ignored
@@ -78,8 +78,12 @@ They get the definitions from git. Then, from the repository root:
    `scarn pipelines design` does this for them.
 
 To change the pipeline, they [re-run the designer](/scarn/how-to/change-a-pipeline/)
-or edit the files and push. If the server has definitions that never made it
-into git, bring them in with
-[`scarn pipelines pull`](/scarn/reference/cli/#scarn-pipelines-pull-project).
-It asks before overwriting files and writes its own layout (one `steps.ts`,
-one file per pipeline), so review the diff before you commit it.
+or edit the files and push. The definitions live in git and reach the server
+through [`scarn pipelines push`](/scarn/reference/cli/#scarn-pipelines-push-project),
+so commit every change you push.
+
+## A pipeline you made in the dashboard
+
+Pipelines saved in the dashboard belong to a [setup](/scarn/guides/setups/),
+not to git. To commit one, copy its code from the setup page and push it:
+see [Move a setup into git by hand](/scarn/how-to/move-a-setup-into-git/).

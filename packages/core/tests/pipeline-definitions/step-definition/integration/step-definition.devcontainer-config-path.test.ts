@@ -164,14 +164,14 @@ describe("step definition devcontainerConfigPath", () => {
           { headers: { ...authHeaders } },
         ),
       );
-      expect(withPath.id).toBe(created.id);
+      expect(withPath.id).not.toBe(created.id);
       expect(withPath.environment).toEqual({
         kind: "inline",
         runtime: { kind: "devcontainer", config: ALT_CONFIG },
       });
 
       const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({ stepDefinitionId: created.id }).get(
+        apiClient.api["step-definitions"]({ stepDefinitionId: withPath.id }).get(
           {
             headers: { ...authHeaders },
           },

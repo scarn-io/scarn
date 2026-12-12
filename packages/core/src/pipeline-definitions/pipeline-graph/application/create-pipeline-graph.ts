@@ -15,6 +15,12 @@ import {
 } from "../contracts/pipeline-graph-contracts";
 import { PipelineGraphEntity } from "../domain/pipeline-graph-entity";
 import type { PipelineGraphVersionEntity } from "../domain/pipeline-graph-version-entity";
+import {
+  versionAuthorId,
+  type VersionOriginInput,
+} from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
+import type { SetupRepo } from "@scarn/core/pipeline-definitions/setup/application/setup-repo";
+import { assertKeysNotOwnedBySetup } from "@scarn/core/pipeline-definitions/setup/application/setup-ownership-guard";
 import { pipelineGraphEntityToContract } from "./pipeline-graph-contract-mapper";
 import {
   publishPipelineGraphVersion,
@@ -27,7 +33,7 @@ import {
  * version until something is published.
  */
 export const createPipelineGraph = async (
-  input: CreatePipelineDefinitionInput,
+  input: CreatePipelineDefinitionInput & Pick<VersionOriginInput, "origin">,
   {
     userAuthz,
     analytics,
@@ -36,6 +42,7 @@ export const createPipelineGraph = async (
     ...deps
   }: PublishPipelineGraphVersionDeps & {
     userAuthz?: UserAuthorizationService | undefined;
+    setupRepo: SetupRepo;
     analytics: AnalyticsPort;
     via: PipelineCreatedProperties["via"];
     dbExecutor?: DbExecutor | undefined;
@@ -50,6 +57,12 @@ export const createPipelineGraph = async (
   }
 
   const run = async (tx: DbExecutor) => {
+    await assertKeysNotOwnedBySetup(
+      parsedInput.projectId,
+      [{ definitionKind: "pipeline", key: parsedInput.key }],
+      { setupRepo: deps.setupRepo },
+      tx,
+    );
     const now = deps.timeProvider.now();
     let handle = await deps.pipelineGraphRepo.insertHandle(
       PipelineGraphEntity.create({
@@ -67,6 +80,12 @@ export const createPipelineGraph = async (
       const published = await publishPipelineGraphVersion(
         handle,
         parsedInput.document,
+        {
+          origin: input.origin,
+          createdByUserId: userAuthz ? versionAuthorId(userAuthz.actorId) : null,
+          gitCommit: parsedInput.gitCommit,
+          gitBranch: parsedInput.gitBranch,
+        },
         deps,
         tx,
       );

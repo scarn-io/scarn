@@ -31,6 +31,8 @@ import {
   type PipelineDocumentFile,
 } from "./collect-pipeline-documents";
 import { pushedMcpServers, type PushedMcpServer } from "./pushed-mcp-servers";
+import { pushGitBody, readGitInfo, type PushGitInfo } from "./read-git-info";
+import { logTakeover } from "./log-takeover";
 
 export interface PushFromDirectoryOptions {
   baseUrl: string;
@@ -42,6 +44,11 @@ export interface PushFromDirectoryOptions {
   fetch: FetchLike;
   /** Override the logger; defaults to console.log. */
   log?: (message: string) => void;
+  /**
+   * The git commit and branch to record on every version the push creates.
+   * Defaults to what `git` reads in `dir`; pass `{}` to send none.
+   */
+  git?: PushGitInfo | undefined;
 }
 
 export interface PushFromDirectoryResult {
@@ -68,6 +75,7 @@ export interface PushFromDirectoryResult {
   mcpServers: PushedMcpServer[];
 }
 
+type PushGitBody = ReturnType<typeof pushGitBody>;
 type PipelinesClient = ReturnType<typeof createPipelineDefinitionsClient>;
 type AutomationsClient = ReturnType<typeof createAutomationsClient>;
 
@@ -112,6 +120,7 @@ export async function pushFromDirectory(
       console.warn(msg);
     });
   const clientOptions = { fetch: opts.fetch };
+  const git = pushGitBody(opts.git ?? readGitInfo(dir));
 
   const { steps, environments, concurrencyGroups } =
     await collectDefinitionsFromDirectory(dir);
@@ -166,8 +175,16 @@ export async function pushFromDirectory(
 
   const stepsClient = createStepDefinitionsClient(opts.baseUrl, clientOptions);
   for (const spec of steps) {
-    await stepsClient.upsertFromSpec(opts.projectId, spec);
-    log(`✓ step ${spec.key} v${String(spec.version)} → upserted`);
+    if (spec.version !== undefined) {
+      log(
+        `⚠ step ${spec.key}: "version" is deprecated and ignored; the server numbers step versions`,
+      );
+    }
+    const upserted = await stepsClient.upsertFromSpec(opts.projectId, spec, {
+      git,
+    });
+    log(`✓ step ${spec.key} v${String(upserted.version)} → upserted`);
+    logTakeover(spec.key, upserted.takenOverFrom, log);
   }
 
   const pipelinesClient = createPipelineDefinitionsClient(
@@ -187,6 +204,7 @@ export async function pushFromDirectory(
         idByKey.get(document.key),
         opts.projectId,
         pipelinesClient,
+        git,
         log,
       );
       (published ? publishedPipelines : unchangedPipelines).push(document.key);
@@ -205,6 +223,7 @@ export async function pushFromDirectory(
       document,
       opts.projectId,
       automationsClient,
+      git,
       log,
     );
     (published ? publishedAutomations : unchangedAutomations).push(
@@ -374,22 +393,27 @@ async function publishPipelineDocument(
   pipelineDefinitionId: string | undefined,
   projectId: string,
   pipelinesClient: PipelinesClient,
+  git: PushGitBody,
   log: (msg: string) => void,
 ): Promise<boolean> {
   try {
     if (pipelineDefinitionId === undefined) {
-      await pipelinesClient.create({
-        projectId,
-        key,
-        name: title ?? key,
-        document,
-      });
+      await pipelinesClient.create(
+        {
+          projectId,
+          key,
+          name: title ?? key,
+          document,
+        },
+        { git },
+      );
       log(`✓ pipeline ${key} → created and published (${file})`);
       return true;
     }
     const result = await pipelinesClient.publishVersion(
       pipelineDefinitionId,
       document,
+      { git },
     );
     const version = String(result.version.version);
     log(
@@ -397,6 +421,7 @@ async function publishPipelineDocument(
         ? `✓ pipeline ${key} v${version} → published (${file})`
         : `✓ pipeline ${key} v${version} → unchanged (${file})`,
     );
+    logTakeover(key, result.takenOverFrom, log);
     for (const warning of result.warnings) {
       log(`⚠ pipeline ${key}: ${warning}`);
     }
@@ -414,10 +439,13 @@ async function publishAutomationDocument(
   { file, key, document }: PipelineDocumentFile,
   projectId: string,
   automationsClient: AutomationsClient,
+  git: PushGitBody,
   log: (msg: string) => void,
 ): Promise<{ published: boolean; warnings: string[] }> {
   try {
-    const result = await automationsClient.publish(projectId, key, document);
+    const result = await automationsClient.publish(projectId, key, document, {
+      git,
+    });
     const latest = latestVersionSchema.safeParse(
       result.automation.latestVersion,
     );
@@ -427,6 +455,7 @@ async function publishAutomationDocument(
         ? `✓ automation ${key}${version} → published (${file})`
         : `✓ automation ${key}${version} → unchanged (${file})`,
     );
+    logTakeover(key, result.takenOverFrom, log);
     return { published: result.published, warnings: result.warnings };
   } catch (error) {
     rethrowPublishError(file, error);

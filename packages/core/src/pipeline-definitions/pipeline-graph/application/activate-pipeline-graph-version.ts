@@ -12,6 +12,8 @@ import {
   type PipelineDefinitionContract,
   type PipelineVersionRefInput,
 } from "../contracts/pipeline-graph-contracts";
+import type { SetupRepo } from "@scarn/core/pipeline-definitions/setup/application/setup-repo";
+import { assertKeysNotOwnedBySetup } from "@scarn/core/pipeline-definitions/setup/application/setup-ownership-guard";
 import type { PipelineGraphRepo } from "./pipeline-graph-repo";
 import type { PipelineGraphVersionRepo } from "./pipeline-graph-version-repo";
 import { pipelineGraphEntityToContract } from "./pipeline-graph-contract-mapper";
@@ -26,10 +28,12 @@ export const activatePipelineGraphVersion = async (
     userAuthz,
     pipelineGraphRepo,
     pipelineGraphVersionRepo,
+    setupRepo,
     timeProvider,
     dbExecutor,
   }: {
     userAuthz: UserAuthorizationService;
+    setupRepo: SetupRepo;
     pipelineGraphRepo: PipelineGraphRepo;
     pipelineGraphVersionRepo: PipelineGraphVersionRepo;
     timeProvider: TimeProvider;
@@ -54,6 +58,12 @@ export const activatePipelineGraphVersion = async (
       projectId: handle.projectId,
       permission: "pipelines:write",
     });
+    await assertKeysNotOwnedBySetup(
+      handle.projectId,
+      [{ definitionKind: "pipeline", key: handle.key }],
+      { setupRepo },
+      tx,
+    );
     if (handle.isArchived) {
       return Result.err(
         new CoreValidationError(

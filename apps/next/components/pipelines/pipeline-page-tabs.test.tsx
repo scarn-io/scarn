@@ -1,13 +1,13 @@
 /**
  * The Pipelines & Automations page body: automation rows with their switch,
  * what they start and their runs link; pipeline cards with live counts,
- * links and node clicks; the Step Library below; guests read only.
+ * links and node clicks; Steps below; guests read only.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { ReactNode } from "react";
 import type {
   AutomationListItemContract,
-  PipelineDefinitionContract,
+  PipelineDefinitionListItemContract,
 } from "@scarn/api/frontend-contracts";
 import { installDom } from "@/tests/support/install-dom";
 
@@ -41,7 +41,7 @@ const state = {
     data: unknown;
     error: unknown;
   },
-  definitions: [] as PipelineDefinitionContract[],
+  definitions: [] as PipelineDefinitionListItemContract[],
   toggles: [] as { key: string; enabled: boolean }[],
   pushed: [] as string[],
   runsQueries: [] as Record<string, unknown>[],
@@ -57,9 +57,6 @@ const toggle = (key: string, enabled: boolean) => () => {
 void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
   getBrowserScarnApiClient: () => ({
     api: {
-      "step-definitions": {
-        get: () => Promise.resolve({ data: [], error: null }),
-      },
       projects: () => ({
         automations: Object.assign(
           ({ key }: { key: string }) => ({
@@ -182,10 +179,6 @@ void mock.module("./step-library-tab", () => ({
   StepLibraryTab: () => <div data-testid="step-library" />,
 }));
 
-void mock.module("./pipeline-builder-modal", () => ({
-  PipelineBuilderModal: () => null,
-}));
-
 void mock.module("@/components/automation-graph/automation-map-panel", () => ({
   AutomationMapPanel: () => <div data-testid="automation-map" />,
 }));
@@ -255,7 +248,7 @@ describe("PipelinePageTabs", () => {
     cleanup();
   });
 
-  test("leads with the page title, New with AI and New Pipeline", async () => {
+  test("leads with the page title and New with AI; there is no form-based New Pipeline", async () => {
     const view = await renderPage();
 
     expect(
@@ -264,7 +257,7 @@ describe("PipelinePageTabs", () => {
     expect(view.getByText(/Automations decide when a run starts/)).toBeTruthy();
     const newWithAi = view.getByRole("link", { name: "New with AI" });
     expect(newWithAi.getAttribute("href")).toBe("/alice/demo/pipelines/new");
-    expect(view.getByRole("button", { name: "New Pipeline" })).toBeTruthy();
+    expect(view.queryByRole("button", { name: "New Pipeline" })).toBeNull();
   });
 
   test("lists automations with their scope, what they start and runs in progress", async () => {
@@ -378,10 +371,9 @@ describe("PipelinePageTabs", () => {
     ).toBe(true);
   });
 
-  test("a member who can run pipelines but not edit them gets no New Pipeline", async () => {
+  test("a member who can run pipelines but not edit them gets no New with AI", async () => {
     const view = await renderPage({ permissions: ["executions:write"] });
 
-    expect(view.queryByRole("button", { name: "New Pipeline" })).toBeNull();
     expect(view.queryByRole("link", { name: "New with AI" })).toBeNull();
     expect(
       card(view).queryByRole("button", { name: "Pipeline actions" }),
@@ -417,19 +409,20 @@ describe("PipelinePageTabs", () => {
     ]);
   });
 
-  test("keeps the Step Library and the automation map below", async () => {
+  test("keeps Steps and the automation map below", async () => {
     const view = await renderPage();
 
+    expect(view.getByRole("tab", { name: "Steps" })).toBeTruthy();
+    expect(view.queryByRole("tab", { name: "Step Library" })).toBeNull();
     expect(view.getByTestId("step-library")).toBeTruthy();
     fireEvent.click(view.getByRole("tab", { name: "Automation map" }));
     expect(view.getByTestId("automation-map")).toBeTruthy();
     expect(view.queryByTestId("step-library")).toBeNull();
   });
 
-  test("guests get no switch, no New Pipeline and no archive menu", async () => {
+  test("guests get no switch, no New with AI and no archive menu", async () => {
     const view = await renderPage({ isMember: false });
 
-    expect(view.queryByRole("button", { name: "New Pipeline" })).toBeNull();
     expect(view.queryByRole("link", { name: "New with AI" })).toBeNull();
     expect(
       automationsSection(view).queryByLabelText("Enable Triage new issues"),

@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, is, max } from "drizzle-orm";
+import { versionProvenanceFromRow } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import { PgAsyncTransaction } from "drizzle-orm/pg-core";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
@@ -46,6 +47,7 @@ const readVersionRow = (
       builderSessionId: row.builderSessionId as UuidV7 | null,
       savedByTaskRunId: row.savedByTaskRunId as UuidV7 | null,
       baseVersion: row.baseVersion,
+      ...versionProvenanceFromRow(row),
       createdAt: row.createdAt,
     }),
   };
@@ -297,6 +299,10 @@ export class DrizzlePipelineGraphVersionRepo implements PipelineGraphVersionRepo
       builderSessionId: version.builderSessionId,
       savedByTaskRunId: version.savedByTaskRunId,
       baseVersion: version.baseVersion,
+      origin: version.origin,
+      createdByUserId: version.createdByUserId,
+      gitCommit: version.gitCommit,
+      gitBranch: version.gitBranch,
       createdAt: version.createdAt ?? new Date(),
     });
     if (version.steps.length > 0) {

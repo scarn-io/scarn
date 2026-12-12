@@ -6,6 +6,7 @@ import {
   listStepDefinitionsByProjectIdInputSchema,
 } from "../contracts/step-definition-contracts";
 import type { StepDefinitionRepo } from "./step-definition-repo";
+import { currentVersionPerKey } from "../domain/step-version-of-key";
 import {
   type StepDefinitionContractDeps,
   loadStepDefinitionContracts,
@@ -35,7 +36,7 @@ export const listStepDefinitionsByProjectId = async (
   );
 
   return await loadStepDefinitionContracts(
-    stepDefinitions,
+    currentVersionPerKey(stepDefinitions),
     { taskExecutionConfigRepo },
     dbExecutor,
   );

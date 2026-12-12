@@ -175,8 +175,7 @@ describe("WorkItemCommentDraftItem", () => {
   // (or `.input`) does not reliably propagate to React state in this repo's
   // bun:test + jsdom harness — confirmed here even for a bare, MUI-free
   // controlled `<textarea>`, matching the exact limitation already called
-  // out in `step-definition-dialog.test.tsx` and `confirm-repo-step
-  // .test.tsx`. Rather than fight that, this asserts the real behavior the
+  // out in `confirm-repo-step.test.tsx`. Rather than fight that, this asserts the real behavior the
   // plan cares about — Approve submits whatever is currently in the (live,
   // pre-filled) body field, not a stale/hardcoded value — by rendering with
   // a draft body that already differs from a hypothetical original agent

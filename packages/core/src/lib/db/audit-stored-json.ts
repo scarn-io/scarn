@@ -28,6 +28,7 @@ import {
   readVisitRow,
 } from "@scarn/core/pipeline-executions/pipeline-run/infra/pipeline-run-row-mappers";
 import { readStepDefinitionRow } from "@scarn/core/pipeline-definitions/step-definition/infra/drizzle-step-definition-repo";
+import { readSetupRow } from "@scarn/core/pipeline-definitions/setup/infra/drizzle-setup-repo";
 import { readSecretRow } from "@scarn/core/secrets/secret/infra/drizzle-secret-repo";
 import { readStoredTaskExecutionConfig } from "@scarn/core/tasks/task-execution-config/contracts/task-execution-config-stored";
 import { readMachineRow } from "@scarn/core/machines/machine/infra/drizzle-machine-repo";
@@ -141,6 +142,11 @@ const auditors: Record<string, TableAuditor> = {
     schema.stepDefinitions,
     "readStepDefinitionRow (readStoredStepDefinition, then rehydrate)",
     (row) => readStepDefinitionRow(row),
+  ),
+  setups: auditTable(
+    schema.setups,
+    "readSetupRow (readStoredSetupOptions, then rehydrateSetup)",
+    (row) => readSetupRow(row),
   ),
   secrets: auditTable(
     schema.secrets,

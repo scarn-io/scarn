@@ -1,6 +1,6 @@
 /**
  * The built-document collector tells pipeline documents from automation
- * documents, and both share one key space.
+ * documents; keys are unique per kind.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -78,14 +78,39 @@ describe("collectBuiltDocuments", () => {
     ]);
   });
 
-  test("a pipeline and an automation can't share a key", () => {
+  test("a pipeline and an automation can share a key, like a setup's", () => {
     const dir = builder({
-      "a.json": { ...pipeline, key: "wayfinder" },
-      "wayfinder.json": wayfinder.document,
+      "wayfinder.json": { ...pipeline, key: "wayfinder" },
+      "wayfinder.automation.json": wayfinder.document,
+    });
+
+    expect(
+      collectBuiltDocuments(dir).map(({ file, kind, key }) => [file, kind, key]),
+    ).toEqual([
+      ["wayfinder.automation.json", "automation", "wayfinder"],
+      ["wayfinder.json", "pipeline", "wayfinder"],
+    ]);
+  });
+
+  test("two pipelines can't share a key", () => {
+    const dir = builder({
+      "a.json": { ...pipeline, key: "triage" },
+      "triage.json": pipeline,
     });
 
     expect(() => collectPipelineDocuments(dir)).toThrow(
-      'a.json and wayfinder.json are both "wayfinder"',
+      'a.json and triage.json are both pipeline "triage"',
+    );
+  });
+
+  test("two automations can't share a key, even under the legacy name", () => {
+    const dir = builder({
+      "wayfinder.json": wayfinder.document,
+      "wayfinder.automation.json": wayfinder.document,
+    });
+
+    expect(() => collectAutomationDocuments(dir)).toThrow(
+      'wayfinder.automation.json and wayfinder.json are both automation "wayfinder"',
     );
   });
 

@@ -71,7 +71,7 @@ function IssueRow({
 /**
  * Subscribes to the studio server's `/api/stream` SSE endpoint and re-renders
  * on every message. The stream itself is read-only; files written by the
- * template "Use" endpoint arrive here as a fresh snapshot.
+ * library "Use" endpoint arrive here as a fresh snapshot.
  */
 function useStudioSnapshot(): StudioSnapshot | null {
   const [snapshot, setSnapshot] = useState<StudioSnapshot | null>(null);
@@ -312,7 +312,7 @@ function PipelinesScreen({
       <StudioPage route={route} theme={theme} onToggleTheme={onToggleTheme}>
         <p className="studio-status">
           No pipelines found in .scarn/pipeline-builder yet. Start from a
-          template:
+          library entry:
         </p>
         <TemplateGallery refreshToken={snapshot.collectedAt} />
       </StudioPage>

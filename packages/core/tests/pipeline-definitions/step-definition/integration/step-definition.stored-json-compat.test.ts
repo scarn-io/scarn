@@ -21,6 +21,7 @@ import v1ConcurrencyGroupsFixture from "../fixtures/v1-concurrency-groups.json";
 import v1McpToolFixture from "../fixtures/v1-mcp-tool.json";
 import v1RetryGrantsConcurrencyFixture from "../fixtures/v1-retry-grants-concurrency.json";
 import v2RetryGrantsConcurrencyFixture from "../fixtures/v2-retry-grants-concurrency.json";
+import v2CodePackageFixture from "../fixtures/v2-code-package.json";
 
 type StoredRow = {
   schemaVersion: number;
@@ -119,6 +120,7 @@ describe("step definition stored json compatibility", () => {
     ["code-project-concurrency", v1CodeProjectConcurrencyFixture],
     ["concurrency-groups", v1ConcurrencyGroupsFixture],
     ["v2 retry-grants-concurrency", v2RetryGrantsConcurrencyFixture],
+    ["v2 code-package", v2CodePackageFixture],
   ] as const) {
     concurrentTest(`reads the ${name} fixture through the repo`, () =>
       withProject(async (projectId) => {
@@ -132,7 +134,7 @@ describe("step definition stored json compatibility", () => {
 
         for (const stepDefinition of [loaded, listed]) {
           expect<string | undefined>(stepDefinition?.kind).toBe(fixture.kind);
-          expect(stepDefinition?.entrypointJson).toEqual(
+          expect(stepDefinition?.entrypointJson as unknown).toEqual(
             fixture.entrypointJson,
           );
           expect(stepDefinition?.toolCallJson).toEqual(fixture.toolCallJson);

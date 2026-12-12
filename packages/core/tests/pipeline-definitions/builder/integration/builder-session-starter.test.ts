@@ -1,18 +1,23 @@
 /**
- * Opening a builder session on a starter (ADR 0029 decision 11): a designer
- * chat with no message and no turn, the starter's bundle its first draft,
- * which Save turns on before anyone writes.
+ * Opening a builder session on a library entry (ADR 0029 decision 11): a
+ * designer chat with no message and no turn, the entry's default build its
+ * first draft, which Save turns on before anyone writes.
  */
 import { describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { conversationMessages, taskRuns, tasks } from "@/lib/db/schema";
-import { STARTERS } from "@/pipeline-definitions/starters/domain/starters";
+import {
+  bugReproEntry,
+  libraryEntryRef,
+  wayfinderEntry,
+} from "@scarn/sdk/library";
+import { defaultLibraryBundle } from "@/pipeline-definitions/library/domain/library-bundle";
 import { serialTest, unwrapAsync } from "tests/utils";
 import { createRepoConversationHarness } from "tests/conversations/conversation/repo-conversation-test-support";
 
-describe("builder session starters", () => {
+describe("builder sessions on library entries", () => {
   const { h, headersFor } = createRepoConversationHarness();
   const project = () =>
     h.apiClient.api.projects({ projectId: h.requireSetup().projectId });
@@ -24,13 +29,12 @@ describe("builder session starters", () => {
     unwrapAsync(session(sessionId).drafts.latest.get(headersFor()));
 
   serialTest(
-    "a starter opens a session with its bundle as the first draft and no turn, and Save works without a message",
+    "an entry opens a session with its default build as the first draft and no turn, and Save works without a message",
     async () => {
-      const starter = STARTERS[0];
-      if (!starter) throw new Error("Expected a starter");
+      const bundle = defaultLibraryBundle(bugReproEntry);
       const opened = await unwrapAsync(
         project().builder.conversations.post(
-          { starterKey: starter.key },
+          { entryRef: libraryEntryRef(bugReproEntry) },
           headersFor(),
         ),
       );
@@ -57,14 +61,14 @@ describe("builder session starters", () => {
         saved: false,
       });
       expect(drafts?.bundle.steps.map((step) => step.key).sort()).toEqual(
-        starter.steps.map((step) => step.key).sort(),
+        bundle.steps.map((step) => step.key).sort(),
       );
       expect(drafts?.bundle.steps.every((step) => step.base === null)).toBe(
         true,
       );
       expect(drafts?.bundle.pipeline?.base).toBeNull();
       expect(drafts?.versions.pipeline).toMatchObject({
-        key: starter.pipeline.key,
+        key: bugReproEntry.defaultBaseKey,
         status: "draft",
       });
 
@@ -86,11 +90,19 @@ describe("builder session starters", () => {
     },
   );
 
-  serialTest("an unknown starter is not found", async () => {
+  serialTest("an unknown entry is not found", async () => {
     const { error } = await project().builder.conversations.post(
-      { starterKey: "no-such-starter" },
+      { entryRef: "scarn/no-such-entry" },
       headersFor(),
     );
     expect(error?.status).toBe(404);
+  });
+
+  serialTest("an entry the builder can't hold is refused", async () => {
+    const { error } = await project().builder.conversations.post(
+      { entryRef: libraryEntryRef(wayfinderEntry) },
+      headersFor(),
+    );
+    expect(error?.status).toBe(422);
   });
 });

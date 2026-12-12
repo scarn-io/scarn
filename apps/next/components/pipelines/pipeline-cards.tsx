@@ -10,6 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import { PipelineEmptyState } from "./pipeline-execution-table/empty-state";
+import { matchesOwner, type OwnerFilter } from "./owner-filter";
 import { PipelineCard } from "./pipeline-card";
 import { PipelineGettingStarted } from "./pipeline-getting-started";
 import type { PipelineDefinitionsState } from "./use-pipeline-definitions";
@@ -29,8 +30,11 @@ export function PipelineCards({
   onShowArchivedChange,
   selectedPipelineDefinitionId,
   onChanged,
+  owner = null,
 }: {
   state: PipelineDefinitionsState;
+  /** The toolbar's Owner filter; null shows every pipeline. */
+  owner?: OwnerFilter | null;
   counts: ReadonlyMap<string, PipelineLiveCounts>;
   projectRef: string;
   canManage: boolean;
@@ -39,6 +43,12 @@ export function PipelineCards({
   selectedPipelineDefinitionId: string | null;
   onChanged: (definition: PipelineDefinitionContract) => void;
 }) {
+  const shown =
+    state.status === "loaded"
+      ? state.definitions.filter((definition) =>
+          matchesOwner(definition.setup, owner),
+        )
+      : [];
   return (
     <Stack component="section" spacing={1} aria-label="Pipelines">
       <Stack direction="row" alignItems="center" spacing={2}>
@@ -85,7 +95,15 @@ export function PipelineCards({
         />
       ) : null}
 
-      {state.status === "loaded" && state.definitions.length > 0 ? (
+      {state.status === "loaded" &&
+      state.definitions.length > 0 &&
+      shown.length === 0 ? (
+        <Typography variant="body2" color="text.secondary">
+          No pipelines match the Owner filter.
+        </Typography>
+      ) : null}
+
+      {shown.length > 0 ? (
         <Box
           sx={{
             display: "grid",
@@ -93,7 +111,7 @@ export function PipelineCards({
             gap: 2,
           }}
         >
-          {state.definitions.map((definition) => (
+          {shown.map((definition) => (
             <PipelineCard
               key={definition.id}
               definition={definition}

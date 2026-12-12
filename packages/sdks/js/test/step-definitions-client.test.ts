@@ -86,7 +86,6 @@ function makeSpec(overrides?: Partial<StepDefinitionSpec>): StepDefinitionSpec {
     key: "investigate",
     name: "Investigate",
     description: null,
-    version: 1,
     kind: "user_defined",
     status: "active",
     environment: null,

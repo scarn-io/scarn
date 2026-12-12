@@ -42,26 +42,9 @@ describe("scarn pipelines", () => {
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain("<key> <version>");
     });
-
-    test("pull --help documents the single-document --key form", async () => {
-      const result = await runCliInProcess(["pipelines", "pull", "--help"]);
-
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain("--key");
-      expect(result.stdout).toContain("--version");
-    });
   });
 
   describe("pipeline document commands", () => {
-    test("pull rejects --version without --key", async () => {
-      const result = await runCli(["pipelines", "pull", "--version", "2"]);
-
-      expect(result.exitCode).toBe(1);
-      expect(`${result.stdout}${result.stderr}`).toContain(
-        "--version and --out require --key.",
-      );
-    });
-
     test("publish fails on an unreadable file before signing in", async () => {
       const fakeHome = mkdtempSync(
         join(tmpdir(), "scarn-pipelines-publish-home-"),

@@ -35,7 +35,6 @@
     "better-auth": "catalog:",
     "dotenv": "^17.4.2",
     "elysia": "2.0.0-rc.3",
-    "json-schema-to-zod": "^2.8.1",
     "pino": "^9.14.0",
     "uuid": "^13.0.0",
     "zod": "catalog:"

@@ -4,6 +4,14 @@ import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity";
 import { workItemIdSchema } from "@scarn/core/work-items/work-item/contracts/work-item-contracts";
 import { AUTOMATION_SCOPES } from "@scarn/sdk/contracts/automation-document";
 import { z } from "zod";
+import {
+  setupOwnerSchema,
+  takenOverFromSchema,
+} from "@scarn/core/pipeline-definitions/setup/contracts/setup-contracts";
+import {
+  pushGitInputSchema,
+  versionProvenanceSchema,
+} from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 
 const automationKeySchema = z.string().trim().min(1);
 
@@ -13,6 +21,7 @@ export const automationVersionSchema = z.object({
   schemaVersion: z.number().int().positive(),
   contentHash: z.string().min(1),
   document: anyJsonObjectSchema,
+  ...versionProvenanceSchema.shape,
   publishedAt: z.iso.datetime(),
 });
 
@@ -71,6 +80,8 @@ export const automationSchema = z.object({
 /** A project automation as the automations list shows it, with its live schedule rules in key order. */
 export const automationListItemSchema = automationSchema.extend({
   schedules: z.array(automationScheduleSummarySchema),
+  /** The setup that owns the automation; null when it is in git. */
+  setup: setupOwnerSchema,
 });
 
 export const workItemAutomationSchema = z.object({
@@ -87,6 +98,7 @@ export const automationRefInputSchema = z.object({
 
 export const publishAutomationInputSchema = automationRefInputSchema.extend({
   document: anyJsonObjectSchema,
+  ...pushGitInputSchema.shape,
 });
 
 /** `published: false` when the document matched the latest version. */
@@ -98,6 +110,8 @@ export const publishAutomationResultSchema = z.object({
    */
   warnings: z.array(z.string()),
   automation: automationSchema,
+  /** The setup this push took the automation over from, if any. */
+  takenOverFrom: takenOverFromSchema,
 });
 
 export const setAutomationEnabledInputSchema = automationRefInputSchema.extend({

@@ -1,6 +1,7 @@
 import type { Grant } from "@scarn/sdk";
 import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
 import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { PackageEntrypoint } from "@scarn/sdk/contracts/package-entrypoint";
 import type { RepoConfig } from "@scarn/sdk/repo-config";
 import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
 
@@ -12,6 +13,9 @@ export type ExtraConnector = {
   connectorId: string;
   vars: Record<string, { secret: string }>;
 };
+
+/** A code Task's entrypoint: a source file in the checkout, or a package factory. */
+export type CodeTaskEntrypoint = { sourceFile: string } | PackageEntrypoint;
 
 export type TaskRunStatus =
   | "pending"
@@ -117,8 +121,11 @@ export type TaskRunWorkerContextContract = {
     executionTimeoutSeconds: number | null;
     /** Null only for `kind === "code"` tasks (see `entrypointJson`). */
     prompt: string | null;
-    /** `kind === "code"` only. The module holding the step, found there by `key`. */
-    entrypointJson: { sourceFile: string } | null;
+    /**
+     * `kind === "code"` only. The module holding the step, found there by
+     * `key`, or a package factory the worker runs from its library cache.
+     */
+    entrypointJson: CodeTaskEntrypoint | null;
     /** `kind === "mcp_tool"` only; null for every other kind. */
     toolCall: TaskToolCall | null;
     resultSchemaJson: Record<string, unknown> | null;

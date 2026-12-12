@@ -68,6 +68,7 @@ const seedRetiredPipelineWithExecution = async (): Promise<{
       description: "Pre-merge router step",
       prompt: "Judge whether this ticket is clear enough to act on.",
       version: 1,
+      origin: "push",
       kind: "user_defined",
       environment: null,
       inputSchemaJson: { type: "object" },
@@ -83,6 +84,7 @@ const seedRetiredPipelineWithExecution = async (): Promise<{
       taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
       environmentRepo: appContext.environmentRepo,
       timeProvider: appContext.timeProvider,
+      setupRepo: appContext.setupRepo,
     },
   );
 
@@ -92,6 +94,7 @@ const seedRetiredPipelineWithExecution = async (): Promise<{
         projectId,
         key: RETIRED_ROUTER_KEY,
         name: "Intake Router",
+        origin: "push",
         document: {
           schemaVersion: 1,
           key: RETIRED_ROUTER_KEY,
@@ -115,6 +118,7 @@ const seedRetiredPipelineWithExecution = async (): Promise<{
         stepDefinitionRepo: appContext.stepDefinitionRepo,
         taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
         timeProvider: appContext.timeProvider,
+        setupRepo: appContext.setupRepo,
         analytics: appContext.analytics,
         via: "push",
       },

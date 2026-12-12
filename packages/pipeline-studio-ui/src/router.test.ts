@@ -65,9 +65,9 @@ describe("parseRoute", () => {
       name: "pipelines",
       pipelineKey: "triage",
     });
-    expect(parseRoute("/templates")).toEqual({ name: "templates" });
-    expect(parseRoute("/templates/")).toEqual({ name: "templates" });
-    expect(parseRoute("/templates/wayfinder")).toEqual({
+    expect(parseRoute("/library")).toEqual({ name: "templates" });
+    expect(parseRoute("/library/")).toEqual({ name: "templates" });
+    expect(parseRoute("/library/wayfinder")).toEqual({
       name: "template",
       key: "wayfinder",
     });
@@ -78,8 +78,8 @@ describe("parseRoute", () => {
       name: "pipelines",
       pipelineKey: "a b",
     });
-    expect(parseRoute("/templates/%E0%A4%A")).toEqual({ name: "notFound" });
-    expect(parseRoute("/templates/wayfinder/extra")).toEqual({
+    expect(parseRoute("/library/%E0%A4%A")).toEqual({ name: "notFound" });
+    expect(parseRoute("/library/wayfinder/extra")).toEqual({
       name: "notFound",
     });
     expect(parseRoute("/nope")).toEqual({ name: "notFound" });
@@ -114,7 +114,7 @@ describe("isPlainLeftClick", () => {
 
 describe("createRouter", () => {
   test("a direct load reads the route from the current path", () => {
-    const win = fakeWindow("/templates/wayfinder");
+    const win = fakeWindow("/library/wayfinder");
     const router = createRouter(win.environment);
     expect(router.getRoute()).toEqual({ name: "template", key: "wayfinder" });
   });
@@ -127,13 +127,13 @@ describe("createRouter", () => {
       notified += 1;
     });
 
-    router.navigate("/templates");
-    expect(win.entries).toEqual(["/", "/templates"]);
+    router.navigate("/library");
+    expect(win.entries).toEqual(["/", "/library"]);
     expect(notified).toBe(1);
     expect(router.getRoute()).toBe(router.getRoute());
 
-    router.navigate("/templates");
-    expect(win.entries).toEqual(["/", "/templates"]);
+    router.navigate("/library");
+    expect(win.entries).toEqual(["/", "/library"]);
     expect(notified).toBe(1);
   });
 
@@ -145,10 +145,10 @@ describe("createRouter", () => {
       seen.push(router.getRoute().name);
     });
 
-    router.navigate("/templates");
+    router.navigate("/library");
     router.navigate(templatePath("wayfinder"));
     router.navigate(pipelinePath("wayfinder"), { replace: true });
-    expect(win.entries).toEqual(["/", "/templates", "/pipelines/wayfinder"]);
+    expect(win.entries).toEqual(["/", "/library", "/pipelines/wayfinder"]);
     expect(router.getRoute()).toEqual({
       name: "pipelines",
       pipelineKey: "wayfinder",

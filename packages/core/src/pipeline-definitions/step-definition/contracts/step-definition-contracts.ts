@@ -18,6 +18,7 @@ import { openCodeMcpServersSchema } from "@scarn/core/common/contracts/opencode-
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
 import { BUILT_IN_ERRORS } from "@scarn/sdk/contracts/pipeline-document";
+import { packageEntrypointSchema } from "@scarn/sdk/contracts/package-entrypoint";
 import {
   rejectConnectorMcpCollisions,
   taskExecutionConfigMcpServersSchema,
@@ -26,7 +27,12 @@ import {
   grantKindRefusals,
   grantsSchema,
 } from "@scarn/core/tasks/task/domain/grants";
+import {
+  pushGitInputSchema,
+  versionProvenanceSchema,
+} from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 import { logArchiveValues } from "@scarn/core/tasks/task/domain/log-archive";
+import { takenOverFromSchema } from "@scarn/core/pipeline-definitions/setup/contracts/setup-contracts";
 import {
   stepDefinitionKindValues,
   stepDefinitionStatusValues,
@@ -36,11 +42,16 @@ const nonEmptyStringSchema = z.string().trim().min(1);
 
 /**
  * A `kind: "code"` step's portable entrypoint — mirrors
- * `StepDefinitionEntrypoint` in `domain/step-definition-entity.ts` verbatim.
+ * `StepDefinitionEntrypoint` in `domain/step-definition-shapes.ts`: a
+ * `{ sourceFile }` in the project's checkout (written without a `kind`), or a
+ * `{ kind: "package", ... }` factory in an npm package.
  */
-export const stepDefinitionEntrypointSchema = z.object({
-  sourceFile: nonEmptyStringSchema,
-});
+export const stepDefinitionEntrypointSchema = z.union([
+  packageEntrypointSchema,
+  z.object({
+    sourceFile: nonEmptyStringSchema,
+  }),
+]);
 
 const storedJsonSchemaSchema = z.union([anyJsonObjectSchema, z.boolean()]);
 
@@ -131,8 +142,14 @@ export const stepDefinitionSchema = z.object({
   healthChecksJson: healthChecksSchema.nullable(),
   repo: repoConfigSchema,
   status: z.enum(stepDefinitionStatusValues),
+  ...versionProvenanceSchema.shape,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+});
+
+/** An upserted step, and the setup a push took its key over from, if any. */
+export const upsertStepDefinitionResultSchema = stepDefinitionSchema.extend({
+  takenOverFrom: takenOverFromSchema,
 });
 
 /**
@@ -229,99 +246,129 @@ const refineCodeStepHealthChecks = (
   });
 };
 
-export const createStepDefinitionInputSchema = z
-  .object({
-    projectId: uuidV7Schema,
-    key: nonEmptyStringSchema,
-    name: nonEmptyStringSchema,
-    description: z.string().trim().min(1).nullable(),
-    // `kind === "code"` carries no prompt (see the `superRefine` below,
-    // mirroring `StepDefinitionEntity`'s own kind-specific invariant) —
-    // required non-empty only for `user_defined`.
-    prompt: z.string().trim().min(1).nullable().optional(),
-    version: z.number().int().positive(),
-    kind: z.enum(stepDefinitionKindValues),
-    entrypointJson: stepDefinitionEntrypointSchema.nullable().optional(),
-    /** Required for `kind === "mcp_tool"`, and not allowed on other kinds. */
-    toolCallJson: toolCallJsonSchema.nullable().optional(),
-    environment: environmentRefSchema.optional(),
-    inputSchemaJson: anyJsonObjectSchema,
-    /** Null: a conversation step; a code step requires one. */
-    resultSchemaJson: anyJsonObjectSchema.nullable(),
-    errors: z.array(nonEmptyStringSchema).optional(),
-    retry: z.array(stepRetryEntrySchema).optional(),
-    /** What a Task of this step may do; every Task also gets `read` on `self`. */
-    grants: grantsSchema.optional(),
-    /** How many times a standalone Task of this step may hand over; null for the default (20). */
-    maxTurns: z.number().int().positive().nullable().optional(),
-    /** The per-work-item concurrency limit; null for no limit. */
-    concurrency: stepConcurrencySchema.nullable().optional(),
-    /**
-     * Keys of named concurrency groups (at most two, no repeats) every Task
-     * of this version joins, besides the step's own group. Each must exist
-     * in the project. Omitted means none.
-     */
-    concurrencyGroups: stepConcurrencyGroupsSchema.optional(),
-    /** Omitted means `{ archive: "always" }`. */
-    logs: stepLogsSchema.optional(),
-    /** Whether a Task of this step may ask a person for more grants; omitted means `false`. */
-    grantRequests: z.boolean().optional(),
-    opencodeMcpJson: taskExecutionConfigMcpServersSchema.nullable().optional(),
-    healthChecksJson: healthChecksSchema.nullable().optional(),
-    repo: repoConfigInputSchema.optional(),
-    status: z.enum(stepDefinitionStatusValues),
-  })
-  .superRefine((value, context) => {
-    rejectConnectorMcpCollisions(value, context);
-    if (value.kind === "code" && !value.entrypointJson) {
-      context.addIssue({
-        code: "custom",
-        message:
-          "Step definition of kind 'code' requires entrypointJson: { sourceFile }",
-        path: ["entrypointJson"],
-      });
-    }
-    const knownErrors = new Set<string>([
-      ...BUILT_IN_ERRORS,
-      ...(value.errors ?? []),
-    ]);
-    (value.retry ?? []).forEach((entry, index) => {
-      entry.on.forEach((name, nameIndex) => {
-        if (!knownErrors.has(name)) {
-          context.addIssue({
-            code: "custom",
-            message: `retry names "${name}", which is neither a built-in error nor one the step declares`,
-            path: ["retry", index, "on", nameIndex],
-          });
-        }
-      });
-    });
-    if (value.kind === "user_defined" && !value.prompt?.trim()) {
-      context.addIssue({
-        code: "custom",
-        message: "Step definition of kind 'user_defined' requires a prompt",
-        path: ["prompt"],
-      });
-    }
-    refineMcpToolStep(value, context);
-    refineCodeStepHealthChecks(value, context);
-    if (value.kind !== "code" && value.logs?.archive === "on-failure") {
-      context.addIssue({
-        code: "custom",
-        message: `Step definition of kind '${value.kind}' can't skip run logs: logs.archive "on-failure" is for code steps only`,
-        path: ["logs", "archive"],
-      });
-    }
-    for (const message of grantKindRefusals(value.kind, value.grants ?? [])) {
-      context.addIssue({ code: "custom", message, path: ["grants"] });
-    }
-  });
+const stepDefinitionInputObjectSchema = z.object({
+  projectId: uuidV7Schema,
+  key: nonEmptyStringSchema,
+  name: nonEmptyStringSchema,
+  description: z.string().trim().min(1).nullable(),
+  // `kind === "code"` carries no prompt (see the `superRefine` below,
+  // mirroring `StepDefinitionEntity`'s own kind-specific invariant) —
+  // required non-empty only for `user_defined`.
+  prompt: z.string().trim().min(1).nullable().optional(),
+  kind: z.enum(stepDefinitionKindValues),
+  entrypointJson: stepDefinitionEntrypointSchema.nullable().optional(),
+  /** Required for `kind === "mcp_tool"`, and not allowed on other kinds. */
+  toolCallJson: toolCallJsonSchema.nullable().optional(),
+  environment: environmentRefSchema.optional(),
+  inputSchemaJson: anyJsonObjectSchema,
+  /** Null: a conversation step; a code step requires one. */
+  resultSchemaJson: anyJsonObjectSchema.nullable(),
+  errors: z.array(nonEmptyStringSchema).optional(),
+  retry: z.array(stepRetryEntrySchema).optional(),
+  /** What a Task of this step may do; every Task also gets `read` on `self`. */
+  grants: grantsSchema.optional(),
+  /** How many times a standalone Task of this step may hand over; null for the default (20). */
+  maxTurns: z.number().int().positive().nullable().optional(),
+  /** The per-work-item concurrency limit; null for no limit. */
+  concurrency: stepConcurrencySchema.nullable().optional(),
+  /**
+   * Keys of named concurrency groups (at most two, no repeats) every Task
+   * of this version joins, besides the step's own group. Each must exist
+   * in the project. Omitted means none.
+   */
+  concurrencyGroups: stepConcurrencyGroupsSchema.optional(),
+  /** Omitted means `{ archive: "always" }`. */
+  logs: stepLogsSchema.optional(),
+  /** Whether a Task of this step may ask a person for more grants; omitted means `false`. */
+  grantRequests: z.boolean().optional(),
+  opencodeMcpJson: taskExecutionConfigMcpServersSchema.nullable().optional(),
+  healthChecksJson: healthChecksSchema.nullable().optional(),
+  repo: repoConfigInputSchema.optional(),
+  status: z.enum(stepDefinitionStatusValues),
+});
 
-export const upsertStepDefinitionInputSchema = createStepDefinitionInputSchema;
+const refineStepDefinitionInput = (
+  value: z.infer<typeof stepDefinitionInputObjectSchema>,
+  context: z.RefinementCtx,
+): void => {
+  rejectConnectorMcpCollisions(value, context);
+  if (value.kind === "code" && !value.entrypointJson) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "Step definition of kind 'code' requires entrypointJson: { sourceFile } or a package entrypoint",
+      path: ["entrypointJson"],
+    });
+  }
+  if (
+    value.entrypointJson &&
+    "kind" in value.entrypointJson &&
+    value.entrypointJson.options["key"] !== value.key
+  ) {
+    context.addIssue({
+      code: "custom",
+      message: `A package entrypoint's options.key must be the step's key ("${value.key}")`,
+      path: ["entrypointJson", "options", "key"],
+    });
+  }
+  const knownErrors = new Set<string>([
+    ...BUILT_IN_ERRORS,
+    ...(value.errors ?? []),
+  ]);
+  (value.retry ?? []).forEach((entry, index) => {
+    entry.on.forEach((name, nameIndex) => {
+      if (!knownErrors.has(name)) {
+        context.addIssue({
+          code: "custom",
+          message: `retry names "${name}", which is neither a built-in error nor one the step declares`,
+          path: ["retry", index, "on", nameIndex],
+        });
+      }
+    });
+  });
+  if (value.kind === "user_defined" && !value.prompt?.trim()) {
+    context.addIssue({
+      code: "custom",
+      message: "Step definition of kind 'user_defined' requires a prompt",
+      path: ["prompt"],
+    });
+  }
+  refineMcpToolStep(value, context);
+  refineCodeStepHealthChecks(value, context);
+  if (value.kind !== "code" && value.logs?.archive === "on-failure") {
+    context.addIssue({
+      code: "custom",
+      message: `Step definition of kind '${value.kind}' can't skip run logs: logs.archive "on-failure" is for code steps only`,
+      path: ["logs", "archive"],
+    });
+  }
+  for (const message of grantKindRefusals(value.kind, value.grants ?? [])) {
+    context.addIssue({ code: "custom", message, path: ["grants"] });
+  }
+};
+
+export const createStepDefinitionInputSchema = stepDefinitionInputObjectSchema
+  .extend({ version: z.number().int().positive() })
+  .superRefine(refineStepDefinitionInput);
+
+/**
+ * A push: the step plus the git commit and branch it was pushed from. The
+ * server numbers step versions; `version` is ignored and only accepted so
+ * older CLIs that still send it keep working.
+ */
+export const upsertStepDefinitionInputSchema = stepDefinitionInputObjectSchema
+  .extend({
+    version: z.number().int().positive().optional(),
+    ...pushGitInputSchema.shape,
+  })
+  .superRefine(refineStepDefinitionInput);
 export const getStepDefinitionInputSchema = uuidV7Schema;
 export const listStepDefinitionsByProjectIdInputSchema = uuidV7Schema;
 
 export type StepDefinitionContract = z.infer<typeof stepDefinitionSchema>;
+export type UpsertStepDefinitionResult = z.infer<
+  typeof upsertStepDefinitionResultSchema
+>;
 export type CreateStepDefinitionInput = z.input<
   typeof createStepDefinitionInputSchema
 >;

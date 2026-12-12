@@ -1,6 +1,5 @@
-import { toJSONSchema } from "zod/v4/core";
-import type { $ZodType } from "zod/v4/core";
 import type { ZodObject, ZodRawShape, ZodType } from "zod";
+import { schemaToJson } from "./json-schema";
 import type {
   AnyStepFeature,
   FeatureResultExtensions,
@@ -71,6 +70,10 @@ export type DefineStepInput<
   key: string;
   name: string;
   description?: string | null;
+  /**
+   * @deprecated Ignored: the server numbers step versions. Push warns when
+   * it is set; it will be removed in a later release.
+   */
   version?: number;
   /**
    * A named environment, by name or by `defineEnvironment` handle, or an
@@ -227,7 +230,11 @@ export type StepDefinitionSpec = {
   key: string;
   name: string;
   description: string | null;
-  version: number;
+  /**
+   * The deprecated `version` the definition set, kept only so push can warn
+   * that it's ignored; never sent. The server numbers step versions.
+   */
+  version?: number;
   kind: "user_defined" | "code" | "mcp_tool";
   status: "draft" | "active" | "archived";
   environment: CompiledEnvironment;
@@ -476,20 +483,21 @@ export function defineStep<
 
   const concurrency = compileStepConcurrency(config.key, config.concurrency);
   const resultSchemaJson = effectiveResult
-    ? toJSONSchema(effectiveResult as unknown as $ZodType)
+    ? schemaToJson(effectiveResult)
     : null;
 
   const spec: StepDefinitionSpec = {
     key: config.key,
     name: config.name,
     description: config.description ?? null,
-    version: config.version ?? 1,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- recorded so push can warn
+    ...(config.version !== undefined ? { version: config.version } : {}),
     kind: "user_defined",
     status: config.status ?? "active",
     environment,
     prompt: effectivePrompt,
     inputSchemaJson: config.input
-      ? toJSONSchema(config.input as unknown as $ZodType)
+      ? schemaToJson(config.input)
       : null,
     resultSchemaJson,
     opencodeMcpJson: mcpFields.opencodeMcpJson,

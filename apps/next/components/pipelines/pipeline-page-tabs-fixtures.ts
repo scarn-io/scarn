@@ -2,7 +2,7 @@
 import {
   parseUuidV7,
   type AutomationListItemContract,
-  type PipelineDefinitionContract,
+  type PipelineDefinitionListItemContract,
 } from "@scarn/api/frontend-contracts";
 
 export const PROJECT_ID = "019e9a92-b432-73e8-9341-3519156fa900";
@@ -28,6 +28,10 @@ export const triage: AutomationListItemContract = {
     version: 2,
     schemaVersion: 1,
     contentHash: "hash",
+    origin: "push",
+    createdByUserId: null,
+    gitCommit: null,
+    gitBranch: null,
     document: {
       kind: "automation",
       schemaVersion: 1,
@@ -51,6 +55,7 @@ export const triage: AutomationListItemContract = {
   createdAt: STAMP,
   updatedAt: STAMP,
   schedules: [],
+  setup: null,
 };
 
 export const wayfinder: AutomationListItemContract = {
@@ -108,7 +113,7 @@ export const poller: AutomationListItemContract = {
   ],
 };
 
-export const shipIt: PipelineDefinitionContract = {
+export const shipIt: PipelineDefinitionListItemContract = {
   id: PIPELINE_ID,
   projectId: parseUuidV7(PROJECT_ID),
   key: "ship-it",
@@ -120,6 +125,10 @@ export const shipIt: PipelineDefinitionContract = {
     version: 3,
     schemaVersion: 1,
     contentHash: "hash",
+    origin: "push",
+    createdByUserId: null,
+    gitCommit: null,
+    gitBranch: null,
     definition: {
       schemaVersion: 1,
       key: "ship-it",
@@ -131,4 +140,5 @@ export const shipIt: PipelineDefinitionContract = {
   },
   createdAt: STAMP,
   updatedAt: STAMP,
+  setup: null,
 };

@@ -19,6 +19,8 @@ import {
   type SaveBuilderDraftsResult,
 } from "../contracts/builder-bundle-contracts";
 import { BuilderBundleWorkItemAutomationError } from "../domain/builder-bundle-conflict-error";
+import { versionAuthorId } from "../domain/version-origin";
+import { draftBuildHash } from "../domain/build-hash";
 import { lockBuilderSession } from "./builder-session";
 import type { BuilderDraftRecord } from "./builder-draft-repo";
 import {
@@ -156,6 +158,8 @@ const draftPipeline = async (
       builderSessionId: target.sessionId,
       savedByTaskRunId: target.savedByTaskRunId,
       baseVersion: storedBase,
+      origin: target.origin ?? "builder",
+      createdByUserId: target.createdByUserId,
       createdAt: now,
     }),
     tx,
@@ -175,7 +179,11 @@ const draftAutomation = async (
   pipeline: PipelineGraphVersionEntity | null,
   deps: SaveBuilderDraftsDeps,
   tx: DbExecutor,
-): Promise<{ drafted: DraftedDocument; warnings: string[] }> => {
+): Promise<{
+  drafted: DraftedDocument;
+  version: AutomationVersionEntity;
+  warnings: string[];
+}> => {
   const key = stringField(document, "key");
   const prepared = await prepareAutomationVersion(
     target.projectId,
@@ -223,6 +231,7 @@ const draftAutomation = async (
       base: storedBase,
       saved,
     },
+    version,
     warnings,
   });
   const latest = existing
@@ -263,6 +272,8 @@ const draftAutomation = async (
       builderSessionId: target.sessionId,
       savedByTaskRunId: target.savedByTaskRunId,
       baseVersion: storedBase,
+      origin: target.origin ?? "builder",
+      createdByUserId: target.createdByUserId,
     }),
     tx,
   );
@@ -283,14 +294,15 @@ const draftIdentity = (
 
 /**
  * Records the bundle just saved as the session's next draft (ADR 0029
- * decision 21), unless it holds the same versions as the latest one.
+ * decision 21), unless it holds the same versions as the latest one, and
+ * returns the draft that holds them.
  */
 const recordDraft = async (
   target: BuilderDraftTarget,
   saved: SaveBuilderDraftsResult,
   deps: SaveBuilderDraftsDeps,
   tx: DbExecutor,
-): Promise<void> => {
+): Promise<BuilderDraftRecord> => {
   const refs = {
     steps: saved.steps.map((step) => ({
       key: step.key,
@@ -309,36 +321,44 @@ const recordDraft = async (
     tx,
   );
   if (latest && draftIdentity(latest) === draftIdentity(refs)) {
-    return;
+    return latest;
   }
-  await deps.builderDraftRepo.insertDraft(
-    {
-      id: createUuidV7(),
-      builderSessionId: target.sessionId,
-      number: (latest?.number ?? 0) + 1,
-      savedByTaskRunId: target.savedByTaskRunId,
-      savedAt: null,
-      createdAt: deps.timeProvider.now(),
-      ...refs,
-    },
-    tx,
-  );
+  const draft: BuilderDraftRecord = {
+    id: createUuidV7(),
+    builderSessionId: target.sessionId,
+    number: (latest?.number ?? 0) + 1,
+    savedByTaskRunId: target.savedByTaskRunId,
+    savedAt: null,
+    createdAt: deps.timeProvider.now(),
+    ...refs,
+  };
+  await deps.builderDraftRepo.insertDraft(draft, tx);
+  return draft;
+};
+
+/** What saving a bundle stored, the draft holding it and that draft's build hash. */
+export type DraftedBundle = {
+  result: SaveBuilderDraftsResult;
+  draft: BuilderDraftRecord;
+  buildHash: string;
 };
 
 /**
  * Saves `bundle` as the session's draft versions inside `tx`, after the
  * caller has checked permissions and the session: steps first, then the
  * pipeline pinning them, then the automation, validated as Save will, and
- * records the bundle as the session's next draft. Same content saves once. Throws `BuilderBundleConflictError`,
- * `BuilderBundleStaleBaseError`, `BuilderBundleWorkItemAutomationError` or a
- * validation error, with the caller's transaction to roll back.
+ * records the bundle as the session's next draft. Same content saves once.
+ * Returns the draft that holds it with its build hash. Throws
+ * `BuilderBundleConflictError`, `BuilderBundleStaleBaseError`,
+ * `BuilderBundleWorkItemAutomationError` or a validation error, with the
+ * caller's transaction to roll back.
  */
-export const saveBuilderDraftsInTx = async (
+export const draftBundleInTx = async (
   target: BuilderDraftTarget,
   bundle: BuilderBundle,
   deps: SaveBuilderDraftsDeps,
   tx: DbExecutor,
-): Promise<SaveBuilderDraftsResult> => {
+): Promise<DraftedBundle> => {
   const sessionSteps = new Map(
     (await deps.builderDraftRepo.listLatestSteps(target.sessionId, tx)).map(
       (step) => [step.key, step] as const,
@@ -368,9 +388,26 @@ export const saveBuilderDraftsInTx = async (
     automation: automation?.drafted ?? null,
     warnings: [...(pipeline?.warnings ?? []), ...(automation?.warnings ?? [])],
   };
-  await recordDraft(target, saved, deps, tx);
-  return saved;
+  const draft = await recordDraft(target, saved, deps, tx);
+  return {
+    result: saved,
+    draft,
+    buildHash: draftBuildHash({
+      steps: entities,
+      pipeline: pipeline?.version ?? null,
+      automation: automation?.version ?? null,
+    }),
+  };
 };
+
+/** {@link draftBundleInTx}, returning what it stored. */
+export const saveBuilderDraftsInTx = async (
+  target: BuilderDraftTarget,
+  bundle: BuilderBundle,
+  deps: SaveBuilderDraftsDeps,
+  tx: DbExecutor,
+): Promise<SaveBuilderDraftsResult> =>
+  (await draftBundleInTx(target, bundle, deps, tx)).result;
 
 /**
  * `POST /projects/:projectId/builder/sessions/:sessionId/drafts`: saves a
@@ -400,7 +437,12 @@ export const saveBuilderDrafts = async (
   const run = async (tx: DbExecutor) => {
     await lockBuilderSession(projectId, sessionId, deps, tx);
     return await saveBuilderDraftsInTx(
-      { projectId, sessionId, savedByTaskRunId: savedByTaskRunId ?? null },
+      {
+        projectId,
+        sessionId,
+        savedByTaskRunId: savedByTaskRunId ?? null,
+        createdByUserId: versionAuthorId(userAuthz.actorId),
+      },
       bundle,
       deps,
       tx,

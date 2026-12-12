@@ -14,6 +14,7 @@ import { codeStep } from "../../definitions/steps/define-code-step";
 import type { StepLogs } from "../../definitions/steps/define-step";
 import { workItems as workItemFeatures } from "../../definitions/steps/work-item-features";
 import { z } from "zod";
+import { tagStepPackageFactory } from "../package-factory";
 import { parseGitHubAuth, type GitHubAuth } from "./auth";
 import type { McpClient } from "../../definitions/steps/code-step-mcp-client";
 import {
@@ -135,7 +136,7 @@ function buildStep(options: GitHubIssueImportOptions) {
     ]),
   ];
   const run = githubImportFn({ ...options, labels });
-  return codeStep({
+  const step = codeStep({
     key: options.key,
     name: options.name ?? `Import GitHub issues (${options.repos.join(", ")})`,
     status: options.status ?? "active",
@@ -148,6 +149,11 @@ function buildStep(options: GitHubIssueImportOptions) {
         mcp: context.mcp,
         workItems: context.workItems,
       }),
+  });
+  return tagStepPackageFactory(step, {
+    module: "library/github",
+    factory: "githubIssueImport",
+    options,
   });
 }
 

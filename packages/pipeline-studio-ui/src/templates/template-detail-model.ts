@@ -1,7 +1,7 @@
 /**
- * The template detail page's logic, kept free of React so it's unit tested:
- * the preview graph with its detached steps, the Use button's state, what a
- * click on Use does, and the text shown after a successful Use.
+ * The library entry detail page's logic, kept free of React so it's unit
+ * tested: the preview graph with its detached steps, the Use dialog's
+ * options, and the text shown after a successful Use.
  */
 import type { Grant } from "@scarn/sdk/definitions/steps";
 import { graphBounds } from "../graph/edge-route";
@@ -77,7 +77,7 @@ export function buildTemplateGraph(detail: Pick<TemplateDetail, "preview">): {
   return { nodes: [...baseNodes, ...nodes], edges: baseEdges };
 }
 
-/** The template step a preview graph node shows, detached or not. */
+/** The entry step a preview graph node shows, detached or not. */
 export function findTemplateStep(
   steps: readonly TemplateStepPreview[],
   node: Pick<StudioNode, "data">,
@@ -94,45 +94,32 @@ export function detachedStepNotice(kind: TemplateEntryKind): string {
     : "Not part of the pipeline graph; an agent starts it by key.";
 }
 
-/** The entry key and builder file a Use writes right now. */
+/** The base key and builder file a Use with no base key picked writes right now. */
 export function useTarget(detail: Pick<TemplateDetail, "conflicts">): {
   entryKey: string;
   file: string;
   renamed: boolean;
 } {
-  const { nextEntryKey, entryKeyTaken } = detail.conflicts;
+  const { nextBaseKey, baseKeyTaken, takenStepKeys } = detail.conflicts;
   return {
-    entryKey: nextEntryKey,
-    file: `${BUILDER_DIR}/${nextEntryKey}.ts`,
-    renamed: entryKeyTaken,
+    entryKey: nextBaseKey,
+    file: builderFile(nextBaseKey),
+    renamed: baseKeyTaken || takenStepKeys.length > 0,
   };
 }
 
-export type UseButtonState =
-  | { disabled: false }
-  | { disabled: true; reason: string; takenStepKeys: string[] };
-
-/** Use is disabled while any of the template's step keys is already taken. */
-export function getUseButtonState(
-  detail: Pick<TemplateDetail, "conflicts">,
-): UseButtonState {
-  const { takenStepKeys } = detail.conflicts;
-  if (takenStepKeys.length === 0) return { disabled: false };
-  return {
-    disabled: true,
-    reason:
-      takenStepKeys.length === 1
-        ? "A step with this key already exists in your pipeline builder:"
-        : "Steps with these keys already exist in your pipeline builder:",
-    takenStepKeys,
-  };
+export function builderFile(baseKey: string): string {
+  return `${BUILDER_DIR}/${baseKey}.ts`;
 }
 
-/** No parameters: Use writes straight away. Otherwise it opens the dialog first. */
-export function decideUseAction(
-  detail: Pick<TemplateDetail, "parameters">,
-): "post" | "dialog" {
-  return detail.parameters.length === 0 ? "post" : "dialog";
+/** Same as `LIBRARY_KEY_PATTERN` in `@scarn/sdk/library`. */
+const BASE_KEY_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+
+/** Why a typed base key can't be used, or null when it's blank or fine. */
+export function baseKeyError(baseKey: string): string | null {
+  const trimmed = baseKey.trim();
+  if (trimmed === "" || BASE_KEY_PATTERN.test(trimmed)) return null;
+  return "Use lowercase letters, digits and '-', starting with a letter or digit.";
 }
 
 /** The dialog's starting values: blank, so each field shows its placeholder. */
@@ -153,15 +140,31 @@ export function missingRequiredParameters(
 }
 
 /**
- * The values to POST: blank fields are left out so the template keeps its
- * own default for them.
+ * The options to POST: blank fields are left out so the entry keeps its own
+ * defaults, and `json` fields are parsed. Fails naming the first field that
+ * isn't valid JSON.
  */
-export function parameterValuesToSubmit(
+export function optionsToSubmit(
+  parameters: readonly Pick<TemplateParameter, "key" | "label" | "type">[],
   values: Readonly<Record<string, string>>,
-): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(values).filter(([, value]) => value.trim() !== ""),
-  );
+):
+  | { ok: true; options: Record<string, unknown> }
+  | { ok: false; error: string } {
+  const options: Record<string, unknown> = {};
+  for (const param of parameters) {
+    const value = values[param.key] ?? "";
+    if (value.trim() === "") continue;
+    if (param.type !== "json") {
+      options[param.key] = value;
+      continue;
+    }
+    try {
+      options[param.key] = JSON.parse(value) as unknown;
+    } catch {
+      return { ok: false, error: `${param.label} must be valid JSON.` };
+    }
+  }
+  return { ok: true, options };
 }
 
 export type UseSuccessMessage = {

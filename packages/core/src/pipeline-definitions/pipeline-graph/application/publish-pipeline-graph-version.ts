@@ -10,6 +10,12 @@ import { canonicalJson } from "@scarn/core/lib/canonical-json";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
+import type { SetupRepo } from "@scarn/core/pipeline-definitions/setup/application/setup-repo";
+import {
+  assertDirectWriteAllowed,
+  takeOverSetupKey,
+  takesOverSetupKeys,
+} from "@scarn/core/pipeline-definitions/setup/application/take-over-setup-key";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
@@ -34,6 +40,12 @@ import {
   PipelineGraphVersionEntity,
   type PinnedStep,
 } from "../domain/pipeline-graph-version-entity";
+import {
+  actorProvenance,
+  versionProvenance,
+  type VersionOriginInput,
+  type VersionProvenanceInput,
+} from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import type { PipelineGraphRepo } from "./pipeline-graph-repo";
 import type { PipelineGraphVersionRepo } from "./pipeline-graph-version-repo";
 import {
@@ -208,6 +220,7 @@ export const preparePipelineVersion = async (
 export const publishPipelineGraphVersion = async (
   handle: PipelineGraphEntity,
   document: AnyJsonObject,
+  provenance: VersionProvenanceInput,
   deps: PublishPipelineGraphVersionDeps,
   tx: DbExecutor,
 ): Promise<
@@ -223,8 +236,12 @@ export const publishPipelineGraphVersion = async (
 > => {
   const prepared = await preparePipelineVersion(handle, document, deps, tx);
   if (!prepared.ok) return prepared;
-  const { document: validDocument, steps, contentHash, warnings } =
-    prepared.value;
+  const {
+    document: validDocument,
+    steps,
+    contentHash,
+    warnings,
+  } = prepared.value;
   const latest = await deps.pipelineGraphVersionRepo.loadLatestActiveByGraphId(
     handle.id,
     tx,
@@ -244,6 +261,7 @@ export const publishPipelineGraphVersion = async (
       schemaVersion: CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION,
       contentHash,
       steps,
+      ...versionProvenance(provenance),
       createdAt: now,
     }),
     tx,
@@ -260,15 +278,21 @@ export const publishPipelineGraphVersion = async (
   });
 };
 
-/** `POST /pipeline-definitions/:id/versions`: publish a document as the next version. */
+/**
+ * `POST /pipeline-definitions/:id/versions`: publish a document as the next
+ * version. A push of a setup-owned pipeline takes it over (`takenOverFrom`,
+ * setups-and-library decision 17), even when the document is unchanged;
+ * any other origin is refused (409 `DEFINITION_OWNED_BY_SETUP`).
+ */
 export const publishPipelineVersion = async (
-  input: PublishPipelineVersionInput,
+  input: PublishPipelineVersionInput & Pick<VersionOriginInput, "origin">,
   {
     userAuthz,
     dbExecutor,
     ...deps
   }: PublishPipelineGraphVersionDeps & {
     userAuthz: UserAuthorizationService;
+    setupRepo: SetupRepo;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<
@@ -297,6 +321,14 @@ export const publishPipelineVersion = async (
       projectId: handle.projectId,
       permission: "pipelines:write",
     });
+    const ref = { definitionKind: "pipeline", key: handle.key } as const;
+    await assertDirectWriteAllowed(
+      handle.projectId,
+      ref,
+      input.origin,
+      deps,
+      tx,
+    );
     if (handle.isArchived) {
       return Result.err(
         new CoreValidationError(
@@ -308,13 +340,24 @@ export const publishPipelineVersion = async (
     const outcome = await publishPipelineGraphVersion(
       handle,
       parsed.document,
+      actorProvenance(input.origin, userAuthz.actorId, parsed),
       deps,
       tx,
     );
     if (!outcome.ok) {
       return outcome;
     }
-    const { published, handle: updated, version, warnings } = outcome.value;
+    const { published, version, warnings } = outcome.value;
+    let updated = outcome.value.handle;
+    const takenOverFrom = takesOverSetupKeys(input.origin)
+      ? await takeOverSetupKey(handle.projectId, ref, deps, tx)
+      : null;
+    if (updated.setupId !== null && takesOverSetupKeys(input.origin)) {
+      updated = await deps.pipelineGraphRepo.updateHandle(
+        updated.withSetupId(null, deps.timeProvider.now()),
+        tx,
+      );
+    }
     const current = updated.currentVersionId
       ? await deps.pipelineGraphVersionRepo.load(updated.currentVersionId, tx)
       : null;
@@ -326,6 +369,7 @@ export const publishPipelineVersion = async (
         currentVersion: current,
       }),
       warnings,
+      takenOverFrom,
     });
   };
   return dbExecutor

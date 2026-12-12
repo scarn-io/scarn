@@ -1,14 +1,8 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
 import {
   createPipelineDefinitionsClient,
   PipelineDefinitionsApiError,
 } from "@scarn/sdk/definitions/pipelines";
-import {
-  pipelineDocumentFileName,
-  serializePipelineDocument,
-} from "@scarn/worker";
 import { describeApiError } from "../lib/cli-api-client";
 import { withReporter } from "../lib/command-output";
 import { CliError } from "../lib/cli-error";
@@ -30,8 +24,8 @@ import { PROJECT_ACTIONS } from "../lib/resolve-project-ref";
 
 /**
  * The JSON pipeline document commands: `validate`, `publish`, `activate` and
- * `run`, plus the single-document form of `pull` (`pull --key`). Each one
- * resolves the project from `--project` or `.scarn/scarn.jsonc`.
+ * `run`. Each one resolves the project from `--project` or
+ * `.scarn/scarn.jsonc`.
  */
 
 type PipelinesClient = ReturnType<typeof createPipelineDefinitionsClient>;
@@ -324,40 +318,3 @@ export const runCommand: CommandModule<object, RunArguments> = {
     ),
   handler: runRun,
 };
-
-// pull --key
-
-export interface PullDocumentArguments extends ProjectArguments {
-  key: string;
-  version: number | undefined;
-  out: string | undefined;
-}
-
-/** `pull --key`: write one pipeline's document (active or `--version`) to a file. */
-export const runPullDocument = (args: PullDocumentArguments) =>
-  withReporter("pipelines-pull", async ({ reporter }) => {
-    const { baseUrl, fetch, projectId } = await connectProject(
-      args,
-      PROJECT_ACTIONS.pull,
-    );
-    const pipelines = createPipelineDefinitionsClient(baseUrl, { fetch });
-    const pipeline = await requirePipeline(pipelines, projectId, args.key);
-
-    const document =
-      args.version === undefined
-        ? activeVersionOf(pipeline)
-        : await pipelines.getVersion(pipeline.id, args.version);
-    if (!document) {
-      throw new CliError(
-        "pipeline_not_found",
-        `Pipeline "${args.key}" has no published version.`,
-      );
-    }
-
-    const path = resolve(args.out ?? pipelineDocumentFileName(args.key));
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, serializePipelineDocument(document.definition), "utf8");
-    reporter.success(
-      `Wrote "${args.key}" version ${String(document.version)} to ${path}.`,
-    );
-  });

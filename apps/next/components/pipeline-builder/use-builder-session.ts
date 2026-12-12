@@ -2,42 +2,33 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
+import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import {
   builderSessionDraftsSchema,
   saveBuilderDraftsResultSchema,
-  saveBuilderSessionResultSchema,
   type BuilderDraft,
+  type BuilderDraftLibraryPick,
   type BuilderSessionDrafts,
 } from "@scarn/core/pipeline-definitions/builder/contracts/builder-bundle-contracts";
-import {
-  apiErrorCode,
-  apiErrorMeta,
-  apiErrorStatus,
-  parseApiError,
-} from "@/app/_lib/api-error";
+import { saveBuilderSessionSetupResultSchema } from "@scarn/core/pipeline-definitions/builder/contracts/save-builder-session-contracts";
+import { parseApiError } from "@/app/_lib/api-error";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
 import {
-  isBundlePartKind,
   renameBundleKey,
   type BuilderBundle,
   type BundlePartKind,
 } from "./rename-bundle-key";
-import type { BuilderStarter } from "./use-builder-starters";
-
-/** What Save left in place: the pipeline, whether the automation is on, and the drafts' warnings. */
-export type BuilderSaveResult = {
-  pipeline: { id: string } | null;
-  automation: { enabled: boolean } | null;
-  warnings: string[];
-};
-
-export type BuilderSaveState =
-  | { status: "idle" }
-  | { status: "saving" }
-  | { status: "conflict"; kind: BundlePartKind; key: string; message: string }
-  | { status: "error"; message: string }
-  | { status: "saved"; result: BuilderSaveResult };
+import {
+  failedState,
+  type BuilderSaveResult,
+  type BuilderSaveState,
+} from "./builder-save-state";
+import {
+  libraryOptionsIssues,
+  type LibraryOptionsIssue,
+} from "../library/library-options-issues";
+import type { OpenableLibraryEntry } from "./use-library";
 
 /** What each item of the shown bundle builds on: `null` creates its key. */
 type Bases = {
@@ -60,6 +51,8 @@ export type BuilderLatestDraft = {
   provider: string | null;
   /** Save made this draft the session's saved state. */
   saved: boolean;
+  /** The library pick that built this draft, if it is one. */
+  libraryPick: BuilderDraftLibraryPick | null;
 };
 
 export type BuilderSave = {
@@ -72,6 +65,19 @@ export type BuilderSave = {
   latest: BuilderLatestDraft | null;
   state: BuilderSaveState;
   warnings: string[];
+  /** The setup's base key: the latest draft's pick's, else the one Save will use. */
+  baseKey: string | null;
+  /**
+   * Sets the base key: a pick's draft is picked again under it; otherwise
+   * Save uses it for a new custom setup.
+   */
+  setBaseKey: (key: string) => void;
+  /**
+   * Picks the latest draft's library entry again with these options, as
+   * the next draft. Resolves to the issues of a 422
+   * `LIBRARY_OPTIONS_INVALID`, else null (another failure sets `state`).
+   */
+  setOptions: (options: AnyJsonObject) => Promise<LibraryOptionsIssue[] | null>;
   save: () => void;
   rename: (to: string) => void;
   /**
@@ -81,34 +87,6 @@ export type BuilderSave = {
   reload: () => Promise<number | null>;
 };
 
-// eslint-disable-next-line local/no-unknown-parameter-type -- a caught error
-function failedState(error: unknown): BuilderSaveState {
-  const meta = apiErrorMeta(error);
-  const kind = meta?.["kind"];
-  const key = meta?.["key"];
-  if (
-    apiErrorStatus(error) === 409 &&
-    apiErrorCode(error)?.endsWith("_EXISTS") === true &&
-    typeof kind === "string" &&
-    isBundlePartKind(kind) &&
-    typeof key === "string"
-  ) {
-    return {
-      status: "conflict",
-      kind,
-      key,
-      message: parseApiError(
-        error,
-        `A ${kind} called ${key} already exists. Rename this one?`,
-      ),
-    };
-  }
-  return {
-    status: "error",
-    message: parseApiError(error, "Couldn't save. Try again."),
-  };
-}
-
 /** Whether the saved bundle is running: its pipeline active and its automation, if any, enabled. */
 export function isBundleOn(result: BuilderSaveResult): boolean {
   return result.pipeline !== null && result.automation?.enabled !== false;
@@ -117,15 +95,6 @@ export function isBundleOn(result: BuilderSaveResult): boolean {
 const builderApi = (projectId: string) =>
   getBrowserScarnApiClient().api.projects({ projectId: parseUuidV7(projectId) })
     .builder;
-
-/** What a failed draft or Save says: a key clash, a stale base, or another error. */
-// eslint-disable-next-line local/no-unknown-parameter-type -- a caught error
-export function saveFailureMessage(error: unknown): string {
-  const failed = failedState(error);
-  return failed.status === "conflict" || failed.status === "error"
-    ? failed.message
-    : "Couldn't save. Try again.";
-}
 
 export const builderSessionApi = (projectId: string, sessionId: string) =>
   builderApi(projectId).sessions({ sessionId: parseUuidV7(sessionId) });
@@ -156,6 +125,7 @@ export function toLoadedDraft(draft: BuilderDraft): LoadedDraft {
     machineName: draft.machineName,
     provider: draft.provider,
     saved: draft.saved,
+    libraryPick: draft.libraryPick,
   };
   const pipeline = draft.bundle.pipeline;
   if (!pipeline) return { latest, shown: null };
@@ -184,11 +154,16 @@ export function toLoadedDraft(draft: BuilderDraft): LoadedDraft {
   };
 }
 
-function starterBundle(starter: BuilderStarter): BuilderBundle {
+function starterBundle(starter: OpenableLibraryEntry): BuilderBundle | null {
+  const { steps, pipeline, automation } = starter.bundle;
+  if (pipeline === null) return null;
   return {
-    steps: starter.steps,
-    pipeline: starter.pipeline,
-    automation: starter.automation,
+    steps: steps.map(({ base, ...step }) => {
+      void base;
+      return step;
+    }),
+    pipeline: pipeline.document,
+    automation: automation?.document ?? null,
   };
 }
 
@@ -219,7 +194,7 @@ function renamedBases(
 export function useBuilderSession(
   projectId: string,
   sessionId: string,
-  starter: BuilderStarter | null,
+  starter: OpenableLibraryEntry | null,
 ): BuilderSave {
   const [bundle, setBundle] = useState<BuilderBundle | null>(null);
   const [bases, setBases] = useState<Bases>(NO_BASES);
@@ -228,6 +203,7 @@ export function useBuilderSession(
   const [latest, setLatest] = useState<BuilderLatestDraft | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [state, setState] = useState<BuilderSaveState>({ status: "idle" });
+  const [customBaseKey, setCustomBaseKey] = useState<string | null>(null);
   const shownNumber = useRef<number | null>(null);
 
   const show = useCallback((loaded: LoadedDraft): boolean => {
@@ -311,8 +287,8 @@ export function useBuilderSession(
           return;
         }
         setLoad({ status: "ready" });
-        if (starter === null) return;
-        const shown = starterBundle(starter);
+        const shown = starter === null ? null : starterBundle(starter);
+        if (shown === null) return;
         setBundle(shown);
         setBases(NO_BASES);
         setDrafted(false);
@@ -331,15 +307,75 @@ export function useBuilderSession(
     };
   }, [projectId, sessionId, starter, draft, show]);
 
+  const pick = latest?.libraryPick ?? null;
+  const pipelineKey =
+    typeof bundle?.pipeline["key"] === "string" ? bundle.pipeline["key"] : null;
+  const baseKey = pick?.baseKey ?? customBaseKey ?? pipelineKey;
+
+  const setBaseKey = useCallback(
+    (key: string) => {
+      if (pick === null) {
+        setCustomBaseKey(key);
+        setState({ status: "idle" });
+        return;
+      }
+      setState({ status: "saving" });
+      unwrapTreatyResponse(
+        builderSessionApi(projectId, sessionId).drafts.post({
+          entry: pick.entryRef,
+          options: pick.options,
+          baseKey: key,
+        }),
+      )
+        .then(() => {
+          setState({ status: "idle" });
+          void reload();
+        })
+        // eslint-disable-next-line local/no-unknown-parameter-type
+        .catch((error: unknown) => {
+          setState(failedState(error));
+        });
+    },
+    [pick, projectId, sessionId, reload],
+  );
+
+  const setOptions = useCallback(
+    async (options: AnyJsonObject): Promise<LibraryOptionsIssue[] | null> => {
+      if (pick === null) return null;
+      setState({ status: "saving" });
+      try {
+        await unwrapTreatyResponse(
+          builderSessionApi(projectId, sessionId).drafts.post({
+            entry: pick.entryRef,
+            options,
+            baseKey: pick.baseKey,
+          }),
+        );
+        setState({ status: "idle" });
+        void reload();
+        return null;
+      } catch (error) {
+        const issues = libraryOptionsIssues(error);
+        setState(issues === null ? failedState(error) : { status: "idle" });
+        return issues;
+      }
+    },
+    [pick, projectId, sessionId, reload],
+  );
+
   const save = useCallback(() => {
     setState({ status: "saving" });
     unwrapTreatyResponse(
       builderApi(projectId)
         .sessions({ sessionId: parseUuidV7(sessionId) })
-        .save.post(),
+        .save.post(
+          pick === null && customBaseKey !== null
+            ? { baseKey: customBaseKey }
+            : {},
+        ),
     )
       .then((data) => {
-        const parsed = saveBuilderSessionResultSchema.safeParse(data);
+        const parsed = saveBuilderSessionSetupResultSchema.safeParse(data);
         if (parsed.success) {
           setLatest((current) =>
             current === null ? current : { ...current, saved: true },
@@ -353,6 +389,7 @@ export function useBuilderSession(
                   pipeline: parsed.data.pipeline,
                   automation: parsed.data.automation,
                   warnings,
+                  setup: { key: parsed.data.setup.key },
                 },
               }
             : { status: "error", message: "Received an invalid response" },
@@ -362,7 +399,7 @@ export function useBuilderSession(
       .catch((error: unknown) => {
         setState(failedState(error));
       });
-  }, [projectId, sessionId, warnings]);
+  }, [projectId, sessionId, warnings, pick, customBaseKey]);
 
   const rename = useCallback(
     (to: string) => {
@@ -384,6 +421,9 @@ export function useBuilderSession(
     latest,
     state,
     warnings,
+    baseKey,
+    setBaseKey,
+    setOptions,
     save,
     rename,
     reload,

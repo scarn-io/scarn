@@ -4,6 +4,7 @@
  * with `defineAutomation`. Conditions are the pipeline condition helpers.
  */
 export { defineAutomation, onEvent, attach, skip } from "./define-automation";
+export { automationFromDocument } from "./from-document";
 export { concat } from "./conversation";
 export type { ConversationConcat } from "./conversation";
 export { all, any, equal } from "../pipelines/conditions";

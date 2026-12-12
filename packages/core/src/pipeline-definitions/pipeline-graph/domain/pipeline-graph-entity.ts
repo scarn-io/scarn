@@ -1,5 +1,6 @@
 import {
   createUuidV7,
+  parseNullableUuidV7,
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
@@ -14,6 +15,8 @@ export type PipelineGraphEntityProps = {
   name: string;
   currentVersionId?: UuidV7 | null | undefined;
   archivedAt?: Date | string | null | undefined;
+  /** The setup that owns the pipeline; null or omitted means git-owned. */
+  setupId?: UuidV7 | null | undefined;
   createdAt?: Date | string | null | undefined;
   updatedAt?: Date | string | null | undefined;
 };
@@ -32,6 +35,7 @@ export class PipelineGraphEntity {
   public readonly name: string;
   public readonly currentVersionId: UuidV7 | null;
   public readonly archivedAt: Date | null;
+  public readonly setupId: UuidV7 | null;
   public readonly createdAt: Date | null | undefined;
   public readonly updatedAt: Date | null | undefined;
 
@@ -61,6 +65,7 @@ export class PipelineGraphEntity {
       ? parseUuidV7(props.currentVersionId)
       : null;
     this.archivedAt = normalizeDate(props.archivedAt) ?? null;
+    this.setupId = parseNullableUuidV7(props.setupId);
     this.createdAt = normalizeDate(props.createdAt);
     this.updatedAt = normalizeDate(props.updatedAt);
   }
@@ -106,6 +111,15 @@ export class PipelineGraphEntity {
     });
   }
 
+  /** Hands the pipeline to a setup, or back to git with `null`. */
+  withSetupId(setupId: UuidV7 | null, now: Date): PipelineGraphEntity {
+    return new PipelineGraphEntity({
+      ...this.toJSON(),
+      setupId,
+      updatedAt: now,
+    });
+  }
+
   archive(now: Date): PipelineGraphEntity {
     return new PipelineGraphEntity({
       ...this.toJSON(),
@@ -130,6 +144,7 @@ export class PipelineGraphEntity {
       name: this.name,
       currentVersionId: this.currentVersionId,
       archivedAt: this.archivedAt,
+      setupId: this.setupId,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

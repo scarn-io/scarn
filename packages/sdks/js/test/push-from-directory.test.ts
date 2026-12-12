@@ -55,8 +55,8 @@ describe("pushFromDirectory", () => {
     expect(stepUpsert.body).toMatchObject({
       projectId: "proj-1",
       key: "step-a",
-      version: 1,
     });
+    expect(stepUpsert.body).not.toHaveProperty("version");
 
     expect(
       captured.filter((r) => r.url.includes("/pipeline-definitions")),
@@ -301,7 +301,6 @@ describe("pushFromDirectory offline validation", () => {
       key: "step-a",
       name: "Step A",
       description: null,
-      version: 1,
       kind: "user_defined",
       status: "active",
       prompt: null,

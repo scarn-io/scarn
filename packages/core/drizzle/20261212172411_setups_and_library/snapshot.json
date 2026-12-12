@@ -1,0 +1,2071 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f135dbf9-d4e3-4d2d-8b82-646e9e849711",
+  "prevIds": [
+    "c9de0b7e-0ec2-4d42-b409-288ae5207de5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "setup_definition_kind"
+      ],
+      "writes": [
+        "s|enum|public.setup_definition_kind",
+        "n|enum|public.setup_definition_kind",
+        "e|enum|public.setup_definition_kind",
+        "n|type|public.setup_definition_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "setup_kind"
+      ],
+      "writes": [
+        "s|enum|public.setup_kind",
+        "n|enum|public.setup_kind",
+        "e|enum|public.setup_kind",
+        "n|type|public.setup_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "setup_state"
+      ],
+      "writes": [
+        "s|enum|public.setup_state",
+        "n|enum|public.setup_state",
+        "e|enum|public.setup_state",
+        "n|type|public.setup_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_library_picks"
+      ],
+      "writes": [
+        "s|tbl|app.builder_library_picks",
+        "n|tbl|app.builder_library_picks",
+        "e|tbl|app.builder_library_picks",
+        "n|rel|app.builder_library_picks",
+        "n|type|app.builder_library_picks",
+        "n|rel|app.builder_library_picks_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "setup_keys"
+      ],
+      "writes": [
+        "s|tbl|app.setup_keys",
+        "n|tbl|app.setup_keys",
+        "e|tbl|app.setup_keys",
+        "n|rel|app.setup_keys",
+        "n|type|app.setup_keys",
+        "n|rel|app.setup_keys_pkey"
+      ],
+      "reads": [
+        "n|sch|app",
+        "n|enum|public.setup_definition_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "setups"
+      ],
+      "writes": [
+        "s|tbl|app.setups",
+        "n|tbl|app.setups",
+        "e|tbl|app.setups",
+        "n|rel|app.setups",
+        "n|type|app.setups",
+        "n|rel|app.setups_pkey"
+      ],
+      "reads": [
+        "n|sch|app",
+        "n|enum|public.setup_kind",
+        "n|enum|public.setup_state"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_versions",
+        "origin"
+      ],
+      "writes": [
+        "s|col|app.automation_versions.origin",
+        "n|col|app.automation_versions.origin",
+        "e|col|app.automation_versions.origin"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_versions",
+        "created_by_user_id"
+      ],
+      "writes": [
+        "s|col|app.automation_versions.created_by_user_id",
+        "n|col|app.automation_versions.created_by_user_id",
+        "e|col|app.automation_versions.created_by_user_id"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_versions",
+        "git_commit"
+      ],
+      "writes": [
+        "s|col|app.automation_versions.git_commit",
+        "n|col|app.automation_versions.git_commit",
+        "e|col|app.automation_versions.git_commit"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_versions",
+        "git_branch"
+      ],
+      "writes": [
+        "s|col|app.automation_versions.git_branch",
+        "n|col|app.automation_versions.git_branch",
+        "e|col|app.automation_versions.git_branch"
+      ],
+      "reads": [
+        "n|tbl|app.automation_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automations",
+        "setup_id"
+      ],
+      "writes": [
+        "s|col|app.automations.setup_id",
+        "n|col|app.automations.setup_id",
+        "e|col|app.automations.setup_id"
+      ],
+      "reads": [
+        "n|tbl|app.automations",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_graph_versions",
+        "origin"
+      ],
+      "writes": [
+        "s|col|app.pipeline_graph_versions.origin",
+        "n|col|app.pipeline_graph_versions.origin",
+        "e|col|app.pipeline_graph_versions.origin"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_graph_versions",
+        "created_by_user_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_graph_versions.created_by_user_id",
+        "n|col|app.pipeline_graph_versions.created_by_user_id",
+        "e|col|app.pipeline_graph_versions.created_by_user_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_graph_versions",
+        "git_commit"
+      ],
+      "writes": [
+        "s|col|app.pipeline_graph_versions.git_commit",
+        "n|col|app.pipeline_graph_versions.git_commit",
+        "e|col|app.pipeline_graph_versions.git_commit"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_graph_versions",
+        "git_branch"
+      ],
+      "writes": [
+        "s|col|app.pipeline_graph_versions.git_branch",
+        "n|col|app.pipeline_graph_versions.git_branch",
+        "e|col|app.pipeline_graph_versions.git_branch"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graph_versions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_graphs",
+        "setup_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_graphs.setup_id",
+        "n|col|app.pipeline_graphs.setup_id",
+        "e|col|app.pipeline_graphs.setup_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graphs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "origin"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.origin",
+        "n|col|app.step_definitions.origin",
+        "e|col|app.step_definitions.origin"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "created_by_user_id"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.created_by_user_id",
+        "n|col|app.step_definitions.created_by_user_id",
+        "e|col|app.step_definitions.created_by_user_id"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "git_commit"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.git_commit",
+        "n|col|app.step_definitions.git_commit",
+        "e|col|app.step_definitions.git_commit"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "git_branch"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.git_branch",
+        "n|col|app.step_definitions.git_branch",
+        "e|col|app.step_definitions.git_branch"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "setup_id"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.setup_id",
+        "n|col|app.step_definitions.setup_id",
+        "e|col|app.step_definitions.setup_id"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "automations",
+        "automations_setup_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.automations_setup_id_idx",
+        "n|idx|app.automations_setup_id_idx",
+        "e|idx|app.automations_setup_id_idx",
+        "n|rel|app.automations_setup_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.automations",
+        "n|sch|app",
+        "n|col|app.automations.setup_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "builder_library_picks",
+        "builder_library_picks_session_build_hash_idx"
+      ],
+      "writes": [
+        "s|idx|app.builder_library_picks_session_build_hash_idx",
+        "n|idx|app.builder_library_picks_session_build_hash_idx",
+        "e|idx|app.builder_library_picks_session_build_hash_idx",
+        "n|rel|app.builder_library_picks_session_build_hash_idx"
+      ],
+      "reads": [
+        "n|tbl|app.builder_library_picks",
+        "n|sch|app",
+        "n|col|app.builder_library_picks.builder_session_id",
+        "n|col|app.builder_library_picks.build_hash"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "builder_library_picks",
+        "builder_library_picks_builder_draft_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.builder_library_picks_builder_draft_id_idx",
+        "n|idx|app.builder_library_picks_builder_draft_id_idx",
+        "e|idx|app.builder_library_picks_builder_draft_id_idx",
+        "n|rel|app.builder_library_picks_builder_draft_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.builder_library_picks",
+        "n|sch|app",
+        "n|col|app.builder_library_picks.builder_draft_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "pipeline_graphs",
+        "pipeline_graphs_setup_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.pipeline_graphs_setup_id_idx",
+        "n|idx|app.pipeline_graphs_setup_id_idx",
+        "e|idx|app.pipeline_graphs_setup_id_idx",
+        "n|rel|app.pipeline_graphs_setup_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graphs",
+        "n|sch|app",
+        "n|col|app.pipeline_graphs.setup_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "setup_keys",
+        "setup_keys_project_kind_key_owned_idx"
+      ],
+      "writes": [
+        "s|idx|app.setup_keys_project_kind_key_owned_idx",
+        "n|idx|app.setup_keys_project_kind_key_owned_idx",
+        "e|idx|app.setup_keys_project_kind_key_owned_idx",
+        "n|rel|app.setup_keys_project_kind_key_owned_idx"
+      ],
+      "reads": [
+        "n|tbl|app.setup_keys",
+        "n|sch|app",
+        "n|col|app.setup_keys.project_id",
+        "n|col|app.setup_keys.definition_kind",
+        "n|col|app.setup_keys.key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "setups",
+        "setups_project_key_live_unique"
+      ],
+      "writes": [
+        "s|idx|app.setups_project_key_live_unique",
+        "n|idx|app.setups_project_key_live_unique",
+        "e|idx|app.setups_project_key_live_unique",
+        "n|rel|app.setups_project_key_live_unique"
+      ],
+      "reads": [
+        "n|tbl|app.setups",
+        "n|sch|app",
+        "n|col|app.setups.project_id",
+        "n|col|app.setups.key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "setups",
+        "setups_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.setups_project_id_idx",
+        "n|idx|app.setups_project_id_idx",
+        "e|idx|app.setups_project_id_idx",
+        "n|rel|app.setups_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.setups",
+        "n|sch|app",
+        "n|col|app.setups.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "setups",
+        "setups_conversation_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.setups_conversation_id_idx",
+        "n|idx|app.setups_conversation_id_idx",
+        "e|idx|app.setups_conversation_id_idx",
+        "n|rel|app.setups_conversation_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.setups",
+        "n|sch|app",
+        "n|col|app.setups.conversation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "step_definitions",
+        "step_definitions_setup_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.step_definitions_setup_id_idx",
+        "n|idx|app.step_definitions_setup_id_idx",
+        "e|idx|app.step_definitions_setup_id_idx",
+        "n|rel|app.step_definitions_setup_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app",
+        "n|col|app.step_definitions.setup_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "automations"
+      ],
+      "writes": [
+        "s|fk|app.automations.automations_setup_id_setups_id_fkey",
+        "n|fk|app.automations.automations_setup_id_setups_id_fkey",
+        "e|fk|app.automations.automations_setup_id_setups_id_fkey",
+        "n|con|app.automations.automations_setup_id_setups_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.automations",
+        "n|sch|app",
+        "n|tbl|app.setups",
+        "n|sch|app",
+        "n|col|app.automations.setup_id",
+        "n|col|app.setups.id",
+        "e|uniqueness|app.setups.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_library_picks"
+      ],
+      "writes": [
+        "s|fk|app.builder_library_picks.builder_library_picks_builder_session_id_conversations_id_fkey",
+        "n|fk|app.builder_library_picks.builder_library_picks_builder_session_id_conversations_id_fkey",
+        "e|fk|app.builder_library_picks.builder_library_picks_builder_session_id_conversations_id_fkey",
+        "n|con|app.builder_library_picks.builder_library_picks_builder_session_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.builder_library_picks",
+        "n|sch|app",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.builder_library_picks.builder_session_id",
+        "n|col|app.conversations.id",
+        "e|uniqueness|app.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "builder_library_picks"
+      ],
+      "writes": [
+        "s|fk|app.builder_library_picks.builder_library_picks_builder_draft_id_builder_drafts_id_fkey",
+        "n|fk|app.builder_library_picks.builder_library_picks_builder_draft_id_builder_drafts_id_fkey",
+        "e|fk|app.builder_library_picks.builder_library_picks_builder_draft_id_builder_drafts_id_fkey",
+        "n|con|app.builder_library_picks.builder_library_picks_builder_draft_id_builder_drafts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.builder_library_picks",
+        "n|sch|app",
+        "n|tbl|app.builder_drafts",
+        "n|sch|app",
+        "n|col|app.builder_library_picks.builder_draft_id",
+        "n|col|app.builder_drafts.id",
+        "e|uniqueness|app.builder_drafts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_graphs"
+      ],
+      "writes": [
+        "s|fk|app.pipeline_graphs.pipeline_graphs_setup_id_setups_id_fkey",
+        "n|fk|app.pipeline_graphs.pipeline_graphs_setup_id_setups_id_fkey",
+        "e|fk|app.pipeline_graphs.pipeline_graphs_setup_id_setups_id_fkey",
+        "n|con|app.pipeline_graphs.pipeline_graphs_setup_id_setups_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_graphs",
+        "n|sch|app",
+        "n|tbl|app.setups",
+        "n|sch|app",
+        "n|col|app.pipeline_graphs.setup_id",
+        "n|col|app.setups.id",
+        "e|uniqueness|app.setups.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "setup_keys"
+      ],
+      "writes": [
+        "s|fk|app.setup_keys.setup_keys_setup_id_setups_id_fkey",
+        "n|fk|app.setup_keys.setup_keys_setup_id_setups_id_fkey",
+        "e|fk|app.setup_keys.setup_keys_setup_id_setups_id_fkey",
+        "n|con|app.setup_keys.setup_keys_setup_id_setups_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.setup_keys",
+        "n|sch|app",
+        "n|tbl|app.setups",
+        "n|sch|app",
+        "n|col|app.setup_keys.setup_id",
+        "n|col|app.setups.id",
+        "e|uniqueness|app.setups.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "setup_keys"
+      ],
+      "writes": [
+        "s|fk|app.setup_keys.setup_keys_project_id_projects_id_fkey",
+        "n|fk|app.setup_keys.setup_keys_project_id_projects_id_fkey",
+        "e|fk|app.setup_keys.setup_keys_project_id_projects_id_fkey",
+        "n|con|app.setup_keys.setup_keys_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.setup_keys",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.setup_keys.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "setups"
+      ],
+      "writes": [
+        "s|fk|app.setups.setups_project_id_projects_id_fkey",
+        "n|fk|app.setups.setups_project_id_projects_id_fkey",
+        "e|fk|app.setups.setups_project_id_projects_id_fkey",
+        "n|con|app.setups.setups_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.setups",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.setups.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "setups"
+      ],
+      "writes": [
+        "s|fk|app.setups.setups_conversation_id_conversations_id_fkey",
+        "n|fk|app.setups.setups_conversation_id_conversations_id_fkey",
+        "e|fk|app.setups.setups_conversation_id_conversations_id_fkey",
+        "n|con|app.setups.setups_conversation_id_conversations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.setups",
+        "n|sch|app",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.setups.conversation_id",
+        "n|col|app.conversations.id",
+        "e|uniqueness|app.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "step_definitions"
+      ],
+      "writes": [
+        "s|fk|app.step_definitions.step_definitions_setup_id_setups_id_fkey",
+        "n|fk|app.step_definitions.step_definitions_setup_id_setups_id_fkey",
+        "e|fk|app.step_definitions.step_definitions_setup_id_setups_id_fkey",
+        "n|con|app.step_definitions.step_definitions_setup_id_setups_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app",
+        "n|tbl|app.setups",
+        "n|sch|app",
+        "n|col|app.step_definitions.setup_id",
+        "n|col|app.setups.id",
+        "e|uniqueness|app.setups.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "builder_library_picks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "setup_keys",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "setups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setup_definition_kind",
+        "values": [
+          "step",
+          "pipeline",
+          "automation"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setup_kind",
+        "values": [
+          "library",
+          "custom"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setup_state",
+        "values": [
+          "active",
+          "graduating",
+          "graduated"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "origin",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'push'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "created_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "git_commit",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_versions",
+        "name": "git_branch",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automations",
+        "name": "setup_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "builder_session_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "builder_draft_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "entry_ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "resolved_version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "options_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "base_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "build_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "origin",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'push'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "created_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "git_commit",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graph_versions",
+        "name": "git_branch",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graphs",
+        "name": "setup_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "setup_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "definition_kind",
+        "type": "setup_definition_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "owned_since",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "owned_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "kind",
+        "type": "setup_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "entry_ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "version_spec",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "resolved_version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "options_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "conversation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "state",
+        "type": "setup_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "created_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "archived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "origin",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'push'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "created_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "git_commit",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "git_branch",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "setup_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automations",
+        "name": "automations_setup_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "setup_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "builder_library_picks_session_build_hash_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "builder_session_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "build_hash",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "builder_library_picks_builder_draft_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "builder_draft_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graphs",
+        "name": "pipeline_graphs_setup_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "setup_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "setup_keys_project_kind_key_owned_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "definition_kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"owned_until\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "setups_project_key_live_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"archived_at\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "setups_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "setups_conversation_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "step_definitions_setup_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "setup_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automations",
+        "name": "automations_setup_id_setups_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "setup_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "setups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "builder_library_picks_builder_session_id_conversations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "builder_session_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "conversations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "builder_library_picks_builder_draft_id_builder_drafts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "builder_draft_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "builder_drafts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_graphs",
+        "name": "pipeline_graphs_setup_id_setups_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "setup_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "setups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "setup_keys_setup_id_setups_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "setup_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "setups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "setup_keys_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "setups_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "setups_conversation_id_conversations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "conversation_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "conversations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "step_definitions_setup_id_setups_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "setup_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "setups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setup_keys",
+        "name": "setup_keys_pkey",
+        "columns": [
+          "setup_id",
+          "definition_kind",
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "builder_library_picks_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "setups_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "builder_library_picks",
+        "name": "builder_library_picks_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "setups",
+        "name": "setups_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

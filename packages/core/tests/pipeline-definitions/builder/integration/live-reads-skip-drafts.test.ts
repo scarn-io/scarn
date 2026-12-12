@@ -180,7 +180,7 @@ describe("live reads skip builder drafts", () => {
       ).toMatchObject({ version: 1 });
 
       const unchanged = await publishPipelineVersion(
-        { pipelineDefinitionId: pipelineGraphId, document },
+        { pipelineDefinitionId: pipelineGraphId, document, origin: "push" },
         { ...h.appContext, userAuthz: userAuthz() },
       );
       expect(unchanged.ok && unchanged.value).toMatchObject({
@@ -192,6 +192,7 @@ describe("live reads skip builder drafts", () => {
         {
           pipelineDefinitionId: pipelineGraphId,
           document: { ...document, title: "Live" },
+          origin: "push",
         },
         { ...h.appContext, userAuthz: userAuthz() },
       );
@@ -295,6 +296,32 @@ describe("live reads skip builder drafts", () => {
       expect(refused.error?.value).toMatchObject({
         code: "STEP_DEFINITION_BUILDER_DRAFT",
       });
+    },
+  );
+
+  serialTest(
+    "a push never touches a draft, and numbers after it",
+    async () => {
+      const { projectId, headers } = h.requireSetup();
+      const step = await activeStep(projectId);
+      const saved = await session();
+      const drafted = await draftStep(projectId, step.key, 2, saved);
+      const push = async (prompt: string) =>
+        await unwrapAsync(
+          h.apiClient.api["step-definitions"].put(
+            { ...buildAgentStepDefinitionPayload(projectId, step.key), prompt },
+            { headers },
+          ),
+        );
+
+      const unchanged = await push(step.prompt ?? "");
+      const changed = await push("Plan the work, as pushed");
+
+      expect(unchanged.id).toBe(step.id);
+      expect(changed).toMatchObject({ version: 3, status: "active" });
+      expect(
+        (await repos().stepDefinitionRepo.load(drafted.id))?.toJSON(),
+      ).toEqual(drafted.toJSON());
     },
   );
 

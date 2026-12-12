@@ -314,7 +314,7 @@ describe("scarn pipelines build", () => {
     { timeout: 20_000 },
   );
 
-  test("writes an automation's <key>.json next to the pipelines", async () => {
+  test("writes an automation's <key>.automation.json next to the pipelines", async () => {
     const { root, builder, home } = project({
       "incident.ts": VALID,
       "triage-children.ts": AUTOMATION,
@@ -323,14 +323,14 @@ describe("scarn pipelines build", () => {
     const result = await build(root, home);
 
     expect(result.exitCode).toBe(0);
-    const text = readFileSync(join(builder, "triage-children.json"), "utf8");
+    const text = readFileSync(join(builder, "triage-children.automation.json"), "utf8");
     expect(text).toBe(`${JSON.stringify(EXPECTED_AUTOMATION_JSON, null, 2)}\n`);
     expect(existsSync(join(builder, "incident.json"))).toBe(true);
     expect(output(result)).toContain("Wrote");
 
     const upToDate = await build(root, home, ["--check"]);
     expect(upToDate.exitCode).toBe(0);
-    expect(output(upToDate)).toContain("triage-children.json is up to date");
+    expect(output(upToDate)).toContain("triage-children.automation.json is up to date");
   });
 
   test("an automation build error prints its TS location", async () => {
@@ -344,7 +344,7 @@ describe("scarn pipelines build", () => {
     expect(output(result)).toMatch(
       /wrong-scope\.ts:\d+ \(\/rules\/0\/event\): "child\.ready" isn't an event of a project automation/,
     );
-    expect(existsSync(join(builder, "wrong-scope.json"))).toBe(false);
+    expect(existsSync(join(builder, "wrong-scope.automation.json"))).toBe(false);
   });
 
   test("binds literal start args, null included", async () => {

@@ -1,4 +1,5 @@
 import { resolveRepoConfig } from "@scarn/core/common/contracts/repo-config";
+import { versionProvenanceToContract } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 import type { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import { environmentRefFromStored } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-runtime";
 import type { StepDefinitionContract } from "../contracts/step-definition-contracts";
@@ -62,6 +63,7 @@ export const stepDefinitionEntityToContract = (
     healthChecksJson: inline.healthChecksJson,
     repo: inline.repo,
     status: stepDefinition.status,
+    ...versionProvenanceToContract(stepDefinition),
     createdAt:
       toIsoString(stepDefinition.createdAt) ?? new Date(0).toISOString(),
     updatedAt:

@@ -3,6 +3,10 @@
  * to a pipeline JSON document with `definePipeline`.
  */
 export { definePipeline } from "./define-pipeline";
+export {
+  pipelineFromDocument,
+  type PipelineFromDocumentOptions,
+} from "./from-document";
 export type {
   Pipeline,
   PipelineConfig,

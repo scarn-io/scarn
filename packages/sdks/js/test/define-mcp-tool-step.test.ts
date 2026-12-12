@@ -147,7 +147,6 @@ describe("toolRef.step() specs", () => {
       key: "notion-notion-search",
       name: "Search",
       description: "Search the workspace",
-      version: 1,
       kind: "mcp_tool",
       status: "active",
       environment: {
@@ -196,7 +195,6 @@ describe("toolRef.step() specs", () => {
       key: "file-bug-page",
       name: "File bug page",
       description: null,
-      version: 1,
       kind: "mcp_tool",
       status: "draft",
       environment: {

@@ -1,13 +1,22 @@
 /**
  * `scarn pipelines build`: compile each `definePipeline` and
- * `defineAutomation` default export in the pipeline-builder directory to
- * `<key>.json` next to its source. Pipeline documents are validated against
+ * `defineAutomation` export (default or named) in the pipeline-builder
+ * directory to `<key>.json` (pipelines) or `<key>.automation.json`
+ * (automations) next to its source, so a pipeline and an automation can share
+ * a key, like a setup's. An automation still built to a legacy `<key>.json`
+ * is moved to its new name. Pipeline documents are validated against
  * the local steps' contracts plus, for `stepRef` keys, the server's catalog.
  * Automation documents (`kind: "automation"`) are checked against their
  * schema only; their targets are checked when they're published. With
  * `check`, nothing is written and missing or stale JSON is reported instead.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
 import {
@@ -30,7 +39,6 @@ import {
 } from "../domain/pipeline-build";
 import { BUILD_SCRIPT_FILENAME } from "../infra/build-script";
 import { runBuildScript } from "../infra/run-build-script";
-import { serializePipelineDocument } from "./pull-pipeline-definitions";
 
 /** The server's step catalog, or why it isn't available. */
 export type ServerCatalogResult =
@@ -54,10 +62,10 @@ export type BuiltFileStatus =
 export type BuiltFileReport = {
   /** The source file, absolute. */
   source: string;
-  /** What the source default-exports; unset when it failed to build. */
+  /** What the source exports; unset when it failed to build. */
   kind?: "pipeline" | "automation";
   key?: string;
-  /** The `<key>.json` path, absolute. */
+  /** The `<key>.json` or `<key>.automation.json` path, absolute. */
   jsonPath?: string;
   status: BuiltFileStatus;
   errors: string[];
@@ -90,21 +98,60 @@ function readIfExists(path: string): string | undefined {
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
+/** A built pipeline or automation document as its `<key>.json` file content. */
+function serializePipelineDocument(document: Record<string, unknown>): string {
+  return `${JSON.stringify(document, null, 2)}\n`;
+}
+
+/** The file a built document is written to, next to its source. */
+export function builtDocumentPath(
+  kind: "pipeline" | "automation",
+  source: string,
+  key: string,
+): string {
+  const suffix = kind === "automation" ? ".automation.json" : ".json";
+  return join(dirname(source), `${key}${suffix}`);
+}
+
+/**
+ * The legacy `<key>.json` an automation was built to before automations got
+ * their own `<key>.automation.json`, when it still holds that automation.
+ */
+function legacyAutomationPath(source: string, key: string): string | undefined {
+  const path = builtDocumentPath("pipeline", source, key);
+  const text = readIfExists(path);
+  if (text === undefined) return undefined;
+  try {
+    const parsed = JSON.parse(text) as { kind?: unknown; key?: unknown };
+    return parsed.kind === "automation" && parsed.key === key ? path : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function emit(
   kind: "pipeline" | "automation",
   built: BuiltPipeline | BuiltAutomation,
   source: string,
   check: boolean,
 ): BuiltFileReport {
-  const jsonPath = join(dirname(source), `${built.key}.json`);
+  const jsonPath = builtDocumentPath(kind, source, built.key);
+  const legacyPath =
+    kind === "automation"
+      ? legacyAutomationPath(source, built.key)
+      : undefined;
   const text = serializePipelineDocument(built.document);
   const existing = readIfExists(jsonPath);
   let status: BuiltFileStatus = "unchanged";
-  if (existing !== text) {
+  if (existing !== text || legacyPath !== undefined) {
     if (check) {
-      status = existing === undefined ? "missing" : "stale";
+      status =
+        existing === undefined && legacyPath === undefined
+          ? "missing"
+          : "stale";
     } else {
       writeFileSync(jsonPath, text, "utf8");
+      if (legacyPath !== undefined) rmSync(legacyPath);
       status = "written";
     }
   }
@@ -187,7 +234,7 @@ function duplicateKeyErrors(reports: BuiltFileReport[]): void {
     for (const report of group) {
       report.status = "failed";
       report.errors.push(
-        `"${report.key ?? ""}" is defined in more than one file (${sources}); pipelines and automations share one key space.`,
+        `${report.kind ?? "pipeline"} "${report.key ?? ""}" is defined more than once (${sources}).`,
       );
     }
   }
@@ -205,7 +252,7 @@ export async function buildPipelineDocuments(
 
   const results = await runBuildScript(builderDir, sources);
   const built = results.flatMap((result) =>
-    result.ok && result.pipeline ? [result.pipeline] : [],
+    result.ok ? result.pipelines : [],
   );
   const server = await serverCatalogFor(built, options.fetchServerCatalog);
 
@@ -220,18 +267,18 @@ export async function buildPipelineDocuments(
       });
       continue;
     }
-    if (result.automation) {
-      const report = emit("automation", result.automation, result.file, check);
-      report.errors.push(...validateAutomation(result.automation));
+    for (const pipeline of result.pipelines) {
+      const report = emit("pipeline", pipeline, result.file, check);
+      const { errors, warnings } = validate(pipeline, server);
+      report.errors.push(...errors);
+      report.warnings.push(...warnings);
       reports.push(report);
-      continue;
     }
-    if (!result.pipeline) continue;
-    const report = emit("pipeline", result.pipeline, result.file, check);
-    const { errors, warnings } = validate(result.pipeline, server);
-    report.errors.push(...errors);
-    report.warnings.push(...warnings);
-    reports.push(report);
+    for (const automation of result.automations) {
+      const report = emit("automation", automation, result.file, check);
+      report.errors.push(...validateAutomation(automation));
+      reports.push(report);
+    }
   }
   duplicateKeyErrors(reports);
 

@@ -12,7 +12,7 @@ import {
 const [DASH, GAP] = DETACHED_DASH_ARRAY.split(" ").map(Number);
 
 /**
- * A step the template's file exports but no graph runs, registered as
+ * A step the library entry's module exports but no graph runs, registered as
  * `nodeTypes.detachedNode` in `PipelineGraphView.tsx`: an automation's
  * steps, or steps an agent starts by key. Drawn as a dashed, transparent card
  * with no handles, so it never reads as a node the engine runs. Its border is

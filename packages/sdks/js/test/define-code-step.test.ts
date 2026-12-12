@@ -51,13 +51,13 @@ describe("codeStep", () => {
     ).toThrow('logs.archive must be "always" or "on-failure"');
   });
 
-  test.concurrent("defaults version to 1 and status to active", () => {
+  test.concurrent("leaves version unset and defaults status to active", () => {
     const spec = codeStep({
       key: "noop",
       name: "Noop",
       fn: () => ({}),
     });
-    expect(spec.version).toBe(1);
+    expect("version" in spec).toBe(false);
     expect(spec.status).toBe("active");
   });
 

@@ -30,7 +30,7 @@ These flags apply to every command:
 
 Neither env file overrides a variable that is already set.
 
-`--base-url <url>` is a per-command flag, accepted by `auth`, `init`, `pipelines design`, `pipelines pull`,
+`--base-url <url>` is a per-command flag, accepted by `auth`, `init`, `pipelines design`,
 `pipelines push`, `connections`, and `work`. It overrides the API server URL; without it the CLI uses `SCARN_BASE_URL`,
 then `https://api.scarn.io`.
 
@@ -156,7 +156,7 @@ makes sure the worker runs, and prints the builder link again.
 
 ## Project refs
 
-`work`, `pipelines design`, `pipelines pull`, and `pipelines push` take an optional `[project]`, written
+`work`, `pipelines design`, and `pipelines push` take an optional `[project]`, written
 `owner/slug` (e.g. `acme/web-app`) — the same pair as the project's web URL. Without it they read `project`
 from `.scarn/scarn.jsonc`. Each command looks the ref up once before doing anything else:
 
@@ -363,35 +363,6 @@ The studio never contacts the Scarn server and needs no sign-in. It edits nothin
 
 `scarn pipelines design` opens the studio automatically for the length of its session (`--no-studio` to skip), so you only need this command to look at the graph on its own.
 
-### `scarn pipelines pull [project]`
-
-Fetch pipeline and step definitions from the server into `.scarn/pipeline-builder/`: steps as editable TypeScript, and each pipeline's active version as a `<key>.json` document. Pull doesn't write TypeScript pipelines. If the directory already contains files you will be prompted before they are overwritten.
-
-```bash
-scarn pipelines pull
-scarn pipelines pull <owner/slug>
-scarn pipelines pull --key bug-pipeline --version 3
-```
-
-| Flag               | Description                                                                         |
-| ------------------ | ----------------------------------------------------------------------------------- |
-| `--key <key>`      | Pull only this pipeline's JSON document, into `<key>.json` in the current directory |
-| `--version <n>`    | With `--key`: pull this published version instead of the active one                 |
-| `--out <file>`     | With `--key`: the file to write (defaults to `<key>.json`)                          |
-| `--base-url <url>` | Override the API server URL                                                         |
-
-What gets written:
-
-| File                  | Description                                                                   |
-| --------------------- | ----------------------------------------------------------------------------- |
-| `package.json`        | Declares `@scarn/sdk` and `zod` dependencies (only on first pull)             |
-| `tsconfig.json`       | TypeScript config scoped to the pipeline-builder package (only on first pull) |
-| `.gitignore`          | Ignores `node_modules/`, lockfiles, and `push.ts` (only on first pull)        |
-| `steps.ts`            | One `defineStep()` export per step definition (latest version of each key)    |
-| `<pipeline-key>.json` | Each pipeline's active version, as a JSON document                            |
-
-After pulling, run `npm install` or `bun install` inside `.scarn/pipeline-builder/` to install dependencies. Edit the files, run `npm run typecheck` there to validate them, then [`scarn pipelines push`](#scarn-pipelines-push-project). The files are source code — commit them (see [`pipelines init`](#scarn-pipelines-init) for what the `.gitignore` leaves out).
-
 ### `scarn pipelines push [project]`
 
 Push `.scarn/pipeline-builder/` to the server, in order:
@@ -400,7 +371,7 @@ Push `.scarn/pipeline-builder/` to the server, in order:
 2. Publish every concurrency group defined with `defineConcurrencyGroup`: each exported one, and each one a step or automation uses even if it isn't exported. A group whose settings already match publishes nothing.
 3. Upsert every step definition.
 4. Publish every built `<key>.json` pipeline document, as [`publish`](#scarn-pipelines-publish-file) would. A new key creates the pipeline; a document identical to its latest version publishes nothing. Run [`build`](#scarn-pipelines-build-file) first, or push publishes stale JSON.
-5. Publish every built automation document (`<key>.json` with `"kind": "automation"`), work-item automations before project ones, since a project automation can only attach automations that exist. A new automation starts disabled; turn it on with [`scarn automations enable`](#scarn-automations). A document identical to its latest version publishes nothing.
+5. Publish every built automation document (`<key>.automation.json`, or any `.json` with `"kind": "automation"`), work-item automations before project ones, since a project automation can only attach automations that exist. A new automation starts disabled; turn it on with [`scarn automations enable`](#scarn-automations). A document identical to its latest version publishes nothing.
 
 Every file is read and the steps are validated before the first write. Other `.json` files (`package.json`, `tsconfig.json`, any without `nodes` or `"kind": "automation"`) are skipped. Absent files are ignored; they do not clear server configuration, and deleting an automation's source doesn't unpublish it.
 
@@ -419,6 +390,15 @@ Found 1 environment(s), 4 step(s), 1 pipeline document(s) and 0 automation docum
 ✓ pipeline bugs v5 → unchanged (bugs.json)
 ```
 
+A push that writes a key a [setup](/scarn/guides/setups/) owns takes it over, and says so once, on the push that took it. When it was the setup's last key, the setup has graduated:
+
+```text
+triage: now source-controlled (was setup "jira-import")
+setup "jira-import" graduated: everything it owned is now in git
+```
+
+See [Move a setup into git by hand](/scarn/how-to/move-a-setup-into-git/).
+
 After the push, the pushed steps' MCP servers are checked against the project's managed connections. A `ref` server's URL is read from the repository's MCP files in your working tree.
 
 - Each connection a step's `auth` names gets one status line.
@@ -433,7 +413,7 @@ A connection that doesn't exist yet is never an error: you can push before conne
 
 ### `scarn pipelines build [file]`
 
-Compile each `.ts` file in `.scarn/pipeline-builder/` that default-exports `definePipeline(...)` from `@scarn/sdk/pipelines` to `<key>.json` next to it, then validate the documents. Errors print the TypeScript location next to the JSON pointer. Steps used through `stepRef` are checked against the project's steps on the server, which needs you to be signed in.
+Compile each `.ts` file in `.scarn/pipeline-builder/` that exports `definePipeline(...)` from `@scarn/sdk/pipelines` to `<key>.json` next to it, and each `defineAutomation(...)` to `<key>.automation.json` (default or named exports; a pipeline and an automation may share a key, as a setup's do), then validate the documents. Errors print the TypeScript location next to the JSON pointer. Steps used through `stepRef` are checked against the project's steps on the server, which needs you to be signed in.
 
 ```bash
 scarn pipelines build
@@ -492,6 +472,28 @@ scarn pipelines run nightly-triage --input @input.json
 | `--input <json\|@file>` | The run's [input](/scarn/guides/pipelines/#input), a JSON object or `@path` to read one. Defaults to `{}`. An input that doesn't fit the pipeline's `inputSchema` fails (`PIPELINE_RUN_INPUT_INVALID`) |
 | `--work-item-id <id>`   | The work item to run the pipeline against. Without it, the run has [no work item](/scarn/guides/pipelines/#runs-without-a-work-item)                                                                   |
 | `--version <n>`         | Run this published version instead of the active one                                                                                                                                                   |
+
+### `scarn pipelines list`
+
+List the project's pipelines: each one's key, active version (`unpublished` if none), owner and name. The owner is `git`, `setup:<key>` for a [setup](/scarn/guides/setups/) from the Library, or `setup:<key> (custom)` for a custom one.
+
+```bash
+scarn pipelines list
+scarn pipelines list --json
+```
+
+```text
+Pipelines (2)
+  triage  v3  git  Triage
+  jira-import  v1  setup:jira-import
+```
+
+| Flag                     | Default | Description                                                      |
+| ------------------------ | ------- | ---------------------------------------------------------------- |
+| `--project <owner/slug>` | config  | The project                                                      |
+| `--limit <n>`            | —       | How many pipelines to show                                       |
+| `--json`                 | `false` | Print the pipelines as returned by the API, `setup` included     |
+| `--base-url <url>`       | —       | Override the API server URL                                      |
 
 ### `scarn pipelines show <pipeline>`
 
@@ -605,7 +607,7 @@ List the project's automations and their schedules, turn project automations on 
 
 ### `scarn automations list`
 
-List the project's automations: each one's key, state (`enabled`, `disabled`, or `work-item` for a work-item automation), latest published version and title. Under a project automation, each [schedule](/scarn/guides/automations/#schedules) shows its rule key, cron and timezone, and next run (`disabled` while the automation is off), then when it last fired, its last Task's status and id, its failures in a row, its last skip with the number of skips since it last fired, and its last error.
+List the project's automations: each one's key, state (`enabled`, `disabled`, or `work-item` for a work-item automation), latest published version, owner and title. The owner is `git`, `setup:<key>` for a [setup](/scarn/guides/setups/) from the Library, or `setup:<key> (custom)` for a custom one; `--json` includes it as `setup` (`null` for git). Under a project automation, each [schedule](/scarn/guides/automations/#schedules) shows its rule key, cron and timezone, and next run (`disabled` while the automation is off), then when it last fired, its last Task's status and id, its failures in a row, its last skip with the number of skips since it last fired, and its last error.
 
 ```bash
 scarn automations list
@@ -1448,6 +1450,7 @@ unless noted above.
 | `run_queue_failed`               | The run offer could not queue the run                                                                   |
 | `push_failed`                    | `pipelines push` failed: no builder directory, missing dependencies, or the push script exited non-zero |
 | `push_connection_url_mismatch`   | `pipelines push` published, but an MCP server's URL isn't the URL of the connection its `auth` names    |
+| `pipeline_list_failed`           | The server rejected `pipelines list`                                                                    |
 | `automation_request_failed`      | The server rejected an `automations` command, e.g. enabling a work-item automation                      |
 | `automation_schedule_busy`       | `automations run` found a run of the schedule still open, so no Task started                            |
 | `build_failed`                   | `pipelines build` couldn't run: no builder directory, missing dependencies, or no runtime               |

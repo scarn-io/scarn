@@ -8,6 +8,7 @@ import {
   createStepDefinitionInputSchema,
 } from "../contracts/step-definition-contracts";
 import { StepDefinitionEntity } from "../domain/step-definition-entity";
+import { versionAuthorId } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import type { StepDefinitionRepo } from "./step-definition-repo";
 import {
   assertStepConcurrencyGroupsExist,
@@ -15,6 +16,8 @@ import {
 } from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
 import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
 import { stepDefinitionEntityToContract } from "./step-definition-contract-mapper";
+import type { SetupRepo } from "@scarn/core/pipeline-definitions/setup/application/setup-repo";
+import { assertKeysNotOwnedBySetup } from "@scarn/core/pipeline-definitions/setup/application/setup-ownership-guard";
 import {
   type ResolveStepDefinitionTaskExecutionConfigDeps,
   resolveStepDefinitionTaskExecutionConfig,
@@ -28,6 +31,7 @@ export const createStepDefinition = async (
     concurrencyGroupRepo,
     taskExecutionConfigRepo,
     environmentRepo,
+    setupRepo,
     timeProvider,
     dbExecutor,
   }: ResolveStepDefinitionTaskExecutionConfigDeps & {
@@ -35,6 +39,7 @@ export const createStepDefinition = async (
     userAuthz?: UserAuthorizationService;
     stepDefinitionRepo: StepDefinitionRepo;
     concurrencyGroupRepo: ConcurrencyGroupRepo;
+    setupRepo: SetupRepo;
     dbExecutor?: DbExecutor | undefined;
   },
 ): Promise<StepDefinitionContract> => {
@@ -47,6 +52,12 @@ export const createStepDefinition = async (
   }
 
   const run = async (tx: DbExecutor) => {
+    await assertKeysNotOwnedBySetup(
+      parsedInput.projectId,
+      [{ definitionKind: "step", key: parsedInput.key }],
+      { setupRepo },
+      tx,
+    );
     const now = timeProvider.now();
     const config = await resolveStepDefinitionTaskExecutionConfig(
       parsedInput,
@@ -73,6 +84,7 @@ export const createStepDefinition = async (
       concurrencyGroups: parsedInput.concurrencyGroups,
       logArchive: parsedInput.logs?.archive,
       grantRequests: parsedInput.grantRequests,
+      createdByUserId: userAuthz ? versionAuthorId(userAuthz.actorId) : null,
       taskExecutionConfigId: config?.id ?? null,
       status: parsedInput.status,
       createdAt: now,

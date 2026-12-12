@@ -21,9 +21,9 @@ where they already overlap the item you picked. If the last session's
 [post-push dry run](/scarn/reference/cli/#dry-runs) failed, it raises that
 first and fixes it before anything else.
 
-It only reads the local files. If a teammate pushed definitions that aren't in
-your checkout, pull them first with
-[`scarn pipelines pull`](/scarn/reference/cli/#scarn-pipelines-pull-project).
+It only reads the local files. Definitions live in git and reach the server
+through [`scarn pipelines push`](/scarn/reference/cli/#scarn-pipelines-push-project),
+so if a teammate changed a pipeline, pull their commits first.
 
 ## Agree on the size of the change
 

@@ -99,7 +99,6 @@ export type TolerantCollectedDefinitions = CollectedDefinitions & {
 };
 
 type RegisteredCodeStep = {
-  readonly version: number;
   readonly fn: unknown;
   readonly sourceFile: string;
 };
@@ -148,7 +147,7 @@ function createCollectionState(): CollectionState {
 }
 
 function stepMapKey(spec: StepDefinitionSpec): string {
-  return `${spec.key}@v${String(spec.version)}`;
+  return spec.key;
 }
 
 /**
@@ -209,7 +208,7 @@ function environmentEntriesForFile(
 
 /**
  * Records a code step under its `key` and throws when the key is already
- * taken by a step with a different version or a different `fn` — the worker
+ * taken by a step with a different `fn` — the worker
  * finds a code step by `key` alone, so a shared key must mean one function.
  */
 function registerCodeStep(
@@ -222,15 +221,8 @@ function registerCodeStep(
 
   const existing = state.codeSteps.get(spec.key);
   if (!existing) {
-    state.codeSteps.set(spec.key, { version: spec.version, fn, sourceFile });
+    state.codeSteps.set(spec.key, { fn, sourceFile });
     return;
-  }
-  if (existing.version !== spec.version) {
-    throw new Error(
-      `Code step "${spec.key}" is defined with different versions ` +
-        `(v${String(existing.version)} in ${existing.sourceFile}, v${String(spec.version)} in ${sourceFile}). ` +
-        `A code step is found by key alone, so give each code step a unique key.`,
-    );
   }
   if (existing.fn !== fn) {
     throw new Error(

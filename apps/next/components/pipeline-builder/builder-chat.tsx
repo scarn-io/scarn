@@ -3,7 +3,7 @@
 import { Box, Link, Stack, Typography } from "@mui/material";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { ConversationContract } from "@scarn/api/frontend-contracts";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import { colors } from "@scarn/design-tokens";
@@ -29,14 +29,20 @@ import type { BuilderDrafts } from "./use-builder-drafts";
 import type {
   BuilderSaveResult,
   BuilderSaveState,
-} from "./use-builder-session";
-import type { BuilderStarter } from "./use-builder-starters";
+} from "./builder-save-state";
+import type { OpenableLibraryEntry } from "./use-library";
 
 /** Who the builder's chat names as the agent. */
 const DESIGNER_NAME = "Scarn";
 
 /** Where a draft is noted in the chat: after the first `at` messages. */
-type DraftNote = { number: number; at: number; restoredFrom: number | null };
+type DraftNote = {
+  number: number;
+  at: number;
+  restoredFrom: number | null;
+  /** The library entry a pick built it from, e.g. `scarn/bug-repro`. */
+  pickedFrom: string | null;
+};
 
 /**
  * Places each draft in the chat (decision 21): under the last message of
@@ -56,6 +62,7 @@ export function placeDraftNotes(
       return [];
     }
     const restoredFrom = restored[draft.number] ?? null;
+    const pickedFrom = draft.libraryPick?.entryRef ?? null;
     if (draft.savedByTaskRunId !== null) {
       const last = lastIndex(
         messages,
@@ -66,6 +73,7 @@ export function placeDraftNotes(
           number: draft.number,
           at: last === -1 ? messages.length : last + 1,
           restoredFrom,
+          pickedFrom,
         },
       ];
     }
@@ -74,7 +82,9 @@ export function placeDraftNotes(
       messages,
       (message) => Date.parse(message.createdAt) <= made,
     );
-    return [{ number: draft.number, at: before + 1, restoredFrom }];
+    return [
+      { number: draft.number, at: before + 1, restoredFrom, pickedFrom },
+    ];
   });
 }
 
@@ -106,7 +116,7 @@ function WhatHappensNext({
   bundle,
   result,
 }: {
-  starter: BuilderStarter | null;
+  starter: OpenableLibraryEntry | null;
   bundle: BuilderBundle | null;
   result: BuilderSaveResult;
 }) {
@@ -132,7 +142,7 @@ function WhatHappensNext({
       <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>
         Saved and on. What happens next:
       </Typography>
-      {starter === null ? null : (
+      {starter?.trigger == null ? null : (
         <Typography sx={{ fontSize: 13.5, lineHeight: 1.6 }}>
           Starts on: <b>{starter.trigger}</b>
         </Typography>
@@ -146,7 +156,16 @@ function WhatHappensNext({
           before: <b>{title}</b>
         </Typography>
       ))}
-      <Stack direction="row" spacing={2} sx={{ pt: 0.5 }}>
+      <Stack direction="row" spacing={2} sx={{ pt: 0.5, flexWrap: "wrap" }}>
+        {result.setup === null ? null : (
+          <Link
+            component={NextLink}
+            href={path("pipelines", "setups", result.setup.key)}
+            sx={{ fontSize: 13 }}
+          >
+            Open setup {result.setup.key}
+          </Link>
+        )}
         {pipelineHref === null ? null : (
           <Link component={NextLink} href={pipelineHref} sx={{ fontSize: 13 }}>
             Open the pipeline
@@ -198,6 +217,7 @@ function DraftSaved({
       {note.restoredFrom === null
         ? `Saved draft ${String(note.number)}`
         : `Restored draft ${String(note.restoredFrom)} as draft ${String(note.number)}`}
+      {note.pickedFrom === null ? "" : ` from ${note.pickedFrom}`}
       {" · "}
       <TextLink
         onClick={() => {
@@ -243,7 +263,9 @@ function Composer({
  * The workspace's chat column: the designer chat. A starter's intro and
  * its first draft head it; then the chat's messages, each draft noted
  * where it was saved ("Saved draft 3 · View"; see `placeDraftNotes`),
- * "Working…" while a turn runs, and, once saved, what happens next. The
+ * "Working…" while a turn runs, and, once saved, what happens next with a
+ * link to its setup. A library pick's options form (`options`) follows the
+ * intro. The
  * composer under it sends follow-ups; it is closed while no machine is
  * online for the project (`presence` is `offline`).
  */
@@ -254,13 +276,15 @@ export function BuilderChat({
   chat,
   drafts,
   presence,
+  options = null,
 }: {
-  starter: BuilderStarter | null;
+  starter: OpenableLibraryEntry | null;
   bundle: BuilderBundle | null;
   state: BuilderSaveState;
   chat: ConversationData;
   drafts: BuilderDrafts;
   presence: MachinePresenceHint | null;
+  options?: ReactNode;
 }) {
   const router = useRouter();
   const path = useProjectPath();
@@ -289,8 +313,13 @@ export function BuilderChat({
           {starter === null ? null : (
             <Stack spacing={1}>
               <Typography sx={{ fontSize: 13.5, lineHeight: 1.6 }}>
-                {starter.pitch} It starts when:{" "}
-                <b>{starter.trigger.toLowerCase()}</b>.
+                {starter.pitch}
+                {starter.trigger === null ? null : (
+                  <>
+                    {" "}
+                    It starts when: <b>{starter.trigger.toLowerCase()}</b>.
+                  </>
+                )}
               </Typography>
               <SystemLine icon="✓">
                 Draft 1 · the {starter.name} starter
@@ -305,6 +334,7 @@ export function BuilderChat({
               </SystemLine>
             </Stack>
           )}
+          {options}
           {notesAt(0)}
           {messages.map((message, index) => (
             <Fragment key={message.id}>

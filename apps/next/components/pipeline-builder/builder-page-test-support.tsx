@@ -10,9 +10,9 @@ import { mock } from "bun:test";
 import type { ReactNode } from "react";
 import type { AutomationRoundModel } from "@scarn/pipeline-studio-ui";
 import type { NodeDecoration } from "@scarn/pipeline-studio-ui/view";
-import { STARTERS } from "@scarn/core/pipeline-definitions/starters/domain/starters";
-import { starterToContract } from "@scarn/core/pipeline-definitions/starters/application/list-starters";
-import type { StarterContract } from "@scarn/core/pipeline-definitions/starters/contracts/starter-contracts";
+import { libraryCatalog } from "@scarn/sdk/library";
+import { libraryEntryToContract } from "@scarn/core/pipeline-definitions/library/application/list-library-entries";
+import type { LibraryEntryContract } from "@scarn/core/pipeline-definitions/library/contracts/library-contracts";
 import { installDom } from "@/tests/support/install-dom";
 import {
   PROJECT_ID,
@@ -61,7 +61,7 @@ export type FakeChatMessage = {
 };
 
 export const state = {
-  starters: [] as StarterContract[],
+  library: [] as LibraryEntryContract[],
   latest: null as Latest | null,
   draft: {
     number: 1,
@@ -89,7 +89,10 @@ export const state = {
   drafts: [] as Record<string, unknown>[],
   draftResponses: [] as Response[],
   sessionSaves: 0,
+  saveBodies: [] as ({ baseKey?: string } | undefined)[],
   saveResponses: [] as Response[],
+  /** The latest draft's library pick, when it is one. */
+  libraryPick: null as Record<string, unknown> | null,
   pushed: [] as string[],
 };
 
@@ -110,7 +113,10 @@ const allDrafts = (): FakeDraftRead[] => {
 /** `GET …/drafts/latest`. */
 const latestDrafts = () => ({
   draft: state.latest
-    ? draftBody({ ...state.draft, latest: state.latest })
+    ? {
+        ...draftBody({ ...state.draft, latest: state.latest }),
+        libraryPick: state.libraryPick,
+      }
     : null,
 });
 
@@ -190,10 +196,10 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
               }),
             ),
         },
+        library: {
+          get: () => Promise.resolve(ok(state.library)),
+        },
         builder: {
-          starters: {
-            get: () => Promise.resolve(ok(state.starters)),
-          },
           conversations: {
             post: (body: Record<string, unknown>) => {
               state.opens.push(body);
@@ -223,6 +229,7 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
                         savedByTaskRunId: draft.savedByTaskRunId,
                         createdAt: draft.createdAt,
                         saved: draft.saved,
+                        libraryPick: null,
                       })),
                     ),
                   ),
@@ -242,8 +249,9 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
               },
             ),
             save: {
-              post: () => {
+              post: (body?: { baseKey?: string }) => {
                 state.sessionSaves += 1;
+                state.saveBodies.push(body);
                 return Promise.resolve(
                   state.saveResponses.shift() ?? sessionSaved("bug-repro"),
                 );
@@ -325,6 +333,7 @@ export const renderBuilder = (
     starterKey?: string | null;
     sessionId?: string | null;
     welcome?: boolean;
+    tag?: string | null;
     chatPollIntervalsMs?: { active: number; idle: number };
   } = {},
 ) =>
@@ -335,6 +344,7 @@ export const renderBuilder = (
         starterKey={props.starterKey ?? null}
         sessionId={props.sessionId ?? null}
         welcome={props.welcome ?? false}
+        tag={props.tag ?? null}
         chatPollIntervalsMs={props.chatPollIntervalsMs ?? SLOW_POLL}
       />,
     ),
@@ -344,7 +354,7 @@ export const renderBuilder = (
 const SLOW_POLL = { active: 60_000, idle: 60_000 };
 
 export const renderSession = (
-  starterKey: string | null = "bug-repro",
+  starterKey: string | null = "scarn/bug-repro",
   chatPollIntervalsMs?: { active: number; idle: number },
 ) =>
   renderBuilder({
@@ -353,23 +363,34 @@ export const renderSession = (
     ...(chatPollIntervalsMs ? { chatPollIntervalsMs } : {}),
   });
 
+/** The bug-repro library entry, with what a test reads of its default build. */
 export const bugRepro = () => {
-  const starter = state.starters.find((entry) => entry.key === "bug-repro");
-  if (!starter) throw new Error("No bug-repro starter");
-  return starter;
+  const entry = state.library.find((each) => each.ref === "scarn/bug-repro");
+  if (!entry?.bundle?.pipeline || entry.trigger === null) {
+    throw new Error("No bug-repro starter");
+  }
+  return {
+    ...entry,
+    bundle: entry.bundle,
+    trigger: entry.trigger,
+    pipeline: entry.bundle.pipeline.document,
+  };
 };
 
-export const draftOf = (starter: StarterContract): Latest => ({
-  steps: starter.steps,
-  pipeline: starter.pipeline,
-  automation: starter.automation,
+export const draftOf = (starter: LibraryEntryContract): Latest => ({
+  steps: (starter.bundle?.steps ?? []).map(({ base, ...step }) => {
+    void base;
+    return step;
+  }),
+  pipeline: starter.bundle?.pipeline?.document ?? null,
+  automation: starter.bundle?.automation?.document ?? null,
 });
 
 export const saveButton = (view: ReturnType<typeof render>, name = "Save") =>
   view.getByRole("button", { name }) as HTMLButtonElement;
 
 export function resetBuilderState(): void {
-  state.starters = STARTERS.map(starterToContract);
+  state.library = libraryCatalog.map(libraryEntryToContract);
   state.latest = draftOf(bugRepro());
   state.draft = {
     number: 1,
@@ -391,6 +412,8 @@ export function resetBuilderState(): void {
   state.drafts = [];
   state.draftResponses = [];
   state.sessionSaves = 0;
+  state.saveBodies = [];
   state.saveResponses = [];
+  state.libraryPick = null;
   state.pushed = [];
 }

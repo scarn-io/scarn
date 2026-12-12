@@ -32,13 +32,25 @@
  *
  * When `fn` throws a `StepError`, the runner also writes
  * `.scarn/tmp/code-step-error-<id>.json`; see `codeStepFailure`.
+ *
+ * A package entrypoint (`{ kind: "package" }`) doesn't use the checkout: the
+ * worker's library cache installs and checks the package first, then the
+ * runner (in `.scarn/tmp/`, since it imports no SDK) imports the module from
+ * the cache and calls the factory. A run on the host imports from the cache
+ * folder itself; a run in a container gets a copy of that folder under
+ * `.scarn/library-cache/`, removed afterwards, since only the workspace is
+ * mounted.
  */
 import { execFile } from "node:child_process";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { buildStepArtifactsDir } from "@scarn/sdk/contracts/step-artifact-submissions";
 import { createUuidV7 } from "../../../common/contracts/uuid-v7";
+import {
+  createLibraryCache,
+  type LibraryCache,
+} from "../../library-cache/library-cache";
 import {
   buildDockerEnvByName,
   dockerProcessEnv,
@@ -47,6 +59,8 @@ import { CODE_STEP_RUNNER_SCRIPT_SOURCE } from "./code-step-runner-script";
 import { codeStepFailure } from "./named-step-error";
 import { buildFindingsSubmissionPath } from "./process-project-work-findings";
 import { shQuote } from "./process-project-work-monitor-helpers";
+import type { CodeTaskEntrypoint } from "../contracts/task-run-contracts";
+import type { PackageEntrypoint } from "@scarn/sdk/contracts/package-entrypoint";
 
 const execFileAsync = promisify(execFile);
 
@@ -58,9 +72,10 @@ const CODE_STEP_RUNNER_SUFFIX = ".mjs";
 
 export type CodeStepRuntime = "bun" | "node";
 
-export type CodeStepEntrypoint = {
-  sourceFile: string;
-};
+export type CodeStepEntrypoint = CodeTaskEntrypoint;
+
+/** Workspace-relative folder where a container run's copy of a cached package lives. */
+export const LIBRARY_CACHE_WORKSPACE_RELATIVE_DIR = ".scarn/library-cache";
 
 export type ExecuteCodeStepInput = {
   environment: {
@@ -193,6 +208,7 @@ function buildRunnerInvocationScript(input: {
   findingsFilePath: string;
   artifactsDir: string;
   errorFilePath: string;
+  factoryFilePath: string | null;
 }): string {
   const runnerArgs = [
     shQuote(input.runnerScriptPath),
@@ -202,6 +218,7 @@ function buildRunnerInvocationScript(input: {
     shQuote(input.findingsFilePath),
     shQuote(input.artifactsDir),
     shQuote(input.errorFilePath),
+    ...(input.factoryFilePath ? [shQuote(input.factoryFilePath)] : []),
   ].join(" ");
   const enterWorkspace = `cd ${shQuote(input.workspaceFolder)} &&`;
 
@@ -263,6 +280,50 @@ async function removeStaleRunners(directory: string): Promise<void> {
   );
 }
 
+function describeEntrypoint(entrypoint: CodeStepEntrypoint): string {
+  return "kind" in entrypoint
+    ? `${entrypoint.package}@${entrypoint.resolvedVersion} ${entrypoint.module}#${entrypoint.factory}`
+    : entrypoint.sourceFile;
+}
+
+/**
+ * Installs a package entrypoint into the library cache and makes its module
+ * visible to the runner: the cache folder itself on the host, or a copy of it
+ * in the workspace for a container run (`hostCopyDir`, removed afterwards).
+ */
+async function placePackageModule(input: {
+  entrypoint: PackageEntrypoint;
+  environment: ExecuteCodeStepInput["environment"];
+  tmpId: string;
+  libraryCache: LibraryCache;
+}): Promise<{ runnerVisibleModulePath: string; hostCopyDir: string | null }> {
+  const installed = await input.libraryCache.install(input.entrypoint);
+  if (input.environment.runtimeContainerId === null) {
+    return { runnerVisibleModulePath: installed.modulePath, hostCopyDir: null };
+  }
+  const relativeCopyDir = path.posix.join(
+    LIBRARY_CACHE_WORKSPACE_RELATIVE_DIR,
+    input.tmpId,
+  );
+  const hostCopyDir = path.join(
+    input.environment.workspacePath,
+    relativeCopyDir,
+  );
+  await cp(installed.dir, hostCopyDir, { recursive: true });
+  const moduleInCache = path
+    .relative(installed.dir, installed.modulePath)
+    .split(path.sep)
+    .join(path.posix.sep);
+  return {
+    runnerVisibleModulePath: path.posix.join(
+      input.environment.workspaceFolder,
+      relativeCopyDir,
+      moduleInCache,
+    ),
+    hostCopyDir,
+  };
+}
+
 /**
  * Runs a `kind: "code"` step's entrypoint against the resolved runtime
  * environment and writes its result to the findings-submission file. Throws
@@ -277,12 +338,27 @@ export async function executeCodeStep(
   deps: {
     runCommand?: RunCodeStepCommand;
     onLog?: (message: string, details: Record<string, unknown>) => void;
+    /** Installs package entrypoints; defaults to `~/.scarn/library-cache`. */
+    libraryCache?: LibraryCache;
   } = {},
 ): Promise<void> {
   const runCommand = deps.runCommand ?? defaultRunCodeStepCommand;
   const tmpId = createUuidV7();
+  const entrypoint = input.entrypointJson;
+  const packageModule =
+    "kind" in entrypoint
+      ? await placePackageModule({
+          entrypoint,
+          environment: input.environment,
+          tmpId,
+          libraryCache: deps.libraryCache ?? createLibraryCache(),
+        })
+      : null;
 
-  const relativeRunnerDir = path.posix.dirname(input.entrypointJson.sourceFile);
+  const relativeRunnerDir =
+    "kind" in entrypoint
+      ? CODE_STEP_TMP_RELATIVE_DIR
+      : path.posix.dirname(entrypoint.sourceFile);
   const relativeRunnerScriptPath = path.posix.join(
     relativeRunnerDir,
     `${CODE_STEP_RUNNER_PREFIX}${tmpId}${CODE_STEP_RUNNER_SUFFIX}`,
@@ -321,10 +397,21 @@ export async function executeCodeStep(
     input.environment.workspaceFolder,
     relativeErrorFilePath,
   );
-  const runnerVisibleEntrypointPath = path.posix.join(
-    input.environment.workspaceFolder,
-    input.entrypointJson.sourceFile,
+  const relativeFactoryFilePath = path.posix.join(
+    CODE_STEP_TMP_RELATIVE_DIR,
+    `code-step-factory-${tmpId}.json`,
   );
+  const hostFactoryFilePath = path.join(
+    input.environment.workspacePath,
+    relativeFactoryFilePath,
+  );
+  const runnerVisibleEntrypointPath =
+    "kind" in entrypoint
+      ? (packageModule?.runnerVisibleModulePath ?? "")
+      : path.posix.join(
+          input.environment.workspaceFolder,
+          entrypoint.sourceFile,
+        );
   // Reuses `buildFindingsSubmissionPath` verbatim (same convention
   // `process-project-work-findings.ts` already validates/posts), rooted at
   // the runner-visible workspace folder rather than the host workspace path.
@@ -349,6 +436,16 @@ export async function executeCodeStep(
       JSON.stringify(input.inputJson ?? null),
       "utf8",
     );
+    if ("kind" in entrypoint) {
+      await writeFile(
+        hostFactoryFilePath,
+        JSON.stringify({
+          factory: entrypoint.factory,
+          options: entrypoint.options,
+        }),
+        "utf8",
+      );
+    }
 
     const shellCommand = buildRunnerInvocationScript({
       workspaceFolder: input.environment.workspaceFolder,
@@ -360,6 +457,13 @@ export async function executeCodeStep(
       findingsFilePath: runnerVisibleFindingsPath,
       artifactsDir: runnerVisibleArtifactsDir,
       errorFilePath: runnerVisibleErrorFilePath,
+      factoryFilePath:
+        "kind" in entrypoint
+          ? path.posix.join(
+              input.environment.workspaceFolder,
+              relativeFactoryFilePath,
+            )
+          : null,
     });
 
     const result = await runCommand({
@@ -375,7 +479,7 @@ export async function executeCodeStep(
       throw codeStepFailure({
         message:
           `Code task failed (exit code ${String(result.exitCode)}) ` +
-          `for ${input.entrypointJson.sourceFile} (step "${input.stepKey}")` +
+          `for ${describeEntrypoint(entrypoint)} (step "${input.stepKey}")` +
           (details ? `: ${details}` : ""),
         errorFileText: await readFile(hostErrorFilePath, "utf8").catch(
           () => null,
@@ -390,6 +494,10 @@ export async function executeCodeStep(
       rm(hostRunnerScriptPath, { force: true }),
       rm(hostInputFilePath, { force: true }),
       rm(hostErrorFilePath, { force: true }),
+      rm(hostFactoryFilePath, { force: true }),
+      ...(packageModule?.hostCopyDir
+        ? [rm(packageModule.hostCopyDir, { recursive: true, force: true })]
+        : []),
     ]);
   }
 }

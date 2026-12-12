@@ -69,7 +69,7 @@ function collectDefinitions(
 }
 
 /**
- * The highest local version of each step key, with the error names it
+ * Each local step by key (the last one wins), with the error names it
  * declares and, for an MCP tool step, the tool it calls; for a code step, the
  * MCP server keys it mounts. Takes handles or plain specs.
  */
@@ -77,10 +77,7 @@ export function buildLocalStepCatalog(
   steps: readonly StepDefinitionSpec[],
 ): StudioStepCatalog {
   const latest = new Map<string, StepDefinitionSpec>();
-  for (const step of steps.map(toStepSpec)) {
-    const current = latest.get(step.key);
-    if (!current || step.version > current.version) latest.set(step.key, step);
-  }
+  for (const step of steps.map(toStepSpec)) latest.set(step.key, step);
   return Object.fromEntries(
     [...latest.values()].map((step) => [
       step.key,

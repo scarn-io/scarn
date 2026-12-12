@@ -7,6 +7,9 @@ import type {
   PostApiPipelineDefinitionsResponses,
 } from "../../generated/types.gen";
 
+/** The git commit and branch a push was made from, sent with the request body. */
+type PushGit = { gitCommit?: string; gitBranch?: string };
+
 type RequestOptions = {
   headers?: Record<string, unknown> | undefined;
 };
@@ -99,11 +102,11 @@ const buildPipelineDefinitionsClient = (
       name: string;
       document?: Record<string, unknown>;
     },
-    options?: RequestOptions,
+    options?: RequestOptions & { git?: PushGit | undefined },
   ) =>
     unwrap(
       await pipelineDefinitions.createPipelineDefinition({
-        body: input,
+        body: { ...input, ...options?.git },
         headers: options?.headers,
       }),
     ),
@@ -114,12 +117,12 @@ const buildPipelineDefinitionsClient = (
   publishVersion: async (
     pipelineDefinitionId: string,
     document: Record<string, unknown>,
-    options?: RequestOptions,
+    options?: RequestOptions & { git?: PushGit | undefined },
   ) =>
     unwrap(
       await pipelineDefinitions.publishPipelineDefinitionVersion({
         path: { pipelineDefinitionId },
-        body: { document },
+        body: { document, ...options?.git },
         headers: options?.headers,
       }),
     ),

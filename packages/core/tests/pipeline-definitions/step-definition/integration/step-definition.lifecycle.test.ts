@@ -214,7 +214,8 @@ describe("step definition lifecycle", () => {
       ),
     );
 
-    expect(upserted.id).toBe(stepDefinitionId);
+    expect(upserted.id).not.toBe(stepDefinitionId);
+    expect(upserted.version).toBe(2);
     expect(upserted.environment).toEqual({
       kind: "inline",
       runtime: {
@@ -247,7 +248,7 @@ describe("step definition lifecycle", () => {
     });
 
     const reloaded = await unwrapAsync(
-      apiClient.api["step-definitions"]({ stepDefinitionId }).get({
+      apiClient.api["step-definitions"]({ stepDefinitionId: upserted.id }).get({
         headers: { ...authHeaders },
       }),
     );
@@ -270,7 +271,7 @@ describe("step definition lifecycle", () => {
       ),
     );
 
-    expect(upserted.id).toBe(stepDefinitionId);
+    expect(upserted.key).toBe(createPayload.key);
     expect(upserted.environment).toEqual({
       kind: "inline",
       runtime: { kind: "host" },
@@ -289,7 +290,7 @@ describe("step definition lifecycle", () => {
       ),
     );
 
-    expect(upserted.id).toBe(stepDefinitionId);
+    expect(upserted.key).toBe(createPayload.key);
     expect(upserted.errors).toEqual(["Unclear", "MissingContext"]);
   });
 

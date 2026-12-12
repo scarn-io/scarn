@@ -3,12 +3,12 @@
  * the deps, where drafts go and the `base` check.
  */
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { canonicalJson } from "@scarn/core/lib/canonical-json";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import { stepContent } from "@scarn/core/pipeline-definitions/step-definition/domain/step-content";
 import { createStepDefinitionInputSchema } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 import {
   resolveStepDefinitionTaskExecutionConfig,
@@ -27,6 +27,7 @@ import {
   BuilderBundleStaleBaseError,
   type BuilderBundlePartKind,
 } from "../domain/builder-bundle-conflict-error";
+import type { VersionOrigin } from "../domain/version-origin";
 import type { BuilderDraftRepo } from "./builder-draft-repo";
 import type { BuilderSessionDeps } from "./builder-session";
 
@@ -53,6 +54,10 @@ export type BuilderDraftTarget = {
   projectId: UuidV7;
   sessionId: UuidV7;
   savedByTaskRunId: UuidV7 | null;
+  /** The person saving, or the user who claimed the run an agent saves from. */
+  createdByUserId: UuidV7 | null;
+  /** Where new versions come from; `builder` unless a library pick saves them. */
+  origin?: VersionOrigin | undefined;
 };
 
 /** A bundle with every item's `base`, as `saveBuilderDraftsBodySchema` parses it. */
@@ -66,24 +71,6 @@ export type BuilderBundle = {
 };
 
 export type DraftedStep = SaveBuilderDraftsResult["steps"][number];
-
-/** What decides a step's behaviour, so equal content compares equal. */
-const stepContent = (step: StepDefinitionEntity): string => {
-  const {
-    id,
-    createdAt,
-    updatedAt,
-    version,
-    status,
-    builderSessionId,
-    savedByTaskRunId,
-    baseVersion,
-    ...content
-  } = step.toJSON();
-  void [id, createdAt, updatedAt, version, status];
-  void [builderSessionId, savedByTaskRunId, baseVersion];
-  return canonicalJson(content);
-};
 
 /**
  * `base` against the key's active version (ADR 0029 decision 4): creating a
@@ -153,6 +140,8 @@ export const draftStep = async (
     builderSessionId: target.sessionId,
     savedByTaskRunId: target.savedByTaskRunId,
     baseVersion: base,
+    origin: target.origin ?? "builder",
+    createdByUserId: target.createdByUserId,
     createdAt: now,
     updatedAt: now,
   });

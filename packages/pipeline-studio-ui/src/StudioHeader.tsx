@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { TEMPLATES_PATH, type Route } from "./router";
+import { LIBRARY_PATH, type Route } from "./router";
 import { Link } from "./router-react";
 import type { StudioTheme } from "./theme";
 
 /**
- * The header every screen shares: the Pipelines | Templates tabs, whatever
+ * The header every screen shares: the Pipelines | Library tabs, whatever
  * controls the screen adds (the pipeline picker), and the theme toggle.
  */
 export function StudioHeader({
@@ -32,11 +32,11 @@ export function StudioHeader({
             Pipelines
           </Link>
           <Link
-            href={TEMPLATES_PATH}
+            href={LIBRARY_PATH}
             className="studio-tab"
             aria-current={onTemplates ? "page" : undefined}
           >
-            Templates
+            Library
           </Link>
         </nav>
         {children}

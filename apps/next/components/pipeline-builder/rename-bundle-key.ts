@@ -7,12 +7,12 @@ import type {
   AnyJsonObject,
   AnyJsonValue,
 } from "@scarn/core/common/contracts/json";
-import type { StarterStepDefinitionContract } from "@scarn/core/pipeline-definitions/starters/contracts/starter-contracts";
+import type { BuilderStepDefinitionContract } from "@scarn/core/pipeline-definitions/builder/contracts/builder-bundle-contracts";
 
 export type BundlePartKind = "step" | "pipeline" | "automation";
 
 export type BuilderBundle = {
-  steps: StarterStepDefinitionContract[];
+  steps: BuilderStepDefinitionContract[];
   pipeline: AnyJsonObject;
   automation: AnyJsonObject | null;
 };

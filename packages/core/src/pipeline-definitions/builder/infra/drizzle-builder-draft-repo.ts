@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import type { VersionOrigin } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
   automationVersions,
@@ -278,11 +279,21 @@ export class DrizzleBuilderDraftRepo implements BuilderDraftRepo {
   async activate(
     { stepIds, pipelineVersionIds, automationVersionIds }: BuilderDraftIds,
     dbExecutor: DbExecutor,
+    {
+      setupId = null,
+      origin = null,
+    }: { setupId?: UuidV7 | null; origin?: VersionOrigin | null } = {},
   ) {
+    const withOrigin = origin === null ? {} : { origin };
     if (stepIds.length > 0) {
       await dbExecutor
         .update(stepDefinitions)
-        .set({ status: "active", updatedAt: new Date() })
+        .set({
+          status: "active",
+          updatedAt: new Date(),
+          ...(setupId === null ? {} : { setupId }),
+          ...withOrigin,
+        })
         .where(
           and(
             inArray(stepDefinitions.id, [...stepIds]),
@@ -293,7 +304,7 @@ export class DrizzleBuilderDraftRepo implements BuilderDraftRepo {
     if (pipelineVersionIds.length > 0) {
       await dbExecutor
         .update(pipelineGraphVersions)
-        .set({ status: "active" })
+        .set({ status: "active", ...withOrigin })
         .where(
           and(
             inArray(pipelineGraphVersions.id, [...pipelineVersionIds]),
@@ -304,7 +315,7 @@ export class DrizzleBuilderDraftRepo implements BuilderDraftRepo {
     if (automationVersionIds.length > 0) {
       await dbExecutor
         .update(automationVersions)
-        .set({ status: "active" })
+        .set({ status: "active", ...withOrigin })
         .where(
           and(
             inArray(automationVersions.id, [...automationVersionIds]),

@@ -7,6 +7,8 @@ import {
   WorkItemsRefusedError,
 } from "../src/definitions/steps";
 import { githubIssueImport, type GitHubIssue } from "../src/library/github";
+import { stepPackageFactory } from "../src/library";
+import { stepSpecToUpsertBody } from "../src/definitions/steps/step-spec-body";
 import {
   GITHUB_CURSOR_OVERLAP_MS,
   runGitHubIssueImport,
@@ -295,5 +297,32 @@ describe("githubIssueImport", () => {
         ...(patch as object),
       }),
     ).toThrow(message);
+  });
+});
+
+describe("githubIssueImport from stored (JSON) options", () => {
+  const branded = {
+    key: "import-github",
+    repos: ["acme/web"] as const,
+    auth: { type: "apiKey" as const, token: Env.secret("GH_TOKEN") },
+  };
+
+  test("rebuilds the same step as the branded Env ref", () => {
+    const revived = githubIssueImport(
+      JSON.parse(JSON.stringify(branded)) as typeof branded,
+    );
+    expect(stepSpecToUpsertBody(toStepSpec(revived))).toEqual(
+      stepSpecToUpsertBody(toStepSpec(githubIssueImport(branded))),
+    );
+  });
+
+  test("its package factory options rebuild the same step", () => {
+    const step = githubIssueImport(branded);
+    const stored = JSON.parse(
+      JSON.stringify(stepPackageFactory(step)?.options),
+    ) as typeof branded;
+    expect(stepSpecToUpsertBody(toStepSpec(githubIssueImport(stored)))).toEqual(
+      stepSpecToUpsertBody(toStepSpec(step)),
+    );
   });
 });

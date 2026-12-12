@@ -137,6 +137,21 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
     fixtures: "pipeline-definitions/step-definition/fixtures",
   },
   {
+    table: "setups",
+    columns: ["options_json"],
+    status: "versioned",
+    reader: "pipeline-definitions/setup/contracts/setup-options-stored.ts",
+    fixtures: "pipeline-definitions/setup/fixtures",
+  },
+  {
+    table: "builder_library_picks",
+    columns: ["options_json"],
+    status: "versioned",
+    reader:
+      "pipeline-definitions/builder/contracts/library-pick-options-stored.ts",
+    fixtures: "pipeline-definitions/builder/fixtures",
+  },
+  {
     table: "secrets",
     columns: ["metadata_json"],
     status: "versioned",

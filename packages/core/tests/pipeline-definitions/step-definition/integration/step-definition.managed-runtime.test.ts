@@ -256,14 +256,14 @@ describe("step definition managedRuntime", () => {
           { headers: { ...authHeaders } },
         ),
       );
-      expect(switched.id).toBe(created.id);
+      expect(switched.id).not.toBe(created.id);
       expect(switched.environment).toEqual({
         kind: "inline",
         runtime: { kind: "managed", id: "node24" },
       });
 
       const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({ stepDefinitionId: created.id }).get(
+        apiClient.api["step-definitions"]({ stepDefinitionId: switched.id }).get(
           {
             headers: { ...authHeaders },
           },
@@ -276,7 +276,7 @@ describe("step definition managedRuntime", () => {
           headers: { ...authHeaders },
         }),
       );
-      expect(cleared.id).toBe(created.id);
+      expect(cleared.version).toBe(switched.version + 1);
       expect(cleared.environment).toBeNull();
     },
   );

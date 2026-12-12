@@ -6,7 +6,7 @@ import { readProjectConfig } from "@scarn/worker";
 import { connectApi } from "./cli-api-client";
 
 /**
- * Every command that takes a project — `work`, `pipelines push`/`pull`/`design`
+ * Every command that takes a project — `work`, `pipelines push`/`design`
  * — accepts it as `owner/slug` (positional, or `"project"` in
  * `.scarn/scarn.jsonc`) and resolves it to the project id here, once, before
  * doing anything else. Failures throw a `ProjectRefError` that names the ref
@@ -17,7 +17,6 @@ import { connectApi } from "./cli-api-client";
 export const PROJECT_ACTIONS = {
   work: "run work for",
   push: "push pipelines to",
-  pull: "pull pipelines from",
   design: "design pipelines for",
   validate: "validate pipelines for",
   build: "build pipelines for",

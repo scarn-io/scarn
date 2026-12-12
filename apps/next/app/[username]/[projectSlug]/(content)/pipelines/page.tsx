@@ -3,6 +3,7 @@ import { getScarnApiRequestHeaders } from "@/app/_lib/scarn-api-client";
 import { resolveProjectBySlug } from "@/app/(protected)/projects/_lib/project-work-items-server";
 import { isProjectMember } from "@/app/_lib/project-membership";
 import { PipelinePageTabs } from "@/components/pipelines/pipeline-page-tabs";
+import { parseOwnerFilter } from "@/components/pipelines/owner-filter";
 import { notFound } from "next/navigation";
 
 const getSingleValue = (value: string | string[] | undefined) =>
@@ -40,6 +41,7 @@ export default async function ProjectPipelinesPage({
       selectedPipelineDefinitionId={
         getSingleValue(resolvedSearchParams["pipelineDefinitionId"]) ?? null
       }
+      owner={parseOwnerFilter(getSingleValue(resolvedSearchParams["owner"]))}
     />
   );
 }

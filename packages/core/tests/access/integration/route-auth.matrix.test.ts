@@ -216,7 +216,7 @@ const matrix: readonly MatrixEntry[] = [
     403,
   ),
   // Builder
-  route("GET", "/api/projects/:projectId/builder/starters", 403),
+  route("GET", "/api/projects/:projectId/library", 403),
   route(
     "POST",
     "/api/projects/:projectId/builder/sessions/:sessionId/drafts",
@@ -228,6 +228,21 @@ const matrix: readonly MatrixEntry[] = [
     "/api/projects/:projectId/builder/sessions/:sessionId/save",
     403,
   ),
+  route("POST", "/api/projects/:projectId/setups", 403, {
+    body: () => ({
+      entryRef: "scarn/bug-repro",
+      options: {},
+      baseKey: `matrix-${crypto.randomUUID().slice(0, 8)}`,
+    }),
+  }),
+  route("GET", "/api/projects/:projectId/setups/:setupId", 403),
+  route("GET", "/api/projects/:projectId/setups/by-key/:key", 403),
+  route("GET", "/api/projects/:projectId/setups/:setupId/code", 403),
+  route("POST", "/api/projects/:projectId/setups/:setupId/reconfigure", 403, {
+    body: () => ({ options: {} }),
+  }),
+  route("POST", "/api/projects/:projectId/setups/:setupId/upgrade", 403),
+  route("DELETE", "/api/projects/:projectId/setups/:setupId", 403),
   route(
     "GET",
     "/api/projects/:projectId/builder/sessions/:sessionId/drafts/latest",

@@ -4,7 +4,7 @@ import {
   formatOptionalSettings,
   formatSetupLabel,
   formatStepCount,
-  hasStepConflicts,
+  hasKeyConflicts,
 } from "./template-card-labels";
 
 const optional = (label: string) => ({ label, required: false });
@@ -18,7 +18,7 @@ describe("formatStepCount", () => {
 });
 
 describe("formatEntryKind", () => {
-  test("names what the template's file defines", () => {
+  test("names what the written module defines", () => {
     expect(
       formatEntryKind({ entry: { kind: "pipeline", key: "wayfinder" } }),
     ).toBe("Pipeline");
@@ -57,17 +57,20 @@ describe("formatOptionalSettings", () => {
   });
 });
 
-describe("hasStepConflicts", () => {
-  test("is true only when step keys are taken", () => {
+describe("hasKeyConflicts", () => {
+  test("is true when the base key or a step key is taken", () => {
     const conflicts = {
+      baseKeyTaken: false,
       takenStepKeys: [],
-      entryKeyTaken: true,
-      nextEntryKey: "wayfinder-2",
+      nextBaseKey: "wayfinder",
     };
-    expect(hasStepConflicts({ conflicts })).toBe(false);
+    expect(hasKeyConflicts({ conflicts })).toBe(false);
     expect(
-      hasStepConflicts({
-        conflicts: { ...conflicts, takenStepKeys: ["plan"] },
+      hasKeyConflicts({ conflicts: { ...conflicts, baseKeyTaken: true } }),
+    ).toBe(true);
+    expect(
+      hasKeyConflicts({
+        conflicts: { ...conflicts, takenStepKeys: ["wayfinder-plan"] },
       }),
     ).toBe(true);
   });

@@ -253,6 +253,41 @@ function isHelperEntry(
   return typeof entry === "object" && helperEntries.has(entry);
 }
 
+/**
+ * An `Env.*` value that went through JSON (stored factory options lose the
+ * helper branding) rebuilt by calling the same `Env.*` helper, so it is
+ * indistinguishable from the original. Strings, already-branded values and
+ * anything that isn't an `Env` shape are returned unchanged.
+ */
+export function reviveEnvRef<T>(value: T): T {
+  if (typeof value !== "object" || value === null || helperEntries.has(value)) {
+    return value;
+  }
+  const record = value as Partial<Record<string, unknown>>;
+  const applies = record["applies"] as EnvVarApplies | undefined;
+  if (record["kind"] === "secret" && typeof record["secretName"] === "string") {
+    return Env.secret(record["secretName"], { applies }) as T;
+  }
+  if (record["kind"] === "inherit") {
+    return Env.inherit({
+      from: record["from"] as string | undefined,
+      secret: record["secret"] === true,
+      optional: record["optional"] === true,
+      default: record["default"] as string | undefined,
+      applies,
+    } as InheritOpts) as T;
+  }
+  if (record["kind"] === "value" && typeof record["value"] === "string") {
+    return Env.value({
+      value: record["value"],
+      secret: record["secret"] === true,
+      unsafeAllowStatic: record["unsafeAllowStatic"] === true,
+      applies,
+    }) as T;
+  }
+  return value;
+}
+
 function assertNotStaticSecret(
   name: string,
   value: string,

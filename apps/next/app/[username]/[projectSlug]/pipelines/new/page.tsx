@@ -49,6 +49,7 @@ export default async function NewPipelinePage({
       starterKey={getSingleValue(query["starter"]) ?? null}
       sessionId={getSingleValue(query["session"]) ?? null}
       welcome={getSingleValue(query["welcome"]) === "1"}
+      tag={getSingleValue(query["tag"]) ?? null}
     />
   );
 }

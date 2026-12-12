@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "optionsJson": {
+    "label": "bug",
+    "repo": { "owner": "example-org", "name": "example-repo" },
+    "token": { "kind": "secret", "name": "EXAMPLE_TOKEN" },
+    "maxAttempts": 3,
+    "notify": null
+  }
+}

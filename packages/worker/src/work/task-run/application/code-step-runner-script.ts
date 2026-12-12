@@ -26,7 +26,14 @@
  * counts), the runner also writes `{ name, code, message }` to the error file
  * for `execute-code-step.ts` to report as the Task's error.
  *
- * argv: `<entrypointAbsPath> <stepKey> <inputFileAbsPath> <findingsFileAbsPath> <artifactsDirAbsPath> <errorFileAbsPath>`.
+ * Package mode: when a seventh argument names a factory file
+ * (`{ "factory": "...", "options": {...} }`), the entrypoint is a package's
+ * module in the worker's library cache. The runner calls the named export
+ * with `options`, checks it returned a code step whose key is `stepKey`, and
+ * runs that step's `fn`. No `@scarn/sdk` is imported, so the runner can sit
+ * anywhere.
+ *
+ * argv: `<entrypointAbsPath> <stepKey> <inputFileAbsPath> <findingsFileAbsPath> <artifactsDirAbsPath> <errorFileAbsPath> [<factoryFileAbsPath>]`.
  * Every failure is an exit code of 1 with a message on stderr.
  */
 export const CODE_STEP_RUNNER_SCRIPT_SOURCE = `
@@ -94,6 +101,38 @@ async function readInstalledSdkVersion() {
   }
 }
 
+function isCodeStep(value) {
+  if (value === null || (typeof value !== "object" && typeof value !== "function")) {
+    return false;
+  }
+  return (
+    typeof value.key === "string" &&
+    typeof value.name === "string" &&
+    value.kind === "code" &&
+    typeof value.entrypoint?.fn === "function"
+  );
+}
+
+async function stepFnFromFactory(mod, factoryFilePath, stepKey, entrypointPath) {
+  const { factory: factoryName, options } = JSON.parse(
+    await readFile(factoryFilePath, "utf8"),
+  );
+  const factory = mod[factoryName];
+  if (typeof factory !== "function") {
+    throw new Error(\`\${entrypointPath} does not export a function named "\${factoryName}"\`);
+  }
+  const step = await factory(options);
+  if (!isCodeStep(step)) {
+    throw new Error(\`\${factoryName}(options) did not return a code step\`);
+  }
+  if (step.key !== stepKey) {
+    throw new Error(
+      \`\${factoryName}(options) returned the step "\${step.key}", not "\${stepKey}"\`,
+    );
+  }
+  return step.entrypoint.fn;
+}
+
 async function main() {
   const [
     ,
@@ -104,6 +143,7 @@ async function main() {
     findingsFilePath,
     artifactsDir,
     errorFilePath,
+    factoryFilePath,
   ] = process.argv;
   if (
     !entrypointPath ||
@@ -143,44 +183,54 @@ async function main() {
     return;
   }
 
-  let findCodeStepInModule;
-  try {
-    ({ findCodeStepInModule } = await import("@scarn/sdk/code-step-lookup"));
-  } catch (error) {
-    console.error(
-      \`scarn code-step runner: the installed @scarn/sdk is too old for inline code steps; upgrade it (installed version: \${
-        await readInstalledSdkVersion()
-      }; \${error instanceof Error ? error.message : String(error)})\`,
-    );
-    process.exitCode = 1;
-    return;
-  }
-  if (typeof findCodeStepInModule !== "function") {
-    console.error(
-      \`scarn code-step runner: the installed @scarn/sdk is too old for inline code steps; upgrade it (installed version: \${
-        await readInstalledSdkVersion()
-      })\`,
-    );
-    process.exitCode = 1;
-    return;
-  }
-
   let fn;
-  try {
-    fn = findCodeStepInModule(mod, stepKey);
-  } catch (error) {
-    console.error(
-      \`scarn code-step runner: \${error instanceof Error ? error.message : String(error)}\`,
-    );
-    process.exitCode = 1;
-    return;
-  }
-  if (typeof fn !== "function") {
-    console.error(
-      \`scarn code-step runner: no code step with key "\${stepKey}" exported by \${entrypointPath}\`,
-    );
-    process.exitCode = 1;
-    return;
+  if (factoryFilePath) {
+    try {
+      fn = await stepFnFromFactory(mod, factoryFilePath, stepKey, entrypointPath);
+    } catch (error) {
+      console.error(\`scarn code-step runner: \${describeError(error)}\`);
+      process.exitCode = 1;
+      return;
+    }
+  } else {
+    let findCodeStepInModule;
+    try {
+      ({ findCodeStepInModule } = await import("@scarn/sdk/code-step-lookup"));
+    } catch (error) {
+      console.error(
+        \`scarn code-step runner: the installed @scarn/sdk is too old for inline code steps; upgrade it (installed version: \${
+          await readInstalledSdkVersion()
+        }; \${error instanceof Error ? error.message : String(error)})\`,
+      );
+      process.exitCode = 1;
+      return;
+    }
+    if (typeof findCodeStepInModule !== "function") {
+      console.error(
+        \`scarn code-step runner: the installed @scarn/sdk is too old for inline code steps; upgrade it (installed version: \${
+          await readInstalledSdkVersion()
+        })\`,
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    try {
+      fn = findCodeStepInModule(mod, stepKey);
+    } catch (error) {
+      console.error(
+        \`scarn code-step runner: \${error instanceof Error ? error.message : String(error)}\`,
+      );
+      process.exitCode = 1;
+      return;
+    }
+    if (typeof fn !== "function") {
+      console.error(
+        \`scarn code-step runner: no code step with key "\${stepKey}" exported by \${entrypointPath}\`,
+      );
+      process.exitCode = 1;
+      return;
+    }
   }
 
   try {

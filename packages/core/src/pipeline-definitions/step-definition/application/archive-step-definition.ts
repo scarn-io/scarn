@@ -16,6 +16,8 @@ import {
   type StepDefinitionContractDeps,
   loadStepDefinitionContract,
 } from "./load-step-definition-contracts";
+import type { SetupRepo } from "@scarn/core/pipeline-definitions/setup/application/setup-repo";
+import { assertKeysNotOwnedBySetup } from "@scarn/core/pipeline-definitions/setup/application/setup-ownership-guard";
 
 export const archiveStepDefinition = async (
   input: GetStepDefinitionInput,
@@ -24,12 +26,14 @@ export const archiveStepDefinition = async (
     stepDefinitionRepo,
     concurrencyGroupRepo,
     taskExecutionConfigRepo,
+    setupRepo,
     timeProvider,
     dbExecutor,
   }: StepDefinitionContractDeps & {
     userAuthz: UserAuthorizationService;
     stepDefinitionRepo: StepDefinitionRepo;
     concurrencyGroupRepo: ConcurrencyGroupRepo;
+    setupRepo: SetupRepo;
     timeProvider: TimeProvider;
     dbExecutor?: DbExecutor | undefined;
   },
@@ -52,6 +56,12 @@ export const archiveStepDefinition = async (
   });
 
   const archive = async (tx: DbExecutor) => {
+    await assertKeysNotOwnedBySetup(
+      existingStepDefinition.projectId,
+      [{ definitionKind: "step", key: existingStepDefinition.key }],
+      { setupRepo },
+      tx,
+    );
     const now = timeProvider.now();
     const archived = await stepDefinitionRepo.save(
       existingStepDefinition.archive(now),

@@ -16,6 +16,7 @@ import type { UuidV7 } from "../../../common/contracts/uuid-v7";
 import type { MachineReport } from "../infra/machine-report";
 import type { ArtifactStore } from "../../../artifacts/artifact-store/domain/artifact-store";
 import type { RunCodeStepCommand } from "../application/execute-code-step";
+import type { LibraryCache } from "../../library-cache/library-cache";
 import type { McpToolCaller } from "../application/mcp-tool-caller";
 import type { FakeAiServer } from "../infra/fake-ai/fake-ai-server";
 import type {
@@ -691,6 +692,11 @@ export type ProcessProjectWorkDeps = {
    * provides. Defaults to `defaultRunCodeStepCommand` when omitted.
    */
   runCodeStepCommand?: RunCodeStepCommand | undefined;
+  /**
+   * Installs a package code step's package. Defaults to the cache in
+   * `~/.scarn/library-cache`; tests pass one with a fake fetcher.
+   */
+  libraryCache?: LibraryCache | undefined;
   /**
    * Calls the tool of a `kind: "mcp_tool"` task run. Defaults to
    * `SdkMcpToolCaller` when omitted; unit tests pass a fake.

@@ -193,8 +193,10 @@ describe("step definition put endpoint: task execution configs", () => {
         { headers },
       ),
     );
-    const second = await configIdOf(created.id);
+    const second = await configIdOf(changed.id);
 
+    expect(changed.id).not.toBe(created.id);
+    expect(await configIdOf(created.id)).toBe(first);
     expect(changed.repo).toEqual({
       mode: "readWrite",
       message: "fix: {{result.summary}}",

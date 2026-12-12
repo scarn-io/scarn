@@ -15,7 +15,6 @@ describe("defineStep", () => {
       agentPrompt: "Do the work.",
     });
     expect(spec).toMatchObject({
-      version: 1,
       kind: "user_defined",
       status: "active",
       description: null,
@@ -24,6 +23,17 @@ describe("defineStep", () => {
       resultSchemaJson: null,
       opencodeMcpJson: null,
     });
+    expect("version" in spec).toBe(false);
+  });
+
+  test("keeps a deprecated version so push can warn about it", () => {
+    const spec = defineStep({
+      key: "my-step",
+      name: "My Step",
+      version: 3,
+      agentPrompt: "Do the work.",
+    });
+    expect(spec.version).toBe(3);
   });
 
   test("supports function agent prompts with scoped prompt tokens", () => {

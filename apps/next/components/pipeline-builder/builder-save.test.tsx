@@ -2,6 +2,8 @@
  * The builder's Save: it saves the session and says what happens next. A
  * session that opened without a draft (a key clash) offers Rename, which
  * drafts the bundle under the new key; a stale base says who changed what.
+ * The header's Key is the setup's base key; keys Save would take from git
+ * or another setup offer only a rename to a free one.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
@@ -55,6 +57,11 @@ describe("BuilderPage Save", () => {
     );
     expect(
       next
+        .getByRole("link", { name: "Open setup bug-repro" })
+        .getAttribute("href"),
+    ).toBe("/alice/demo/pipelines/setups/bug-repro");
+    expect(
+      next
         .getByRole("link", { name: "Pipelines & Automations" })
         .getAttribute("href"),
     ).toBe("/alice/demo/pipelines");
@@ -79,11 +86,7 @@ describe("BuilderPage Save", () => {
       ),
     ).toBeTruthy();
     expect(state.drafts).toEqual([
-      {
-        steps: starter.steps.map((step) => ({ ...step, base: null })),
-        pipeline: { base: null, document: starter.pipeline },
-        automation: { base: null, document: starter.automation },
-      },
+      starter.bundle,
     ]);
     expect(
       within(view.getByRole("list", { name: "Pipeline graph" })).getByText(
@@ -159,5 +162,92 @@ describe("BuilderPage Save", () => {
     await waitFor(() => {
       expect(saveButton(view).disabled).toBe(false);
     });
+  });
+
+  test("the Key field shows the pipeline's key and Save sends the one typed", async () => {
+    const view = renderSession();
+    await view.findByRole("list", { name: "Pipeline graph" });
+    const key = view.getByRole("textbox", { name: "Key" }) as HTMLInputElement;
+    expect(key.value).toBe(bugRepro().pipeline["key"] as string);
+
+    fireEvent.change(key, { target: { value: "triage" } });
+    fireEvent.click(view.getByRole("button", { name: "Set key" }));
+    fireEvent.click(saveButton(view));
+
+    expect(await view.findByText("On")).toBeTruthy();
+    expect(state.saveBodies).toEqual([{ baseKey: "triage" }]);
+    expect(state.drafts).toEqual([]);
+  });
+
+  test("the Key field on a library pick's draft picks the entry again under the new key", async () => {
+    state.libraryPick = {
+      entryRef: "scarn/bug-repro",
+      resolvedVersion: "1.0.0",
+      options: {},
+      baseKey: "bugs",
+    };
+    const view = renderSession();
+    await view.findByRole("list", { name: "Pipeline graph" });
+    const key = view.getByRole("textbox", { name: "Key" }) as HTMLInputElement;
+    expect(key.value).toBe("bugs");
+
+    fireEvent.change(key, { target: { value: "bugs-web" } });
+    fireEvent.click(view.getByRole("button", { name: "Set key" }));
+
+    await waitFor(() => {
+      expect(state.drafts).toEqual([
+        { entry: "scarn/bug-repro", options: {}, baseKey: "bugs-web" },
+      ]);
+    });
+    await waitFor(() => {
+      expect(saveButton(view).disabled).toBe(false);
+    });
+    fireEvent.click(saveButton(view));
+    expect(await view.findByText("On")).toBeTruthy();
+    expect(state.saveBodies).toEqual([{}]);
+  });
+
+  test("keys taken on Save name each owner and offer only a rename to the suggested key", async () => {
+    state.saveResponses = [
+      problem(409, "SETUP_KEY_TAKEN", "Saving as bug-repro would reuse keys", {
+        baseKey: "bug-repro",
+        clashes: [
+          {
+            definitionKind: "step",
+            key: "bug-repro-evaluate-bug-report",
+            owner: { kind: "git" },
+          },
+          {
+            definitionKind: "pipeline",
+            key: "bug-repro",
+            owner: { kind: "setup", key: "bugs" },
+          },
+        ],
+        suggestedBaseKey: "bug-repro-2",
+      }),
+    ];
+    const view = renderSession();
+    await view.findByRole("list", { name: "Pipeline graph" });
+
+    fireEvent.click(saveButton(view));
+
+    const taken = within(await view.findByRole("list", { name: "Taken keys" }));
+    expect(
+      taken.getByText("step bug-repro-evaluate-bug-report (in git)"),
+    ).toBeTruthy();
+    expect(taken.getByText("pipeline bug-repro (setup bugs)")).toBeTruthy();
+    expect(view.queryByRole("button", { name: "Replace" })).toBeNull();
+    expect(view.queryByRole("button", { name: "Rename" })).toBeNull();
+    expect(view.queryByText("On")).toBeNull();
+
+    fireEvent.click(view.getByRole("button", { name: "Rename to bug-repro-2" }));
+
+    expect(
+      (view.getByRole("textbox", { name: "Key" }) as HTMLInputElement).value,
+    ).toBe("bug-repro-2");
+    expect(view.queryByRole("list", { name: "Taken keys" })).toBeNull();
+    fireEvent.click(saveButton(view));
+    expect(await view.findByText("On")).toBeTruthy();
+    expect(state.saveBodies).toEqual([{}, { baseKey: "bug-repro-2" }]);
   });
 });

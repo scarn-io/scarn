@@ -2,9 +2,10 @@ import { Elysia } from "elysia";
 import { z } from "zod";
 import type { AppContext } from "@scarn/core/lib/di";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { listStarters } from "@scarn/core/pipeline-definitions/starters/application/list-starters";
-import { starterSchema } from "@scarn/core/pipeline-definitions/starters/contracts/starter-contracts";
+import { listLibraryEntries } from "@scarn/core/pipeline-definitions/library/application/list-library-entries";
+import { libraryEntryListSchema } from "@scarn/core/pipeline-definitions/library/contracts/library-contracts";
 import { saveBuilderDrafts } from "@scarn/core/pipeline-definitions/builder/application/save-builder-drafts";
+import { saveLibraryPick } from "@scarn/core/pipeline-definitions/builder/application/save-library-pick";
 import { saveBuilderSession } from "@scarn/core/pipeline-definitions/builder/application/save-builder-session";
 import {
   getBuilderDraft,
@@ -17,10 +18,13 @@ import {
   builderDraftSchema,
   builderSessionDraftsSchema,
   builderSessionParamsSchema,
-  saveBuilderDraftsBodySchema,
+  saveBuilderDraftsRequestSchema,
   saveBuilderDraftsResultSchema,
-  saveBuilderSessionResultSchema,
 } from "@scarn/core/pipeline-definitions/builder/contracts/builder-bundle-contracts";
+import {
+  saveBuilderSessionBodySchema,
+  saveBuilderSessionSetupResultSchema,
+} from "@scarn/core/pipeline-definitions/builder/contracts/save-builder-session-contracts";
 import { Result } from "@scarn/core/lib/result";
 import { createDesignerConversation } from "@scarn/core/conversations/conversation/application/create-designer-conversation";
 import {
@@ -36,26 +40,31 @@ const projectParamsSchema = z.object({ projectId: uuidV7Schema });
 
 const tags = ["Builder"];
 
-/** The pipeline builder: the starters a member can begin from, opening a designer chat, and its session's drafts and Save. */
+/** The pipeline builder: the library entries a member can begin from, opening a designer chat, and its session's drafts and Save. */
 export const createBuilderRoutes = (appContext: AppContext) =>
   new Elysia()
     .use(createAuthenticated(appContext.createUserAuthorizationService))
     .get(
-      "/projects/:projectId/builder/starters",
+      "/projects/:projectId/library",
       {
         params: projectParamsSchema,
         response: responseSchemas({
-          200: z.array(starterSchema),
+          200: libraryEntryListSchema,
           400: apiErrorResponseSchema,
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
           404: apiErrorResponseSchema,
           500: apiErrorResponseSchema,
         }),
-        detail: { operationId: "listBuilderStarters", tags },
+        detail: {
+          operationId: "listLibraryEntries",
+          tags,
+          description:
+            "Every library entry Scarn ships, starters first: its copy, its options' JSON schema and example, and its default build (default options under its default base key) as a builder bundle with every item `base: null`. Entries the builder can't hold yet are listed with `openable: false`, a null `bundle` and `unavailableReason`. Requires `executions:read`.",
+        },
       },
       async ({ params, auth }) =>
-        await listStarters(projectParamsSchema.parse(params).projectId, {
+        await listLibraryEntries(projectParamsSchema.parse(params).projectId, {
           userAuthz: auth.userAuthz,
         }),
     )
@@ -63,7 +72,7 @@ export const createBuilderRoutes = (appContext: AppContext) =>
       "/projects/:projectId/builder/sessions/:sessionId/drafts",
       {
         params: builderSessionParamsSchema,
-        body: saveBuilderDraftsBodySchema,
+        body: saveBuilderDraftsRequestSchema,
         response: responseSchemas({
           200: saveBuilderDraftsResultSchema,
           400: apiErrorResponseSchema,
@@ -78,25 +87,28 @@ export const createBuilderRoutes = (appContext: AppContext) =>
           operationId: "saveBuilderDrafts",
           tags,
           description:
-            "Saves a builder bundle as draft versions of the builder session (a designer chat) in one transaction: the steps, then the pipeline document pinning them, then the automation document, validated as Save will. Nothing runs until the session is saved. Each item's `base` is what it builds on: `null` creates its key, a number edits that active version. Saving the same content again stores nothing (`saved: false`). Validator warnings such as `PIPELINE_UNGATED_SIDE_EFFECT` are returned in `warnings` and never block. Requires `pipelines:write`; 404 when the session isn't a designer chat of the project. Responds 409 `BUILDER_BUNDLE_STEP_EXISTS`, `BUILDER_BUNDLE_PIPELINE_EXISTS` or `BUILDER_BUNDLE_AUTOMATION_EXISTS` (`meta.kind`, `meta.key`) when an item with `base: null` names a key the project already has, 409 `BUILDER_BUNDLE_BASE_STALE` when an item's `base` is no longer its key's active version, and 422 `BUILDER_BUNDLE_AUTOMATION_NOT_PROJECT_SCOPE` for a work-item automation, with nothing saved.",
+            "Saves a builder bundle as draft versions of the builder session (a designer chat) in one transaction: the steps, then the pipeline document pinning them, then the automation document, validated as Save will. Nothing runs until the session is saved. Instead of a bundle, the body can be a library pick, `{ entry, options, baseKey? }`: the server runs the entry's `build` with those options under `baseKey` (the entry's `defaultBaseKey` when omitted), saves the result as the next draft with every item `base: null` and origin `library:<ref>@<version>`, and records the pick; 404 for an unknown entry, 422 `LIBRARY_OPTIONS_INVALID` (`meta.issues`), `SETUP_BASE_KEY_INVALID` or `LIBRARY_ENTRY_NOT_OPENABLE`. Each item's `base` is what it builds on: `null` creates its key, a number edits that active version. Saving the same content again stores nothing (`saved: false`). Validator warnings such as `PIPELINE_UNGATED_SIDE_EFFECT` are returned in `warnings` and never block. Requires `pipelines:write`; 404 when the session isn't a designer chat of the project. Responds 409 `BUILDER_BUNDLE_STEP_EXISTS`, `BUILDER_BUNDLE_PIPELINE_EXISTS` or `BUILDER_BUNDLE_AUTOMATION_EXISTS` (`meta.kind`, `meta.key`) when an item with `base: null` names a key the project already has, 409 `BUILDER_BUNDLE_BASE_STALE` when an item's `base` is no longer its key's active version, and 422 `BUILDER_BUNDLE_AUTOMATION_NOT_PROJECT_SCOPE` for a work-item automation, with nothing saved.",
         },
       },
-      async ({ params, body, auth }) =>
-        await saveBuilderDrafts(
-          {
-            ...saveBuilderDraftsBodySchema.parse(body),
-            ...builderSessionParamsSchema.parse(params),
-            savedByTaskRunId: null,
-          },
-          { ...appContext, userAuthz: auth.userAuthz },
-        ),
+      async ({ params, body, auth }) => {
+        const request = saveBuilderDraftsRequestSchema.parse(body);
+        const session = builderSessionParamsSchema.parse(params);
+        const deps = { ...appContext, userAuthz: auth.userAuthz };
+        return "entry" in request
+          ? await saveLibraryPick({ ...request, ...session }, deps)
+          : await saveBuilderDrafts(
+              { ...request, ...session, savedByTaskRunId: null },
+              deps,
+            );
+      },
     )
     .post(
       "/projects/:projectId/builder/sessions/:sessionId/save",
       {
         params: builderSessionParamsSchema,
+        body: saveBuilderSessionBodySchema.optional(),
         response: responseSchemas({
-          200: saveBuilderSessionResultSchema,
+          200: saveBuilderSessionSetupResultSchema,
           400: apiErrorResponseSchema,
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
@@ -109,12 +121,15 @@ export const createBuilderRoutes = (appContext: AppContext) =>
           operationId: "saveBuilderSession",
           tags,
           description:
-            "Save: makes the builder session's latest drafts active in one transaction and turns the automation on, recording the caller as who enabled it. Every draft's `base` must still be its key's active version, else 409 `BUILDER_BUNDLE_BASE_STALE` (\"Someone changed <key> since you started.\") and nothing changes. Saving again with no newer drafts changes nothing. Requires `pipelines:write`; 404 when the session isn't a designer chat of the project. Turn the automation off with `POST /projects/:projectId/automations/:key/disable`.",
+            "Save: saves the builder session through a setup, in one transaction. When the latest draft is exactly the build of one of the session's library picks (matched by build hash), the newest such pick makes it a library setup with that entry, version, options and base key; otherwise it is a custom setup, forked from the latest pick's entry if any, with base key `baseKey` (default: the pipeline's key). The session is the setup's `conversationId`: the first Save creates it, a later one updates it, turning it library or custom as the drafts now are. The latest drafts become active and owned by the setup, and the first Save turns the automation on, recording the caller as who enabled it. Nothing is written on any error: 409 `BUILDER_BUNDLE_BASE_STALE` (\"Someone changed <key> since you started.\") when a draft's `base` is no longer its key's active version; 409 `SETUP_KEY_TAKEN` when a key is live and owned by git or another setup, or the base key is another setup's (`meta.clashes`, each with its `owner`; `meta.suggestedBaseKey`); 422 `BUILDER_SESSION_EMPTY` before the first draft; 422 `SETUP_BASE_KEY_REQUIRED` for a setup without a pipeline and no `baseKey`. Saving again with no newer drafts changes nothing. Requires `pipelines:write`; 404 when the session isn't a designer chat of the project. Turn the automation off with `POST /projects/:projectId/automations/:key/disable`.",
         },
       },
-      async ({ params, auth }) =>
+      async ({ params, body, auth }) =>
         await saveBuilderSession(
-          builderSessionParamsSchema.parse(params),
+          {
+            ...builderSessionParamsSchema.parse(params),
+            ...saveBuilderSessionBodySchema.parse(body ?? {}),
+          },
           { ...appContext, userAuthz: auth.userAuthz },
         ),
     )
@@ -212,7 +227,7 @@ export const createBuilderRoutes = (appContext: AppContext) =>
           operationId: "createDesignerConversation",
           tags,
           description:
-            "Opens a designer chat. With the person's description of what should happen (`body`), queues the designer's first turn. With a starter's key (`starterKey`), queues no turn: the starter's bundle is the session's first draft (every item with `base: null`), which Save can activate before any message; 404 for an unknown starter. The chat runs with the project's chat defaults, except that its instructions are Scarn's built-in designer instructions, its git is read-only and it holds no work item grants. Returns 201 with the conversation. Requires `pipelines:write` and `executions:write`. Refused with 409 `Scarn.ConcurrencyGroupFull` as `createProjectConversation` is, with nothing stored.",
+            "Opens a designer chat. With the person's description of what should happen (`body`), queues the designer's first turn. With a library entry's ref (`entryRef`, e.g. `scarn/bug-repro`), queues no turn: the entry's default build, as `GET /projects/:projectId/library` lists it, is the session's first draft (every item with `base: null`), which Save can activate before any message; 404 for an unknown entry, 422 for one the builder can't open. The chat runs with the project's chat defaults, except that its instructions are Scarn's built-in designer instructions, its git is read-only and it holds no work item grants. Returns 201 with the conversation. Requires `pipelines:write` and `executions:write`. Refused with 409 `Scarn.ConcurrencyGroupFull` as `createProjectConversation` is, with nothing stored.",
         },
       },
       async ({ params, body, auth, set }) => {

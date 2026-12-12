@@ -178,8 +178,16 @@ export default defineConfig({
               slug: "how-to/describe-a-pipeline",
             },
             {
+              label: "Add from the Library",
+              slug: "how-to/add-from-the-library",
+            },
+            {
               label: "Start from a starter",
               slug: "how-to/start-from-a-starter",
+            },
+            {
+              label: "Move a setup into git by hand",
+              slug: "how-to/move-a-setup-into-git",
             },
             {
               label: "Change the pipeline you built",
@@ -233,6 +241,7 @@ export default defineConfig({
             { label: "Building Pipelines", slug: "guides/pipelines" },
             { label: "MCP tool steps", slug: "guides/mcp-tool-steps" },
             { label: "Project Automations", slug: "guides/automations" },
+            { label: "Setups", slug: "guides/setups" },
             { label: "Running Workers", slug: "guides/workers" },
           ],
         },

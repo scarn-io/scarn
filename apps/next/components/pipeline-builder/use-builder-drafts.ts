@@ -10,9 +10,9 @@ import {
 import { parseApiError } from "@/app/_lib/api-error";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
 import type { BuilderBundle } from "./rename-bundle-key";
+import { saveFailureMessage } from "./builder-save-state";
 import {
   builderSessionApi,
-  saveFailureMessage,
   toLoadedDraft,
   type BuilderLatestDraft,
   type BuilderSave,

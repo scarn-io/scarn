@@ -6,7 +6,7 @@ import {
   formatOptionalSettings,
   formatSetupLabel,
   formatStepCount,
-  hasStepConflicts,
+  hasKeyConflicts,
 } from "./template-card-labels";
 import { fetchTemplates, type PipelineTemplateCard } from "./templates-api";
 
@@ -50,7 +50,7 @@ function TemplateCard({ card }: { card: PipelineTemplateCard }) {
     <li>
       <Link href={templatePath(card.key)} className="studio-template-card">
         <h2 className="studio-template-card-name">{card.name}</h2>
-        <p className="studio-template-card-summary">{card.summary}</p>
+        <p className="studio-template-card-summary">{card.pitch}</p>
         <div className="studio-template-card-meta">
           <span>{formatEntryKind(card)}</span>
           <span>{formatStepCount(card)}</span>
@@ -59,9 +59,9 @@ function TemplateCard({ card }: { card: PipelineTemplateCard }) {
         {optionalSettings ? (
           <p className="studio-template-card-optional">{optionalSettings}</p>
         ) : null}
-        {hasStepConflicts(card) ? (
+        {hasKeyConflicts(card) ? (
           <span className="studio-template-card-conflict">
-            Conflicts with your steps
+            {`Already used; writes ${card.conflicts.nextBaseKey}`}
           </span>
         ) : null}
       </Link>
@@ -69,7 +69,7 @@ function TemplateCard({ card }: { card: PipelineTemplateCard }) {
   );
 }
 
-/** `/templates`: one card per template the CLI ships. */
+/** `/library`: one card per `@scarn/sdk/library` entry the studio can write. */
 export function TemplateGallery({
   refreshToken,
 }: {
@@ -78,13 +78,13 @@ export function TemplateGallery({
   const state = useTemplateCards(refreshToken);
 
   if (state.status === "loading") {
-    return <p className="studio-status">Loading templates…</p>;
+    return <p className="studio-status">Loading the library…</p>;
   }
   if (state.status === "error") {
     return <p className="studio-status studio-status-error">{state.message}</p>;
   }
   if (state.cards.length === 0) {
-    return <p className="studio-status">No templates available.</p>;
+    return <p className="studio-status">No library entries available.</p>;
   }
   return (
     <ul className="studio-template-grid">

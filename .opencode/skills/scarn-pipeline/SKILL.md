@@ -404,7 +404,6 @@ A project can have a single routing policy that automatically starts a pipeline 
 - Reserved filename — the push scanner ignores it as a pipeline definition.
 - Only `defaultPipelineAssignment` is imported from the SDK; everything else comes from the callback context.
 - `scarn pipelines push` syncs it to the server after pipelines are pushed. If the file is absent, server config is left unchanged.
-- `scarn pipelines pull` writes or removes the file to match server state.
 
 ### Authoring
 
@@ -461,9 +460,6 @@ Only push after the user has reviewed and approved the pipeline definition. Once
 ```bash
 # First time setup (creates .scarn/pipeline-builder/ with example files)
 scarn pipelines init
-
-# Fetch existing definitions from the server as editable TypeScript
-scarn pipelines pull
 
 # Push all pipeline definitions (also pushes step definitions automatically)
 # Also syncs default-pipeline-assignment.ts if present

@@ -13,6 +13,7 @@ import {
   listStepDefinitionsByProjectIdInputSchema,
   stepDefinitionSchema,
   upsertStepDefinitionInputSchema,
+  upsertStepDefinitionResultSchema,
 } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 import { apiErrorResponseSchema } from "../../contracts";
 import { createAuthenticated } from "./authenticated";
@@ -56,6 +57,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
           taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
           environmentRepo: appContext.environmentRepo,
           timeProvider: appContext.timeProvider,
+          setupRepo: appContext.setupRepo,
         });
       },
     )
@@ -116,7 +118,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
       {
         body: upsertStepDefinitionInputSchema,
         response: responseSchemas({
-          200: stepDefinitionSchema,
+          200: upsertStepDefinitionResultSchema,
           400: apiErrorResponseSchema,
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
@@ -131,7 +133,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
       },
       async ({ body, auth }) =>
         await upsertStepDefinition(
-          upsertStepDefinitionInputSchema.parse(body),
+          { ...upsertStepDefinitionInputSchema.parse(body), origin: "push" },
           {
             userAuthz: auth.userAuthz,
             stepDefinitionRepo: appContext.stepDefinitionRepo,
@@ -139,6 +141,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
             taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
             environmentRepo: appContext.environmentRepo,
             timeProvider: appContext.timeProvider,
+            setupRepo: appContext.setupRepo,
           },
         ),
     )
@@ -170,6 +173,7 @@ export const createStepDefinitionRoutes = (appContext: AppContext) =>
               concurrencyGroupRepo: appContext.concurrencyGroupRepo,
               taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
               timeProvider: appContext.timeProvider,
+              setupRepo: appContext.setupRepo,
             },
           ),
         ),

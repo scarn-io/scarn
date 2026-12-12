@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "kind": "library",
+  "optionsJson": {
+    "site": "example.atlassian.net",
+    "projectKeys": ["ENG", "OPS"],
+    "labels": { "include": ["bug"], "exclude": [] },
+    "pollMinutes": 15,
+    "assignToReporter": false,
+    "defaultPriority": null
+  }
+}

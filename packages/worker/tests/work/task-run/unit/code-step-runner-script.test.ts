@@ -47,7 +47,7 @@ const SDK_PACKAGE_DIR = path.resolve(
 const SOURCE_FILE = ".scarn/pipeline-builder/step.mjs";
 
 const stepSource = (key: string, fnSource: string) =>
-  `{ key: "${key}", name: "${key}", version: 1, kind: "code", entrypoint: { fn: ${fnSource} } }`;
+  `{ key: "${key}", name: "${key}", kind: "code", entrypoint: { fn: ${fnSource} } }`;
 
 const EXPORTED_STEP_MODULE = `
 export function helper(n) { return n * 2; }

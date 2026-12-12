@@ -215,13 +215,6 @@ export type {
 export { detectPipelineRuntime } from "./pipelines/pipeline-definitions/infra/detect-pipeline-runtime";
 export type { PipelineRuntime } from "./pipelines/pipeline-definitions/infra/detect-pipeline-runtime";
 export {
-  pullPipelineDefinitions,
-  listExistingPipelineBuilderFiles,
-  pipelineDocumentFileName,
-  serializePipelineDocument,
-} from "./pipelines/pipeline-definitions/application/pull-pipeline-definitions";
-export type { PullPipelineDefinitionsResult } from "./pipelines/pipeline-definitions/application/pull-pipeline-definitions";
-export {
   buildPipelineDocuments,
   listPipelineSourceFiles,
 } from "./pipelines/pipeline-definitions/application/build-pipeline-documents";
@@ -234,10 +227,10 @@ export type {
 } from "./pipelines/pipeline-definitions/application/build-pipeline-documents";
 export { BuildScriptError } from "./pipelines/pipeline-definitions/infra/run-build-script";
 export {
-  findPipelineTemplate,
-  listPipelineTemplates,
-} from "./pipelines/pipeline-templates/application/list-pipeline-templates";
-export { renderPipelineTemplate } from "./pipelines/pipeline-templates/application/render-pipeline-template";
+  findLibraryEntry,
+  listLibraryEntries,
+} from "./pipelines/library-entries/application/list-library-entries";
+export { renderLibraryEntryModule } from "./pipelines/library-entries/application/render-library-entry-module";
 export { LocalArtifactStore } from "./artifacts/artifact-store/infra/local-artifact-store";
 export { RemoteArtifactStore } from "./artifacts/artifact-store/infra/remote-artifact-store";
 export { CompositeArtifactStore } from "./artifacts/artifact-store/infra/composite-artifact-store";

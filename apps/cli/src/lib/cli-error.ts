@@ -38,6 +38,7 @@ export const CLI_ERROR_CODES = [
   "pipeline_invalid",
   "pipeline_not_found",
   "pipeline_publish_failed",
+  "pipeline_list_failed",
   "automation_request_failed",
   "automation_schedule_busy",
   "build_failed",

@@ -22,6 +22,7 @@ import { createPipelineDefinitionRoutes } from "./http/routes/pipeline-definitio
 import { createPipelineDefinitionReadRoutes } from "./http/routes/pipeline-definition-reads";
 import { createAutomationRoutes } from "./http/routes/automations";
 import { createBuilderRoutes } from "./http/routes/builder";
+import { createSetupRoutes } from "./http/routes/setups";
 import { createPipelineExecutionRoutes } from "./http/routes/pipeline-executions";
 import { createPipelineExecutionCancelRoutes } from "./http/routes/pipeline-execution-cancels";
 import { createPipelineExecutionStepMessageRoutes } from "./http/routes/pipeline-execution-step-messages";
@@ -89,6 +90,7 @@ const createPipelineDomainRoutes = (appContext: CoreAppContext) =>
     .use(createPipelineDefinitionReadRoutes(appContext))
     .use(createAutomationRoutes(appContext))
     .use(createBuilderRoutes(appContext))
+    .use(createSetupRoutes(appContext))
     .use(
       new Elysia()
         .use(createPipelineExecutionRoutes(appContext))

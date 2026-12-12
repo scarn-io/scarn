@@ -5,20 +5,21 @@
  * automation.
  */
 import { describe, expect, test } from "bun:test";
-import { STARTERS } from "@scarn/core/pipeline-definitions/starters/domain/starters";
-import { starterToContract } from "@scarn/core/pipeline-definitions/starters/application/list-starters";
+import { bugReproEntry } from "@scarn/sdk/library";
+import { defaultLibraryBundle } from "@scarn/core/pipeline-definitions/library/domain/library-bundle";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import { renameBundleKey, type BuilderBundle } from "./rename-bundle-key";
 
 const bugRepro = (): BuilderBundle => {
-  const starter = STARTERS.map(starterToContract).find(
-    (entry) => entry.key === "bug-repro",
-  );
-  if (!starter) throw new Error("No bug-repro starter");
+  const { steps, pipeline, automation } = defaultLibraryBundle(bugReproEntry);
+  if (!pipeline) throw new Error("No bug-repro pipeline");
   return {
-    steps: starter.steps,
-    pipeline: starter.pipeline,
-    automation: starter.automation,
+    steps: steps.map(({ base, ...step }) => {
+      void base;
+      return step;
+    }),
+    pipeline: pipeline.document,
+    automation: automation?.document ?? null,
   };
 };
 
@@ -79,17 +80,17 @@ describe("renameBundleKey", () => {
     const renamed = renameBundleKey(
       bundle,
       "step",
-      "propose-bug-fix",
+      "bug-repro-propose-bug-fix",
       "propose-fix",
     );
 
     expect(renamed.steps.map((step) => step.key)).toContain("propose-fix");
     expect(renamed.steps.map((step) => step.key)).not.toContain(
-      "propose-bug-fix",
+      "bug-repro-propose-bug-fix",
     );
     expect(node(renamed, "fix")?.["step"]).toBe("propose-fix");
-    expect(node(renamed, "quality")?.["step"]).toBe("evaluate-bug-report");
-    expect(node(bundle, "fix")?.["step"]).toBe("propose-bug-fix");
+    expect(node(renamed, "quality")?.["step"]).toBe("bug-repro-evaluate-bug-report");
+    expect(node(bundle, "fix")?.["step"]).toBe("bug-repro-propose-bug-fix");
   });
 
   test("an automation rename changes only its key", () => {
@@ -98,11 +99,11 @@ describe("renameBundleKey", () => {
     const renamed = renameBundleKey(
       bundle,
       "automation",
-      "start-on-bugs",
-      "start-on-bugs-2",
+      "bug-repro",
+      "bug-repro-2",
     );
 
-    expect(renamed.automation?.["key"]).toBe("start-on-bugs-2");
+    expect(renamed.automation?.["key"]).toBe("bug-repro-2");
     expect(renamed.pipeline).toEqual(bundle.pipeline);
     expect(firstRoute(renamed.automation)).toEqual(
       firstRoute(bundle.automation),

@@ -11,7 +11,6 @@
  * declares an output schema, else the MCP content result.
  */
 import type { ZodType } from "zod";
-import { toJSONSchema, type $ZodType } from "zod/v4/core";
 import { MCP_TOOL_CONTENT_RESULT_SCHEMA } from "../../contracts/pipeline-document/built-ins";
 import type { JsonSchema } from "../../contracts/pipeline-document/json";
 import { NODE_ID_PATTERN } from "../../contracts/pipeline-document/schema";
@@ -27,6 +26,7 @@ import {
 } from "./args-template";
 import { assertNoConnectorMcpCollisions, compileMcps } from "./compile-mcps";
 import { resolveMcpChecks, type McpHandle } from "./define-mcp";
+import { schemaToJson } from "./json-schema";
 import type { StepConcurrencySetting, StepDefinitionSpec } from "./define-step";
 import type { EnvRecord, PromptEnvContext } from "./env";
 import { hasGrantRequests, type AnyStepFeature } from "./step-features";
@@ -82,6 +82,10 @@ type McpToolStepCommonOptions<
   name?: string;
   /** Defaults to the tool's description. */
   description?: string | null;
+  /**
+   * @deprecated Ignored: the server numbers step versions. Push warns when
+   * it is set; it will be removed in a later release.
+   */
   version?: number;
   /**
    * A named environment, or an inline runtime and vars. With no `runtime`, a
@@ -350,7 +354,8 @@ function defineMcpToolStep(
     key,
     name: options.name ?? tool.title ?? key,
     description: options.description ?? tool.description,
-    version: options.version ?? 1,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- recorded so push can warn
+    ...(options.version !== undefined ? { version: options.version } : {}),
     kind: "mcp_tool",
     status: options.status ?? "active",
     environment,
@@ -358,7 +363,7 @@ function defineMcpToolStep(
     inputSchemaJson:
       options.inputSchema === undefined
         ? schemaObject(key, "input", tool.inputJsonSchema)
-        : toJSONSchema(options.inputSchema as unknown as $ZodType),
+        : schemaToJson(options.inputSchema),
     resultSchemaJson: schemaObject(
       key,
       "output",

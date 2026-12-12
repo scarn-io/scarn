@@ -351,10 +351,6 @@ Commands:
                                             the built pipeline and automation
                                             JSON in .scarn/pipeline-builder to
                                             the server
-  scarn pipelines pull [project]            Pull pipeline and step definitions
-                                            from the server into
-                                            .scarn/pipeline-builder, or one
-                                            pipeline document with --key
   scarn pipelines build [file]              Compile TypeScript pipelines and
                                             automations in
                                             .scarn/pipeline-builder to
@@ -369,6 +365,8 @@ Commands:
                                             a pipeline the active one
   scarn pipelines run <key>                 Queue a run of a pipeline,
                                             optionally against a work item
+  scarn pipelines list                      List the project's pipelines with
+                                            their active version and owner
   scarn pipelines show <pipeline>           Show a published pipeline document:
                                             its steps and edges, or the document
                                             itself with --json
@@ -637,32 +635,6 @@ Options:
   -v, --verbose              Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
       --baseUrl, --base-url  Scarn API URL                              [string]
-"
-`;
-
-exports[`scarn --help scarn pipelines pull --help 1`] = `
-"scarn pipelines pull [project]
-
-Pull pipeline and step definitions from the server into .scarn/pipeline-builder,
-or one pipeline document with --key
-
-Positionals:
-  project  The project to pull pipelines from, as owner/slug (defaults to
-           "project" in .scarn/scarn.jsonc)                             [string]
-
-Options:
-      --help                 Show help                                 [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
-                                                      [boolean] [default: false]
-      --baseUrl, --base-url  Scarn API URL                              [string]
-      --key                  Pull only this pipeline's JSON document, into
-                             <key>.json in the current directory        [string]
-      --version              With --key: pull this published version instead of
-                             the active one                             [number]
-      --out                  With --key: the file to write (defaults to
-                             <key>.json)                                [string]
 "
 `;
 

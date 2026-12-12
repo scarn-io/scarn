@@ -83,4 +83,6 @@ export * from "../mcp-tools/catalog";
 export * from "./repo";
 export * from "./runtime";
 export * from "./step-definitions-client";
+export * from "./step-spec-body";
 export * from "./step-features";
+export { jsonSchema } from "./json-schema";

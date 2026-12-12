@@ -1,6 +1,5 @@
-import { toJSONSchema } from "zod/v4/core";
-import type { $ZodType } from "zod/v4/core";
 import type { ZodObject, ZodRawShape, ZodType } from "zod";
+import { schemaToJson } from "./json-schema";
 import type {
   EffectiveResult,
   StepConcurrencySetting,
@@ -117,6 +116,10 @@ export type DefineCodeStepInput<
   key: string;
   name: string;
   description?: string | null;
+  /**
+   * @deprecated Ignored: the server numbers step versions. Push warns when
+   * it is set; it will be removed in a later release.
+   */
   version?: number;
   /**
    * The step's own implementation. It may be an inline arrow or a reference
@@ -343,16 +346,17 @@ export function codeStep<
     key: config.key,
     name: config.name,
     description: config.description ?? null,
-    version: config.version ?? 1,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- recorded so push can warn
+    ...(config.version !== undefined ? { version: config.version } : {}),
     kind: "code",
     status: config.status ?? "active",
     environment,
     prompt: null,
     inputSchemaJson: config.inputSchema
-      ? toJSONSchema(config.inputSchema as unknown as $ZodType)
+      ? schemaToJson(config.inputSchema)
       : null,
     resultSchemaJson: effectiveResult
-      ? toJSONSchema(effectiveResult as unknown as $ZodType)
+      ? schemaToJson(effectiveResult)
       : null,
     opencodeMcpJson: mcpFields.opencodeMcpJson,
     healthChecksJson: mcpFields.healthChecksJson,

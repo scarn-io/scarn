@@ -7,6 +7,9 @@ import type {
   PutApiProjectsByProjectIdAutomationsByKeyResponses,
 } from "../../generated/types.gen";
 
+/** The git commit and branch a push was made from, sent with the request body. */
+type PushGit = { gitCommit?: string; gitBranch?: string };
+
 type RequestOptions = {
   headers?: Record<string, unknown> | undefined;
 };
@@ -98,12 +101,12 @@ const buildAutomationsClient = (automations: Automations) => ({
     projectId: string,
     key: string,
     document: Record<string, unknown>,
-    options?: RequestOptions,
+    options?: RequestOptions & { git?: PushGit | undefined },
   ) =>
     unwrap(
       await automations.publishAutomation({
         path: { projectId, key },
-        body: { document },
+        body: { document, ...options?.git },
         headers: options?.headers,
       }),
     ),

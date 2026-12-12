@@ -58,7 +58,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
       async ({ body, auth }) =>
         Result.unwrap(
           await createPipelineDefinition(
-            createPipelineDefinitionInputSchema.parse(body),
+            { ...createPipelineDefinitionInputSchema.parse(body), origin: "push" },
             {
               userAuthz: auth.userAuthz,
               pipelineGraphRepo: appContext.pipelineGraphRepo,
@@ -66,6 +66,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
               stepDefinitionRepo: appContext.stepDefinitionRepo,
               taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
               timeProvider: appContext.timeProvider,
+              setupRepo: appContext.setupRepo,
               analytics: appContext.analytics,
               via: "web",
             },
@@ -83,6 +84,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
           404: apiErrorResponseSchema,
+          409: apiErrorResponseSchema,
           422: apiErrorResponseSchema,
           500: apiErrorResponseSchema,
         }),
@@ -98,7 +100,8 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
               pipelineDefinitionId:
                 pipelineDefinitionIdParamsSchema.parse(params)
                   .pipelineDefinitionId,
-              document: publishPipelineVersionBodySchema.parse(body).document,
+              ...publishPipelineVersionBodySchema.parse(body),
+              origin: "push",
             },
             {
               userAuthz: auth.userAuthz,
@@ -107,6 +110,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
               stepDefinitionRepo: appContext.stepDefinitionRepo,
               taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
               timeProvider: appContext.timeProvider,
+              setupRepo: appContext.setupRepo,
             },
           ),
         ),
@@ -120,6 +124,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
           404: apiErrorResponseSchema,
+          409: apiErrorResponseSchema,
           422: apiErrorResponseSchema,
           500: apiErrorResponseSchema,
         }),
@@ -137,6 +142,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
               pipelineGraphRepo: appContext.pipelineGraphRepo,
               pipelineGraphVersionRepo: appContext.pipelineGraphVersionRepo,
               timeProvider: appContext.timeProvider,
+              setupRepo: appContext.setupRepo,
             },
           ),
         ),
@@ -150,6 +156,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
           404: apiErrorResponseSchema,
+          409: apiErrorResponseSchema,
           422: apiErrorResponseSchema,
           500: apiErrorResponseSchema,
         }),
@@ -166,6 +173,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
               userAuthz: auth.userAuthz,
               pipelineGraphRepo: appContext.pipelineGraphRepo,
               timeProvider: appContext.timeProvider,
+              setupRepo: appContext.setupRepo,
             },
           ),
         ),
@@ -179,6 +187,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
           401: apiErrorResponseSchema,
           403: apiErrorResponseSchema,
           404: apiErrorResponseSchema,
+          409: apiErrorResponseSchema,
           422: apiErrorResponseSchema,
           500: apiErrorResponseSchema,
         }),
@@ -195,6 +204,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
               userAuthz: auth.userAuthz,
               pipelineGraphRepo: appContext.pipelineGraphRepo,
               timeProvider: appContext.timeProvider,
+              setupRepo: appContext.setupRepo,
             },
           ),
         ),

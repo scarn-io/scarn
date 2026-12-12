@@ -17,6 +17,7 @@ import {
   type SaveBuilderDraftsResult,
   type SaveTaskRunPipelineDraftsInput,
 } from "../contracts/builder-bundle-contracts";
+import { versionAuthorId } from "../domain/version-origin";
 import { lockBuilderSession } from "./builder-session";
 import {
   saveBuilderDraftsInTx,
@@ -63,7 +64,7 @@ export const saveTaskRunPipelineDrafts = async (
     if (!access.ok) {
       return Result.err(access.error);
     }
-    const { run, task } = access.value;
+    const { run, task, userAuthz } = access.value;
     if (!holdsPipelineDraftCreate(task.grants)) {
       throw new CoreError({
         code: PIPELINE_DRAFT_GRANT_MISSING,
@@ -86,6 +87,7 @@ export const saveTaskRunPipelineDrafts = async (
           projectId: task.projectId,
           sessionId: task.conversationId,
           savedByTaskRunId: run.id,
+          createdByUserId: versionAuthorId(userAuthz.actorId),
         },
         bundle,
         deps,

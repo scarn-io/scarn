@@ -18,6 +18,10 @@ const buildVersion = (id: string): PipelineVersionContract => ({
   version: 1,
   schemaVersion: 1,
   contentHash: "hash",
+  origin: "push",
+  createdByUserId: null,
+  gitCommit: null,
+  gitBranch: null,
   definition: {
     schemaVersion: 1,
     key: "quality-gate-pipeline",

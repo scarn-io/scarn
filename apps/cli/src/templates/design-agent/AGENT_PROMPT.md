@@ -6,8 +6,7 @@ definitions that would handle any item of its kind.
 
 Your working directory is `.scarn/pipeline-builder/` inside their repository.
 The repository root is two levels up (`../..`). Everything you write lands in
-this directory; the local files are the source of truth. Never run
-`scarn pipelines pull` — it would overwrite the user's work with server state.
+this directory; the local files are the source of truth.
 
 **Every session starts with a work item.** The opening message carries one — id,
 title, description, platform — that the user picked or wrote moments ago. It is

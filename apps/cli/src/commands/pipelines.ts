@@ -3,14 +3,11 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import * as clack from "@clack/prompts";
 import { AnalyticsEvents } from "@scarn/observability/analytics/events";
 import {
   detectPipelineRuntime,
-  listExistingPipelineBuilderFiles,
   loadAuthenticatedSession,
   PIPELINE_BUILDER_DIR,
-  pullPipelineDefinitions,
   resolveScarnBaseUrl,
   scaffoldPipelineBuilderDirectory,
   STARTER_PIPELINE_FILENAME,
@@ -23,12 +20,11 @@ import {
   activateCommand,
   publishCommand,
   runCommand,
-  runPullDocument,
   validateCommand,
 } from "./pipelines-documents";
+import { listCommand } from "./pipelines-list";
 import { showCommand } from "./pipelines-show";
 import { studioCommand } from "./pipelines-studio";
-import { connectApi } from "../lib/cli-api-client";
 import { withReporter } from "../lib/command-output";
 import {
   captureMilestone,
@@ -255,129 +251,6 @@ const pushCommand: CommandModule<object, PushArguments> = {
   handler: runPush,
 };
 
-// pull
-
-async function confirmOverwrite(files: string[]): Promise<boolean> {
-  if (files.length === 0) return true;
-
-  // clack prompts need a TTY; off-TTY, proceed (the server is the source of
-  // truth for pull) rather than hang.
-  if (!process.stdin.isTTY) return true;
-
-  const list = files.map((f) => `  - ${f}`).join("\n");
-  const answer = await clack.confirm({
-    message: `The following files will be overwritten:\n${list}\n\nContinue?`,
-    initialValue: true,
-  });
-
-  // Treat cancellation as "no" so the existing "Pull cancelled." path runs.
-  if (clack.isCancel(answer)) return false;
-  return answer;
-}
-
-interface PullArguments {
-  project: string | undefined;
-  baseUrl: string | undefined;
-  key: string | undefined;
-  version: number | undefined;
-  out: string | undefined;
-}
-
-const runPull = (args: ArgumentsCamelCase<PullArguments>): Promise<void> =>
-  args.key === undefined
-    ? runPullBuilderDirectory(args)
-    : runPullDocument({ ...args, key: args.key });
-
-const runPullBuilderDirectory = (
-  args: ArgumentsCamelCase<PullArguments>,
-): Promise<void> =>
-  withReporter("pipelines-pull", async ({ reporter, logger }) => {
-    const baseUrl = resolveScarnBaseUrl(args.baseUrl);
-
-    const projectRef = await pickProjectRef(args.project);
-    if (!projectRef) {
-      throw new CliError("no_project_id", NO_PROJECT_MESSAGE);
-    }
-
-    const api = await connectApi(baseUrl);
-
-    const { id: projectId } = await resolveCliProjectRef({
-      baseUrl,
-      ref: projectRef,
-      action: PROJECT_ACTIONS.pull,
-    });
-
-    const dir = join(process.cwd(), PIPELINE_BUILDER_DIR);
-
-    const existingFiles = listExistingPipelineBuilderFiles(dir);
-    const confirmed = await confirmOverwrite(existingFiles);
-    if (!confirmed) {
-      reporter.info("Pull cancelled.");
-      return;
-    }
-
-    const result = await pullPipelineDefinitions({
-      projectId,
-      baseUrl,
-      fetch: api.fetch,
-      logger,
-      dir,
-      sdkVersion: CLI_VERSION,
-    });
-
-    if (result.stepFiles === 0 && result.pipelineFiles === 0) return;
-
-    const freshlyScaffolded = existingFiles.length === 0;
-    if (freshlyScaffolded) {
-      reporter.info(
-        `Run \`npm install\` or \`bun install\` inside ${PIPELINE_BUILDER_DIR} to install dependencies.`,
-      );
-    }
-
-    reporter.success(
-      `Pull complete. ${String(result.pipelineFiles)} pipeline document(s), ${String(result.stepFiles)} step file(s).`,
-    );
-  });
-
-const pullCommand: CommandModule<object, PullArguments> = {
-  command: "pull [project]",
-  describe: `Pull pipeline and step definitions from the server into ${PIPELINE_BUILDER_DIR}, or one pipeline document with --key`,
-  builder: (argv: Argv<object>) =>
-    argv
-      .version(false)
-      .positional("project", {
-        describe:
-          'The project to pull pipelines from, as owner/slug (defaults to "project" in .scarn/scarn.jsonc)',
-        type: "string",
-      })
-      .option("baseUrl", {
-        alias: "base-url",
-        type: "string",
-        describe: "Scarn API URL",
-      })
-      .option("key", {
-        type: "string",
-        describe:
-          "Pull only this pipeline's JSON document, into <key>.json in the current directory",
-      })
-      .option("version", {
-        type: "number",
-        describe:
-          "With --key: pull this published version instead of the active one",
-      })
-      .option("out", {
-        type: "string",
-        describe: "With --key: the file to write (defaults to <key>.json)",
-      })
-      .check((argv) =>
-        argv.key === undefined &&
-        (argv.version !== undefined || argv.out !== undefined)
-          ? "--version and --out require --key."
-          : true,
-      ),
-  handler: runPull,
-};
-
 // parent
 
 export const pipelinesCommand: CommandModule<object, object> = {
@@ -389,12 +262,12 @@ export const pipelinesCommand: CommandModule<object, object> = {
       .command(designCommand)
       .command(studioCommand)
       .command(pushCommand)
-      .command(pullCommand)
       .command(buildCommand)
       .command(validateCommand)
       .command(publishCommand)
       .command(activateCommand)
       .command(runCommand)
+      .command(listCommand)
       .command(showCommand)
       .demandCommand(1, "A pipelines command is required."),
   handler: () => undefined,

@@ -1,4 +1,5 @@
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
+import { versionProvenanceToContract } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 import type {
   PipelineDefinitionContract,
   PipelineVersionContract,
@@ -18,6 +19,7 @@ export const pipelineGraphVersionEntityToSummary = (
   version: version.version,
   schemaVersion: version.schemaVersion,
   contentHash: version.contentHash,
+  ...versionProvenanceToContract(version),
   createdAt: requiredIsoString(version.createdAt),
 });
 

@@ -9,10 +9,17 @@ import type {
   BuilderDraftProps,
   VersionStatus,
 } from "@scarn/core/pipeline-definitions/builder/domain/version-status";
+import {
+  storedVersionProvenance,
+  versionProvenance,
+  type VersionOrigin,
+  type VersionProvenanceProps,
+} from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
 import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
 
-export type AutomationVersionEntityProps = BuilderDraftProps & {
+export type AutomationVersionEntityProps = BuilderDraftProps &
+  VersionProvenanceProps & {
   id: UuidV7;
   automationId: UuidV7;
   version: number;
@@ -42,6 +49,10 @@ export class AutomationVersionEntity {
   public readonly builderSessionId: UuidV7 | null;
   public readonly savedByTaskRunId: UuidV7 | null;
   public readonly baseVersion: number | null;
+  public readonly origin: VersionOrigin;
+  public readonly createdByUserId: UuidV7 | null;
+  public readonly gitCommit: string | null;
+  public readonly gitBranch: string | null;
 
   private constructor(props: AutomationVersionEntityProps) {
     if (!Number.isInteger(props.version) || props.version < 1) {
@@ -68,6 +79,11 @@ export class AutomationVersionEntity {
     this.builderSessionId = parseNullableUuidV7(props.builderSessionId);
     this.savedByTaskRunId = parseNullableUuidV7(props.savedByTaskRunId);
     this.baseVersion = props.baseVersion ?? null;
+    const provenance = storedVersionProvenance(props);
+    this.origin = provenance.origin;
+    this.createdByUserId = provenance.createdByUserId;
+    this.gitCommit = provenance.gitCommit;
+    this.gitBranch = provenance.gitBranch;
   }
 
   static create(
@@ -75,6 +91,7 @@ export class AutomationVersionEntity {
   ): AutomationVersionEntity {
     return new AutomationVersionEntity({
       ...props,
+      ...versionProvenance({ ...props, origin: props.origin ?? "push" }),
       id: props.id ?? createUuidV7(),
     });
   }

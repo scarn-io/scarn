@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, isNull, max, ne, or, sql } from "drizzle-orm";
+import { versionProvenanceFromRow } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import {
   parseNullableUuidV7,
   parseUuidV7,
@@ -57,6 +58,11 @@ const toStepDefinitionRow = (stepDefinition: StepDefinitionEntity) => ({
   builderSessionId: stepDefinition.builderSessionId,
   savedByTaskRunId: stepDefinition.savedByTaskRunId,
   baseVersion: stepDefinition.baseVersion,
+  origin: stepDefinition.origin,
+  createdByUserId: stepDefinition.createdByUserId,
+  gitCommit: stepDefinition.gitCommit,
+  gitBranch: stepDefinition.gitBranch,
+  setupId: stepDefinition.setupId,
   createdAt: stepDefinition.createdAt ?? new Date(),
   updatedAt: stepDefinition.updatedAt ?? new Date(),
 });
@@ -107,6 +113,8 @@ export const readStepDefinitionRow = (
         builderSessionId: parseNullableUuidV7(row.builderSessionId),
         savedByTaskRunId: parseNullableUuidV7(row.savedByTaskRunId),
         baseVersion: row.baseVersion,
+        ...versionProvenanceFromRow(row),
+        setupId: parseNullableUuidV7(row.setupId),
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       }),
@@ -194,9 +202,10 @@ export class DrizzleStepDefinitionRepo implements StepDefinitionRepo {
         and(
           eq(stepDefinitions.projectId, projectId),
           eq(stepDefinitions.key, key),
-          DrizzleStepDefinitionRepo.notBuilderDraft,
+          eq(stepDefinitions.status, "active"),
         ),
       )
+      .orderBy(desc(stepDefinitions.version))
       .limit(1);
 
     if (!row) {
@@ -204,6 +213,27 @@ export class DrizzleStepDefinitionRepo implements StepDefinitionRepo {
     }
 
     return stepDefinitionFromRow(row);
+  }
+
+  async listByKey(
+    projectId: StepDefinitionEntityProps["projectId"],
+    key: string,
+    dbExecutor?: DbExecutor,
+  ) {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select()
+      .from(stepDefinitions)
+      .where(
+        and(
+          eq(stepDefinitions.projectId, projectId),
+          eq(stepDefinitions.key, key),
+          DrizzleStepDefinitionRepo.notBuilderDraft,
+        ),
+      )
+      .orderBy(desc(stepDefinitions.version));
+
+    return this.loadManyFromRows(rows);
   }
 
   async listByProjectId(
@@ -385,6 +415,11 @@ export class DrizzleStepDefinitionRepo implements StepDefinitionRepo {
             builderSessionId: stepDefinition.builderSessionId,
             savedByTaskRunId: stepDefinition.savedByTaskRunId,
             baseVersion: stepDefinition.baseVersion,
+            origin: stepDefinition.origin,
+            createdByUserId: stepDefinition.createdByUserId,
+            gitCommit: stepDefinition.gitCommit,
+            gitBranch: stepDefinition.gitBranch,
+            setupId: stepDefinition.setupId,
             updatedAt: stepDefinition.updatedAt ?? new Date(),
           },
         });

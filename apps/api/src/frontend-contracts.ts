@@ -11,6 +11,7 @@ export {
 export { parseWorkItemCommentId } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-id";
 export { stepDefinitionSchema } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 export {
+  pipelineDefinitionListItemSchema,
   pipelineDefinitionSchema,
   pipelineVersionSchema,
   pipelineVersionSummarySchema,
@@ -115,7 +116,14 @@ export type {
 export type { ChildWorkItemStatus } from "@scarn/core/work-items/work-item/domain/child-work-item-status";
 export type { WorkItemCommentContract } from "@scarn/core/work-items/work-item-comment/contracts/work-item-comment-contracts";
 export type {
+  SetupCodeContract,
+  SetupContract,
+  SetupKeyContract,
+  SetupOwnerContract,
+} from "@scarn/core/pipeline-definitions/setup/contracts/setup-contracts";
+export type {
   PipelineDefinitionContract,
+  PipelineDefinitionListItemContract,
   PipelineVersionContract,
   PipelineVersionSummaryContract,
   PinnedStepContract,

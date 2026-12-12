@@ -36,7 +36,6 @@ export function isStepDefinitionSpec(
   return (
     typeof obj["key"] === "string" &&
     typeof obj["name"] === "string" &&
-    typeof obj["version"] === "number" &&
     typeof obj["kind"] === "string" &&
     Object.hasOwn(STEP_DEFINITION_SPEC_KINDS, obj["kind"])
   );

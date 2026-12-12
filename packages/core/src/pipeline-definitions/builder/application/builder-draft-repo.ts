@@ -1,4 +1,5 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import type { VersionOrigin } from "../domain/version-origin";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { AutomationVersionEntity } from "@scarn/core/pipeline-definitions/automation/domain/automation-version-entity";
 import type { PipelineGraphVersionEntity } from "@scarn/core/pipeline-definitions/pipeline-graph/domain/pipeline-graph-version-entity";
@@ -117,8 +118,16 @@ export interface BuilderDraftRepo {
     taskRunId: UuidV7,
     dbExecutor: DbExecutor,
   ): Promise<BuilderDrafter | null>;
-  /** Makes these drafts active; versions that are already active are left as they are. */
-  activate(ids: BuilderDraftIds, dbExecutor: DbExecutor): Promise<void>;
+  /**
+   * Makes these drafts active; versions that are already active are left as
+   * they are. With `setupId`, the steps it activates are owned by that setup;
+   * with `origin`, the versions it activates record it.
+   */
+  activate(
+    ids: BuilderDraftIds,
+    dbExecutor: DbExecutor,
+    options?: { setupId?: UuidV7 | null; origin?: VersionOrigin | null },
+  ): Promise<void>;
   /**
    * Deletes the session's draft history and every draft version it saved. Versions Save made active stay,
    * and lose their session when the conversation is deleted.

@@ -7,8 +7,8 @@
  * | ---------------------------- | --------------------------------------- |
  * | `/`                          | `pipelines` with no key (default pick)  |
  * | `/pipelines/:key`            | `pipelines` showing `key`               |
- * | `/templates`                 | `templates` (the gallery)               |
- * | `/templates/:key`            | `template` (one template's detail page) |
+ * | `/library`                   | `templates` (the library gallery)       |
+ * | `/library/:key`              | `template` (one entry's detail page)    |
  */
 export type Route =
   | { name: "pipelines"; pipelineKey?: string }
@@ -16,14 +16,14 @@ export type Route =
   | { name: "template"; key: string }
   | { name: "notFound" };
 
-export const TEMPLATES_PATH = "/templates";
+export const LIBRARY_PATH = "/library";
 
 export function pipelinePath(key?: string | null): string {
   return key ? `/pipelines/${encodeURIComponent(key)}` : "/";
 }
 
 export function templatePath(key: string): string {
-  return `${TEMPLATES_PATH}/${encodeURIComponent(key)}`;
+  return `${LIBRARY_PATH}/${encodeURIComponent(key)}`;
 }
 
 function decodeSegment(segment: string): string | null {
@@ -50,7 +50,7 @@ export function parseRoute(pathname: string): Route {
       : { name: "pipelines", pipelineKey };
   }
 
-  if (first === "templates") {
+  if (first === "library") {
     if (second === undefined) return { name: "templates" };
     const key = decodeSegment(second);
     return key === null ? { name: "notFound" } : { name: "template", key };

@@ -50,7 +50,7 @@ describe("wayfinder end to end", () => {
   let round2: Awaited<ReturnType<typeof claimLatest>> | undefined;
 
   const planTasks = async () =>
-    (await tasksOn(ids.root)).filter((task) => task.stepKey === "plan");
+    (await tasksOn(ids.root)).filter((task) => task.stepKey === "wayfinder-plan");
 
   /** The newest `plan` Task, which must be `status`. */
   const latestPlan = async (status: TaskStatus) => {
@@ -108,7 +108,7 @@ describe("wayfinder end to end", () => {
       const [plan, ...others] = await tasksOn(ids.root);
       expect(others).toEqual([]);
       expect(plan).toMatchObject({
-        stepKey: "plan",
+        stepKey: "wayfinder-plan",
         status: "queued",
         grants: [
           { resource: "workItem", action: "read", scope: "self" },
@@ -132,7 +132,7 @@ describe("wayfinder end to end", () => {
       expect(runs.map((run) => [run.status, run.turn, run.attempt])).toEqual([
         ["queued", 1, 1],
       ]);
-      await expectActivity(line("self.attached", 1, "started plan"));
+      await expectActivity(line("self.attached", 1, "started wayfinder-plan"));
     },
     30_000,
   );
@@ -163,7 +163,7 @@ describe("wayfinder end to end", () => {
       expect(await loadItem(ids.root)).toMatchObject({ descriptionVersion: 2 });
       for (const id of [ids.r1, ids.r2]) {
         expect(await taskOn(id)).toMatchObject({
-          stepKey: "research",
+          stepKey: "wayfinder-research",
           status: "queued",
         });
       }
@@ -176,8 +176,8 @@ describe("wayfinder end to end", () => {
         [ids.t1]: "needs_person",
       });
       await expectActivity(
-        line("child.ready", 2, "started research"),
-        line("child.ready", 2, "started research"),
+        line("child.ready", 2, "started wayfinder-research"),
+        line("child.ready", 2, "started wayfinder-research"),
       );
     },
     30_000,
@@ -192,7 +192,7 @@ describe("wayfinder end to end", () => {
         "succeeded",
         "queued",
       ]);
-      await expectActivity(line("child.closed", 3, "started plan"));
+      await expectActivity(line("child.closed", 3, "started wayfinder-plan"));
 
       round2 = await claimRound();
       const map = await readLive(round2, ids.root);
@@ -236,7 +236,7 @@ describe("wayfinder end to end", () => {
         "succeeded",
       ]);
       expect(await taskOn(ids.p1)).toMatchObject({
-        stepKey: "prototype",
+        stepKey: "wayfinder-prototype",
         status: "queued",
       });
       expect((await planTasks()).map((task) => task.status)).toEqual([
@@ -245,8 +245,8 @@ describe("wayfinder end to end", () => {
         "waiting_for_concurrency_slot",
       ]);
       await expectActivity(
-        line("child.closed", 3, "started plan"),
-        line("child.ready", 2, "started prototype"),
+        line("child.closed", 3, "started wayfinder-plan"),
+        line("child.ready", 2, "started wayfinder-prototype"),
       );
     },
     30_000,
@@ -262,7 +262,7 @@ describe("wayfinder end to end", () => {
 
       expect(await tasksOn(ids.p1)).toHaveLength(1);
       expect((await loadTask(prototypeTask))?.status).toBe("running");
-      const full = "skipped: concurrency group full (step group prototype)";
+      const full = "skipped: concurrency group full (step group wayfinder-prototype)";
       await expectActivity(line("child.ready", 2, full));
 
       await succeed(prototype, { summary: "P1 works" }, [
@@ -276,7 +276,7 @@ describe("wayfinder end to end", () => {
   serialTest(
     "closes during round 2 coalesce: one plan Task waits and the third is dropped",
     async () => {
-      const full = "skipped: concurrency group full (step group plan)";
+      const full = "skipped: concurrency group full (step group wayfinder-plan)";
       await expectActivity(line("child.closed", 3, full));
       const afterRound1 = (await planTasks()).slice(1);
       expect(afterRound1.map((task) => task.status)).toEqual([
@@ -342,7 +342,7 @@ describe("wayfinder end to end", () => {
     "a person closing T1 by hand with a resolution starts a fresh round",
     async () => {
       await harness.closeByHand(ids.t1, "Signed up; the key is in the vault.");
-      await expectActivity(line("child.closed", 3, "started plan"));
+      await expectActivity(line("child.closed", 3, "started wayfinder-plan"));
 
       const round4 = await claimRound();
       const map = await readLive(round4, ids.root);
@@ -362,10 +362,10 @@ describe("wayfinder end to end", () => {
       ]);
       await latestPlan("succeeded");
       expect(await taskOn(ids.g1)).toMatchObject({
-        stepKey: "grilling",
+        stepKey: "wayfinder-grilling",
         status: "queued",
       });
-      await expectActivity(line("child.ready", 2, "started grilling"));
+      await expectActivity(line("child.ready", 2, "started wayfinder-grilling"));
     },
     30_000,
   );
@@ -393,7 +393,7 @@ describe("wayfinder end to end", () => {
 
       expect((await loadTask(grillingTask))?.status).toBe("succeeded");
       expect(await loadItem(ids.g1)).toMatchObject({ state: "closed" });
-      await expectActivity(line("child.closed", 3, "started plan"));
+      await expectActivity(line("child.closed", 3, "started wayfinder-plan"));
     },
     30_000,
   );

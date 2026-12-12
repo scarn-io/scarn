@@ -34,7 +34,7 @@ describe("BuilderPage designer chat", () => {
 
   test("describing a pipeline opens a designer chat and puts its session in the URL", async () => {
     const view = renderBuilder();
-    await view.findByRole("list", { name: "Starters" });
+    await view.findByRole("list", { name: "Library" });
 
     fireEvent.change(view.getByRole("textbox", { name: PROMPT }), {
       target: { value: "  Triage new bugs every morning  " },
