@@ -93,11 +93,10 @@ export const sessionScope = (task: {
 /**
  * Releases the saved sessions in `scope` that nothing will restore (decision
  * 24 of `docs/plans/conversations-never-end.md`): every one but the newest,
- * which a follow-up restores, and each live Task's newest, which its next
- * turn (or a retry of it) restores. An earlier turn's session is never
- * restored again: a turn that saved one yielded or succeeded, so it isn't
- * retried, and a failed attempt saves none. `endedTaskId` counts as ended
- * whatever its stored status.
+ * which a follow-up restores, each keyed step's newest, which a later turn
+ * of that step restores, and each live Task's newest, which its next turn
+ * (or a retry of it) restores. `endedTaskId` counts as ended whatever its
+ * stored status.
  */
 export const releaseSupersededSessions = async (
   scope: SavedSessionScope,
@@ -111,6 +110,9 @@ export const releaseSupersededSessions = async (
   const saved = await deps.taskRunRepo.listSavedSessions(scope, tx);
   const kept = new Map<string, UuidV7>();
   for (const run of saved) {
+    if (run.resumeStepKey !== undefined) {
+      kept.set(`step:${run.resumeStepKey}`, run.id);
+    }
     if (run.taskLive && run.taskId !== endedTaskId) {
       kept.set(run.taskId, run.id);
     }

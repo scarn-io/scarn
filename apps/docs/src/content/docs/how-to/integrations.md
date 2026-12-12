@@ -9,8 +9,9 @@ them by hand. You usually pick one on the **Issues** step when you
 later from **Project → Settings → Integrations**, which every project has,
 including one created with **Skip for now**.
 
-This page covers issue trackers. To run pipelines on requests from Slack,
-see [Ask @scarn in Slack](/scarn/how-to/slack/).
+This page covers issue trackers. To start pipelines from CI, PRs or raw issue
+events, see [Start automations from GitHub](/scarn/how-to/github-events/).
+For Slack requests, see [Ask @scarn in Slack](/scarn/how-to/slack/).
 
 The GitHub App is the recommended path: issue changes reach Scarn instantly,
 in the background, for as long as the integration is connected. Everything
@@ -47,6 +48,10 @@ pick which of the repos that installation covers to link into this project.
 Installing needs admin rights on the repository or organization. If you don't
 have them, ask an admin to install it, or
 [use a token](#connect-github-with-a-token).
+
+If GitHub requests updated App permissions, an installation owner must approve
+them before the newly required events arrive. Self-hosters should check the
+[App permissions and event subscriptions](/scarn/self-hosting/github-app/#permissions).
 
 Once linked, GitHub sends Scarn a webhook whenever an issue changes, so work
 items update within seconds:

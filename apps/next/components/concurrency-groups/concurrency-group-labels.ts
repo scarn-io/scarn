@@ -11,6 +11,7 @@ export const CONCURRENCY_GROUP_KIND_LABELS: Record<
 > = {
   step: "Step",
   schedule: "Schedule",
+  event_rule: "Event rule",
   named: "Named",
   chat: "Chat",
 };

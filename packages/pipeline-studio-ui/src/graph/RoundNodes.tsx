@@ -250,7 +250,7 @@ export function TriggerNode({ data, selected }: NodeProps<MemberNodeType>) {
       data={data}
       selected={selected}
       icon={
-        node.kind === "trigger" && node.event === "slack.mention"
+        node.kind === "trigger" && node.event !== "schedule"
           ? "event"
           : "schedule"
       }

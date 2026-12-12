@@ -91,7 +91,7 @@ function resolveConversationKey(
   input: JsonObject,
 ): KeyOutcome {
   if (node.conversation === undefined) {
-    return { ok: true, key: null };
+    return { ok: true, key: ctx.run.conversationKey ?? null };
   }
   const invalid = (message: string): KeyOutcome => ({
     ok: false,

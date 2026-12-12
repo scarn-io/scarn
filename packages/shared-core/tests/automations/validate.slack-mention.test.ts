@@ -46,6 +46,26 @@ describe("validateAutomation", () => {
     const at = "/rules/0/next/routes/0/args";
 
     test.concurrent(
+      "accepts canonical Slack input while preserving legacy output",
+      () => {
+        const input = mention({ request: "event.mention.text" });
+        const result = validateAutomation(
+          {
+            ...input,
+            rules: input.rules.map((rule) => ({
+              ...rule,
+              event: "integrations.slack.mention",
+            })),
+          },
+          slackCatalog,
+        );
+        expect(result.errors).toEqual([]);
+        if (!result.ok) throw new Error("expected valid document");
+        expect(result.document.rules[0]?.event).toBe("integrations.slack.mention");
+      },
+    );
+
+    test.concurrent(
       "accepts event.mention and event.thread refs in args and when",
       () => {
         const result = validateAutomation(
@@ -113,7 +133,7 @@ describe("validateAutomation", () => {
       expectError(result.errors, {
         path: `${at}/request`,
         code: "reference_not_allowed",
-        hint: 'A slack.mention rule is about no work item; it has "event.mention", "event.thread"',
+        hint: 'A integrations.slack.mention rule is about no work item; it has "event.mention", "event.thread"',
       });
     });
 
@@ -138,7 +158,7 @@ describe("validateAutomation", () => {
         expectError(result.errors, {
           path: "/rules/0/next/routes/0/args/question",
           code: "reference_not_allowed",
-          hint: '"event.mention" only exists on "slack.mention" rules',
+          hint: '"event.mention" only exists on "integrations.slack.mention" rules',
         });
       },
     );

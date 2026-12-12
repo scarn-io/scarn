@@ -14,7 +14,7 @@ export default defineAutomation({
   rules: [
     onEvent({
       key: "answer-mentions",
-      event: "slack.mention",
+      event: "integrations.slack.mention",
       to: (r) =>
         ldSlackRequest({ request: r.mention.text, threadKey: r.thread.key }),
     }),

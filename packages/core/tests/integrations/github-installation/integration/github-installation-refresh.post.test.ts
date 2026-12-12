@@ -195,6 +195,7 @@ describe("POST /integrations/github/installations/:installationId/refresh", () =
         targetType: "selected",
         selectedRepositories: [{ id: 1, fullName: "scarn-io/scarn" }],
         installedByUserId: parseUuidV7(owner.userId),
+        grants: { permissions: { issues: "write" }, events: ["issues"] },
       }),
     );
 
@@ -220,5 +221,9 @@ describe("POST /integrations/github/installations/:installationId/refresh", () =
       { id: 1, fullName: "scarn-io/scarn" },
       { id: 2, fullName: "connorivy/voc-viewer" },
     ]);
+    expect(persisted?.grants).toEqual({
+      permissions: { issues: "write" },
+      events: ["issues"],
+    });
   });
 });

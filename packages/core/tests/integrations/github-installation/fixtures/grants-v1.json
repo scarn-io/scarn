@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "grantsJson": {
+    "permissions": {
+      "issues": "write",
+      "metadata": "read",
+      "actions": "read",
+      "checks": "read",
+      "pull_requests": "read",
+      "future_permission": "future_level"
+    },
+    "events": ["issues", "issue_comment", "pull_request", "workflow_run", "check_suite", "future_event"]
+  }
+}

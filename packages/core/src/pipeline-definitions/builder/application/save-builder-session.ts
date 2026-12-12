@@ -13,8 +13,10 @@ import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipelin
 import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-version-repo";
 import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
 import type { AutomationScheduleRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-schedule-repo";
+import type { AutomationEventRuleRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-event-rule-repo";
 import {
   checkScheduleLimit,
+  syncAutomationEventRules,
   syncAutomationSchedules,
 } from "@scarn/core/pipeline-definitions/automation/application/automation-schedules";
 import { schedulesOf } from "@scarn/sdk/contracts/automation-document";
@@ -43,6 +45,7 @@ export type SaveBuilderSessionDeps = BuilderSessionDeps & {
   pipelineGraphVersionRepo: PipelineGraphVersionRepo;
   automationRepo: AutomationRepo;
   automationScheduleRepo: AutomationScheduleRepo;
+  automationEventRuleRepo: AutomationEventRuleRepo;
   timeProvider: TimeProvider;
   analytics: AnalyticsPort;
 };
@@ -75,7 +78,7 @@ const checkStepBase = async (
  * is still its key's active version, and records it as saved. A draft with the active version's
  * content stays a draft: there is nothing to change. Steps become active and sync their
  * concurrency groups; the pipeline's current version moves to its draft;
- * the automation's draft becomes active, its schedules sync, and it is
+ * the automation's draft becomes active, its schedules and event rules sync, and it is
  * enabled with `actorId` as who enabled it. Throws, for the caller's
  * transaction to roll back, on a stale `base`, a work-item automation or a
  * schedule limit.
@@ -218,6 +221,7 @@ export const saveBuilderSessionInTx = async (
       if (overLimit) throw overLimit;
     }
     await syncAutomationSchedules(locked, automationDraft.document, now, deps, tx);
+    await syncAutomationEventRules(locked, automationDraft.document, now, deps, tx);
     const titled = await deps.automationRepo.update(
       locked.withTitle(automationDraft.document.title ?? null, now),
       tx,

@@ -16,6 +16,12 @@ import {
 import { runsNavHref } from "@/components/runs/runs-params";
 import { AutomationSchedules } from "./automation-schedules";
 import { automationStarts } from "./automation-targets";
+import {
+  GitHubReadiness,
+  ReadinessError,
+  useProjectReadiness,
+} from "@/components/integrations/github-readiness";
+import type { IntegrationRuleStatus } from "@/components/integrations/project-event-api";
 
 const SCOPE_TAGS: Record<AutomationListItemContract["scope"], string> = {
   project: "whole project",
@@ -65,6 +71,7 @@ function AutomationRow({
   canRun,
   onRan,
   isFirst,
+  readiness,
 }: {
   projectId: string;
   automation: AutomationListItemContract;
@@ -77,6 +84,7 @@ function AutomationRow({
   canRun: boolean;
   onRan: () => void;
   isFirst: boolean;
+  readiness: readonly IntegrationRuleStatus[];
 }) {
   const buildPath = useProjectPath();
   const name = automation.title ?? automation.key;
@@ -137,6 +145,7 @@ function AutomationRow({
           canRun={canRun}
           onRan={onRan}
         />
+        <GitHubReadiness projectId={projectId} statuses={readiness} />
       </Box>
       <Link
         component={NextLink}
@@ -179,6 +188,7 @@ export function PipelinesAutomationsSection({
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
+  const readiness = useProjectReadiness(projectId, loads);
   const reload = () => {
     setLoads((count) => count + 1);
   };
@@ -240,6 +250,12 @@ export function PipelinesAutomationsSection({
         Automations
       </Typography>
       {error ? <Alert severity="error">{error}</Alert> : null}
+      {readiness.error ? <ReadinessError onRetry={readiness.refresh} /> : null}
+      {readiness.allowed && !readiness.data && !readiness.error ? (
+        <Typography variant="caption" color="text.secondary">
+          Checking integration readiness…
+        </Typography>
+      ) : null}
       {state.status === "loading" ? (
         <Typography variant="body2" color="text.secondary">
           Loading automations…
@@ -282,6 +298,11 @@ export function PipelinesAutomationsSection({
               canRun={isMember && canRun}
               onRan={reload}
               isFirst={index === 0}
+              readiness={
+                readiness.data?.automations.find(
+                  (entry) => entry.id === automation.id,
+                )?.statuses ?? []
+              }
             />
           ))}
         </Box>

@@ -37,6 +37,8 @@ export type PipelineRunEntityProps = {
   status: PipelineRunStatus;
   /** The run's resolved, validated input; `{}` when the pipeline has none. */
   inputJson: AnyJsonObject;
+  /** Resolved rule default; explicit node keys take precedence. */
+  conversationKey?: string | null | undefined;
   /** The args of the succeed node that completed the run; null until then. */
   outputJson?: AnyJsonObject | null | undefined;
   endNodeId?: string | null | undefined;
@@ -45,6 +47,7 @@ export type PipelineRunEntityProps = {
   startedByAutomationId?: UuidV7 | null | undefined;
   /** The schedule that started and owns the run, with the cron time it runs for. */
   startedByScheduleId?: UuidV7 | null | undefined;
+  startedByEventRuleId?: UuidV7 | null | undefined;
   scheduledFor?: Date | string | null | undefined;
   /** The Slack thread that owns the run. */
   startedBySlackThreadId?: UuidV7 | null | undefined;
@@ -75,12 +78,14 @@ export class PipelineRunEntity {
   public readonly pipelineGraphVersionId: UuidV7;
   public readonly status: PipelineRunStatus;
   public readonly inputJson: AnyJsonObject;
+  public readonly conversationKey: string | null;
   public readonly outputJson: AnyJsonObject | null;
   public readonly endNodeId: string | null;
   public readonly errorJson: AnyJsonValue | null;
   public readonly triggeredByUserId: UuidV7 | null;
   public readonly startedByAutomationId: UuidV7 | null;
   public readonly startedByScheduleId: UuidV7 | null;
+  public readonly startedByEventRuleId: UuidV7 | null;
   public readonly scheduledFor: Date | null;
   public readonly startedBySlackThreadId: UuidV7 | null;
   public readonly startedBySlackEventId: string | null;
@@ -99,6 +104,7 @@ export class PipelineRunEntity {
     this.pipelineGraphVersionId = parseUuidV7(props.pipelineGraphVersionId);
     this.status = props.status;
     this.inputJson = props.inputJson;
+    this.conversationKey = props.conversationKey ?? null;
     this.outputJson = props.outputJson ?? null;
     this.endNodeId = props.endNodeId ?? null;
     this.errorJson = props.errorJson ?? null;
@@ -110,6 +116,9 @@ export class PipelineRunEntity {
       : null;
     this.startedByScheduleId = props.startedByScheduleId
       ? parseUuidV7(props.startedByScheduleId)
+      : null;
+    this.startedByEventRuleId = props.startedByEventRuleId
+      ? parseUuidV7(props.startedByEventRuleId)
       : null;
     this.scheduledFor = normalizeDate(props.scheduledFor) ?? null;
     this.startedBySlackThreadId = props.startedBySlackThreadId
@@ -156,6 +165,7 @@ export class PipelineRunEntity {
     return {
       id: this.id,
       status: this.status,
+      conversationKey: this.conversationKey,
       endNodeId: this.endNodeId,
       error: (this.errorJson as RunInfo["error"]) ?? null,
       cancelledByUserId: this.cancelledByUserId,
@@ -199,12 +209,14 @@ export class PipelineRunEntity {
       pipelineGraphVersionId: this.pipelineGraphVersionId,
       status: this.status,
       inputJson: this.inputJson,
+      conversationKey: this.conversationKey,
       outputJson: this.outputJson,
       endNodeId: this.endNodeId,
       errorJson: this.errorJson,
       triggeredByUserId: this.triggeredByUserId,
       startedByAutomationId: this.startedByAutomationId,
       startedByScheduleId: this.startedByScheduleId,
+      startedByEventRuleId: this.startedByEventRuleId,
       scheduledFor: this.scheduledFor,
       startedBySlackThreadId: this.startedBySlackThreadId,
       startedBySlackEventId: this.startedBySlackEventId,

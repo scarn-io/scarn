@@ -1,15 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
-import type { CreatePipelineRunDeps } from "@scarn/core/pipeline-executions/pipeline-run/application/create-pipeline-run";
-import { startNoWorkItemPipeline } from "@scarn/core/pipeline-executions/pipeline-run/application/start-no-work-item-pipeline";
-import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
-import {
-  startTaskFromStepDefinition,
-  type StartTaskDeps,
-} from "@scarn/core/tasks/task/application/start-task-from-step-definition";
 import type { FullConcurrencyGroup } from "@scarn/core/tasks/task/application/task-group";
 import type {
   AutomationTargetJson,
@@ -19,22 +10,17 @@ import type { AutomationScheduleEntity } from "../domain/automation-schedule-ent
 import type { ResolvedAutomation } from "./automation-repo";
 import type { AutomationScheduleRepo } from "./automation-schedule-repo";
 import {
-  resolveTargetArgs,
   selectTargets,
   type ScheduleEventContext,
 } from "./automation-event-context";
+import { fireRule, type FireRuleDeps } from "./fire-rule";
 
-export type FireScheduleDeps = StartTaskDeps &
-  Omit<CreatePipelineRunDeps, "userAuthz" | "dbExecutor"> & {
-    stepDefinitionRepo: Pick<StepDefinitionRepo, "listLatestActiveByKeys">;
-    pipelineGraphRepo: PipelineGraphRepo;
-    automationScheduleRepo: Pick<
-      AutomationScheduleRepo,
-      "recordFired" | "recordSkipped"
-    >;
-    /** The system actor: a scheduled run acts without a user's permissions. */
-    systemAuthz: UserAuthorizationService;
-  };
+export type FireScheduleDeps = FireRuleDeps & {
+  automationScheduleRepo: Pick<
+    AutomationScheduleRepo,
+    "recordFired" | "recordSkipped"
+  >;
+};
 
 export type FireScheduleInput = {
   schedule: AutomationScheduleEntity;
@@ -103,63 +89,11 @@ const latestOf = (a: Date | null, b: Date | null): Date | null =>
   a === null ? b : b === null || a >= b ? a : b;
 
 /**
- * Starts the pipeline a schedule rule picked, with no work item, owned by
- * the schedule: `admit` against the schedule's `max`/`waiting` says whether
- * the run starts now, is created held, or the tick is skipped (decision 13).
- */
-const firePipeline = async (
-  target: Extract<AutomationTargetJson, { kind: "pipeline" }>,
-  {
-    schedule,
-    automation,
-    scheduledFor,
-    recordSkip,
-  }: Pick<FireScheduleInput, "schedule" | "automation" | "scheduledFor"> & {
-    recordSkip: boolean;
-  },
-  context: ScheduleEventContext,
-  deps: FireScheduleDeps,
-  tx: DbExecutor,
-): Promise<FireScheduleResult> => {
-  const now = deps.timeProvider.now();
-  const started = await startNoWorkItemPipeline(
-    {
-      projectId: automation.automation.projectId,
-      pipelineKey: target.to,
-      input: resolveTargetArgs(target.args, context) ?? {},
-      owner: { scheduleId: schedule.id },
-      limit: schedule.concurrency,
-      starter: {
-        automationId: automation.automation.id,
-        schedule: { scheduleId: schedule.id, scheduledFor },
-      },
-    },
-    deps,
-    tx,
-  );
-  if (started.outcome === "failed") {
-    throw started.error;
-  }
-  if (started.outcome === "skipped") {
-    if (recordSkip) {
-      await deps.automationScheduleRepo.recordSkipped(schedule.id, now, tx);
-    }
-    return {
-      outcome: "skipped",
-      group: { kind: "schedule", name: schedule.id, scope: "" },
-      heldBy: started.heldBy,
-    };
-  }
-  await deps.automationScheduleRepo.recordFired(schedule.id, now, tx);
-  return { outcome: "fired", taskId: null, pipelineRunId: started.run.id };
-};
-
-/**
  * Fires one schedule for `scheduledFor`, in `tx`: runs its rule from the
  * automation's latest version with the `event.schedule` refs
  * (`previousScheduledFor` is the latest succeeded run's) and starts the
  * picked step as a Task owned by the schedule, with no work item (a picked
- * pipeline goes through `firePipeline` and run admission instead). The Task
+ * pipeline goes through run admission instead). The Task
  * arrives at the schedule's concurrency group, not its step's: a full group
  * starts nothing and records a skip (unless `recordSkip` is false); otherwise the fire is recorded, as it is
  * for a `skip` route. No activity lines are written. Start failures (step
@@ -193,70 +127,38 @@ export const fireSchedule = async (
   };
   const target = targetOf(rule, context);
   const now = deps.timeProvider.now();
-  if (target?.kind === "pipeline") {
-    return await firePipeline(
-      target,
-      { schedule, automation, scheduledFor, recordSkip },
-      context,
-      deps,
-      tx,
-    );
-  }
-  if (target?.kind !== "step") {
-    if (target && target.kind !== "skip") {
-      throw new CoreValidationError(
-        `A schedule rule can't start a ${target.kind} target`,
-        "AUTOMATION_DOCUMENT_INVALID",
-      );
-    }
-    await deps.automationScheduleRepo.recordFired(schedule.id, now, tx);
-    return { outcome: "fired", taskId: null, pipelineRunId: null };
-  }
-  const projectId = automation.automation.projectId;
-  const [stepDefinition] = await deps.stepDefinitionRepo.listLatestActiveByKeys(
-    projectId,
-    [target.to],
-    tx,
-  );
-  if (!stepDefinition) {
-    throw new CoreValidationError(
-      `No active step definition has the key ${target.to}`,
-      "AUTOMATION_STEP_NOT_FOUND",
-    );
-  }
-  const started = await startTaskFromStepDefinition(
-    stepDefinition,
+  const started = await fireRule(
     {
-      projectId,
-      workItemId: null,
+      projectId: automation.automation.projectId,
+      automationId: automation.automation.id,
       schedule: {
         scheduleId: schedule.id,
         scheduledFor,
         concurrency: schedule.concurrency,
         concurrencyGroupKeys: schedule.concurrencyGroupKeys,
       },
-      inputJson: resolveTargetArgs(target.args, context),
-      executionTimeoutSeconds: null,
       startedByUserId: startedByUserId ?? null,
-      startedByAutomationId: automation.automation.id,
     },
+    target,
+    context,
     deps,
     tx,
   );
-  if (!started.ok) {
+  if (started.outcome === "failed") throw started.error;
+  if (started.outcome === "skipped" && started.reason === "concurrency_full") {
     if (recordSkip) {
       await deps.automationScheduleRepo.recordSkipped(schedule.id, now, tx);
     }
     return {
       outcome: "skipped",
-      group: started.error.group,
-      heldBy: started.error.heldBy,
+      group: started.group,
+      heldBy: started.heldBy,
     };
   }
   await deps.automationScheduleRepo.recordFired(schedule.id, now, tx);
   return {
     outcome: "fired",
-    taskId: started.value.task.id,
-    pipelineRunId: null,
+    taskId: started.taskId,
+    pipelineRunId: started.pipelineRunId,
   };
 };

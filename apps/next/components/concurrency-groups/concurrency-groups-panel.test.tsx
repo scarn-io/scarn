@@ -25,7 +25,7 @@ const buildGroup = (
   description: null,
   liveTasks: 0,
   waitingTasks: 0,
-  usedBy: { stepKeys: [], scheduleIds: [], chatConfigs: [] },
+  usedBy: { stepKeys: [], scheduleIds: [], eventRuleIds: [], chatConfigs: [] },
   updatedAt: "2026-10-01T12:00:00.000Z",
   ...overrides,
 });
@@ -70,6 +70,14 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
 const { cleanup, render, within } = await import("@testing-library/react");
 const { ConcurrencyGroupsPanel } = await import("./concurrency-groups-panel");
 
+const cellText = (cell: HTMLElement): string | null => {
+  const clone = cell.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll("style").forEach((style) => {
+    style.remove();
+  });
+  return clone.textContent;
+};
+
 describe("ConcurrencyGroupsPanel", () => {
   beforeEach(() => {
     state.groups = [];
@@ -79,6 +87,27 @@ describe("ConcurrencyGroupsPanel", () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  test("renders event-rule groups and named group references", async () => {
+    state.groups = [
+      buildGroup({
+        kind: "event_rule",
+        name: "ci",
+        usedBy: {
+          stepKeys: [],
+          scheduleIds: [],
+          eventRuleIds: [scheduleId],
+          chatConfigs: [],
+        },
+      }),
+    ];
+    const view = render(<ConcurrencyGroupsPanel projectId={projectId} />);
+    const row = within(
+      await view.findByRole("row", { name: "Concurrency group ci" }),
+    );
+    expect(row.getByText("Event rule")).toBeTruthy();
+    expect(row.getByText(scheduleId)).toBeTruthy();
   });
 
   test("lists every kind with scope, limit, users and counts", async () => {
@@ -91,7 +120,7 @@ describe("ConcurrencyGroupsPanel", () => {
         max: null,
         waiting: null,
         liveTasks: 3,
-        usedBy: { stepKeys: ["implement"], scheduleIds: [], chatConfigs: [] },
+        usedBy: { stepKeys: ["implement"], scheduleIds: [], eventRuleIds: [], chatConfigs: [] },
       }),
       buildGroup({
         liveTasks: 1,
@@ -100,6 +129,7 @@ describe("ConcurrencyGroupsPanel", () => {
         usedBy: {
           stepKeys: ["jira-sync-now"],
           scheduleIds: [scheduleId],
+          eventRuleIds: [],
           chatConfigs: [],
         },
       }),
@@ -109,7 +139,7 @@ describe("ConcurrencyGroupsPanel", () => {
     const jira = within(
       await view.findByRole("row", { name: "Concurrency group jira" }),
     );
-    const jiraCells = jira.getAllByRole("cell").map((cell) => cell.textContent);
+    const jiraCells = jira.getAllByRole("cell").map(cellText);
     expect(jiraCells).toEqual([
       "jiraOne Jira sync at a time",
       "Named",
@@ -123,7 +153,7 @@ describe("ConcurrencyGroupsPanel", () => {
     const step = within(
       view.getByRole("row", { name: "Concurrency group implement" }),
     );
-    expect(step.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+    expect(step.getAllByRole("cell").map(cellText)).toEqual([
       "implement",
       "Step",
       "Per work item",

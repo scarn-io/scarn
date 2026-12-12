@@ -19,7 +19,7 @@ Open **Project settings → Integrations → Add to Slack** and approve the app
    one project at most.
 3. **Add @scarn to each channel**: click **Add @scarn** for a public channel;
    run `/invite @scarn` in a private one.
-4. **Handle mentions**: enable an automation with a `slack.mention` rule. The
+4. **Handle mentions**: enable an automation with an `integrations.slack.mention` rule. The
    card lists the automations that handle mentions.
 5. **Try it**: post `@scarn what does this repo do?` in a chosen channel.
 
@@ -68,7 +68,7 @@ export default defineAutomation({
   rules: [
     onEvent({
       key: "answer-mentions",
-      event: "slack.mention",
+      event: "integrations.slack.mention",
       to: (r) =>
         slackRequest({ request: r.mention.text, threadKey: r.thread.key }),
     }),
@@ -100,7 +100,7 @@ answered in order: mentions sent close together aren't merged. Messages
 without @scarn are ignored.
 
 A mention starts nothing, and only its sender sees why, if its channel isn't
-chosen, nothing follows @scarn, no enabled automation has a `slack.mention`
+  chosen, nothing follows @scarn, no enabled automation has an `integrations.slack.mention`
 rule that matches, or the run couldn't start. A rule that targets `skip` posts
 nothing at all.
 

@@ -1,4 +1,5 @@
 import type { ChatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
+import { lockEventRuleAdmission } from "@scarn/core/pipeline-executions/pipeline-run/infra/event-rule-admission-queries";
 import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
@@ -26,6 +27,7 @@ import type { Grant } from "../domain/grants";
 import type { TaskEnvironmentSelection } from "../domain/task-environment-selection";
 import { ConcurrencyGroupFullError, type TaskGroup } from "./task-group";
 import type { TaskRepo } from "./task-repo";
+import { followUpRunBase } from "./follow-up";
 
 export type StartTaskDeps = {
   taskRepo: TaskRepo;
@@ -75,6 +77,12 @@ export type TaskSchedule = {
   concurrencyGroupKeys: readonly string[];
 };
 
+export type TaskEventRule = {
+  eventRuleId: UuidV7;
+  concurrency: { max: number; waiting: number };
+  concurrencyGroupKeys: readonly string[];
+};
+
 /**
  * What a standalone Task runs on: a work item, a conversation (a chat when
  * `chatConfig` marks it one), or nothing but its schedule.
@@ -87,8 +95,10 @@ export type StandaloneTaskSubject =
       chatConfig?: ChatConfig | null | undefined;
       /** The groups a starting chat's config declares (`chatConcurrencyDeclarer`). */
       chatConcurrency?: ChatConcurrencyDeclarer | null | undefined;
+      eventRule?: TaskEventRule | undefined;
     }
-  | { workItemId: null; schedule: TaskSchedule };
+  | { workItemId: null; schedule: TaskSchedule }
+  | { workItemId: null; eventRule: TaskEventRule };
 
 export type StandaloneTaskStart = StandaloneTaskSubject & {
   projectId: UuidV7;
@@ -122,17 +132,27 @@ export const startTask = async (
   start: StandaloneTaskStart,
   deps: StartTaskDeps,
   tx: DbExecutor,
+  turn: { reservationId?: UuidV7; previousTaskId?: UuidV7 | null } = {},
 ): Promise<Result<StartedTask, ConcurrencyGroupFullError>> => {
   const { concurrencyGroup, ...instructions } = spec;
   const { workItemId } = start;
   const schedule = "schedule" in start ? start.schedule : null;
+  const eventRule = "eventRule" in start ? start.eventRule : null;
+  if (eventRule) {
+    await lockEventRuleAdmission(
+      { projectId: start.projectId, eventRuleId: eventRule.eventRuleId },
+      tx,
+    );
+  }
   const chat = "conversationId" in start ? start.chatConcurrency : null;
   const memberships = await deps.taskGroup.groupsOf(
     { projectId: start.projectId, workItemId, pipelineRunId: null },
-    { step: concurrencyGroup, schedule, chat },
+    { step: concurrencyGroup, schedule, eventRule, chat },
     tx,
   );
-  const arrival = await deps.taskGroup.arrive(memberships, tx);
+  const arrival = await deps.taskGroup.arrive(memberships, tx, {
+    ...(turn.reservationId ? { reservationId: turn.reservationId } : {}),
+  });
   if (arrival.decision === "drop") {
     return Result.err(
       new ConcurrencyGroupFullError(
@@ -167,7 +187,9 @@ export const startTask = async (
       startedByAutomationId: start.startedByAutomationId ?? null,
       startedByIntegrationId: start.startedByIntegrationId ?? null,
       startedByScheduleId: schedule?.scheduleId ?? null,
+      startedByEventRuleId: eventRule?.eventRuleId ?? null,
       scheduledFor: schedule?.scheduledFor ?? null,
+      previousTaskId: turn.previousTaskId ?? null,
       createdAt: now,
     }),
     tx,
@@ -175,7 +197,13 @@ export const startTask = async (
   await deps.taskRepo.addMemberships(task, memberships, tx);
   if (status !== "queued") return Result.ok({ task, run: null });
   const run = await deps.taskRunRepo.create(
-    task.startRun({ status: "queued", now }),
+    task.startRun({
+      status: "queued",
+      ...(turn.previousTaskId
+        ? await followUpRunBase(turn.previousTaskId, deps, tx)
+        : {}),
+      now,
+    }),
     tx,
   );
   deps.workNotifier.enqueued(run.projectId);

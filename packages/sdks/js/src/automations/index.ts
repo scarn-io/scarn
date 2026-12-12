@@ -4,6 +4,9 @@
  * with `defineAutomation`. Conditions are the pipeline condition helpers.
  */
 export { defineAutomation, onEvent, attach, skip } from "./define-automation";
+export { concat } from "./conversation";
+export type { ConversationConcat } from "./conversation";
+export { all, any, equal } from "../pipelines/conditions";
 export type {
   AutomationConfig,
   AutomationDefinition,
@@ -17,6 +20,8 @@ export type {
   EventSlackMention,
   EventSlackThread,
   EventWorkItem,
+  GitHubEnvelope,
+  IntegrationEventOptions,
   PipelineCall,
   Rule,
   RuleOptions,
@@ -36,6 +41,7 @@ export type {
   AutomationEvent,
   AutomationScope,
   AutomationSubject,
+  GitHubAutomationEvent,
   ProjectAutomationEvent,
   ScheduleConcurrency,
   WorkItemAutomationEvent,

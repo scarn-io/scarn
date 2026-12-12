@@ -4,7 +4,8 @@
  */
 import {
   cronExpressionError,
-  MAX_SCHEDULE_CONCURRENCY_GROUPS,
+  DEFAULT_INTEGRATION_CONCURRENCY,
+  MAX_RULE_CONCURRENCY_GROUPS,
   scheduleConcurrencySchema,
   timezoneError,
   type AutomationEvent,
@@ -48,6 +49,23 @@ export function compileSchedule(
   const report = (field: string, message: string): void => {
     issue(state, site, [...base, field], message);
   };
+  if (event.startsWith("integrations.github.")) {
+    if (schedule?.cron !== undefined || schedule?.timezone !== undefined) {
+      report("cron", "integration rules take no cron or timezone");
+    }
+    return {
+      concurrency: { ...DEFAULT_INTEGRATION_CONCURRENCY },
+      ...(schedule?.concurrency === undefined
+        ? {}
+        : compileRuleConcurrency(
+            schedule.concurrency,
+            (message) => {
+              report("concurrency", message);
+            },
+            "integration",
+          )),
+    };
+  }
   if (event !== "schedule") {
     if (schedule !== undefined) {
       report(
@@ -79,7 +97,7 @@ export function compileSchedule(
   if (schedule.concurrency !== undefined) {
     Object.assign(
       out,
-      compileScheduleConcurrency(schedule.concurrency, (message) => {
+      compileRuleConcurrency(schedule.concurrency, (message) => {
         report("concurrency", message);
       }),
     );
@@ -99,9 +117,10 @@ const entriesOf = (
  * named group keys (`concurrencyGroups`): at most one of each, and the
  * inline limit takes no `per` (a schedule's own group is per project).
  */
-function compileScheduleConcurrency(
+function compileRuleConcurrency(
   setting: ScheduleConcurrencySetting,
   report: (message: string) => void,
+  kind = "schedule",
 ): Record<string, unknown> {
   const limits: unknown[] = [];
   const handles: ConcurrencyGroupHandle[] = [];
@@ -115,9 +134,9 @@ function compileScheduleConcurrency(
   if (limits.length > 1) {
     report("concurrency may have at most one inline limit");
   }
-  if (handles.length > MAX_SCHEDULE_CONCURRENCY_GROUPS) {
+  if (handles.length > MAX_RULE_CONCURRENCY_GROUPS) {
     report(
-      `a schedule rule can join at most ${String(MAX_SCHEDULE_CONCURRENCY_GROUPS)} named concurrency group`,
+      `a ${kind} rule can join at most ${String(MAX_RULE_CONCURRENCY_GROUPS)} named concurrency group`,
     );
   }
   const [limit] = limits;
@@ -130,7 +149,7 @@ function compileScheduleConcurrency(
       limit.per !== undefined
     ) {
       report(
-        'a schedule\'s own concurrency is always per project, so it takes no "per"; use a defineConcurrencyGroup handle to share a limit',
+        `a ${kind}'s own concurrency is always per project, so it takes no "per"; use a defineConcurrencyGroup handle to share a limit`,
       );
     } else if (!scheduleConcurrencySchema.safeParse(limit).success) {
       report(

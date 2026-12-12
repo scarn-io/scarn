@@ -1,5 +1,7 @@
 import { signGitHubAppJwt } from "./github-app-jwt";
 import { mintGitHubInstallationToken } from "./mint-installation-token";
+import { z } from "zod";
+import type { GitHubInstallationGrants } from "../domain/github-installation-grants";
 
 export type FetchInstallationMetadataInput = {
   appId: string;
@@ -14,6 +16,7 @@ export type InstallationMetadata = {
   accountType: "User" | "Organization" | null;
   targetType: "all" | "selected" | null;
   repositories: { id: number; fullName: string }[];
+  grants?: GitHubInstallationGrants | undefined;
 };
 
 export class GitHubInstallationMetadataError extends Error {
@@ -29,6 +32,8 @@ export class GitHubInstallationMetadataError extends Error {
 type InstallationApi = {
   account?: { login?: string; type?: string };
   repository_selection?: string;
+  permissions?: Record<string, string>;
+  events?: string[];
 };
 
 type RepositoriesApi = {
@@ -137,5 +142,17 @@ export const fetchInstallationMetadata = async ({
     fetchImpl,
   });
 
-  return { accountLogin, accountType, targetType, repositories };
+  const grants = z
+    .object({
+      permissions: z.record(z.string(), z.string()),
+      events: z.array(z.string()),
+    })
+    .safeParse(install);
+  return {
+    accountLogin,
+    accountType,
+    targetType,
+    repositories,
+    grants: grants.success ? grants.data : undefined,
+  };
 };

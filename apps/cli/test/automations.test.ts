@@ -23,7 +23,11 @@ const HELD_TASK_ID = "0196a000-0000-7000-8000-0000000000b2";
 
 type Request = { method: string; path: string };
 
-const OVERLAP_WARNING = `Automation "other" also handles slack.mention`;
+const WARNINGS = [
+  `Automation "other" also handles slack.mention`,
+  "AUTOMATION_INTEGRATION_MISSING: Connect github_app to receive issues.",
+  "AUTOMATION_EVENT_NOT_GRANTED: Review and approve GitHub App permissions.",
+];
 
 const automation = (key: string, enabled: boolean) => ({
   id: `auto-${key}`,
@@ -142,7 +146,7 @@ function handle(request: Request, url: URL): Response {
         400,
       );
     }
-    const warnings = key === "triage" ? [OVERLAP_WARNING] : [];
+    const warnings = key === "triage" ? WARNINGS : [];
     return json({ ...automation(key, toggle[2] === "enable"), warnings });
   }
   const scheduleRun =
@@ -236,14 +240,8 @@ describe("scarn automations", () => {
     const result = await runCliInProcess(["automations", "--help"]);
 
     expect(result.exitCode).toBe(0);
-    for (const command of [
-      "list",
-      "attach",
-      "detach",
-      "enable",
-      "disable",
-      "run",
-    ]) {
+    const commands = ["list", "attach", "detach", "enable", "disable", "run"];
+    for (const command of commands) {
       expect(result.stdout).toContain(`scarn automations ${command}`);
     }
   });
@@ -297,7 +295,9 @@ describe("scarn automations", () => {
       `POST /api/projects/${PROJECT_ID}/automations/triage/enable`,
     ]);
     expect(hasReporterLine(result.stderr, `"triage" is enabled`)).toBe(true);
-    expect(hasReporterLine(result.stderr, OVERLAP_WARNING)).toBe(true);
+    for (const warning of WARNINGS) {
+      expect(hasReporterLine(result.stderr, warning)).toBe(true);
+    }
   });
 
   test("disable turns off a project automation", async () => {

@@ -977,7 +977,43 @@ A project automation's `onEvent({ key, event: "schedule", cron, timezone?, concu
 | `timezone`      | `string` (optional)                                                                                                                                                     | IANA timezone the cron is read in; defaults to `"UTC"`                                                                                                                                                                                                            |
 | `concurrency`   | `{ max: number; waiting: number }`, a `per: "project"` [`defineConcurrencyGroup`](#defineconcurrencygroupoptions) handle, or an array of at most one of each (optional) | Runs of the schedule open at once; defaults to `{ max: 1, waiting: 0 }`, which skips a run while one is open. For a pipeline target, `max` counts started runs and `waiting` held ones (shown `queued`). A handle also makes the schedule's runs share that group |
 
-A project automation's `onEvent({ key, event: "slack.mention", ... })` runs when someone writes `@scarn` in a Slack channel the project's integration listens in. Its target is a pipeline call, without `.on(...)`, or `skip`; no steps and no `attach`. The pipeline must declare an `output` with a string `reply`, which is posted in the thread (`AUTOMATION_SLACK_TARGET_NO_REPLY` otherwise). `r` holds `r.mention` (`text`, `userId`, `userName`, `ts`) and `r.thread` (`key`, `channelId`, `channelName`, `threadTs`, `isNew`). See [Slack mentions](/scarn/guides/automations/#slack-mentions).
+A project automation's `onEvent({ key, event: "integrations.slack.mention", ... })` runs when someone writes `@scarn` in a Slack channel the project's integration listens in. Its target is a pipeline call, without `.on(...)`, or `skip`; no steps and no `attach`. The pipeline must declare an `output` with a string `reply`, which is posted in the thread (`AUTOMATION_SLACK_TARGET_NO_REPLY` otherwise). `r` holds `r.mention` (`text`, `userId`, `userName`, `ts`) and `r.thread` (`key`, `channelId`, `channelName`, `threadTs`, `isNew`). The old `slack.mention` name is a deprecated SDK alias for one release; stored documents normalize it on read. See [Slack mentions](/scarn/guides/automations/#slack-mentions).
+
+### GitHub integration rules
+
+`onEvent({ key, event: "integrations.github.<event>", ... })` accepts `issues`,
+`issue_comment`, `pull_request`, `workflow_run` and `check_suite` in project
+automations. `EventContext<E>` types `r.event.payload` using the corresponding
+GitHub webhook payload, alongside `r.event.github` metadata.
+Targets are steps, pipelines or `skip`, without `.on(...)` or `attach`.
+See [GitHub events](/scarn/guides/automations/#github-events) for dispatch semantics,
+security and limits.
+
+| GitHub rule option | Type | Description |
+| --- | --- | --- |
+| `concurrency` | Same inline/group/array setting as schedules | Defaults to `{ max: 3, waiting: 20 }`; project-scoped groups share capacity |
+| `conversation` | String or `(r) => string \| Ref<string \| null> \| ConversationConcat` | Standalone step's conversation key, or pipeline run metadata inherited by step nodes without their own conversation setting; never injected into input. Use `concat(...)` from `@scarn/sdk/automations` to combine literals and refs |
+| `match` | `"first"` only | First matching route per rule; every matching GitHub rule can fire |
+
+### `onWorkflowFailed(options)`
+
+Import from `@scarn/sdk/library/github`. Returns a regular
+`Rule<"integrations.github.workflow_run">` for an automation's `rules`, compiled
+through `onEvent`: action `completed`, conclusion `failure`, exact workflow
+name, and `otherwise: skip`. No synthetic event, server-specific interface,
+or implicit branch/bot guard.
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `workflow` | `string` | Required workflow **name**, not the YAML filename |
+| `to` | GitHub rule target or typed callback | Required step, pipeline or `skip`; callback receives the workflow-run context |
+| `key` | `string` | Defaults to `workflow-failed`; override when using the helper more than once |
+| `when` | `(r: EventContext<"integrations.github.workflow_run">) => Condition` | Extra predicate, ANDed with the action, conclusion and name filters |
+| `concurrency` | GitHub rule concurrency setting | Passed through unchanged |
+| `conversation` | GitHub rule conversation setting | Passed through unchanged |
+
+See the [CI example](/scarn/how-to/github-events/#triage-failed-ci), including
+explicit bot and branch exclusions.
 
 ---
 

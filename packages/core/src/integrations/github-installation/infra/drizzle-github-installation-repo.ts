@@ -1,10 +1,20 @@
 import { eq } from "drizzle-orm";
+import { noopLogger, type Logger } from "@scarn/observability/logging";
+import { PersistenceError } from "@scarn/core/lib/errors";
+import {
+  readRowsSkippingUnreadable,
+  type StoredReadResult,
+} from "@scarn/core/lib/db/stored-json";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { githubInstallations } from "@scarn/core/lib/db/schema";
 import type { GitHubInstallationRepo } from "../application/github-installation-repo";
 import { readStoredGitHubInstallationRepositories } from "../contracts/github-installation-repositories-stored";
+import {
+  CURRENT_GITHUB_INSTALLATION_SCHEMA_VERSION,
+  readStoredGitHubInstallationGrants,
+} from "../contracts/github-installation-grants-stored";
 import {
   GITHUB_INSTALLATION_ACCOUNT_TYPES,
   GITHUB_INSTALLATION_TARGET_TYPES,
@@ -50,28 +60,51 @@ const toRow = (installation: GitHubInstallationEntity) => ({
   accountType: installation.accountType,
   targetType: installation.targetType,
   selectedRepositoriesJson: installation.selectedRepositories,
+  grantsJson: installation.grants,
+  schemaVersion: CURRENT_GITHUB_INSTALLATION_SCHEMA_VERSION,
   installedByUserId: installation.installedByUserId,
   createdAt: installation.createdAt ?? new Date(),
   updatedAt: installation.updatedAt ?? new Date(),
 });
 
-export class DrizzleGitHubInstallationRepo implements GitHubInstallationRepo {
-  private toEntity(
-    row: typeof githubInstallations.$inferSelect,
-  ): GitHubInstallationEntity {
-    return GitHubInstallationEntity.rehydrate({
+export const readGitHubInstallationRow = (
+  row: typeof githubInstallations.$inferSelect,
+): StoredReadResult<GitHubInstallationEntity> => {
+  const grants = readStoredGitHubInstallationGrants(row.schemaVersion, row);
+  if (!grants.success) return grants;
+  return {
+    success: true,
+    value: GitHubInstallationEntity.rehydrate({
       id: parseUuidV7(row.id),
       installationId: row.installationId,
       accountLogin: row.accountLogin,
       accountType: parseAccountType(row.accountType),
       targetType: parseTargetType(row.targetType),
       selectedRepositories: selectedRepositoriesFromRow(row),
+      grants: grants.value,
       installedByUserId: row.installedByUserId
         ? parseUuidV7(row.installedByUserId)
         : null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
-    });
+    }),
+  };
+};
+
+export class DrizzleGitHubInstallationRepo implements GitHubInstallationRepo {
+  constructor(private readonly logger: Logger = noopLogger) {}
+
+  private toEntity(
+    row: typeof githubInstallations.$inferSelect,
+  ): GitHubInstallationEntity {
+    const read = readGitHubInstallationRow(row);
+    if (!read.success) {
+      throw new PersistenceError(
+        `GitHub installation ${row.id} is unreadable: ${read.reason}`,
+        "GITHUB_INSTALLATIONS_ROW_UNREADABLE",
+      );
+    }
+    return read.value;
   }
 
   async upsert(
@@ -90,6 +123,8 @@ export class DrizzleGitHubInstallationRepo implements GitHubInstallationRepo {
           accountType: row.accountType,
           targetType: row.targetType,
           selectedRepositoriesJson: row.selectedRepositoriesJson,
+          grantsJson: row.grantsJson,
+          schemaVersion: row.schemaVersion,
           installedByUserId: row.installedByUserId,
           updatedAt: new Date(),
         },
@@ -127,7 +162,15 @@ export class DrizzleGitHubInstallationRepo implements GitHubInstallationRepo {
       .from(githubInstallations)
       .where(eq(githubInstallations.installedByUserId, userId));
 
-    return rows.map((row) => this.toEntity(row));
+    return readRowsSkippingUnreadable(
+      rows,
+      readGitHubInstallationRow,
+      this.logger,
+      (row) => ({
+        table: "github_installations",
+        id: row.id,
+      }),
+    );
   }
 
   async deleteByInstallationId(

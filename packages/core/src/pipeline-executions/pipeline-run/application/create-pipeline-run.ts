@@ -29,7 +29,8 @@ import type { TaskAndAdvanceDeps } from "./task-and-advance";
  * on a user's behalf (default pipeline assignment during integration sync).
  * `{ automationId }` stores null and records the automation that started the
  * run, plus the schedule and the cron time it runs for when a schedule rule
- * fired it, or the Slack thread and event when a mention started it.
+ * fired it, the event rule when an integration event started it, or the
+ * Slack thread and event when a mention started it.
  */
 export type PipelineRunStarter =
   | "actor"
@@ -37,6 +38,7 @@ export type PipelineRunStarter =
   | {
       automationId: UuidV7;
       schedule?: { scheduleId: UuidV7; scheduledFor: Date };
+      eventRuleId?: UuidV7;
       slack?: { threadId: UuidV7; eventId: string };
     };
 
@@ -49,6 +51,8 @@ export type CreatePipelineRunCommand = {
   workItemId: UuidV7 | null;
   /** The resolved input, checked against the version's `inputSchema`. */
   input: AnyJsonObject;
+  /** Resolved rule default for steps without their own conversation key. */
+  conversationKey?: string | null | undefined;
   startedBy: PipelineRunStarter;
   /**
    * Create the run held (decision 13): `active`, `startedAt` null and not
@@ -84,6 +88,16 @@ export const createPipelineRun = async (
     dbExecutor: deps.dbExecutor,
   });
   const { startedBy, workItemId } = command;
+  if (
+    command.conversationKey !== undefined &&
+    command.conversationKey !== null &&
+    (typeof command.conversationKey !== "string" || command.conversationKey.trim() === "")
+  ) {
+    return Result.err(new CoreValidationError(
+      "The rule's conversation key must be a non-empty string",
+      "PIPELINE_RUN_CONVERSATION_KEY_INVALID",
+    ));
+  }
 
   const db: DbExecutor = deps.dbExecutor ?? getDb();
   let completions: RunCompletion[] = [];
@@ -184,10 +198,12 @@ export const createPipelineRun = async (
           pipelineGraphVersionId: version.id,
           status: "active",
           inputJson: command.input,
+          conversationKey: command.conversationKey,
           triggeredByUserId:
             startedBy === "actor" ? deps.userAuthz.actorId : null,
           startedByAutomationId: automation?.automationId ?? null,
           startedByScheduleId: automation?.schedule?.scheduleId ?? null,
+          startedByEventRuleId: automation?.eventRuleId ?? null,
           scheduledFor: automation?.schedule?.scheduledFor ?? null,
           startedBySlackThreadId: automation?.slack?.threadId ?? null,
           startedBySlackEventId: automation?.slack?.eventId ?? null,

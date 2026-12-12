@@ -1,0 +1,9 @@
+{
+  "branch": "feature/example",
+  "delivery": 3,
+  "payload": {
+    "labels": ["review"],
+    "draft": false,
+    "previous": null
+  }
+}

@@ -5,6 +5,11 @@
  */
 import type { ConcurrencyGroupKey } from "./task-repo";
 
+export const eventRuleConcurrencyLockKey = (
+  projectId: string,
+  eventRuleId: string,
+): string => `task-concurrency-event-rule:${projectId}:${eventRuleId}`;
+
 /** The advisory lock key of a group instance; step and schedule keys predate the group rows. */
 export const concurrencyGroupLockKey = (group: ConcurrencyGroupKey): string => {
   switch (group.kind) {
@@ -12,6 +17,8 @@ export const concurrencyGroupLockKey = (group: ConcurrencyGroupKey): string => {
       return `task-concurrency:${group.projectId}:${group.scope}:${group.name}`;
     case "schedule":
       return `task-concurrency-schedule:${group.projectId}:${group.name}`;
+    case "event_rule":
+      return eventRuleConcurrencyLockKey(group.projectId, group.name);
     case "named":
       return `task-concurrency-named:${group.projectId}:${group.name}:${group.scope}`;
     case "chat":

@@ -23,7 +23,7 @@ import {
 } from "../domain/concurrency-group-entity";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import {
-  MAX_SCHEDULE_CONCURRENCY_GROUPS,
+  MAX_RULE_CONCURRENCY_GROUPS,
   type ScheduleSettings,
 } from "@scarn/sdk/contracts/automation-document";
 import { ConcurrencyGroupNeedsWorkItemError } from "../domain/concurrency-group-needs-work-item-error";
@@ -89,6 +89,40 @@ export const syncStepConcurrencyGroup = async (
       limit: stepConcurrencyLimit(latestActive.concurrency),
       now,
     }),
+    tx,
+  );
+};
+
+/** Writes a live event rule's project-wide group. */
+export const upsertEventRuleConcurrencyGroup = async (
+  rule: { projectId: UuidV7; eventRuleId: UuidV7 },
+  limit: ConcurrencyGroupLimit,
+  now: Date,
+  concurrencyGroupRepo: ConcurrencyGroupRepo,
+  tx: DbExecutor,
+): Promise<void> => {
+  await concurrencyGroupRepo.upsert(
+    ConcurrencyGroupEntity.create({
+      projectId: rule.projectId,
+      kind: "event_rule",
+      name: rule.eventRuleId,
+      per: "project",
+      limit,
+      now,
+    }),
+    tx,
+  );
+};
+
+export const deleteEventRuleConcurrencyGroup = async (
+  rule: { projectId: UuidV7; eventRuleId: UuidV7 },
+  now: Date,
+  concurrencyGroupRepo: ConcurrencyGroupRepo,
+  tx: DbExecutor,
+): Promise<void> => {
+  await concurrencyGroupRepo.softDelete(
+    { projectId: rule.projectId, kind: "event_rule", name: rule.eventRuleId },
+    now,
     tx,
   );
 };
@@ -164,7 +198,7 @@ export const assertStepConcurrencyGroupsExist = async (
 
 /**
  * Checks the named groups a publish's schedule rules join: at most
- * {@link MAX_SCHEDULE_CONCURRENCY_GROUPS} per rule, each a live
+ * {@link MAX_RULE_CONCURRENCY_GROUPS} per rule, each a live
  * `per: "project"` group of the project (decision 12). Share-locks them as
  * {@link assertStepConcurrencyGroupsExist} does.
  */
@@ -173,19 +207,22 @@ export const checkScheduleConcurrencyGroups = async (
   schedules: readonly Pick<ScheduleSettings, "key" | "concurrencyGroups">[],
   concurrencyGroupRepo: Pick<ConcurrencyGroupRepo, "findNamedForShare">,
   tx: DbExecutor,
+  ruleKind: "Schedule" | "Event" = "Schedule",
 ): Promise<CoreValidationError | null> => {
   const overCap = schedules.find(
     (schedule) =>
-      schedule.concurrencyGroups.length > MAX_SCHEDULE_CONCURRENCY_GROUPS,
+      schedule.concurrencyGroups.length > MAX_RULE_CONCURRENCY_GROUPS,
   );
   if (overCap) {
     return new CoreValidationError(
-      `Schedule rule "${overCap.key}" can join at most ${String(MAX_SCHEDULE_CONCURRENCY_GROUPS)} named concurrency group; it names ${String(overCap.concurrencyGroups.length)}`,
+      `${ruleKind} rule "${overCap.key}" can join at most ${String(MAX_RULE_CONCURRENCY_GROUPS)} named concurrency group; it names ${String(overCap.concurrencyGroups.length)}`,
       "CONCURRENCY_GROUP_LIMIT_EXCEEDED",
       {
-        scheduleKey: overCap.key,
+        ...(ruleKind === "Schedule"
+          ? { scheduleKey: overCap.key }
+          : { eventRuleKey: overCap.key }),
         concurrencyGroups: [...overCap.concurrencyGroups],
-        max: MAX_SCHEDULE_CONCURRENCY_GROUPS,
+        max: MAX_RULE_CONCURRENCY_GROUPS,
       },
     );
   }
@@ -207,6 +244,13 @@ export const checkScheduleConcurrencyGroups = async (
   for (const schedule of schedules) {
     for (const name of schedule.concurrencyGroups) {
       if (live.get(name)?.per !== "project") {
+        if (ruleKind === "Event") {
+          return new CoreValidationError(
+            `Event rule "${schedule.key}" can't join concurrency group "${name}": it is per work item, and an integration event has no work item. Use a group with per: "project".`,
+            "CONCURRENCY_GROUP_NEEDS_WORK_ITEM",
+            { name, eventRuleKey: schedule.key },
+          );
+        }
         return new ConcurrencyGroupNeedsWorkItemError({
           name,
           scheduleKey: schedule.key,

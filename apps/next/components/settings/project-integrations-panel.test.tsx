@@ -35,6 +35,8 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
 
 void mock.module("next/navigation", () => ({
   useRouter: () => ({ refresh: () => {} }),
+  usePathname: () => "/owner/repo/settings",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const SAVED_SECRET_ID = "01966a2c-9494-7db5-aa46-0f8f5cbbea01";

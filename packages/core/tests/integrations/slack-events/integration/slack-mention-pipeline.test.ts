@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { slackThreadPermalink } from "@/common/contracts/started-by";
 import { getDb } from "@/lib/db";
-import { pipelineGraphs } from "@/lib/db/schema";
+import { pipelineGraphs, inboundEventDispatches } from "@/lib/db/schema";
 import { uniqueKey } from "tests/pipeline-definitions/automation/integration/automation-runner-test-support";
 import { CHANNEL, slackMessagesIn } from "./slack-mention-test-support";
 import {
@@ -101,6 +101,15 @@ describe("a Slack mention runs the slack.mention automation", () => {
     });
 
     expect(second.row).toMatchObject({ status: "started", reason: "run_held" });
+    const [heldDispatch] = await getDb()
+      .select()
+      .from(inboundEventDispatches)
+      .where(eq(inboundEventDispatches.inboundEventId, second.row.id));
+    expect(heldDispatch).toMatchObject({
+      outcome: "held",
+      reason: "run_held",
+      ruleKey: "answer",
+    });
     const heldId = runIdOf(second.row);
     expect(await p.runOf(heldId)).toMatchObject({
       runStatus: "active",
@@ -260,7 +269,33 @@ describe("a Slack mention runs the slack.mention automation", () => {
       first,
     );
     expect(run?.startedByAutomationId).toBe(automations?.id ?? "");
-    expect(row.alsoMatched).toEqual([`${second}/answer`]);
+    expect(row.alsoMatched).toEqual(["answer"]);
+    const other = await p.h.appContext.automationRepo.findByKey(
+      p.projectId,
+      second,
+    );
+    const dispatches = await getDb()
+      .select()
+      .from(inboundEventDispatches)
+      .where(eq(inboundEventDispatches.inboundEventId, row.id));
+    expect(dispatches).toHaveLength(2);
+    expect(
+      dispatches.find((dispatch) => dispatch.automationId === automations?.id),
+    ).toMatchObject({
+      projectId: p.projectId,
+      automationId: automations?.id,
+      ruleKey: "answer",
+      outcome: "started",
+    });
+    expect(
+      dispatches.find((dispatch) => dispatch.automationId === other?.id),
+    ).toMatchObject({
+      projectId: p.projectId,
+      automationId: other?.id,
+      ruleKey: "answer",
+      outcome: "skipped",
+      reason: "not_first_match",
+    });
   });
 
   test("a disabled automation is ignored", async () => {
@@ -272,6 +307,46 @@ describe("a Slack mention runs the slack.mention automation", () => {
 
     expect(row).toMatchObject({ status: "ignored", reason: "no_rule" });
     expect(await p.runsOfProject()).toEqual([]);
+  });
+
+  test("a committed dispatch and its reply survive completion failure and fallback", async () => {
+    const p = await setUpMentionPipelineProject();
+    await p.publishMentionAutomation(uniqueKey("mentions"));
+    const repo = p.h.appContext.inboundEventRepo;
+    const finish = repo.finish.bind(repo);
+    const outbox = p.h.appContext.outbox;
+    const kickAfterCommit = outbox.kickAfterCommit.bind(outbox);
+    let kicks = 0;
+    outbox.kickAfterCommit = () => {
+      kicks += 1;
+      kickAfterCommit();
+    };
+    let failedOnce = false;
+    repo.finish = async (...args) => {
+      if (!failedOnce && args[1].status === "processed") {
+        expect(kicks).toBeGreaterThan(0);
+        failedOnce = true;
+        throw new Error("completion temporarily unavailable");
+      }
+      return finish(...args);
+    };
+
+    const { row, event } = await p.postMention();
+    expect(failedOnce).toBe(true);
+    expect(row).toMatchObject({ status: "failed", reason: "error" });
+    const runs = await p.runsOfProject();
+    expect(runs).toHaveLength(1);
+    if (!runs[0]) throw new Error("Expected committed run");
+    const dispatches = await getDb()
+      .select()
+      .from(inboundEventDispatches)
+      .where(eq(inboundEventDispatches.inboundEventId, row.id));
+    expect(dispatches).toHaveLength(1);
+    expect(dispatches[0]).toMatchObject({
+      outcome: "started",
+      pipelineRunId: runs[0].id,
+    });
+    expect(await slackMessagesIn(p.orderingKey(event.ts))).toHaveLength(1);
   });
 
   test("a start that fails refuses the mention, stores nothing and sets the integration's last error", async () => {
@@ -315,8 +390,8 @@ describe("mentions refused before any automation runs", () => {
 
     const [row] = await p.h.rows(eventId);
     expect(row).toMatchObject({
-      status: "rejected",
-      reason: "channel_not_mapped",
+      status: "ignored",
+      reason: "no_matching_project",
     });
     expect(await p.runsOfProject()).toEqual([]);
     const outbox = await slackMessagesIn(

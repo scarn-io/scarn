@@ -20,6 +20,11 @@ import {
 } from "./concurrency-group-lock-order";
 import type { TaskGroupDeps } from "./task-group";
 import type { ConcurrencyGroupKey } from "./task-repo";
+import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import {
+  readEventRuleAdmissionLimit,
+  readEventRuleOccupancy,
+} from "@scarn/core/pipeline-executions/pipeline-run/infra/event-rule-admission-queries";
 
 const isSlotWaiting = (task: TaskEntity): boolean =>
   task.status === "waiting_for_concurrency_slot";
@@ -53,12 +58,28 @@ class FreePlaces {
     if (known !== undefined) {
       return known;
     }
+    if (group.kind === "event_rule") {
+      const owner = {
+        projectId: group.projectId,
+        eventRuleId: parseUuidV7(group.name),
+      };
+      const limit = await readEventRuleAdmissionLimit(owner, this.tx);
+      const occupancy = await readEventRuleOccupancy(owner, this.tx);
+      const free = Math.max(0, (limit?.max ?? group.max) - occupancy.holding);
+      this.free.set(key, free);
+      return free;
+    }
     const live = await this.deps.taskRepo.listLiveInConcurrencyGroup(
       group,
       this.tx,
     );
     const holding = live.filter((each) => !isSlotWaiting(each)).length;
-    const free = Math.max(0, group.max - holding);
+    const reserved =
+      await this.deps.standaloneConversationTurnRepo?.countReservations(
+        group,
+        this.tx,
+      );
+    const free = Math.max(0, group.max - holding - (reserved?.holding ?? 0));
     this.free.set(key, free);
     return free;
   }
@@ -84,15 +105,33 @@ export const takePromotable = async (
   tx: DbExecutor,
 ): Promise<TaskEntity[]> => {
   const own = await deps.taskRepo.listMemberships(ended.id, tx);
+  return await takePromotableInGroups(own, deps, tx);
+};
+
+export const takePromotableInGroups = async (
+  own: readonly ConcurrencyGroupKey[],
+  deps: TaskGroupDeps,
+  tx: DbExecutor,
+): Promise<TaskEntity[]> => {
   if (own.length === 0) {
     return [];
   }
   const seen = await deps.taskRepo.listWaitingMemberships(own, tx);
-  const ownLimited = limitedInLockOrder(own);
+  for (const [taskId, groups] of seen) {
+    if (groups.some((group) => group.kind === "event_rule")) {
+      seen.delete(taskId);
+    }
+  }
+  const ownLimited = limitedInLockOrder(
+    own.filter((group) => group.kind !== "event_rule"),
+  );
   if (seen.size === 0 && ownLimited.length === 0) {
     return [];
   }
-  const toLock = limitedInLockOrder([...own, ...[...seen.values()].flat()]);
+  const toLock = limitedInLockOrder([
+    ...ownLimited,
+    ...[...seen.values()].flat(),
+  ]);
   await deps.taskRepo.lockConcurrencyGroups(toLock, tx);
   const waiting = await deps.taskRepo.lockWaitingInConcurrencyGroups(own, tx);
   if (waiting.length === 0) {
@@ -105,6 +144,7 @@ export const takePromotable = async (
   );
   const promoted: TaskEntity[] = [];
   for (const each of waiting) {
+    if (each.startedByEventRuleId && each.pipelineRunId === null) continue;
     const groups = (
       seen.get(each.id) ?? (await deps.taskRepo.listMemberships(each.id, tx))
     ).filter(hasLimit);

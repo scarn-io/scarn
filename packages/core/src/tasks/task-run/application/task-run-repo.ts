@@ -113,7 +113,7 @@ export type SavedTaskRunSession = Pick<
   | "attempt"
   | "sessionObjectKey"
   | "sessionSizeBytes"
-> & { taskId: UuidV7; taskLive: boolean };
+> & { taskId: UuidV7; taskLive: boolean; resumeStepKey?: string };
 
 /** Whose saved sessions `listSavedSessions` reads: a conversation's Tasks, or one Task. */
 export type SavedSessionScope = { conversationId: UuidV7 } | { taskId: UuidV7 };

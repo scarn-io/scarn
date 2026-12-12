@@ -316,6 +316,22 @@ export function validateAutomation(
         resolveEventReference({ errors }, site, rule.event, text, pointer),
     };
     const next: Segment[] = ["rules", ruleIndex, "next"];
+    if ("conversation" in rule && rule.conversation !== undefined) {
+      const key = rule.conversation.key;
+      const pointer: Segment[] = ["rules", ruleIndex, "conversation", "key"];
+      const expected = rooted({ type: ["string", "null"] });
+      if (typeof key === "object" && "concat" in key) {
+        key.concat.forEach((part, index) => {
+          checkArg(ctx, rule.event, part, expected, "conversation key", [
+            ...pointer,
+            "concat",
+            index,
+          ]);
+        });
+      } else {
+        checkArg(ctx, rule.event, key, expected, "conversation key", pointer);
+      }
+    }
     rule.next.routes.forEach((route, routeIndex) => {
       const pointer = [...next, "routes", routeIndex];
       if (route.when !== undefined) {

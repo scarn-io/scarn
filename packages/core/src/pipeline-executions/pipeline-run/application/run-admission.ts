@@ -1,11 +1,12 @@
 /**
  * Run admission (ADR 0026, decision 13): an owner that starts runs (a
- * schedule or a Slack thread; webhook rules later) limits its whole runs with
+ * schedule, event rule or Slack thread) limits its whole runs with
  * `max` open and `waiting` held. A held run is `active` with `startedAt`
  * null and no visits; the engine hasn't entered its start node.
  *
- * `admit` and `promoteNext` lock the owner row before counting, so two
- * ticks, or a tick and a promotion, never both start a run past `max`.
+ * Schedules and Slack threads lock their owner row before counting. Event
+ * rules use the canonical event-group advisory mutex and count standalone
+ * Tasks and keyed reservations as well as whole runs.
  *
  * A Slack thread owns the runs its mentions start (decisions 11 and 19 of
  * `docs/plans/slack-mention-pipelines.md`), with the constant
@@ -15,8 +16,15 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type { PipelineRunRepo } from "./pipeline-run-repo";
+import {
+  findEventRuleAdmissionOwner,
+  lockEventRuleAdmission,
+  readEventRuleAdmissionLimit,
+  readEventRuleOccupancy,
+} from "../infra/event-rule-admission-queries";
 
-export type RunOwner = { scheduleId: UuidV7 } | { slackThreadId: UuidV7 };
+export type RunOwner =
+  { scheduleId: UuidV7 } | { eventRuleId: UuidV7 } | { slackThreadId: UuidV7 };
 
 export type RunLimit = { max: number; waiting: number };
 
@@ -34,12 +42,14 @@ export type RunAdmissionDeps = {
     PipelineRunRepo,
     | "lockScheduleOwner"
     | "listOpenByScheduleId"
+    | "lockEventRuleOwner"
+    | "listOpenByEventRuleId"
     | "lockSlackThreadOwner"
     | "listOpenBySlackThreadId"
   >;
 };
 
-/** Locks the owner row for the rest of `tx`; its limit, or null when gone. */
+/** Locks the owner's admission mutex for `tx`; its current limit, or null when gone. */
 const lockOwner = async (
   owner: RunOwner,
   deps: RunAdmissionDeps,
@@ -47,6 +57,12 @@ const lockOwner = async (
 ): Promise<RunLimit | null> => {
   if ("scheduleId" in owner) {
     return deps.pipelineRunRepo.lockScheduleOwner(owner.scheduleId, tx);
+  }
+  if ("eventRuleId" in owner) {
+    const eventOwner = await findEventRuleAdmissionOwner(owner.eventRuleId, tx);
+    if (!eventOwner) return null;
+    await lockEventRuleAdmission(eventOwner, tx);
+    return readEventRuleAdmissionLimit(eventOwner, tx);
   }
   const found = await deps.pipelineRunRepo.lockSlackThreadOwner(
     owner.slackThreadId,
@@ -63,10 +79,15 @@ const openRunsOf = async (
   const runs =
     "scheduleId" in owner
       ? await deps.pipelineRunRepo.listOpenByScheduleId(owner.scheduleId, tx)
-      : await deps.pipelineRunRepo.listOpenBySlackThreadId(
-          owner.slackThreadId,
-          tx,
-        );
+      : "eventRuleId" in owner
+        ? await deps.pipelineRunRepo.listOpenByEventRuleId(
+            owner.eventRuleId,
+            tx,
+          )
+        : await deps.pipelineRunRepo.listOpenBySlackThreadId(
+            owner.slackThreadId,
+            tx,
+          );
   return {
     runs,
     started: runs.filter((run) => !run.isHeld),
@@ -77,7 +98,7 @@ const openRunsOf = async (
 /**
  * Whether the owner's next run starts now (fewer than `max` started), is
  * created held (fewer than `waiting` held) or is skipped. Locks the owner
- * row for the rest of `tx`.
+ * mutex for the rest of `tx`.
  */
 export const admit = async (
   owner: RunOwner,
@@ -85,12 +106,19 @@ export const admit = async (
   deps: RunAdmissionDeps,
   tx: DbExecutor,
 ): Promise<Admission> => {
-  await lockOwner(owner, deps, tx);
+  const currentLimit = (await lockOwner(owner, deps, tx)) ?? limit;
   const { runs, started, held } = await openRunsOf(owner, deps, tx);
-  if (started.length < limit.max) {
+  const eventOwner =
+    "eventRuleId" in owner
+      ? await findEventRuleAdmissionOwner(owner.eventRuleId, tx)
+      : null;
+  const occupancy = eventOwner
+    ? await readEventRuleOccupancy(eventOwner, tx)
+    : { holding: started.length, waiting: held.length };
+  if (occupancy.holding < currentLimit.max) {
     return { decision: "start" };
   }
-  if (held.length < limit.waiting) {
+  if (occupancy.waiting < currentLimit.waiting) {
     return { decision: "hold" };
   }
   return { decision: "skip", heldBy: runs.map((run) => run.id) };
@@ -98,8 +126,8 @@ export const admit = async (
 
 /**
  * The owner's oldest held run, when fewer than its `max` runs are started;
- * null otherwise. Locks the owner row for the rest of `tx`. The caller (the
- * transaction where one of the owner's runs ended) starts it.
+ * null otherwise. Locks the owner mutex for the rest of `tx`. Event owners
+ * call this from their fresh scheduler transaction, never a foreign release.
  */
 export const nextToPromote = async (
   owner: RunOwner,
@@ -111,14 +139,24 @@ export const nextToPromote = async (
     return null;
   }
   const { started, held } = await openRunsOf(owner, deps, tx);
+  const eventOwner =
+    "eventRuleId" in owner
+      ? await findEventRuleAdmissionOwner(owner.eventRuleId, tx)
+      : null;
+  const holding = eventOwner
+    ? (await readEventRuleOccupancy(eventOwner, tx)).holding
+    : started.length;
   const next = held[0];
-  return next && started.length < limit.max ? next : null;
+  return next && holding < limit.max ? next : null;
 };
 
 /** The owner of a run that admission limits; null for any other run. */
 export const ownerOf = (run: PipelineRunEntity): RunOwner | null => {
   if (run.startedByScheduleId) {
     return { scheduleId: run.startedByScheduleId };
+  }
+  if (run.startedByEventRuleId) {
+    return { eventRuleId: run.startedByEventRuleId };
   }
   if (run.startedBySlackThreadId) {
     return { slackThreadId: run.startedBySlackThreadId };

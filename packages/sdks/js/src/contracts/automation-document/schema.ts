@@ -35,7 +35,7 @@
  *   automation.
  * - `scope` limits `event`: work-item automations react to `self.attached`
  *   and `child.*`, project automations to `workItem.*`, `schedule` and
- *   `slack.mention`.
+ *   integration events.
  * - A `schedule` rule also has `cron` (5 fields or an `@` alias, see
  *   `cron.ts`), an optional IANA `timezone` (default `UTC`) and an optional
  *   `concurrency` (`{ max, waiting }`, default `{ max: 1, waiting: 0 }`), its
@@ -52,6 +52,9 @@
  *   start steps and pipelines without `on`, or skip, and never attach.
  *   `slack.mention` rules are about no work item too, and only start
  *   pipelines (without `on`) or skip: the reply comes from the run's output.
+ *   GitHub integration rules start steps or pipelines without `on`, or skip,
+ *   with default concurrency `{ max: 3, waiting: 20 }`. They may name project
+ *   `concurrencyGroups` and a `conversation: { key: <ref or literal> }`.
  * - Refs in `when` and `args` read the event: `event.workItem.<prop>`,
  *   `event.child.<prop>` (on `child.*` events) and `event.label` (on
  *   `workItem.label.added`), where `<prop>` is `title`, `description`,
@@ -88,9 +91,18 @@ export const WORK_ITEM_AUTOMATION_EVENTS = [
   "child.closed",
 ] as const;
 
+/** GitHub webhook events supported by project automations. */
+export const GITHUB_AUTOMATION_EVENTS = [
+  "integrations.github.issues",
+  "integrations.github.issue_comment",
+  "integrations.github.pull_request",
+  "integrations.github.workflow_run",
+  "integrations.github.check_suite",
+] as const;
+
 /**
  * Events of a project automation: about any top-level work item in the
- * project, and `schedule` and `slack.mention`, which are about no work item.
+ * project, schedules and integration events, which are about no work item.
  */
 export const PROJECT_AUTOMATION_EVENTS = [
   "workItem.created",
@@ -98,6 +110,8 @@ export const PROJECT_AUTOMATION_EVENTS = [
   "workItem.label.added",
   "schedule",
   "slack.mention",
+  "integrations.slack.mention",
+  ...GITHUB_AUTOMATION_EVENTS,
 ] as const;
 
 export const AUTOMATION_EVENTS = [
@@ -105,7 +119,7 @@ export const AUTOMATION_EVENTS = [
   ...PROJECT_AUTOMATION_EVENTS,
 ] as const;
 
-/** Events about a work item: every event but `schedule` and `slack.mention`. */
+/** Events about a work item, excluding schedules and integration events. */
 export const WORK_ITEM_EVENTS = [
   ...WORK_ITEM_AUTOMATION_EVENTS,
   "workItem.created",
@@ -120,6 +134,7 @@ export type AutomationScope = (typeof AUTOMATION_SCOPES)[number];
 export type WorkItemAutomationEvent =
   (typeof WORK_ITEM_AUTOMATION_EVENTS)[number];
 export type ProjectAutomationEvent = (typeof PROJECT_AUTOMATION_EVENTS)[number];
+export type GitHubAutomationEvent = (typeof GITHUB_AUTOMATION_EVENTS)[number];
 export type AutomationEvent = (typeof AUTOMATION_EVENTS)[number];
 export type WorkItemEvent = (typeof WORK_ITEM_EVENTS)[number];
 export type AutomationSubject = (typeof AUTOMATION_SUBJECTS)[number];
@@ -138,7 +153,11 @@ export function eventHasChild(event: AutomationEvent): boolean {
 
 /** Whether `event` is about a work item, so its targets start for one (`on`). */
 export function eventHasWorkItem(event: AutomationEvent): boolean {
-  return event !== "schedule" && event !== "slack.mention";
+  return (
+    event !== "schedule" &&
+    event !== "slack.mention" &&
+    !event.startsWith("integrations.")
+  );
 }
 
 const keySchema = z.string().min(1);
@@ -219,6 +238,12 @@ export const DEFAULT_SCHEDULE_CONCURRENCY: ScheduleConcurrency = {
   waiting: 0,
 };
 
+/** Integration deliveries allow a small bounded backlog by default. */
+export const DEFAULT_INTEGRATION_CONCURRENCY: ScheduleConcurrency = {
+  max: 3,
+  waiting: 20,
+};
+
 const cronSchema = z.string().superRefine((cron, ctx) => {
   const error = cronExpressionError(cron);
   if (error !== null) {
@@ -250,23 +275,74 @@ export const scheduleRuleSchema = z.strictObject({
   concurrency: scheduleConcurrencySchema.optional(),
   /**
    * Keys of named concurrency groups (`per: "project"`) every run also
-   * joins. Publishing allows at most {@link MAX_SCHEDULE_CONCURRENCY_GROUPS}
+   * joins. Publishing allows at most {@link MAX_RULE_CONCURRENCY_GROUPS}
    * and checks each exists.
    */
   concurrencyGroups: z.array(z.string().min(1)).optional(),
   next: automationNextSchema,
 });
 
-/** The most named concurrency groups one schedule rule may join. */
-export const MAX_SCHEDULE_CONCURRENCY_GROUPS = 1;
+/** The most named concurrency groups one schedule or integration rule may join. */
+export const MAX_RULE_CONCURRENCY_GROUPS = 1;
+
+/** Backward-compatible alias for {@link MAX_RULE_CONCURRENCY_GROUPS}. */
+export const MAX_SCHEDULE_CONCURRENCY_GROUPS = MAX_RULE_CONCURRENCY_GROUPS;
+
+const integrationNextSchema = automationNextSchema.extend({
+  match: z.literal("first").optional(),
+  routes: z
+    .array(
+      z.discriminatedUnion("kind", [
+        z.strictObject({ ...when, ...stepTargetShape }).omit({ on: true }),
+        z.strictObject({ ...when, ...pipelineTargetShape }).omit({ on: true }),
+        z.strictObject({ ...when, ...skipTargetShape }),
+      ]),
+    )
+    .min(1),
+  otherwise: z
+    .discriminatedUnion("kind", [
+      z.strictObject(stepTargetShape).omit({ on: true }),
+      z.strictObject(pipelineTargetShape).omit({ on: true }),
+      z.strictObject(skipTargetShape),
+    ])
+    .optional(),
+});
+
+/** A GitHub delivery starts a step or pipeline without a work item. */
+export const integrationEventRuleSchema = z.strictObject({
+  key: ruleKeySchema,
+  event: z.enum(GITHUB_AUTOMATION_EVENTS),
+  concurrency: scheduleConcurrencySchema.default(
+    DEFAULT_INTEGRATION_CONCURRENCY,
+  ),
+  concurrencyGroups: z.array(z.string().min(1)).optional(),
+  conversation: z
+    .strictObject({
+      key: z.union([
+        z.string().min(1),
+        z.strictObject({ value: z.string() }),
+        z.strictObject({
+          concat: z.array(
+            z.union([z.string().min(1), z.strictObject({ value: z.string() })]),
+          ),
+        }),
+      ]),
+    })
+    .optional(),
+  next: integrationNextSchema,
+});
+
+export type IntegrationEventRule = z.infer<typeof integrationEventRuleSchema>;
 
 /**
- * A `slack.mention` rule: starts a pipeline whenever someone mentions the
- * bot in a mapped channel. It has no schedule settings.
+ * A Slack mention rule starts a pipeline whenever someone mentions the bot
+ * in a mapped channel. Legacy input names normalize to the integration name.
  */
 export const slackMentionRuleSchema = z.strictObject({
   key: ruleKeySchema,
-  event: z.literal("slack.mention"),
+  event: z
+    .enum(["slack.mention", "integrations.slack.mention"])
+    .transform(() => "integrations.slack.mention" as const),
   next: automationNextSchema,
 });
 
@@ -274,6 +350,7 @@ export const automationRuleSchema = z.discriminatedUnion("event", [
   eventRuleSchema,
   scheduleRuleSchema,
   slackMentionRuleSchema,
+  integrationEventRuleSchema,
 ]);
 
 export type ScheduleRule = z.infer<typeof scheduleRuleSchema>;
@@ -355,13 +432,13 @@ export const automationDocumentSchema = z
             ctx.addIssue({
               code: "custom",
               message:
-                rule.event === "slack.mention"
+                rule.event === "integrations.slack.mention"
                   ? 'A slack.mention rule can\'t "attach": attaching needs a work item; start a pipeline instead'
-                  : 'A schedule rule can\'t "attach": attaching needs a work item, so start a step or pipeline that creates one instead',
+                  : `A ${rule.event} rule can't "attach": attaching needs a work item, so start a step or pipeline that creates one instead`,
               path: [...at, "kind"],
             });
           }
-          if (target.kind === "step" && rule.event === "slack.mention") {
+          if (target.kind === "step" && rule.event === "integrations.slack.mention") {
             ctx.addIssue({
               code: "custom",
               message:

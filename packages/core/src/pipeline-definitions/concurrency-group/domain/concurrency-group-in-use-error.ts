@@ -16,12 +16,14 @@ export class ConcurrencyGroupInUseError extends CoreError {
     references: {
       stepKeys: readonly string[];
       scheduleIds: readonly UuidV7[];
+      eventRuleIds: readonly UuidV7[];
       chatConfigs: readonly string[];
     },
   ) {
     const users = [
       ...references.stepKeys.map((key) => `step ${key}`),
       ...references.scheduleIds.map((id) => `schedule ${id}`),
+      ...references.eventRuleIds.map((id) => `event rule ${id}`),
       ...references.chatConfigs.map(chatConfigLabel),
     ];
     super({
@@ -32,6 +34,7 @@ export class ConcurrencyGroupInUseError extends CoreError {
         name,
         stepKeys: [...references.stepKeys],
         scheduleIds: [...references.scheduleIds],
+        eventRuleIds: [...references.eventRuleIds],
         chatConfigs: [...references.chatConfigs],
       },
     });

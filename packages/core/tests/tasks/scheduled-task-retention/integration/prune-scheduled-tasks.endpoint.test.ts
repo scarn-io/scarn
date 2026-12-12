@@ -13,7 +13,7 @@ import {
 } from "@/lib/db/schema";
 import { createAppContext } from "@/lib/di";
 import { DrizzlePipelineRunRepo } from "@/pipeline-executions/pipeline-run/infra/drizzle-pipeline-run-repo";
-import { DrizzleSlackInboundEventRepo } from "@/integrations/slack-events/infra/drizzle-slack-inbound-event-repo";
+import { DrizzleInboundEventRepo } from "@/integrations/inbound-events/infra/drizzle-inbound-event-repo";
 import { DrizzleSlackInstallStateNonceStore } from "@/integrations/slack-installation/infra/drizzle-slack-installation-repo";
 import { AutomationScheduleEntity } from "@/pipeline-definitions/automation/domain/automation-schedule-entity";
 import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
@@ -53,7 +53,7 @@ describe("prune-scheduled-tasks endpoint", () => {
       ...baseContext.outbox,
       prune: () => Promise.resolve(OUTBOX_PRUNED),
     },
-    slackInboundEventRepo: new (class extends DrizzleSlackInboundEventRepo {
+    inboundEventRepo: new (class extends DrizzleInboundEventRepo {
       override deleteReceivedBefore() {
         return Promise.resolve(0);
       }

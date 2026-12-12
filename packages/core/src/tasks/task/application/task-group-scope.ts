@@ -23,3 +23,33 @@ export const scopedToTask = <Group extends FullConcurrencyGroup>(
 /** Where a scoped group's copy says it is full. */
 export const scopeText = (group: FullConcurrencyGroup) =>
   group.scopeIsRun === true ? "on this run" : "on this work item";
+
+export const fullGroupText = (group: FullConcurrencyGroup) => {
+  switch (group.kind) {
+    case "step":
+      return {
+        message: `The concurrency group of step "${group.name}" ${scopeText(group)} is full`,
+        meta: { stepKey: group.name },
+      };
+    case "schedule":
+      return {
+        message: `The concurrency group of schedule ${group.name} is full`,
+        meta: { scheduleId: group.name },
+      };
+    case "event_rule":
+      return {
+        message: `The concurrency group of event rule ${group.name} is full`,
+        meta: { eventRuleId: group.name },
+      };
+    case "named":
+      return {
+        message: `The concurrency group "${group.name}" is full`,
+        meta: {},
+      };
+    case "chat":
+      return {
+        message: `The chat concurrency group of ${group.name} is full`,
+        meta: {},
+      };
+  }
+};

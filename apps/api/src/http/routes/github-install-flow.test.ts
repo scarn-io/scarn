@@ -31,10 +31,13 @@ describe("GitHub App install round-trip (intent: create)", () => {
   const userId = createUuidV7().toString();
   const returnTo =
     "/projects/new?gitUrl=git%40github.com%3Aacme%2Frepo.git&name=repo&source=cli";
+  const recordedInstallations: GitHubInstallationEntity[] = [];
 
   const makeInstallationRepo = (): GitHubInstallationRepo => ({
-    upsert: (installation: GitHubInstallationEntity) =>
-      Promise.resolve(installation),
+    upsert: (installation: GitHubInstallationEntity) => {
+      recordedInstallations.push(installation);
+      return Promise.resolve(installation);
+    },
     findByInstallationId: () => Promise.resolve(null),
     findByInstalledByUserId: notImplemented,
     deleteByInstallationId: notImplemented,
@@ -67,6 +70,7 @@ describe("GitHub App install round-trip (intent: create)", () => {
       );
 
   beforeEach(() => {
+    recordedInstallations.length = 0;
     for (const key of ENV_KEYS) {
       originalEnv[key] = process.env[key];
     }
@@ -152,6 +156,29 @@ describe("GitHub App install round-trip (intent: create)", () => {
     expect(res.headers.get("location")).toBe(
       "http://localhost/projects/new?installation=connected",
     );
+  });
+
+  test("the callback records reported installation grants", async () => {
+    const grants = {
+      permissions: { issues: "write", actions: "read" },
+      events: ["issues", "workflow_run"],
+    };
+    const state = signInstallState({ intent: "create" });
+    const res = await buildInstallApp({
+      flowDeps: {
+        ...deps,
+        fetchInstallationMetadata: async (input) => ({
+          ...(await deps.fetchInstallationMetadata(input)),
+          grants,
+        }),
+      },
+    }).handle(
+      new Request(
+        `http://localhost/integrations/github/callback?installation_id=42&state=${encodeURIComponent(state)}`,
+      ),
+    );
+    expect(res.status).toBe(302);
+    expect(recordedInstallations.at(-1)?.grants).toEqual(grants);
   });
 
   describe("with an app URL different from the API's", () => {

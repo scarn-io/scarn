@@ -5,9 +5,8 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbTransaction } from "@scarn/core/lib/db/db-executor";
 import { scheduleBackgroundTask } from "@scarn/core/lib/background-tasks";
 import { CoreError } from "@scarn/core/lib/errors";
-import { parseSlackEventBody } from "@scarn/core/integrations/slack-events/contracts/slack-event-envelope";
-import { verifySlackSignature } from "@scarn/core/integrations/slack-events/domain/verify-slack-signature";
-import { receiveSlackEvent } from "@scarn/core/integrations/slack-events/application/receive-slack-event";
+import { receiveInboundEvent } from "@scarn/core/integrations/inbound-events/application/receive-inbound-event";
+import { createSlackEventReceiveAdapter } from "@scarn/core/integrations/slack-events/application/slack-event-receive-adapter";
 import {
   processSlackEvent,
   type ProcessSlackEventDeps,
@@ -38,7 +37,7 @@ const transaction = <T>(run: (tx: DbTransaction) => Promise<T>): Promise<T> =>
 export const slackEventProcessingDeps = (
   appContext: AppContext,
 ): ProcessSlackEventDeps => ({
-  slackInboundEventRepo: appContext.slackInboundEventRepo,
+  inboundEventRepo: appContext.inboundEventRepo,
   slackInstallationRepo: appContext.slackInstallationRepo,
   projectIntegrationRepo: appContext.projectIntegrationRepo,
   slackMentionHandler: appContext.slackMentionHandler,
@@ -68,7 +67,7 @@ const readBoundedBody = async (request: Request): Promise<string | null> => {
  * Slack's Events API request URL (Phase 4 of
  * `docs/plans/slack-integration.md`). Checks size and content type, then the
  * `v0` signature (401, nothing stored), answers the URL handshake, and
- * stores an event callback in `slack_inbound_events` before answering 200.
+ * stores an event callback in `inbound_events` before answering 200.
  * A retried delivery (same `event_id`) answers 200 and stores nothing.
  * Processing runs after the response (`scheduleBackgroundTask`), so Slack's
  * 3-second limit never waits on it; the sweep picks up events whose
@@ -94,40 +93,27 @@ export const createSlackEventsRoutes = (appContext: AppContext) =>
         return error(415, "unsupported_media_type");
       }
 
-      const signature = verifySlackSignature({
-        rawBody,
-        timestampHeader: request.headers.get("x-slack-request-timestamp"),
-        signatureHeader: request.headers.get("x-slack-signature"),
-        signingSecret,
-        now: appContext.timeProvider.now(),
-      });
-      if (!signature.valid) return error(401, signature.reason);
-
-      const parsed = parseSlackEventBody(rawBody);
-      if (parsed.kind === "invalid") return error(400, "invalid_body");
-      if (parsed.kind === "unsupported") return { ok: true };
-
-      const { envelope } = parsed;
-      if (envelope.type === "url_verification") {
-        return { challenge: envelope.challenge };
-      }
-
-      const received = await receiveSlackEvent(
+      const received = await receiveInboundEvent(
         {
-          eventId: envelope.event_id,
-          teamId: envelope.team_id,
-          payload: envelope.event,
+          rawBody,
+          timestampHeader: request.headers.get("x-slack-request-timestamp"),
+          signatureHeader: request.headers.get("x-slack-signature"),
         },
         {
-          slackInboundEventRepo: appContext.slackInboundEventRepo,
+          adapter: createSlackEventReceiveAdapter({
+            signingSecret,
+            timeProvider: appContext.timeProvider,
+          }),
+          inboundEventRepo: appContext.inboundEventRepo,
           timeProvider: appContext.timeProvider,
         },
       );
+      if (received.outcome === "reply") return received.reply;
       if (received.outcome === "duplicate") {
         appContext.logger.info(
           {
-            teamId: envelope.team_id,
-            eventId: envelope.event_id,
+            teamId: received.event.teamId,
+            eventId: received.event.eventId,
             outcome: "duplicate",
             retryNum: request.headers.get("x-slack-retry-num"),
             retryReason: request.headers.get("x-slack-retry-reason"),

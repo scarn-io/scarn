@@ -22,13 +22,15 @@ export const resolveProjectIntegrationForRepo = async (
   input: { installationId: string; repositoryId: number },
   deps: { projectIntegrationRepo: ProjectIntegrationRepo },
 ): Promise<GitHubAppProjectIntegration | null> => {
-  const candidates = await deps.projectIntegrationRepo.findByInstallationId(
-    input.installationId,
-  );
-
-  return (
-    candidates.find((integration) =>
-      integration.scope.repos.some((repo) => repo.id === input.repositoryId),
-    ) ?? null
-  );
+  return (await resolveProjectIntegrationsForRepo(input, deps))[0] ?? null;
 };
+
+/** Every project linked to this repository receives its own sync and rules. */
+export const resolveProjectIntegrationsForRepo = async (
+  input: { installationId: string; repositoryId: number },
+  deps: { projectIntegrationRepo: ProjectIntegrationRepo },
+): Promise<GitHubAppProjectIntegration[]> =>
+  (await deps.projectIntegrationRepo.findByInstallationId(input.installationId))
+    .filter((integration) =>
+      integration.scope.repos.some((repo) => repo.id === input.repositoryId),
+    );

@@ -60,8 +60,7 @@ describe("POST /integrations/github/webhook — issues.* dispatch", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; applied: boolean };
-    expect(body).toEqual({ ok: true, applied: true });
+    expect(await res.json()).toEqual({ ok: true });
 
     expect(saveCalls).toHaveLength(1);
     expect(saveCalls[0]?.[0]?.projectId).toBe(parseUuidV7(projectId));
@@ -104,7 +103,7 @@ describe("POST /integrations/github/webhook — issues.* dispatch", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, applied: true });
+    expect(await res.json()).toEqual({ ok: true });
 
     expect(saveCalls).toHaveLength(1);
     const upserted = saveCalls[0]?.[0];
@@ -153,7 +152,7 @@ describe("POST /integrations/github/webhook — issues.* dispatch", () => {
     });
 
     expect(closedRes.status).toBe(200);
-    expect(await closedRes.json()).toEqual({ ok: true, applied: true });
+    expect(await closedRes.json()).toEqual({ ok: true });
     expect(applied.at(-1)?.state).toBe("closed");
 
     const reopenedRes = await postWebhook(app, "issues", {
@@ -168,7 +167,7 @@ describe("POST /integrations/github/webhook — issues.* dispatch", () => {
     });
 
     expect(reopenedRes.status).toBe(200);
-    expect(await reopenedRes.json()).toEqual({ ok: true, applied: true });
+    expect(await reopenedRes.json()).toEqual({ ok: true });
     expect(applied).toHaveLength(2);
     expect(applied.at(-1)?.state).toBe("open");
   });
@@ -200,10 +199,10 @@ describe("POST /integrations/github/webhook — issues.* dispatch", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, applied: false });
+    expect(await res.json()).toEqual({ ok: true });
   });
 
-  test("an unhandled event/action still falls through to { ok: true, ignored }", async () => {
+  test("an allowlisted action is received, while an unsupported event is dropped", async () => {
     const appContext = createAppContext({
       projectRepo: makeProjectRepo([]),
       projectIntegrationRepo: makeProjectIntegrationRepo([]),
@@ -219,7 +218,7 @@ describe("POST /integrations/github/webhook — issues.* dispatch", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, ignored: "issues" });
+    expect(await res.json()).toEqual({ ok: true });
 
     const pushRes = await postWebhook(buildApp(appContext), "push", {});
     expect(pushRes.status).toBe(200);
@@ -260,7 +259,7 @@ describe("POST /integrations/github/webhook — issues.* dispatch", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, applied: true });
+    expect(await res.json()).toEqual({ ok: true });
     expect(saveCalls).toHaveLength(1);
     expect(saveCalls[0]?.[0]?.projectId).toBe(parseUuidV7(projectAId));
     expect(saveCalls[0]?.[0]?.projectId).not.toBe(parseUuidV7(projectBId));
@@ -291,10 +290,7 @@ describe("POST /integrations/github/webhook — issues.* dispatch", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      ok: true,
-      ignored: "no_matching_project_integration",
-    });
+    expect(await res.json()).toEqual({ ok: true });
     expect(saveCalls).toHaveLength(0);
   });
 

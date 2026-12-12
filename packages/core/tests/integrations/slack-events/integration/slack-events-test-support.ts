@@ -3,12 +3,13 @@ import { eq } from "drizzle-orm";
 import { runWithBackgroundTaskHost } from "@/lib/background-tasks";
 import { getDb } from "@/lib/db";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
-import { slackInboundEvents } from "@/lib/db/schema";
+import { inboundEvents, inboundEventDispatches } from "@/lib/db/schema";
 import { createAppContext, type CreateAppContextOverrides } from "@/lib/di";
 import { signSlackRequest } from "@/integrations/slack-events/domain/verify-slack-signature";
-import { DrizzleSlackInboundEventRepo } from "@/integrations/slack-events/infra/drizzle-slack-inbound-event-repo";
+import { SlackInboundEventTestRepo } from "tests/integrations/support/slack-inbound-event-repo";
 import { FetchSlackWebApi } from "@/integrations/slack-api/infra/slack-web-api";
 import { seedSlackInstallation } from "tests/integrations/support/slack-installation-fixture";
+import type { SlackEventOutcome } from "@/integrations/slack-events/domain/slack-inbound-event";
 import {
   FAKE_SLACK_CLIENT_ID,
   FAKE_SLACK_CLIENT_SECRET,
@@ -36,7 +37,15 @@ export type SlackEventInput = {
 export const createSlackEventsHarness = (
   options: {
     configured?: boolean;
-    slackMentionHandler?: CreateAppContextOverrides["slackMentionHandler"];
+    slackMentionHandler?: {
+      handle(
+        ...args: Parameters<
+          NonNullable<
+            CreateAppContextOverrides["slackMentionHandler"]
+          >["prepare"]
+        >
+      ): Promise<SlackEventOutcome>;
+    };
     slackApiTimeoutMs?: number;
     objectStore?: CreateAppContextOverrides["objectStore"];
   } = {},
@@ -66,7 +75,20 @@ export const createSlackEventsHarness = (
         : { timeoutMs: options.slackApiTimeoutMs }),
     }),
     ...(options.slackMentionHandler
-      ? { slackMentionHandler: options.slackMentionHandler }
+      ? {
+          slackMentionHandler: {
+            prepare: (input) =>
+              Promise.resolve({
+                selected: null,
+                alsoMatched: [],
+                execute: (tx) => {
+                  if (!options.slackMentionHandler)
+                    throw new Error("Missing test handler");
+                  return options.slackMentionHandler.handle(input, tx);
+                },
+              }),
+          },
+        }
       : {}),
     ...(options.objectStore === undefined
       ? {}
@@ -142,13 +164,33 @@ export const createSlackEventsHarness = (
     ...overrides,
   });
 
-  const rows = (eventId: string) =>
-    getDb()
+  const rows = async (eventId: string) => {
+    const stored = await getDb()
       .select()
-      .from(slackInboundEvents)
-      .where(eq(slackInboundEvents.eventId, eventId));
+      .from(inboundEvents)
+      .where(eq(inboundEvents.externalId, eventId));
+    return Promise.all(
+      stored.map(async (row) => {
+        const event = await repo.findByEventId(eventId);
+        if (!event) throw new Error("Expected the stored Slack event");
+        const dispatches = await getDb()
+          .select()
+          .from(inboundEventDispatches)
+          .where(eq(inboundEventDispatches.inboundEventId, row.id));
+        const alsoMatched = dispatches
+          .filter((d) => d.reason === "not_first_match")
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+          .map((d) => d.ruleKey);
+        return {
+          ...row,
+          ...event,
+          alsoMatched: alsoMatched.length ? alsoMatched : null,
+        };
+      }),
+    );
+  };
 
-  const repo = new DrizzleSlackInboundEventRepo();
+  const repo = new SlackInboundEventTestRepo();
 
   const sweep = (
     headers: Record<string, string> = {

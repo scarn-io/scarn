@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { slackInboundEvents } from "@/lib/db/schema";
+import { inboundEvents } from "@/lib/db/schema";
 import { uniqueKey } from "tests/pipeline-definitions/automation/integration/automation-runner-test-support";
 import { unwrapAsync } from "tests/utils";
 import {
@@ -144,8 +144,8 @@ describe("a mention-started run's detail", () => {
     const [run] = await p.runsOfProject();
     expect(run?.startedBySlackEventId).not.toBeNull();
     await getDb()
-      .delete(slackInboundEvents)
-      .where(eq(slackInboundEvents.eventId, run?.startedBySlackEventId ?? ""));
+      .delete(inboundEvents)
+      .where(eq(inboundEvents.externalId, run?.startedBySlackEventId ?? ""));
 
     const detail = await p.runOf(runId);
 

@@ -172,7 +172,7 @@ describe("publishing a slack.mention automation", () => {
       );
       expect(published.published).toBe(true);
       expect(published.warnings).toEqual([
-        `pipeline "${pipeline.key}" step "${step.key}" has self grants, which a slack.mention run (no work item) won't get`,
+        `pipeline "${pipeline.key}" step "${step.key}" has self grants, which a integrations.slack.mention run (no work item) won't get`,
       ]);
     },
   );

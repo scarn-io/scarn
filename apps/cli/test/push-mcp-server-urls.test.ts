@@ -5,11 +5,27 @@ import { join } from "node:path";
 import type { DiscoveredAgentTools, DiscoveredMcpServer } from "@scarn/worker";
 import {
   readPushedMcpServers,
+  readPushWarnings,
   resolvePushedMcpServerUrls,
   type PushedMcpServer,
 } from "../src/lib/push-mcp-server-urls";
 
 const NOTION_URL = "https://mcp.notion.com/mcp";
+
+test("push preserves integration warning codes from publish results", () => {
+  const dir = mkdtempSync(join(tmpdir(), "scarn-push-warnings-"));
+  try {
+    const path = join(dir, "result.json");
+    const warnings = [
+      "automation triage: AUTOMATION_INTEGRATION_MISSING: Connect github_app.",
+      "automation triage: AUTOMATION_EVENT_NOT_GRANTED: Approve issues permissions.",
+    ];
+    writeFileSync(path, JSON.stringify({ mcpServers: [], warnings }));
+    expect(readPushWarnings(path)).toEqual(warnings);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 const discovered = (
   name: string,

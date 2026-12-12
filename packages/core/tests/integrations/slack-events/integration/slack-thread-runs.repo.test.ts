@@ -8,7 +8,8 @@ import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { receiveSlackInboundEvent } from "@/integrations/slack-events/domain/slack-inbound-event";
-import { DrizzleSlackInboundEventRepo } from "@/integrations/slack-events/infra/drizzle-slack-inbound-event-repo";
+import { SlackInboundEventTestRepo } from "tests/integrations/support/slack-inbound-event-repo";
+import { DrizzleInboundEventRepo } from "@/integrations/inbound-events/infra/drizzle-inbound-event-repo";
 import { DrizzleSlackThreadRepo } from "@/integrations/slack-events/infra/drizzle-slack-thread-repo";
 import { getDb } from "@/lib/db";
 import {
@@ -23,7 +24,7 @@ import { seedPipeline } from "tests/pipeline-executions/project-runs/integration
 
 const threadRepo = new DrizzleSlackThreadRepo();
 const runRepo = new DrizzlePipelineRunRepo();
-const eventRepo = new DrizzleSlackInboundEventRepo();
+const eventRepo = new SlackInboundEventTestRepo();
 
 const seedSlackProject = async () => {
   const projectId = createUuidV7();
@@ -175,14 +176,24 @@ describe("Slack thread runs storage", () => {
     await eventRepo.insertIfNew(event);
 
     await getDb().transaction(async (tx) => {
-      await eventRepo.finish(
+      const sharedRepo = new DrizzleInboundEventRepo();
+      await sharedRepo.appendDispatch(
         event.id,
         {
-          status: "started",
+          projectId,
+          automationId: null,
+          ruleKey: null,
+          outcome: "started",
           reason: "run_held",
           taskId: null,
           pipelineRunId: run.id,
         },
+        new Date(),
+        tx,
+      );
+      await sharedRepo.finish(
+        event.id,
+        { status: "processed", reason: "run_held" },
         new Date(),
         tx,
       );

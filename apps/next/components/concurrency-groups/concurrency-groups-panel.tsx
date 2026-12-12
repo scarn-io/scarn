@@ -44,7 +44,8 @@ const KIND_ORDER: Record<ConcurrencyGroupContract["kind"], number> = {
   named: 0,
   step: 1,
   schedule: 2,
-  chat: 3,
+  event_rule: 3,
+  chat: 4,
 };
 
 const byKindThenName = (
@@ -115,6 +116,7 @@ function usedByText(
   const uses = [
     ...group.usedBy.stepKeys,
     ...group.usedBy.scheduleIds.map((id) => scheduleNames.get(id) ?? id),
+    ...group.usedBy.eventRuleIds,
     ...group.usedBy.chatConfigs.map(chatConfigName),
   ];
   return uses.length > 0 ? uses.join(", ") : "—";
@@ -150,7 +152,7 @@ export function ConcurrencyGroupsPanel({ projectId }: { projectId: string }) {
     return (
       <PipelineEmptyState
         title="No concurrency groups"
-        description="Steps, schedules and named groups that limit how many Tasks run at once show here. Push them with scarn pipelines push."
+        description="Steps, schedules, event rules and named groups that limit how many Tasks run at once show here. Push them with scarn pipelines push."
       />
     );
   }

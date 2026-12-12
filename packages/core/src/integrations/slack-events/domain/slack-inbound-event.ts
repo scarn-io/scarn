@@ -39,8 +39,7 @@ export type SlackEventPayload = {
  * automation handles it) or `skipped` (a route targets `skip`) when
  * `ignored`, and `run_held` when its run waits behind the thread's open
  * run. `pipelineRunId` is the run the mention started or was held for.
- * `alsoMatched` names the further matching `slack.mention` rules
- * (`<automationKey>/<ruleKey>`) that weren't started (decision 10).
+ * Further matching rules are recorded as shared dispatches, not event outcomes.
  * `senderName` is the mention's sender as Slack displays them, when known.
  */
 export type SlackEventOutcome = {
@@ -48,7 +47,6 @@ export type SlackEventOutcome = {
   reason: string | null;
   taskId: UuidV7 | null;
   pipelineRunId: UuidV7 | null;
-  alsoMatched?: readonly string[];
   senderName?: string | null;
 };
 

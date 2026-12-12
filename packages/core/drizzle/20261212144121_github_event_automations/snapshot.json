@@ -1,0 +1,2670 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c9de0b7e-0ec2-4d42-b409-288ae5207de5",
+  "prevIds": [
+    "3cf83098-e89f-49a3-b847-670a7b45c411"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "inbound_event_status"
+      ],
+      "writes": [
+        "s|enum|public.inbound_event_status",
+        "n|enum|public.inbound_event_status",
+        "e|enum|public.inbound_event_status",
+        "n|type|public.inbound_event_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "concurrency_group_kind"
+      ],
+      "writes": [
+        "s|enum|public.concurrency_group_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "automation_event_rules"
+      ],
+      "writes": [
+        "s|tbl|app.automation_event_rules",
+        "n|tbl|app.automation_event_rules",
+        "e|tbl|app.automation_event_rules",
+        "n|rel|app.automation_event_rules",
+        "n|type|app.automation_event_rules",
+        "n|rel|app.automation_event_rules_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_event_dispatches"
+      ],
+      "writes": [
+        "s|tbl|app.inbound_event_dispatches",
+        "n|tbl|app.inbound_event_dispatches",
+        "e|tbl|app.inbound_event_dispatches",
+        "n|rel|app.inbound_event_dispatches",
+        "n|type|app.inbound_event_dispatches",
+        "n|rel|app.inbound_event_dispatches_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_conversation_turns"
+      ],
+      "writes": [
+        "s|tbl|app.standalone_conversation_turns",
+        "n|tbl|app.standalone_conversation_turns",
+        "e|tbl|app.standalone_conversation_turns",
+        "n|rel|app.standalone_conversation_turns",
+        "n|type|app.standalone_conversation_turns",
+        "n|rel|app.standalone_conversation_turns_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_turn_concurrency_groups"
+      ],
+      "writes": [
+        "s|tbl|app.standalone_turn_concurrency_groups",
+        "n|tbl|app.standalone_turn_concurrency_groups",
+        "e|tbl|app.standalone_turn_concurrency_groups",
+        "n|rel|app.standalone_turn_concurrency_groups",
+        "n|type|app.standalone_turn_concurrency_groups",
+        "n|rel|app.standalone_turn_concurrency_groups_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_inbound_events"
+      ],
+      "writes": [
+        "s|tbl|app.slack_inbound_events",
+        "n|tbl|app.slack_inbound_events",
+        "n|rel|app.slack_inbound_events",
+        "n|type|app.slack_inbound_events",
+        "s|tbl|app.inbound_events",
+        "n|tbl|app.inbound_events",
+        "n|rel|app.inbound_events",
+        "n|type|app.inbound_events"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_events"
+      ],
+      "writes": [
+        "s|fk|app.inbound_events.slack_inbound_events_task_id_tasks_id_fkey",
+        "n|fk|app.inbound_events.slack_inbound_events_task_id_tasks_id_fkey",
+        "e|fk|app.inbound_events.slack_inbound_events_task_id_tasks_id_fkey",
+        "n|con|app.inbound_events.slack_inbound_events_task_id_tasks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app",
+        "e|col|app.inbound_events.task_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_events"
+      ],
+      "writes": [
+        "s|fk|app.inbound_events.slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|fk|app.inbound_events.slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey",
+        "e|fk|app.inbound_events.slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|con|app.inbound_events.slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app",
+        "e|col|app.inbound_events.pipeline_run_id"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "event_id"
+      ],
+      "writes": [
+        "s|col|app.inbound_events.event_id",
+        "n|col|app.inbound_events.event_id",
+        "s|col|app.inbound_events.external_id",
+        "n|col|app.inbound_events.external_id"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_events"
+      ],
+      "writes": [
+        "s|ck|app.inbound_events.slack_inbound_events_schema_version_check",
+        "n|ck|app.inbound_events.slack_inbound_events_schema_version_check",
+        "n|con|app.inbound_events.slack_inbound_events_schema_version_check",
+        "s|ck|app.inbound_events.inbound_events_schema_version_check",
+        "n|ck|app.inbound_events.inbound_events_schema_version_check",
+        "n|con|app.inbound_events.inbound_events_schema_version_check"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app",
+        "e|col|app.inbound_events.schema_version"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "inbound_events",
+        "slack_inbound_events_received_idx"
+      ],
+      "writes": [
+        "s|idx|app.slack_inbound_events_received_idx",
+        "n|idx|app.slack_inbound_events_received_idx",
+        "n|rel|app.slack_inbound_events_received_idx",
+        "s|idx|app.inbound_events_received_idx",
+        "n|idx|app.inbound_events_received_idx",
+        "n|rel|app.inbound_events_received_idx"
+      ],
+      "reads": [
+        "e|tbl|app.inbound_events",
+        "n|sch|app",
+        "e|col|app.inbound_events.received_at"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "inbound_events",
+        "slack_inbound_events_received_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.slack_inbound_events_received_at_idx",
+        "n|idx|app.slack_inbound_events_received_at_idx",
+        "n|rel|app.slack_inbound_events_received_at_idx",
+        "s|idx|app.inbound_events_received_at_idx",
+        "n|idx|app.inbound_events_received_at_idx",
+        "n|rel|app.inbound_events_received_at_idx"
+      ],
+      "reads": [
+        "e|tbl|app.inbound_events",
+        "n|sch|app",
+        "e|col|app.inbound_events.received_at"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "inbound_events",
+        "slack_inbound_events_event_id_unique"
+      ],
+      "writes": [
+        "s|idx|app.slack_inbound_events_event_id_unique",
+        "n|idx|app.slack_inbound_events_event_id_unique",
+        "e|idx|app.slack_inbound_events_event_id_unique",
+        "n|rel|app.slack_inbound_events_event_id_unique"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app",
+        "e|col|app.inbound_events.external_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|app.inbound_events.external_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "github_installations",
+        "grants_json"
+      ],
+      "writes": [
+        "s|col|app.github_installations.grants_json",
+        "n|col|app.github_installations.grants_json",
+        "e|col|app.github_installations.grants_json"
+      ],
+      "reads": [
+        "n|tbl|app.github_installations",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "github_installations",
+        "schema_version"
+      ],
+      "writes": [
+        "s|col|app.github_installations.schema_version",
+        "n|col|app.github_installations.schema_version",
+        "e|col|app.github_installations.schema_version"
+      ],
+      "reads": [
+        "n|tbl|app.github_installations",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "source"
+      ],
+      "writes": [
+        "s|col|app.inbound_events.source",
+        "n|col|app.inbound_events.source",
+        "e|col|app.inbound_events.source"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "conversation_key"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.conversation_key",
+        "n|col|app.pipeline_runs.conversation_key",
+        "e|col|app.pipeline_runs.conversation_key"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "started_by_event_rule_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.started_by_event_rule_id",
+        "n|col|app.pipeline_runs.started_by_event_rule_id",
+        "e|col|app.pipeline_runs.started_by_event_rule_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "tasks",
+        "started_by_event_rule_id"
+      ],
+      "writes": [
+        "s|col|app.tasks.started_by_event_rule_id",
+        "n|col|app.tasks.started_by_event_rule_id",
+        "e|col|app.tasks.started_by_event_rule_id"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "team_id"
+      ],
+      "writes": [
+        "s|col|app.inbound_events.team_id",
+        "n|col|app.inbound_events.team_id",
+        "e|col|app.inbound_events.team_id"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "slack_user_id"
+      ],
+      "writes": [
+        "s|col|app.inbound_events.slack_user_id",
+        "n|col|app.inbound_events.slack_user_id",
+        "e|col|app.inbound_events.slack_user_id"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "task_id"
+      ],
+      "writes": [
+        "s|col|app.inbound_events.task_id",
+        "n|col|app.inbound_events.task_id",
+        "e|col|app.inbound_events.task_id"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "sender_name"
+      ],
+      "writes": [
+        "s|col|app.inbound_events.sender_name",
+        "n|col|app.inbound_events.sender_name",
+        "e|col|app.inbound_events.sender_name"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "pipeline_run_id"
+      ],
+      "writes": [
+        "s|col|app.inbound_events.pipeline_run_id",
+        "n|col|app.inbound_events.pipeline_run_id",
+        "e|col|app.inbound_events.pipeline_run_id"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "also_matched"
+      ],
+      "writes": [
+        "s|col|app.inbound_events.also_matched",
+        "n|col|app.inbound_events.also_matched",
+        "e|col|app.inbound_events.also_matched"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "status"
+      ],
+      "writes": [
+        "s|colprop|app.inbound_events.status.type",
+        "s|colprop|app.inbound_events.status.default"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app",
+        "n|col|app.inbound_events.status",
+        "n|enum|public.inbound_event_status"
+      ],
+      "sqlHash": "d7ad0c222b29e290"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "automation_event_rules",
+        "automation_event_rules_automation_key_live_unique"
+      ],
+      "writes": [
+        "s|idx|app.automation_event_rules_automation_key_live_unique",
+        "n|idx|app.automation_event_rules_automation_key_live_unique",
+        "e|idx|app.automation_event_rules_automation_key_live_unique",
+        "n|rel|app.automation_event_rules_automation_key_live_unique"
+      ],
+      "reads": [
+        "n|tbl|app.automation_event_rules",
+        "n|sch|app",
+        "n|col|app.automation_event_rules.automation_id",
+        "n|col|app.automation_event_rules.key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "inbound_event_dispatches",
+        "inbound_event_dispatches_event_idx"
+      ],
+      "writes": [
+        "s|idx|app.inbound_event_dispatches_event_idx",
+        "n|idx|app.inbound_event_dispatches_event_idx",
+        "e|idx|app.inbound_event_dispatches_event_idx",
+        "n|rel|app.inbound_event_dispatches_event_idx"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_event_dispatches",
+        "n|sch|app",
+        "n|col|app.inbound_event_dispatches.inbound_event_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "inbound_events",
+        "inbound_events_source_external_id_unique"
+      ],
+      "writes": [
+        "s|idx|app.inbound_events_source_external_id_unique",
+        "n|idx|app.inbound_events_source_external_id_unique",
+        "e|idx|app.inbound_events_source_external_id_unique",
+        "n|rel|app.inbound_events_source_external_id_unique"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app",
+        "n|col|app.inbound_events.source",
+        "n|col|app.inbound_events.external_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "pipeline_runs",
+        "pipeline_runs_started_by_event_rule_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.pipeline_runs_started_by_event_rule_id_idx",
+        "n|idx|app.pipeline_runs_started_by_event_rule_id_idx",
+        "e|idx|app.pipeline_runs_started_by_event_rule_id_idx",
+        "n|rel|app.pipeline_runs_started_by_event_rule_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|col|app.pipeline_runs.started_by_event_rule_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "standalone_conversation_turns",
+        "standalone_conversation_turns_pending_idx"
+      ],
+      "writes": [
+        "s|idx|app.standalone_conversation_turns_pending_idx",
+        "n|idx|app.standalone_conversation_turns_pending_idx",
+        "e|idx|app.standalone_conversation_turns_pending_idx",
+        "n|rel|app.standalone_conversation_turns_pending_idx"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|col|app.standalone_conversation_turns.conversation_id",
+        "n|col|app.standalone_conversation_turns.created_at",
+        "n|col|app.standalone_conversation_turns.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "standalone_conversation_turns",
+        "standalone_conversation_turns_event_rule_idx"
+      ],
+      "writes": [
+        "s|idx|app.standalone_conversation_turns_event_rule_idx",
+        "n|idx|app.standalone_conversation_turns_event_rule_idx",
+        "e|idx|app.standalone_conversation_turns_event_rule_idx",
+        "n|rel|app.standalone_conversation_turns_event_rule_idx"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|col|app.standalone_conversation_turns.started_by_event_rule_id",
+        "n|col|app.standalone_conversation_turns.state"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "standalone_conversation_turns",
+        "standalone_conversation_turns_task_unique"
+      ],
+      "writes": [
+        "s|idx|app.standalone_conversation_turns_task_unique",
+        "n|idx|app.standalone_conversation_turns_task_unique",
+        "e|idx|app.standalone_conversation_turns_task_unique",
+        "n|rel|app.standalone_conversation_turns_task_unique"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|col|app.standalone_conversation_turns.task_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "standalone_turn_concurrency_groups",
+        "standalone_turn_concurrency_groups_group_scope_idx"
+      ],
+      "writes": [
+        "s|idx|app.standalone_turn_concurrency_groups_group_scope_idx",
+        "n|idx|app.standalone_turn_concurrency_groups_group_scope_idx",
+        "e|idx|app.standalone_turn_concurrency_groups_group_scope_idx",
+        "n|rel|app.standalone_turn_concurrency_groups_group_scope_idx"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_turn_concurrency_groups",
+        "n|sch|app",
+        "n|col|app.standalone_turn_concurrency_groups.concurrency_group_id",
+        "n|col|app.standalone_turn_concurrency_groups.scope"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "automation_event_rules"
+      ],
+      "writes": [
+        "s|fk|app.automation_event_rules.automation_event_rules_automation_id_automations_id_fkey",
+        "n|fk|app.automation_event_rules.automation_event_rules_automation_id_automations_id_fkey",
+        "e|fk|app.automation_event_rules.automation_event_rules_automation_id_automations_id_fkey",
+        "n|con|app.automation_event_rules.automation_event_rules_automation_id_automations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.automation_event_rules",
+        "n|sch|app",
+        "n|tbl|app.automations",
+        "n|sch|app",
+        "n|col|app.automation_event_rules.automation_id",
+        "n|col|app.automations.id",
+        "e|uniqueness|app.automations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_event_dispatches"
+      ],
+      "writes": [
+        "s|fk|app.inbound_event_dispatches.inbound_event_dispatches_w608OIXdq5jU_fkey",
+        "n|fk|app.inbound_event_dispatches.inbound_event_dispatches_w608OIXdq5jU_fkey",
+        "e|fk|app.inbound_event_dispatches.inbound_event_dispatches_w608OIXdq5jU_fkey",
+        "n|con|app.inbound_event_dispatches.inbound_event_dispatches_w608OIXdq5jU_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_event_dispatches",
+        "n|sch|app",
+        "n|tbl|app.inbound_events",
+        "n|sch|app",
+        "n|col|app.inbound_event_dispatches.inbound_event_id",
+        "n|col|app.inbound_events.id",
+        "e|uniqueness|app.inbound_events.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_event_dispatches"
+      ],
+      "writes": [
+        "s|fk|app.inbound_event_dispatches.inbound_event_dispatches_project_id_projects_id_fkey",
+        "n|fk|app.inbound_event_dispatches.inbound_event_dispatches_project_id_projects_id_fkey",
+        "e|fk|app.inbound_event_dispatches.inbound_event_dispatches_project_id_projects_id_fkey",
+        "n|con|app.inbound_event_dispatches.inbound_event_dispatches_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_event_dispatches",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.inbound_event_dispatches.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_event_dispatches"
+      ],
+      "writes": [
+        "s|fk|app.inbound_event_dispatches.inbound_event_dispatches_automation_id_automations_id_fkey",
+        "n|fk|app.inbound_event_dispatches.inbound_event_dispatches_automation_id_automations_id_fkey",
+        "e|fk|app.inbound_event_dispatches.inbound_event_dispatches_automation_id_automations_id_fkey",
+        "n|con|app.inbound_event_dispatches.inbound_event_dispatches_automation_id_automations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_event_dispatches",
+        "n|sch|app",
+        "n|tbl|app.automations",
+        "n|sch|app",
+        "n|col|app.inbound_event_dispatches.automation_id",
+        "n|col|app.automations.id",
+        "e|uniqueness|app.automations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_event_dispatches"
+      ],
+      "writes": [
+        "s|fk|app.inbound_event_dispatches.inbound_event_dispatches_task_id_tasks_id_fkey",
+        "n|fk|app.inbound_event_dispatches.inbound_event_dispatches_task_id_tasks_id_fkey",
+        "e|fk|app.inbound_event_dispatches.inbound_event_dispatches_task_id_tasks_id_fkey",
+        "n|con|app.inbound_event_dispatches.inbound_event_dispatches_task_id_tasks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_event_dispatches",
+        "n|sch|app",
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.inbound_event_dispatches.task_id",
+        "n|col|app.tasks.id",
+        "e|uniqueness|app.tasks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_event_dispatches"
+      ],
+      "writes": [
+        "s|fk|app.inbound_event_dispatches.inbound_event_dispatches_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|fk|app.inbound_event_dispatches.inbound_event_dispatches_pipeline_run_id_pipeline_runs_id_fkey",
+        "e|fk|app.inbound_event_dispatches.inbound_event_dispatches_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|con|app.inbound_event_dispatches.inbound_event_dispatches_pipeline_run_id_pipeline_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_event_dispatches",
+        "n|sch|app",
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|col|app.inbound_event_dispatches.pipeline_run_id",
+        "n|col|app.pipeline_runs.id",
+        "e|uniqueness|app.pipeline_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "inbound_event_dispatches"
+      ],
+      "writes": [
+        "s|fk|app.inbound_event_dispatches.inbound_event_dispatches_1a9mDSCs1DsO_fkey",
+        "n|fk|app.inbound_event_dispatches.inbound_event_dispatches_1a9mDSCs1DsO_fkey",
+        "e|fk|app.inbound_event_dispatches.inbound_event_dispatches_1a9mDSCs1DsO_fkey",
+        "n|con|app.inbound_event_dispatches.inbound_event_dispatches_1a9mDSCs1DsO_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_event_dispatches",
+        "n|sch|app",
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|col|app.inbound_event_dispatches.turn_id",
+        "n|col|app.standalone_conversation_turns.id",
+        "e|uniqueness|app.standalone_conversation_turns.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_runs"
+      ],
+      "writes": [
+        "s|fk|app.pipeline_runs.pipeline_runs_oT7xVaQUf1Iy_fkey",
+        "n|fk|app.pipeline_runs.pipeline_runs_oT7xVaQUf1Iy_fkey",
+        "e|fk|app.pipeline_runs.pipeline_runs_oT7xVaQUf1Iy_fkey",
+        "n|con|app.pipeline_runs.pipeline_runs_oT7xVaQUf1Iy_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|tbl|app.automation_event_rules",
+        "n|sch|app",
+        "n|col|app.pipeline_runs.started_by_event_rule_id",
+        "n|col|app.automation_event_rules.id",
+        "e|uniqueness|app.automation_event_rules.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_conversation_turns"
+      ],
+      "writes": [
+        "s|fk|app.standalone_conversation_turns.standalone_conversation_turns_project_id_projects_id_fkey",
+        "n|fk|app.standalone_conversation_turns.standalone_conversation_turns_project_id_projects_id_fkey",
+        "e|fk|app.standalone_conversation_turns.standalone_conversation_turns_project_id_projects_id_fkey",
+        "n|con|app.standalone_conversation_turns.standalone_conversation_turns_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.standalone_conversation_turns.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_conversation_turns"
+      ],
+      "writes": [
+        "s|fk|app.standalone_conversation_turns.standalone_conversation_turns_Fm0LUNJLYY2D_fkey",
+        "n|fk|app.standalone_conversation_turns.standalone_conversation_turns_Fm0LUNJLYY2D_fkey",
+        "e|fk|app.standalone_conversation_turns.standalone_conversation_turns_Fm0LUNJLYY2D_fkey",
+        "n|con|app.standalone_conversation_turns.standalone_conversation_turns_Fm0LUNJLYY2D_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|tbl|app.conversations",
+        "n|sch|app",
+        "n|col|app.standalone_conversation_turns.conversation_id",
+        "n|col|app.conversations.id",
+        "e|uniqueness|app.conversations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_conversation_turns"
+      ],
+      "writes": [
+        "s|fk|app.standalone_conversation_turns.standalone_conversation_turns_ONR0lVB4VSyB_fkey",
+        "n|fk|app.standalone_conversation_turns.standalone_conversation_turns_ONR0lVB4VSyB_fkey",
+        "e|fk|app.standalone_conversation_turns.standalone_conversation_turns_ONR0lVB4VSyB_fkey",
+        "n|con|app.standalone_conversation_turns.standalone_conversation_turns_ONR0lVB4VSyB_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|tbl|app.step_definitions",
+        "n|sch|app",
+        "n|col|app.standalone_conversation_turns.step_definition_id",
+        "n|col|app.step_definitions.id",
+        "e|uniqueness|app.step_definitions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_conversation_turns"
+      ],
+      "writes": [
+        "s|fk|app.standalone_conversation_turns.standalone_conversation_turns_DI40y2OXOvHd_fkey",
+        "n|fk|app.standalone_conversation_turns.standalone_conversation_turns_DI40y2OXOvHd_fkey",
+        "e|fk|app.standalone_conversation_turns.standalone_conversation_turns_DI40y2OXOvHd_fkey",
+        "n|con|app.standalone_conversation_turns.standalone_conversation_turns_DI40y2OXOvHd_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|tbl|app.automations",
+        "n|sch|app",
+        "n|col|app.standalone_conversation_turns.started_by_automation_id",
+        "n|col|app.automations.id",
+        "e|uniqueness|app.automations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_conversation_turns"
+      ],
+      "writes": [
+        "s|fk|app.standalone_conversation_turns.standalone_conversation_turns_0YqCVHeRQyAX_fkey",
+        "n|fk|app.standalone_conversation_turns.standalone_conversation_turns_0YqCVHeRQyAX_fkey",
+        "e|fk|app.standalone_conversation_turns.standalone_conversation_turns_0YqCVHeRQyAX_fkey",
+        "n|con|app.standalone_conversation_turns.standalone_conversation_turns_0YqCVHeRQyAX_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|tbl|app.automation_event_rules",
+        "n|sch|app",
+        "n|col|app.standalone_conversation_turns.started_by_event_rule_id",
+        "n|col|app.automation_event_rules.id",
+        "e|uniqueness|app.automation_event_rules.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_conversation_turns"
+      ],
+      "writes": [
+        "s|fk|app.standalone_conversation_turns.standalone_conversation_turns_task_id_tasks_id_fkey",
+        "n|fk|app.standalone_conversation_turns.standalone_conversation_turns_task_id_tasks_id_fkey",
+        "e|fk|app.standalone_conversation_turns.standalone_conversation_turns_task_id_tasks_id_fkey",
+        "n|con|app.standalone_conversation_turns.standalone_conversation_turns_task_id_tasks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.standalone_conversation_turns.task_id",
+        "n|col|app.tasks.id",
+        "e|uniqueness|app.tasks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_turn_concurrency_groups"
+      ],
+      "writes": [
+        "s|fk|app.standalone_turn_concurrency_groups.standalone_turn_concurrency_groups_DeeS96qymSXf_fkey",
+        "n|fk|app.standalone_turn_concurrency_groups.standalone_turn_concurrency_groups_DeeS96qymSXf_fkey",
+        "e|fk|app.standalone_turn_concurrency_groups.standalone_turn_concurrency_groups_DeeS96qymSXf_fkey",
+        "n|con|app.standalone_turn_concurrency_groups.standalone_turn_concurrency_groups_DeeS96qymSXf_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_turn_concurrency_groups",
+        "n|sch|app",
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app",
+        "n|col|app.standalone_turn_concurrency_groups.turn_id",
+        "n|col|app.standalone_conversation_turns.id",
+        "e|uniqueness|app.standalone_conversation_turns.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "standalone_turn_concurrency_groups"
+      ],
+      "writes": [
+        "s|fk|app.standalone_turn_concurrency_groups.standalone_turn_concurrency_groups_g5jVIfLJ7BLJ_fkey",
+        "n|fk|app.standalone_turn_concurrency_groups.standalone_turn_concurrency_groups_g5jVIfLJ7BLJ_fkey",
+        "e|fk|app.standalone_turn_concurrency_groups.standalone_turn_concurrency_groups_g5jVIfLJ7BLJ_fkey",
+        "n|con|app.standalone_turn_concurrency_groups.standalone_turn_concurrency_groups_g5jVIfLJ7BLJ_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_turn_concurrency_groups",
+        "n|sch|app",
+        "n|tbl|app.concurrency_groups",
+        "n|sch|app",
+        "n|col|app.standalone_turn_concurrency_groups.concurrency_group_id",
+        "n|col|app.concurrency_groups.id",
+        "e|uniqueness|app.concurrency_groups.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "tasks"
+      ],
+      "writes": [
+        "s|fk|app.tasks.tasks_started_by_event_rule_id_automation_event_rules_id_fkey",
+        "n|fk|app.tasks.tasks_started_by_event_rule_id_automation_event_rules_id_fkey",
+        "e|fk|app.tasks.tasks_started_by_event_rule_id_automation_event_rules_id_fkey",
+        "n|con|app.tasks.tasks_started_by_event_rule_id_automation_event_rules_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|tbl|app.automation_event_rules",
+        "n|sch|app",
+        "n|col|app.tasks.started_by_event_rule_id",
+        "n|col|app.automation_event_rules.id",
+        "e|uniqueness|app.automation_event_rules.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "github_installations"
+      ],
+      "writes": [
+        "s|ck|app.github_installations.github_installations_schema_version_check",
+        "n|ck|app.github_installations.github_installations_schema_version_check",
+        "e|ck|app.github_installations.github_installations_schema_version_check",
+        "n|con|app.github_installations.github_installations_schema_version_check"
+      ],
+      "reads": [
+        "n|tbl|app.github_installations",
+        "n|sch|app",
+        "n|col|app.github_installations.schema_version"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "tasks"
+      ],
+      "writes": [
+        "s|ck|app.tasks.tasks_owner_check"
+      ],
+      "reads": [
+        "n|tbl|app.tasks",
+        "n|sch|app",
+        "n|col|app.tasks.work_item_id",
+        "n|col|app.tasks.conversation_id",
+        "n|col|app.tasks.started_by_schedule_id",
+        "n|col|app.tasks.started_by_event_rule_id",
+        "n|col|app.tasks.started_by_integration_id",
+        "n|col|app.tasks.pipeline_run_id",
+        "e|col|app.tasks.work_item_id",
+        "e|col|app.tasks.conversation_id",
+        "e|col|app.tasks.started_by_schedule_id",
+        "e|col|app.tasks.started_by_integration_id",
+        "e|col|app.tasks.pipeline_run_id"
+      ],
+      "sqlHash": "2d6122c3640e3aa3"
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "slack_inbound_event_status"
+      ],
+      "writes": [
+        "s|enum|public.slack_inbound_event_status",
+        "n|enum|public.slack_inbound_event_status",
+        "e|enum|public.slack_inbound_event_status",
+        "n|type|public.slack_inbound_event_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"app\",\"slack_inbound_events\"]",
+      "set": {
+        "name": "inbound_events"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"app\",\"inbound_events\",\"event_id\"]",
+      "set": {
+        "name": "external_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"app\",\"inbound_events\",\"slack_inbound_events_schema_version_check\"]",
+      "set": {
+        "name": "inbound_events_schema_version_check"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"app\",\"slack_inbound_events_received_idx\"]",
+      "set": {
+        "name": "inbound_events_received_idx"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"app\",\"slack_inbound_events_received_at_idx\"]",
+      "set": {
+        "name": "inbound_events_received_at_idx"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "automation_event_rules",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "inbound_event_dispatches",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "standalone_conversation_turns",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "standalone_turn_concurrency_groups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "inbound_event_status",
+        "values": [
+          "received",
+          "processed",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "automation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "event",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "concurrency_max",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "concurrency_waiting",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "concurrency_group_keys",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "removed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "github_installations",
+        "name": "grants_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "github_installations",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "inbound_event_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "automation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "rule_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "outcome",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "task_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "pipeline_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "turn_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_events",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'slack'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "conversation_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "started_by_event_rule_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "conversation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "step_definition_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "started_by_automation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "started_by_event_rule_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "concurrency_max",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "concurrency_waiting",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "concurrency_group_keys",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "input_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "task_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_turn_concurrency_groups",
+        "name": "turn_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_turn_concurrency_groups",
+        "name": "concurrency_group_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_turn_concurrency_groups",
+        "name": "scope",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_turn_concurrency_groups",
+        "name": "holding",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "started_by_event_rule_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "automation_event_rules_automation_key_live_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "automation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"removed_at\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "inbound_event_dispatches_event_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inbound_event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_events",
+        "name": "inbound_events_source_external_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "source",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "external_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "pipeline_runs_started_by_event_rule_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "started_by_event_rule_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_pending_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "conversation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"state\" = 'pending'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_event_rule_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "started_by_event_rule_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "state",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_task_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "task_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_turn_concurrency_groups",
+        "name": "standalone_turn_concurrency_groups_group_scope_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "concurrency_group_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "scope",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "automation_event_rules_automation_id_automations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "automation_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "automations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "inbound_event_dispatches_w608OIXdq5jU_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "inbound_event_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "inbound_events",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "inbound_event_dispatches_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "inbound_event_dispatches_automation_id_automations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "automation_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "automations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "inbound_event_dispatches_task_id_tasks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "task_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "tasks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "inbound_event_dispatches_pipeline_run_id_pipeline_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "pipeline_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "pipeline_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "inbound_event_dispatches_1a9mDSCs1DsO_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "turn_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "standalone_conversation_turns",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "pipeline_runs_oT7xVaQUf1Iy_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "started_by_event_rule_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "automation_event_rules",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_Fm0LUNJLYY2D_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "conversation_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "conversations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_ONR0lVB4VSyB_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "step_definition_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "step_definitions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_DI40y2OXOvHd_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "started_by_automation_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "automations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_0YqCVHeRQyAX_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "started_by_event_rule_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "automation_event_rules",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_task_id_tasks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "task_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "tasks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_turn_concurrency_groups",
+        "name": "standalone_turn_concurrency_groups_DeeS96qymSXf_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "turn_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "standalone_conversation_turns",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_turn_concurrency_groups",
+        "name": "standalone_turn_concurrency_groups_g5jVIfLJ7BLJ_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "concurrency_group_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "concurrency_groups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "tasks",
+        "name": "tasks_started_by_event_rule_id_automation_event_rules_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "started_by_event_rule_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "automation_event_rules",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_turn_concurrency_groups",
+        "name": "standalone_turn_concurrency_groups_pkey",
+        "columns": [
+          "turn_id",
+          "concurrency_group_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "automation_event_rules_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "inbound_event_dispatches",
+        "name": "inbound_event_dispatches_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "github_installations",
+        "name": "github_installations_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_state_check",
+        "value": "\"state\" in ('pending', 'started', 'cancelled', 'skipped')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "standalone_conversation_turns_task_check",
+        "value": "(\"state\" = 'started') = (\"task_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"slack_inbound_event_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"inbound_events\",\"team_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"inbound_events\",\"slack_user_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"inbound_events\",\"task_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"inbound_events\",\"sender_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"inbound_events\",\"pipeline_run_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"inbound_events\",\"also_matched\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"slack_inbound_events_event_id_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"app\",\"inbound_events\",\"slack_inbound_events_task_id_tasks_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"app\",\"inbound_events\",\"slack_inbound_events_pipeline_run_id_pipeline_runs_id_fkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"concurrency_group_kind\"]",
+      "set": {
+        "values": [
+          "event_rule",
+          "step",
+          "schedule",
+          "named",
+          "chat"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"inbound_events\",\"status\"]",
+      "set": {
+        "type": "inbound_event_status"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"app\",\"tasks\",\"tasks_owner_check\"]",
+      "set": {
+        "value": "\"work_item_id\" IS NOT NULL OR \"conversation_id\" IS NOT NULL OR \"started_by_schedule_id\" IS NOT NULL OR \"started_by_event_rule_id\" IS NOT NULL OR \"started_by_integration_id\" IS NOT NULL OR \"pipeline_run_id\" IS NOT NULL"
+      }
+    }
+  ]
+}

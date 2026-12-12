@@ -243,6 +243,7 @@ export const outboxMessageStatusEnum = pgEnum("outbox_message_status", [
 ]);
 
 export const concurrencyGroupKindEnum = pgEnum("concurrency_group_kind", [
+  "event_rule",
   "step",
   "schedule",
   "named",
@@ -1097,6 +1098,32 @@ export const automationSchedules = appSchema.table(
   ],
 );
 
+/** Integration rules mirrored by live key from an automation's latest publish. */
+export const automationEventRules = appSchema.table(
+  "automation_event_rules",
+  {
+    id: uuid("id").primaryKey(),
+    automationId: uuid("automation_id")
+      .references(() => automations.id, { onDelete: "cascade" })
+      .notNull(),
+    key: text("key").notNull(),
+    event: text("event").notNull(),
+    concurrencyMax: integer("concurrency_max").notNull(),
+    concurrencyWaiting: integer("concurrency_waiting").notNull(),
+    concurrencyGroupKeys: text("concurrency_group_keys")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdAt: createdAtColumn(),
+  },
+  (table) => [
+    uniqueIndex("automation_event_rules_automation_key_live_unique")
+      .on(table.automationId, table.key)
+      .where(sql`${table.removedAt} IS NULL`),
+  ],
+);
+
 /**
  * A project's concurrency groups, whatever declared them: a step key's own
  * group (`kind: "step"`, named by the key), a schedule's own group
@@ -1242,6 +1269,10 @@ export const tasks = appSchema.table(
       () => automationSchedules.id,
       { onDelete: "no action" },
     ),
+    startedByEventRuleId: uuid("started_by_event_rule_id").references(
+      () => automationEventRules.id,
+      { onDelete: "no action" },
+    ),
     // The cron time a scheduled Task runs for.
     scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
     // The pipeline run a step Task belongs to; deleting the run deletes it.
@@ -1301,7 +1332,7 @@ export const tasks = appSchema.table(
     ),
     check(
       "tasks_owner_check",
-      sql`${table.workItemId} IS NOT NULL OR ${table.conversationId} IS NOT NULL OR ${table.startedByScheduleId} IS NOT NULL OR ${table.startedByIntegrationId} IS NOT NULL OR ${table.pipelineRunId} IS NOT NULL`,
+      sql`${table.workItemId} IS NOT NULL OR ${table.conversationId} IS NOT NULL OR ${table.startedByScheduleId} IS NOT NULL OR ${table.startedByEventRuleId} IS NOT NULL OR ${table.startedByIntegrationId} IS NOT NULL OR ${table.pipelineRunId} IS NOT NULL`,
     ),
     check(
       "tasks_chat_config_conversation_check",
@@ -2034,6 +2065,7 @@ export const pipelineRuns = appSchema.table(
     // The run's resolved, validated input; `{}` when the pipeline declares
     // none. Read through `readStoredPipelineRunInput`.
     inputJson: jsonb("input_json").notNull(),
+    conversationKey: text("conversation_key"),
     // The args of the succeed node that completed the run; null until it
     // succeeds, and cleared when a rerun reopens it. Read through
     // `readStoredPipelineRunOutput`.
@@ -2055,6 +2087,10 @@ export const pipelineRuns = appSchema.table(
     // soft-deleted, so this never dangles.
     startedByScheduleId: uuid("started_by_schedule_id").references(
       () => automationSchedules.id,
+      { onDelete: "no action" },
+    ),
+    startedByEventRuleId: uuid("started_by_event_rule_id").references(
+      () => automationEventRules.id,
       { onDelete: "no action" },
     ),
     // The cron time a scheduled run runs for.
@@ -2093,6 +2129,9 @@ export const pipelineRuns = appSchema.table(
       table.scheduledFor,
     ),
     index("pipeline_runs_completed_at_idx").on(table.completedAt),
+    index("pipeline_runs_started_by_event_rule_id_idx").on(
+      table.startedByEventRuleId,
+    ),
     index("pipeline_runs_started_by_slack_thread_id_idx").on(
       table.startedBySlackThreadId,
     ),
@@ -2164,6 +2203,84 @@ export const lanes = appSchema.table(
   (table) => [
     uniqueIndex("lanes_group_index_unique").on(table.laneGroupId, table.index),
     check("lanes_schema_version_check", sql`${table.schemaVersion} >= 1`),
+  ],
+);
+
+/**
+ * A standalone event delivery waiting for a keyed conversation's turn.
+ * Intent exists before its Task; scalar snapshots preserve the delivery's
+ * target and ownership without inventing a pipeline run or changing args.
+ */
+export const standaloneConversationTurns = appSchema.table(
+  "standalone_conversation_turns",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    conversationId: uuid("conversation_id")
+      .references(() => conversations.id, { onDelete: "cascade" })
+      .notNull(),
+    stepDefinitionId: uuid("step_definition_id")
+      .references(() => stepDefinitions.id, { onDelete: "restrict" })
+      .notNull(),
+    startedByAutomationId: uuid("started_by_automation_id").references(
+      () => automations.id,
+      { onDelete: "set null" },
+    ),
+    startedByEventRuleId: uuid("started_by_event_rule_id")
+      .references(() => automationEventRules.id, { onDelete: "no action" })
+      .notNull(),
+    concurrencyMax: integer("concurrency_max").notNull(),
+    concurrencyWaiting: integer("concurrency_waiting").notNull(),
+    concurrencyGroupKeys: text("concurrency_group_keys").array().notNull(),
+    inputJson: jsonb("input_json"),
+    state: text("state").notNull(),
+    taskId: uuid("task_id").references(() => tasks.id, {
+      onDelete: "no action",
+    }),
+    reason: text("reason"),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (table) => [
+    index("standalone_conversation_turns_pending_idx")
+      .on(table.conversationId, table.createdAt, table.id)
+      .where(sql`${table.state} = 'pending'`),
+    index("standalone_conversation_turns_event_rule_idx").on(
+      table.startedByEventRuleId,
+      table.state,
+    ),
+    uniqueIndex("standalone_conversation_turns_task_unique").on(table.taskId),
+    check(
+      "standalone_conversation_turns_state_check",
+      sql`${table.state} in ('pending', 'started', 'cancelled', 'skipped')`,
+    ),
+    check(
+      "standalone_conversation_turns_task_check",
+      sql`(${table.state} = 'started') = (${table.taskId} is not null)`,
+    ),
+  ],
+);
+
+export const standaloneTurnConcurrencyGroups = appSchema.table(
+  "standalone_turn_concurrency_groups",
+  {
+    turnId: uuid("turn_id")
+      .references(() => standaloneConversationTurns.id, { onDelete: "cascade" })
+      .notNull(),
+    concurrencyGroupId: uuid("concurrency_group_id")
+      .references(() => concurrencyGroups.id)
+      .notNull(),
+    scope: text("scope").notNull(),
+    holding: boolean("holding").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.turnId, table.concurrencyGroupId] }),
+    index("standalone_turn_concurrency_groups_group_scope_idx").on(
+      table.concurrencyGroupId,
+      table.scope,
+    ),
   ],
 );
 
@@ -2273,6 +2390,8 @@ export const githubInstallations = appSchema.table(
     accountType: text("account_type"),
     targetType: text("target_type"),
     selectedRepositoriesJson: jsonb("selected_repositories_json"),
+    grantsJson: jsonb("grants_json"),
+    schemaVersion: integer("schema_version").notNull(),
     installedByUserId: uuid("installed_by_user_id"),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
@@ -2280,6 +2399,10 @@ export const githubInstallations = appSchema.table(
   (table) => [
     uniqueIndex("github_installations_installation_id_unique").on(
       table.installationId,
+    ),
+    check(
+      "github_installations_schema_version_check",
+      sql`${table.schemaVersion} >= 1`,
     ),
     index("github_installations_installed_by_user_id_idx").on(
       table.installedByUserId,
@@ -2457,55 +2580,78 @@ export const slackThreads = appSchema.table(
   ],
 );
 
-export const slackInboundEventStatusEnum = pgEnum(
-  "slack_inbound_event_status",
-  ["received", "started", "followed_up", "ignored", "rejected", "failed"],
-);
+export const inboundEventStatusEnum = pgEnum("inbound_event_status", [
+  "received",
+  "processed",
+  "failed",
+]);
 
 /**
- * The inbox of signed Slack events (Phase 4 of
- * `docs/plans/slack-integration.md`): stored before the 200 so a retry with
- * the same `event_id` is a no-op, then processed after the response. A row
- * still `received` is re-processed by the sweep. `payload_json` holds the
- * parts of the event we use, not the envelope.
+ * Durable inbound deliveries, deduplicated per source before acknowledging
+ * receipt. Source-local payload versions are read through the shared reader;
+ * per-project outcomes live in inbound_event_dispatches.
  */
-export const slackInboundEvents = appSchema.table(
-  "slack_inbound_events",
+export const inboundEvents = appSchema.table(
+  "inbound_events",
   {
     id: uuid("id").primaryKey(),
-    eventId: text("event_id").notNull(),
-    teamId: text("team_id").notNull(),
-    slackUserId: text("slack_user_id"),
-    // The mention's sender display name, set when it starts or is held for a run.
-    senderName: text("sender_name"),
+    source: text("source").notNull().default("slack"),
+    externalId: text("external_id").notNull(),
     type: text("type").notNull(),
     schemaVersion: integer("schema_version").notNull(),
     payloadJson: jsonb("payload_json").notNull(),
-    status: slackInboundEventStatusEnum("status").notNull().default("received"),
+    status: inboundEventStatusEnum("status").notNull().default("received"),
     reason: text("reason"),
-    taskId: uuid("task_id").references(() => tasks.id, {
-      onDelete: "set null",
-    }),
-    // The pipeline run the mention started or was held for.
-    pipelineRunId: uuid("pipeline_run_id").references(
-      (): AnyPgColumn => pipelineRuns.id,
-      { onDelete: "set null" },
-    ),
-    // `<automationKey>/<ruleKey>` of the matching slack.mention rules after the one that started.
-    alsoMatched: text("also_matched").array(),
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
     processedAt: timestamp("processed_at", { withTimezone: true }),
   },
   (table) => [
-    uniqueIndex("slack_inbound_events_event_id_unique").on(table.eventId),
-    index("slack_inbound_events_received_idx")
+    uniqueIndex("inbound_events_source_external_id_unique").on(
+      table.source,
+      table.externalId,
+    ),
+    index("inbound_events_received_idx")
       .on(table.receivedAt)
       .where(sql`${table.status} = 'received'`),
-    index("slack_inbound_events_received_at_idx").on(table.receivedAt),
+    index("inbound_events_received_at_idx").on(table.receivedAt),
     check(
-      "slack_inbound_events_schema_version_check",
+      "inbound_events_schema_version_check",
       sql`${table.schemaVersion} >= 1`,
     ),
+  ],
+);
+
+export const inboundEventDispatches = appSchema.table(
+  "inbound_event_dispatches",
+  {
+    id: uuid("id").primaryKey(),
+    inboundEventId: uuid("inbound_event_id")
+      .notNull()
+      .references(() => inboundEvents.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").references(() => projects.id, {
+      onDelete: "set null",
+    }),
+    automationId: uuid("automation_id").references(() => automations.id, {
+      onDelete: "set null",
+    }),
+    ruleKey: text("rule_key"),
+    outcome: text("outcome")
+      .$type<"started" | "held" | "skipped" | "failed">()
+      .notNull(),
+    reason: text("reason"),
+    taskId: uuid("task_id").references(() => tasks.id, {
+      onDelete: "set null",
+    }),
+    pipelineRunId: uuid("pipeline_run_id").references(() => pipelineRuns.id, {
+      onDelete: "set null",
+    }),
+    turnId: uuid("turn_id").references(() => standaloneConversationTurns.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAtColumn(),
+  },
+  (table) => [
+    index("inbound_event_dispatches_event_idx").on(table.inboundEventId),
   ],
 );
 

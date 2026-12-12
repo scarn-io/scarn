@@ -9,17 +9,23 @@
  * removed, and publishing it again starts a new schedule.
  */
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import type { AutomationEventRuleRepo } from "./automation-event-rule-repo";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import {
   schedulesOf,
   type AutomationDocument,
+  type IntegrationEventRule,
 } from "@scarn/sdk/contracts/automation-document";
 import type { AutomationEntity } from "../domain/automation-entity";
 import { AutomationScheduleEntity } from "../domain/automation-schedule-entity";
 import type { AutomationScheduleRepo } from "./automation-schedule-repo";
 import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
 import {
+  checkScheduleConcurrencyGroups,
   deleteScheduleConcurrencyGroup,
+  deleteEventRuleConcurrencyGroup,
+  upsertEventRuleConcurrencyGroup,
   upsertScheduleConcurrencyGroup,
 } from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
 
@@ -56,6 +62,101 @@ export const checkScheduleLimit = async (
       automationSchedules: scheduleCount,
     },
   );
+};
+
+/** The independently concurrent integration rules (Slack keeps first-match semantics). */
+export const eventRulesOf = (
+  document: AutomationDocument,
+): IntegrationEventRule[] =>
+  document.rules.filter((rule): rule is IntegrationEventRule =>
+    rule.event.startsWith("integrations.github."),
+  );
+
+/**
+ * Checks the named concurrency groups `document`'s schedule and integration
+ * rules join (`checkScheduleConcurrencyGroups`).
+ */
+export const checkRuleConcurrencyGroups = async (
+  projectId: AutomationEntity["projectId"],
+  document: AutomationDocument,
+  concurrencyGroupRepo: ConcurrencyGroupRepo,
+  tx: DbExecutor,
+): Promise<CoreValidationError | null> =>
+  (await checkScheduleConcurrencyGroups(
+    projectId,
+    schedulesOf(document),
+    concurrencyGroupRepo,
+    tx,
+  )) ??
+  (await checkScheduleConcurrencyGroups(
+    projectId,
+    eventRulesOf(document).map((rule) => ({
+      key: rule.key,
+      concurrencyGroups: rule.concurrencyGroups ?? [],
+    })),
+    concurrencyGroupRepo,
+    tx,
+    "Event",
+  ));
+
+/** Mirrors integration rules by live rule key, preserving removed rows for their owners. */
+export const syncAutomationEventRules = async (
+  automation: AutomationEntity,
+  document: AutomationDocument,
+  now: Date,
+  deps: {
+    automationEventRuleRepo: AutomationEventRuleRepo;
+    concurrencyGroupRepo: ConcurrencyGroupRepo;
+  },
+  tx: DbExecutor,
+): Promise<void> => {
+  const live = new Map(
+    (
+      await deps.automationEventRuleRepo.listLiveByAutomationId(
+        automation.id,
+        tx,
+      )
+    ).map((rule) => [rule.key, rule]),
+  );
+  const published = eventRulesOf(document);
+  const keys = new Set(published.map((rule) => rule.key));
+  for (const rule of live.values()) {
+    if (!keys.has(rule.key)) {
+      await deps.automationEventRuleRepo.update(
+        { ...rule, removedAt: now },
+        tx,
+      );
+      await deleteEventRuleConcurrencyGroup(
+        { projectId: automation.projectId, eventRuleId: rule.id },
+        now,
+        deps.concurrencyGroupRepo,
+        tx,
+      );
+    }
+  }
+  for (const settings of published) {
+    const existing = live.get(settings.key);
+    const rule = {
+      id: existing?.id ?? createUuidV7(),
+      automationId: automation.id,
+      key: settings.key,
+      event: settings.event,
+      concurrency: settings.concurrency,
+      concurrencyGroupKeys: [...(settings.concurrencyGroups ?? [])],
+      removedAt: null,
+      createdAt: existing?.createdAt ?? now,
+    };
+    await (existing
+      ? deps.automationEventRuleRepo.update(rule, tx)
+      : deps.automationEventRuleRepo.insert(rule, tx));
+    await upsertEventRuleConcurrencyGroup(
+      { projectId: automation.projectId, eventRuleId: rule.id },
+      rule.concurrency,
+      now,
+      deps.concurrencyGroupRepo,
+      tx,
+    );
+  }
 };
 
 /**

@@ -39,6 +39,7 @@ import {
   compileStep,
 } from "./compile-step";
 import { eventContext } from "./event-context";
+import { compileConversation } from "./conversation";
 import {
   automationTargetOf,
   registerAutomationTarget,
@@ -68,6 +69,7 @@ interface RuleData {
   routes: readonly RouteData[];
   otherwise: object | undefined;
   schedule: ScheduleOptions | undefined;
+  conversation: unknown;
   site: SourceSite | null;
 }
 
@@ -113,6 +115,8 @@ export function onEvent<const E extends AutomationEvent>(
           routes: [{ when: undefined, target: options.to }],
           otherwise: undefined,
           schedule,
+          conversation:
+            "conversation" in options ? options.conversation : undefined,
           site,
         }
       : {
@@ -125,6 +129,8 @@ export function onEvent<const E extends AutomationEvent>(
           })),
           otherwise: options.otherwise,
           schedule,
+          conversation:
+            "conversation" in options ? options.conversation : undefined,
           site,
         };
   const value = Object.freeze({
@@ -293,6 +299,10 @@ function compileRule(
   };
   const next: Json = {};
   if (rule.match === "all") {
+    if (rule.event.startsWith("integrations.github.")) {
+      issue(state, rule.site, [...base, "next", "match"],
+        'GitHub integration rules only support match: "first"');
+    }
     next["match"] = "all";
   } else if (rule.routes.length > 1) {
     rule.routes.forEach((entry, routeIndex) => {
@@ -318,8 +328,16 @@ function compileRule(
   }
   return {
     key: rule.key,
-    event: rule.event,
+    event: rule.event === "slack.mention" ? "integrations.slack.mention" : rule.event,
     ...compileSchedule(state, rule.event, rule.schedule, rule.site, base),
+    ...compileConversation(
+      state,
+      rule.event,
+      rule.conversation,
+      context,
+      rule.site,
+      base,
+    ),
     next,
   };
 }

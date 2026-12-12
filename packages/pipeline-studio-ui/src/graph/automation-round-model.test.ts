@@ -393,7 +393,7 @@ describe("buildAutomationRound", () => {
       id: "trigger:0",
       kind: "trigger",
       label: "Slack mention",
-      event: "slack.mention",
+      event: "integrations.slack.mention",
       ruleKey: "answer",
       ruleIndex: 0,
       match: "first",

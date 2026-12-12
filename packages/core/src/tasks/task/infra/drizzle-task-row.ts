@@ -73,6 +73,7 @@ export const readTaskRow = (row: TaskRow): StoredReadResult<TaskEntity> => {
       previousTaskId: optionalUuid(row.previousTaskId),
       conversationId: optionalUuid(row.conversationId),
       startedByScheduleId: optionalUuid(row.startedByScheduleId),
+      startedByEventRuleId: optionalUuid(row.startedByEventRuleId),
       scheduledFor: row.scheduledFor,
       pipelineRunId: optionalUuid(row.pipelineRunId),
       chatConfig: stored.chatConfig,

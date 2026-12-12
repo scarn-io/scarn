@@ -1,9 +1,12 @@
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
+import type { GitHubEnvelope } from "@scarn/sdk/automations";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
 import type {
   AutomationRoute,
   AutomationRule,
   AutomationTargetJson,
+  GitHubAutomationEvent,
+  IntegrationEventRule,
   WorkItemEvent,
 } from "@scarn/sdk/contracts/automation-document";
 import type {
@@ -14,6 +17,7 @@ import type {
 import {
   evaluateCondition,
   resolveArgs,
+  resolveArg,
   type Arg,
   type ReferenceContext,
 } from "@scarn/shared-core/pipelines";
@@ -77,14 +81,24 @@ export type SlackThreadValues = {
 
 /** A mention of the bot in a mapped Slack channel as its rule sees it: about no work item. */
 export type SlackMentionEventContext = {
-  event: "slack.mention";
+  event: "slack.mention" | "integrations.slack.mention";
   projectId: string;
   mention: SlackMentionValues;
   thread: SlackThreadValues;
 };
 
 export type AutomationEventContext =
-  WorkItemEventContext | ScheduleEventContext | SlackMentionEventContext;
+  | WorkItemEventContext
+  | ScheduleEventContext
+  | SlackMentionEventContext
+  | GitHubEventContext;
+
+/** A verified GitHub delivery, about no work item; `event` is the context discriminator. */
+export type GitHubEventContext = {
+  event: GitHubAutomationEvent;
+  github: GitHubEnvelope;
+  payload: Record<string, JsonValue>;
+};
 
 const valuesOf = (workItem: WorkItemEntity): EventWorkItemValues => ({
   id: workItem.id,
@@ -104,9 +118,21 @@ const toReferenceContext = (
   context: AutomationEventContext,
 ): ReferenceContext => {
   switch (context.event) {
+    case "integrations.github.issues":
+    case "integrations.github.issue_comment":
+    case "integrations.github.pull_request":
+    case "integrations.github.workflow_run":
+    case "integrations.github.check_suite":
+      return {
+        item: {
+          github: { ...context.github, repo: { ...context.github.repo } },
+          payload: context.payload,
+        },
+      };
     case "schedule":
       return { item: { schedule: { ...context.schedule } } };
     case "slack.mention":
+    case "integrations.slack.mention":
       return {
         item: {
           mention: { ...context.mention },
@@ -212,17 +238,42 @@ export const resolveTargetArgs = (
   return resolveArgs(rewritten, toReferenceContext(context));
 };
 
-/** The targets a rule's `next` picks for the event: the first matching route, every one with `match: "all"`, else `otherwise`. */
+/**
+ * Resolves a conversation key without coercing values or dropping missing parts.
+ * Missing/null references give no key; non-string values fail rather than collide.
+ */
+export const resolveConversationKey = (
+  conversation: IntegrationEventRule["conversation"],
+  context: AutomationEventContext,
+): string | null => {
+  if (conversation === undefined) return null;
+  const key = conversation.key;
+  const parts = typeof key === "object" && "concat" in key ? key.concat : [key];
+  const referenceContext = toReferenceContext(context);
+  const values: string[] = [];
+  for (const part of parts) {
+    const value = resolveArg(rewriteArg(part), referenceContext);
+    if (value === null || value === undefined) return null;
+    if (typeof value !== "string") {
+      throw new Error("Conversation key references must resolve to strings");
+    }
+    values.push(value);
+  }
+  return values.join("");
+};
+
+/** GitHub rules pick the first match; other rules may pick all matches, else `otherwise`. */
 export const selectTargets = (
   rule: AutomationRule,
   context: AutomationEventContext,
 ): AutomationTargetJson[] => {
-  const matching =
-    rule.next.match === "all"
-      ? rule.next.routes.filter((route) => routeMatches(route, context))
-      : rule.next.routes
-          .filter((route) => routeMatches(route, context))
-          .slice(0, 1);
+  const all = rule.next.match === "all" && !rule.event.startsWith("integrations.github.");
+  const matching: AutomationTargetJson[] = [];
+  for (const route of rule.next.routes) {
+    if (!routeMatches(route, context)) continue;
+    matching.push(route);
+    if (!all) break;
+  }
   if (matching.length > 0) {
     return matching;
   }

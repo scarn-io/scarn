@@ -9,9 +9,12 @@
  * run) and `.timezone`. A `slack.mention` rule is about no work item either
  * and has `event.mention.<text|userId|userName|ts>` and
  * `event.thread.<key|channelId|channelName|threadTs|isNew>`.
+ * GitHub integration rules expose typed envelope metadata under `event.github`
+ * and free-form webhook JSON under `event.payload`.
  *
  * Work item fields are free-form, so `fields.<name>` (and anything below it)
- * types as "any": a field ref passes every type check.
+ * types as "any": a field ref passes every type check. Webhook payload refs
+ * likewise type as "any"; their event-specific types live in SDK authoring.
  */
 import {
   eventHasChild,
@@ -77,6 +80,17 @@ const SLACK_THREAD_PROPS: Readonly<Record<string, JsonSchema>> = {
   isNew: { type: "boolean" },
 };
 
+const GITHUB_PROPS: Readonly<Record<string, JsonSchema>> = {
+  event: { type: "string" },
+  action: { type: ["string", "null"] },
+  deliveryId: { type: "string" },
+  repo: {
+    type: "object",
+    properties: { id: { type: "number" }, fullName: { type: "string" } },
+    additionalProperties: false,
+  },
+};
+
 /** The props of each root that isn't a work item, and what to call it in messages. */
 const OBJECT_ROOTS: Readonly<
   Record<
@@ -88,12 +102,17 @@ const OBJECT_ROOTS: Readonly<
   mention: {
     noun: "a Slack mention",
     props: SLACK_MENTION_PROPS,
-    on: "slack.mention",
+    on: "integrations.slack.mention",
   },
   thread: {
     noun: "a Slack thread",
     props: SLACK_THREAD_PROPS,
-    on: "slack.mention",
+    on: "integrations.slack.mention",
+  },
+  github: {
+    noun: "a GitHub delivery",
+    props: GITHUB_PROPS,
+    on: "integrations.github.*",
   },
 };
 
@@ -101,8 +120,11 @@ function rootsOf(event: AutomationEvent): string[] {
   if (event === "schedule") {
     return ["event.schedule"];
   }
-  if (event === "slack.mention") {
+  if (event === "slack.mention" || event === "integrations.slack.mention") {
     return ["event.mention", "event.thread"];
+  }
+  if (event.startsWith("integrations.github.")) {
+    return ["event.github", "event.payload"];
   }
   return [
     "event.workItem",
@@ -222,6 +244,18 @@ export function resolveEventReference(
   }
   const [, subject, ...rest] = segments;
   const allowed = (root: string) => roots.includes(root);
+  if (subject === "payload") {
+    if (allowed("event.payload")) {
+      return ANY;
+    }
+    report(ctx, site, {
+      code: "reference_not_allowed",
+      path: jsonPointer(pointer),
+      message: `"${text}" can't be used on "${event}"`,
+      hint: '"event.payload" only exists on "integrations.github.*" rules',
+    });
+    return null;
+  }
   const objectRoot = subject === undefined ? undefined : OBJECT_ROOTS[subject];
   if (subject !== undefined && objectRoot !== undefined) {
     if (!allowed(`event.${subject}`)) {

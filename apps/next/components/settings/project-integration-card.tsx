@@ -16,6 +16,8 @@ import SyncIcon from "@mui/icons-material/Sync";
 import type { CredentialPlatform } from "@/components/integrations/credential-platforms";
 import type { ImportSchedule } from "@/components/integrations/import-schedules";
 import { IntegrationImportSchedule } from "@/components/integrations/integration-import-schedule";
+import { GitHubReadiness } from "@/components/integrations/github-readiness";
+import type { ProjectReadiness } from "@/components/integrations/project-event-api";
 
 type RepoRef = { id: number; fullName: string };
 type GitHubScope = { repos: RepoRef[] };
@@ -130,6 +132,7 @@ export function ProjectIntegrationCard({
   importSchedules,
   onSync,
   onRemove,
+  waitingAutomations = [],
 }: {
   integration: ProjectIntegrationView;
   isSyncing: boolean;
@@ -138,6 +141,7 @@ export function ProjectIntegrationCard({
   importSchedules: readonly ImportSchedule[];
   onSync: () => void;
   onRemove: () => void;
+  waitingAutomations?: ProjectReadiness["automations"];
 }) {
   const summary = integrationSummary(integration);
   return (
@@ -193,6 +197,26 @@ export function ProjectIntegrationCard({
                 integration={integration}
                 schedules={importSchedules}
               />
+            ) : null}
+            {integration.kind === "github_app" &&
+            waitingAutomations.length > 0 ? (
+              <Stack spacing={1}>
+                <Typography variant="body2">
+                  Automations waiting on GitHub
+                </Typography>
+                {waitingAutomations.map((automation) => (
+                  <Stack key={automation.id}>
+                    <Typography variant="caption">
+                      {automation.title ?? automation.key} · {automation.key}
+                      {automation.enabled ? "" : " · disabled"}
+                    </Typography>
+                    <GitHubReadiness
+                      projectId={integration.projectId}
+                      statuses={automation.statuses}
+                    />
+                  </Stack>
+                ))}
+              </Stack>
             ) : null}
           </Stack>
           <Stack direction="row" spacing={1} alignItems="center">

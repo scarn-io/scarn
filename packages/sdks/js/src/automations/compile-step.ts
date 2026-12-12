@@ -88,12 +88,14 @@ export function compileNoWorkItemTarget(
   report: (message: string) => void,
 ): Record<string, unknown> | undefined {
   const rule = `a ${event} rule`;
+  const slackMention =
+    event === "slack.mention" || event === "integrations.slack.mention";
   switch (target.kind) {
     case "skip":
       return { kind: "skip" };
     case "attach":
       report(
-        event === "slack.mention"
+        slackMention
           ? `${rule} can't attach(...) an automation: attaching needs a work item; start a pipeline instead`
           : `${rule} can't attach(...) an automation: attaching needs a work item, so start a step or pipeline that creates one instead`,
       );
@@ -107,7 +109,7 @@ export function compileNoWorkItemTarget(
       }
       return compilePipeline(state, target, context, pointer);
     case "step":
-      if (event === "slack.mention") {
+      if (slackMention) {
         report(
           `${rule} can't start a step: the reply comes from a pipeline run's output, so start a pipeline instead`,
         );

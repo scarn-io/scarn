@@ -7,7 +7,7 @@ import type {
 
 type AutomationMatchMode = NonNullable<AutomationNext["match"]>;
 
-type WorkItemEvent = Exclude<AutomationEvent, "schedule" | "slack.mention">;
+type WorkItemEvent = Exclude<AutomationEvent, "schedule" | "slack.mention" | `integrations.${string}`>;
 
 /** One rule, shown with its event as one node. Two rules on one event stay apart. */
 export type RoundJunctionNode = {
@@ -35,7 +35,7 @@ export type RoundTriggerNode = {
   match: AutomationMatchMode;
 } & (
   | { event: "schedule"; cron: string; timezone: string }
-  | { event: "slack.mention" }
+  | { event: Extract<AutomationEvent, `integrations.${string}`> }
 );
 
 export type RoundStepNode = {

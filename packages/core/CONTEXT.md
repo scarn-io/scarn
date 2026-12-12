@@ -254,6 +254,10 @@ _Avoid_: status, heartbeat, last seen, connected (that's one socket's)
 
 ### Work items
 
+**Work item**:
+A durable objective that Tasks and pipelines can work on. A GitHub integration event starts a step or pipeline without creating a work item; a step may create one if the event deserves tracking. Existing GitHub issue mirroring separately continues to create synced work items. See `docs/adr/0028-integration-events-run-automations.md`.
+_Avoid_: event, delivery (an incoming event is not itself an objective)
+
 **Label**:
 A short name put on a work item to sort it, such as `bug` or `wayfinder:research`. Any work item can carry several. A synced work item's labels mirror its GitHub or Jira labels and belong to that tracker: they can't be changed in Scarn. Only a work item created in Scarn has labels that people and agents can add or remove.
 _Avoid_: tag, category
@@ -281,15 +285,19 @@ _Avoid_: checkpoint (that's a stored cursor, not built yet), previousScheduledFo
 ### Automations
 
 **Automation**:
-A named set of rules with a scope. A work-item automation is attached to one work item and reacts to what happens to it and its child work items. A project automation reacts to what happens to any top-level work item in its project, and can also start steps or pipelines on a schedule; child work items are left to their parent's automations. It is on from the moment it is pushed until someone disables it. Either kind reacts by starting steps or pipelines, or by attaching other automations. Unlike a pipeline, it has no graph and no run: it keeps reacting for as long as it is attached, until its work item closes.
+A named set of rules with a scope. A work-item automation is attached to one work item and reacts to what happens to it and its child work items. A project automation reacts to what happens to any top-level work item in its project, and can also start steps or pipelines on a schedule or from an integration event; child work items are left to their parent's automations. It is on from the moment it is pushed until someone disables it. Either kind reacts by starting steps or pipelines, or by attaching other automations. Unlike a pipeline, it has no graph and no run: it keeps reacting for as long as it is attached, until its work item closes.
 _Avoid_: playbook, policy, workflow, child assignment, default pipeline assignment (that's now a project automation)
 
 **Event**:
-Something that happened, which an automation's rules react to, named as a subject and an action: a child work item became ready or closed, a work item was created, became ready or had a label added, the automation itself was attached, or a project automation's schedule came due (`schedule`).
+Something that happened, which an automation's rules react to, named as a subject and an action: a child work item became ready or closed, a work item was created, became ready or had a label added, the automation itself was attached, a project automation's schedule came due (`schedule`), or an integration event arrived.
 _Avoid_: trigger, hook
 
+**Integration event**:
+An automation event from an outside service, named `integrations.<provider>.<event>`. GitHub event names mirror GitHub's own names, such as `integrations.github.workflow_run`; rules see the provider's payload unchanged with a small provider envelope, and filter it with routes. It has no work item and can start a step or pipeline, or skip, but cannot attach an automation. Every matching GitHub rule fires; Slack mentions retain first-match ownership of the reply. See `docs/adr/0028-integration-events-run-automations.md`.
+_Avoid_: webhook (that's the transport), inbound event (that's the durable receipt), trigger
+
 **Rule**:
-One part of an automation: an event and what to start for it, optionally chosen by routes that check the work item's labels and other properties. Every rule whose event happens fires.
+One part of an automation: an event and what to start for it, optionally chosen by routes that check the event's properties, including work-item labels when there is a work item. Every rule whose event happens fires, except that Slack mentions use the first matching rule to own the reply.
 _Avoid_: trigger (that's only the event half), handler
 
 **Rule key**:
@@ -460,6 +468,18 @@ _Avoid_: tick (that's an automation schedule's pass), poll, cron, drain (that's 
 
 ### Integrations
 
+**Inbound event**:
+A durable receipt of an event from an outside service, identified by its inbound event source and the provider's external delivery id. It is verified and stored before acknowledgement, then processed after the response; a sweep recovers receipts left unprocessed. Its status is `received`, `processed` or `failed`. A receipt may produce dispatches in several projects, or none; it is not a work item. See `docs/adr/0028-integration-events-run-automations.md`.
+_Avoid_: integration event (that's what an automation reacts to), outbox message (that's outbound), job
+
+**Inbound event source**:
+The provider adapter, such as Slack or GitHub, that verifies an incoming delivery, identifies it, chooses what to store and processes the stored inbound event. Sources share the durable receive, process, sweep and prune lifecycle; provider-specific behavior stays with the source.
+_Avoid_: source alone (that's where imported work items come from), integration (that's a project's link to a service)
+
+**Dispatch**:
+The recorded outcome of an inbound event matching one automation rule in one project: `started`, `held`, `skipped` or `failed`, with a reason and the Task or pipeline run when there is one. One GitHub event can dispatch to every matching rule in every project whose GitHub App integration covers its repo. A Slack rule that also matched but did not own the reply records a skipped dispatch with reason `not_first_match`. An event with no matching project has no dispatches.
+_Avoid_: delivery (that's the provider's incoming request), run (a dispatch may start nothing)
+
 **Integration**:
 A project's link to an outside service: an issue tracker it syncs from, or a chat workspace it talks in. Its kind fixes its category (`issue_tracker` or `chat`); every integration has a status and a last error, and everything else belongs to its category. A project admin (`integrations:write`) adds and changes it.
 _Avoid_: connection (that's a managed connection or an MCP connection), connector (that's a catalog MCP server an environment turns on), source (that's where imported work items come from)
@@ -473,7 +493,7 @@ Scarn's bot installed in one Slack workspace, holding the bot token encrypted. T
 _Avoid_: Slack connection, Slack app (that's the app Scarn registers with Slack once), Slack token, workspace (that's Slack's own term for where it's installed)
 
 **Slack integration**:
-A project's chat integration with one Slack installation: the channels it serves. A mention in one of them runs the project's enabled automation with a `slack.mention` rule; the integration holds no chat config. A channel belongs to at most one project, and being in one of its channels is the permission to mention @scarn: no Scarn account is needed.
+A project's chat integration with one Slack installation: the channels it serves. A mention in one of them runs the first matching `integrations.slack.mention` rule in the project's enabled automations; the integration holds no chat config. The former name `slack.mention` remains readable in stored automations and is a deprecated SDK alias for one release. A channel belongs to at most one project, and being in one of its channels is the permission to mention @scarn: no Scarn account is needed. See `docs/adr/0028-integration-events-run-automations.md`.
 _Avoid_: Slack connection, Slack bot, Slack channel (a channel is part of its scope)
 
 **Slack thread**:

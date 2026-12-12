@@ -49,6 +49,9 @@ issue changes, just not within seconds.
 | Permission                | Access         | Why                                                          |
 | ------------------------- | -------------- | ------------------------------------------------------------ |
 | Repository → Issues       | Read and write | Sync issues into work items and post comments you approve    |
+| Repository → Actions      | Read-only      | Receive workflow run events                                  |
+| Repository → Checks       | Read-only      | Receive check suite events                                   |
+| Repository → Pull requests | Read-only     | Receive pull request events                                  |
 | Repository → Metadata     | Read-only      | Required by GitHub; lists the repositories an install covers |
 | Account → Email addresses | Read-only      | Sign in with GitHub reads the verified email                 |
 
@@ -56,9 +59,18 @@ If you never post comments from Scarn, **Issues: Read-only** is enough.
 
 ### Events
 
-Subscribe to **Issues**. GitHub always sends the installation events, which
+Subscribe to **Issues** (`issues`), **Issue comment** (`issue_comment`),
+**Pull request** (`pull_request`), **Workflow run** (`workflow_run`) and
+**Check suite** (`check_suite`). GitHub always sends the installation events, which
 Scarn uses to unlink repositories when the App is uninstalled or loses access
 to them.
+
+For an existing App, its owner must update these permissions and subscriptions
+in GitHub's App settings. Existing installations keep their old permissions
+until an installation owner approves the request in GitHub; the newly required
+events do not arrive before approval. Scarn records the installation's reported
+permissions and events on install, permission approval and metadata refresh.
+Older records have unknown grants until GitHub reports them.
 
 ### Where it can be installed
 

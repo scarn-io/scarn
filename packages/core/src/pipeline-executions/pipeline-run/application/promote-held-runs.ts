@@ -10,6 +10,7 @@ import {
   type PipelineRunEndedPort,
 } from "./pipeline-run-ended-port";
 import { nextToPromote, ownerOf, type RunOwner } from "./run-admission";
+import type { EventRuleAdmissionOwner } from "../infra/event-rule-admission-queries";
 
 /**
  * Starts the owner's oldest held run when it has a free slot (decision 13),
@@ -36,15 +37,27 @@ export const promoteNext = async (
 };
 
 /**
- * The run-ended port that starts the next held run of the ended run's owner
- * (ADR 0026 run admission). `advanceDeps` is read when a run ends, since the
- * advance deps include this port.
+ * Schedules and Slack threads promote synchronously (ADR 0026). Event rules
+ * enqueue a durable wakeup instead, so the scheduler acquires their owner
+ * mutex before any conversation/group locks. Deps are deferred to avoid a
+ * cycle through the run-ended port.
  */
 export const promoteHeldRunsPort = (
   advanceDeps: () => AdvancePipelineRunDeps,
+  eventOwnerWakeup?: (
+    owner: EventRuleAdmissionOwner,
+    tx: DbExecutor,
+  ) => Promise<void>,
 ): PipelineRunEndedPort => ({
   async ended(run, _completion, tx) {
     const owner = ownerOf(run);
+    if (owner && "eventRuleId" in owner && eventOwnerWakeup) {
+      await eventOwnerWakeup(
+        { projectId: run.projectId, eventRuleId: owner.eventRuleId },
+        tx,
+      );
+      return noRunEndedEffects();
+    }
     const promoted = owner ? await promoteNext(owner, advanceDeps(), tx) : null;
     if (!promoted) {
       return noRunEndedEffects();

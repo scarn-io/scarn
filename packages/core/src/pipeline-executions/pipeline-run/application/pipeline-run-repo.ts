@@ -69,6 +69,14 @@ export type PipelineRunRepo = {
     scheduleId: UuidV7,
     dbExecutor: DbExecutor,
   ): Promise<{ max: number; waiting: number } | null>;
+  lockEventRuleOwner(
+    eventRuleId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<{ max: number; waiting: number } | null>;
+  listOpenByEventRuleId(
+    eventRuleId: UuidV7,
+    dbExecutor: DbExecutor,
+  ): Promise<PipelineRunEntity[]>;
   /** The schedule's open runs (started or held), oldest first. */
   listOpenByScheduleId(
     scheduleId: UuidV7,

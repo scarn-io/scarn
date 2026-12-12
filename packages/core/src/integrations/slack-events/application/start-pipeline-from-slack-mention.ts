@@ -20,11 +20,7 @@ import {
 } from "@scarn/core/pipeline-executions/pipeline-run/application/start-no-work-item-pipeline";
 import type { AutomationTargetJson } from "@scarn/sdk/contracts/automation-document";
 import { slackMessageOrderingKey } from "../contracts/slack-message-payload-stored";
-import {
-  ignored,
-  type SlackEventOutcome,
-  type SlackInboundEvent,
-} from "../domain/slack-inbound-event";
+import { ignored, type SlackInboundEvent } from "../domain/slack-inbound-event";
 import { slackThreadKeyOf } from "../domain/slack-thread";
 import type { SlackDirectory } from "./slack-directory";
 import {
@@ -33,7 +29,11 @@ import {
   slackMentionRequestOf,
   type SlackMention,
 } from "./slack-mention";
-import type { SlackMentionHandler } from "./slack-mention-handler";
+import type {
+  PreparedSlackMention,
+  SlackMentionHandler,
+} from "./slack-mention-handler";
+import type { InboundEventDispatchKey } from "../../inbound-events/application/inbound-event-adapter";
 import type { SlackThreadRepo } from "./slack-thread-repo";
 
 export type StartPipelineFromSlackMentionDeps = StartNoWorkItemPipelineDeps & {
@@ -52,9 +52,10 @@ type PipelineTarget = Extract<AutomationTargetJson, { kind: "pipeline" }>;
 
 type Selection = {
   automationId: UuidV7;
+  key: InboundEventDispatchKey;
   target: AutomationTargetJson;
-  /** `<automationKey>/<ruleKey>` of the matching rules after the first. */
-  alsoMatched: string[];
+  /** Durable identities of matching rules after the first. */
+  alsoMatched: InboundEventDispatchKey[];
 };
 
 /** Thrown inside the start's savepoint so a start that didn't happen leaves nothing behind. */
@@ -87,17 +88,27 @@ const selectTarget = async (
   let selection: Selection | null = null;
   for (const { automation, latestVersion } of automations) {
     for (const rule of latestVersion?.document.rules ?? []) {
-      if (rule.event !== "slack.mention") {
+      if (rule.event !== "integrations.slack.mention") {
         continue;
       }
       const [target] = selectTargets(rule, context);
       if (!target) {
         continue;
       }
+      const key = {
+        projectId: integration.projectId,
+        automationId: automation.id,
+        ruleKey: rule.key,
+      };
       if (selection) {
-        selection.alsoMatched.push(`${automation.key}/${rule.key}`);
+        selection.alsoMatched.push(key);
       } else {
-        selection = { automationId: automation.id, target, alsoMatched: [] };
+        selection = {
+          automationId: automation.id,
+          key,
+          target,
+          alsoMatched: [],
+        };
       }
     }
   }
@@ -109,7 +120,10 @@ const eventContextOf = async (
   request: string,
   integration: SlackProjectIntegration,
   deps: StartPipelineFromSlackMentionDeps,
-): Promise<{ context: SlackMentionEventContext; senderName: string | null }> => {
+): Promise<{
+  context: SlackMentionEventContext;
+  senderName: string | null;
+}> => {
   const { payload } = mention.event;
   const [userName, channelName] = await Promise.all([
     deps.slackDirectory.userDisplayName(mention.installation, mention.user),
@@ -119,7 +133,7 @@ const eventContextOf = async (
     ),
   ]);
   const context: SlackMentionEventContext = {
-    event: "slack.mention",
+    event: "integrations.slack.mention",
     projectId: integration.projectId,
     mention: {
       text: request,
@@ -182,8 +196,8 @@ const startRun = async (
 
 /**
  * An `@scarn` mention runs the project's enabled automations (decisions 10,
- * 11, 14 and 15 of `docs/plans/slack-mention-pipelines.md`), in the
- * transaction that claimed the event:
+ * 11, 14 and 15 of `docs/plans/slack-mention-pipelines.md`), with
+ * read-only preparation followed by transactional effects:
  *
  * - An unmapped channel, or a request that is empty once the bot's mention
  *   is removed, is refused with an ephemeral message to the sender.
@@ -201,15 +215,22 @@ const startRun = async (
  * - The first run in a thread is acked (👀, "On it", **View run**); a held
  *   run says it's queued; a later run in the thread gets 👀 only.
  */
-export const startPipelineFromSlackMention = async (
+export const preparePipelineFromSlackMention = async (
   input: { event: SlackInboundEvent; installation: SlackInstallationEntity },
   deps: StartPipelineFromSlackMentionDeps,
   tx: DbTransaction,
-): Promise<SlackEventOutcome> => {
+): Promise<PreparedSlackMention> => {
+  const unselected = (
+    execute: PreparedSlackMention["execute"],
+  ): PreparedSlackMention => ({
+    selected: null,
+    alsoMatched: [],
+    execute,
+  });
   const { event, installation } = input;
   const { channel, ts, threadTs, user } = event.payload;
   if (!channel || !ts || !user) {
-    return ignored("incomplete_mention");
+    return unselected(() => Promise.resolve(ignored("incomplete_mention")));
   }
   const mention: SlackMention = {
     event,
@@ -229,24 +250,28 @@ export const startPipelineFromSlackMention = async (
     tx,
   );
   if (!integration) {
-    return await rejectSlackMention(
-      mention,
-      { reason: "channel_not_mapped", subject: null },
-      null,
-      deps,
-      tx,
+    return unselected(async (tx) =>
+      rejectSlackMention(
+        mention,
+        { reason: "channel_not_mapped", subject: null },
+        null,
+        deps,
+        tx,
+      ),
     );
   }
   const { projectId } = integration;
 
   const request = await slackMentionRequestOf(mention, deps);
   if (request.length === 0) {
-    return await rejectSlackMention(
-      mention,
-      { reason: "empty_request", subject: null },
-      projectId,
-      deps,
-      tx,
+    return unselected(async (tx) =>
+      rejectSlackMention(
+        mention,
+        { reason: "empty_request", subject: null },
+        projectId,
+        deps,
+        tx,
+      ),
     );
   }
 
@@ -258,78 +283,86 @@ export const startPipelineFromSlackMention = async (
   );
   const selection = await selectTarget(context, integration, deps, tx);
   if (!selection) {
-    await enqueueSlackMentionReply(
-      mention,
-      { kind: "ephemeral", reason: "no_rule", subject: null },
-      projectId,
-      deps,
-      tx,
-    );
-    return ignored("no_rule");
-  }
-  const { target, alsoMatched } = selection;
-  if (target.kind !== "pipeline") {
-    return { ...ignored("skipped"), alsoMatched, senderName };
-  }
-
-  let started: Awaited<ReturnType<typeof startRun>>;
-  try {
-    started = await startRun(
-      mention,
-      integration,
-      { ...selection, target },
-      context,
-      deps,
-      tx,
-    );
-  } catch (error) {
-    const failure =
-      error instanceof StartRolledBack
-        ? error.result
-        : error instanceof CoreValidationError
-          ? { outcome: "failed" as const, error }
-          : null;
-    if (!failure) {
-      throw error;
-    }
-    if (failure.outcome === "failed") {
-      await deps.projectIntegrationRepo.save(
-        integration.withLastError(
-          failure.error.message,
-          deps.timeProvider.now(),
-        ),
+    return unselected(async (tx) => {
+      await enqueueSlackMentionReply(
+        mention,
+        { kind: "ephemeral", reason: "no_rule", subject: null },
+        projectId,
+        deps,
         tx,
       );
-    }
-    const refused = await rejectSlackMention(
-      mention,
-      failure.outcome === "skipped"
-        ? { reason: "thread_busy", subject: null }
-        : { reason: "start_failed", subject: target.to },
-      projectId,
-      deps,
-      tx,
-    );
-    return { ...refused, alsoMatched, senderName };
+      return ignored("no_rule");
+    });
   }
-
-  const held = started.outcome === "held";
-  await enqueueSlackMentionReply(
-    mention,
-    held || started.threadIsNew
-      ? { kind: "run_ack", ref: started.run.id, held }
-      : { kind: "reaction" },
-    projectId,
-    deps,
-    tx,
-  );
+  const { target } = selection;
   return {
-    status: "started",
-    reason: held ? "run_held" : null,
-    taskId: null,
-    pipelineRunId: started.run.id,
-    alsoMatched,
+    selected: selection.key,
+    alsoMatched: selection.alsoMatched,
     senderName,
+    execute: async (tx) => {
+      if (target.kind !== "pipeline") {
+        return { ...ignored("skipped"), senderName };
+      }
+
+      let started: Awaited<ReturnType<typeof startRun>>;
+      try {
+        started = await startRun(
+          mention,
+          integration,
+          { ...selection, target },
+          context,
+          deps,
+          tx,
+        );
+      } catch (error) {
+        const failure =
+          error instanceof StartRolledBack
+            ? error.result
+            : error instanceof CoreValidationError
+              ? { outcome: "failed" as const, error }
+              : null;
+        if (!failure) {
+          throw error;
+        }
+        if (failure.outcome === "failed") {
+          await deps.projectIntegrationRepo.save(
+            integration.withLastError(
+              failure.error.message,
+              deps.timeProvider.now(),
+            ),
+            tx,
+          );
+        }
+        const refused = await rejectSlackMention(
+          mention,
+          failure.outcome === "skipped"
+            ? { reason: "thread_busy", subject: null }
+            : { reason: "start_failed", subject: target.to },
+          projectId,
+          deps,
+          tx,
+        );
+        return { ...refused, senderName };
+      }
+
+      const held = started.outcome === "held";
+      await enqueueSlackMentionReply(
+        mention,
+        held || started.threadIsNew
+          ? { kind: "run_ack", ref: started.run.id, held }
+          : { kind: "reaction" },
+        projectId,
+        deps,
+        tx,
+      );
+      return {
+        status: "started",
+        reason: held ? "run_held" : null,
+        taskId: null,
+        pipelineRunId: started.run.id,
+        senderName,
+      };
+    },
   };
 };
 
@@ -337,5 +370,5 @@ export const startPipelineFromSlackMention = async (
 export const createStartPipelineSlackMentionHandler = (
   deps: () => StartPipelineFromSlackMentionDeps,
 ): SlackMentionHandler => ({
-  handle: (input, tx) => startPipelineFromSlackMention(input, deps(), tx),
+  prepare: (input, tx) => preparePipelineFromSlackMention(input, deps(), tx),
 });

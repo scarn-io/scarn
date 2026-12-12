@@ -123,8 +123,8 @@ export const scheduledStepGrantErrors = (
       {
         code: "schema" as const,
         path: `/rules/${String(ruleIndex)}/next/${path}/to`,
-        message: `Schedule rule '${rule.key}' starts step '${target.to}', which has grants a scheduled Task can't use: ${offending.map((grant) => `${grant.action} on ${grant.scope}`).join(", ")}`,
-        hint: "A scheduled Task has no work item; give the step only `project` grants",
+        message: `${rule.event === "schedule" ? "Schedule" : rule.event} rule '${rule.key}' starts step '${target.to}', which has grants ${runOf(rule.event)} can't use: ${offending.map((grant) => `${grant.action} on ${grant.scope}`).join(", ")}`,
+        hint: `${runOf(rule.event)} has no work item; give the step only \`project\` grants`,
       },
     ];
   });

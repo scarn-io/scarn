@@ -580,6 +580,8 @@ const matrix: readonly MatrixEntry[] = [
 
   // Integrations
   route("GET", "/api/projects/:projectId/integrations", 403),
+  route("GET", "/api/projects/:projectId/deliveries", 404),
+  route("GET", "/api/projects/:projectId/integrations/readiness", 404),
   route("POST", "/api/projects/:projectId/integrations", 403),
   route(
     "POST",

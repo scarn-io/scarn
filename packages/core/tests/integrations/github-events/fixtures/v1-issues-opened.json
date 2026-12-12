@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "payloadJson": {
+  "event": "issues",
+  "action": "opened",
+  "installationId": "12345",
+  "repo": { "id": 999, "fullName": "acme/repo" },
+  "payload": {
+    "action": "opened",
+    "installation": { "id": 12345 },
+    "repository": { "id": 999, "full_name": "acme/repo" },
+    "issue": { "number": 42, "title": "Raw provider fields are retained" }
+  }
+  }
+}

@@ -9,6 +9,11 @@ import {
 } from "@scarn/core/lib/db/schema";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import { runRowToEntity } from "./pipeline-run-row-mappers";
+import {
+  findEventRuleAdmissionOwner,
+  lockEventRuleAdmission,
+  readEventRuleAdmissionLimit,
+} from "./event-rule-admission-queries";
 
 /** `SELECT … FOR UPDATE` on the schedule; its `max`/`waiting`, or null. */
 export const lockScheduleOwner = async (
@@ -25,6 +30,16 @@ export const lockScheduleOwner = async (
     .limit(1)
     .for("update");
   return row ?? null;
+};
+
+export const lockEventRuleOwner = async (
+  eventRuleId: UuidV7,
+  dbExecutor: DbExecutor,
+): Promise<{ max: number; waiting: number } | null> => {
+  const owner = await findEventRuleAdmissionOwner(eventRuleId, dbExecutor);
+  if (!owner) return null;
+  await lockEventRuleAdmission(owner, dbExecutor);
+  return readEventRuleAdmissionLimit(owner, dbExecutor);
 };
 
 /** `SELECT … FOR UPDATE` on the Slack thread; whether it exists. */
@@ -53,3 +68,9 @@ export const listOpenRuns = async (
       .where(and(owned, inArray(pipelineRuns.status, ["active", "waiting"])))
       .orderBy(asc(pipelineRuns.createdAt), asc(pipelineRuns.id))
   ).map(runRowToEntity);
+
+export const listOpenByEventRuleId = (
+  eventRuleId: UuidV7,
+  dbExecutor: DbExecutor,
+): Promise<PipelineRunEntity[]> =>
+  listOpenRuns(eq(pipelineRuns.startedByEventRuleId, eventRuleId), dbExecutor);

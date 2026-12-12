@@ -16,6 +16,8 @@ import type { WorkItemAutomationRepo } from "@scarn/core/pipeline-definitions/au
 import { DrizzleAutomationRepo } from "@scarn/core/pipeline-definitions/automation/infra/drizzle-automation-repo";
 import type { AutomationScheduleRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-schedule-repo";
 import { DrizzleAutomationScheduleRepo } from "@scarn/core/pipeline-definitions/automation/infra/drizzle-automation-schedule-repo";
+import { DrizzleAutomationEventRuleRepo } from "@scarn/core/pipeline-definitions/automation/infra/drizzle-automation-event-rule-repo";
+import type { AutomationEventRuleRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-event-rule-repo";
 import { DrizzleWorkItemAutomationRepo } from "@scarn/core/pipeline-definitions/automation/infra/drizzle-work-item-automation-repo";
 import { DrizzleTaskRunRepo } from "@scarn/core/tasks/task-run/infra/drizzle-task-run-repo";
 import { DrizzleTaskRepo } from "@scarn/core/tasks/task/infra/drizzle-task-repo";
@@ -49,7 +51,8 @@ import {
   DrizzleSlackInstallStateNonceStore,
 } from "@scarn/core/integrations/slack-installation/infra/drizzle-slack-installation-repo";
 import { CipherSlackBotTokens } from "@scarn/core/integrations/slack-installation/infra/cipher-slack-bot-tokens";
-import type { SlackInboundEventRepo } from "@scarn/core/integrations/slack-events/application/slack-inbound-event-repo";
+import type { InboundEventRepo } from "@scarn/core/integrations/inbound-events/application/inbound-event-repo";
+import { DrizzleInboundEventRepo } from "@scarn/core/integrations/inbound-events/infra/drizzle-inbound-event-repo";
 import type { SlackMentionHandler } from "@scarn/core/integrations/slack-events/application/slack-mention-handler";
 import {
   createStartPipelineSlackMentionHandler,
@@ -65,7 +68,6 @@ import {
   type SlackMessageOutboxDeps,
 } from "@scarn/core/integrations/slack-events/infra/slack-message-outbox-handler";
 import { DrizzleSlackReplyReader } from "@scarn/core/integrations/slack-events/infra/drizzle-slack-reply-reader";
-import { DrizzleSlackInboundEventRepo } from "@scarn/core/integrations/slack-events/infra/drizzle-slack-inbound-event-repo";
 import type { SlackAppCredentials } from "@scarn/core/integrations/slack-installation/domain/slack-app-scopes";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 import { DrizzleProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/infra/drizzle-project-integration-repo";
@@ -124,6 +126,8 @@ import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/a
 import type { WorkItemEventsPort } from "@scarn/core/work-items/work-item/application/work-item-events-port";
 import { AutomationRunner } from "@scarn/core/pipeline-definitions/automation/application/automation-runner";
 import { TaskGroup } from "@scarn/core/tasks/task/application/task-group";
+import type { StandaloneConversationTurnRepo } from "@scarn/core/conversations/conversation/application/standalone-conversation-turn-repo";
+import { DrizzleStandaloneConversationTurnRepo } from "@scarn/core/conversations/conversation/infra/drizzle-standalone-conversation-turn-repo";
 import type { GithubRelationshipPendingRefRepo } from "@scarn/core/integrations/github-ingest/application/github-relationship-pending-ref-repo";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environment/application/environment-repo";
@@ -185,6 +189,27 @@ import type { TaskRunSnapshotReader } from "@scarn/core/tasks/task-run/applicati
 import { DrizzleTaskRunSnapshotReader } from "@scarn/core/tasks/task-run/infra/drizzle-task-run-snapshot-reader";
 import { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import { createOutbox } from "@scarn/core/lib/outbox/outbox";
+import {
+  enqueueConversationTurnWakeup,
+  enqueueEventOwnerWakeup,
+  enqueueGroupSlotWakeup,
+} from "@scarn/core/pipeline-executions/pipeline-run/application/event-owner-wakeup";
+import { drainEventOwner } from "@scarn/core/pipeline-executions/pipeline-run/application/drain-event-owner";
+import {
+  createConversationTurnWakeupHandler,
+  createEventOwnerWakeupHandler,
+  createGroupSlotWakeupHandler,
+} from "@scarn/core/pipeline-executions/pipeline-run/infra/event-owner-wakeup-handler";
+import { eventOwnersWaitingInGroups } from "@scarn/core/pipeline-executions/pipeline-run/infra/event-owner-waiters";
+import type { EventRuleAdmissionOwner } from "@scarn/core/pipeline-executions/pipeline-run/infra/event-rule-admission-queries";
+import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import { reportRunCompletions } from "@scarn/core/pipeline-executions/pipeline-run/application/report-run-completion";
+import { deleteTaskSessions } from "@scarn/core/tasks/task-run/application/delete-task-sessions";
+import { passConversationTurn } from "@scarn/core/pipeline-executions/pipeline-run/application/advance-pipeline-run";
+import type {
+  ConversationTurnWakeup,
+  GroupSlotWakeup,
+} from "@scarn/core/pipeline-executions/pipeline-run/contracts/event-owner-wakeup-stored";
 import type { OutboxHandlerRegistry } from "@scarn/core/lib/outbox/outbox-handler-registry";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
@@ -278,6 +303,7 @@ export type CreateAppContextOverrides = {
   builderDraftRepo?: BuilderDraftRepo;
   automationRepo?: AutomationRepo;
   automationScheduleRepo?: AutomationScheduleRepo;
+  automationEventRuleRepo?: AutomationEventRuleRepo;
   workItemAutomationRepo?: WorkItemAutomationRepo;
   workItemActivityRepo?: WorkItemActivityRepo;
   /** Wraps (or replaces) the `AutomationRunner` behind `WorkItemEventsPort`. */
@@ -292,6 +318,7 @@ export type CreateAppContextOverrides = {
   taskExecutionConfigRepo?: TaskExecutionConfigRepo;
   agentSessionRepo?: AgentSessionRepo;
   conversationRepo?: ConversationRepo;
+  standaloneConversationTurnRepo?: StandaloneConversationTurnRepo;
   repoConversationReader?: RepoConversationReader;
   taskRunHistoryReader?: TaskRunHistoryReader;
   taskRunSnapshotReader?: TaskRunSnapshotReader;
@@ -315,7 +342,7 @@ export type CreateAppContextOverrides = {
    * `getSlackAppConfig()`.
    */
   slackAppConfig?: () => SlackAppCredentials | null;
-  slackInboundEventRepo?: SlackInboundEventRepo;
+  inboundEventRepo?: InboundEventRepo;
   /** What an `app_mention` does; unset, it starts the matching pipeline. */
   slackMentionHandler?: SlackMentionHandler;
   slackThreadRepo?: SlackThreadRepo;
@@ -462,6 +489,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.automationRepo ?? new DrizzleAutomationRepo(logger);
   const automationScheduleRepo =
     overrides?.automationScheduleRepo ?? new DrizzleAutomationScheduleRepo();
+  const automationEventRuleRepo =
+    overrides?.automationEventRuleRepo ?? new DrizzleAutomationEventRuleRepo();
   const workItemAutomationRepo =
     overrides?.workItemAutomationRepo ??
     new DrizzleWorkItemAutomationRepo(logger);
@@ -490,6 +519,9 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.agentSessionRepo ?? new DrizzleAgentSessionRepo();
   const conversationRepo =
     overrides?.conversationRepo ?? new DrizzleConversationRepo();
+  const standaloneConversationTurnRepo =
+    overrides?.standaloneConversationTurnRepo ??
+    new DrizzleStandaloneConversationTurnRepo();
   const repoConversationReader =
     overrides?.repoConversationReader ?? new DrizzleRepoConversationReader();
   const taskRunHistoryReader =
@@ -522,8 +554,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const slackWebApi =
     overrides?.slackWebApi ?? new FetchSlackWebApi({ logger });
   const slackAppConfig = overrides?.slackAppConfig ?? null;
-  const slackInboundEventRepo =
-    overrides?.slackInboundEventRepo ?? new DrizzleSlackInboundEventRepo();
+  const inboundEventRepo =
+    overrides?.inboundEventRepo ?? new DrizzleInboundEventRepo();
   const slackThreadRepo =
     overrides?.slackThreadRepo ?? new DrizzleSlackThreadRepo();
   let slackMentionDeps: StartPipelineFromSlackMentionDeps | null = null;
@@ -692,14 +724,89 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     () => context,
   );
 
+  const eventOwnerWakeup = (
+    owner: EventRuleAdmissionOwner,
+    tx: DbExecutor,
+    dedupeKey?: string,
+  ) => enqueueEventOwnerWakeup(owner, { outbox }, tx, dedupeKey);
+  const conversationTurnWakeup = (
+    conversation: ConversationTurnWakeup,
+    tx: DbExecutor,
+    dedupeKey?: string,
+  ) => enqueueConversationTurnWakeup(conversation, { outbox }, tx, dedupeKey);
+  const groupSlotWakeup = (group: GroupSlotWakeup, tx: DbExecutor) =>
+    enqueueGroupSlotWakeup(group, { outbox }, tx);
+
+  if (!overrides?.outboxHandlerRegistry) {
+    outbox.registry.register(
+      createEventOwnerWakeupHandler(() => async (owner, tx) => {
+        const outcomes = await drainEventOwner(owner, context, tx);
+        return async () => {
+          await reportRunCompletions(
+            outcomes.flatMap((outcome) => outcome.completions),
+            context,
+          );
+          await deleteTaskSessions(
+            outcomes.flatMap((outcome) => outcome.endedSessionObjectKeys),
+            context,
+          );
+          outbox.kickAfterCommit();
+        };
+      }),
+    );
+  }
+  if (!overrides?.outboxHandlerRegistry) {
+    outbox.registry.register(
+      createConversationTurnWakeupHandler(() => async (conversation, tx) => {
+        const stored = await conversationRepo.load(
+          conversation.conversationId,
+          tx,
+        );
+        if (!stored || stored.projectId !== conversation.projectId)
+          return undefined;
+        const endedSessions = new Set<string>();
+        const completions = await passConversationTurn(
+          conversation.conversationId,
+          context,
+          tx,
+          endedSessions,
+        );
+        return async () => {
+          await reportRunCompletions(completions, context);
+          await deleteTaskSessions(endedSessions, context);
+          outbox.kickAfterCommit();
+        };
+      }),
+    );
+  }
+  if (!overrides?.outboxHandlerRegistry) {
+    outbox.registry.register(
+      createGroupSlotWakeupHandler(async (payload, tx) => {
+        const [group] = await context.concurrencyGroupRepo.loadMany(
+          [payload.concurrencyGroupId],
+          tx,
+        );
+        if (group?.projectId !== payload.projectId) return;
+        await context.taskGroup.released([{ group, scope: payload.scope }], tx);
+      }),
+    );
+  }
+
   const productionRunEnded = composeRunEndedPorts(
-    promoteHeldRunsPort(() => context),
+    promoteHeldRunsPort(() => context, eventOwnerWakeup),
     slackRunEndedPort({ slackThreadRepo, projectIntegrationRepo, outbox }),
   );
   const pipelineRunEnded: PipelineRunEndedPort =
     overrides?.pipelineRunEnded?.(productionRunEnded) ?? productionRunEnded;
 
   const taskGroup = new TaskGroup({
+    eventOwnerWakeup,
+    wakeEventOwnersInGroups: async (groups, tx) => {
+      for (const owner of await eventOwnersWaitingInGroups(groups, tx)) {
+        await eventOwnerWakeup(owner, tx);
+      }
+    },
+    standaloneConversationTurnRepo,
     taskRepo,
     concurrencyGroupRepo,
     taskRunRepo,
@@ -744,6 +851,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
       taskRunRepo,
       taskRunSnapshotReader,
       conversationRepo,
+      standaloneConversationTurnRepo,
       workItemRepo,
       workItemBlockRepo,
       workItemTitleReader,
@@ -760,6 +868,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
       workNotifier,
       managedLaunchRepo,
       pipelineRunEnded,
+      eventOwnerWakeup,
       outbox,
     },
     logger,
@@ -851,6 +960,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     builderDraftRepo,
     automationRepo,
     automationScheduleRepo,
+    automationEventRuleRepo,
     workItemAutomationRepo,
     workItemActivityRepo,
     automationRunner,
@@ -869,6 +979,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     taskExecutionConfigRepo,
     agentSessionRepo,
     conversationRepo,
+    standaloneConversationTurnRepo,
     repoConversationReader,
     taskRunHistoryReader,
     taskRunSnapshotReader,
@@ -887,7 +998,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     /** Null means the routes read `getSlackAppConfig()`. */
     slackAppConfig,
     /** The inbox of signed Slack events, processed after the response. */
-    slackInboundEventRepo,
+    inboundEventRepo,
     slackMentionHandler,
     /** The Slack threads mentions started runs in. */
     slackThreadRepo,
@@ -942,6 +1053,9 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     domainEventDispatcher,
     /** Messages to outside services, written in a transaction and sent after commit (ADR 0021). */
     outbox,
+    eventOwnerWakeup,
+    conversationTurnWakeup,
+    groupSlotWakeup,
     timeProvider,
   };
   slackMentionDeps = context;

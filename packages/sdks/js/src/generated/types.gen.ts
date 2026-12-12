@@ -5977,7 +5977,7 @@ export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsResponses = {
      */
     200: Array<{
         groupId: string;
-        kind: 'step' | 'schedule' | 'named' | 'chat';
+        kind: 'step' | 'schedule' | 'event_rule' | 'named' | 'chat';
         name: string;
         per: 'workItem' | 'project';
         scope: string | null;
@@ -27482,6 +27482,307 @@ export type PutApiProjectsByProjectIdNotificationRulesResponses = {
 
 export type PutApiProjectsByProjectIdNotificationRulesResponse = PutApiProjectsByProjectIdNotificationRulesResponses[keyof PutApiProjectsByProjectIdNotificationRulesResponses];
 
+export type GetApiProjectsByProjectIdDeliveriesData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: {
+        limit?: number;
+        offset?: number;
+        source?: 'github' | 'slack';
+        event?: string;
+        status?: 'received' | 'processed' | 'failed';
+    };
+    url: '/api/projects/{projectId}/deliveries';
+};
+
+export type GetApiProjectsByProjectIdDeliveriesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdDeliveriesError = GetApiProjectsByProjectIdDeliveriesErrors[keyof GetApiProjectsByProjectIdDeliveriesErrors];
+
+export type GetApiProjectsByProjectIdDeliveriesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        items: Array<{
+            id: string;
+            source: string;
+            event: string;
+            action: string | null;
+            status: 'received' | 'processed' | 'failed';
+            reason: string | null;
+            receivedAt: string;
+            processedAt: string | null;
+            dispatches: Array<{
+                automationId: string | null;
+                ruleKey: string | null;
+                outcome: 'started' | 'held' | 'skipped' | 'failed';
+                reason: string | null;
+                taskId: string | null;
+                runId: string | null;
+                turnId?: string | null;
+            }>;
+        }>;
+        nextOffset: number | null;
+    };
+};
+
+export type GetApiProjectsByProjectIdDeliveriesResponse = GetApiProjectsByProjectIdDeliveriesResponses[keyof GetApiProjectsByProjectIdDeliveriesResponses];
+
+export type GetApiProjectsByProjectIdIntegrationsReadinessData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/integrations/readiness';
+};
+
+export type GetApiProjectsByProjectIdIntegrationsReadinessErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdIntegrationsReadinessError = GetApiProjectsByProjectIdIntegrationsReadinessErrors[keyof GetApiProjectsByProjectIdIntegrationsReadinessErrors];
+
+export type GetApiProjectsByProjectIdIntegrationsReadinessResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        automations: Array<{
+            id: string;
+            key: string;
+            title: string | null;
+            enabled: boolean;
+            statuses: Array<{
+                event: string;
+                kind: 'github_app' | 'slack';
+                ready: boolean;
+                warnings: Array<string>;
+                missingIntegration: boolean;
+                unknown: boolean;
+                missingEvents: Array<string>;
+                missingPermissions: Array<string>;
+                installationSettingsUrls: Array<string>;
+            }>;
+        }>;
+        integrations: Array<{
+            kind: 'github_app' | 'slack';
+            waitingAutomations: Array<{
+                id: string;
+                key: string;
+                title: string | null;
+                enabled: boolean;
+                statuses: Array<{
+                    event: string;
+                    kind: 'github_app' | 'slack';
+                    ready: boolean;
+                    warnings: Array<string>;
+                    missingIntegration: boolean;
+                    unknown: boolean;
+                    missingEvents: Array<string>;
+                    missingPermissions: Array<string>;
+                    installationSettingsUrls: Array<string>;
+                }>;
+            }>;
+        }>;
+    };
+};
+
+export type GetApiProjectsByProjectIdIntegrationsReadinessResponse = GetApiProjectsByProjectIdIntegrationsReadinessResponses[keyof GetApiProjectsByProjectIdIntegrationsReadinessResponses];
+
 export type GetApiProjectsByProjectIdIntegrationsData = {
     body?: never;
     path: {
@@ -32455,7 +32756,7 @@ export type GetApiProjectsByProjectIdConcurrencyGroupsData = {
         projectId: string;
     };
     query?: {
-        kind?: 'named' | 'step' | 'schedule' | 'chat' | 'all';
+        kind?: 'named' | 'step' | 'schedule' | 'event_rule' | 'chat' | 'all';
     };
     url: '/api/projects/{projectId}/concurrency-groups';
 };
@@ -32567,7 +32868,7 @@ export type GetApiProjectsByProjectIdConcurrencyGroupsResponses = {
     200: Array<{
         id: string;
         projectId: string;
-        kind: 'step' | 'schedule' | 'named' | 'chat';
+        kind: 'step' | 'schedule' | 'event_rule' | 'named' | 'chat';
         name: string;
         per: 'workItem' | 'project';
         max: number | null;
@@ -32578,6 +32879,7 @@ export type GetApiProjectsByProjectIdConcurrencyGroupsResponses = {
         usedBy: {
             stepKeys: Array<string>;
             scheduleIds: Array<string>;
+            eventRuleIds: Array<string>;
             chatConfigs: Array<string>;
         };
         updatedAt: string;
@@ -32867,7 +33169,7 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses = {
     200: {
         id: string;
         projectId: string;
-        kind: 'step' | 'schedule' | 'named' | 'chat';
+        kind: 'step' | 'schedule' | 'event_rule' | 'named' | 'chat';
         name: string;
         per: 'workItem' | 'project';
         max: number | null;
@@ -32878,6 +33180,7 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses = {
         usedBy: {
             stepKeys: Array<string>;
             scheduleIds: Array<string>;
+            eventRuleIds: Array<string>;
             chatConfigs: Array<string>;
         };
         updatedAt: string;

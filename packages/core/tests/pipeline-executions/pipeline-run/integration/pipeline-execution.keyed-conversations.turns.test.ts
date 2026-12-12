@@ -47,6 +47,51 @@ describe("pipeline keyed conversation turns", () => {
   };
 
   serialTest(
+    "rule defaults use the same serialized turns and newest saved same-step session",
+    async () => {
+      await keyed.drain();
+      const step = await keyed.createStep();
+      const pipeline = await keyed.publish({
+        schemaVersion: 1,
+        key: harness.uniqueKey("rule-default"),
+        inputSchema: {
+          type: "object",
+          properties: { thread: { type: "string" } },
+        },
+        start: { to: "answer", args: { thread: "run.input.thread" } },
+        nodes: {
+          answer: { kind: "step", step: step.key, next: { routes: [{ to: "done" }] } },
+          done: { kind: "succeed" },
+        },
+      });
+      const key = harness.uniqueKey("rule");
+      const first = await keyed.start(pipeline, "first delivery", key);
+      const second = await keyed.start(pipeline, "second delivery", key);
+      const firstTask = await onlyTaskOf(first);
+      expect(await tasksOfRun(second)).toEqual([]);
+      const session = await keyed.succeedWithSession(
+        (await startTask(firstTask.id)).claimed,
+      );
+      const secondTask = await onlyTaskOf(second);
+      expect(secondTask).toMatchObject({
+        conversationId: firstTask.conversationId,
+        previousTaskId: firstTask.id,
+      });
+      const secondStart = await startTask(secondTask.id);
+      expect(secondStart.context.restoreSession?.downloadUrl).toBe(
+        `https://store.test/get/${session}`,
+      );
+      await keyed.succeedWithSession(secondStart.claimed);
+      const persons = (await keyed.messagesOf(parseUuidV7(firstTask.conversationId ?? "")))
+        .filter((message) => message.authorKind === "person");
+      expect(persons.map((message) => JSON.parse(message.body) as unknown)).toEqual([
+        { thread: "first delivery" }, { thread: "second delivery" },
+      ]);
+    },
+    60_000,
+  );
+
+  serialTest(
     "three runs with one key take turns, oldest first, each resuming the session just saved",
     async () => {
       const { first, second, third, firstTask } = await startThree();

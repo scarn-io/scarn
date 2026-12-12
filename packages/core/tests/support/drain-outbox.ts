@@ -1,6 +1,9 @@
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import type { AppContext } from "@/lib/di";
 import type { OutboxDispatchResult } from "@/lib/outbox/dispatch-outbox";
+import { getDb } from "@/lib/db";
+import { outboxMessages } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 /**
  * Sends everything due in the outbox, the way the sweep would, so
@@ -17,7 +20,11 @@ import type { OutboxDispatchResult } from "@/lib/outbox/dispatch-outbox";
  */
 export const drainOutbox = async (
   appContext: Pick<AppContext, "outbox">,
-  options: { ids?: readonly UuidV7[]; maxPasses?: number } = {},
+  options: {
+    ids?: readonly UuidV7[];
+    projectId?: UuidV7;
+    maxPasses?: number;
+  } = {},
 ): Promise<OutboxDispatchResult> => {
   const maxPasses = options.maxPasses ?? 20;
   const total: OutboxDispatchResult = {
@@ -31,8 +38,18 @@ export const drainOutbox = async (
     unreadable: 0,
   };
   for (let pass = 0; pass < maxPasses; pass += 1) {
+    const ids =
+      options.ids ??
+      (options.projectId
+        ? (
+            await getDb()
+              .select({ id: outboxMessages.id })
+              .from(outboxMessages)
+              .where(eq(outboxMessages.projectId, options.projectId))
+          ).map((row) => row.id as UuidV7)
+        : undefined);
     const result = await appContext.outbox.dispatch({
-      ids: options.ids,
+      ids,
       limit: 100,
       budgetMs: 60_000,
     });

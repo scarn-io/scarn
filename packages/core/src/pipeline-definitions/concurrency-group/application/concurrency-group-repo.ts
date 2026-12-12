@@ -19,12 +19,14 @@ export type ConcurrencyGroupWithCounts = {
 export type ConcurrencyGroupReferences = {
   stepKeys: string[];
   scheduleIds: UuidV7[];
+  eventRuleIds: UuidV7[];
   chatConfigs: string[];
 };
 
 export const noConcurrencyGroupReferences = (): ConcurrencyGroupReferences => ({
   stepKeys: [],
   scheduleIds: [],
+  eventRuleIds: [],
   chatConfigs: [],
 });
 
@@ -33,6 +35,7 @@ export const hasConcurrencyGroupReferences = (
 ): boolean =>
   references.stepKeys.length > 0 ||
   references.scheduleIds.length > 0 ||
+  references.eventRuleIds.length > 0 ||
   references.chatConfigs.length > 0;
 
 export type ConcurrencyGroupRepo = {

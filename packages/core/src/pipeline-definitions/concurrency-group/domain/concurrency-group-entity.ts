@@ -6,7 +6,12 @@ import {
 import { CoreValidationError } from "@scarn/core/lib/errors";
 
 /** What declared the group: a step key, a schedule, or a name of its own. */
-export type ConcurrencyGroupKind = "step" | "schedule" | "named" | "chat";
+export type ConcurrencyGroupKind =
+  | "step"
+  | "schedule"
+  | "event_rule"
+  | "named"
+  | "chat";
 
 /** The value of a Task a group is keyed by: its work item, or the project. */
 export type ConcurrencyGroupPer = "workItem" | "project";

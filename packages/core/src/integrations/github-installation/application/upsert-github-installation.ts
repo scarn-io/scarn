@@ -7,6 +7,7 @@ export type UpsertGitHubInstallationInput = {
   accountType: GitHubInstallationEntity["accountType"];
   targetType: GitHubInstallationEntity["targetType"];
   selectedRepositories: GitHubInstallationEntity["selectedRepositories"];
+  grants?: GitHubInstallationEntity["grants"] | undefined;
   // Omit to leave the current owner untouched (e.g. webhook-driven metadata
   // refreshes that have no user in context). Pass a `UuidV7` to attribute
   // (or re-attribute) the installation to a user.
@@ -30,6 +31,7 @@ export const upsertGitHubInstallation = async (
         accountType: input.accountType,
         targetType: input.targetType,
         selectedRepositories: input.selectedRepositories,
+        grants: input.grants,
         installedByUserId: input.installedByUserId,
       })
     : GitHubInstallationEntity.create({
@@ -38,6 +40,7 @@ export const upsertGitHubInstallation = async (
         accountType: input.accountType,
         targetType: input.targetType,
         selectedRepositories: input.selectedRepositories,
+        grants: input.grants,
         installedByUserId: input.installedByUserId ?? null,
       });
 

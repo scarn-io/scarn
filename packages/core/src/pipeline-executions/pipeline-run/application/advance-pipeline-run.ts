@@ -55,9 +55,14 @@ import {
   type WaitingSubject,
 } from "@scarn/core/notifications/user-notification/application/notify-waiting-for-person";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
+import type { StandaloneConversationTurnRepo } from "@scarn/core/conversations/conversation/application/standalone-conversation-turn-repo";
+import { startHeldStandaloneConversationTurn } from "@scarn/core/conversations/conversation/application/standalone-conversation-turns";
+import {
+  keyedInputMessageBody,
+  newestSessionTaskOfStep,
+} from "@scarn/core/conversations/conversation/application/keyed-conversation-task";
 import type { ConversationEntity } from "@scarn/core/conversations/conversation/domain/conversation-entity";
 import {
-  CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
   ConversationMessageEntity,
   type PersonAuthor,
 } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
@@ -100,6 +105,12 @@ import type {
 import type { PipelineRunEndedPort } from "./pipeline-run-ended-port";
 
 export type AdvancePipelineRunDeps = {
+  eventOwnerWakeup?: (
+    owner: { projectId: UuidV7; eventRuleId: UuidV7 },
+    tx: DbExecutor,
+    dedupeKey?: string,
+  ) => Promise<void>;
+  standaloneConversationTurnRepo?: StandaloneConversationTurnRepo;
   workItemCommentRepo: WorkItemCommentRepo;
   nodeVisitQuestionRepo: NodeVisitQuestionRepo;
   pipelineRunRepo: PipelineRunRepo;
@@ -190,14 +201,6 @@ const ENDED_VISIT_STATUSES: ReadonlySet<VisitStatus> = new Set([
   "cancelled",
   "superseded",
 ]);
-
-/** A keyed step's input as a message body: its JSON, cut to the body limit. */
-const keyedInputMessageBody = (input: JsonObject): string => {
-  const json = JSON.stringify(input, null, 2);
-  return json.length <= CONVERSATION_MESSAGE_BODY_MAX_LENGTH
-    ? json
-    : `${json.slice(0, CONVERSATION_MESSAGE_BODY_MAX_LENGTH - 1)}…`;
-};
 
 const toTaskInfo = (task: TaskRunOutcome): TaskInfo => ({
   id: task.id,
@@ -654,7 +657,12 @@ class CommandWriter {
         previousTaskId: this.steer
           ? this.steer.previousTaskId
           : keyed
-            ? await this.newestSessionTaskOfStep(keyed.id, stepDefinition)
+            ? await newestSessionTaskOfStep(
+                keyed.id,
+                stepDefinition,
+                this.deps,
+                this.tx,
+              )
             : previousRun?.kind === instructions.kind
               ? previousRun.taskId
               : null,
@@ -711,49 +719,18 @@ class CommandWriter {
     }
     const [live, held] = await Promise.all([
       this.deps.taskRepo.listLiveByConversationId(conversation.id, this.tx),
-      this.deps.pipelineRunRepo.listHeldVisits(conversation.id, this.tx),
+      this.deps.standaloneConversationTurnRepo
+        ? this.deps.standaloneConversationTurnRepo.listHeld(
+            conversation.id,
+            this.tx,
+          )
+        : this.deps.pipelineRunRepo.listHeldVisits(conversation.id, this.tx),
     ]);
-    const place = held.findIndex((each) => each.visitId === visit.id);
+    const place = held.findIndex(
+      (each) => "visitId" in each && each.visitId === visit.id,
+    );
     const olderHeld = place === -1 ? held.length > 0 : place > 0;
     return live.length > 0 || olderHeld ? "held" : conversation;
-  }
-
-  /**
-   * The Task a keyed step resumes (decision 7): the newest Task in the
-   * conversation from the same step definition (by key, so a new version of
-   * the step still resumes) with a saved session. Null starts fresh.
-   */
-  private async newestSessionTaskOfStep(
-    conversationId: UuidV7,
-    step: StepDefinitionEntity,
-  ): Promise<UuidV7 | null> {
-    const sessions = await this.deps.taskRunRepo.listSavedSessions(
-      { conversationId },
-      this.tx,
-    );
-    const checked = new Set<UuidV7>();
-    for (const session of [...sessions].reverse()) {
-      if (checked.has(session.taskId)) {
-        continue;
-      }
-      checked.add(session.taskId);
-      const task = await this.deps.taskRepo.load(session.taskId, this.tx);
-      const stepDefinitionId = task?.stepDefinitionId ?? null;
-      if (stepDefinitionId === null) {
-        continue;
-      }
-      if (stepDefinitionId === step.id) {
-        return session.taskId;
-      }
-      const other = await this.deps.stepDefinitionRepo.load(
-        stepDefinitionId,
-        this.tx,
-      );
-      if (other?.key === step.key) {
-        return session.taskId;
-      }
-    }
-    return null;
   }
 
   /**
@@ -1028,13 +1005,49 @@ export const passConversationTurn = async (
   endedTaskSessions?: EndedTaskSessions,
 ): Promise<RunCompletion[]> => {
   const completions: RunCompletion[] = [];
-  const held = await deps.pipelineRunRepo.listHeldVisits(conversationId, tx);
+  await deps.conversationRepo.lock(conversationId, tx);
+  const repo = deps.standaloneConversationTurnRepo;
+  const held = repo
+    ? await repo.listHeld(conversationId, tx)
+    : await deps.pipelineRunRepo.listHeldVisits(conversationId, tx);
   for (const visit of held) {
     const live = await deps.taskRepo.listLiveByConversationId(
       conversationId,
       tx,
     );
     if (live.length > 0) {
+      break;
+    }
+    if ("kind" in visit && visit.kind === "standalone") {
+      if (repo) {
+        const turn = await repo.load(visit.turnId, tx);
+        if (turn && deps.eventOwnerWakeup) {
+          await deps.eventOwnerWakeup(
+            {
+              projectId: turn.projectId,
+              eventRuleId: turn.startedByEventRuleId,
+            },
+            tx,
+          );
+          break;
+        }
+        await startHeldStandaloneConversationTurn(
+          visit.turnId,
+          {
+            ...deps,
+            standaloneConversationTurnRepo: repo,
+          },
+          tx,
+        );
+      }
+      continue;
+    }
+    const run = await deps.pipelineRunRepo.load(visit.pipelineRunId, tx);
+    if (run?.startedByEventRuleId && deps.eventOwnerWakeup) {
+      await deps.eventOwnerWakeup(
+        { projectId: run.projectId, eventRuleId: run.startedByEventRuleId },
+        tx,
+      );
       break;
     }
     const outcome = await createTaskForHeldVisit(visit, deps, tx);

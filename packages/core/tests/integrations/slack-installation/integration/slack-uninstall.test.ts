@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import {
   projectIntegrations,
-  slackInboundEvents,
+  inboundEvents,
   slackInstallations,
 } from "@/lib/db/schema";
 import { runWithBackgroundTaskHost } from "@/lib/background-tasks";
@@ -89,8 +89,8 @@ const deliver = async (h: SlackHarness, event: Record<string, unknown>) => {
   while (tasks.length > 0) await Promise.allSettled(tasks.splice(0));
   const [row] = await getDb()
     .select()
-    .from(slackInboundEvents)
-    .where(eq(slackInboundEvents.eventId, eventId));
+    .from(inboundEvents)
+    .where(eq(inboundEvents.externalId, eventId));
   return row;
 };
 
@@ -131,7 +131,7 @@ describe("Slack uninstall", () => {
       const row = await deliver(h, { type: "app_uninstalled" });
 
       expect(row).toMatchObject({
-        status: "ignored",
+        status: "processed",
         reason: "installation_removed",
       });
       const installation = await installationRow(h.slack.teamId);

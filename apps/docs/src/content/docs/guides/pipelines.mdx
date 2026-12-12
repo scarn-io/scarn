@@ -476,6 +476,11 @@ export default definePipeline({
 
 Each step visit normally gets a fresh [conversation](/scarn/guides/steps/#conversations-and-turns). A step can name one by a **key** instead, so visits from different runs continue it: `.settings({ conversation: (r) => r.run.input.threadKey })`. A key is any string, scoped to the project, read from `run.input.*`, the step's own `input.*` or a literal. Scarn doesn't interpret it: a Slack automation passes the thread's key, a webhook could pass an issue id, a schedule `"nightly"`.
 
+A [GitHub automation rule](/scarn/guides/automations/#concurrency-and-conversations)
+can also set `conversation`. That resolved key is pipeline run metadata, not an
+extra input field. Step nodes without their own conversation setting inherit
+it; an explicit step-level setting takes precedence.
+
 <Tabs syncKey="pipeline-format">
 <TabItem label="TypeScript">
 

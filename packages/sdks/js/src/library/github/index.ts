@@ -1,6 +1,5 @@
 /**
- * `@scarn/sdk/library/github`: import GitHub issues into a project as work
- * items from a scheduled code step.
+ * `@scarn/sdk/library/github`: GitHub integration rules and issue imports.
  */
 export {
   githubIssueImport,
@@ -9,6 +8,7 @@ export {
   type GitHubIssueImportStep,
 } from "./github-issue-import";
 export type { GitHubAuth } from "./auth";
+export { onWorkflowFailed, type OnWorkflowFailedOptions } from "./event-rules";
 export {
   mapGitHubIssue,
   type GitHubIssue,

@@ -100,6 +100,7 @@ export type TaskEntityProps = {
   conversationId: UuidV7 | null;
   /** The schedule that started the Task and owns it; a scheduled Task has no work item. */
   startedByScheduleId: UuidV7 | null;
+  startedByEventRuleId?: UuidV7 | null | undefined;
   /** The cron time a scheduled Task runs for. */
   scheduledFor: Date | null;
   /**

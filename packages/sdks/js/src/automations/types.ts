@@ -4,15 +4,19 @@
  * which targets a rule may start, so a rule that doesn't fit its automation
  * is a type error at the `onEvent(...)` call. A `schedule` rule has `cron`,
  * `timezone` and `concurrency`, an `r` of `r.schedule` refs, and starts
- * steps, pipelines (both without `.on(...)`) or `skip`. A `slack.mention`
+ * steps, pipelines (both without `.on(...)`) or `skip`. GitHub rules carry
+ * a typed `r.event.github` envelope and `r.event.payload`, and start the same
+ * targets with optional concurrency and conversation settings. A `slack.mention`
  * rule has an `r` of `r.mention` and `r.thread` refs and starts pipelines
  * (without `.on(...)`) or `skip`.
  */
+import type { WebhookEventMap } from "@octokit/webhooks-types";
 import type {
   AutomationDocument,
   AutomationScope,
   AutomationSubject,
   ProjectAutomationEvent,
+  GitHubAutomationEvent,
   ScheduleConcurrency,
   WorkItemAutomationEvent,
 } from "../contracts/automation-document";
@@ -23,7 +27,12 @@ import type {
   barePipelineBrand,
   PipelineDefinition,
 } from "../pipelines/define-pipeline";
-import type { Placeholder, UntypedPlaceholder } from "../pipelines/ref-types";
+import type {
+  Placeholder,
+  Ref,
+  UntypedPlaceholder,
+} from "../pipelines/ref-types";
+import type { ConversationConcat } from "./conversation";
 import type { SourceSite } from "../pipelines/source";
 import type { StepTarget, targetBrand } from "../pipelines/types";
 
@@ -106,20 +115,37 @@ export interface EventSlackThread {
   readonly isNew: Placeholder<boolean>;
 }
 
+/** Metadata from a verified GitHub webhook delivery. */
+export interface GitHubEnvelope {
+  event: GitHubAutomationEvent extends `integrations.github.${infer E}`
+    ? E
+    : never;
+  action: string | null;
+  deliveryId: string;
+  repo: { id: number; fullName: string };
+}
+
 /** `r` in a rule's callbacks: what the event `E` carries. */
 export type EventContext<E> = E extends "schedule"
   ? {
       /** The schedule this run is for. A schedule rule is about no work item. */
       readonly schedule: EventSchedule;
     }
-  : E extends "slack.mention"
+  : E extends `integrations.github.${infer Name extends keyof WebhookEventMap}`
     ? {
-        /** The message that mentioned the bot. A slack.mention rule is about no work item. */
-        readonly mention: EventSlackMention;
-        /** The thread the mention is in. */
-        readonly thread: EventSlackThread;
+        readonly event: {
+          readonly github: Placeholder<GitHubEnvelope & { event: Name }>;
+          readonly payload: Placeholder<WebhookEventMap[Name]>;
+        };
       }
-    : WorkItemEventContext<E>;
+    : E extends "slack.mention" | "integrations.slack.mention"
+      ? {
+          /** The message that mentioned the bot. A slack.mention rule is about no work item. */
+          readonly mention: EventSlackMention;
+          /** The thread the mention is in. */
+          readonly thread: EventSlackThread;
+        }
+      : WorkItemEventContext<E>;
 
 type WorkItemEventContext<E> = {
   /** The work item the rule is about. */
@@ -187,9 +213,9 @@ export type ScheduleRuleTarget =
 export type SlackMentionRuleTarget =
   AutomationTarget<AutomationScope> | BarePipeline;
 
-type TargetOfEvent<E> = E extends "schedule"
+type TargetOfEvent<E> = E extends "schedule" | GitHubAutomationEvent
   ? ScheduleRuleTarget
-  : E extends "slack.mention"
+  : E extends "slack.mention" | "integrations.slack.mention"
     ? SlackMentionRuleTarget
     : RuleTarget<ScopeOf<E>>;
 
@@ -229,7 +255,27 @@ export type ScheduleConcurrencySetting =
 
 type ScheduleFields<E> = E extends "schedule"
   ? ScheduleOptions
-  : { cron?: never; timezone?: never; concurrency?: never };
+  : E extends GitHubAutomationEvent
+    ? IntegrationEventOptions<E>
+    : {
+        cron?: never;
+        timezone?: never;
+        concurrency?: never;
+        conversation?: never;
+      };
+
+/** Project-level limits and optional conversation identity for a GitHub rule. */
+export interface IntegrationEventOptions<E> {
+  cron?: never;
+  timezone?: never;
+  /** Defaults to `{ max: 3, waiting: 20 }`. Named groups are per project. */
+  concurrency?: ScheduleConcurrencySetting;
+  conversation?:
+    | string
+    | ((
+        r: EventContext<E>,
+      ) => string | Ref<string | null> | ConversationConcat);
+}
 
 /** One route of a rule: taken when `when` matches (or always, with no `when`). */
 export interface RuleRoute<E> {
@@ -258,7 +304,7 @@ export interface RuleRoutesOptions<E> {
   key: string;
   event: E;
   to?: never;
-  match?: "first" | "all";
+  match?: E extends GitHubAutomationEvent ? "first" : "first" | "all";
   routes: readonly [RuleRoute<E>, ...RuleRoute<E>[]];
   /** Taken when no route with a `when` matched. */
   otherwise?: RuleTargetArg<E>;

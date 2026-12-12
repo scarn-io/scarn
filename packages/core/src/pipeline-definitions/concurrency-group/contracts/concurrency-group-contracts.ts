@@ -9,6 +9,7 @@ export const concurrencyGroupKeySchema = z
 export const concurrencyGroupKindSchema = z.enum([
   "step",
   "schedule",
+  "event_rule",
   "named",
   "chat",
 ]);
@@ -35,7 +36,7 @@ export type UpsertConcurrencyGroupInput = z.input<
 
 /** `named` by default; `all` lists every kind. */
 export const listConcurrencyGroupsKindSchema = z
-  .enum(["named", "step", "schedule", "chat", "all"])
+  .enum(["named", "step", "schedule", "event_rule", "chat", "all"])
   .default("named");
 
 export const listConcurrencyGroupsInputSchema = z.object({
@@ -84,6 +85,7 @@ export const concurrencyGroupSchema = z.object({
   usedBy: z.object({
     stepKeys: z.array(z.string()),
     scheduleIds: z.array(uuidV7Schema),
+    eventRuleIds: z.array(uuidV7Schema),
     chatConfigs: z.array(z.string()),
   }),
   updatedAt: z.iso.datetime(),

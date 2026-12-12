@@ -25,6 +25,11 @@ const usedByOf = (
       };
     case "chat":
       return { ...noConcurrencyGroupReferences(), chatConfigs: [group.name] };
+    case "event_rule":
+      return {
+        ...noConcurrencyGroupReferences(),
+        eventRuleIds: [parseUuidV7(group.name)],
+      };
     case "named":
       return references ?? noConcurrencyGroupReferences();
   }

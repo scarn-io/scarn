@@ -120,12 +120,12 @@ function ruleNode(rule: AutomationRule, ruleIndex: number): RoundNode {
       event: "schedule",
     };
   }
-  if (rule.event === "slack.mention") {
+  if (rule.event === "integrations.slack.mention" || "concurrency" in rule) {
     return {
       id: triggerNodeId(ruleIndex),
       kind: "trigger",
-      label: "Slack mention",
-      event: "slack.mention",
+      label: rule.event === "integrations.slack.mention" ? "Slack mention" : rule.event,
+      event: rule.event,
       ruleKey: rule.key,
       ruleIndex,
       match,

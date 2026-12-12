@@ -106,6 +106,7 @@ export const createGitHubInstallationRepoRoutes = (appContext: AppContext) =>
             accountType: metadata.accountType,
             targetType: metadata.targetType,
             selectedRepositories: metadata.repositories,
+            grants: metadata.grants,
           },
           appContext.githubInstallationRepo,
         );

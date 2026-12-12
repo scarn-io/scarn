@@ -4,6 +4,7 @@ import {
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import type { GitHubInstallationGrants } from "./github-installation-grants";
 
 export const GITHUB_INSTALLATION_ACCOUNT_TYPES = [
   "User",
@@ -28,6 +29,7 @@ export type GitHubInstallationEntityProps = {
   accountType: GitHubInstallationAccountType | null;
   targetType: GitHubInstallationTargetType | null;
   selectedRepositories: GitHubInstallationRepository[] | null;
+  grants?: GitHubInstallationGrants | null | undefined;
   installedByUserId?: UuidV7 | null | undefined;
   createdAt?: Date | null | undefined;
   updatedAt?: Date | null | undefined;
@@ -47,6 +49,7 @@ export class GitHubInstallationEntity {
   public readonly accountType: GitHubInstallationAccountType | null;
   public readonly targetType: GitHubInstallationTargetType | null;
   public readonly selectedRepositories: GitHubInstallationRepository[] | null;
+  public readonly grants: GitHubInstallationGrants | null;
   public readonly installedByUserId: UuidV7 | null;
   public readonly createdAt: Date | null | undefined;
   public readonly updatedAt: Date | null | undefined;
@@ -66,6 +69,7 @@ export class GitHubInstallationEntity {
     this.accountType = props.accountType;
     this.targetType = props.targetType;
     this.selectedRepositories = props.selectedRepositories;
+    this.grants = props.grants ?? null;
     this.installedByUserId = props.installedByUserId
       ? parseUuidV7(props.installedByUserId)
       : null;
@@ -95,6 +99,7 @@ export class GitHubInstallationEntity {
     accountType: GitHubInstallationAccountType | null;
     targetType: GitHubInstallationTargetType | null;
     selectedRepositories: GitHubInstallationRepository[] | null;
+    grants?: GitHubInstallationGrants | null | undefined;
     // Omit (or pass `undefined`) to leave the current owner untouched — most
     // metadata refreshes (webhooks, repo-removal, non-owning callers) have no
     // opinion on ownership. Pass a `UuidV7` (or explicit `null`) to set it.
@@ -107,6 +112,7 @@ export class GitHubInstallationEntity {
       accountType: metadata.accountType,
       targetType: metadata.targetType,
       selectedRepositories: metadata.selectedRepositories,
+      grants: metadata.grants === undefined ? this.grants : metadata.grants,
       installedByUserId:
         metadata.installedByUserId !== undefined
           ? metadata.installedByUserId

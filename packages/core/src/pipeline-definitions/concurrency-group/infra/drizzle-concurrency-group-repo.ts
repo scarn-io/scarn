@@ -31,6 +31,10 @@ import {
   chatConfigsJoiningGroup,
 } from "./chat-config-group-references";
 import {
+  eventRuleGroupNames,
+  eventRulesJoiningGroup,
+} from "./event-rule-group-references";
+import {
   ConcurrencyGroupEntity,
   type ConcurrencyGroupKind,
 } from "../domain/concurrency-group-entity";
@@ -327,15 +331,18 @@ export class DrizzleConcurrencyGroupRepo implements ConcurrencyGroupRepo {
       group.projectId,
       group.name,
     );
+    const eventRules = await eventRulesJoiningGroup(db, group.projectId, group.name);
     return {
       stepKeys: rows.map((row) => row.key),
       scheduleIds: schedules.map((row) => parseUuidV7(row.id)),
+      eventRuleIds: eventRules.map((row) => parseUuidV7(row.id)),
       chatConfigs,
     };
   }
 
   async listReferencesByName(projectId: UuidV7, dbExecutor?: DbExecutor) {
     const db = dbExecutor ?? getDb();
+    const eventRules = await eventRuleGroupNames(db, projectId);
     const scheduleName = sql<string>`unnest(${automationSchedules.concurrencyGroupKeys})`;
     const schedules = await db
       .select({ id: automationSchedules.id, name: scheduleName })
@@ -378,6 +385,9 @@ export class DrizzleConcurrencyGroupRepo implements ConcurrencyGroupRepo {
     }
     for (const row of schedules) {
       entry(row.name).scheduleIds.push(parseUuidV7(row.id));
+    }
+    for (const row of eventRules) {
+      entry(row.name).eventRuleIds.push(parseUuidV7(row.id));
     }
     for (const row of chatConfigs) {
       entry(row.name).chatConfigs.push(row.source);

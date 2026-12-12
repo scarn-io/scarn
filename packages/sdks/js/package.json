@@ -64,6 +64,7 @@
     "typecheck": "tsgo -p tsconfig.json --noEmit --incremental"
   },
   "dependencies": {
+    "@octokit/webhooks-types": "^7.6.1",
     "croner": "^11.0.1",
     "jsonc-parser": "^3.3.1"
   },

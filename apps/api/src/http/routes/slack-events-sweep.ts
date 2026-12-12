@@ -1,14 +1,14 @@
 import { Elysia } from "elysia";
 import { z } from "zod";
 import type { AppContext } from "@scarn/core/lib/di";
-import { sweepSlackEvents } from "@scarn/core/integrations/slack-events/application/sweep-slack-events";
+import { sweepInboundEvents } from "@scarn/core/integrations/inbound-events/application/sweep-inbound-events";
+import { processSlackEvent } from "@scarn/core/integrations/slack-events/application/process-slack-event";
 import { createServiceAuthenticated } from "./service-authenticated";
 import { stdErrors } from "./task-run-route-helpers";
 import { responseSchemas } from "../response-schemas";
-import {
-  requireSlackSigningSecret,
-  slackEventProcessingDeps,
-} from "./slack-events";
+import { slackEventProcessingDeps } from "./slack-events";
+import { processGitHubEvent } from "@scarn/core/integrations/github-events/application/process-github-event";
+import { githubEventProcessingDeps } from "./github-integration";
 
 export const SLACK_EVENTS_SWEEP_DEFAULT_LIMIT = 100;
 export const SLACK_EVENTS_SWEEP_MAX_LIMIT = 500;
@@ -29,7 +29,7 @@ const sweepResultSchema = z.object({
 });
 
 /**
- * Machine-to-machine sweep of the Slack event inbox (Phase 4 and 7 of
+ * Machine-to-machine sweep of the registered inbox sources (Phase 4 and 7 of
  * `docs/plans/slack-integration.md`). AWS EventBridge calls it every minute
  * (infra/slack-events-sweep-schedule.tf); a self-hosted install calls it
  * from its scheduler (apps/api/src/scheduler/jobs.ts). Authenticated with
@@ -37,8 +37,8 @@ const sweepResultSchema = z.object({
  *
  * Re-processes up to `limit` events still `received` 2 minutes after they
  * arrived, whose after-response processing was lost. Overlapping sweeps are
- * harmless: each event is claimed with `FOR UPDATE SKIP LOCKED`. 404 when
- * Slack isn't configured.
+ * harmless: each event is claimed with `FOR NO KEY UPDATE SKIP LOCKED`.
+ * Stored deliveries can be recovered without either provider's receive secret.
  */
 export const createSlackEventsSweepRoutes = (appContext: AppContext) =>
   new Elysia()
@@ -57,10 +57,21 @@ export const createSlackEventsSweepRoutes = (appContext: AppContext) =>
         },
       },
       async ({ query }) => {
-        requireSlackSigningSecret(appContext);
-        return await sweepSlackEvents(
+        return await sweepInboundEvents(
           { limit: query.limit },
-          slackEventProcessingDeps(appContext),
+          {
+            inboundEventRepo: appContext.inboundEventRepo,
+            timeProvider: appContext.timeProvider,
+            sources: [{
+              source: "github",
+              process: (id) =>
+                processGitHubEvent(id, githubEventProcessingDeps(appContext)),
+            }, {
+              source: "slack",
+              process: (id) =>
+                processSlackEvent(id, slackEventProcessingDeps(appContext)),
+            }],
+          },
         );
       },
     );

@@ -17,6 +17,7 @@ class ReferencedConcurrencyGroupRepo extends DrizzleConcurrencyGroupRepo {
     return await Promise.resolve({
       stepKeys: ["propose-fix"],
       scheduleIds: [],
+      eventRuleIds: [],
       chatConfigs: [],
     });
   }
@@ -152,12 +153,13 @@ describe("named concurrency groups", () => {
     expect(all.find((group) => group.name === key)?.usedBy).toEqual({
       stepKeys: [joiner.key],
       scheduleIds: [],
+      eventRuleIds: [],
       chatConfigs: [],
     });
     expect(
       all.find((group) => group.kind === "step" && group.name === own.key)
         ?.usedBy,
-    ).toEqual({ stepKeys: [own.key], scheduleIds: [], chatConfigs: [] });
+    ).toEqual({ stepKeys: [own.key], scheduleIds: [], eventRuleIds: [], chatConfigs: [] });
   });
 
   concurrentTest("an invalid key or limit is rejected", async () => {

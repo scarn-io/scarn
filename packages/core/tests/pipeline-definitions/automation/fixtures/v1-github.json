@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "document": {
+    "kind": "automation",
+    "schemaVersion": 1,
+    "key": "github",
+    "scope": "project",
+    "rules": [
+      {
+        "key": "review-issues",
+        "event": "integrations.github.issues",
+        "concurrency": { "max": 3, "waiting": 20 },
+        "concurrencyGroups": ["github"],
+        "conversation": {
+          "key": {
+            "concat": [
+              { "value": "github:" },
+              "event.github.repo.fullName",
+              { "value": ":" },
+              "event.payload.issue.node_id"
+            ]
+          }
+        },
+        "next": {
+          "routes": [
+            {
+              "when": {
+                "path": "event.payload.issue.user.login",
+                "op": "equal",
+                "value": "dana"
+              },
+              "kind": "pipeline",
+              "to": "review",
+              "args": {
+                "title": "event.payload.issue.title",
+                "repo": "event.github.repo.fullName"
+              }
+            }
+          ],
+          "otherwise": { "kind": "skip" }
+        }
+      }
+    ]
+  }
+}

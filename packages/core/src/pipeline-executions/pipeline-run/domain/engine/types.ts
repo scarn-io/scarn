@@ -75,6 +75,8 @@ export interface RouteOverrule {
 }
 
 export interface RunInfo {
+  /** A rule's resolved fallback for steps without an explicit node key. */
+  conversationKey?: string | null;
   id: string;
   status: RunStatus;
   endNodeId: string | null;
@@ -248,7 +250,7 @@ export type EngineEvent =
       type: "task_dropped";
       visitId: string;
       group?: {
-        kind: "step" | "named" | "schedule" | "chat";
+        kind: "step" | "named" | "schedule" | "event_rule" | "chat";
         name: string;
         scope: string | null;
       };

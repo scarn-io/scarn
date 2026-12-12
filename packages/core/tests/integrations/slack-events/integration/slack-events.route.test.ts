@@ -11,6 +11,9 @@ import { receiveSlackInboundEvent } from "@/integrations/slack-events/domain/sla
 import { seedSlackInstallation } from "tests/integrations/support/slack-installation-fixture";
 import { FAKE_SLACK_BOT_USER_ID } from "tests/integrations/support/fake-slack";
 import { AnalyticsEvents } from "@scarn/observability/analytics/events";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { inboundEvents, inboundEventDispatches } from "@/lib/db/schema";
 import {
   createSlackEventsHarness,
   SWEEP_SECRET,
@@ -148,8 +151,23 @@ describe("POST /integrations/slack/events", () => {
     await harness.settle();
 
     const [row] = await harness.rows(eventId);
-    expect(row?.status).toBe("rejected");
-    expect(row?.reason).toBe("channel_not_mapped");
+    expect(row?.status).toBe("ignored");
+    expect(row?.reason).toBe("no_matching_project");
+    const [stored] = await getDb()
+      .select()
+      .from(inboundEvents)
+      .where(eq(inboundEvents.externalId, eventId));
+    expect(stored).toMatchObject({
+      status: "processed",
+      reason: "no_matching_project",
+    });
+    if (!stored) throw new Error("Expected stored event");
+    expect(
+      await getDb()
+        .select()
+        .from(inboundEventDispatches)
+        .where(eq(inboundEventDispatches.inboundEventId, stored.id)),
+    ).toHaveLength(0);
     expect(
       harness.analytics
         .callsFor(AnalyticsEvents.SlackMentionReceived)
@@ -300,9 +318,9 @@ describe("POST /internal/integrations/slack/events/sweep", () => {
     expect((await harness.sweep({})).status).toBe(401);
   });
 
-  test("answers 404 when Slack isn't configured", async () => {
+  test("sweeps the shared inbox even when Slack isn't configured", async () => {
     harness = createSlackEventsHarness({ configured: false });
-    expect((await harness.sweep()).status).toBe(404);
+    expect((await harness.sweep()).status).toBe(200);
   });
 
   test("picks up an event whose background task was lost, once", async () => {
@@ -332,7 +350,7 @@ describe("POST /internal/integrations/slack/events/sweep", () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
     const [lostRow] = await harness.rows(lost);
-    expect(lostRow?.status).toBe("started");
+    expect(lostRow?.status).toBe("ignored");
     const [recentRow] = await harness.rows(recent);
     expect(recentRow?.status).toBe("received");
     expect(handled).toBe(1);

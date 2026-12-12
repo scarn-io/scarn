@@ -54,7 +54,8 @@ Import each pipeline from its own file and route to the value its `definePipelin
 | `workItem.created`     | An item is first seen, ready or not                                                                             | `r.workItem`            |
 | `workItem.label.added` | A label is added to an item                                                                                     | `r.workItem`, `r.label` |
 | `schedule`             | The rule's cron comes due (see [Schedules](#schedules))                                                         | `r.schedule`            |
-| `slack.mention`        | Someone writes `@scarn` in a mapped Slack channel (see [Slack mentions](#slack-mentions))                       | `r.mention`, `r.thread` |
+| `integrations.slack.mention` | Someone writes `@scarn` in a mapped Slack channel (see [Slack mentions](#slack-mentions)) | `r.mention`, `r.thread` |
+| `integrations.github.*` | Supported [GitHub App deliveries](#github-events), with no work item | `r.event.github`, `r.event.payload` |
 
 Closed items are never ready, so a `workItem.ready` rule needs no route to skip them. An item that is already in the project when you publish does not fire `workItem.ready` again; queue a run for it explicitly (see [Run on a work item](/scarn/how-to/run-on-a-work-item/)).
 
@@ -62,7 +63,7 @@ Closed items are never ready, so a `workItem.ready` rule needs no route to skip 
 
 Every rule has a `key`, unique within its automation: letters, digits, `_` and `-`, not starting with `_` or `-`.
 
-`onEvent({ key, event, to })` always starts `to`. `onEvent({ key, event, routes, otherwise })` checks `routes` top to bottom: the first whose `when` matches wins, and `otherwise` applies when none does. With `match: "all"`, every matching route runs.
+`onEvent({ key, event, to })` always starts `to`. `onEvent({ key, event, routes, otherwise })` checks `routes` top to bottom: the first whose `when` matches wins, and `otherwise` applies when none does. With `match: "all"`, every matching route runs; GitHub integration rules support only `"first"`.
 
 | Target                   | Does                                                                    |
 | ------------------------ | ----------------------------------------------------------------------- |
@@ -242,14 +243,126 @@ On the _Pipelines & Automations_ page, each schedule shows its cron and timezone
 
 From a terminal, [`scarn automations list`](/scarn/reference/cli/#scarn-automations-list) prints the same summary.
 
+## GitHub events
+
+A project automation can react to `integrations.github.issues`,
+`integrations.github.issue_comment`, `integrations.github.pull_request`,
+`integrations.github.workflow_run` and `integrations.github.check_suite`.
+These are GitHub's event names, not synthetic triggers such as `ci.failed`;
+filter actions and payload fields with `when`.
+Start with [CI and PR examples](/scarn/how-to/github-events/), or the
+[`onWorkflowFailed` helper](/scarn/reference/sdk/#onworkflowfailedoptions).
+
+### Event context
+
+| Ref | Value |
+| --- | --- |
+| `r.event.github.event` | GitHub's `X-GitHub-Event`, such as `workflow_run` |
+| `r.event.github.action` | Payload action, or `null` when absent |
+| `r.event.github.deliveryId` | `X-GitHub-Delivery` identifier |
+| `r.event.github.repo` | Matched repository `{ id, fullName }` |
+| `r.event.payload` | Verified, raw GitHub payload, typed per event |
+
+The target is a step, pipeline, or `skip`, without `.on(...)` or `attach`.
+The run has no work item and acts as the automation with **project grants
+only**, never as the GitHub sender. A step can create a work item explicitly
+when the event merits tracking.
+
+Every matching GitHub **rule** fires, in every project whose GitHub App
+integration covers the repo. Within each rule, only the **first matching
+route** runs (`match: "all"` is not supported); unmatched routes fall through
+to `otherwise`, or skip. This differs from Slack's first-rule selection.
+
+### Concurrency and conversations
+
+Each rule defaults to `concurrency: { max: 3, waiting: 20 }`. Set an inline
+limit, a `per: "project"` named concurrency group handle, or an array with
+one of each, as for schedules. A group shares capacity with other rules and
+steps; a group alone keeps the rule's default limit too. When the waiting
+limit is full, the dispatch is recorded as skipped with a reason, not
+silently discarded.
+
+Set `conversation` to a string, a string ref, or a callback returning
+`concat(...)` from `@scarn/sdk/automations`, for example
+`concat("gh:branch:", r.event.payload.workflow_run.head_branch)`. For a standalone
+step, this keys its conversation directly. For a pipeline, the resolved key is
+run metadata, **not an injected input argument**: step nodes inherit it unless
+they declare their own [conversation setting](/scarn/guides/pipelines/#conversation-keys),
+which takes precedence. Repeated deliveries with the same project-scoped key
+continue the conversation; each step resumes its own saved session, and turns
+in that conversation are serialized. Without a rule key or a step-level key,
+each visit gets a fresh conversation.
+
+### Public repositories and self-triggering
+
+Anyone can open an issue on a public repo. Treat issue text and PR content
+as untrusted input. A signature authenticates delivery from GitHub, **not**
+the sender's permission to launch privileged work. For trusted issue intake:
+
+```typescript
+import { all, any, equal, onEvent } from "@scarn/sdk/automations";
+
+onEvent({
+  key: "trusted-issues",
+  event: "integrations.github.issues",
+  routes: [{
+    when: (r) => all(
+      equal(r.event.github.action, "opened"),
+      any(
+        equal(r.event.payload.issue.author_association, "OWNER"),
+        equal(r.event.payload.issue.author_association, "MEMBER"),
+        equal(r.event.payload.issue.author_association, "COLLABORATOR"),
+      ),
+    ),
+    to: (r) => triageIssue({ issue: r.event.payload.issue }),
+  }],
+});
+```
+
+Import your own `triageIssue` pipeline. This filters the raw-event rule only;
+it does **not** restrict the existing issue mirror or `workItem.created`
+rules. Pick one intake path for the same work to avoid duplicate runs.
+
+There is **no built-in self-trigger guard**. Scarn-created `scarn/*` branches
+and bot activity can trigger another run. The [CI example](/scarn/how-to/github-events/#triage-failed-ci)
+uses supported `not(startsWith(...))` and `not(endsWith(...))` predicates to
+exclude both Scarn branches and `[bot]` senders. Apply equivalent filters
+for the event and branch policy you use.
+
+### Delivery diagnostics and limits
+
+Open **Project → Settings → Deliveries**, also linked from the integration
+card. It shows dispatch outcomes:
+`started`, `held`, `skipped` or `failed`, their reasons, and links to the
+Task or run when one exists. A held run is waiting for concurrency capacity;
+a failed dispatch is not the same thing as a pipeline that started and later
+failed.
+
+| Limit / behavior | Result |
+| --- | --- |
+| Delivery body over 1 MiB | HTTP `413`; not stored |
+| Resolved target args over 256 KiB | Dispatch fails with `ARGS_TOO_LARGE`; pass selected fields rather than the whole payload |
+| Duplicate `X-GitHub-Delivery` | Deduplicated per source; replaying the same delivery does not start another run |
+| No matching project | Event recorded as processed with `no_matching_project`, no dispatches |
+| Unsupported event (including `push`) | Acknowledged and ignored |
+| Retention | Inbound events are pruned after 30 days |
+
+Publishing without a `github_app` integration **warns, not fails**; rules wait
+until the project connects GitHub. Token integrations do not count. Check the
+repo scope, enabled automation, rule filters and granted events when nothing
+starts. Missing App permissions require an installation owner's approval;
+self-hosted App owners must first update the
+[permissions and subscriptions](/scarn/self-hosting/github-app/#permissions).
+No GitHub comment or check reply is posted automatically.
+
 ## Slack mentions
 
-A `slack.mention` rule in a project automation starts a pipeline when someone writes `@scarn <request>` in a Slack channel the project's [Slack integration](/scarn/how-to/slack/) listens in. The run's `reply` output is posted in the thread.
+An `integrations.slack.mention` rule in a project automation starts a pipeline when someone writes `@scarn <request>` in a Slack channel the project's [Slack integration](/scarn/how-to/slack/) listens in. The run's `reply` output is posted in the thread. The old `slack.mention` SDK name is a deprecated alias for one release; stored documents are normalized on read.
 
 ```typescript
 onEvent({
   key: "answer-mentions",
-  event: "slack.mention",
+  event: "integrations.slack.mention",
   to: (r) => slackRequest({ request: r.mention.text, threadKey: r.thread.key }),
 });
 ```
@@ -277,7 +390,7 @@ Pass them to the pipeline as args, and use them in `when`, for example one route
 
 ### More than one automation
 
-Two enabled automations may both have `slack.mention` rules, for example one per channel, split by `when`. A mention runs only the **first** matching rule: automations in key order, then rules in order. Later matches start nothing; the run page lists them as **also matched**. Publishing or enabling an automation with a `slack.mention` rule warns when another enabled automation has one too, and the Slack integration card notes it.
+Two enabled automations may both have `integrations.slack.mention` rules, for example one per channel, split by `when`. A mention runs only the **first** matching rule: automations in key order, then rules in order. Later matches start nothing; the run page lists them as **also matched**. Publishing or enabling an automation with an `integrations.slack.mention` rule warns when another enabled automation has one too, and the Slack integration card notes it.
 
 ## Push and enable
 

@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { slackThreadPermalink } from "@scarn/core/common/contracts/started-by";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { readStoredProjectIntegrationScope } from "@scarn/core/integrations/project-integration/contracts/project-integration-scope-stored";
@@ -7,8 +7,10 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
   pipelineRuns,
   projectIntegrations,
-  slackInboundEvents,
+  inboundEvents,
+  inboundEventDispatches,
   slackThreads,
+  automations,
 } from "@scarn/core/lib/db/schema";
 import type {
   SlackRunStart,
@@ -67,8 +69,17 @@ export class DrizzleSlackRunStartReader implements SlackRunStartReader {
         kind: projectIntegrations.kind,
         schemaVersion: projectIntegrations.schemaVersion,
         externalScopeJson: projectIntegrations.externalScopeJson,
-        senderName: slackInboundEvents.senderName,
-        alsoMatched: slackInboundEvents.alsoMatched,
+        senderName: sql<
+          string | null
+        >`${inboundEvents.payloadJson}->>'senderName'`,
+        alsoMatched: sql<string[] | null>`(
+          SELECT array_agg(CASE WHEN position('/' in d.rule_key) > 0 OR a.key IS NULL
+            THEN d.rule_key ELSE a.key || '/' || d.rule_key END ORDER BY d.created_at, d.id)
+          FROM ${inboundEventDispatches} d
+          LEFT JOIN ${automations} a ON a.id = d.automation_id
+          WHERE d.inbound_event_id = ${inboundEvents.id}
+            AND d.reason = 'not_first_match'
+        )`,
       })
       .from(pipelineRuns)
       .innerJoin(
@@ -80,8 +91,11 @@ export class DrizzleSlackRunStartReader implements SlackRunStartReader {
         eq(projectIntegrations.id, slackThreads.slackIntegrationId),
       )
       .leftJoin(
-        slackInboundEvents,
-        eq(slackInboundEvents.eventId, pipelineRuns.startedBySlackEventId),
+        inboundEvents,
+        and(
+          eq(inboundEvents.source, "slack"),
+          eq(inboundEvents.externalId, pipelineRuns.startedBySlackEventId),
+        ),
       )
       .where(inArray(pipelineRuns.id, [...runIds]));
     return new Map(

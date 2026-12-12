@@ -28,6 +28,15 @@ import { getGitHubAppConfig, getSlackAppConfig } from "@scarn/identity";
 import { apiErrorResponseSchema } from "../../contracts";
 import { createAuthenticated } from "./authenticated";
 import { responseSchemas } from "../response-schemas";
+import {
+  projectDeliveryListSchema,
+  projectDeliveryQuerySchema,
+} from "@scarn/core/integrations/inbound-events/contracts/project-delivery-contracts";
+import { projectIntegrationReadinessSchema } from "@scarn/core/integrations/project-integration/contracts/integration-readiness-contracts";
+import {
+  integrationRuleStatuses,
+  listWaitingIntegrationAutomations,
+} from "@scarn/core/pipeline-definitions/automation/application/integration-rule-checks";
 
 /**
  * `slackUninstall`: removing the workspace's last Slack integration also
@@ -50,6 +59,122 @@ const projectIntegrationItemParamsSchema = z.object({
 export const createProjectIntegrationRoutes = (appContext: AppContext) =>
   new Elysia()
     .use(createAuthenticated(appContext.createUserAuthorizationService))
+    .get(
+      "/projects/:projectId/deliveries",
+      {
+        params: projectIntegrationListParamsSchema,
+        query: projectDeliveryQuerySchema,
+        response: responseSchemas({
+          200: projectDeliveryListSchema,
+          401: apiErrorResponseSchema,
+          403: apiErrorResponseSchema,
+          404: apiErrorResponseSchema,
+          422: apiErrorResponseSchema,
+          500: apiErrorResponseSchema,
+        }),
+        detail: {
+          operationId: "listProjectDeliveries",
+          tags: ["ProjectIntegrations"],
+        },
+      },
+      async ({ params, query, auth }) => {
+        const { projectId } = projectIntegrationListParamsSchema.parse(params);
+        await auth.userAuthz.requireProjectMember(projectId);
+        await auth.userAuthz.requireProjectPermission({
+          projectId,
+          permission: "executions:read",
+        });
+        const integrations =
+          await appContext.projectIntegrationRepo.listByProjectId(projectId);
+        return appContext.inboundEventRepo.listProjectDeliveries(
+          projectId,
+          {
+            github: integrations.flatMap((integration) =>
+              integration.kind === "github_app"
+                ? [
+                    {
+                      installationId: integration.installationId,
+                      repoIds: integration.scope.repos.map((repo) => repo.id),
+                    },
+                  ]
+                : [],
+            ),
+            slack: integrations.flatMap((integration) =>
+              integration.kind === "slack"
+                ? [
+                    {
+                      teamId: integration.scope.teamId,
+                      channelIds: integration.scope.channels.map(
+                        (channel) => channel.channelId,
+                      ),
+                    },
+                  ]
+                : [],
+            ),
+          },
+          projectDeliveryQuerySchema.parse(query),
+        );
+      },
+    )
+    .get(
+      "/projects/:projectId/integrations/readiness",
+      {
+        params: projectIntegrationListParamsSchema,
+        response: responseSchemas({
+          200: projectIntegrationReadinessSchema,
+          401: apiErrorResponseSchema,
+          403: apiErrorResponseSchema,
+          404: apiErrorResponseSchema,
+          422: apiErrorResponseSchema,
+          500: apiErrorResponseSchema,
+        }),
+        detail: {
+          operationId: "getProjectIntegrationReadiness",
+          tags: ["ProjectIntegrations"],
+        },
+      },
+      async ({ params, auth }) => {
+        const { projectId } = projectIntegrationListParamsSchema.parse(params);
+        await auth.userAuthz.requireProjectMember(projectId);
+        await auth.userAuthz.requireProjectPermission({
+          projectId,
+          permission: "executions:read",
+        });
+        const automations =
+          await appContext.automationRepo.listByProjectId(projectId);
+        return {
+          automations: await Promise.all(
+            automations.flatMap(({ automation, latestVersion }) =>
+              automation.scope === "project" && latestVersion
+                ? [
+                    (async () => ({
+                      id: automation.id,
+                      key: automation.key,
+                      title: automation.title,
+                      enabled: automation.enabled,
+                      statuses: await integrationRuleStatuses(
+                        projectId,
+                        latestVersion.document,
+                        appContext,
+                      ),
+                    }))(),
+                  ]
+                : [],
+            ),
+          ),
+          integrations: await Promise.all(
+            (["github_app", "slack"] as const).map(async (kind) => ({
+              kind,
+              waitingAutomations: await listWaitingIntegrationAutomations(
+                projectId,
+                kind,
+                appContext,
+              ),
+            })),
+          ),
+        };
+      },
+    )
     .get(
       "/projects/:projectId/integrations",
       {

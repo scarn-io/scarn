@@ -76,7 +76,14 @@ export function eventContext(event: AutomationEvent): object {
     );
     return context;
   }
-  if (event === "slack.mention") {
+  if (event.startsWith("integrations.github.")) {
+    context["event"] = {
+      github: rootPlaceholder("event.github", undefined, { owner: context }),
+      payload: rootPlaceholder("event.payload", undefined, { owner: context }),
+    };
+    return context;
+  }
+  if (event === "slack.mention" || event === "integrations.slack.mention") {
     context["mention"] = placeholders(
       "event.mention",
       SLACK_MENTION_SCHEMAS,

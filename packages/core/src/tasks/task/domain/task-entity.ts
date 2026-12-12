@@ -43,6 +43,7 @@ import { assertFinishable } from "./task-finish";
 import { maxTurnsExceeded, turnsLeft, validMaxTurns } from "./task-turns";
 import { mergeGrants, taskGrants, type Grant } from "./grants";
 import { taskMayRequestGrants } from "./task-grant-requests";
+import { positiveIntegerOrNull } from "./task-limits";
 import type { WorkItemChange } from "../contracts/work-item-change-contracts";
 import { DEFAULT_LOG_ARCHIVE, type LogArchive } from "./log-archive";
 import {
@@ -64,20 +65,6 @@ export {
   type TaskEntityProps,
   type TaskStatus,
 } from "./task-entity-props";
-
-const positiveIntegerOrNull = (
-  value: number | null,
-  field: string,
-  code: string,
-): number | null => {
-  if (value !== null && (!Number.isInteger(value) || value <= 0)) {
-    throw new CoreValidationError(
-      `Task ${field} must be a positive integer`,
-      code,
-    );
-  }
-  return value;
-};
 
 export class TaskEntity {
   public readonly id: UuidV7;
@@ -110,6 +97,7 @@ export class TaskEntity {
   public readonly previousTaskId: UuidV7 | null;
   public readonly conversationId: UuidV7 | null;
   public readonly startedByScheduleId: UuidV7 | null;
+  public readonly startedByEventRuleId: UuidV7 | null;
   public readonly scheduledFor: Date | null;
   public readonly pipelineRunId: UuidV7 | null;
   public readonly chatConfig: ChatConfig | null;
@@ -174,6 +162,7 @@ export class TaskEntity {
     }
     this.conversationId = subject.conversationId;
     this.startedByScheduleId = subject.startedByScheduleId;
+    this.startedByEventRuleId = subject.startedByEventRuleId;
     this.scheduledFor = normalizeDate(props.scheduledFor) ?? null;
     this.pipelineRunId = subject.pipelineRunId;
     this.chatConfig = props.chatConfig ?? null;
@@ -222,6 +211,7 @@ export class TaskEntity {
       conversationId: props.conversationId ?? null,
       startedByScheduleId: props.startedByScheduleId ?? null,
       scheduledFor: props.scheduledFor ?? null,
+      startedByEventRuleId: props.startedByEventRuleId ?? null,
       pipelineRunId: props.pipelineRunId ?? null,
       chatConfig: props.chatConfig ?? null,
       createdAt: props.createdAt,
@@ -457,6 +447,7 @@ export class TaskEntity {
       previousTaskId: this.previousTaskId,
       conversationId: this.conversationId,
       startedByScheduleId: this.startedByScheduleId,
+      startedByEventRuleId: this.startedByEventRuleId,
       scheduledFor: this.scheduledFor,
       pipelineRunId: this.pipelineRunId,
       chatConfig: this.chatConfig,

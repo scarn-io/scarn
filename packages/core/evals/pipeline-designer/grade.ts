@@ -312,9 +312,11 @@ export const gradeDraft = (
     );
   } else if (trigger) {
     const events = automationDocument?.rules.map((rule) => rule.event) ?? [];
+    const expected =
+      trigger === "slack.mention" ? "integrations.slack.mention" : trigger;
     check(
       `starts on ${trigger}`,
-      events.includes(trigger)
+      events.some((event) => event === expected)
         ? []
         : [`the automation's events are ${JSON.stringify(events)}`],
     );

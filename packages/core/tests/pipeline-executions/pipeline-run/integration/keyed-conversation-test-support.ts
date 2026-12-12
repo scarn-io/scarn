@@ -115,7 +115,7 @@ export const createKeyedConversationHarness = (name: string) => {
     });
   };
 
-  const start = async (pipeline: UuidV7, thread: string) => {
+  const start = async (pipeline: UuidV7, thread: string, conversationKey?: string) => {
     const { projectId, userId } = harness.requireSetup();
     const started = await createPipelineRun(
       {
@@ -123,6 +123,7 @@ export const createKeyedConversationHarness = (name: string) => {
         pipeline,
         workItemId: null,
         input: { thread },
+        conversationKey,
         startedBy: "actor",
       },
       {
@@ -247,6 +248,7 @@ export const createKeyedConversationHarness = (name: string) => {
     harness,
     headers,
     createStep,
+    publish,
     publishKeyed,
     publishKeyedLanes,
     start,

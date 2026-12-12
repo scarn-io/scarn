@@ -13,6 +13,15 @@ import v1WithoutRuleKeysFixture from "../fixtures/v1-without-rule-keys.json";
 import v1ScheduleConcurrencyGroupsFixture from "../fixtures/v1-schedule-concurrency-groups.json";
 import v1SchedulePipelineFixture from "../fixtures/v1-schedule-pipeline.json";
 import v1SlackMentionFixture from "../fixtures/v1-slack-mention.json";
+import v1GitHubFixture from "../fixtures/v1-github.json";
+
+const canonicalSlackDocument = {
+  ...v1SlackMentionFixture.document,
+  rules: v1SlackMentionFixture.document.rules.map((rule) => ({
+    ...rule,
+    event: "integrations.slack.mention",
+  })),
+};
 
 const versionRow = (
   schemaVersion: number,
@@ -32,6 +41,81 @@ const versionRow = (
 });
 
 describe("automation document stored read", () => {
+  concurrentTest("normalizes historical GitHub match all to first", () => {
+    const read = readStoredAutomationDocument(1, {
+      document: {
+        ...v1GitHubFixture.document,
+        rules: v1GitHubFixture.document.rules.map((rule) => ({
+          ...rule,
+          next: { ...rule.next, match: "all" },
+        })),
+      },
+    });
+    if (!read.success) throw new Error(read.reason);
+    expect(read.value.rules[0]?.next.match).toBe("first");
+    expect(automationDocumentSchema.safeParse(read.value).success).toBe(true);
+  });
+  concurrentTest("round trips the GitHub golden fixture and row mapper", () => {
+    const read = readStoredAutomationDocument(1, v1GitHubFixture);
+    if (!read.success) throw new Error(read.reason);
+    expect<object>(read.value).toEqual(v1GitHubFixture.document);
+    expect<object>(automationDocumentSchema.parse(read.value)).toEqual(
+      v1GitHubFixture.document,
+    );
+    expect<object>(
+      automationVersionFromRow(versionRow(1, v1GitHubFixture)).document,
+    ).toEqual(v1GitHubFixture.document);
+  });
+
+  concurrentTest(
+    "reads canonical Slack input without changing canonical output",
+    () => {
+      const read = readStoredAutomationDocument(1, {
+        document: {
+          ...v1SlackMentionFixture.document,
+          rules: v1SlackMentionFixture.document.rules.map((rule) => ({
+            ...rule,
+            event: "integrations.slack.mention",
+          })),
+        },
+      });
+      if (!read.success) throw new Error(read.reason);
+      expect<object>(read.value).toEqual(canonicalSlackDocument);
+    },
+  );
+
+  concurrentTest(
+    "keeps GitHub stored reading structural and defaults concurrency",
+    () => {
+      for (const event of [
+        "issues",
+        "issue_comment",
+        "pull_request",
+        "workflow_run",
+        "check_suite",
+      ]) {
+        const read = readStoredAutomationDocument(1, {
+          document: {
+            ...v1GitHubFixture.document,
+            rules: [
+              {
+                event: `integrations.github.${event}`,
+                conversation: { key: { value: "" } },
+                next: { routes: [] },
+              },
+            ],
+          },
+        });
+        if (!read.success) throw new Error(read.reason);
+        expect(read.value.rules[0]).toMatchObject({
+          key: "rule-1",
+          concurrency: { max: 3, waiting: 20 },
+          conversation: { key: { value: "" } },
+        });
+      }
+    },
+  );
+
   concurrentTest("reads the v1 fixture as stored", () => {
     const read = readStoredAutomationDocument(
       v1Fixture.schemaVersion,
@@ -115,7 +199,7 @@ describe("automation document stored read", () => {
         v1SlackMentionFixture,
       );
       if (!read.success) throw new Error(read.reason);
-      expect<object>(read.value).toEqual(v1SlackMentionFixture.document);
+      expect<object>(read.value).toEqual(canonicalSlackDocument);
       expect(
         automationDocumentSchema.safeParse(v1SlackMentionFixture.document)
           .success,
@@ -123,7 +207,7 @@ describe("automation document stored read", () => {
       const version = automationVersionFromRow(
         versionRow(v1SlackMentionFixture.schemaVersion, v1SlackMentionFixture),
       );
-      expect<object>(version.document).toEqual(v1SlackMentionFixture.document);
+      expect<object>(version.document).toEqual(canonicalSlackDocument);
     },
   );
 

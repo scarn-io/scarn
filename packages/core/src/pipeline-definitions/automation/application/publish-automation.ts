@@ -32,6 +32,7 @@ import { AutomationEntity } from "../domain/automation-entity";
 import { AutomationVersionEntity } from "../domain/automation-version-entity";
 import type { AutomationRepo } from "./automation-repo";
 import type { AutomationScheduleRepo } from "./automation-schedule-repo";
+import type { AutomationEventRuleRepo } from "./automation-event-rule-repo";
 import {
   noWorkItemPipelineGrantWarnings,
   scheduledStepGrantErrors,
@@ -39,18 +40,22 @@ import {
 import {
   slackMentionOverlapWarnings,
   slackTargetNoReplyError,
-} from "./slack-mention-checks";
+  integrationRuleWarnings,
+  type IntegrationRuleCheckDeps,
+} from "./integration-rule-checks";
 import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
-import { checkScheduleConcurrencyGroups } from "@scarn/core/pipeline-definitions/concurrency-group/application/sync-declared-concurrency-groups";
 import { automationToContract } from "./automation-contract-mapper";
 import {
+  checkRuleConcurrencyGroups,
   checkScheduleLimit,
   syncAutomationSchedules,
+  syncAutomationEventRules,
 } from "./automation-schedules";
 
-export type PublishAutomationDeps = {
+export type PublishAutomationDeps = IntegrationRuleCheckDeps & {
   automationRepo: AutomationRepo;
   automationScheduleRepo: AutomationScheduleRepo;
+  automationEventRuleRepo: AutomationEventRuleRepo;
   concurrencyGroupRepo: ConcurrencyGroupRepo;
   stepDefinitionRepo: StepDefinitionRepo;
   pipelineGraphRepo: PipelineGraphRepo;
@@ -212,6 +217,12 @@ const validate = async (
   return Result.ok({
     document: validation.document,
     warnings: [
+      ...(await integrationRuleWarnings(
+        projectId,
+        validation.document,
+        deps,
+        tx,
+      )),
       ...(await noWorkItemPipelineGrantWarnings(
         validation.document,
         pipelineVersions,
@@ -234,8 +245,8 @@ export type PreparedAutomationVersion = Validated & { contentHash: string };
 
 /**
  * Validates `document` as publishing does, against the latest active
- * targets or `overrides`, and checks its schedules' named concurrency
- * groups exist. Writes nothing.
+ * targets or `overrides`, and checks its schedules' and event rules' named
+ * concurrency groups exist. Writes nothing.
  */
 export const prepareAutomationVersion = async (
   projectId: UuidV7,
@@ -256,9 +267,9 @@ export const prepareAutomationVersion = async (
   if (!validated.ok) {
     return validated;
   }
-  const groupError = await checkScheduleConcurrencyGroups(
+  const groupError = await checkRuleConcurrencyGroups(
     projectId,
-    schedulesOf(validated.value.document),
+    validated.value.document,
     deps.concurrencyGroupRepo,
     tx,
   );
@@ -333,12 +344,7 @@ export const publishAutomationDocument = async (
     return prepared;
   }
   const { document: validDocument, warnings, contentHash } = prepared.value;
-  const automation = await lockOrCreateAutomation(
-    projectId,
-    validDocument,
-    deps,
-    tx,
-  );
+  const automation = await lockOrCreateAutomation(projectId, validDocument, deps, tx);
   if (automation.scope !== validDocument.scope) {
     return Result.err(
       new CoreValidationError(
@@ -368,6 +374,7 @@ export const publishAutomationDocument = async (
   }
   const now = deps.timeProvider.now();
   await syncAutomationSchedules(automation, validDocument, now, deps, tx);
+  await syncAutomationEventRules(automation, validDocument, now, deps, tx);
   const latestNumber = await deps.automationRepo.loadLatestVersionNumber(
     automation.id,
     tx,

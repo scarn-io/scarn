@@ -117,7 +117,7 @@ export const POLLER = automation("poller", "project", [
 export const MENTIONS = automation("mentions", "project", [
   {
     key: "answer",
-    event: "slack.mention",
+    event: "integrations.slack.mention",
     next: { routes: [{ kind: "pipeline", to: "answer-question" }] },
   },
   {

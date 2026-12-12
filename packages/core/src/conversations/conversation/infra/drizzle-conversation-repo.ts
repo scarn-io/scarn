@@ -15,6 +15,7 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
   conversationMessages,
   conversations,
+  standaloneConversationTurns,
   tasks,
 } from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
@@ -196,6 +197,20 @@ export class DrizzleConversationRepo implements ConversationRepo {
               .select({ id: tasks.id })
               .from(tasks)
               .where(eq(tasks.conversationId, conversations.id)),
+          ),
+          notExists(
+            dbExecutor
+              .select({ id: standaloneConversationTurns.id })
+              .from(standaloneConversationTurns)
+              .where(
+                and(
+                  eq(
+                    standaloneConversationTurns.conversationId,
+                    conversations.id,
+                  ),
+                  eq(standaloneConversationTurns.state, "pending"),
+                ),
+              ),
           ),
         ),
       )

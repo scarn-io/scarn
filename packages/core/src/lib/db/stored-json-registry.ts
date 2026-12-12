@@ -44,6 +44,15 @@ export type StoredJsonStatus = StoredJsonEntry["status"];
 
 export const storedJsonRegistry: readonly StoredJsonEntry[] = [
   {
+    table: "standalone_conversation_turns",
+    columns: ["input_json"],
+    status: "tolerant",
+    reader:
+      "conversations/conversation/contracts/standalone-conversation-turn-stored.ts",
+    fixtures: "conversations/conversation/fixtures/standalone-turns",
+    reason: "opaque caller-owned JSON; lifecycle and ownership use scalar columns",
+  },
+  {
     table: "automation_versions",
     columns: ["document"],
     status: "versioned",
@@ -244,19 +253,22 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
   },
   {
     table: "github_installations",
-    columns: ["selected_repositories_json"],
-    status: "tolerant",
+    columns: ["selected_repositories_json", "grants_json"],
+    status: "versioned",
     reader:
-      "integrations/github-installation/contracts/github-installation-repositories-stored.ts",
+      "integrations/github-installation/contracts/github-installation-grants-stored.ts",
     fixtures: "integrations/github-installation/fixtures",
-    reason: "mirror of GitHub; resynced",
+    reason: "durable observed grants; repository mirror retains its tolerant reader",
   },
   {
-    table: "slack_inbound_events",
+    table: "inbound_events",
     columns: ["payload_json"],
     status: "versioned",
-    reader: "integrations/slack-events/contracts/slack-event-payload-stored.ts",
+    reader:
+      "integrations/inbound-events/contracts/inbound-event-payload-stored.ts",
     fixtures: "integrations/slack-events/fixtures",
+    reason:
+      "source-dispatched readers; GitHub v1 fixtures also live in integrations/github-events/fixtures",
   },
   {
     table: "outbox_messages",

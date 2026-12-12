@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { parseUuidV7 } from "@/common/contracts/uuid-v7";
+import { runWithBackgroundTaskHost } from "@/lib/background-tasks";
+import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { unwrapAsync } from "tests/utils";
@@ -198,19 +199,24 @@ describe("GitHub close starts ready work", () => {
         const signature = createHmac("sha256", WEBHOOK_SECRET)
           .update(rawBody)
           .digest("hex");
-        const response = await app.handle(
+        const tasks: Promise<unknown>[] = [];
+        const response = await runWithBackgroundTaskHost({
+          waitUntil: (task) => { tasks.push(task); },
+        }, () => app.handle(
           new Request("http://localhost/api/integrations/github/webhook", {
             method: "POST",
             headers: {
               "content-type": "application/json",
               "x-github-event": "issues",
+              "x-github-delivery": createUuidV7(),
               "x-hub-signature-256": `sha256=${signature}`,
             },
             body: rawBody,
           }),
-        );
+        ));
+        await Promise.all(tasks);
         expect(response.status).toBe(200);
-        expect(await response.json()).toEqual({ ok: true, applied: true });
+        expect(await response.json()).toEqual({ ok: true });
       };
 
       await deliver(1, "opened", "2026-04-01T00:00:00Z");

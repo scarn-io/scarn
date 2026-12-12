@@ -21,7 +21,13 @@ import {
   systemTimeProvider,
   type TimeProvider,
 } from "@scarn/core/lib/time-provider";
-import { projectMemberships, taskRuns, tasks } from "@scarn/core/lib/db/schema";
+import {
+  projectMemberships,
+  taskRuns,
+  tasks,
+  conversations,
+  stepDefinitions,
+} from "@scarn/core/lib/db/schema";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import {
@@ -1123,9 +1129,14 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         sessionObjectKey: taskRuns.sessionObjectKey,
         sessionSizeBytes: taskRuns.sessionSizeBytes,
         taskLive: sql<boolean>`${tasks.status} not in ('succeeded', 'failed', 'cancelled')`,
+        resumeStepKey: sql<
+          string | null
+        >`case when ${conversations.key} is not null then ${stepDefinitions.key} else null end`,
       })
       .from(taskRuns)
       .innerJoin(tasks, eq(tasks.id, taskRuns.taskId))
+      .leftJoin(conversations, eq(conversations.id, tasks.conversationId))
+      .leftJoin(stepDefinitions, eq(stepDefinitions.id, tasks.stepDefinitionId))
       .where(
         and(
           isNotNull(taskRuns.sessionObjectKey),
@@ -1140,8 +1151,9 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         asc(taskRuns.turn),
         asc(taskRuns.attempt),
       );
-    return rows.map((row) => ({
+    return rows.map(({ resumeStepKey, ...row }) => ({
       ...row,
+      ...(resumeStepKey === null ? {} : { resumeStepKey }),
       id: parseUuidV7(row.id),
       projectId: parseUuidV7(row.projectId),
       taskId: parseUuidV7(row.taskId),

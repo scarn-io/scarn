@@ -50,6 +50,48 @@ function untyped(config: object): AutomationDefinition {
 }
 
 describe("slack.mention rules", () => {
+  test("canonical Slack authoring preserves legacy compiled output", () => {
+    const automation = defineAutomation({
+      key: "canonical-slack",
+      scope: "project",
+      rules: [
+        onEvent({
+          key: "mentions",
+          event: "integrations.slack.mention",
+          routes: [
+            {
+              when: (r) => equal(r.thread.isNew, true),
+              to: (r) =>
+                slackRequest({
+                  request: r.mention.text,
+                  threadKey: r.thread.key,
+                }),
+            },
+          ],
+          otherwise: skip,
+        }),
+      ],
+    });
+    expect(automation.document.rules[0]?.event).toBe("integrations.slack.mention");
+    expect(automationDocumentSchema.parse(automation.document)).toEqual(
+      automation.document,
+    );
+    expect(() =>
+      defineAutomation({
+        key: "bad-canonical-slack",
+        scope: "project",
+        rules: [
+          onEvent({
+            key: "mentions",
+            event: "integrations.slack.mention",
+            // @ts-expect-error canonical Slack rules cannot start steps
+            to: plan,
+          }),
+        ],
+      }),
+    ).toThrow(PipelineBuildError);
+  });
+
   test("is about no work item", () => {
     expect(eventHasWorkItem("slack.mention")).toBe(false);
     expect(eventHasWorkItem("schedule")).toBe(false);
@@ -77,7 +119,7 @@ describe("slack.mention rules", () => {
       rules: [
         {
           key: "answer-mentions",
-          event: "slack.mention",
+          event: "integrations.slack.mention",
           next: {
             routes: [
               {

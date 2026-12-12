@@ -10,7 +10,8 @@ import {
 import { readStoredConversationMessageExternalAuthor } from "@scarn/core/conversations/conversation/contracts/conversation-message-author-stored";
 import { readStoredChatDefaults } from "@scarn/core/conversations/chat-config/contracts/chat-config-stored";
 import { readStoredManagedConnectionDiscovery } from "@scarn/core/connections/managed-mcp-connection/contracts/managed-connection-discovery-stored";
-import { readStoredGitHubInstallationRepositories } from "@scarn/core/integrations/github-installation/contracts/github-installation-repositories-stored";
+import { readStoredGitHubInstallationGrants } from "@scarn/core/integrations/github-installation/contracts/github-installation-grants-stored";
+import { readStoredInboundEventPayload } from "@scarn/core/integrations/inbound-events/contracts/inbound-event-payload-stored";
 import { readProjectIntegrationRow } from "@scarn/core/integrations/project-integration/infra/drizzle-project-integration-repo";
 import { readStoredAutomationDocument } from "@scarn/core/pipeline-definitions/automation/contracts/automation-document-stored";
 import { readStoredEnvironmentContent } from "@scarn/core/pipeline-definitions/environment/contracts/environment-content-stored";
@@ -206,14 +207,18 @@ const auditors: Record<string, TableAuditor> = {
   ),
   github_installations: auditTable(
     schema.githubInstallations,
-    "readStoredGitHubInstallationRepositories",
-    (row) =>
-      readStoredGitHubInstallationRepositories(row.selectedRepositoriesJson),
+    "readStoredGitHubInstallationGrants",
+    (row) => readStoredGitHubInstallationGrants(row.schemaVersion, row),
   ),
   conversation_messages: auditTable(
     schema.conversationMessages,
     "readStoredConversationMessageExternalAuthor",
     (row) => readStoredConversationMessageExternalAuthor(row.authorExternalJson),
+  ),
+  inbound_events: auditTable(
+    schema.inboundEvents,
+    "readStoredInboundEventPayload",
+    (row) => readStoredInboundEventPayload(row.schemaVersion, row),
   ),
   outbox_messages: auditTable(
     schema.outboxMessages,

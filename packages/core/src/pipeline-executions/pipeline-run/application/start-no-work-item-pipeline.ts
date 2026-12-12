@@ -26,6 +26,7 @@ export type StartNoWorkItemPipelineCommand = {
   pipelineKey: string;
   /** The resolved target args. */
   input: AnyJsonObject;
+  conversationKey?: string | null | undefined;
   owner: RunOwner;
   limit: RunLimit;
   starter: Extract<PipelineRunStarter, { automationId: UuidV7 }>;
@@ -83,6 +84,7 @@ export const startNoWorkItemPipeline = async (
       pipeline: handle.id,
       workItemId: null,
       input: command.input,
+      conversationKey: command.conversationKey,
       startedBy: command.starter,
       hold,
     },

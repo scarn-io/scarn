@@ -68,6 +68,24 @@ const storedNextV1Schema = z.object({
   otherwise: storedTargetV1Schema.optional(),
 });
 
+const storedIntegrationTargetV1Schema = z.discriminatedUnion("kind", [
+  z.object(stepTargetShape).omit({ on: true }),
+  z.object(pipelineTargetShape).omit({ on: true }),
+  z.object(skipTargetShape),
+]);
+
+const storedIntegrationNextV1Schema = z.object({
+  match: z.enum(["first", "all"]).transform(() => "first" as const).optional(),
+  routes: z.array(
+    z.discriminatedUnion("kind", [
+      z.object({ ...when, ...stepTargetShape }).omit({ on: true }),
+      z.object({ ...when, ...pipelineTargetShape }).omit({ on: true }),
+      z.object({ ...when, ...skipTargetShape }),
+    ]),
+  ),
+  otherwise: storedIntegrationTargetV1Schema.optional(),
+});
+
 /** Rules published before rule keys were required have none; see {@link defaultRuleKey}. */
 const storedRuleKeySchema = z.string().optional();
 
@@ -96,8 +114,38 @@ const storedRuleV1Schema = z.discriminatedUnion("event", [
   }),
   z.object({
     key: storedRuleKeySchema,
-    event: z.literal("slack.mention"),
+    event: z
+      .enum(["slack.mention", "integrations.slack.mention"])
+      .transform(() => "integrations.slack.mention" as const),
     next: storedNextV1Schema,
+  }),
+  z.object({
+    key: storedRuleKeySchema,
+    event: z.enum([
+      "integrations.github.issues",
+      "integrations.github.issue_comment",
+      "integrations.github.pull_request",
+      "integrations.github.workflow_run",
+      "integrations.github.check_suite",
+    ]),
+    concurrency: z
+      .object({ max: z.number(), waiting: z.number() })
+      .default({ max: 3, waiting: 20 }),
+    concurrencyGroups: z.array(z.string()).optional(),
+    conversation: z
+      .object({
+        key: z.union([
+          z.string(),
+          z.object({ value: z.string() }),
+          z.object({
+            concat: z.array(
+              z.union([z.string(), z.object({ value: z.string() })]),
+            ),
+          }),
+        ]),
+      })
+      .optional(),
+    next: storedIntegrationNextV1Schema,
   }),
 ]);
 

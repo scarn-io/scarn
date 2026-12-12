@@ -1,13 +1,16 @@
-import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
+import type { InboundEventRepo } from "../../inbound-events/application/inbound-event-repo";
+import {
+  receiveInboundEvent,
+  type ReceiveInboundEventResult,
+} from "../../inbound-events/application/receive-inbound-event";
 import {
   receiveSlackInboundEvent,
   type SlackEventPayload,
 } from "../domain/slack-inbound-event";
-import type { SlackInboundEventRepo } from "./slack-inbound-event-repo";
+import { slackEventToStored, type SlackEventReceipt } from "./slack-event-receive-adapter";
 
-export type ReceiveSlackEventResult =
-  { outcome: "stored"; id: UuidV7 } | { outcome: "duplicate" };
+export type ReceiveSlackEventResult = ReceiveInboundEventResult<SlackEventReceipt>;
 
 /**
  * Stores a verified event callback in the inbox. A delivery whose
@@ -17,16 +20,16 @@ export type ReceiveSlackEventResult =
 export const receiveSlackEvent = async (
   input: { eventId: string; teamId: string; payload: SlackEventPayload },
   deps: {
-    slackInboundEventRepo: SlackInboundEventRepo;
+    inboundEventRepo: Pick<InboundEventRepo, "insertIfNew">;
     timeProvider: TimeProvider;
   },
-): Promise<ReceiveSlackEventResult> => {
-  const event = receiveSlackInboundEvent({
-    ...input,
-    receivedAt: deps.timeProvider.now(),
+): Promise<ReceiveSlackEventResult> =>
+  receiveInboundEvent(input, {
+    ...deps,
+    adapter: {
+      verify: (value) => ({ kind: "accepted", value }),
+      identify: (value) => ({ kind: "accepted", value }),
+      toStored: (value, receivedAt) =>
+        slackEventToStored(receiveSlackInboundEvent({ ...value, receivedAt })),
+    },
   });
-  const stored = await deps.slackInboundEventRepo.insertIfNew(event);
-  return stored
-    ? { outcome: "stored", id: event.id }
-    : { outcome: "duplicate" };
-};

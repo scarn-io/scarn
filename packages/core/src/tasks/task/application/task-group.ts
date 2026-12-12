@@ -37,7 +37,8 @@
  * their transaction, so two of them in parallel take turns, see each other's
  * Tasks and never deadlock.
  */
-import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import { type EventRuleAdmissionOwner } from "@scarn/core/pipeline-executions/pipeline-run/infra/event-rule-admission-queries";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
@@ -55,14 +56,19 @@ import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-ru
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import type { ChatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
+import type { StandaloneConversationTurnRepo } from "@scarn/core/conversations/conversation/application/standalone-conversation-turn-repo";
 import type { TaskEntity } from "../domain/task-entity";
-import { limitedInLockOrder } from "./concurrency-group-lock-order";
-import type { TaskPipelineRunPort } from "./task-pipeline-run-port";
-import { followUpRunBase, holdsFloor } from "./follow-up";
-import { takePromotable } from "./task-group-promotion";
 import {
-  scopedToTask,
+  TaskGroupAdmission,
+  type TaskGroupArrivalOptions,
+} from "./task-group-admission";
+import type { TaskPipelineRunPort } from "./task-pipeline-run-port";
+import { admitGroupedFollowUp } from "./task-group-admit-follow-up";
+import { membershipsOfTask } from "./task-group-memberships";
+import { takePromotableInGroups } from "./task-group-promotion";
+import {
   scopeText,
+  fullGroupText,
   type FullConcurrencyGroup,
 } from "./task-group-scope";
 import {
@@ -107,16 +113,6 @@ export type ConcurrencyGroupHolder = {
   href: string;
 };
 
-const isSlotWaiting = (task: TaskEntity): boolean =>
-  task.status === "waiting_for_concurrency_slot";
-
-const holderOf = (task: TaskEntity): ConcurrencyGroupHolder => ({
-  taskId: task.id,
-  name: task.name,
-  state: isSlotWaiting(task) ? "waiting" : "running",
-  href: `runs/tasks/${task.id}`,
-});
-
 /** Where a Task that arrives at its group goes. */
 export type Arrival =
   | { decision: "admit" }
@@ -131,31 +127,6 @@ export type Arrival =
       heldBy: UuidV7[];
       holders: ConcurrencyGroupHolder[];
     };
-
-const fullGroupText = (group: FullConcurrencyGroup) => {
-  switch (group.kind) {
-    case "step":
-      return {
-        message: `The concurrency group of step "${group.name}" ${scopeText(group)} is full`,
-        meta: { stepKey: group.name },
-      };
-    case "schedule":
-      return {
-        message: `The concurrency group of schedule ${group.name} is full`,
-        meta: { scheduleId: group.name },
-      };
-    case "named":
-      return {
-        message: `The concurrency group "${group.name}" is full`,
-        meta: {},
-      };
-    case "chat":
-      return {
-        message: `The chat concurrency group of ${group.name} is full`,
-        meta: {},
-      };
-  }
-};
 
 const holderText = (holder: ConcurrencyGroupHolder) =>
   `${holder.name ?? `Task ${holder.taskId}`} is ${holder.state}`;
@@ -228,6 +199,14 @@ export class ConcurrencyGroupFullError extends CoreError {
  * is none.
  */
 export type TaskDeclarers = {
+  eventRule?:
+    | {
+        eventRuleId: UuidV7;
+        concurrency: { max: number; waiting: number };
+        concurrencyGroupKeys: readonly string[];
+      }
+    | null
+    | undefined;
   /** For a follow-up, the Task it follows: the follow-up joins its group instances. */
   followed?: { taskId: UuidV7 } | undefined;
   step: {
@@ -262,6 +241,18 @@ const scopeOf = (
   per === "project" ? "" : (task.workItemId ?? task.pipelineRunId);
 
 export type TaskGroupDeps = {
+  eventOwnerWakeup?: (
+    owner: EventRuleAdmissionOwner,
+    tx: DbExecutor,
+  ) => Promise<void>;
+  wakeEventOwnersInGroups?: (
+    groups: readonly ConcurrencyGroupKey[],
+    tx: DbExecutor,
+  ) => Promise<void>;
+  standaloneConversationTurnRepo?: Pick<
+    StandaloneConversationTurnRepo,
+    "countReservations"
+  >;
   taskRepo: TaskRepo;
   concurrencyGroupRepo: Pick<
     ConcurrencyGroupRepo,
@@ -275,7 +266,11 @@ export type TaskGroupDeps = {
 };
 
 export class TaskGroup {
-  constructor(private readonly deps: TaskGroupDeps) {}
+  private readonly admission: TaskGroupAdmission;
+
+  constructor(private readonly deps: TaskGroupDeps) {
+    this.admission = new TaskGroupAdmission(deps, ConcurrencyGroupFullError);
+  }
 
   /**
    * The groups a new Task joins: every group its declarers declare for
@@ -321,6 +316,18 @@ export class TaskGroup {
         }),
       );
     }
+    if (declarers.eventRule) {
+      declared.push(
+        ConcurrencyGroupEntity.create({
+          projectId: task.projectId,
+          kind: "event_rule",
+          name: declarers.eventRule.eventRuleId,
+          per: "project",
+          limit: declarers.eventRule.concurrency,
+          now,
+        }),
+      );
+    }
     if (declarers.chat?.limit) {
       declared.push(
         ConcurrencyGroupEntity.create({
@@ -343,6 +350,7 @@ export class TaskGroup {
       ...new Set([
         ...(declarers.step?.namedGroups ?? []),
         ...(declarers.schedule?.concurrencyGroupKeys ?? []),
+        ...(declarers.eventRule?.concurrencyGroupKeys ?? []),
         ...(declarers.chat?.namedGroup ? [declarers.chat.namedGroup] : []),
       ]),
     ];
@@ -355,7 +363,7 @@ export class TaskGroup {
       );
     }
     const memberships: TaskMembership[] = declarers.followed
-      ? await this.membershipsOf(declarers.followed.taskId, tx)
+      ? await membershipsOfTask(declarers.followed.taskId, this.deps, tx)
       : [];
     for (const group of groups) {
       const scope = scopeOf(group.per, task);
@@ -370,50 +378,13 @@ export class TaskGroup {
     return memberships;
   }
 
-  /** The group instances `taskId` is in, as memberships a new Task can join. */
-  private async membershipsOf(
-    taskId: UuidV7,
-    tx: DbExecutor,
-  ): Promise<TaskMembership[]> {
-    const keys = await this.deps.taskRepo.listMemberships(taskId, tx);
-    const rows = await this.deps.concurrencyGroupRepo.loadMany(
-      keys.map((key) => key.groupId),
-      tx,
-    );
-    return keys.flatMap((key) => {
-      const group = rows.find((row) => row.id === key.groupId);
-      return group ? [{ group, scope: key.scope }] : [];
-    });
-  }
-
   /**
    * An ended Task reacquires a place in every group it's in, all or nothing,
    * never joining a waiting queue; throws `ConcurrencyGroupFullError` naming
    * the first full group in lock order.
    */
   async reacquire(task: TaskEntity, tx: DbExecutor): Promise<void> {
-    const groups = limitedInLockOrder(
-      await this.deps.taskRepo.listMemberships(task.id, tx),
-    );
-    if (groups.length === 0) {
-      return;
-    }
-    await this.deps.taskRepo.lockConcurrencyGroups(groups, tx);
-    for (const group of groups) {
-      const live = await this.deps.taskRepo.listLiveInConcurrencyGroup(
-        group,
-        tx,
-      );
-      const holding = live.filter(
-        (each) => each.id !== task.id && !isSlotWaiting(each),
-      );
-      if (holding.length >= (group.max ?? Infinity)) {
-        throw new ConcurrencyGroupFullError(
-          scopedToTask(group, task),
-          holding.map((each) => each.id),
-        );
-      }
-    }
+    await this.admission.reacquire(task, tx);
   }
 
   /**
@@ -430,34 +401,9 @@ export class TaskGroup {
   async arrive(
     memberships: readonly TaskMembership[],
     tx: DbExecutor,
-    { leaving = [] }: { leaving?: readonly UuidV7[] } = {},
+    options: TaskGroupArrivalOptions = {},
   ): Promise<Arrival> {
-    const groups = limitedInLockOrder(memberships.map(concurrencyGroupKeyOf));
-    if (groups.length === 0) {
-      return { decision: "admit" };
-    }
-    await this.deps.taskRepo.lockConcurrencyGroups(groups, tx);
-    const gone = new Set<string>(leaving);
-    let arrival: Arrival = { decision: "admit" };
-    for (const group of groups) {
-      const live = (
-        await this.deps.taskRepo.listLiveInConcurrencyGroup(group, tx)
-      ).filter((task) => !gone.has(task.id));
-      const holding = live.filter((task) => !isSlotWaiting(task));
-      if (holding.length < (group.max ?? Infinity)) {
-        continue;
-      }
-      if (live.length - holding.length >= (group.waiting ?? 0)) {
-        return {
-          decision: "drop",
-          group,
-          heldBy: holding.map((task) => task.id),
-          holders: live.map(holderOf),
-        };
-      }
-      arrival = { decision: "wait" };
-    }
-    return arrival;
+    return this.admission.arrive(memberships, tx, options);
   }
 
   /**
@@ -470,7 +416,60 @@ export class TaskGroup {
    * item has none to wait for.
    */
   async ended(task: TaskEntity, tx: DbExecutor): Promise<void> {
-    const promoted = await takePromotable(task, this.deps, tx);
+    const groups = await this.deps.taskRepo.listMemberships(task.id, tx);
+    await this.promote(groups, tx);
+  }
+
+  async released(
+    memberships: readonly TaskMembership[],
+    tx: DbExecutor,
+  ): Promise<void> {
+    await this.promote(memberships.map(concurrencyGroupKeyOf), tx);
+  }
+
+  /** Only the fresh owner scheduler calls this, with the owner mutex already held. */
+  async promoteEventTask(
+    taskId: UuidV7,
+    owner: EventRuleAdmissionOwner,
+    tx: DbExecutor,
+  ): Promise<boolean> {
+    const task = await this.deps.taskRepo.lock(taskId, tx);
+    if (
+      !task ||
+      task.projectId !== owner.projectId ||
+      task.startedByEventRuleId !== owner.eventRuleId ||
+      task.pipelineRunId !== null ||
+      task.status !== "waiting_for_concurrency_slot"
+    )
+      return false;
+    const memberships = await membershipsOfTask(taskId, this.deps, tx);
+    const arrival = await this.arrive(memberships, tx, { leaving: [taskId] });
+    if (arrival.decision !== "admit") return false;
+    await this.startPromoted([task], tx);
+    return true;
+  }
+
+  private async promote(
+    groups: readonly ConcurrencyGroupKey[],
+    tx: DbExecutor,
+  ): Promise<void> {
+    for (const group of groups) {
+      if (group.kind === "event_rule") {
+        await this.deps.eventOwnerWakeup?.(
+          { projectId: group.projectId, eventRuleId: parseUuidV7(group.name) },
+          tx,
+        );
+      }
+    }
+    const promoted = await takePromotableInGroups(groups, this.deps, tx);
+    await this.startPromoted(promoted, tx);
+    await this.deps.wakeEventOwnersInGroups?.(groups, tx);
+  }
+
+  private async startPromoted(
+    promoted: readonly TaskEntity[],
+    tx: DbExecutor,
+  ): Promise<void> {
     if (promoted.length === 0) {
       return;
     }
@@ -492,7 +491,7 @@ export class TaskGroup {
     const now = this.deps.timeProvider.now();
     for (const each of promoted) {
       if (each.isFollowUp) {
-        await this.admitFollowUp(each, now, tx);
+        await admitGroupedFollowUp(each, now, this.deps, tx);
         continue;
       }
       const visit =
@@ -512,40 +511,6 @@ export class TaskGroup {
         const run = await this.deps.taskRunRepo.create(admitted.run, tx);
         this.deps.workNotifier.enqueued(run.projectId);
       }
-    }
-  }
-
-  /**
-   * A follow-up let in by promotion: it never waits for its work item
-   * (decision 28 of `docs/plans/conversations-never-end.md`), and waits for
-   * its turn (`waiting_for_turn`) while another Task of its conversation
-   * has the floor; otherwise its first run starts where the Task it
-   * follows left off.
-   */
-  private async admitFollowUp(
-    task: TaskEntity,
-    now: Date,
-    tx: DbExecutor,
-  ): Promise<void> {
-    const live =
-      task.conversationId === null
-        ? []
-        : await this.deps.taskRepo.listLiveByConversationId(
-            task.conversationId,
-            tx,
-          );
-    const turnRunning = live.some(
-      (each) => each.id !== task.id && holdsFloor(each),
-    );
-    const base =
-      task.previousTaskId === null || turnRunning
-        ? {}
-        : await followUpRunBase(task.previousTaskId, this.deps, tx);
-    const admitted = task.admit({ blocked: false, turnRunning, ...base, now });
-    await this.deps.taskRepo.save(admitted.task, tx);
-    if (admitted.run) {
-      const run = await this.deps.taskRunRepo.create(admitted.run, tx);
-      this.deps.workNotifier.enqueued(run.projectId);
     }
   }
 }

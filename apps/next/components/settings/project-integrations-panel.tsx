@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import NextLink from "next/link";
 import {
   Alert,
   Button,
   Card,
   CardContent,
+  Link,
   Stack,
   Typography,
 } from "@mui/material";
@@ -36,6 +38,10 @@ import {
 } from "./project-integration-card";
 import { ProjectSlackIntegrationCard } from "./project-slack-integration-card";
 import { slackUninstallFlash } from "./slack-install-flash";
+import {
+  ReadinessError,
+  useProjectReadiness,
+} from "@/components/integrations/github-readiness";
 
 export type { ProjectIntegrationView } from "./project-integration-card";
 
@@ -70,6 +76,7 @@ export function ProjectIntegrationsPanel({
 }) {
   const router = useRouter();
   const projectPath = useProjectPath();
+  const readiness = useProjectReadiness(projectId);
   const [integrations, setIntegrations] = useState(initialIntegrations);
   const [slackIntegrations, setSlackIntegrations] = useState(
     initialSlackIntegrations,
@@ -203,6 +210,21 @@ export function ProjectIntegrationsPanel({
 
   return (
     <Stack spacing={2}>
+      {readiness.allowed ? (
+        <Link
+          component={NextLink}
+          href={projectPath("settings", "deliveries")}
+          variant="body2"
+        >
+          View recent deliveries →
+        </Link>
+      ) : null}
+      {readiness.error ? <ReadinessError onRetry={readiness.refresh} /> : null}
+      {readiness.allowed && !readiness.data && !readiness.error ? (
+        <Typography variant="caption" color="text.secondary">
+          Checking integration readiness…
+        </Typography>
+      ) : null}
       {flashMessage ? (
         <Alert severity={flashMessage.severity}>{flashMessage.text}</Alert>
       ) : null}
@@ -305,6 +327,11 @@ export function ProjectIntegrationsPanel({
             <ProjectIntegrationCard
               key={integration.id}
               integration={integration}
+              waitingAutomations={
+                readiness.data?.integrations.find(
+                  (entry) => entry.kind === "github_app",
+                )?.waitingAutomations ?? []
+              }
               isSyncing={syncingId === integration.id}
               disabled={isPending}
               importSchedules={

@@ -11,9 +11,9 @@ import { describe, expect, test } from "bun:test";
 import { inArray } from "drizzle-orm";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
-import { slackInboundEvents, slackInstallStateNonces } from "@/lib/db/schema";
+import { inboundEvents, slackInstallStateNonces } from "@/lib/db/schema";
 import { pruneSlackEvents } from "@/integrations/slack-events/application/prune-slack-events";
-import { DrizzleSlackInboundEventRepo } from "@/integrations/slack-events/infra/drizzle-slack-inbound-event-repo";
+import { SlackInboundEventTestRepo } from "tests/integrations/support/slack-inbound-event-repo";
 import { DrizzleSlackInstallStateNonceStore } from "@/integrations/slack-installation/infra/drizzle-slack-installation-repo";
 import { fixedTimeProvider } from "tests/utils";
 
@@ -27,16 +27,14 @@ const seedEvent = async (
 ) => {
   const eventId = `EvPrune${createUuidV7()}`;
   await getDb()
-    .insert(slackInboundEvents)
+    .insert(inboundEvents)
     .values({
       id: createUuidV7(),
-      eventId,
-      teamId: "TPRUNE",
-      slackUserId: null,
+      externalId: eventId,
       type: "app_mention",
       schemaVersion: 1,
       payloadJson: { type: "app_mention" },
-      status,
+      status: status === "received" ? "received" : "processed",
       receivedAt: daysAgo(receivedAgoDays),
       processedAt: status === "received" ? null : daysAgo(receivedAgoDays),
     });
@@ -66,7 +64,7 @@ describe("Slack events prune", () => {
     const liveNonce = await seedNonce(-0.01);
 
     const result = await pruneSlackEvents({
-      slackInboundEventRepo: new DrizzleSlackInboundEventRepo(),
+      slackInboundEventRepo: new SlackInboundEventTestRepo(),
       slackInstallStateNonces: new DrizzleSlackInstallStateNonceStore(),
       timeProvider: fixedTimeProvider(NOW),
       batchSize: 2,
@@ -76,10 +74,10 @@ describe("Slack events prune", () => {
     expect(result.nonces).toBeGreaterThanOrEqual(2);
     expect(result.batches).toBeGreaterThanOrEqual(3);
     const events = await getDb()
-      .select({ eventId: slackInboundEvents.eventId })
-      .from(slackInboundEvents)
+      .select({ eventId: inboundEvents.externalId })
+      .from(inboundEvents)
       .where(
-        inArray(slackInboundEvents.eventId, [...oldEvents, ...recentEvents]),
+        inArray(inboundEvents.externalId, [...oldEvents, ...recentEvents]),
       );
     expect(events.map((row) => row.eventId).sort()).toEqual(
       [...recentEvents].sort(),
@@ -94,7 +92,7 @@ describe("Slack events prune", () => {
 
     expect(
       await pruneSlackEvents({
-        slackInboundEventRepo: new DrizzleSlackInboundEventRepo(),
+        slackInboundEventRepo: new SlackInboundEventTestRepo(),
         slackInstallStateNonces: new DrizzleSlackInstallStateNonceStore(),
         timeProvider: fixedTimeProvider(NOW),
       }),
