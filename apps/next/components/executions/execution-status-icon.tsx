@@ -1,15 +1,9 @@
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import ErrorIcon from "@mui/icons-material/Error";
-import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
-import PanToolOutlinedIcon from "@mui/icons-material/PanToolOutlined";
-import {
-  Box,
-  CircularProgress,
-  Tooltip,
-  type SvgIconProps,
-} from "@mui/material";
+import { Box, Tooltip, type SvgIconProps } from "@mui/material";
 import type { PipelineExecutionContract } from "@scarn/api/frontend-contracts";
+import { StatusGlyph } from "@/components/common/status-glyph";
 
 type Status = PipelineExecutionContract["status"];
 
@@ -24,9 +18,9 @@ const STATUS_ICONS: Record<Status, React.ReactNode> = {
   succeeded: renderIcon(CheckCircleIcon, "success"),
   failed: renderIcon(ErrorIcon, "error"),
   cancelled: renderIcon(CancelOutlinedIcon, "disabled"),
-  queued: renderIcon(HourglassEmptyIcon, "disabled"),
-  running: <CircularProgress size={18} thickness={5} />,
-  waiting: renderIcon(PanToolOutlinedIcon, "warning"),
+  queued: <StatusGlyph kind="queued" size={22} />,
+  running: <StatusGlyph kind="inProgress" size={18} />,
+  waiting: <StatusGlyph kind="waitingOnPerson" size={22} />,
 };
 
 const STATUS_LABELS: Record<Status, string> = {
@@ -56,9 +50,9 @@ export function getExecutionStatusColor(
     case "failed":
       return "error.main";
     case "waiting":
+    case "running":
       return "warning.main";
     case "queued":
-    case "running":
     case "cancelled":
       return "text.secondary";
   }

@@ -7,8 +7,9 @@
  * once opened.
  */
 
-import { Box, CircularProgress, Stack, Typography } from "@mui/material";
+import { Box, Stack, Typography } from "@mui/material";
 import type { ConversationMessageContract } from "@scarn/api/frontend-contracts";
+import { StatusGlyph } from "@/components/common/status-glyph";
 import { formatElapsedMs } from "./elapsed";
 import { formatClockTime } from "./format-datetime";
 import { NO_FOLLOW, RunBody } from "./run-body";
@@ -58,7 +59,7 @@ export function RunDivider({
       <Box sx={{ flex: 1, borderTop: 1, borderColor: "divider" }} />
       <Stack direction="row" alignItems="center" spacing={0.75}>
         {run.status === "running" ? (
-          <CircularProgress size={10} thickness={5} />
+          <StatusGlyph kind="inProgress" size={10} />
         ) : null}
         <Typography variant="caption" sx={{ color: "text.secondary" }}>
           {runDividerLabel(cause, run)}

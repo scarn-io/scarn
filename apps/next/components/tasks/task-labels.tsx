@@ -1,6 +1,7 @@
 /** Shared display pieces for Tasks: status chip and source label. */
 import { Chip, type ChipProps } from "@mui/material";
 import { assertNever } from "@scarn/core/lib/assert-never";
+import { StatusGlyph } from "@/components/common/status-glyph";
 import type { TaskStatus, TaskSummary } from "./task-api";
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -28,12 +29,31 @@ const STATUS_COLORS: Record<TaskStatus, ChipProps["color"]> = {
 };
 
 export function TaskStatusChip({ status }: { status: TaskStatus }) {
+  const kind =
+    status === "running"
+      ? "inProgress"
+      : status === "waiting_for_person"
+        ? "waitingOnPerson"
+        : status === "queued" ||
+            status === "waiting_for_concurrency_slot" ||
+            status === "waiting_for_work" ||
+            status === "waiting_for_turn"
+          ? "queued"
+          : undefined;
+
   return (
     <Chip
       size="small"
       variant="outlined"
       color={STATUS_COLORS[status]}
       label={TASK_STATUS_LABELS[status]}
+      icon={
+        kind ? (
+          <span style={{ display: "inline-flex" }}>
+            <StatusGlyph kind={kind} size={16} />
+          </span>
+        ) : undefined
+      }
     />
   );
 }

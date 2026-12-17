@@ -68,6 +68,11 @@ export function WorkItemStatusRing({
           border: 2,
           borderColor: color,
           bgcolor: status === "closed" ? color : undefined,
+          backgroundImage:
+            status === "in_progress"
+              ? (theme) =>
+                  `linear-gradient(to right, ${theme.palette.warning.main} 50%, transparent 50%)`
+              : undefined,
           flexShrink: 0,
         }}
       />
