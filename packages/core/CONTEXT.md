@@ -29,8 +29,16 @@ _Avoid_: shared limit, global group
 That a Task is in one instance of a concurrency group: the group and the Task's `per` value (its work item, or none for a per-project group). A Task's memberships are stored when it's created and never change; retries, continuations and promotions reuse them.
 
 **Grant request**:
-A Task's agent asking a person for more step grants during the Task. The Task waits for a person as for any hand-over, and the person approves all of the requested grants, some or none. Its outcome is `approved` (all or some), `denied`, `unanswered` (the person replied without deciding) or `withdrawn` (the Task was cancelled). Approved grants are added to that Task's grants for the rest of the Task, never to the step. User-facing copy says "access": "The agent is asking for more access". See `docs/adr/0019-tasks-gain-grants-by-approval.md`.
+A Task's agent asking a person for more grants during the Task: step grants, or the **Repo grant**. The Task waits for a person as for any hand-over, and the person approves all of the requested grants, some or none. Its outcome is `approved` (all or some), `denied`, `unanswered` (the person replied without deciding) or `withdrawn` (the Task was cancelled). Approved grants are added to that Task's grants for the rest of the Task, never to the step. A chat may ask only for the repo grant: its turn ends with the request pending, and approving it starts a follow-up Task that holds the grant. Approving the repo grant needs `code:write`. User-facing copy says "access": "The agent is asking for more access". See `docs/adr/0019-tasks-gain-grants-by-approval.md` and `docs/adr/0031-repo-write-is-a-task-grant.md`.
 _Avoid_: permission request (a permission is the user's, see **Project permission**), escalation
+
+**Repo grant**:
+The Task grant that lets its runs write to the project's repo (`{ resource: "repo", action: "write", scope: "self" }`). A Task without it reads only; reading needs no grant. A Task holds it from creation when its step uses `Repo.readWrite`, or when it's a chat with git credentials started by someone with `code:write`; otherwise it gains it only by a person approving a grant request. Follow-ups keep it. Only a worker whose owner has `code:write` can claim a run whose Task holds it. See `docs/adr/0031-repo-write-is-a-task-grant.md`.
+_Avoid_: push permission (a permission is a role's), write access (ambiguous)
+
+**Credential source**:
+Where a run's git credential comes from: `host` (the worker machine's own git credentials), `project` (a short-lived token from the project's GitHub App, as much as the Task holds) or, later, `user`. The worker setting `SCARN_GIT_CREDENTIAL_SOURCE` picks it; `auto` uses `project` when the project's App covers the run's repo and `host` otherwise. See `packages/worker/docs/adr/0001-container-git-credentials-relay.md`.
+_Avoid_: credential (alone; that's a user's integration secret), token source
 
 **Requested grant** / **approved grant**:
 The grants a grant request asks for, and the subset of them a person approved.
@@ -234,8 +242,12 @@ _Avoid_: CDN, artifact domain, user-content domain (in prose), bucket (bytes are
 A `<resource>:<action>` string that a check asks for on a project. Every resource has exactly two actions, `read` and `write`; there is no `create`, `update` or `delete`. A finer permission is added only when a role needs it. On a public project, only `:read` permissions fall back to anyone. See `docs/adr/0017-project-permissions-read-write.md`.
 _Avoid_: scope (that's a step grant's), grant (that's a step's or a managed connection's)
 
+**`code:write`**:
+The project permission to hold or approve a **Repo grant**, and to claim a run whose Task holds one: "may get code written to the repo". The `write` role and `admin` have it. Starting a `readWrite` step needs it; a chat started without it starts read-only. See `docs/adr/0031-repo-write-is-a-task-grant.md`.
+_Avoid_: push permission
+
 **Project role**:
-The name a membership or invite stores (`read`, `write` or `admin`); its project permissions are resolved from it at read time. `read` grants every `:read`; `write` adds `work-items:write`, `comments:write`, `executions:write` and `work-item-platform-comment:write`; `admin` grants everything. A step's grants only narrow what the claiming user's role allows.
+The name a membership or invite stores (`read`, `write` or `admin`); its project permissions are resolved from it at read time. `read` grants every `:read`; `write` adds `work-items:write`, `comments:write`, `executions:write`, `work-item-platform-comment:write` and `code:write`; `admin` grants everything. A step's grants only narrow what the claiming user's role allows.
 _Avoid_: access level, permission set
 
 **Step feature**:

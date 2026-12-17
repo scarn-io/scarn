@@ -4,6 +4,10 @@ export type MintInstallationTokenInput = {
   appId: string;
   privateKey: string;
   installationId: string;
+  /** Narrows the token to these repositories (GitHub's `repository_ids`). */
+  repositoryIds?: number[] | undefined;
+  /** Narrows the token to these permissions, e.g. `{ contents: "read" }`. */
+  permissions?: Record<string, "read" | "write"> | undefined;
   now?: Date;
   fetchImpl?: typeof fetch;
 };
@@ -29,14 +33,30 @@ export class GitHubInstallationTokenError extends Error {
   }
 }
 
+const requestBody = (
+  repositoryIds: number[] | undefined,
+  permissions: Record<string, "read" | "write"> | undefined,
+): string | undefined => {
+  if (repositoryIds === undefined && permissions === undefined) {
+    return undefined;
+  }
+  return JSON.stringify({
+    ...(repositoryIds === undefined ? {} : { repository_ids: repositoryIds }),
+    ...(permissions === undefined ? {} : { permissions }),
+  });
+};
+
 export const mintGitHubInstallationToken = async ({
   appId,
   privateKey,
   installationId,
+  repositoryIds,
+  permissions,
   now = new Date(),
   fetchImpl = fetch,
 }: MintInstallationTokenInput): Promise<InstallationToken> => {
   const jwt = signGitHubAppJwt({ appId, privateKey, now });
+  const body = requestBody(repositoryIds, permissions);
   const response = await fetchImpl(
     `https://api.github.com/app/installations/${installationId}/access_tokens`,
     {
@@ -46,7 +66,9 @@ export const mintGitHubInstallationToken = async ({
         authorization: `Bearer ${jwt}`,
         "x-github-api-version": "2022-11-28",
         "user-agent": "scarn",
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
       },
+      ...(body === undefined ? {} : { body }),
     },
   );
 
@@ -61,8 +83,8 @@ export const mintGitHubInstallationToken = async ({
     );
   }
 
-  const body = (await response.json()) as InstallationTokenResponseBody;
-  if (!body.token || !body.expires_at) {
+  const responseBody = (await response.json()) as InstallationTokenResponseBody;
+  if (!responseBody.token || !responseBody.expires_at) {
     throw new GitHubInstallationTokenError(
       "GitHub installation token response missing token or expires_at",
       response.status,
@@ -70,7 +92,7 @@ export const mintGitHubInstallationToken = async ({
   }
 
   return {
-    token: body.token,
-    expiresAt: new Date(body.expires_at),
+    token: responseBody.token,
+    expiresAt: new Date(responseBody.expires_at),
   };
 };

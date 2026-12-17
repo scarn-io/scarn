@@ -1,4 +1,5 @@
 import { readEnvironmentDefinition } from "@scarn/sdk/resolve-environment";
+import type { HostGitAuth } from "../../../runtime/runtime-service/application/host-git-auth";
 import type { LaunchedRuntimeOrchestrator } from "../contracts/process-project-work-types";
 import type { LocalProjectRuntimeEnvironmentDeps } from "./local-project-runtime-environment-deps";
 import { setUpLaunchBranches } from "./launch-branch-setup";
@@ -14,8 +15,10 @@ export async function prepareLaunchEnvironment(
   deps: LocalProjectRuntimeEnvironmentDeps,
   workspacePath: string,
   defaultBranch: string,
+  auth?: HostGitAuth,
 ) {
   const branchInput = {
+    auth,
     gitCommitPushService: deps.gitCommitPushService,
     workspacePath,
     resolvedBranch: defaultBranch,

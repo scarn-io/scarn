@@ -126,6 +126,8 @@ export async function launchRuntimeEnvironment(
     requestedByUserId: input.requestedByUserId,
     gitUrl: input.workerContext.gitUrl,
     claimToken: input.claimToken,
+    repoAppCovered: input.workerContext.repo?.appCovered ?? false,
+    issueGitCredential: deps.workerClient.issueTaskRunGitCredential,
     onSecretValues: input.onSecretValues,
     registerManagedLaunch: buildRegisterManagedLaunch(deps.workerClient, input),
     baseWorkBranch: resolveBaseWorkBranch(input.workerContext.baseWorkBranch),
@@ -239,6 +241,7 @@ function buildRepoContextLaunchInput(
   const { task, baseCommit } = input.workerContext;
   if (!task.conversationId) return undefined;
   return {
+    write: input.workerContext.repo?.write ?? false,
     baseCommit: baseCommit ?? null,
     pinBaseCommit: async (pin) => {
       const stored = await client.reportTaskRunBaseCommit({

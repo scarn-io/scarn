@@ -4,8 +4,8 @@ description: Let a Task's agent ask for more work item access mid-Task, and appr
 ---
 
 A step's agent starts with the work item access its step grants. When it
-needs more — to comment, add a label, or create child work items — it can ask,
-and wait for you to say yes, some, or no.
+needs more — to comment, add a label, create child work items, or push to the
+repo — it can ask, and wait for you to say yes, some, or no.
 
 ## Which Tasks can ask
 
@@ -13,6 +13,7 @@ and wait for you to say yes, some, or no.
   `Features.grantRequests()` and `turns: { until: "finished", max: N }`.
   Asking pauses the Task until you decide, and only a step with `turns` can
   pause.
+- **Chats** may ask only to push. See [Ask to push](#ask-to-push).
 - **Prompt Tasks** can't: they end when the agent hands over.
 
 The work item must be a Scarn work item (not one synced from GitHub,
@@ -69,7 +70,23 @@ decided, the tools it now has, and your note. Replying instead leaves the
 request unanswered: nothing is granted.
 
 Deciding needs permission to run executions, plus permission to change work
-items to approve anything beyond reading.
+items to approve anything beyond reading, and `code:write` to approve a push.
+
+## Ask to push
+
+An agent whose Task can't push may ask for the
+[repo grant](/scarn/guides/repo-access/#the-repo-grant): the request reads
+"Push to `owner/repo`". A step Task asks as above. A chat may ask too, but only
+for this grant, and it needs no feature turned on:
+
+- A chat can't pause, so asking ends the agent's turn with the request
+  pending.
+- **Approve** starts the chat's next turn holding the grant, as if you had
+  replied. **Deny** posts the decision and starts nothing. Replying instead
+  leaves the request unanswered.
+
+Approving needs `code:write`. Only a worker whose owner has it can then
+claim the Task; see [Who needs `code:write`](/scarn/guides/repo-access/#who-needs-codewrite).
 
 ## What you're agreeing to
 

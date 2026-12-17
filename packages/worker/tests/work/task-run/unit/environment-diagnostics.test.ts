@@ -257,6 +257,7 @@ describe("launch environment diagnostics", () => {
       ...input,
       environment: definition,
       repoContext: {
+        write: true,
         baseCommit: pinned,
         pinBaseCommit: () => {
           throw new Error("must not repin");
@@ -352,6 +353,7 @@ describe("launch environment diagnostics", () => {
         configuredBaseBranch: null,
         repoContextGit: new GitCliRepoContext(),
         repoContext: {
+          write: true,
           baseCommit: null,
           pinBaseCommit: ({ baseCommit }) => Promise.resolve(baseCommit),
         },

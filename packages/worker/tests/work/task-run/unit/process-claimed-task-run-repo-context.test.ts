@@ -31,6 +31,7 @@ async function launchClaim(input: {
   conversationId: string | null;
   baseCommit: string | null;
   baseWorkBranch?: string | null;
+  repo?: { write: boolean } | undefined;
 }) {
   const workspacePath = await mkdtemp(
     path.join(os.tmpdir(), "scarn-claimed-chat-"),
@@ -50,6 +51,7 @@ async function launchClaim(input: {
       task: { ...context.task, conversationId: input.conversationId },
       baseCommit: input.baseCommit,
       baseWorkBranch: input.baseWorkBranch ?? null,
+      repo: input.repo,
     }),
   );
   const reportTaskRunBaseCommit = vi.fn<
@@ -113,6 +115,23 @@ describe("startProcessClaimedTaskRun repo context", () => {
     expect(launchInput.baseWorkBranch).toBe("feat/a");
     expect(reportTaskRunBaseCommit).not.toHaveBeenCalled();
   });
+
+  test.each([
+    { repo: { write: true }, write: true },
+    { repo: { write: false }, write: false },
+    { repo: undefined, write: false },
+  ])(
+    "a chat run's repo context writes when the context says $repo",
+    async ({ repo, write }) => {
+      const { launchInput } = await launchClaim({
+        conversationId: "01966a2c-9494-7db5-aa46-0f8f5cbbe0c0",
+        baseCommit: COMMIT_A,
+        repo,
+      });
+
+      expect(launchInput.repoContext?.write).toBe(write);
+    },
+  );
 
   test("a non-chat run has no repo context and keeps its branches", async () => {
     const { launchInput } = await launchClaim({

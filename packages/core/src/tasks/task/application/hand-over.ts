@@ -34,11 +34,11 @@ export type AgentHandOver = {
  * grants it already holds (`grantsNotHeld`). Returns its id, or null when
  * nothing is left to ask for: then it's a plain hand-over.
  */
-const recordGrantRequest = async (
+export const recordGrantRequest = async (
   task: TaskEntity,
   run: TaskRunEntity,
   requested: AgentGrantRequest | undefined,
-  deps: HandOverDeps,
+  deps: Pick<HandOverDeps, "grantRequestRepo">,
   now: Date,
   tx: DbExecutor,
 ): Promise<UuidV7 | null> => {

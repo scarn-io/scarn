@@ -253,6 +253,23 @@ export const taskRunWorkerContextSchema = z.object({
     /** What the agent's tools may do (`taskGrants`). */
     grants: grantsSchema,
   }),
+  /** The run's access to the project's own repo. */
+  repo: z.object({
+    /**
+     * The Task holds the repo grant: a chat's container may push to the
+     * project's repo (ADR 0031). A step's container never pushes; the worker
+     * pushes for it.
+     */
+    write: z.boolean(),
+    /**
+     * The project's GitHub App can issue this run's git credentials: the
+     * server has the App configured, the project's `github_app` integration
+     * covers the project's repo, and its installation holds Repository
+     * contents. A worker on the `auto` credential source uses the `project`
+     * source when true, its host's credentials otherwise.
+     */
+    appCovered: z.boolean(),
+  }),
   runtime: z.object({
     environment: resolvedEnvironmentRefSchema,
     repo: repoConfigSchema,

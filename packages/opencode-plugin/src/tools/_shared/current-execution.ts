@@ -21,6 +21,11 @@ export type CurrentExecutionInfo = {
    * may save builder drafts; kept apart from `grants`, which are work item ones.
    */
   pipelineDraftCreate: boolean;
+  /**
+   * Whether the Task holds the repo grant (`write` on `repo`), so its runs
+   * may push; kept apart from `grants`, which are work item ones.
+   */
+  repoWrite: boolean;
   /** How the agent's tools reach the API live; `null` when unavailable. */
   api: CurrentExecutionApi | null;
   /** What work item page URLs are built from; `null` when unknown. */
@@ -112,8 +117,11 @@ function parseGrants(record: Record<string, unknown>): Grant[] {
   });
 }
 
-/** Whether the `grants` in `record` hold `pipelineDraft:create` on `project`. */
-function parsePipelineDraftCreate(record: Record<string, unknown>): boolean {
+/** Whether the `grants` in `record` hold `action` on `resource` with `scope`. */
+function parseHoldsGrant(
+  record: Record<string, unknown>,
+  { resource, action, scope }: Record<"resource" | "action" | "scope", string>,
+): boolean {
   const value = record["grants"];
   return (
     Array.isArray(value) &&
@@ -121,9 +129,9 @@ function parsePipelineDraftCreate(record: Record<string, unknown>): boolean {
       (entry) =>
         entry !== null &&
         typeof entry === "object" &&
-        (entry as Record<string, unknown>)["resource"] === "pipelineDraft" &&
-        (entry as Record<string, unknown>)["action"] === "create" &&
-        (entry as Record<string, unknown>)["scope"] === "project",
+        (entry as Record<string, unknown>)["resource"] === resource &&
+        (entry as Record<string, unknown>)["action"] === action &&
+        (entry as Record<string, unknown>)["scope"] === scope,
     )
   );
 }
@@ -235,7 +243,16 @@ export async function loadCurrentExecutionInfo(
         ? workItemId
         : null,
     grants: parseGrants(parsedRecord),
-    pipelineDraftCreate: parsePipelineDraftCreate(parsedRecord),
+    pipelineDraftCreate: parseHoldsGrant(parsedRecord, {
+      resource: "pipelineDraft",
+      action: "create",
+      scope: "project",
+    }),
+    repoWrite: parseHoldsGrant(parsedRecord, {
+      resource: "repo",
+      action: "write",
+      scope: "self",
+    }),
     api: parseApi(parsedRecord),
     workItemLinks: parseWorkItemLinks(parsedRecord),
     conversationId:

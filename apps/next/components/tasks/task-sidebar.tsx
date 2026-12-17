@@ -31,6 +31,7 @@ import { TaskConcurrencySection } from "./task-concurrency-section";
 import { TaskControls } from "./task-controls";
 import { taskDisplayName, taskKindLabel } from "./task-display";
 import { TaskStatusChip } from "./task-labels";
+import { TaskWaitingReason } from "./task-waiting-reason";
 import { taskStartedByText, type TaskPageData } from "./use-task-page";
 
 export const TASK_SIDEBAR_WIDTH = 340;
@@ -254,6 +255,7 @@ export function TaskSidebarContent({
   return (
     <Stack spacing={3}>
       <TaskTitleBlock task={data.task} />
+      <TaskWaitingReason task={data.task} runs={data.runs} />
       {showSwitch ? (
         <TaskViewSwitch
           view={view}

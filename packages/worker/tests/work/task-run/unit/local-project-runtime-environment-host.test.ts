@@ -316,7 +316,7 @@ describe("host checkout lifecycle", () => {
       const env = await orchestrator.launch({
         ...input,
         repo: resolveRepoConfig({ mode: "readOnly", gitCredentials: "none" }),
-        repoContext: { baseCommit, pinBaseCommit },
+        repoContext: { write: true, baseCommit, pinBaseCommit },
       });
       expect(pinBaseCommit).toHaveBeenCalledTimes(baseCommit ? 0 : 1);
       expect(commitPush.createBranchCalls).toEqual([]);

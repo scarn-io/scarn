@@ -168,7 +168,7 @@ export const loadChatTurn = async (
       await deps.conversationRepo.listMessages(conversationId, tx)
     ).filter(
       (message) =>
-        message.authorKind !== "system" &&
+        (message.authorKind !== "system" || message.grantRequestId !== null) &&
         (takes ||
           message.authorKind === "agent" ||
           message.deliveredToTaskRunId !== null),
@@ -333,6 +333,9 @@ export const buildRestoredSessionMessage = (
     }
     if (entry.authorKind === "person") {
       return [personMessageText(entry)];
+    }
+    if (entry.authorKind === "system" && grantDecision === null) {
+      return [`Access request: ${entry.body}`];
     }
     return [];
   });

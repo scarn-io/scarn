@@ -34,8 +34,17 @@ export const labelsSchema = z.array(z.string().trim().min(1).max(200)).max(50);
  * transcripts and attachment downloads. Reading does not allow posting comments;
  * that requires `comment`. Related-item summaries do not include comments: read
  * the related item explicitly with a grant covering it.
+ *
+ * `write` on `repo`, scope `self`, is the **repo grant** (ADR 0031): the Task
+ * may write to the project's repo (`project.gitUrl`). A Task without it
+ * reads the repo only. It is not a work-item grant: it never counts as
+ * `self` or `children` on a work item, and a Task with no work item keeps it.
  */
-export const grantResourceValues = ["workItem", "pipelineDraft"] as const;
+export const grantResourceValues = [
+  "workItem",
+  "pipelineDraft",
+  "repo",
+] as const;
 export const grantActionValues = [
   "read",
   "update",
@@ -44,6 +53,7 @@ export const grantActionValues = [
   "block",
   "close",
   "create",
+  "write",
 ] as const;
 export const grantScopeValues = ["self", "children", "project"] as const;
 const changeScopeValues = ["self", "children"] as const;
@@ -117,9 +127,16 @@ const pipelineDraftCreateGrantSchema = z.object({
   scope: z.literal("project"),
 });
 
+export const repoWriteGrantSchema = z.object({
+  resource: z.literal("repo"),
+  action: z.literal("write"),
+  scope: z.literal("self"),
+});
+
 export const grantSchema = z.discriminatedUnion("resource", [
   workItemGrantSchema,
   pipelineDraftCreateGrantSchema,
+  repoWriteGrantSchema,
 ]);
 
 export type Grant = z.infer<typeof grantSchema>;
@@ -129,6 +146,8 @@ export type WorkItemGrant = z.infer<typeof workItemGrantSchema>;
 export type PipelineDraftCreateGrant = z.infer<
   typeof pipelineDraftCreateGrantSchema
 >;
+/** The repo grant: `write` on `repo`, scope `self`. */
+export type RepoWriteGrant = z.infer<typeof repoWriteGrantSchema>;
 /** A `create` grant on `project`. */
 export type ProjectCreateGrant = Extract<
   WorkItemGrant,
@@ -147,6 +166,24 @@ export const isWorkItemGrant = (grant: Grant): grant is WorkItemGrant =>
 /** Whether `grants` hold `pipelineDraft:create` on `project`. */
 export const holdsPipelineDraftCreate = (grants: readonly Grant[]): boolean =>
   grants.some((grant) => grant.resource === "pipelineDraft");
+
+/** The repo grant. */
+export const REPO_WRITE_GRANT: RepoWriteGrant = {
+  resource: "repo",
+  action: "write",
+  scope: "self",
+};
+
+/** Whether `grants` hold the repo grant (`write` on `repo`). */
+export const holdsRepoWrite = (grants: readonly Grant[]): boolean =>
+  grants.some((grant) => grant.resource === "repo");
+
+/** `grants` with the repo grant joined in when `repoWrite`, else as given. */
+export const withRepoWrite = (
+  grants: readonly Grant[],
+  repoWrite: boolean,
+): Grant[] =>
+  repoWrite ? mergeGrants(grants, [REPO_WRITE_GRANT]) : [...grants];
 
 /** A grant's `(resource, action, scope, keyPrefix)`. */
 export const grantKey = (grant: Grant) =>
@@ -237,13 +274,19 @@ export const grantsNotHeld = (
  * Why `grants` don't fit a step of `kind`, one message per grant; empty when
  * they do. A `code` step may hold only `read`, `create` and `update` on
  * `project`; other steps may not hold `update` on `project`, which only code
- * steps use.
+ * steps use. No step lists the repo grant: a Task holds it when its step's
+ * repo is `readWrite`.
  */
 export const grantKindRefusals = (
   kind: string,
   grants: readonly Grant[],
 ): string[] =>
   grants.flatMap((grant) => {
+    if (grant.resource === "repo") {
+      return [
+        "A step may not list write on repo; a Task holds it when its step's repo mode is readWrite",
+      ];
+    }
     if (kind === "code") {
       return grant.scope === "project"
         ? []
@@ -258,19 +301,42 @@ export const grantKindRefusals = (
       : [];
   });
 
+/**
+ * Why an agent may not ask for `grants` at runtime, one message per grant;
+ * empty when it may (decision 10 of `docs/plans/github-app-repo-access.md`).
+ * Unlike a step's list (`grantKindRefusals`), a request may name the repo
+ * grant. A chat may ask for nothing else: its work item grants come from its
+ * chat config. Other grants follow `grantKindRefusals` for an `agent` step.
+ */
+export const requestedGrantRefusals = (
+  grants: readonly Grant[],
+  subject: { chat: boolean },
+): string[] =>
+  grants.flatMap((grant) => {
+    if (grant.resource === "repo") {
+      return [];
+    }
+    if (subject.chat) {
+      return [
+        `A chat may only ask for write on repo, not ${grant.action} on ${grant.resource}`,
+      ];
+    }
+    return grantKindRefusals("agent", [grant]);
+  });
+
 const readSelf: Grant = { resource: "workItem", action: "read", scope: "self" };
 
 /** The grants in `grants` scoped to the Task's own work item or its children. */
 export const workItemScopedGrants = (grants: readonly Grant[]): Grant[] =>
-  grants.filter((grant) => grant.scope !== "project");
+  grants.filter((grant) => isWorkItemGrant(grant) && grant.scope !== "project");
 
 /**
  * A Task's grants, from its step's grants and what it is about:
  *
  * - On a work item: the step's grants plus `read` on `self`, which every such
  *   Task has.
- * - With no work item (a scheduled Task, a chat): only the `project` grants,
- *   since there is no `self` or `children`.
+ * - With no work item (a scheduled Task, a chat): only the `project` grants
+ *   and the repo grant, since there is no work item `self` or `children`.
  */
 export const taskGrants = (
   stepGrants: readonly Grant[],
@@ -278,7 +344,7 @@ export const taskGrants = (
 ): Grant[] => {
   if (subject.workItemId === null) {
     return stepGrants
-      .filter((grant) => grant.scope === "project")
+      .filter((grant) => grant.scope === "project" || grant.resource === "repo")
       .map((grant) => ({ ...grant }));
   }
   const grants = stepGrants.map((grant) => ({ ...grant }));

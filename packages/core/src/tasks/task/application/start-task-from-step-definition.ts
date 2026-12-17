@@ -4,8 +4,11 @@ import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/ch
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import { resolveRepoConfig } from "@scarn/core/common/contracts/repo-config";
+import { InvariantViolationError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
+import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import {
   buildTaskInstructionsFromStepDefinition,
   type TaskInstructions,
@@ -23,7 +26,7 @@ import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/a
 import type { ScheduleConcurrency } from "@scarn/sdk/contracts/automation-document";
 import { TaskEntity, type TaskStatus } from "../domain/task-entity";
 import { taskMaxTurns } from "../domain/task-turns";
-import type { Grant } from "../domain/grants";
+import { withRepoWrite, type Grant } from "../domain/grants";
 import type { TaskEnvironmentSelection } from "../domain/task-environment-selection";
 import { ConcurrencyGroupFullError, type TaskGroup } from "./task-group";
 import type { TaskRepo } from "./task-repo";
@@ -38,7 +41,9 @@ export type StartTaskDeps = {
   workNotifier: WorkNotifier;
 };
 
-export type StartTaskFromStepDefinitionDeps = StartTaskDeps;
+export type StartTaskFromStepDefinitionDeps = StartTaskDeps & {
+  taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "load">;
+};
 
 /**
  * The step key and limit of a step-definition Task's own concurrency group,
@@ -253,12 +258,48 @@ export const promptTaskSpec = (
 });
 
 /**
+ * Whether a step running on `config` writes to the repo: its repo mode is
+ * `readWrite`. A `null` config, or one with no `git`, runs on the default
+ * repo mode, which is `readWrite`.
+ */
+export const configWritesRepo = (
+  config: Pick<TaskExecutionConfigEntity, "git"> | null,
+): boolean => (config?.git ?? resolveRepoConfig()).mode === "readWrite";
+
+/**
+ * Whether `stepDefinition`'s Tasks hold the repo grant: its execution config
+ * (`configWritesRepo`) uses `readWrite`.
+ */
+export const stepWritesRepo = async (
+  stepDefinition: Pick<StepDefinitionEntity, "taskExecutionConfigId">,
+  deps: { taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "load"> },
+  tx: DbExecutor,
+): Promise<boolean> => {
+  if (stepDefinition.taskExecutionConfigId === null) {
+    return configWritesRepo(null);
+  }
+  const config = await deps.taskExecutionConfigRepo.load(
+    stepDefinition.taskExecutionConfigId,
+    tx,
+  );
+  if (config === null) {
+    throw new InvariantViolationError(
+      `Task execution config ${stepDefinition.taskExecutionConfigId} not found`,
+      "TASK_EXECUTION_CONFIG_NOT_FOUND",
+    );
+  }
+  return configWritesRepo(config);
+};
+
+/**
  * A step-definition version's instructions, name, execution config, `retry`
  * policy, grants, `maxTurns` (null without turns), log
- * setting and concurrency group, as a standalone Task copies them.
+ * setting and concurrency group, as a standalone Task copies them. With
+ * `repoWrite` (`stepWritesRepo`) the Task also holds the repo grant.
  */
 export const stepDefinitionTaskSpec = (
   stepDefinition: StepDefinitionEntity,
+  repoWrite: boolean,
 ): StandaloneTaskSpec => ({
   stepDefinitionId: stepDefinition.id,
   ...buildTaskInstructionsFromStepDefinition(stepDefinition),
@@ -269,7 +310,7 @@ export const stepDefinitionTaskSpec = (
           on: [...entry.on],
           maxAttempts: entry.maxAttempts,
         })),
-  grants: stepDefinition.grants,
+  grants: withRepoWrite(stepDefinition.grants, repoWrite),
   stepGrantRequests: stepDefinition.grantRequests,
   maxTurns: taskMaxTurns(stepDefinition.maxTurns),
   logArchive: stepDefinition.logArchive,
@@ -287,4 +328,12 @@ export const startTaskFromStepDefinition = async (
   deps: StartTaskFromStepDefinitionDeps,
   tx: DbExecutor,
 ): Promise<Result<StartedTask, ConcurrencyGroupFullError>> =>
-  await startTask(stepDefinitionTaskSpec(stepDefinition), start, deps, tx);
+  await startTask(
+    stepDefinitionTaskSpec(
+      stepDefinition,
+      await stepWritesRepo(stepDefinition, deps, tx),
+    ),
+    start,
+    deps,
+    tx,
+  );

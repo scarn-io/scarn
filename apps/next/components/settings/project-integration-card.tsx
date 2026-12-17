@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  Alert,
   Button,
   Card,
   CardContent,
   Chip,
   IconButton,
+  Link,
   Stack,
   Typography,
 } from "@mui/material";
@@ -25,6 +27,10 @@ type BitbucketScope = {
   repos: Array<{ workspace: string; slug: string; fullName: string }>;
 };
 type JiraScope = { baseUrl: string; projectKeys: string[] };
+type GitHubAppRepoAccess = {
+  contents: "none" | "read" | "write";
+  installationSettingsUrl: string;
+};
 
 type ProjectIntegrationViewBase = {
   id: string;
@@ -40,6 +46,7 @@ export type ProjectIntegrationView =
       kind: "github_app";
       installationId: string;
       externalScope: GitHubScope;
+      repoAccess?: GitHubAppRepoAccess | null;
     })
   | (ProjectIntegrationViewBase & {
       kind: "github_token";
@@ -122,6 +129,66 @@ function integrationSummary(integration: ProjectIntegrationView) {
   }
 }
 
+/**
+ * Asks an owner to approve the App's Repository → Contents permission in
+ * GitHub, which runs need to clone and push with the project's App. Shown
+ * until GitHub reports it granted with write.
+ */
+function ContentsApprovalPrompt({
+  repoAccess,
+}: {
+  repoAccess: GitHubAppRepoAccess | null | undefined;
+}) {
+  if (!repoAccess || repoAccess.contents === "write") return null;
+  return (
+    <Alert severity="warning" variant="outlined">
+      {repoAccess.contents === "none"
+        ? "Runs can't use this GitHub App for repo access yet."
+        : "Runs can read repos through this GitHub App but can't push yet."}{" "}
+      An owner of the
+      GitHub account needs to approve the App&apos;s new{" "}
+      <strong>Contents: read and write</strong> permission in GitHub.{" "}
+      <Link
+        href={repoAccess.installationSettingsUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Review the installation&apos;s permissions
+      </Link>
+    </Alert>
+  );
+}
+
+/**
+ * Which repos runs can read through the project's GitHub App, and who can
+ * get them to push.
+ */
+function RepoAccessSection({
+  scope,
+  repoAccess,
+}: {
+  scope: GitHubScope;
+  repoAccess: GitHubAppRepoAccess | null | undefined;
+}) {
+  const repos = scope.repos.map((repo) => repo.fullName).join(", ");
+  const canRead = repoAccess?.contents !== "none";
+  return (
+    <Stack spacing={0.5} component="section" aria-label="Repo access">
+      <Typography variant="body2">Repo access</Typography>
+      <Typography variant="caption" color="text.secondary">
+        {repos.length === 0
+          ? "This App covers no repos, so runs get no repo access from it."
+          : canRead
+            ? `Runs can read ${repos} through this App.`
+            : `Runs will read ${repos} through this App once the permission below is approved.`}{" "}
+        Pushing to the project&apos;s repo needs the Task&apos;s repo grant,
+        which only members with <code>code:write</code> can hold or approve.
+      </Typography>
+      <ContentsApprovalPrompt repoAccess={repoAccess} />
+    </Stack>
+  );
+}
+
 const statusColor = (status: ProjectIntegrationView["status"]) =>
   status === "active" ? "success" : status === "error" ? "error" : "default";
 
@@ -196,6 +263,12 @@ export function ProjectIntegrationCard({
               <IntegrationImportSchedule
                 integration={integration}
                 schedules={importSchedules}
+              />
+            ) : null}
+            {integration.kind === "github_app" ? (
+              <RepoAccessSection
+                scope={integration.externalScope}
+                repoAccess={integration.repoAccess}
               />
             ) : null}
             {integration.kind === "github_app" &&

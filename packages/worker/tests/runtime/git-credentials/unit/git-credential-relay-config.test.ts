@@ -4,10 +4,8 @@
  */
 import { describe, expect, test } from "bun:test";
 import { ConfigurationError } from "../../../../src/lib/errors";
-import {
-  ApiGitCredentialSourceNotImplementedError,
-  resolveGitCredentialRelayConfig,
-} from "../../../../src/runtime/git-credentials/infra";
+import type { GitCredentialSourceSetting } from "../../../../src/runtime/git-credentials/application/git-credential-source";
+import { resolveGitCredentialRelayConfig } from "../../../../src/runtime/git-credentials/infra";
 
 function configError(run: () => unknown): ConfigurationError {
   try {
@@ -20,10 +18,10 @@ function configError(run: () => unknown): ConfigurationError {
 }
 
 describe("resolveGitCredentialRelayConfig", () => {
-  test("defaults to on, the host source and no extra hosts", () => {
+  test("defaults to on, the auto source and no extra hosts", () => {
     expect(resolveGitCredentialRelayConfig({}, "linux")).toEqual({
       enabled: true,
-      sourceMode: "host",
+      sourceMode: "auto",
       extraHosts: [],
       bindAddress: "0.0.0.0",
     });
@@ -86,19 +84,29 @@ describe("resolveGitCredentialRelayConfig", () => {
     ).toBe("127.0.0.1");
   });
 
-  test("source is case-insensitive and blank means host", () => {
-    for (const value of ["", "  ", "host", " HOST "]) {
+  test("source is case-insensitive and blank means auto", () => {
+    const cases: [string, GitCredentialSourceSetting][] = [
+      ["", "auto"],
+      ["  ", "auto"],
+      [" AUTO ", "auto"],
+      ["host", "host"],
+      [" HOST ", "host"],
+      ["project", "project"],
+      ["Project", "project"],
+    ];
+    for (const [value, expected] of cases) {
       expect(
         resolveGitCredentialRelayConfig({ SCARN_GIT_CREDENTIAL_SOURCE: value })
           .sourceMode,
-      ).toBe("host");
+      ).toBe(expected);
     }
   });
 
-  test("api is a declared seam that is not implemented yet", () => {
-    expect(() =>
-      resolveGitCredentialRelayConfig({ SCARN_GIT_CREDENTIAL_SOURCE: "api" }),
-    ).toThrow(ApiGitCredentialSourceNotImplementedError);
+  test("api is a deprecated alias of project", () => {
+    expect(
+      resolveGitCredentialRelayConfig({ SCARN_GIT_CREDENTIAL_SOURCE: "api" })
+        .sourceMode,
+    ).toBe("project");
   });
 
   test("an unknown source is GIT_CREDENTIAL_SOURCE_INVALID", () => {

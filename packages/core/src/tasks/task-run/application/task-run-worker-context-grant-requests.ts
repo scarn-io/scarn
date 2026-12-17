@@ -8,6 +8,7 @@ import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/applicati
 import type { GrantRequest } from "@scarn/core/tasks/grant-request/domain/grant-request";
 import {
   grantsNotHeld,
+  holdsRepoWrite,
   isWorkItemGrant,
 } from "@scarn/core/tasks/task/domain/grants";
 import type { TaskRunEntity } from "../domain/task-run-entity";
@@ -17,6 +18,11 @@ export const UNANSWERED_GRANT_REQUEST_TEXT =
   "Your access request wasn't answered; nothing was granted.";
 
 export const GRANTS_ADDED_HEADING = "## Grants added during this Task";
+
+export const REPO_WRITE_GRANTED_TEXT =
+  "Write on repo: you may push. Create a feature branch, commit and push it. Never push the base branch. Name the branch in your answer.";
+
+const REPO_WRITE_DENIED_TEXT = "You may not push to the repo.";
 
 /**
  * What the agent is told about `request`: who answered, the prompt section
@@ -34,18 +40,20 @@ export const buildGrantRequestDecisionText = (
   if (request.status !== "decided") {
     return null;
   }
-  const approved = (request.approved ?? []).filter(isWorkItemGrant);
-  const denied = grantsNotHeld(approved, request.requested).filter(
-    isWorkItemGrant,
-  );
+  const allApproved = request.approved ?? [];
+  const allDenied = grantsNotHeld(allApproved, request.requested);
+  const approved = [
+    ...allApproved.filter(isWorkItemGrant).map(workItemPrompt),
+    ...(holdsRepoWrite(allApproved) ? [REPO_WRITE_GRANTED_TEXT] : []),
+  ];
+  const denied = [
+    ...allDenied.filter(isWorkItemGrant).map(grantSentence),
+    ...(holdsRepoWrite(allDenied) ? [REPO_WRITE_DENIED_TEXT] : []),
+  ];
   return [
     `${deciderName} answered your access request.`,
-    ...(approved.length > 0
-      ? [["Granted:", ...approved.map(workItemPrompt)].join("\n\n")]
-      : []),
-    ...(denied.length > 0
-      ? [`Not granted: ${denied.map(grantSentence).join(" ")}`]
-      : []),
+    ...(approved.length > 0 ? [["Granted:", ...approved].join("\n\n")] : []),
+    ...(denied.length > 0 ? [`Not granted: ${denied.join(" ")}`] : []),
     ...(request.note ? [`Note from ${deciderName}: ${request.note}`] : []),
   ].join("\n\n");
 };
@@ -60,7 +68,7 @@ export const buildGrantsAddedPromptLines = (decided: string[]): string[] =>
     : [GRANTS_ADDED_HEADING, "", ...decided.flatMap((text) => [text, ""])];
 
 export const REQUEST_ACCESS_PROMPT_LINE =
-  "If you need to do something your tools don't allow, call `scarn-request-access` with what you need and why, then end your turn.";
+  "If you need to do something your tools don't allow, such as push to the repo, call `scarn-request-access` with what you need and why, then end your turn.";
 
 /** The prompt line pointing at `scarn-request-access`, when the Task may ask for grants. */
 export const buildRequestAccessPromptLines = (
@@ -108,9 +116,7 @@ export const loadGrantRequestDecisions = async (
   );
   const latest =
     run.turn > 1 && continues
-      ? answered
-          .filter((request) => request.taskRunId === continues)
-          .at(-1)
+      ? answered.filter((request) => request.taskRunId === continues).at(-1)
       : undefined;
   return {
     latest: latest ? textOf(latest) : null,

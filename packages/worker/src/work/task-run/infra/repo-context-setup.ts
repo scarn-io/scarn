@@ -1,4 +1,5 @@
 import { loadProjectConfig } from "../../../project/project-config/infra/fs-project-config-repo";
+import type { HostGitAuth } from "../../../runtime/runtime-service/application/host-git-auth";
 import type {
   ProjectWorkLogger,
   RepoContextLaunchInput,
@@ -31,6 +32,7 @@ export async function setUpRepoContext(input: {
   configuredBaseBranch: string | null;
   repoContext: RepoContextLaunchInput;
   logger?: ProjectWorkLogger | undefined;
+  auth?: HostGitAuth | undefined;
 }): Promise<{ branch: string; commit: string }> {
   const branch =
     input.baseWorkBranch?.trim() ||
@@ -44,11 +46,13 @@ export async function setUpRepoContext(input: {
       workspacePath: input.workspacePath,
       branch,
       repoContext: input.repoContext,
+      auth: input.auth,
     }));
   await input.repoContextGit.checkoutCommit({
     workspacePath: input.workspacePath,
     commit,
     branch,
+    auth: input.auth,
   });
   input.logger?.log(
     "runtime",
@@ -62,12 +66,14 @@ async function pinBaseCommit(input: {
   workspacePath: string;
   branch: string;
   repoContext: RepoContextLaunchInput;
+  auth: HostGitAuth | undefined;
 }): Promise<string> {
   let resolved: string;
   try {
     resolved = await input.repoContextGit.resolveRemoteBranchCommit({
       workspacePath: input.workspacePath,
       branch: input.branch,
+      auth: input.auth,
     });
   } catch (error) {
     rethrowBranchFailure(error, input.branch);

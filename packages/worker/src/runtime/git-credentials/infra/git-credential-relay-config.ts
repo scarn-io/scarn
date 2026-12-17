@@ -1,12 +1,13 @@
 import { ConfigurationError } from "../../../lib/errors";
-import type { GitCredentialSourceMode } from "../application/git-credential-source";
+import { logWorkWarn } from "../../../work/task-run/application/work-logger";
+import type { GitCredentialSourceSetting } from "../application/git-credential-source";
 
 type Env = Record<string, string | undefined>;
 
 export type GitCredentialRelayConfig = {
   /** Whether this worker offers git credentials to containers at all. */
   enabled: boolean;
-  sourceMode: GitCredentialSourceMode;
+  sourceMode: GitCredentialSourceSetting;
   extraHosts: readonly string[];
   bindAddress: string;
 };
@@ -18,10 +19,11 @@ export type GitCredentialRelayConfig = {
  *     Unset or blank means `on`. The worker owner's consent: with `off` no
  *     relay is opened and the other settings are not validated. Anything else
  *     is `GIT_CREDENTIALS_INVALID`.
- *   - `SCARN_GIT_CREDENTIAL_SOURCE` is `host` or `api` (case-insensitive,
- *     trimmed). Unset or blank means `host`. `api` is a declared seam that
- *     throws {@link ApiGitCredentialSourceNotImplementedError} until it is
- *     built. Anything else is `GIT_CREDENTIAL_SOURCE_INVALID`.
+ *   - `SCARN_GIT_CREDENTIAL_SOURCE` is `host`, `project` or `auto`
+ *     (case-insensitive, trimmed). Unset or blank means `auto`: `project`
+ *     when the project's GitHub App covers the run's repo, else `host`.
+ *     `api` is a deprecated alias of `project` (warned about once). Anything
+ *     else is `GIT_CREDENTIAL_SOURCE_INVALID`.
  *   - `SCARN_GIT_CREDENTIAL_HOSTS` is a comma-separated list of extra
  *     `host[:port]` entries the relay may answer for, lowercased. Blank
  *     entries are skipped; a scheme, path, userinfo or whitespace inside an
@@ -36,7 +38,7 @@ export function resolveGitCredentialRelayConfig(
 ): GitCredentialRelayConfig {
   const bindAddress = resolveBindAddress(env, platform);
   if (!resolveEnabled(env)) {
-    return { enabled: false, sourceMode: "host", extraHosts: [], bindAddress };
+    return { enabled: false, sourceMode: "auto", extraHosts: [], bindAddress };
   }
   return {
     enabled: true,
@@ -44,19 +46,6 @@ export function resolveGitCredentialRelayConfig(
     extraHosts: resolveExtraHosts(env),
     bindAddress,
   };
-}
-
-/**
- * Thrown if the `api` source is selected. It is a declared seam only; the
- * API-minted token source is not implemented yet.
- */
-export class ApiGitCredentialSourceNotImplementedError extends Error {
-  constructor() {
-    super(
-      "The 'api' git credential source is a declared seam and is not implemented yet.",
-    );
-    this.name = "ApiGitCredentialSourceNotImplementedError";
-  }
 }
 
 const HOST_ENTRY =
@@ -76,16 +65,28 @@ function resolveEnabled(env: Env): boolean {
   );
 }
 
-function resolveSourceMode(env: Env): GitCredentialSourceMode {
+let warnedApiAlias = false;
+
+function resolveSourceMode(env: Env): GitCredentialSourceSetting {
   const raw = env["SCARN_GIT_CREDENTIAL_SOURCE"]?.trim().toLowerCase();
-  if (!raw || raw === "host") {
-    return "host";
+  if (!raw || raw === "auto") {
+    return "auto";
+  }
+  if (raw === "host" || raw === "project") {
+    return raw;
   }
   if (raw === "api") {
-    throw new ApiGitCredentialSourceNotImplementedError();
+    if (!warnedApiAlias) {
+      warnedApiAlias = true;
+      logWorkWarn(
+        "git-credentials",
+        "SCARN_GIT_CREDENTIAL_SOURCE=api is deprecated; use 'project'.",
+      );
+    }
+    return "project";
   }
   throw new ConfigurationError(
-    `Unknown SCARN_GIT_CREDENTIAL_SOURCE value '${raw}'. Valid values are 'host' and 'api'.`,
+    `Unknown SCARN_GIT_CREDENTIAL_SOURCE value '${raw}'. Valid values are 'host', 'project' and 'auto'.`,
     "GIT_CREDENTIAL_SOURCE_INVALID",
   );
 }

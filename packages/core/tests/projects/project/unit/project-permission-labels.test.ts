@@ -35,6 +35,7 @@ describe("formatProjectPermission", () => {
     expect(formatProjectPermission("members:write")).toBe(
       "Edit members and invites",
     );
+    expect(formatProjectPermission("code:write")).toBe("Edit repository code");
   });
 
   concurrentTest("falls back to the raw string outside the vocabulary", () => {

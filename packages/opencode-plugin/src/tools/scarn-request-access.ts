@@ -5,11 +5,14 @@ import {
   buildGrantRequestPath,
   grantRequestSchema,
   grantSchema,
+  repoWriteGrantSchema,
   type GrantRequest,
+  type RequestedGrant,
 } from "@scarn/sdk/contracts/grant-request";
 import { grantSentence } from "@scarn/sdk/definitions/steps/work-item-features";
 import {
   loadCurrentExecutionInfo,
+  type CurrentExecutionInfo,
   type Grant,
   type GrantAction,
   type GrantScope,
@@ -56,26 +59,76 @@ function requestableLine({
   return `- \`${action}\` on \`${scope}\`: ${sentence}${note}`;
 }
 
+const REPO_WRITE_SENTENCE = "Push to the project's repo.";
+
+const REPO_WRITE_LINE = `- \`write\` on \`repo\` (\`resource: "repo"\`, scope \`self\`): ${REPO_WRITE_SENTENCE} Ask for it when you need to push and can't.`;
+
+/** What the run knows about itself that decides what it may ask for. */
+export type RequestAccessContext = Pick<
+  CurrentExecutionInfo,
+  "grants" | "repoWrite" | "conversationId"
+>;
+
+/**
+ * What the agent may ask for: a chat only the repo grant, its work item
+ * access coming from its chat config; any other Task the work item grants
+ * in `REQUESTABLE` too. The repo grant only while it isn't held.
+ */
+export function requestableGrants(context: RequestAccessContext): {
+  workItems: boolean;
+  repo: boolean;
+} {
+  return {
+    workItems: context.conversationId === null,
+    repo: !context.repoWrite,
+  };
+}
+
+/** Whether the agent has anything left to ask for. */
+export function canRequestAccess(context: RequestAccessContext): boolean {
+  const offered = requestableGrants(context);
+  return offered.workItems || offered.repo;
+}
+
+const TASK_INTRO =
+  "Ask a person for more access when your tools don't allow something you need. Give the grants you need and why; then end your turn. The Task waits until a person answers, and the next turn has the tools that were approved. A second call before you end your turn replaces the first.";
+
+const CHAT_INTRO =
+  "Ask a person for more access when your tools don't allow something you need. Give the grants you need and why; then end your turn. If a person approves, a new turn starts holding what they approved. A second call before you end your turn replaces the first.";
+
 /** The tool's description: what it does, what may be asked for, and what is held. */
-export function requestAccessDescription(grants: readonly Grant[]): string {
+export function requestAccessDescription(
+  context: RequestAccessContext,
+): string {
+  const offered = requestableGrants(context);
+  const held = [
+    ...context.grants.map(grantSentence),
+    ...(context.repoWrite ? [REPO_WRITE_SENTENCE] : []),
+  ];
   return [
-    "Ask a person for more work item access when your tools don't allow something you need. Give the grants you need and why; then end your turn. The Task waits until a person answers, and the next turn has the tools that were approved. A second call before you end your turn replaces the first.",
+    context.conversationId === null ? TASK_INTRO : CHAT_INTRO,
     "",
     "You may ask for:",
-    ...REQUESTABLE.map(requestableLine),
-    "",
-    "`create` on `project` may also take a `keyPrefix`.",
+    ...(offered.repo ? [REPO_WRITE_LINE] : []),
+    ...(offered.workItems
+      ? [
+          ...REQUESTABLE.map(requestableLine),
+          "",
+          'Work item grants take `resource: "workItem"`, the default. `create` on `project` may also take a `keyPrefix`.',
+        ]
+      : []),
     "",
     "You already hold:",
-    ...(grants.length === 0
+    ...(held.length === 0
       ? ["- Nothing."]
-      : grants.map((grant) => `- ${grantSentence(grant)}`)),
+      : held.map((sentence) => `- ${sentence}`)),
   ].join("\n");
 }
 
 type RequestAccessInput = { reason?: unknown; grants?: unknown };
 
 type GrantInput = {
+  resource?: unknown;
   action?: unknown;
   scope?: unknown;
   labels?: unknown;
@@ -104,11 +157,41 @@ function isHeld(held: readonly Grant[], grant: Grant): boolean {
   );
 }
 
-function parseRequestedGrant(entry: GrantInput, index: number): Grant | string {
+const notAskable = (index: number, issues: string): string =>
+  invalidInputMessage(
+    `\`grants[${String(index)}]\` is not a grant you may ask for: ${issues}`,
+  );
+
+function parseRequestedGrant(
+  entry: GrantInput,
+  index: number,
+  context: RequestAccessContext,
+): RequestedGrant | string {
+  if (entry.resource === "repo") {
+    const parsed = repoWriteGrantSchema.safeParse(entry);
+    if (!parsed.success) {
+      return notAskable(
+        index,
+        'the repo grant is `{ resource: "repo", action: "write", scope: "self" }`.',
+      );
+    }
+    return context.repoWrite
+      ? `You already hold this: ${REPO_WRITE_SENTENCE} Ask only for what you don't have.`
+      : parsed.data;
+  }
+  if (entry.resource !== undefined && entry.resource !== "workItem") {
+    return notAskable(index, '`resource` must be "workItem" or "repo".');
+  }
+  if (!requestableGrants(context).workItems) {
+    return invalidInputMessage(
+      "A chat may only ask for write on repo; its work item access comes from its chat config.",
+    );
+  }
   const parsed = grantSchema.safeParse({ ...entry, resource: "workItem" });
   if (!parsed.success) {
-    return invalidInputMessage(
-      `\`grants[${String(index)}]\` is not a grant you may ask for: ${parsed.error.issues.map((issue) => issue.message).join("; ")}`,
+    return notAskable(
+      index,
+      parsed.error.issues.map((issue) => issue.message).join("; "),
     );
   }
   const grant = parsed.data;
@@ -117,13 +200,16 @@ function parseRequestedGrant(entry: GrantInput, index: number): Grant | string {
       "`update` on `project` is for code steps only; an agent may not ask for it.",
     );
   }
+  if (isHeld(context.grants, grant)) {
+    return `You already hold this: ${grantSentence(grant)} Ask only for what you don't have.`;
+  }
   return grant;
 }
 
 /**
- * Validates the request, refuses grants the Task already holds and requests
- * with no turns left, then writes `.scarn/grant-request.json` in the shape
- * the yield's `grantRequest` takes.
+ * Validates the request, refuses grants the Task already holds or may not
+ * ask for and requests with no turns left, then writes
+ * `.scarn/grant-request.json` in the shape the yield's `grantRequest` takes.
  */
 export async function requestAccess(
   directory: string,
@@ -137,16 +223,13 @@ export async function requestAccess(
   if (!Array.isArray(input.grants) || input.grants.length === 0) {
     return invalidInputMessage("`grants` must name at least one grant.");
   }
-  const grants: Grant[] = [];
+  const grants: RequestedGrant[] = [];
   for (const [index, entry] of (
     input.grants as (GrantInput | null)[]
   ).entries()) {
-    const grant = parseRequestedGrant(entry ?? {}, index);
+    const grant = parseRequestedGrant(entry ?? {}, index, info);
     if (typeof grant === "string") {
       return grant;
-    }
-    if (isHeld(info.grants, grant)) {
-      return `You already hold this: ${grantSentence(grant)} Ask only for what you don't have.`;
     }
     grants.push(grant);
   }
@@ -171,11 +254,11 @@ export async function requestAccess(
 /** The `scarn-request-access` tool, bound to the plugin's directory. */
 export function createScarnRequestAccessTool(
   directory: string,
-  grants: readonly Grant[],
+  context: RequestAccessContext,
 ): ToolInfo {
   return {
     name: SCARN_REQUEST_ACCESS_TOOL,
-    description: requestAccessDescription(grants),
+    description: requestAccessDescription(context),
     input: {
       type: "object",
       properties: {
@@ -190,6 +273,7 @@ export function createScarnRequestAccessTool(
           items: {
             type: "object",
             properties: {
+              resource: { type: "string", enum: ["workItem", "repo"] },
               action: {
                 type: "string",
                 enum: [
@@ -200,6 +284,7 @@ export function createScarnRequestAccessTool(
                   "block",
                   "close",
                   "create",
+                  "write",
                 ],
               },
               scope: { type: "string", enum: ["self", "children", "project"] },

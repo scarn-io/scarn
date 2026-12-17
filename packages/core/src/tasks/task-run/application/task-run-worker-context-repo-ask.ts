@@ -9,6 +9,7 @@
 
 import { workItemPrompt } from "@scarn/sdk/definitions/steps/work-item-features";
 import {
+  holdsRepoWrite,
   isWorkItemGrant,
   type Grant,
 } from "@scarn/core/tasks/task/domain/grants";
@@ -21,10 +22,13 @@ export type ChatRepoContext = {
   /** The chat config's `git.baseBranch`, possibly an unrendered template. */
   configuredBaseBranch: string | null;
   baseCommit: string | null;
-  /** Whether the run's git can push (`"auto"`) or not (`"none"`). */
-  gitCredentials: "auto" | "none";
-  /** The chat Task's grants (`chatTaskGrants` of its config), all on `project`. */
+  /**
+   * The chat Task's grants: `chatTaskGrants` of its config, all on
+   * `project`, and the repo grant when it may push.
+   */
   grants: readonly Grant[];
+  /** Whether the chat may ask for grants (`taskMayRequestGrants`). */
+  grantRequests: boolean;
   /** A designer chat (its config's `features.designer`; ADR 0029). */
   designer: boolean;
 };
@@ -57,20 +61,33 @@ const describeCheckout = (context: ChatRepoContext): string => {
     : `${context.gitUrl}, branch ${branch}, at the commit pinned when this conversation first ran`;
 };
 
+export const CHAT_PUSH_LINE =
+  "To change code, create a feature branch, commit and push it. Never push the base branch. Name the branch in your answer.";
+
+export const CHAT_ASK_TO_PUSH_LINE =
+  "You can't push. If the change needs pushing, ask for access.";
+
 /**
  * How the agent may change code (decision 4 of
- * `docs/plans/explicit-chats.md`): push a feature branch it names with
- * `"auto"` credentials, else propose the change. Framing, so it holds under
+ * `docs/plans/explicit-chats.md`): push a feature branch it names when the
+ * chat holds the repo grant, else propose the change, and ask for access
+ * when it must be pushed (decision 10 of
+ * `docs/plans/github-app-repo-access.md`). Framing, so it holds under
  * custom `instructions` too.
  */
-const gitLines = (context: ChatRepoContext): string[] =>
-  context.gitCredentials === "auto"
+const gitLines = (context: ChatRepoContext): string[] => {
+  if (holdsRepoWrite(context.grants)) {
+    return [CHAT_PUSH_LINE];
+  }
+  return context.grantRequests
     ? [
-        "To change code, create a feature branch, commit and push it. Never push the base branch. Name the branch in your answer.",
+        CHAT_ASK_TO_PUSH_LINE,
+        "Otherwise propose changes instead: give any change as a patch or snippet in your answer.",
       ]
     : [
         "Changes you make here can't be pushed, so propose them instead: give any change as a patch or snippet in your answer.",
       ];
+};
 
 /**
  * What the agent may do with work items (decision 9 of
@@ -113,7 +130,9 @@ export const buildDesignerPromptLines = (
 ];
 
 /** The chat instruction for `context`: a designer chat's, else the repo-ask lines. */
-export const buildChatInstructionLines = (context: ChatRepoContext): string[] =>
+export const buildChatInstructionLines = (
+  context: ChatRepoContext,
+): string[] =>
   context.designer
     ? buildDesignerPromptLines(context)
     : buildRepoAskPromptLines(context);

@@ -17,8 +17,10 @@ Object.assign(globalThis, {
 
 const { cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
-const { GrantRequestCard } = await import("./grant-request-card");
+const { GrantRequestCard, grantText } = await import("./grant-request-card");
 const { pendingGrantRequestId } = await import("./grant-request-api");
+const { ProjectRouteProvider } =
+  await import("@/components/project-route-context");
 
 const readChildren: Grant = {
   resource: "workItem",
@@ -56,7 +58,9 @@ const renderCard = ({
   grantRequest = request(),
   canWriteExecutions = true,
   canWriteWorkItems = true,
+  canWriteCode = true,
   decidedBy = null as string | null,
+  gitUrl = null as string | null,
 } = {}) => {
   const onDecide = mock((approved: Grant[], note: string) => {
     void approved;
@@ -64,13 +68,22 @@ const renderCard = ({
     return Promise.resolve({ ok: true as const });
   });
   const view = render(
-    <GrantRequestCard
-      request={grantRequest}
-      decidedBy={decidedBy}
-      canWriteExecutions={canWriteExecutions}
-      canWriteWorkItems={canWriteWorkItems}
-      onDecide={onDecide}
-    />,
+    <ProjectRouteProvider
+      username="acme"
+      projectSlug="api"
+      projectId="019e9a92-b432-73e8-9341-3519156fa701"
+      isMember
+      gitUrl={gitUrl}
+    >
+      <GrantRequestCard
+        request={grantRequest}
+        decidedBy={decidedBy}
+        canWriteExecutions={canWriteExecutions}
+        canWriteWorkItems={canWriteWorkItems}
+        canWriteCode={canWriteCode}
+        onDecide={onDecide}
+      />
+    </ProjectRouteProvider>,
   );
   return { view, onDecide };
 };
@@ -193,6 +206,60 @@ describe("GrantRequestCard", () => {
     expect(approve().disabled).toBe(false);
   });
 
+  describe("the repo grant", () => {
+    const repoWrite: Grant = {
+      resource: "repo",
+      action: "write",
+      scope: "self",
+    };
+    const pushRequest = request({
+      reason: "The fix needs pushing.",
+      requested: [repoWrite],
+    });
+    const approve = (view: ReturnType<typeof render>) =>
+      view.getByRole("button", {
+        name: "Approve selected",
+      }) as HTMLButtonElement;
+
+    test("reads as pushing to the project's repo", () => {
+      const { view } = renderCard({
+        grantRequest: pushRequest,
+        gitUrl: "https://github.com/acme/api.git",
+      });
+
+      expect(checkbox(view, /^Push to acme\/api\.$/)).toBeTruthy();
+      expect(view.getByText("acme/api").tagName).toBe("CODE");
+    });
+
+    test("without code:write it can't be approved, with the reason", () => {
+      const { view } = renderCard({
+        grantRequest: request({ requested: [readChildren, repoWrite] }),
+        canWriteCode: false,
+      });
+
+      expect(approve(view).disabled).toBe(true);
+      expect(
+        view.getByText("Only people who can write code can approve pushing."),
+      ).toBeTruthy();
+      fireEvent.click(checkbox(view, /^Push to/));
+      expect(approve(view).disabled).toBe(false);
+    });
+
+    test("with code:write it is approved, without needing work-items:write", async () => {
+      const { view, onDecide } = renderCard({
+        grantRequest: pushRequest,
+        canWriteWorkItems: false,
+      });
+
+      expect(approve(view).disabled).toBe(false);
+      fireEvent.click(approve(view));
+      await waitFor(() => {
+        expect(onDecide).toHaveBeenCalledTimes(1);
+      });
+      expect(onDecide.mock.calls[0]?.[0]).toEqual([repoWrite]);
+    });
+  });
+
   test("a decided request shows the outcome, who decided and when", () => {
     const { view } = renderCard({
       grantRequest: request({
@@ -230,6 +297,28 @@ describe("GrantRequestCard", () => {
       grantRequest: request({ status: "withdrawn" }),
     });
     expect(withdrawn.view.getByText(/^Withdrawn/)).toBeTruthy();
+  });
+});
+
+describe("grantText", () => {
+  const repoWrite: Grant = { resource: "repo", action: "write", scope: "self" };
+
+  test("the repo grant pushes to the project's repo, named when known", () => {
+    expect(grantText(repoWrite, "acme/api")).toBe("Push to `acme/api`.");
+    expect(grantText(repoWrite, null)).toBe("Push to the project's repo.");
+  });
+
+  test("the pipeline draft grant saves drafts", () => {
+    expect(
+      grantText(
+        { resource: "pipelineDraft", action: "create", scope: "project" },
+        "acme/api",
+      ),
+    ).toBe("Save pipeline drafts in its chat's builder session.");
+  });
+
+  test("a work item grant reads as its sentence", () => {
+    expect(grantText(commentSelf, null)).toMatch(/^Comment on your work item/);
   });
 });
 

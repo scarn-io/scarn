@@ -93,7 +93,7 @@ describe("launch with a repo context (chat run)", () => {
       ...buildLaunchInput(),
       repo: CHAT_REPO,
       stepKey: "chat",
-      repoContext: { baseCommit: null, pinBaseCommit },
+      repoContext: { write: true, baseCommit: null, pinBaseCommit },
     });
 
     expect(repoContextGit.resolveCalls).toEqual(["develop"]);
@@ -122,7 +122,7 @@ describe("launch with a repo context (chat run)", () => {
     await orchestrator.launch({
       ...buildLaunchInput(),
       repo: CHAT_REPO,
-      repoContext: { baseCommit: null, pinBaseCommit },
+      repoContext: { write: true, baseCommit: null, pinBaseCommit },
     });
 
     expect(repoContextGit.resolveCalls).toEqual(["main"]);
@@ -145,7 +145,7 @@ describe("launch with a repo context (chat run)", () => {
         kind: "inline",
         runtime: { kind: "managed", id: "bun1" },
       },
-      repoContext: { baseCommit: null, pinBaseCommit },
+      repoContext: { write: true, baseCommit: null, pinBaseCommit },
     });
     expect(repoContextGit.resolveCalls).toEqual(["develop"]);
     expect(pinBaseCommit).toHaveBeenCalledWith({
@@ -164,7 +164,7 @@ describe("launch with a repo context (chat run)", () => {
     await orchestrator.launch({
       ...buildLaunchInput(),
       repo: CHAT_REPO,
-      repoContext: { baseCommit: COMMIT_A, pinBaseCommit },
+      repoContext: { write: true, baseCommit: COMMIT_A, pinBaseCommit },
     });
 
     expect(repoContextGit.resolveCalls).toEqual([]);
@@ -185,13 +185,13 @@ describe("launch with a repo context (chat run)", () => {
     await orchestrator.launch({
       ...buildLaunchInput(),
       repo: chatRepo,
-      repoContext: { baseCommit: null, pinBaseCommit },
+      repoContext: { write: true, baseCommit: null, pinBaseCommit },
     });
     await orchestrator.launch({
       ...buildLaunchInput(),
       repo: chatRepo,
       baseWorkBranch: "feat/a",
-      repoContext: { baseCommit: null, pinBaseCommit },
+      repoContext: { write: true, baseCommit: null, pinBaseCommit },
     });
 
     expect(repoContextGit.resolveCalls).toEqual(["release", "feat/a"]);
@@ -210,6 +210,7 @@ describe("launch with a repo context (chat run)", () => {
       repo: CHAT_REPO,
       baseWorkBranch: "feat/a",
       repoContext: {
+        write: true,
         baseCommit: COMMIT_A,
         pinBaseCommit: () => Promise.reject(new Error("must not repin")),
       },
@@ -234,7 +235,7 @@ describe("launch with a repo context (chat run)", () => {
       orchestrator.launch({
         ...buildLaunchInput(),
         repo: CHAT_REPO,
-        repoContext: { baseCommit: COMMIT_A, pinBaseCommit },
+        repoContext: { write: true, baseCommit: COMMIT_A, pinBaseCommit },
       }),
     );
 
@@ -253,6 +254,7 @@ describe("launch with a repo context (chat run)", () => {
       ...buildLaunchInput(),
       repo: CHAT_REPO,
       repoContext: {
+        write: true,
         baseCommit: null,
         pinBaseCommit: (pin) => Promise.resolve(pin.baseCommit),
       },
@@ -288,7 +290,7 @@ describe("named conversation environments", () => {
       environment: namedEnvironment({
         runtime: { kind: "managed", id: "bun1" },
       }),
-      repoContext: { baseCommit: null, pinBaseCommit },
+      repoContext: { write: true, baseCommit: null, pinBaseCommit },
     });
     expect(pinBaseCommit).toHaveBeenCalledWith({
       baseCommit: pinned,
@@ -315,6 +317,7 @@ describe("named conversation environments", () => {
         ...input,
         environment: { kind: "named", name: "local", notFound: true },
         repoContext: {
+          write: true,
           baseCommit: pinned,
           pinBaseCommit: () => {
             throw new Error("must not repin");

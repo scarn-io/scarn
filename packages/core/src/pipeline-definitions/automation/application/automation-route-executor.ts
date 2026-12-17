@@ -15,12 +15,17 @@ import {
 } from "@scarn/core/pipeline-executions/pipeline-run/application/create-pipeline-run";
 import {
   startTaskFromStepDefinition,
+  stepWritesRepo,
   type StartTaskFromStepDefinitionDeps,
 } from "@scarn/core/tasks/task/application/start-task-from-step-definition";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
 import type { AutomationTargetJson } from "@scarn/sdk/contracts/automation-document";
 import type { AutomationEntity } from "../domain/automation-entity";
 import { attachAutomation } from "./attach-automation";
+import {
+  enablerCodeWriteError,
+  type AutomationCodeWriteDeps,
+} from "./automation-code-write";
 import type { AutomationRepo } from "./automation-repo";
 import {
   resolveTargetArgs,
@@ -34,7 +39,8 @@ export type AutomationPipelineRunDeps = Omit<
   "userAuthz" | "triggeredBy" | "dbExecutor" | "pipelineGraphRepo"
 >;
 
-export type AutomationRouteDeps = StartTaskFromStepDefinitionDeps & {
+export type AutomationRouteDeps = StartTaskFromStepDefinitionDeps &
+  Pick<AutomationCodeWriteDeps, "projectRepo" | "usernameReader"> & {
   stepDefinitionRepo: Pick<StepDefinitionRepo, "listLatestActiveByKeys">;
   pipelineGraphRepo: PipelineGraphRepo;
   automationRepo: AutomationRepo;
@@ -94,6 +100,10 @@ const startStep = async (
       `No active step definition has the key ${target.to}`,
       "AUTOMATION_STEP_NOT_FOUND",
     );
+  }
+  if (await stepWritesRepo(stepDefinition, deps, tx)) {
+    const refused = await enablerCodeWriteError(automation, deps, tx);
+    if (refused) throw refused;
   }
   const started = await startTaskFromStepDefinition(
     stepDefinition,

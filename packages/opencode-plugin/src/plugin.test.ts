@@ -188,6 +188,24 @@ describe("ScarnOpencodePlugin", () => {
     expect(await registeredToolNames(refused)).toEqual(RUN_TOOLS.sort());
   });
 
+  test("setup registers scarn-request-access in a chat until it holds the repo grant", async () => {
+    const repoWrite = { resource: "repo", action: "write", scope: "self" };
+    const chat = (grants: unknown[]) =>
+      workItemTestWorkspace({
+        workItemId: null,
+        grants,
+        grantRequests: true,
+        conversationId: "conversation-1",
+      });
+
+    expect(await registeredToolNames(await chat([]))).toEqual(
+      [...RUN_TOOLS, SCARN_REQUEST_ACCESS_TOOL].sort(),
+    );
+    expect(await registeredToolNames(await chat([repoWrite]))).toEqual(
+      RUN_TOOLS.sort(),
+    );
+  });
+
   test("setup registers scarn-save-pipeline-draft only when the Task holds pipelineDraft:create", async () => {
     const pipelineDraftGrant = {
       resource: "pipelineDraft",

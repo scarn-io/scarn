@@ -2,9 +2,12 @@
 
 **Status:** Accepted. November 2026. Revised November 2026: on by default,
 with the worker owner holding the switch (see "Revision: why on by default").
+Revised December 2026: the `project` source replaces the `api` seam, and
+`allowPush` comes from the repo grant (see "Revision: the project source").
 
 **Plan:** `docs/plans/git-credential-relay.md` (decisions 1, 3, 9 and 14, and
-the "Revision (November 2026): on by default" section).
+the "Revision (November 2026): on by default" section), and
+`docs/plans/github-app-repo-access.md` (decisions 13–15).
 
 ## Context
 
@@ -77,6 +80,57 @@ default `"none"`. We changed that:
   offers", which stays true for the `host` source and for future sources
   (more values, such as a GitHub App source on hosted workers, may be added).
 
+## Revision: the project source
+
+Runs now get repo access from the project's GitHub App, and writing to the
+repo is a Task grant (root `docs/adr/0031-repo-write-is-a-task-grant.md`).
+Workers are untrusted: anything sent to a run is held by the claimer, so a
+run gets only what its Task holds and its claimer may hold.
+
+1. **The token route issues the least the Task holds.**
+   `POST /task-runs/:taskRunId/git-credentials` (claim token) returns a
+   GitHub App installation token minted with `repositoryIds` and
+   `permissions`:
+   - `contents: write` for the project's own repo, only when the Task holds
+     the repo grant **and** the claimer still has `code:write`. Both are
+     checked on every request, so a removed role stops the next push.
+   - `contents: read` for any repo the project's `github_app` integration
+     covers (submodules, git dependencies). The installation comes from the
+     project's integration, not the claimer's installations.
+   - Nothing else: no `workflows`, no `pull_requests`, no `administration`.
+
+2. **Where each token goes.** This changes decision 1 for chats.
+   - **Steps:** the container gets `contents: read`, and the
+     `pushInsteadOf` guardrail stays. The worker asks for `contents: write`
+     itself at push time.
+   - **Chats with the repo grant:** the container gets `contents: write`
+     for the project's repo, and `allowPush` leaves out the guardrail. The
+     agent can copy that token. That's accepted, as in decision 5: it lasts
+     about an hour, reaches one repo, and the claimer was allowed to hold it.
+   - **Chats without it:** `contents: read` and the guardrail.
+   - `allowPush` comes from the repo grant with the `host` source too, so
+     both sources behave the same way. Before, it was every chat.
+
+3. **Credential sources.** `SCARN_GIT_CREDENTIAL_SOURCE=host|project|auto`,
+   default `auto`. This replaces decision 3's `api` seam.
+   - `project`: the token route. A repo the project's App doesn't cover gets
+     no credential.
+   - `host`: the worker machine's own git credentials, as before.
+   - `auto`: `project` when the worker context says the project's App
+     covers the run's repo, otherwise `host`.
+   - `api` is accepted as an alias of `project` for one release.
+   - Hosted workers run `project` only.
+   - Personal GitHub sign-in becomes a later `user` source, sent only to the
+     owner's own worker or a hosted one.
+
+Host-side clone, cache and push under `project` get the token per command
+through `GIT_CONFIG_COUNT` environment entries, never through argv,
+`.git/config` or the URL. Submodules are read-only under `project`: the
+write token covers only the project's own repo.
+
+With `project`, decision 4's real read-only guarantee exists: a token minted
+with `contents: read` can't push, whatever the container does.
+
 ## Consequences
 
 - By default, every `readOnly` / `readWrite` step's container can obtain the
@@ -87,9 +141,11 @@ default `"none"`. We changed that:
   `Repo.readWrite({ gitCredentials: "none" })`.
 - With the switch off, a step set to `"none"`, or a dry run, the step
   launches with an unchanged devcontainer.json.
-- Switching to the `api` source needs no change to step definitions, the
-  helper or the container env. Until it is built, selecting it fails at worker
-  start.
+- Switching to the `project` source needs no change to step definitions,
+  the helper or the container env. (Before the December revision, selecting
+  the unbuilt `api` source failed at worker start.)
+- With either source, only a chat whose Task holds the repo grant can push
+  from its container.
 - Every request is audited in the task log without secrets, and issued
   passwords are masked.
 - Compose-based devcontainers and devcontainers that set `GIT_CONFIG_COUNT`

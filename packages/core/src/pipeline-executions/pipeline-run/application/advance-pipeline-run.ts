@@ -71,6 +71,9 @@ import { loadWorkItemWaitingOnUserIds } from "@scarn/core/work-items/work-item/a
 import { WorkItemCommentEntity } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-entity";
 import { parseWorkItemCommentId } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-id";
 import { taskMaxTurns } from "@scarn/core/tasks/task/domain/task-turns";
+import { withRepoWrite } from "@scarn/core/tasks/task/domain/grants";
+import { stepWritesRepo } from "@scarn/core/tasks/task/application/start-task-from-step-definition";
+import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import type { WorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-repo";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import { decide } from "../domain/engine/decide";
@@ -116,6 +119,7 @@ export type AdvancePipelineRunDeps = {
   pipelineRunRepo: PipelineRunRepo;
   pipelineGraphVersionRepo: PipelineGraphVersionRepo;
   stepDefinitionRepo: StepDefinitionRepo;
+  taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "load">;
   taskRepo: TaskRepo;
   grantRequestRepo: GrantRequestRepo;
   taskRunRepo: TaskRunRepo;
@@ -641,7 +645,10 @@ class CommandWriter {
         ...instructions,
         inputJson: queued.input,
         retryJson: node?.kind === "step" ? (node.retry ?? null) : null,
-        grants: stepDefinition.grants,
+        grants: withRepoWrite(
+          stepDefinition.grants,
+          await stepWritesRepo(stepDefinition, this.deps, this.tx),
+        ),
         maxTurns: taskMaxTurns(
           stepDefinition.maxTurns,
           node?.kind === "step" ? node.maxTurns : undefined,

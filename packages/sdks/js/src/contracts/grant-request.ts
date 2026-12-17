@@ -2,7 +2,8 @@
  * The grants an agent asks for before it hands over (`.scarn/grant-request.json`).
  * The opencode plugin's `scarn-request-access` tool writes it; the worker
  * sends it as the yield's `grantRequest` and deletes it. `grantSchema` mirrors
- * the server's write rules for one work item grant.
+ * the server's write rules for one work item grant; a request may also name
+ * the repo grant (`write` on `repo`).
  */
 import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
@@ -66,13 +67,45 @@ export const grantSchema = z.discriminatedUnion("action", [
   ]),
 ]) satisfies z.ZodType<Grant>;
 
+/** The repo grant: the Task's runs may push to the project's repo. */
+export type RepoWriteGrant = {
+  resource: "repo";
+  action: "write";
+  scope: "self";
+};
+
+export const REPO_WRITE_GRANT: RepoWriteGrant = {
+  resource: "repo",
+  action: "write",
+  scope: "self",
+};
+
+export const repoWriteGrantSchema = z.object({
+  resource: z.literal("repo"),
+  action: z.literal("write"),
+  scope: z.literal("self"),
+}) satisfies z.ZodType<RepoWriteGrant>;
+
+/** A grant an agent may ask for: a work item grant or the repo grant. */
+export type RequestedGrant = Grant | RepoWriteGrant;
+
+export const requestedGrantSchema = z.union([
+  grantSchema,
+  repoWriteGrantSchema,
+]) satisfies z.ZodType<RequestedGrant>;
+
+/** Whether `grant` is the repo grant. */
+export const isRepoWriteGrant = (
+  grant: RequestedGrant,
+): grant is RepoWriteGrant => grant.resource === "repo";
+
 /** What the yield's `grantRequest` carries. */
 export const grantRequestSchema = z.object({
   reason: z.string().trim().min(1).max(2000),
-  grants: z.array(grantSchema).min(1).max(20),
+  grants: z.array(requestedGrantSchema).min(1).max(20),
 });
 
-export type GrantRequest = { reason: string; grants: Grant[] };
+export type GrantRequest = { reason: string; grants: RequestedGrant[] };
 
 export function buildGrantRequestPath(workspacePath: string): string {
   return path.join(workspacePath, GRANT_REQUEST_RELATIVE_PATH);

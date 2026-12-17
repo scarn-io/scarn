@@ -10,6 +10,7 @@ import {
 } from "@/projects/project/domain/project-role";
 
 const READ_ROLE_PERMISSIONS = [
+  "code:read",
   "comments:read",
   "executions:read",
   "integrations:read",
@@ -22,6 +23,8 @@ const READ_ROLE_PERMISSIONS = [
 ];
 
 const WRITE_ROLE_PERMISSIONS = [
+  "code:read",
+  "code:write",
   "comments:read",
   "comments:write",
   "executions:read",
@@ -38,6 +41,8 @@ const WRITE_ROLE_PERMISSIONS = [
 ];
 
 const ADMIN_ROLE_PERMISSIONS = [
+  "code:read",
+  "code:write",
   "comments:read",
   "comments:write",
   "executions:read",
@@ -72,7 +77,7 @@ describe("project roles", () => {
   });
 
   concurrentTest(
-    "write adds work items, comments, running pipelines and tracker comments",
+    "write adds work items, comments, running pipelines, tracker comments and code",
     () => {
       expect(permissionsForRole("write")).toEqual(WRITE_ROLE_PERMISSIONS);
     },
@@ -105,6 +110,7 @@ describe("project roles", () => {
       "write",
       "admin",
     ]);
+    expect(rolesGrantingPermission("code:write")).toEqual(["write", "admin"]);
     expect(rolesGrantingPermission("secrets:write")).toEqual(["admin"]);
     expect(rolesGrantingPermission("pipelines:write")).toEqual(["admin"]);
     expect(rolesGrantingPermission("unknown:read")).toEqual([]);

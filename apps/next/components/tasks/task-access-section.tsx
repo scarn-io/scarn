@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * The Task page's "Access" section: every work item grant the Task holds,
- * each with where it came from: its step, always (reading its own item), or
- * a person's approval of the agent's request.
+ * The Task page's "Access" section: every grant the Task holds (on work
+ * items, pipeline drafts or the project's repo), each with where it came
+ * from: its step (or, for a chat's repo grant, the chat's settings), always
+ * (reading its own item), or a person's approval of the agent's request.
  */
 
 import { useEffect, useState } from "react";
@@ -68,16 +69,28 @@ export function grantOrigins(
   });
 }
 
+/** What the Task is: a step's Task names its step; a chat's Task is a chat. */
+export type TaskAccessSource = { stepName: string | null; isChat: boolean };
+
+function stepOriginText(grant: Grant, source: TaskAccessSource): string {
+  if (source.stepName) return `From step ${source.stepName}`;
+  if (source.isChat && grant.resource === "repo") {
+    return "From the chat's settings";
+  }
+  return "From the Task";
+}
+
 function originText(
+  grant: Grant,
   origin: GrantOrigin,
-  stepName: string | null,
+  source: TaskAccessSource,
   usernames: ReadonlyMap<string, string | null>,
 ): string {
   switch (origin.kind) {
     case "always":
       return "Always";
     case "step":
-      return stepName ? `From step ${stepName}` : "From the Task";
+      return stepOriginText(grant, source);
     case "approved": {
       const name =
         (origin.userId ? usernames.get(origin.userId) : null) ?? "someone";
@@ -89,12 +102,12 @@ function originText(
 export function TaskAccessList({
   grants,
   requests,
-  stepName,
+  source,
   usernames,
 }: {
   grants: readonly Grant[];
   requests: readonly GrantRequest[];
-  stepName: string | null;
+  source: TaskAccessSource;
   usernames: ReadonlyMap<string, string | null>;
 }) {
   const origins = grantOrigins(grants, requests);
@@ -111,7 +124,7 @@ export function TaskAccessList({
           </Typography>
           <Typography variant="caption" color="text.secondary">
             {(origins[index] ?? [])
-              .map((origin) => originText(origin, stepName, usernames))
+              .map((origin) => originText(grant, origin, source, usernames))
               .join(" · ")}
           </Typography>
         </Box>
@@ -153,9 +166,11 @@ export function TaskAccessSection({ task }: { task: TaskDetail }) {
       <TaskAccessList
         grants={task.grants}
         requests={requests}
-        stepName={
-          task.source.kind === "step_definition" ? task.source.name : null
-        }
+        source={{
+          stepName:
+            task.source.kind === "step_definition" ? task.source.name : null,
+          isChat: task.repoConversation !== null,
+        }}
         usernames={usernames}
       />
     </Box>

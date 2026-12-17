@@ -13,6 +13,7 @@ import type {
   OpenMcpBridgeSessionInput,
 } from "../../../runtime/mcp-bridge/infra";
 import type { UuidV7 } from "../../../common/contracts/uuid-v7";
+import type { IssueTaskRunGitCredential } from "../../../runtime/git-credentials/application/git-credential-source";
 import type { MachineReport } from "../infra/machine-report";
 import type { ArtifactStore } from "../../../artifacts/artifact-store/domain/artifact-store";
 import type { RunCodeStepCommand } from "../application/execute-code-step";
@@ -226,6 +227,12 @@ export type TaskRunWorkerClient = TaskRunArtifactClient & {
    * when the server has push disabled (404). Absent on clients with no API
    * behind them, which keeps the worker on plain polling.
    */
+  /**
+   * The run's git credential route (`POST /task-runs/:id/git-credentials`)
+   * for the `project` git credential source. Absent on clients with no API
+   * behind them; that source then issues nothing.
+   */
+  issueTaskRunGitCredential?: IssueTaskRunGitCredential | undefined;
   issueWorkSignalToken?:
     | ((
         input: {
@@ -408,6 +415,13 @@ export type LaunchedRuntimeOrchestrator = {
     gitUrl: string;
     /** The run's claim token; scopes the git credential relay's source. */
     claimToken: string;
+    /**
+     * The project's GitHub App covers the run's repo (worker context
+     * `repo.appCovered`), so the `auto` git credential source uses `project`.
+     */
+    repoAppCovered?: boolean | undefined;
+    /** The token route for the `project` git credential source. */
+    issueGitCredential?: IssueTaskRunGitCredential | undefined;
     /**
      * Receives secret values issued during the run (git credential relay
      * passwords). Register them with the log masker.

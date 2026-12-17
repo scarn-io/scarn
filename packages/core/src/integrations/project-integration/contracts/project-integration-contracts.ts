@@ -74,6 +74,18 @@ export const githubAppProjectIntegrationSchema =
     authMode: z.literal("github_app"),
     installationId: z.string().min(1),
     externalScope: githubIntegrationScopeSchema,
+    /**
+     * What the installation lets runs do with repo contents: the
+     * Repository → Contents level GitHub has granted the App (`none` until an
+     * owner approves it), and the GitHub page where an owner reviews the
+     * installation's permissions. Null when the response didn't look it up.
+     */
+    repoAccess: z
+      .object({
+        contents: z.enum(["none", "read", "write"]),
+        installationSettingsUrl: z.url(),
+      })
+      .nullable(),
   });
 
 export const githubTokenProjectIntegrationSchema =

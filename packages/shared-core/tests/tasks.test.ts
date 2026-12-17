@@ -278,6 +278,33 @@ describe("tasks view", () => {
     ).toBe(true);
   });
 
+  test("shows a pending request to push as write:repo", async () => {
+    const pending: TaskGrantRequest = {
+      id: "request-2",
+      taskId: TASK_ID,
+      taskRunId: TASK_RUN_ID,
+      reason: "The fix needs pushing.",
+      requested: [{ resource: "repo", action: "write", scope: "self" }],
+      status: "pending",
+      approved: null,
+      note: null,
+      decidedByUserId: null,
+      decidedAt: null,
+      createdAt: "2026-01-02T00:02:00.000Z",
+    };
+    const gathered = await gatherTaskView({
+      client: fakeClient({
+        tasks: { [TASK_ID]: makeTaskDetail({ status: "waiting_for_person" }) },
+        grantRequests: [pending],
+      }),
+      taskId: TASK_ID,
+    });
+
+    expect(formatTaskView(gathered)).toContain(
+      "  write:repo        Push to the project's repo.",
+    );
+  });
+
   test("stops following previousTaskId after the chain limit", async () => {
     const tasks: Record<string, TaskDetail> = {};
     for (let index = 0; index <= PREVIOUS_TASK_CHAIN_LIMIT + 1; index += 1) {

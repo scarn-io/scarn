@@ -2,6 +2,10 @@ import {
   runGit,
   type GitRunner,
 } from "../../../runtime/runtime-service/infra/run-git";
+import {
+  hostGitCommandEnv,
+  type HostGitAuth,
+} from "../../../runtime/runtime-service/application/host-git-auth";
 import { RepoContextCommitUnavailableError } from "../application/repo-context-commit-unavailable-error";
 import {
   decidePushedChatBranch,
@@ -23,6 +27,7 @@ export type RepoContextGit = {
   resolveRemoteBranchCommit(input: {
     workspacePath: string;
     branch: string;
+    auth?: HostGitAuth | undefined;
   }): Promise<string>;
   /**
    * Fetches `commit` when the clone lacks it, checks out `branch` as a local
@@ -33,6 +38,7 @@ export type RepoContextGit = {
     workspacePath: string;
     commit: string;
     branch: string;
+    auth?: HostGitAuth | undefined;
   }): Promise<void>;
   /**
    * The branch HEAD is on and its commit, when decision 6's rule holds
@@ -41,6 +47,7 @@ export type RepoContextGit = {
   readPushedBranch(input: {
     workspacePath: string;
     baseBranch: string;
+    auth?: HostGitAuth | undefined;
   }): Promise<PushedChatBranch | null>;
 };
 
@@ -59,8 +66,10 @@ export class GitCliRepoContext implements RepoContextGit {
   async resolveRemoteBranchCommit(input: {
     workspacePath: string;
     branch: string;
+    auth?: HostGitAuth | undefined;
   }): Promise<string> {
     const remoteRef = `refs/remotes/origin/${input.branch}`;
+    const env = await this.originEnv(input.workspacePath, input.auth);
     await this.git(
       [
         "-C",
@@ -70,7 +79,7 @@ export class GitCliRepoContext implements RepoContextGit {
         "origin",
         `+refs/heads/${input.branch}:${remoteRef}`,
       ],
-      { label: `fetch ${input.branch}`, timeoutMs: FETCH_TIMEOUT_MS },
+      { label: `fetch ${input.branch}`, timeoutMs: FETCH_TIMEOUT_MS, env },
     );
     const commit = await this.git(
       [
@@ -89,20 +98,22 @@ export class GitCliRepoContext implements RepoContextGit {
     workspacePath: string;
     commit: string;
     branch: string;
+    auth?: HostGitAuth | undefined;
   }): Promise<void> {
     const { workspacePath, commit, branch } = input;
     try {
+      const env = await this.originEnv(workspacePath, input.auth);
       if (!(await this.hasCommit(workspacePath, commit))) {
         await this.git(
           ["-C", workspacePath, "fetch", "--no-tags", "origin", commit],
-          { label: `fetch ${commit}`, timeoutMs: FETCH_TIMEOUT_MS },
+          { label: `fetch ${commit}`, timeoutMs: FETCH_TIMEOUT_MS, env },
         );
       }
       await this.git(["-C", workspacePath, "checkout", "-B", branch, commit], {
         label: `checkout -B ${branch} ${commit}`,
         timeoutMs: LOCAL_TIMEOUT_MS,
       });
-      await this.trackRemoteBranch(workspacePath, branch);
+      await this.trackRemoteBranch(workspacePath, branch, env);
       const head = (
         await this.git(["-C", workspacePath, "rev-parse", "HEAD"], {
           label: "rev-parse HEAD",
@@ -121,6 +132,7 @@ export class GitCliRepoContext implements RepoContextGit {
   async readPushedBranch(input: {
     workspacePath: string;
     baseBranch: string;
+    auth?: HostGitAuth | undefined;
   }): Promise<PushedChatBranch | null> {
     const local = (args: string[], label: string) =>
       this.git(["-C", input.workspacePath, ...args], {
@@ -132,6 +144,7 @@ export class GitCliRepoContext implements RepoContextGit {
     ).trim();
     if (headRef === "HEAD" || headRef === input.baseBranch) return null;
     const headCommit = await local(["rev-parse", "HEAD"], "rev-parse HEAD");
+    const env = await this.originEnv(input.workspacePath, input.auth);
     const listed = await this.git(
       [
         "-C",
@@ -140,7 +153,7 @@ export class GitCliRepoContext implements RepoContextGit {
         "origin",
         `refs/heads/${headRef}`,
       ],
-      { label: `ls-remote ${headRef}`, timeoutMs: FETCH_TIMEOUT_MS },
+      { label: `ls-remote ${headRef}`, timeoutMs: FETCH_TIMEOUT_MS, env },
     );
     return decidePushedChatBranch({
       headRef,
@@ -150,9 +163,23 @@ export class GitCliRepoContext implements RepoContextGit {
     });
   }
 
+  /** Read credentials for `origin`, resolved from the clone's own remote URL. */
+  private async originEnv(
+    workspacePath: string,
+    auth: HostGitAuth | undefined,
+  ): Promise<Readonly<Record<string, string>>> {
+    if (auth === undefined || auth.mode === "none") return {};
+    const url = await this.git(
+      ["-C", workspacePath, "config", "--get", "remote.origin.url"],
+      { label: "config remote.origin.url", timeoutMs: LOCAL_TIMEOUT_MS },
+    );
+    return hostGitCommandEnv(auth, url.trim(), "read");
+  }
+
   private async trackRemoteBranch(
     workspacePath: string,
     branch: string,
+    env: Readonly<Record<string, string>>,
   ): Promise<void> {
     try {
       await this.git(
@@ -164,7 +191,7 @@ export class GitCliRepoContext implements RepoContextGit {
           "origin",
           `+refs/heads/${branch}:refs/remotes/origin/${branch}`,
         ],
-        { label: `fetch ${branch}`, timeoutMs: FETCH_TIMEOUT_MS },
+        { label: `fetch ${branch}`, timeoutMs: FETCH_TIMEOUT_MS, env },
       );
     } catch {
       return;

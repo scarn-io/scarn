@@ -5,9 +5,11 @@ import { GRANT_REQUEST_RELATIVE_PATH } from "@scarn/sdk/contracts/grant-request"
 import {
   NO_TURNS_LEFT_MESSAGE,
   REQUEST_RECORDED_MESSAGE,
+  canRequestAccess,
   createScarnRequestAccessTool,
   requestAccess,
   requestAccessDescription,
+  type RequestAccessContext,
 } from "./scarn-request-access";
 import {
   grant,
@@ -179,9 +181,115 @@ describe("requestAccess", () => {
   });
 });
 
+describe("requestAccess for the repo grant", () => {
+  const repoWrite = { resource: "repo", action: "write", scope: "self" };
+  const chat = (overrides: Record<string, unknown> = {}) =>
+    workspace({
+      workItemId: null,
+      grants: [grant("read", "project")],
+      turnsRemaining: null,
+      conversationId: "conversation-1",
+      ...overrides,
+    });
+
+  test.concurrent("a chat may ask to push", async () => {
+    const workspacePath = await chat();
+
+    expect(
+      await requestAccess(workspacePath, {
+        reason: "The fix needs pushing.",
+        grants: [repoWrite],
+      }),
+    ).toBe(REQUEST_RECORDED_MESSAGE);
+    expect(await readRequest(workspacePath)).toEqual({
+      reason: "The fix needs pushing.",
+      grants: [repoWrite],
+    });
+  });
+
+  test.concurrent(
+    "a Task with turns may ask to push alongside work item grants",
+    async () => {
+      const workspacePath = await workspace();
+
+      expect(
+        await requestAccess(workspacePath, {
+          reason: "To push the fix and comment.",
+          grants: [repoWrite, { action: "comment", scope: "self" }],
+        }),
+      ).toBe(REQUEST_RECORDED_MESSAGE);
+      expect(await readRequest(workspacePath)).toEqual({
+        reason: "To push the fix and comment.",
+        grants: [
+          repoWrite,
+          { resource: "workItem", action: "comment", scope: "self" },
+        ],
+      });
+    },
+  );
+
+  const REFUSED: {
+    name: string;
+    workspace: () => Promise<string>;
+    grants: unknown[];
+    message: RegExp;
+  }[] = [
+    {
+      name: "work item grants in a chat",
+      workspace: () => chat(),
+      grants: [{ action: "comment", scope: "self" }],
+      message: /chat may only ask for write on repo/,
+    },
+    {
+      name: "the repo grant when it is held",
+      workspace: () => chat({ grants: [grant("read", "project"), repoWrite] }),
+      grants: [repoWrite],
+      message: /already hold this: Push to the project's repo\./,
+    },
+    {
+      name: "a malformed repo grant",
+      workspace: () => chat(),
+      grants: [{ resource: "repo", action: "read", scope: "self" }],
+      message: /grants\[0\].*the repo grant is/,
+    },
+    {
+      name: "an unknown resource",
+      workspace: () => workspace(),
+      grants: [
+        { resource: "pipelineDraft", action: "create", scope: "project" },
+      ],
+      message: /`resource` must be/,
+    },
+  ];
+
+  for (const { name, workspace: make, grants, message } of REFUSED) {
+    test.concurrent(`refuses ${name} without writing`, async () => {
+      const workspacePath = await make();
+
+      expect(
+        await requestAccess(workspacePath, { reason: "Why.", grants }),
+      ).toMatch(message);
+      expect(
+        await exists(path.join(workspacePath, GRANT_REQUEST_RELATIVE_PATH)),
+      ).toBe(false);
+    });
+  }
+});
+
+const context = (
+  overrides: Partial<RequestAccessContext> = {},
+): RequestAccessContext => ({
+  grants: [],
+  repoWrite: false,
+  conversationId: null,
+  ...overrides,
+});
+
 describe("requestAccessDescription", () => {
   test("lists what may be asked for and what is held", () => {
-    const description = requestAccessDescription([grant("read", "self")]);
+    const description = requestAccessDescription(
+      context({ grants: [grant("read", "self")] }),
+    );
 
     expect(description).toContain(
       "- `close` on `children`: Close its child work items.",
@@ -191,10 +299,48 @@ describe("requestAccessDescription", () => {
     expect(description).toContain("You already hold:\n- Read your work item.");
   });
 
-  test("is the tool's description", () => {
-    const tool = createScarnRequestAccessTool("/workspace", []);
+  test("offers the repo grant, saying to ask when you need to push and can't", () => {
+    const description = requestAccessDescription(context());
 
-    expect(tool.description).toBe(requestAccessDescription([]));
+    expect(description).toContain(
+      "- `write` on `repo` (`resource: \"repo\"`, scope `self`): Push to the project's repo. Ask for it when you need to push and can't.",
+    );
+  });
+
+  test("a chat is offered only the repo grant", () => {
+    const description = requestAccessDescription(
+      context({ conversationId: "conversation-1" }),
+    );
+
+    expect(description).toContain("- `write` on `repo`");
+    expect(description).not.toContain("- `close` on `children`");
+    expect(description).toContain("a new turn starts");
+  });
+
+  test("the repo grant isn't offered once held, and shows as held", () => {
+    const description = requestAccessDescription(context({ repoWrite: true }));
+
+    expect(description).not.toContain("- `write` on `repo`");
+    expect(description).toContain(
+      "You already hold:\n- Push to the project's repo.",
+    );
+  });
+
+  test("is the tool's description", () => {
+    const tool = createScarnRequestAccessTool("/workspace", context());
+
+    expect(tool.description).toBe(requestAccessDescription(context()));
     expect(tool.description).toContain("You already hold:\n- Nothing.");
+  });
+});
+
+describe("canRequestAccess", () => {
+  test("is false only for a chat that already holds the repo grant", () => {
+    expect(canRequestAccess(context())).toBe(true);
+    expect(canRequestAccess(context({ repoWrite: true }))).toBe(true);
+    expect(canRequestAccess(context({ conversationId: "c" }))).toBe(true);
+    expect(
+      canRequestAccess(context({ conversationId: "c", repoWrite: true })),
+    ).toBe(false);
   });
 });

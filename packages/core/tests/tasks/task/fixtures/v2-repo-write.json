@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "kind": "agent",
+  "owner": "workItem",
+  "status": "queued",
+  "prompt": "Fix the bug and push the change.",
+  "entrypointJson": null,
+  "toolCallJson": null,
+  "resultSchemaJson": null,
+  "inputJson": { "issue": "EX-2" },
+  "retryJson": null,
+  "environmentSelectionJson": null,
+  "grantsJson": [
+    { "resource": "workItem", "action": "read", "scope": "self" },
+    { "resource": "repo", "action": "write", "scope": "self" }
+  ],
+  "resultJson": null,
+  "errorJson": null
+}

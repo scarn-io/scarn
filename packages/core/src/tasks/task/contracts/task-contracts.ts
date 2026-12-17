@@ -31,7 +31,11 @@ export const taskSchema = z.object({
   inputJson: anyJsonValueSchema.nullable(),
   /** The pipeline node's `retry` list, when a step visit created the Task. */
   retryJson: anyJsonValueSchema.nullable(),
-  /** What the agent may do: the step definition's grants plus `read` on `self`. */
+  /**
+   * What the agent may do (`taskGrants`): the step definition's grants plus
+   * `read` on `self` on a work item, the repo grant when its repo is
+   * `readWrite`, and any grants a person approved since.
+   */
   grants: grantsSchema,
   /** How many times the agent may hand over: the step's `turns.max`, or the pipeline node's `maxTurns` override; null when the step has no `turns`. */
   maxTurns: z.number().int().nonnegative().nullable(),

@@ -19,6 +19,8 @@ import {
   syncAutomationSchedules,
 } from "@scarn/core/pipeline-definitions/automation/application/automation-schedules";
 import { schedulesOf } from "@scarn/sdk/contracts/automation-document";
+import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
+import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import { enableAutomation } from "@scarn/core/pipeline-definitions/automation/application/manage-automations";
 import type { SetupKeyRef, SetupRepo } from "@scarn/core/pipeline-definitions/setup/application/setup-repo";
 import { assertKeysNotOwnedBySetup } from "@scarn/core/pipeline-definitions/setup/application/setup-ownership-guard";
@@ -49,6 +51,8 @@ export type SaveBuilderSessionDeps = BuilderSessionDeps & {
   automationScheduleRepo: AutomationScheduleRepo;
   automationEventRuleRepo: AutomationEventRuleRepo;
   setupRepo: SetupRepo;
+  projectRepo: Pick<ProjectRepo, "loadAccess">;
+  taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "load">;
   timeProvider: TimeProvider;
   analytics: AnalyticsPort;
 };

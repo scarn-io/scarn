@@ -12,6 +12,7 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import { TaskEntity, type TaskStatus } from "./task-entity";
 import type { NewTaskRunProps } from "./task-instructions";
+import { taskMayRequestGrants } from "./task-grant-requests";
 
 const ENDED: readonly TaskStatus[] = ["succeeded", "failed", "cancelled"];
 
@@ -34,8 +35,9 @@ export const continuesAfter = (
  * its kind, instructions, execution config, environment, grants (approved
  * ones too), work item, retry policy, log setting and chat config (a copy:
  * a follow-up of a chat is a chat, whatever the defaults are now). It has no result
- * schema, no turns (default mode), no grant requests, and no pipeline,
- * automation or schedule owning it, so it never advances one.
+ * schema, no turns (default mode), and no pipeline, automation or schedule
+ * owning it, so it never advances one. Only a chat's follow-up may ask for
+ * grants (`taskMayRequestGrants`): a default-mode step Task can't.
  */
 export const followUpOf = (
   task: TaskEntity,
@@ -58,7 +60,18 @@ export const followUpOf = (
     ...task.toJSON(),
     id: props.id ?? createUuidV7(),
     resultSchemaJson: null,
-    grantRequests: false,
+    grantRequests: taskMayRequestGrants({
+      kind: task.kind,
+      workItemId: task.workItemId,
+      stepDefinitionId: task.stepDefinitionId,
+      startedByUserId: task.startedByUserId,
+      maxTurns: null,
+      startedByAutomationId: null,
+      startedByScheduleId: null,
+      chat: task.chatConfig
+        ? { designer: task.chatConfig.features.designer }
+        : null,
+    }),
     heldWorkItemChanges: [],
     maxTurns: null,
     status: props.status,

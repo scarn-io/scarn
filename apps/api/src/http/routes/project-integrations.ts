@@ -1,19 +1,13 @@
 import { Elysia } from "elysia";
 import { z } from "zod";
 import type { AppContext } from "@scarn/core/lib/di";
-import {
-  parseUuidV7,
-  uuidV7Schema,
-} from "@scarn/core/common/contracts/uuid-v7";
+import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { isSlackIntegration } from "@scarn/core/integrations/project-integration/domain/project-integration-entity";
 import { createProjectIntegration } from "@scarn/core/integrations/project-integration/application/create-project-integration";
-import { listProjectIntegrations } from "@scarn/core/integrations/project-integration/application/list-project-integrations";
+import { listProjectIntegrationContracts } from "@scarn/core/integrations/project-integration/application/list-project-integration-contracts";
 import { deleteProjectIntegration } from "@scarn/core/integrations/project-integration/application/delete-project-integration";
-import {
-  issueTrackerIntegrationToContract,
-  projectIntegrationEntityToContract,
-} from "@scarn/core/integrations/project-integration/application/project-integration-contract-mapper";
+import { issueTrackerIntegrationToContract } from "@scarn/core/integrations/project-integration/application/project-integration-contract-mapper";
 import {
   createProjectIntegrationInputSchema,
   issueTrackerProjectIntegrationSchema,
@@ -199,34 +193,10 @@ export const createProjectIntegrationRoutes = (appContext: AppContext) =>
           permission: "work-items:read",
         });
 
-        const integrations = await listProjectIntegrations(
-          projectId,
-          appContext.projectIntegrationRepo,
-        );
-        const installations = new Map(
-          (
-            await appContext.slackInstallationRepo.findByIds(
-              integrations
-                .filter(isSlackIntegration)
-                .map((integration) => parseUuidV7(integration.installationRef)),
-            )
-          ).map((installation) => [installation.id as string, installation]),
-        );
-        const withThreads =
-          await appContext.slackThreadRepo.listIntegrationIdsWithThreads(
-            integrations
-              .filter(isSlackIntegration)
-              .map((integration) => integration.id),
-          );
-        const now = appContext.timeProvider.now();
-        return integrations.map((integration) =>
-          projectIntegrationEntityToContract(integration, now, {
-            installation: isSlackIntegration(integration)
-              ? (installations.get(integration.installationRef) ?? null)
-              : null,
-            firstMentionAccepted: withThreads.has(integration.id),
-          }),
-        );
+        return await listProjectIntegrationContracts(projectId, {
+          ...appContext,
+          now: appContext.timeProvider.now(),
+        });
       },
     )
     .post(

@@ -57,7 +57,9 @@ export const stepDefinitionToUpsertBody = (
   ...(step.logs.archive === DEFAULT_LOG_ARCHIVE
     ? {}
     : { logs: { archive: step.logs.archive } }),
-  grants: step.grants.map((grant) => ({ ...grant })),
+  grants: step.grants.flatMap((grant) =>
+    grant.resource === "repo" ? [] : [{ ...grant }],
+  ),
   grantRequests: step.grantRequests,
   status: step.status,
 });

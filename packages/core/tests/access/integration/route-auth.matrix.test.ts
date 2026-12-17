@@ -797,6 +797,8 @@ const exempt: Readonly<Record<string, string>> = {
     "the run's claim token is the credential; the agent holds no session",
   "POST /api/task-runs/:taskRunId/pipeline-drafts":
     "the run's claim token is the credential; the agent holds no session",
+  "POST /api/task-runs/:taskRunId/git-credentials":
+    "the run's claim token is the credential; the git credential helper holds no session",
   "POST /api/task-runs/:taskRunId/task-reads":
     "the run's claim token is the credential; the agent holds no session",
   "POST /api/task-runs/:taskRunId/task-log-reads":

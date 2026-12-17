@@ -62,14 +62,17 @@ function Harness() {
   );
 }
 
-const renderPanel = () =>
+const renderPanel = (
+  permissions = ["comments:write", "executions:write", "work-items:write"],
+) =>
   render(
     <ProjectRouteProvider
       username="tester"
       projectSlug="demo"
       projectId="019e709b-574f-742c-8fda-00a1bcc71b9d"
       isMember
-      permissions={["comments:write", "executions:write", "work-items:write"]}
+      permissions={permissions}
+      gitUrl="https://github.com/acme/demo.git"
     >
       <Harness />
     </ProjectRouteProvider>,
@@ -114,6 +117,54 @@ describe("ConversationPanel with a grant request", () => {
           },
         },
       ]);
+    });
+  });
+
+  describe("asking to push", () => {
+    const repoWrite = { resource: "repo", action: "write", scope: "self" };
+
+    beforeEach(() => {
+      grantRequests.list = [
+        {
+          ...pendingRequest,
+          reason: "The fix needs pushing.",
+          requested: [repoWrite],
+        },
+      ];
+    });
+
+    const approve = (view: ReturnType<typeof renderPanel>) =>
+      view.getByRole("button", {
+        name: "Approve selected",
+      }) as HTMLButtonElement;
+
+    test("without code:write the card names the repo but can't approve", async () => {
+      const view = renderPanel(["comments:write", "executions:write"]);
+
+      expect(
+        await view.findByRole("checkbox", { name: /^Push to acme\/demo\.$/ }),
+      ).toBeTruthy();
+      expect(approve(view).disabled).toBe(true);
+      expect(
+        view.getByText("Only people who can write code can approve pushing."),
+      ).toBeTruthy();
+    });
+
+    test("with code:write approving posts the repo grant", async () => {
+      const view = renderPanel([
+        "comments:write",
+        "executions:write",
+        "code:write",
+      ]);
+
+      await view.findByRole("checkbox", { name: /^Push to acme\/demo\.$/ });
+      fireEvent.click(approve(view));
+
+      await waitFor(() => {
+        expect(grantRequests.decisions).toEqual([
+          { id: grantRequestId, body: { approved: [repoWrite] } },
+        ]);
+      });
     });
   });
 

@@ -1,6 +1,7 @@
 import { Elysia } from "elysia";
 import { z } from "zod";
 import type { AppContext } from "@scarn/core/lib/di";
+import { getGitHubAppConfig } from "@scarn/identity";
 import { Result } from "@scarn/core/lib/result";
 import { claimTaskRuns } from "@scarn/core/tasks/task-run/application/claim-task-runs";
 import { heartbeatTaskRunClaim } from "@scarn/core/tasks/task-run/application/heartbeat-task-run-claim";
@@ -188,6 +189,9 @@ const createTaskRunWriteRoutes = (appContext: AppContext) => {
               grantRequestRepo: appContext.grantRequestRepo,
               pipelineGraphRepo: appContext.pipelineGraphRepo,
               automationRepo: appContext.automationRepo,
+              projectIntegrationRepo: appContext.projectIntegrationRepo,
+              githubInstallationRepo: appContext.githubInstallationRepo,
+              githubAppConfigured: Boolean(getGitHubAppConfig()?.privateKey),
             },
           ),
         ),

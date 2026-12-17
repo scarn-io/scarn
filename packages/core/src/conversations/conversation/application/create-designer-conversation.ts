@@ -222,6 +222,7 @@ export const createDesignerConversation = async (
           project,
           chatConfig,
           actorId: source.userAuthz.actorId,
+          starterMayWriteCode: false,
           body: parsed.body,
         },
         deps,

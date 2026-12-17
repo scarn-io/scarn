@@ -7,6 +7,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { HostGitCredentialSource } from "../../../../src/runtime/git-credentials/infra";
+import { describeGitCredentialSourceContract } from "../helpers/git-credential-source-contract";
 
 const PASSWORD = "ghp_hostStoreSecret0123456789";
 
@@ -94,4 +95,25 @@ describe("HostGitCredentialSource", () => {
     expect(caught?.message).not.toContain(PASSWORD);
     expect(Date.now() - started).toBeLessThan(3_000);
   });
+});
+
+describeGitCredentialSourceContract("HostGitCredentialSource", {
+  mode: "host",
+  createSource: async () => {
+    await writeGitconfig("store");
+    return new HostGitCredentialSource({ env: isolatedEnv() });
+  },
+  createFailingSource: async () => {
+    const helper = path.join(home, "slow-helper.sh");
+    await writeFile(helper, "#!/bin/sh\nsleep 5\n", { mode: 0o755 });
+    await writeGitconfig(`!${helper}`);
+    return new HostGitCredentialSource({ env: isolatedEnv(), timeoutMs: 200 });
+  },
+  coveredQuery: { protocol: "https", host: "github.com", path: "acme/app.git" },
+  uncoveredQuery: {
+    protocol: "https",
+    host: "gitlab.com",
+    path: "acme/app.git",
+  },
+  expected: { username: "octo", password: PASSWORD },
 });

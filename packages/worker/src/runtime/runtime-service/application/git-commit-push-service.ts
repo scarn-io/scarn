@@ -1,7 +1,11 @@
+import type { HostGitAuth } from "./host-git-auth";
+
 export type CheckoutBaseInput = {
   workspacePath: string;
   /** The previous step's work branch to base this step off of. */
   baseWorkBranch: string;
+  /** Read credentials for the fetch; machine credentials when omitted. */
+  auth?: HostGitAuth | undefined;
 };
 
 export type CreateBranchInput = {
@@ -28,6 +32,8 @@ export type CommitAllResult = {
 export type PushInput = {
   workspacePath: string;
   branchName: string;
+  /** Write credentials for `origin`; machine credentials when omitted. */
+  auth?: HostGitAuth | undefined;
 };
 
 export type SubmoduleHasChangesInput = {
@@ -56,6 +62,12 @@ export type PushSubmoduleInput = {
   workspacePath: string;
   submodulePath: string;
   branchName: string;
+  /**
+   * Under `project`, a submodule the project's GitHub App covers (or any
+   * submodule with an explicit `project` setting) is refused with a
+   * `SubmoduleWriteUnsupportedError`; others push with machine credentials.
+   */
+  auth?: HostGitAuth | undefined;
 };
 
 /**
@@ -76,6 +88,8 @@ export type GitCommitPushService = {
   commitAll(input: CommitAllInput): Promise<CommitAllResult>;
   push(input: PushInput): Promise<void>;
   submoduleHasChanges(input: SubmoduleHasChangesInput): Promise<boolean>;
-  commitInSubmodule(input: CommitSubmoduleInput): Promise<CommitSubmoduleResult>;
+  commitInSubmodule(
+    input: CommitSubmoduleInput,
+  ): Promise<CommitSubmoduleResult>;
   pushSubmodule(input: PushSubmoduleInput): Promise<void>;
 };

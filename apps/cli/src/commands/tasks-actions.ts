@@ -3,12 +3,12 @@ import {
   cancelTask,
   decideTaskAccess,
   loadTask,
+  requestedGrantSentence,
   retryTask,
   type AccessDecision,
   type TaskAccessClient,
   type TaskActionClient,
 } from "@scarn/shared-core";
-import { grantSentence } from "@scarn/sdk/definitions/steps/work-item-features";
 import { resolveScarnBaseUrl } from "@scarn/worker";
 import { CliError } from "../lib/cli-error";
 import {
@@ -227,7 +227,9 @@ const accessCommand = (
           decided.approved.length === 0
             ? `Denied the access request of Task ${decided.taskId}; it resumes without new access.`
             : `Approved ${String(decided.approved.length)} of ${String(decided.requested.length)} requested grants for Task ${decided.taskId}; it resumes with:`,
-          ...decided.approved.map((grant) => `  ${grantSentence(grant)}`),
+          ...decided.approved.map(
+            (grant) => `  ${requestedGrantSentence(grant)}`,
+          ),
           nextHint(`scarn tasks view ${decided.taskId}`),
         ]);
       }),

@@ -28,6 +28,7 @@ type StepOptions = {
   concurrencyGroups?: string[];
   children?: boolean;
   grants?: Grant[];
+  repoMode?: "readOnly" | "readWrite";
 };
 
 export type Step = { id: UuidV7; version: number; key: string };
@@ -80,7 +81,7 @@ export const createRunnerHarness = async (label: string) => {
           inputSchemaJson: options.inputSchemaJson ?? { type: "object" },
           resultSchemaJson: { type: "object" },
           status: "active",
-          repo: { mode: "readOnly" },
+          repo: { mode: options.repoMode ?? "readOnly" },
           grants: [
             ...(options.children
               ? [

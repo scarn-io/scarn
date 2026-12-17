@@ -146,6 +146,15 @@ export type TaskRunWorkerContextContract = {
     /** What the agent's work item tools may do, and to which work items. */
     grants: Grant[];
   };
+  /**
+   * The run's access to the project's own repo. `write`: the Task holds the
+   * repo grant, so a chat's container may push (ADR 0031). Absent from a
+   * server older than this worker; then no chat pushes from its container.
+   * `appCovered`: the project's GitHub App can issue the run's git
+   * credentials, so the `auto` credential source uses `project`; absent
+   * (an older server) means false.
+   */
+  repo?: { write: boolean; appCovered?: boolean };
   runtime: {
     /**
      * Where the task runs. Null uses the repository's default runtime.

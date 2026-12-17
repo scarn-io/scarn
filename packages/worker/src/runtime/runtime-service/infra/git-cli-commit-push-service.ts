@@ -14,6 +14,12 @@ import type {
   PushSubmoduleInput,
   SubmoduleHasChangesInput,
 } from "../application/git-commit-push-service";
+import {
+  hostGitCommandEnv,
+  type HostGitAccess,
+  type HostGitAuth,
+} from "../application/host-git-auth";
+import { SubmoduleWriteUnsupportedError } from "../application/submodule-write-unsupported-error";
 import { noopLogger, type Logger } from "@scarn/observability/logging/host";
 import { GitCommandError } from "./git-failure";
 import {
@@ -26,8 +32,8 @@ const execFileAsync = promisify(execFile);
 const GIT_BOT_NAME = "Scarn Bot";
 const GIT_BOT_EMAIL = "bot@scarn.io";
 
-function gitEnv(): NodeJS.ProcessEnv {
-  return { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+function gitEnv(auth: Readonly<Record<string, string>>): NodeJS.ProcessEnv {
+  return { ...process.env, ...auth, GIT_TERMINAL_PROMPT: "0" };
 }
 
 /** Identity flags applied per-invocation (no global git config mutation). */
@@ -78,13 +84,38 @@ export class GitCliCommitPushService implements GitCommitPushService {
   protected async git(
     workspacePath: string,
     args: readonly string[],
+    authEnv: Readonly<Record<string, string>> = {},
   ): Promise<{ stdout: string; stderr: string }> {
     const { stdout, stderr } = await execFileAsync(
       "git",
       ["-C", workspacePath, ...args],
-      { env: gitEnv() },
+      { env: gitEnv(authEnv) },
     );
     return { stdout, stderr };
+  }
+
+  /**
+   * `origin`'s configured URL in `workspacePath`, before any `insteadOf`
+   * rewrite: the URL the project's repo is known by.
+   */
+  private async originUrl(workspacePath: string): Promise<string> {
+    const { stdout } = await this.git(workspacePath, [
+      "config",
+      "--get",
+      "remote.origin.url",
+    ]);
+    return stdout.trim();
+  }
+
+  private async originAuthEnv(
+    workspacePath: string,
+    auth: HostGitAuth | undefined,
+    access: HostGitAccess,
+  ): Promise<Readonly<Record<string, string>>> {
+    if (auth === undefined || auth.mode === "none") {
+      return {};
+    }
+    return hostGitCommandEnv(auth, await this.originUrl(workspacePath), access);
   }
 
   /**
@@ -119,11 +150,16 @@ export class GitCliCommitPushService implements GitCommitPushService {
   async checkoutBase(input: CheckoutBaseInput): Promise<void> {
     if (!(await this.hasRemoteTrackingRef(input))) {
       try {
-        await this.git(input.workspacePath, [
-          "fetch",
-          "origin",
-          input.baseWorkBranch,
-        ]);
+        const authEnv = await this.originAuthEnv(
+          input.workspacePath,
+          input.auth,
+          "read",
+        );
+        await this.git(
+          input.workspacePath,
+          ["fetch", "origin", input.baseWorkBranch],
+          authEnv,
+        );
       } catch (error) {
         throw toGitCommandError(error);
       }
@@ -217,12 +253,16 @@ export class GitCliCommitPushService implements GitCommitPushService {
    */
   async push(input: PushInput): Promise<void> {
     try {
-      await this.git(input.workspacePath, [
-        "push",
-        "--set-upstream",
-        "origin",
-        input.branchName,
-      ]);
+      const authEnv = await this.originAuthEnv(
+        input.workspacePath,
+        input.auth,
+        "write",
+      );
+      await this.git(
+        input.workspacePath,
+        ["push", "--set-upstream", "origin", input.branchName],
+        authEnv,
+      );
     } catch (error) {
       throw toGitCommandError(error);
     }
@@ -266,12 +306,35 @@ export class GitCliCommitPushService implements GitCommitPushService {
     // Intentionally NOT wrapped: the orchestrator applies the step's
     // `onPushFailure` policy and decides whether the superproject may record
     // this submodule's gitlink.
+    await this.assertSubmoduleWritable(subPath, input);
     await this.git(subPath, [
       "push",
       "--set-upstream",
       "origin",
       input.branchName,
     ]);
+  }
+
+  /**
+   * Under `project`, the write token covers only the project's own repo. A
+   * submodule the route answers for (or any submodule under an explicit
+   * `project` setting) is refused before pushing; one the App doesn't cover
+   * under `auto` pushes with the machine's credentials, as with `host`.
+   */
+  private async assertSubmoduleWritable(
+    subPath: string,
+    input: PushSubmoduleInput,
+  ): Promise<void> {
+    if (input.auth === undefined || input.auth.mode === "none") {
+      return;
+    }
+    const decision = await input.auth.forCommand(
+      await this.originUrl(subPath),
+      "read",
+    );
+    if (decision.via !== "host") {
+      throw new SubmoduleWriteUnsupportedError(input.submodulePath);
+    }
   }
 
   /**

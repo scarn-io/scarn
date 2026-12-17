@@ -20,7 +20,8 @@ import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step
 import {
   startTask,
   stepDefinitionTaskSpec,
-  type StartTaskDeps,
+  stepWritesRepo,
+  type StartTaskFromStepDefinitionDeps,
   type TaskEventRule,
 } from "@scarn/core/tasks/task/application/start-task-from-step-definition";
 import {
@@ -40,7 +41,7 @@ import type {
   StandaloneConversationTurnRepo,
 } from "./standalone-conversation-turn-repo";
 
-export type StandaloneConversationTurnsDeps = StartTaskDeps & {
+export type StandaloneConversationTurnsDeps = StartTaskFromStepDefinitionDeps & {
   eventOwnerWakeup?: (
     owner: EventRuleAdmissionOwner,
     tx: DbExecutor,
@@ -71,7 +72,11 @@ const membershipsFor = async (
   await deps.taskGroup.groupsOf(
     { projectId: turn.projectId, workItemId: null, pipelineRunId: null },
     {
-      step: stepDefinitionTaskSpec(step).concurrencyGroup,
+      step: {
+        stepKey: step.key,
+        concurrency: step.concurrency,
+        namedGroups: step.concurrencyGroups,
+      },
       schedule: null,
       eventRule: {
         eventRuleId: turn.startedByEventRuleId,
@@ -173,7 +178,7 @@ const claimStandaloneTurn = async (
     tx,
   );
   const started = await startTask(
-    stepDefinitionTaskSpec(step),
+    stepDefinitionTaskSpec(step, await stepWritesRepo(step, deps, tx)),
     {
       projectId: turn.projectId,
       workItemId: null,
@@ -349,7 +354,8 @@ export const enqueueStandaloneConversationTurn = async (
 export const cancelPendingStandaloneConversationTurn = async (
   turnId: UuidV7,
   deps: StandaloneConversationTurnsDeps & {
-    taskGroup: StartTaskDeps["taskGroup"] & Pick<TaskGroup, "released">;
+    taskGroup: StartTaskFromStepDefinitionDeps["taskGroup"] &
+      Pick<TaskGroup, "released">;
     taskPipelineRun: Pick<TaskPipelineRunPort, "passConversationTurn">;
   },
   tx: DbExecutor,

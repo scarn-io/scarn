@@ -31,6 +31,7 @@ const READ_PERMISSIONS = ALL_PROJECT_PERMISSIONS.filter((permission) =>
 
 const WRITE_PERMISSIONS: readonly ProjectPermission[] = [
   ...READ_PERMISSIONS,
+  "code:write",
   "comments:write",
   "executions:write",
   "work-item-platform-comment:write",
@@ -55,7 +56,7 @@ export const PROJECT_ROLES: readonly ProjectRoleDefinition[] = [
     name: "write",
     label: "Write",
     description:
-      "Edit work items, answer agents, and start, rerun or cancel pipeline runs.",
+      "Edit work items, answer agents, start, rerun or cancel pipeline runs, and get code written to the repo.",
     permissions: WRITE_PERMISSIONS,
   },
   {

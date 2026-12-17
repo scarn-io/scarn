@@ -5,13 +5,16 @@ import type {
   CloneRepositoryResult,
   GitCloneService,
 } from "../application/git-clone-service";
+import { hostGitCommandEnv } from "../application/host-git-auth";
 import { noopLogger, type Logger } from "@scarn/observability/logging/host";
 
 const execFileAsync = promisify(execFile);
 
 /** Force non-interactive auth failures instead of a hung credential prompt. */
-function gitEnv(): NodeJS.ProcessEnv {
-  return { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+function gitEnv(
+  auth: Readonly<Record<string, string>> = {},
+): NodeJS.ProcessEnv {
+  return { ...process.env, ...auth, GIT_TERMINAL_PROMPT: "0" };
 }
 
 /**
@@ -75,8 +78,9 @@ export class GitCliCloneService implements GitCloneService {
     args.push(input.gitUrl, input.workspacePath);
 
     try {
+      const auth = await hostGitCommandEnv(input.auth, input.gitUrl, "read");
       await execFileAsync("git", args, {
-        env: gitEnv(),
+        env: gitEnv(auth),
         timeout: CLONE_TIMEOUT_MS,
       });
       return {

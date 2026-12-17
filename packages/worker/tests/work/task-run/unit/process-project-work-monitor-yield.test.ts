@@ -279,4 +279,39 @@ describe("monitorStartedClaimedTaskRun — handing over", () => {
       );
     },
   );
+
+  test.concurrent(
+    "hands over a chat without turns that recorded a grant request, sending and deleting it",
+    async () => {
+      const workspacePath = await createWorkspace();
+      await writeExecutionInfo(workspacePath, {
+        conversation: true,
+        turnsRemaining: null,
+        grantRequests: true,
+      });
+      await writeFile(
+        buildGrantRequestPath(workspacePath),
+        JSON.stringify(GRANT_REQUEST),
+      );
+      const commitAndPush = vi.fn(() => Promise.resolve({ pushed: true }));
+      const startedTask = createStartedTask(workspacePath, commitAndPush);
+      const harness = createHarness(startedTask, {
+        finalText: "I asked for access to close it.",
+      });
+
+      await runMonitor(startedTask, harness);
+
+      expect(commitAndPush).toHaveBeenCalledWith({
+        result: { summary: "I asked for access to close it." },
+      });
+      expect(harness.yieldTaskRun).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "I asked for access to close it.",
+          grantRequest: GRANT_REQUEST,
+        }),
+      );
+      expect(harness.completeTaskRun).not.toHaveBeenCalled();
+      expect(await exists(buildGrantRequestPath(workspacePath))).toBe(false);
+    },
+  );
 });

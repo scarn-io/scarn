@@ -10,6 +10,7 @@ import type { AutomationRepo } from "./automation-repo";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-installation/application/github-installation-repo";
 import {
+  githubInstallationSettingsUrl,
   missingGitHubEventGrants,
   type GitHubGrantEventInput,
 } from "@scarn/core/integrations/github-installation/domain/github-installation-grants";
@@ -126,18 +127,13 @@ export const integrationRuleStatuses = async (
           ? integrations.flatMap((integration) =>
               integration.kind === "github_app"
                 ? [
-                    (() => {
-                      const installation = installations.find(
+                    githubInstallationSettingsUrl(
+                      integration.installationId,
+                      installations.find(
                         (item) =>
                           item?.installationId === integration.installationId,
-                      );
-                      const accountPath =
-                        installation?.accountType === "Organization" &&
-                        installation.accountLogin
-                          ? `organizations/${encodeURIComponent(installation.accountLogin)}/settings`
-                          : "settings";
-                      return `https://github.com/${accountPath}/installations/${encodeURIComponent(integration.installationId)}`;
-                    })(),
+                      ) ?? null,
+                    ),
                   ]
                 : [],
             )

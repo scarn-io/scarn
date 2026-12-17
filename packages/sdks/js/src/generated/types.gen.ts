@@ -1637,6 +1637,10 @@ export type GetApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'pipelineDraft';
                     action: 'create';
                     scope: 'project';
+                } | {
+                    resource: 'repo';
+                    action: 'write';
+                    scope: 'self';
                 }>;
             };
         } | null;
@@ -1704,6 +1708,10 @@ export type GetApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'pipelineDraft';
                     action: 'create';
                     scope: 'project';
+                } | {
+                    resource: 'repo';
+                    action: 'write';
+                    scope: 'self';
                 }>;
                 designer: boolean;
             };
@@ -1782,6 +1790,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsData = {
                     resource: 'pipelineDraft';
                     action: 'create';
                     scope: 'project';
+                } | {
+                    resource: 'repo';
+                    action: 'write';
+                    scope: 'self';
                 }>;
             };
         } | null;
@@ -1962,6 +1974,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'pipelineDraft';
                     action: 'create';
                     scope: 'project';
+                } | {
+                    resource: 'repo';
+                    action: 'write';
+                    scope: 'self';
                 }>;
             };
         } | null;
@@ -2029,6 +2045,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'pipelineDraft';
                     action: 'create';
                     scope: 'project';
+                } | {
+                    resource: 'repo';
+                    action: 'write';
+                    scope: 'self';
                 }>;
                 designer: boolean;
             };
@@ -2265,6 +2285,10 @@ export type GetApiStepDefinitionsResponses = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -2574,6 +2598,10 @@ export type PostApiStepDefinitionsData = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         maxTurns?: number | null;
         concurrency?: {
@@ -3022,6 +3050,10 @@ export type PostApiStepDefinitionsResponses = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -3331,6 +3363,10 @@ export type PutApiStepDefinitionsData = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         maxTurns?: number | null;
         concurrency?: {
@@ -3762,6 +3798,10 @@ export type PutApiStepDefinitionsResponses = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4190,6 +4230,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4632,6 +4676,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -5064,6 +5112,10 @@ export type PostApiTasksResponses = {
                 resource: 'pipelineDraft';
                 action: 'create';
                 scope: 'project';
+            } | {
+                resource: 'repo';
+                action: 'write';
+                scope: 'self';
             }>;
             maxTurns: number | null;
             heartbeatSeconds: number | null;
@@ -5737,6 +5789,10 @@ export type GetApiTasksByTaskIdResponses = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         maxTurns: number | null;
         heartbeatSeconds: number | null;
@@ -7052,7 +7108,15 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                 resource: 'pipelineDraft';
                 action: 'create';
                 scope: 'project';
+            } | {
+                resource: 'repo';
+                action: 'write';
+                scope: 'self';
             }>;
+        };
+        repo: {
+            write: boolean;
+            appCovered: boolean;
         };
         runtime: {
             environment: {
@@ -7579,6 +7643,10 @@ export type PostApiTaskRunsByTaskRunIdYieldsData = {
                 resource: 'pipelineDraft';
                 action: 'create';
                 scope: 'project';
+            } | {
+                resource: 'repo';
+                action: 'write';
+                scope: 'self';
             }>;
         };
         workItemChanges?: Array<{
@@ -11391,6 +11459,10 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsData = {
                 resource: 'pipelineDraft';
                 action: 'create';
                 scope: 'project';
+            } | {
+                resource: 'repo';
+                action: 'write';
+                scope: 'self';
             }>;
             maxTurns: number | null;
             grantRequests: boolean;
@@ -11589,6 +11661,190 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsResponses = {
 };
 
 export type PostApiTaskRunsByTaskRunIdPipelineDraftsResponse = PostApiTaskRunsByTaskRunIdPipelineDraftsResponses[keyof PostApiTaskRunsByTaskRunIdPipelineDraftsResponses];
+
+export type PostApiTaskRunsByTaskRunIdGitCredentialsData = {
+    body: {
+        claimToken: string;
+        host: string;
+        path: string;
+        access: 'read' | 'write';
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/git-credentials';
+};
+
+export type PostApiTaskRunsByTaskRunIdGitCredentialsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 502
+     */
+    502: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdGitCredentialsError = PostApiTaskRunsByTaskRunIdGitCredentialsErrors[keyof PostApiTaskRunsByTaskRunIdGitCredentialsErrors];
+
+export type PostApiTaskRunsByTaskRunIdGitCredentialsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        username: 'x-access-token';
+        password: string;
+        expiresAt: string;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdGitCredentialsResponse = PostApiTaskRunsByTaskRunIdGitCredentialsResponses[keyof PostApiTaskRunsByTaskRunIdGitCredentialsResponses];
 
 export type PostApiPipelineDefinitionsData = {
     body: {
@@ -14597,6 +14853,10 @@ export type GetApiProjectsByProjectIdLibraryResponses = {
                     resource: 'pipelineDraft';
                     action: 'create';
                     scope: 'project';
+                } | {
+                    resource: 'repo';
+                    action: 'write';
+                    scope: 'self';
                 }>;
                 maxTurns: number | null;
                 grantRequests: boolean;
@@ -14833,6 +15093,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsData = {
                 resource: 'pipelineDraft';
                 action: 'create';
                 scope: 'project';
+            } | {
+                resource: 'repo';
+                action: 'write';
+                scope: 'self';
             }>;
             maxTurns: number | null;
             grantRequests: boolean;
@@ -15472,6 +15736,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestRespo
                         resource: 'pipelineDraft';
                         action: 'create';
                         scope: 'project';
+                    } | {
+                        resource: 'repo';
+                        action: 'write';
+                        scope: 'self';
                     }>;
                     maxTurns: number | null;
                     grantRequests: boolean;
@@ -15728,6 +15996,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberRes
                     resource: 'pipelineDraft';
                     action: 'create';
                     scope: 'project';
+                } | {
+                    resource: 'repo';
+                    action: 'write';
+                    scope: 'self';
                 }>;
                 maxTurns: number | null;
                 grantRequests: boolean;
@@ -26397,6 +26669,10 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionData = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         note?: string;
     };
@@ -26764,6 +27040,10 @@ export type GetApiTasksByTaskIdGrantRequestsResponses = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }>;
         status: 'pending' | 'decided' | 'unanswered' | 'withdrawn';
         approved: Array<{
@@ -26812,6 +27092,10 @@ export type GetApiTasksByTaskIdGrantRequestsResponses = {
             resource: 'pipelineDraft';
             action: 'create';
             scope: 'project';
+        } | {
+            resource: 'repo';
+            action: 'write';
+            scope: 'self';
         }> | null;
         note: string | null;
         decidedByUserId: string | null;
@@ -29709,6 +29993,10 @@ export type GetApiProjectsByProjectIdIntegrationsResponses = {
                 fullName: string;
             }>;
         };
+        repoAccess: {
+            contents: 'none' | 'read' | 'write';
+            installationSettingsUrl: string;
+        } | null;
     } | {
         id: string;
         projectId: string;
@@ -29946,6 +30234,10 @@ export type PostApiProjectsByProjectIdIntegrationsResponses = {
                 fullName: string;
             }>;
         };
+        repoAccess: {
+            contents: 'none' | 'read' | 'write';
+            installationSettingsUrl: string;
+        } | null;
     } | {
         id: string;
         projectId: string;

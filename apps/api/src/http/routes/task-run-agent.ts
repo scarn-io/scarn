@@ -6,12 +6,13 @@ import { createTaskRunSessionRoutes } from "./task-run-sessions";
 import { createTaskRunWorkItemRoutes } from "./task-run-work-items";
 import { createTaskRunTaskReadRoutes } from "./task-run-task-reads";
 import { createTaskRunPipelineDraftRoutes } from "./task-run-pipeline-drafts";
+import { createTaskRunGitCredentialRoutes } from "./task-run-git-credentials";
 
 /**
  * The `/task-runs/:taskRunId/…` routes a running Task's agent and runtime
- * call: session uploads, work item and Task reads, and artifacts. Grouped
- * on their own chain so `createTaskRunsRoutes` stays short (see
- * `createAppCore` on TS2589).
+ * call: session uploads, work item and Task reads, artifacts and git
+ * credentials. Grouped on their own chain so `createTaskRunsRoutes` stays
+ * short (see `createAppCore` on TS2589).
  */
 export const createTaskRunAgentRoutes = (appContext: AppContext) =>
   new Elysia()
@@ -20,4 +21,8 @@ export const createTaskRunAgentRoutes = (appContext: AppContext) =>
     .use(createTaskRunTaskReadRoutes(appContext))
     .use(createTaskRunArtifactRoutes(appContext))
     .use(createTaskRunArtifactFailureRoutes(appContext))
-    .use(createTaskRunPipelineDraftRoutes(appContext));
+    .use(
+      new Elysia()
+        .use(createTaskRunPipelineDraftRoutes(appContext))
+        .use(createTaskRunGitCredentialRoutes(appContext)),
+    );

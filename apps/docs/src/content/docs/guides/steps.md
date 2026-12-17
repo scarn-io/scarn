@@ -266,6 +266,8 @@ Top-level `repo` controls what the worker does with the repository clone: whethe
 
 Both modes are supported on every runtime, including host. [`codeStep()`](#code-steps) accepts the same top-level option.
 
+A `readWrite` step's Task holds the [repo grant](/scarn/guides/repo-access/#the-repo-grant), so starting one needs the project permission `code:write` (the **Write** and **Admin** roles have it); without it the start is refused with `CODE_WRITE_REQUIRED`. Only a worker whose owner has `code:write` claims its runs. A `readOnly` step needs neither.
+
 ```typescript
 import { defineStep, Repo } from "@scarn/sdk";
 import { z } from "zod";

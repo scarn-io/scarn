@@ -10,7 +10,8 @@ import type { LaunchedRuntimeOrchestrator } from "../contracts/process-project-w
  * provider credential is reported rather than aborting the launch. Uses the
  * same default deps as `DefaultLocalProjectRuntimeEnvironmentOrchestrator`
  * (including the shared git clone service factory), except for that swap and
- * no git credential relay: a dry run never hands out host credentials.
+ * no git credential relay: a dry run never hands out host credentials. It has
+ * no claim either, so its own git uses the machine's credentials.
  */
 export function buildDryRunOrchestrator(
   logger: Logger,
@@ -22,6 +23,7 @@ export function buildDryRunOrchestrator(
     buildLocalProjectRuntimeDeps(logger, localEnvVars, {
       providerAccessResolver: safeProviderAccessResolver,
       openGitCredentialRelaySession: null,
+      hostGitAuth: undefined,
     }),
   );
 }

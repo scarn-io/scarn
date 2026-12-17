@@ -8,7 +8,8 @@ import { describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
-import { conversationMessages, taskRuns } from "@/lib/db/schema";
+import { conversationMessages, taskRuns, tasks } from "@/lib/db/schema";
+import { REPO_WRITE_GRANT } from "@/tasks/task/domain/grants";
 import { serialTest } from "tests/utils";
 import {
   createRepoConversationHarness,
@@ -17,6 +18,7 @@ import {
 } from "./repo-conversation-test-support";
 
 const COMMIT = "a".repeat(40);
+const ASK_LINE = "You can't push. If the change needs pushing, ask for access.";
 
 /** Presigns uploads but throws on download URLs. */
 class FailingGetObjectStore extends PresigningObjectStore {
@@ -57,7 +59,8 @@ describe("repo conversations: worker context", () => {
       expect(context.restoreSession).toBeNull();
       const prompt = context.agentPrompt.promptText;
       expect(prompt).toContain("Do not create, change or close work items.");
-      expect(prompt).toContain("can't be pushed, so propose them instead");
+      expect(prompt).toContain(ASK_LINE);
+      expect(prompt).toContain("`scarn-request-access`");
       expect(prompt).not.toContain("scarn-finish-task");
       expect(prompt.split("`scarn-get-task`")).toHaveLength(2);
       expect(prompt).toContain("`scarn-get-task-transcript`");
@@ -109,7 +112,7 @@ describe("repo conversations: worker context", () => {
       expect(message).toContain(`task run ${continuationId}`);
       expect(message).toContain(context.gitUrl);
       expect(message).toContain(`branch main, commit ${COMMIT}`);
-      expect(message).toContain("can't be pushed, so propose them instead");
+      expect(message).toContain(ASK_LINE);
       expect(message).toContain(
         "fresh checkout of the branch and commit above",
       );
@@ -152,6 +155,29 @@ describe("repo conversations: worker context", () => {
 
       expect(context.task.grants).toEqual([]);
       expect(context.task.workItemId).toBeNull();
+      expect(context.repo).toEqual({ write: false, appCovered: false });
+    },
+  );
+
+  serialTest(
+    "a chat whose Task holds the repo grant gets repo.write",
+    async () => {
+      const chat = await created();
+      await getDb()
+        .update(tasks)
+        .set({ grants: [REPO_WRITE_GRANT] })
+        .where(eq(tasks.id, parseUuidV7(chat.taskId)));
+
+      const context = await h.workerContext(
+        chat.taskRunId,
+        await claim(chat.taskRunId),
+      );
+
+      expect(context.repo).toEqual({ write: true, appCovered: false });
+      const prompt = context.agentPrompt.promptText;
+      expect(prompt).not.toContain(ASK_LINE);
+      expect(prompt).not.toContain("`scarn-request-access`");
+      expect(prompt).toContain("commit and push it");
     },
   );
 

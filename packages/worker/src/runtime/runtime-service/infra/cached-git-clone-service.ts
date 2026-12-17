@@ -77,6 +77,7 @@ export class CachedGitCloneService implements GitCloneService {
     const elapsedPrepare = startStopwatch();
     const prepared = await this.cache.prepare(input.gitUrl, {
       logger: input.logger,
+      auth: input.auth,
     });
     if (prepared === null) {
       return this.cloneWithFallback(input);

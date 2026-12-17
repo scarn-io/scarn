@@ -243,6 +243,7 @@ export default defineConfig({
             { label: "Project Automations", slug: "guides/automations" },
             { label: "Setups", slug: "guides/setups" },
             { label: "Running Workers", slug: "guides/workers" },
+            { label: "Repo access", slug: "guides/repo-access" },
           ],
         },
         {

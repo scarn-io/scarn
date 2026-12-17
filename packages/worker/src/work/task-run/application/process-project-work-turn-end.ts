@@ -12,7 +12,10 @@
  * 2. a turn that failed (e.g. the provider rejected the request) fails the
  *    Task with its error;
  * 3. with turns left and a non-empty final message, or a grant request the
- *    agent recorded with `scarn-request-access`, the turn is handed over;
+ *    agent recorded with `scarn-request-access`, the turn is handed over; so
+ *    is a default-mode Task without a result schema that may ask for grants
+ *    and recorded a request (the server records it and completes the run, so
+ *    the hand-over commits and collects artifacts as an end does);
  * 4. with no turns left, the agent gets one more message saying so, and the
  *    decision waits for that turn to end;
  * 5. otherwise a Task with no result schema ends, and a step with a schema
@@ -84,7 +87,7 @@ export type TurnEndState = {
 };
 
 export type TurnEndAction =
-  | { kind: "hand-over"; message: string }
+  | { kind: "hand-over"; message: string; endsRun?: true }
   | { kind: "end"; summary: string }
   | { kind: "continue" }
   | { kind: "missing-findings" }
@@ -165,6 +168,15 @@ export async function decideTurnEnd(
     return { kind: "continue" };
   }
 
+  if (
+    turnsRemaining === null &&
+    endsWithSummary &&
+    info.grantRequests === true &&
+    (await hasGrantRequest(workspacePath))
+  ) {
+    return { kind: "hand-over", message: finalMessage, endsRun: true };
+  }
+
   return endsWithSummary
     ? { kind: "end", summary: finalMessage }
     : { kind: "missing-findings" };
@@ -233,6 +245,12 @@ export async function runTurnEnd(
       message: action.message,
       logStream: input.logStream,
       logger: input.logger,
+      commitAndPush: action.endsRun
+        ? () =>
+            input.onBeforeComplete({
+              findingsJson: { summary: action.message },
+            })
+        : undefined,
     });
     return "yielded";
   }

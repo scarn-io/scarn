@@ -19,8 +19,8 @@ const CHAT: ChatRepoContext = {
   baseBranch: "main",
   configuredBaseBranch: null,
   baseCommit: "4f2a9c1",
-  gitCredentials: "none",
   grants: [{ resource: "pipelineDraft", action: "create", scope: "project" }],
+  grantRequests: false,
   designer: true,
 };
 

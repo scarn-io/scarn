@@ -297,6 +297,31 @@ describe("TaskPage", () => {
     expect(view.queryByText("Waiting for a concurrency slot")).toBeNull();
   });
 
+  test("a Task holding the repo grant whose run sat queued explains the wait", async () => {
+    api.taskDetail = {
+      ...buildTask({ status: "queued" }),
+      grants: [{ resource: "repo", action: "write", scope: "self" }],
+    };
+    api.taskRuns = [
+      buildTaskRun({ status: "queued", createdAt: "2026-10-01T12:00:00.000Z" }),
+    ];
+    const view = await renderPage();
+
+    expect(view.getAllByTestId("task-waiting-reason")[0]?.textContent).toBe(
+      "Waiting for a worker whose owner can write code",
+    );
+  });
+
+  test("a queued Task without the repo grant gives no waiting reason", async () => {
+    api.taskDetail = buildTask({ status: "queued" });
+    api.taskRuns = [
+      buildTaskRun({ status: "queued", createdAt: "2026-10-01T12:00:00.000Z" }),
+    ];
+    const view = await renderPage();
+
+    expect(view.queryByTestId("task-waiting-reason")).toBeNull();
+  });
+
   test('"Started by" reads "you" for the viewer\'s own Task', async () => {
     session = { user: { id: viewerId } };
     api.taskDetail = buildTask({ status: "succeeded" });

@@ -35,7 +35,7 @@ export const createTaskGrantRequestRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "decideTaskGrantRequest",
           description:
-            "Decides a Task's pending grant request: `approved` lists the grants to add to the Task (each covered by a requested one, labels may be a subset; `[]` denies), with an optional `note` for the agent. Posts a `system` message and resumes the Task. Requires `executions:write`, plus `work-items:write` when an approved grant isn't `read`. 409 `GRANT_REQUEST_NOT_PENDING` when it was already closed or the Task no longer waits; 422 `GRANT_REQUEST_APPROVAL_INVALID` for an approval not covered by the request.",
+            "Decides a Task's pending grant request: `approved` lists the grants to add to the Task (each covered by a requested one, labels may be a subset; `[]` denies), with an optional `note` for the agent. Posts a `system` message and resumes the Task; for a chat whose turn ended with the request, approving starts its follow-up holding the approved grants and denying starts nothing. Requires `executions:write`, plus `code:write` when the approval includes write on repo (403 `CODE_WRITE_REQUIRED`) and `work-items:write` when an approved work item grant isn't `read`. 409 `GRANT_REQUEST_NOT_PENDING` when it was already closed or the Task no longer waits; 422 `GRANT_REQUEST_APPROVAL_INVALID` for an approval not covered by the request.",
           tags: ["Tasks"],
         },
       },

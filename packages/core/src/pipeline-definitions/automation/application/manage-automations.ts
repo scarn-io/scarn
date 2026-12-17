@@ -6,6 +6,11 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import {
+  CodeWriteRequiredError,
+  userMayWriteCode,
+} from "@scarn/core/projects/project/application/code-write";
+import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
+import {
   setAutomationEnabledInputSchema,
   type AutomationListItemContract,
   type EnableAutomationResult,
@@ -18,6 +23,10 @@ import {
   automationScheduleSummaryToContract,
   automationToContract,
 } from "./automation-contract-mapper";
+import {
+  automationWritesRepo,
+  type AutomationWritesRepoDeps,
+} from "./automation-code-write";
 import {
   checkScheduleLimit,
   rescheduleAutomationSchedules,
@@ -76,32 +85,48 @@ export const listAutomations = async (
   }));
 };
 
-type SetAutomationEnabledDeps = {
+type SetAutomationEnabledDeps = Omit<
+  AutomationWritesRepoDeps,
+  "automationRepo"
+> & {
   userAuthz: UserAuthorizationService;
+  projectRepo: Pick<ProjectRepo, "loadAccess">;
   automationRepo: AutomationRepo;
   automationScheduleRepo: AutomationScheduleRepo;
   timeProvider: TimeProvider;
   dbExecutor?: DbExecutor | undefined;
 };
 
+export type EnableAutomationDeps = Omit<
+  SetAutomationEnabledDeps,
+  "userAuthz" | "dbExecutor"
+>;
+
 /**
  * Enables a locked project automation inside the caller's transaction and
  * records who enabled it: fails when the project would go over its schedule
- * limit, and makes the schedules due at their next cron time.
+ * limit, or with `CODE_WRITE_REQUIRED` when a target writes to the repo and
+ * `byUserId` lacks `code:write`, and makes the schedules due at their next
+ * cron time.
  */
 export const enableAutomation = async (
   automation: AutomationEntity,
   byUserId: UuidV7,
-  {
-    automationRepo,
-    automationScheduleRepo,
-    timeProvider,
-  }: Pick<
-    SetAutomationEnabledDeps,
-    "automationRepo" | "automationScheduleRepo" | "timeProvider"
-  >,
+  deps: EnableAutomationDeps,
   tx: DbExecutor,
 ): Promise<Result<AutomationEntity, CoreError>> => {
+  const { automationRepo, automationScheduleRepo, timeProvider } = deps;
+  if (
+    (await automationWritesRepo(automation, deps, tx)) &&
+    !(await userMayWriteCode(automation.projectId, byUserId, deps, tx))
+  ) {
+    return Result.err(
+      new CodeWriteRequiredError(
+        `Automation ${automation.key} starts work that writes to the project's repo, so enabling it needs the code:write permission on this project`,
+        { automationKey: automation.key },
+      ),
+    );
+  }
   const schedules = await automationScheduleRepo.listLiveByAutomationId(
     automation.id,
     tx,

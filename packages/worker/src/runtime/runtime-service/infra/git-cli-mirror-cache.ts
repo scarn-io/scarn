@@ -8,6 +8,10 @@ import type {
   PreparedMirror,
   PrepareMirrorOptions,
 } from "../application/git-mirror-cache";
+import {
+  hostGitCommandEnv,
+  type HostGitAuth,
+} from "../application/host-git-auth";
 import { isCacheableUrl, mirrorKey } from "../domain/git-mirror-key";
 import {
   GIT_CACHE_LOG_SCOPE,
@@ -50,6 +54,7 @@ type MirrorTarget = {
   gitUrl: string;
   mirrorPath: string;
   logger: GitCacheLogger | undefined;
+  auth: HostGitAuth | undefined;
 };
 
 type RefreshInput = MirrorTarget & { timeoutMs: number };
@@ -59,7 +64,8 @@ type RefreshInput = MirrorTarget & { timeoutMs: number };
  *
  * A mirror stores no remote URL: every refresh passes the real URL explicitly
  * to `git fetch` and `git ls-remote`, so nothing credential-shaped is written
- * to disk. Only branches are tracked (`refs/heads/*`, pruned, no tags), and the
+ * to disk. A `project` credential (`options.auth`) reaches only the `fetch`
+ * and `ls-remote` commands' environment. Only branches are tracked (`refs/heads/*`, pruned, no tags), and the
  * mirror's `HEAD` follows the remote's default branch.
  *
  * Creation and refresh share one code path: a new mirror is initialised into
@@ -115,7 +121,7 @@ export class GitCliMirrorCache implements GitMirrorCache {
     }
 
     try {
-      return await this.lockAndSync(gitUrl, key, logger);
+      return await this.lockAndSync(gitUrl, key, logger, options.auth);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       logCacheFallback(logger, redactGitUrl(reason, gitUrl));
@@ -132,6 +138,7 @@ export class GitCliMirrorCache implements GitMirrorCache {
     gitUrl: string,
     key: string,
     logger: GitCacheLogger | undefined,
+    auth: HostGitAuth | undefined,
   ): Promise<PreparedMirror> {
     const mirrorPath = path.join(this.cacheDir, `${key}.git`);
     await mkdir(this.cacheDir, { recursive: true });
@@ -143,7 +150,7 @@ export class GitCliMirrorCache implements GitMirrorCache {
 
     let outcome: MirrorOutcome;
     try {
-      outcome = await this.sync({ gitUrl, mirrorPath, logger });
+      outcome = await this.sync({ gitUrl, mirrorPath, logger, auth });
     } catch (error) {
       await lock.release().catch(() => undefined);
       throw error;
@@ -207,6 +214,7 @@ export class GitCliMirrorCache implements GitMirrorCache {
 
   private async refresh(input: RefreshInput): Promise<void> {
     const { gitUrl, mirrorPath, timeoutMs } = input;
+    const env = await hostGitCommandEnv(input.auth, gitUrl, "read");
     const inMirror = (args: string[]): string[] => [
       "--git-dir",
       mirrorPath,
@@ -227,13 +235,14 @@ export class GitCliMirrorCache implements GitMirrorCache {
         gitUrl,
         BRANCH_REFSPEC,
       ]),
-      { label: "fetch", timeoutMs },
+      { label: "fetch", timeoutMs, env },
     );
 
     const defaultBranchRef = await resolveRemoteDefaultBranch(
       gitUrl,
       mirrorPath,
       timeoutMs,
+      env,
     );
     await runGit(inMirror(["symbolic-ref", "HEAD", defaultBranchRef]), {
       label: "symbolic-ref",
@@ -259,6 +268,7 @@ async function resolveRemoteDefaultBranch(
   gitUrl: string,
   mirrorPath: string,
   timeoutMs: number,
+  env: Readonly<Record<string, string>>,
 ): Promise<string> {
   const stdout = await runGit(
     [
@@ -274,7 +284,7 @@ async function resolveRemoteDefaultBranch(
       gitUrl,
       "HEAD",
     ],
-    { label: "ls-remote", timeoutMs },
+    { label: "ls-remote", timeoutMs, env },
   );
   for (const line of stdout.split("\n")) {
     const match = SYMREF_LINE.exec(line.split("\t").join(" ").trim());

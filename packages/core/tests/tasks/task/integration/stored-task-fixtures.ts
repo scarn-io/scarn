@@ -23,6 +23,7 @@ import v1McpTool from "../fixtures/v1-mcp-tool.json";
 import v1Scheduled from "../fixtures/v1-scheduled.json";
 import v2Agent from "../fixtures/v2-agent.json";
 import v2CodePackage from "../fixtures/v2-code-package.json";
+import v2RepoWrite from "../fixtures/v2-repo-write.json";
 
 export type StoredTaskFixture = {
   schemaVersion: number;
@@ -53,6 +54,7 @@ export const storedTaskFixtures = {
   "held-changes": v1HeldChanges,
   "v2-agent": v2Agent,
   "v2-code-package": v2CodePackage,
+  "v2-repo-write": v2RepoWrite,
 } as const satisfies Record<string, StoredTaskFixture>;
 
 /**

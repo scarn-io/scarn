@@ -5,6 +5,8 @@ import {
   type CreateTaskEntityProps,
 } from "@/tasks/task/domain/task-entity";
 import type { WorkItemChange } from "@/tasks/task/contracts/work-item-change-contracts";
+import { followUpOf } from "@/tasks/task/domain/task-follow-up";
+import { BUILT_IN_CHAT_CONFIG } from "@/conversations/chat-config/domain/chat-config";
 import { NOW } from "./on-run-ended-fixtures";
 
 const LATER = new Date(NOW.getTime() + 60_000);
@@ -77,6 +79,39 @@ describe("whether a Task's agent may ask for grants", () => {
         conversationId: createUuidV7(),
       }).grantRequests,
     ).toBe(false);
+  });
+
+  test.concurrent(
+    "a chat may ask, in default mode with no work item, unless it's a designer chat",
+    () => {
+      const chat = (designer: boolean) =>
+        promptTask({
+          workItemId: null,
+          maxTurns: null,
+          conversationId: createUuidV7(),
+          chatConfig: {
+            ...BUILT_IN_CHAT_CONFIG,
+            features: { ...BUILT_IN_CHAT_CONFIG.features, designer },
+          },
+        });
+
+      expect(chat(false).grantRequests).toBe(true);
+      expect(chat(true).grantRequests).toBe(false);
+    },
+  );
+
+  test.concurrent("a chat's follow-up may ask too", () => {
+    const chat = promptTask({
+      workItemId: null,
+      maxTurns: null,
+      conversationId: createUuidV7(),
+      chatConfig: BUILT_IN_CHAT_CONFIG,
+      status: "succeeded",
+    });
+
+    expect(
+      followUpOf(chat, { status: "queued", now: LATER }).grantRequests,
+    ).toBe(true);
   });
 
   test.concurrent("code and MCP tool Tasks may not ask", () => {

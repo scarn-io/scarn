@@ -4,7 +4,10 @@ import { createScarnSubmitArtifactTool } from "./tools/scarn-submit-artifact";
 import { createScarnSubmitStepFindingsTool } from "./tools/scarn-submit-step-findings";
 import { createPlaywrightTraceAnalyzerTool } from "./tools/playwright-trace-analyzer";
 import { createWorkItemTools } from "./tools/work-item-tools";
-import { createScarnRequestAccessTool } from "./tools/scarn-request-access";
+import {
+  canRequestAccess,
+  createScarnRequestAccessTool,
+} from "./tools/scarn-request-access";
 import { createTaskReadTools } from "./tools/task-read-tools";
 import { createPipelineDraftTools } from "./tools/scarn-save-pipeline-draft";
 import { tryLoadCurrentExecutionInfo } from "./tools/_shared/current-execution";
@@ -60,12 +63,12 @@ const ScarnOpencodePlugin: Plugin.Plugin = {
       )) {
         editor.add(tool);
       }
-      if (executionInfo?.grantRequests === true) {
+      if (
+        executionInfo?.grantRequests === true &&
+        canRequestAccess(executionInfo)
+      ) {
         editor.add(
-          createScarnRequestAccessTool(
-            ctx.location.directory,
-            executionInfo.grants,
-          ),
+          createScarnRequestAccessTool(ctx.location.directory, executionInfo),
         );
       }
     });

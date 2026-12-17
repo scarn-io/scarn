@@ -1,4 +1,4 @@
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { RequestedGrant } from "@scarn/sdk/contracts/grant-request";
 import type { Artifact } from "./api-types";
 import type { ProjectTaskStatus } from "./work-item-api-types";
 
@@ -120,7 +120,7 @@ export type TaskDetail = {
   waitingOn: { userId: string; username: string | null }[];
   conversationId: string | null;
   /** The work item grants the Task holds: its step's, plus any approved. */
-  grants: Grant[];
+  grants: RequestedGrant[];
 };
 
 export type TaskGrantRequestStatus =
@@ -133,9 +133,9 @@ export type TaskGrantRequest = {
   taskId: string;
   taskRunId: string;
   reason: string;
-  requested: Grant[];
+  requested: RequestedGrant[];
   status: TaskGrantRequestStatus;
-  approved: Grant[] | null;
+  approved: RequestedGrant[] | null;
   note: string | null;
   decidedByUserId: string | null;
   decidedAt: string | null;

@@ -4,10 +4,13 @@ export {
   type CredentialRelayServerOptions,
 } from "./credential-relay-server";
 export {
-  ApiGitCredentialSourceNotImplementedError,
   resolveGitCredentialRelayConfig,
   type GitCredentialRelayConfig,
 } from "./git-credential-relay-config";
+export {
+  createHostGitAuth,
+  type CreateHostGitAuthInput,
+} from "./create-host-git-auth";
 export {
   createGitCredentialRelaySessionOpener,
   formatGitCredentialAuditLine,
@@ -21,3 +24,13 @@ export {
   hostGitCredentialSourceFactory,
   type HostGitCredentialSourceOptions,
 } from "./host-git-credential-source";
+export {
+  ProjectGitCredentialSource,
+  projectGitCredentialSourceFactory,
+  REFRESH_BEFORE_EXPIRY_MS,
+  type ProjectGitCredentialSourceOptions,
+} from "./project-git-credential-source";
+export {
+  selectGitCredentialSourceFactory,
+  type GitCredentialSourceFactories,
+} from "./select-git-credential-source";

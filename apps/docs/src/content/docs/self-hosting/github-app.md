@@ -49,6 +49,7 @@ issue changes, just not within seconds.
 | Permission                | Access         | Why                                                          |
 | ------------------------- | -------------- | ------------------------------------------------------------ |
 | Repository → Issues       | Read and write | Sync issues into work items and post comments you approve    |
+| Repository → Contents     | Read and write | Runs clone and push the project's repos with the App         |
 | Repository → Actions      | Read-only      | Receive workflow run events                                  |
 | Repository → Checks       | Read-only      | Receive check suite events                                   |
 | Repository → Pull requests | Read-only     | Receive pull request events                                  |
@@ -71,6 +72,10 @@ until an installation owner approves the request in GitHub; the newly required
 events do not arrive before approval. Scarn records the installation's reported
 permissions and events on install, permission approval and metadata refresh.
 Older records have unknown grants until GitHub reports them.
+
+Repository → Contents is new. Until an owner approves it on an existing
+installation, runs keep using the worker's own git credentials, and the
+project's integrations page shows a link to approve it.
 
 ### Where it can be installed
 

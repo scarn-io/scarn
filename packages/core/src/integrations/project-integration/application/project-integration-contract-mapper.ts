@@ -1,4 +1,9 @@
 import { assertNever } from "@scarn/core/lib/assert-never";
+import type { GitHubInstallationEntity } from "@scarn/core/integrations/github-installation/domain/github-installation-entity";
+import {
+  githubInstallationSettingsUrl,
+  installationContentsAccess,
+} from "@scarn/core/integrations/github-installation/domain/github-installation-grants";
 import type {
   IssueTrackerProjectIntegration,
   ProjectIntegrationEntity,
@@ -37,13 +42,23 @@ export type SlackIntegrationContractContext = {
   firstMentionAccepted?: boolean;
 };
 
+/**
+ * What a `github_app` contract reads beyond the integration: its
+ * installation, for the contents permission GitHub has granted. `undefined`
+ * when the caller didn't look it up; null when there is no stored row.
+ */
+export type GitHubAppIntegrationContractContext = {
+  githubInstallation?: GitHubInstallationEntity | null;
+};
+
 export const projectIntegrationEntityToContract = (
   integration: ProjectIntegrationEntity,
   now: Date,
   slack: SlackIntegrationContractContext = { installation: null },
+  github: GitHubAppIntegrationContractContext = {},
 ): ProjectIntegrationContract =>
   integration.category === "issue_tracker"
-    ? issueTrackerIntegrationToContract(integration, now)
+    ? issueTrackerIntegrationToContract(integration, now, github)
     : slackIntegrationToContract(integration, now, slack);
 
 /**
@@ -93,6 +108,7 @@ export const slackIntegrationToContract = (
 export const issueTrackerIntegrationToContract = (
   integration: IssueTrackerProjectIntegration,
   now: Date,
+  { githubInstallation }: GitHubAppIntegrationContractContext = {},
 ): IssueTrackerProjectIntegrationContract => {
   const base = {
     ...sharedContractFields(integration, now),
@@ -111,6 +127,18 @@ export const issueTrackerIntegrationToContract = (
         authMode: integration.authMode,
         installationId: integration.installationId,
         externalScope: { repos: integration.scope.repos },
+        repoAccess:
+          githubInstallation === undefined
+            ? null
+            : {
+                contents: installationContentsAccess(
+                  githubInstallation?.grants ?? null,
+                ),
+                installationSettingsUrl: githubInstallationSettingsUrl(
+                  integration.installationId,
+                  githubInstallation,
+                ),
+              },
       };
     case "github_token":
       return {

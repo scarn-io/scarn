@@ -736,6 +736,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     dbExecutor?: DbExecutor,
     workItemId?: string,
     machineId?: string,
+    mayWriteCode = false,
   ): Promise<TaskRunEntity[]> {
     const db = dbExecutor ?? getDb();
     const safeBatchSize = Math.max(1, Math.min(batchSize, 100));
@@ -744,6 +745,9 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     const workItemScope = workItemId
       ? sql`and ${taskRuns.workItemId} = ${workItemId}`
       : sql``;
+    const repoGrantScope = mayWriteCode
+      ? sql``
+      : sql`and not ${tasks.grants} @> '[{"resource":"repo"}]'::jsonb`;
 
     // One atomic statement (decision 6, `docs/plans/claim-step-executions-batching.md`):
     // `SKIP LOCKED` on the candidate subquery's row lock replaces the old
@@ -800,6 +804,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
             or ${taskRuns.executionDeadlineAt} > ${boundNow}
           )
           ${workItemScope}
+          ${repoGrantScope}
         order by ${taskRuns.createdAt} asc, ${taskRuns.id} asc
         limit ${safeBatchSize}
         for update of task_runs skip locked

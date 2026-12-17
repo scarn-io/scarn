@@ -10,8 +10,18 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { RepoConfig } from "@scarn/sdk/repo-config";
-import { parseUuidV7, type UuidV7 } from "../../../common/contracts/uuid-v7";
-import type { GitCredentialRunContext } from "../../../runtime/git-credentials/application/git-credential-source";
+import {
+  isUuidV7,
+  parseUuidV7,
+  type UuidV7,
+} from "../../../common/contracts/uuid-v7";
+import type {
+  GitCredentialRunContext,
+  IssueTaskRunGitCredential,
+} from "../../../runtime/git-credentials/application/git-credential-source";
+import type { CloneRepositoryResult } from "../../../runtime/runtime-service/application/git-clone-service";
+import type { HostGitAuth } from "../../../runtime/runtime-service/application/host-git-auth";
+import { startStopwatch } from "../../../lib/elapsed";
 import type { GitCredentialRelaySession } from "../../../runtime/git-credentials/infra";
 import {
   patchDevcontainerMounts,
@@ -39,7 +49,7 @@ export async function prepareGitCredentialRelay(input: {
   repo: RepoConfig;
   sessionId: UuidV7;
   /** `taskRunId` is parsed as a UUID v7 only when a session opens. */
-  runContext: Omit<GitCredentialRunContext, "taskRunId"> & {
+  runContext: Omit<GitCredentialRunContext, "taskRunId" | "access"> & {
     taskRunId: string;
   };
   workspacePath: string;
@@ -71,6 +81,7 @@ export async function prepareGitCredentialRelay(input: {
     runContext: {
       ...input.runContext,
       taskRunId: parseUuidV7(input.runContext.taskRunId),
+      access: input.allowPush === true ? "write" : "read",
     },
     rewriteSshUrls: !("SSH_AUTH_SOCK" in config.containerEnv),
     allowPush: input.allowPush,
@@ -102,6 +113,77 @@ export async function prepareGitCredentialRelay(input: {
     devcontainerConfigPath: input.devcontainerConfigPath,
   });
   return session;
+}
+
+type HostGitAuthLaunchInput = {
+  repo: RepoConfig;
+  gitUrl: string;
+  claimToken: string;
+  repoAppCovered?: boolean | undefined;
+  issueGitCredential?: IssueTaskRunGitCredential | undefined;
+  logger?: ProjectWorkLogger | undefined;
+};
+
+/**
+ * Step 1 of the launch: clone the run's repo with the run's
+ * {@link HostGitAuth}, which the caller reuses for branch setup and push.
+ */
+export async function cloneLaunchRepository(
+  deps: Pick<
+    LocalProjectRuntimeEnvironmentDeps,
+    "hostGitAuth" | "gitCloneService"
+  >,
+  input: HostGitAuthLaunchInput,
+  target: { workspacePath: string; taskRunId: string },
+): Promise<{
+  cloneResult: CloneRepositoryResult;
+  hostGitAuth: HostGitAuth | undefined;
+}> {
+  const hostGitAuth = buildHostGitAuth(deps, input, target.taskRunId);
+  const elapsed = startStopwatch();
+  const cloneResult = await deps.gitCloneService.cloneRepository({
+    gitUrl: input.gitUrl,
+    workspacePath: target.workspacePath,
+    logger: input.logger,
+    auth: hostGitAuth,
+  });
+  input.logger?.log("runtime", `repository cloned in ${elapsed()}`);
+  return { cloneResult, hostGitAuth };
+}
+
+/**
+ * The run's {@link HostGitAuth} for the worker's own git, or `undefined`
+ * (machine credentials) when the worker offers no git credentials or the
+ * repo opts out with `gitCredentials` other than `"auto"`.
+ */
+export function buildHostGitAuth(
+  deps: Pick<LocalProjectRuntimeEnvironmentDeps, "hostGitAuth">,
+  input: HostGitAuthLaunchInput,
+  taskRunId: string,
+): HostGitAuth | undefined {
+  if (deps.hostGitAuth === undefined || input.repo.gitCredentials !== "auto") {
+    return undefined;
+  }
+  if (!isUuidV7(taskRunId)) {
+    return undefined;
+  }
+  return deps.hostGitAuth(launchGitCredentialRunContext(input, taskRunId));
+}
+
+/** The run context a credential source scopes itself by, without `access`. */
+export function launchGitCredentialRunContext<TaskRunId extends string>(
+  input: Omit<HostGitAuthLaunchInput, "repo">,
+  taskRunId: TaskRunId,
+): Omit<GitCredentialRunContext, "taskRunId" | "access"> & {
+  taskRunId: TaskRunId;
+} {
+  return {
+    taskRunId,
+    claimToken: input.claimToken,
+    repoGitUrl: input.gitUrl,
+    appCovered: input.repoAppCovered ?? false,
+    issueGitCredential: input.issueGitCredential ?? null,
+  };
 }
 
 type DevcontainerConfigView = {

@@ -6286,6 +6286,29 @@
                                       "scope"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "resource": {
+                                        "type": "string",
+                                        "const": "repo"
+                                      },
+                                      "action": {
+                                        "type": "string",
+                                        "const": "write"
+                                      },
+                                      "scope": {
+                                        "type": "string",
+                                        "const": "self"
+                                      }
+                                    },
+                                    "required": [
+                                      "resource",
+                                      "action",
+                                      "scope"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 ]
                               }
@@ -6702,6 +6725,29 @@
                                       "scope": {
                                         "type": "string",
                                         "const": "project"
+                                      }
+                                    },
+                                    "required": [
+                                      "resource",
+                                      "action",
+                                      "scope"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "resource": {
+                                        "type": "string",
+                                        "const": "repo"
+                                      },
+                                      "action": {
+                                        "type": "string",
+                                        "const": "write"
+                                      },
+                                      "scope": {
+                                        "type": "string",
+                                        "const": "self"
                                       }
                                     },
                                     "required": [
@@ -7540,6 +7586,28 @@
                                     "action",
                                     "scope"
                                   ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "resource": {
+                                      "type": "string",
+                                      "const": "repo"
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "const": "write"
+                                    },
+                                    "scope": {
+                                      "type": "string",
+                                      "const": "self"
+                                    }
+                                  },
+                                  "required": [
+                                    "resource",
+                                    "action",
+                                    "scope"
+                                  ]
                                 }
                               ]
                             }
@@ -7975,6 +8043,28 @@
                                     "action",
                                     "scope"
                                   ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "resource": {
+                                      "type": "string",
+                                      "const": "repo"
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "const": "write"
+                                    },
+                                    "scope": {
+                                      "type": "string",
+                                      "const": "self"
+                                    }
+                                  },
+                                  "required": [
+                                    "resource",
+                                    "action",
+                                    "scope"
+                                  ]
                                 }
                               ]
                             }
@@ -8403,6 +8493,28 @@
                                     "scope": {
                                       "type": "string",
                                       "const": "project"
+                                    }
+                                  },
+                                  "required": [
+                                    "resource",
+                                    "action",
+                                    "scope"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "resource": {
+                                      "type": "string",
+                                      "const": "repo"
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "const": "write"
+                                    },
+                                    "scope": {
+                                      "type": "string",
+                                      "const": "self"
                                     }
                                   },
                                   "required": [
@@ -8851,6 +8963,29 @@
                                       "scope"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "resource": {
+                                        "type": "string",
+                                        "const": "repo"
+                                      },
+                                      "action": {
+                                        "type": "string",
+                                        "const": "write"
+                                      },
+                                      "scope": {
+                                        "type": "string",
+                                        "const": "self"
+                                      }
+                                    },
+                                    "required": [
+                                      "resource",
+                                      "action",
+                                      "scope"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 ]
                               }
@@ -9267,6 +9402,29 @@
                                       "scope": {
                                         "type": "string",
                                         "const": "project"
+                                      }
+                                    },
+                                    "required": [
+                                      "resource",
+                                      "action",
+                                      "scope"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "resource": {
+                                        "type": "string",
+                                        "const": "repo"
+                                      },
+                                      "action": {
+                                        "type": "string",
+                                        "const": "write"
+                                      },
+                                      "scope": {
+                                        "type": "string",
+                                        "const": "self"
                                       }
                                     },
                                     "required": [
@@ -10453,6 +10611,28 @@
                             "action",
                             "scope"
                           ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "resource": {
+                              "type": "string",
+                              "const": "repo"
+                            },
+                            "action": {
+                              "type": "string",
+                              "const": "write"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "const": "self"
+                            }
+                          },
+                          "required": [
+                            "resource",
+                            "action",
+                            "scope"
+                          ]
                         }
                       ]
                     }
@@ -12141,6 +12321,28 @@
                             "action",
                             "scope"
                           ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "resource": {
+                              "type": "string",
+                              "const": "repo"
+                            },
+                            "action": {
+                              "type": "string",
+                              "const": "write"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "const": "self"
+                            }
+                          },
+                          "required": [
+                            "resource",
+                            "action",
+                            "scope"
+                          ]
                         }
                       ]
                     }
@@ -13822,6 +14024,28 @@
                             "scope": {
                               "type": "string",
                               "const": "project"
+                            }
+                          },
+                          "required": [
+                            "resource",
+                            "action",
+                            "scope"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "resource": {
+                              "type": "string",
+                              "const": "repo"
+                            },
+                            "action": {
+                              "type": "string",
+                              "const": "write"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "const": "self"
                             }
                           },
                           "required": [
@@ -15523,6 +15747,29 @@
                               "scope": {
                                 "type": "string",
                                 "const": "project"
+                              }
+                            },
+                            "required": [
+                              "resource",
+                              "action",
+                              "scope"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "resource": {
+                                "type": "string",
+                                "const": "repo"
+                              },
+                              "action": {
+                                "type": "string",
+                                "const": "write"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "const": "self"
                               }
                             },
                             "required": [
@@ -17789,6 +18036,29 @@
                                 "scope"
                               ],
                               "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "resource": {
+                                  "type": "string",
+                                  "const": "repo"
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "const": "write"
+                                },
+                                "scope": {
+                                  "type": "string",
+                                  "const": "self"
+                                }
+                              },
+                              "required": [
+                                "resource",
+                                "action",
+                                "scope"
+                              ],
+                              "additionalProperties": false
                             }
                           ]
                         }
@@ -19823,6 +20093,28 @@
                             "action",
                             "scope"
                           ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "resource": {
+                              "type": "string",
+                              "const": "repo"
+                            },
+                            "action": {
+                              "type": "string",
+                              "const": "write"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "const": "self"
+                            }
+                          },
+                          "required": [
+                            "resource",
+                            "action",
+                            "scope"
+                          ]
                         }
                       ]
                     }
@@ -21518,6 +21810,28 @@
                             "action",
                             "scope"
                           ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "resource": {
+                              "type": "string",
+                              "const": "repo"
+                            },
+                            "action": {
+                              "type": "string",
+                              "const": "write"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "const": "self"
+                            }
+                          },
+                          "required": [
+                            "resource",
+                            "action",
+                            "scope"
+                          ]
                         }
                       ]
                     }
@@ -23206,6 +23520,28 @@
                             "scope": {
                               "type": "string",
                               "const": "project"
+                            }
+                          },
+                          "required": [
+                            "resource",
+                            "action",
+                            "scope"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "resource": {
+                              "type": "string",
+                              "const": "repo"
+                            },
+                            "action": {
+                              "type": "string",
+                              "const": "write"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "const": "self"
                             }
                           },
                           "required": [
@@ -24914,6 +25250,29 @@
                               "scope": {
                                 "type": "string",
                                 "const": "project"
+                              }
+                            },
+                            "required": [
+                              "resource",
+                              "action",
+                              "scope"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "resource": {
+                                "type": "string",
+                                "const": "repo"
+                              },
+                              "action": {
+                                "type": "string",
+                                "const": "write"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "const": "self"
                               }
                             },
                             "required": [
@@ -27136,6 +27495,29 @@
                               "scope"
                             ],
                             "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "resource": {
+                                "type": "string",
+                                "const": "repo"
+                              },
+                              "action": {
+                                "type": "string",
+                                "const": "write"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "const": "self"
+                              }
+                            },
+                            "required": [
+                              "resource",
+                              "action",
+                              "scope"
+                            ],
+                            "additionalProperties": false
                           }
                         ]
                       }
@@ -29250,6 +29632,29 @@
                               "scope": {
                                 "type": "string",
                                 "const": "project"
+                              }
+                            },
+                            "required": [
+                              "resource",
+                              "action",
+                              "scope"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "resource": {
+                                "type": "string",
+                                "const": "repo"
+                              },
+                              "action": {
+                                "type": "string",
+                                "const": "write"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "const": "self"
                               }
                             },
                             "required": [
@@ -31631,6 +32036,29 @@
                                   "scope": {
                                     "type": "string",
                                     "const": "project"
+                                  }
+                                },
+                                "required": [
+                                  "resource",
+                                  "action",
+                                  "scope"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "resource": {
+                                    "type": "string",
+                                    "const": "repo"
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "const": "write"
+                                  },
+                                  "scope": {
+                                    "type": "string",
+                                    "const": "self"
                                   }
                                 },
                                 "required": [
@@ -34589,6 +35017,29 @@
                               "scope": {
                                 "type": "string",
                                 "const": "project"
+                              }
+                            },
+                            "required": [
+                              "resource",
+                              "action",
+                              "scope"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "resource": {
+                                "type": "string",
+                                "const": "repo"
+                              },
+                              "action": {
+                                "type": "string",
+                                "const": "write"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "const": "self"
                               }
                             },
                             "required": [
@@ -40312,6 +40763,29 @@
                                   "scope"
                                 ],
                                 "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "resource": {
+                                    "type": "string",
+                                    "const": "repo"
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "const": "write"
+                                  },
+                                  "scope": {
+                                    "type": "string",
+                                    "const": "self"
+                                  }
+                                },
+                                "required": [
+                                  "resource",
+                                  "action",
+                                  "scope"
+                                ],
+                                "additionalProperties": false
                               }
                             ]
                           }
@@ -40336,6 +40810,22 @@
                         "conversationId",
                         "savesSession",
                         "grants"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "repo": {
+                      "type": "object",
+                      "properties": {
+                        "write": {
+                          "type": "boolean"
+                        },
+                        "appCovered": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "write",
+                        "appCovered"
                       ],
                       "additionalProperties": false
                     },
@@ -41767,6 +42257,7 @@
                     "baseCommit",
                     "projectOpencodeConfig",
                     "task",
+                    "repo",
                     "runtime",
                     "agentPrompt",
                     "previousRun",
@@ -43933,6 +44424,28 @@
                                 "action",
                                 "scope"
                               ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "resource": {
+                                  "type": "string",
+                                  "const": "repo"
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "const": "write"
+                                },
+                                "scope": {
+                                  "type": "string",
+                                  "const": "self"
+                                }
+                              },
+                              "required": [
+                                "resource",
+                                "action",
+                                "scope"
+                              ]
                             }
                           ]
                         }
@@ -44468,6 +44981,28 @@
                                 "action",
                                 "scope"
                               ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "resource": {
+                                  "type": "string",
+                                  "const": "repo"
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "const": "write"
+                                },
+                                "scope": {
+                                  "type": "string",
+                                  "const": "self"
+                                }
+                              },
+                              "required": [
+                                "resource",
+                                "action",
+                                "scope"
+                              ]
                             }
                           ]
                         }
@@ -44996,6 +45531,28 @@
                                 "scope": {
                                   "type": "string",
                                   "const": "project"
+                                }
+                              },
+                              "required": [
+                                "resource",
+                                "action",
+                                "scope"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "resource": {
+                                  "type": "string",
+                                  "const": "repo"
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "const": "write"
+                                },
+                                "scope": {
+                                  "type": "string",
+                                  "const": "self"
                                 }
                               },
                               "required": [
@@ -60165,6 +60722,28 @@
                                   "action",
                                   "scope"
                                 ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "resource": {
+                                    "type": "string",
+                                    "const": "repo"
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "const": "write"
+                                  },
+                                  "scope": {
+                                    "type": "string",
+                                    "const": "self"
+                                  }
+                                },
+                                "required": [
+                                  "resource",
+                                  "action",
+                                  "scope"
+                                ]
                               }
                             ]
                           }
@@ -60772,6 +61351,28 @@
                                   "action",
                                   "scope"
                                 ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "resource": {
+                                    "type": "string",
+                                    "const": "repo"
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "const": "write"
+                                  },
+                                  "scope": {
+                                    "type": "string",
+                                    "const": "self"
+                                  }
+                                },
+                                "required": [
+                                  "resource",
+                                  "action",
+                                  "scope"
+                                ]
                               }
                             ]
                           }
@@ -61372,6 +61973,28 @@
                                   "scope": {
                                     "type": "string",
                                     "const": "project"
+                                  }
+                                },
+                                "required": [
+                                  "resource",
+                                  "action",
+                                  "scope"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "resource": {
+                                    "type": "string",
+                                    "const": "repo"
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "const": "write"
+                                  },
+                                  "scope": {
+                                    "type": "string",
+                                    "const": "self"
                                   }
                                 },
                                 "required": [
@@ -62111,6 +62734,705 @@
           },
           "500": {
             "description": "Response for status 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/task-runs/{taskRunId}/git-credentials": {
+      "post": {
+        "operationId": "issueTaskRunGitCredential",
+        "tags": [
+          "TaskRuns"
+        ],
+        "description": "Issues a short-lived git credential (`username: x-access-token`, `password`, `expiresAt`) for one `github.com` repo, minted from the project's own GitHub App installation and scoped to that repo and Repository contents only. `access: \"write\"` is allowed only for the project's own repo, when the Task holds the repo grant and the claiming user holds `code:write`; else 403 `GIT_CREDENTIAL_WRITE_NOT_ALLOWED`. A repo the project's GitHub App integration doesn't cover is 404 `GIT_CREDENTIAL_REPO_NOT_COVERED`; an installation not yet granted the contents permission is 409 `GIT_CREDENTIAL_APP_PERMISSION_MISSING`; a host other than `github.com` is 422 `GIT_CREDENTIAL_HOST_UNSUPPORTED`; a server without the GitHub App configured is 400 `GITHUB_APP_NOT_CONFIGURED`; a failed GitHub request is 502 `GITHUB_REQUEST_FAILED`. Authorized by the claim token alone; no session.",
+        "parameters": [
+          {
+            "name": "taskRunId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "claimToken": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "host": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "access": {
+                    "type": "string",
+                    "enum": [
+                      "read",
+                      "write"
+                    ]
+                  }
+                },
+                "required": [
+                  "claimToken",
+                  "host",
+                  "path",
+                  "access"
+                ]
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "claimToken": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "host": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "access": {
+                    "type": "string",
+                    "enum": [
+                      "read",
+                      "write"
+                    ]
+                  }
+                },
+                "required": [
+                  "claimToken",
+                  "host",
+                  "path",
+                  "access"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "claimToken": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "host": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "access": {
+                    "type": "string",
+                    "enum": [
+                      "read",
+                      "write"
+                    ]
+                  }
+                },
+                "required": [
+                  "claimToken",
+                  "host",
+                  "path",
+                  "access"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "username": {
+                      "type": "string",
+                      "const": "x-access-token"
+                    },
+                    "password": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "username",
+                    "password",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Response for status 400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Response for status 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Response for status 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Response for status 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Response for status 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Response for status 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Response for status 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Response for status 502",
             "content": {
               "application/json": {
                 "schema": {
@@ -72919,6 +74241,29 @@
                                           "scope"
                                         ],
                                         "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "resource": {
+                                            "type": "string",
+                                            "const": "repo"
+                                          },
+                                          "action": {
+                                            "type": "string",
+                                            "const": "write"
+                                          },
+                                          "scope": {
+                                            "type": "string",
+                                            "const": "self"
+                                          }
+                                        },
+                                        "required": [
+                                          "resource",
+                                          "action",
+                                          "scope"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     ]
                                   }
@@ -73921,6 +75266,28 @@
                                       "action",
                                       "scope"
                                     ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "resource": {
+                                        "type": "string",
+                                        "const": "repo"
+                                      },
+                                      "action": {
+                                        "type": "string",
+                                        "const": "write"
+                                      },
+                                      "scope": {
+                                        "type": "string",
+                                        "const": "self"
+                                      }
+                                    },
+                                    "required": [
+                                      "resource",
+                                      "action",
+                                      "scope"
+                                    ]
                                   }
                                 ]
                               }
@@ -74546,6 +75913,28 @@
                                       "action",
                                       "scope"
                                     ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "resource": {
+                                        "type": "string",
+                                        "const": "repo"
+                                      },
+                                      "action": {
+                                        "type": "string",
+                                        "const": "write"
+                                      },
+                                      "scope": {
+                                        "type": "string",
+                                        "const": "self"
+                                      }
+                                    },
+                                    "required": [
+                                      "resource",
+                                      "action",
+                                      "scope"
+                                    ]
                                   }
                                 ]
                               }
@@ -75164,6 +76553,28 @@
                                       "scope": {
                                         "type": "string",
                                         "const": "project"
+                                      }
+                                    },
+                                    "required": [
+                                      "resource",
+                                      "action",
+                                      "scope"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "resource": {
+                                        "type": "string",
+                                        "const": "repo"
+                                      },
+                                      "action": {
+                                        "type": "string",
+                                        "const": "write"
+                                      },
+                                      "scope": {
+                                        "type": "string",
+                                        "const": "self"
                                       }
                                     },
                                     "required": [
@@ -77906,6 +79317,29 @@
                                             "scope"
                                           ],
                                           "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "resource": {
+                                              "type": "string",
+                                              "const": "repo"
+                                            },
+                                            "action": {
+                                              "type": "string",
+                                              "const": "write"
+                                            },
+                                            "scope": {
+                                              "type": "string",
+                                              "const": "self"
+                                            }
+                                          },
+                                          "required": [
+                                            "resource",
+                                            "action",
+                                            "scope"
+                                          ],
+                                          "additionalProperties": false
                                         }
                                       ]
                                     }
@@ -79094,6 +80528,29 @@
                                         "scope": {
                                           "type": "string",
                                           "const": "project"
+                                        }
+                                      },
+                                      "required": [
+                                        "resource",
+                                        "action",
+                                        "scope"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "resource": {
+                                          "type": "string",
+                                          "const": "repo"
+                                        },
+                                        "action": {
+                                          "type": "string",
+                                          "const": "write"
+                                        },
+                                        "scope": {
+                                          "type": "string",
+                                          "const": "self"
                                         }
                                       },
                                       "required": [
@@ -123404,7 +124861,7 @@
     "/api/task-grant-requests/{grantRequestId}/decision": {
       "post": {
         "operationId": "decideTaskGrantRequest",
-        "description": "Decides a Task's pending grant request: `approved` lists the grants to add to the Task (each covered by a requested one, labels may be a subset; `[]` denies), with an optional `note` for the agent. Posts a `system` message and resumes the Task. Requires `executions:write`, plus `work-items:write` when an approved grant isn't `read`. 409 `GRANT_REQUEST_NOT_PENDING` when it was already closed or the Task no longer waits; 422 `GRANT_REQUEST_APPROVAL_INVALID` for an approval not covered by the request.",
+        "description": "Decides a Task's pending grant request: `approved` lists the grants to add to the Task (each covered by a requested one, labels may be a subset; `[]` denies), with an optional `note` for the agent. Posts a `system` message and resumes the Task; for a chat whose turn ended with the request, approving starts its follow-up holding the approved grants and denying starts nothing. Requires `executions:write`, plus `code:write` when the approval includes write on repo (403 `CODE_WRITE_REQUIRED`) and `work-items:write` when an approved work item grant isn't `read`. 409 `GRANT_REQUEST_NOT_PENDING` when it was already closed or the Task no longer waits; 422 `GRANT_REQUEST_APPROVAL_INVALID` for an approval not covered by the request.",
         "tags": [
           "Tasks"
         ],
@@ -123727,6 +125184,28 @@
                             "scope": {
                               "type": "string",
                               "const": "project"
+                            }
+                          },
+                          "required": [
+                            "resource",
+                            "action",
+                            "scope"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "resource": {
+                              "type": "string",
+                              "const": "repo"
+                            },
+                            "action": {
+                              "type": "string",
+                              "const": "write"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "const": "self"
                             }
                           },
                           "required": [
@@ -124062,6 +125541,28 @@
                             "action",
                             "scope"
                           ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "resource": {
+                              "type": "string",
+                              "const": "repo"
+                            },
+                            "action": {
+                              "type": "string",
+                              "const": "write"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "const": "self"
+                            }
+                          },
+                          "required": [
+                            "resource",
+                            "action",
+                            "scope"
+                          ]
                         }
                       ]
                     }
@@ -124383,6 +125884,28 @@
                             "scope": {
                               "type": "string",
                               "const": "project"
+                            }
+                          },
+                          "required": [
+                            "resource",
+                            "action",
+                            "scope"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "resource": {
+                              "type": "string",
+                              "const": "repo"
+                            },
+                            "action": {
+                              "type": "string",
+                              "const": "write"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "const": "self"
                             }
                           },
                           "required": [
@@ -125589,6 +127112,29 @@
                                 "scope"
                               ],
                               "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "resource": {
+                                  "type": "string",
+                                  "const": "repo"
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "const": "write"
+                                },
+                                "scope": {
+                                  "type": "string",
+                                  "const": "self"
+                                }
+                              },
+                              "required": [
+                                "resource",
+                                "action",
+                                "scope"
+                              ],
+                              "additionalProperties": false
                             }
                           ]
                         }
@@ -125914,6 +127460,29 @@
                                 "scope": {
                                   "type": "string",
                                   "const": "project"
+                                }
+                              },
+                              "required": [
+                                "resource",
+                                "action",
+                                "scope"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "resource": {
+                                  "type": "string",
+                                  "const": "repo"
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "const": "write"
+                                },
+                                "scope": {
+                                  "type": "string",
+                                  "const": "self"
                                 }
                               },
                               "required": [
@@ -136495,6 +138064,31 @@
                               "repos"
                             ],
                             "additionalProperties": false
+                          },
+                          "repoAccess": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "contents": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "read",
+                                  "write"
+                                ]
+                              },
+                              "installationSettingsUrl": {
+                                "type": "string",
+                                "format": "uri"
+                              }
+                            },
+                            "required": [
+                              "contents",
+                              "installationSettingsUrl"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -136511,7 +138105,8 @@
                           "platform",
                           "authMode",
                           "installationId",
-                          "externalScope"
+                          "externalScope",
+                          "repoAccess"
                         ],
                         "additionalProperties": false
                       },
@@ -137482,6 +139077,31 @@
                             "repos"
                           ],
                           "additionalProperties": false
+                        },
+                        "repoAccess": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "contents": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "read",
+                                "write"
+                              ]
+                            },
+                            "installationSettingsUrl": {
+                              "type": "string",
+                              "format": "uri"
+                            }
+                          },
+                          "required": [
+                            "contents",
+                            "installationSettingsUrl"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -137498,7 +139118,8 @@
                         "platform",
                         "authMode",
                         "installationId",
-                        "externalScope"
+                        "externalScope",
+                        "repoAccess"
                       ],
                       "additionalProperties": false
                     },

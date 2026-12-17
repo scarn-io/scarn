@@ -3,7 +3,8 @@
  * findings and the step has turns left, so its final message goes to a
  * person. The work branch is committed and pushed, and the task is parked as yielded
  * along with the saved agent session (see `saveAgentSession`). No artifacts
- * are collected: the attempt has no result for them to belong to.
+ * are collected: the attempt has no result for them to belong to, except on
+ * a hand-over that ends the run (`commitAndPush`).
  */
 import { endOfRunBranchFields } from "./decide-pushed-chat-branch";
 import {
@@ -18,6 +19,7 @@ import type {
   ProjectWorkLogger,
   StartedClaimedTask,
 } from "../contracts/process-project-work-types";
+import type { CommitAndPushWorkBranchResult } from "../contracts/launched-runtime";
 
 type YieldInput = {
   deps: ProcessProjectWorkDeps;
@@ -26,14 +28,23 @@ type YieldInput = {
   agentSessionId: string;
   logStream: { flush(): Promise<void>; mask(text: string): string };
   logger: ProjectWorkLogger;
+  /**
+   * Replaces the yield's commit-and-push; a hand-over that ends the run
+   * passes the monitor's completion step, which also collects artifacts.
+   */
+  commitAndPush?:
+    | (() => Promise<CommitAndPushWorkBranchResult | undefined>)
+    | undefined;
 };
 
 /** Pushes the work branch and saves the session; the yield's shared fields. */
 async function prepareYield(input: YieldInput, logMessage: string) {
   const { deps, startedTask, logger } = input;
-  const pushOutcome = await startedTask.environment.commitAndPushWorkBranch?.({
-    yielded: true,
-  });
+  const pushOutcome = input.commitAndPush
+    ? await input.commitAndPush()
+    : await startedTask.environment.commitAndPushWorkBranch?.({
+        yielded: true,
+      });
   const session = await saveAgentSession({
     deps,
     startedTask,

@@ -1,4 +1,5 @@
 import type { GitCommitPushService } from "../../../runtime/runtime-service/application/git-commit-push-service";
+import type { HostGitAuth } from "../../../runtime/runtime-service/application/host-git-auth";
 import type { SubmoduleService } from "../../../runtime/runtime-service/application/submodule-service";
 import { sanitizeGitRefFragment } from "../../../runtime/runtime-service/domain/git-ref-name";
 import { MANAGED_DEVCONTAINERS_DIR } from "../../../runtime/runtime-service/domain/managed-runtimes";
@@ -107,6 +108,8 @@ export type PrepareWorkBranchInput = {
   baseSource?: BaseBranchSource | undefined;
   /** Receives the info-level timing line, so it ships in the step log. */
   logger?: ProjectWorkLogger | undefined;
+  /** Read credentials for fetching the base. */
+  auth?: HostGitAuth | undefined;
 };
 
 export type PreparedWorkBranch = {
@@ -142,6 +145,7 @@ export async function checkoutBaseBranch(
     | "workspacePath"
     | "resolvedBranch"
     | "baseWorkBranch"
+    | "auth"
   >,
 ): Promise<string> {
   if (!input.baseWorkBranch) return input.resolvedBranch;
@@ -150,6 +154,7 @@ export async function checkoutBaseBranch(
     await input.gitCommitPushService.checkoutBase({
       workspacePath: input.workspacePath,
       baseWorkBranch: input.baseWorkBranch,
+      auth: input.auth,
     });
   } catch (error) {
     rethrowBranchFailure(error, input.baseWorkBranch);
@@ -295,6 +300,7 @@ async function processSubmodules(input: {
   workBranch: string;
   message: string;
   onPushFailure: RepoOnPushFailure;
+  auth: HostGitAuth | undefined;
 }): Promise<SubmoduleProcessingResult> {
   const submodules = await input.submoduleService.detectSubmodules({
     workspacePath: input.workspacePath,
@@ -329,6 +335,7 @@ async function processSubmodules(input: {
         workspacePath: input.workspacePath,
         submodulePath: submodule.path,
         branchName: input.workBranch,
+        auth: input.auth,
       });
       pushedSubmodulePaths.push(submodule.path);
       logWork("runtime", "Pushed submodule work branch", {
@@ -404,6 +411,11 @@ export function buildCommitAndPushWorkBranch(input: {
    * managed runtime the install's own artifacts.
    */
   extraExcludePaths?: readonly string[] | undefined;
+  /**
+   * Write credentials for the work branch push. Under `project` a changed
+   * submodule the App covers isn't pushed (`SubmoduleWriteUnsupportedError`).
+   */
+  auth?: HostGitAuth | undefined;
 }): (
   ctx: CommitAndPushWorkBranchContext,
 ) => Promise<CommitAndPushWorkBranchResult> {
@@ -427,6 +439,7 @@ export function buildCommitAndPushWorkBranch(input: {
       workBranch: input.submoduleWorkBranch ?? input.workBranch,
       message,
       onPushFailure,
+      auth: input.auth,
     });
 
     logWork("runtime", "Submodule work-branch summary", {
@@ -460,6 +473,7 @@ export function buildCommitAndPushWorkBranch(input: {
       await input.gitCommitPushService.push({
         workspacePath: input.workspacePath,
         branchName: input.workBranch,
+        auth: input.auth,
       });
       logWork("runtime", "Pushed work branch", {
         workBranch: input.workBranch,

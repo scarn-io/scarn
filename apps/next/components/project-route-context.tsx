@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext } from "react";
+import { parseGitHost } from "@scarn/sdk/git-url";
+import { repoFullName } from "@/components/projects/new/repo-host";
 import {
   projectPath,
   projectSubPath,
@@ -23,7 +25,8 @@ import {
  * (empty for a non-member) — finer-grained than `isMember`, for gates that
  * need to distinguish permission levels within membership, not just presence.
  * `role` is the viewer's project role name (`null` for a non-member), for
- * display only: gate on `permissions`, never on `role`.
+ * display only: gate on `permissions`, never on `role`. `gitUrl` is the
+ * project's repo (`null` when the provider wasn't given it).
  */
 type ProjectRoute = {
   username: string;
@@ -32,6 +35,7 @@ type ProjectRoute = {
   isMember: boolean;
   role: string | null;
   permissions: string[];
+  gitUrl: string | null;
 };
 
 const ProjectRouteContext = createContext<ProjectRoute | null>(null);
@@ -43,15 +47,25 @@ export function ProjectRouteProvider({
   isMember,
   role = null,
   permissions = [],
+  gitUrl = null,
   children,
-}: Omit<ProjectRoute, "role" | "permissions"> & {
+}: Omit<ProjectRoute, "role" | "permissions" | "gitUrl"> & {
   role?: string | null;
   permissions?: string[];
+  gitUrl?: string | null;
   children: React.ReactNode;
 }) {
   return (
     <ProjectRouteContext.Provider
-      value={{ username, projectSlug, projectId, isMember, role, permissions }}
+      value={{
+        username,
+        projectSlug,
+        projectId,
+        isMember,
+        role,
+        permissions,
+        gitUrl,
+      }}
     >
       {children}
     </ProjectRouteContext.Provider>
@@ -81,6 +95,15 @@ export function useIsProjectMember(): boolean {
  * array from the provider's default). */
 export function useHasProjectPermission(permission: string): boolean {
   return useProjectRoute().permissions.includes(permission);
+}
+
+/**
+ * The project's repo as `owner/repo` (GitHub or Bitbucket); null for any
+ * other host, or outside a project route.
+ */
+export function useProjectRepoName(): string | null {
+  const gitUrl = useContext(ProjectRouteContext)?.gitUrl ?? null;
+  return gitUrl === null ? null : repoFullName(parseGitHost(gitUrl));
 }
 
 /**

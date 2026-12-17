@@ -8,13 +8,22 @@ import {
 import { Result } from "@scarn/core/lib/result";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
+import type {
+  ProjectPermissionGrant,
+  UserAuthorizationService,
+} from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
 import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
 import { validateRunInput } from "@scarn/shared-core/pipelines";
 import type { PipelineExecutionContract } from "../contracts/pipeline-run-contracts";
 import { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type { RunCompletion } from "../domain/run-completion";
+import { automationEnablerCodeWriteError } from "@scarn/core/pipeline-definitions/automation/application/automation-code-write";
+import { pipelineVersionWritesRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-version-writes-repo";
+import {
+  CodeWriteRequiredError,
+  membershipMayWriteCode,
+} from "@scarn/core/projects/project/application/code-write";
 import { advancePipelineRun } from "./advance-pipeline-run";
 import {
   projectPipelineRunsToContracts,
@@ -68,21 +77,52 @@ export type CreatePipelineRunDeps = TaskAndAdvanceDeps &
   };
 
 export type CreatePipelineRunError =
-  ResourceNotFoundError | CoreValidationError | ResourceConflictError;
+  | ResourceNotFoundError
+  | CoreValidationError
+  | ResourceConflictError
+  | CodeWriteRequiredError;
+
+/**
+ * Null when the run's starter may start a run that writes to the repo
+ * (decision 7): a person needs `code:write`, an automation needs whoever
+ * enabled it to hold it. A `system` start isn't checked.
+ */
+const starterCodeWriteError = async (
+  startedBy: PipelineRunStarter,
+  grant: ProjectPermissionGrant,
+  deps: CreatePipelineRunDeps,
+  tx: DbExecutor,
+): Promise<CodeWriteRequiredError | null> => {
+  if (startedBy === "system") return null;
+  if (startedBy === "actor") {
+    return membershipMayWriteCode(grant.membership)
+      ? null
+      : new CodeWriteRequiredError(
+          "This pipeline has a step that writes to the project's repo, which needs the code:write permission on this project",
+        );
+  }
+  return await automationEnablerCodeWriteError(
+    startedBy.automationId,
+    deps,
+    tx,
+  );
+};
 
 /**
  * Starts a run of the pipeline's active version (or `version`), optionally
  * about a work item: checks `input` against the version's `inputSchema`
  * (`PIPELINE_RUN_INPUT_INVALID`), inserts the run, then advances it with
  * `start` in the same transaction. Only one open run per work item and
- * pipeline; a run with no work item has no such rule. With `hold`, the run
+ * pipeline; a run with no work item has no such rule. A version with a step
+ * that writes to the repo needs its starter to hold `code:write`, or for an
+ * automation whoever enabled it (`CODE_WRITE_REQUIRED`). With `hold`, the run
  * is created but not started.
  */
 export const createPipelineRun = async (
   command: CreatePipelineRunCommand,
   deps: CreatePipelineRunDeps,
 ): Promise<Result<PipelineExecutionContract, CreatePipelineRunError>> => {
-  await deps.userAuthz.requireProjectPermission({
+  const grant = await deps.userAuthz.requireProjectPermission({
     projectId: command.projectId,
     permission: "executions:write",
     dbExecutor: deps.dbExecutor,
@@ -169,6 +209,11 @@ export const createPipelineRun = async (
             { problems },
           ),
         );
+      }
+
+      if (await pipelineVersionWritesRepo(version, deps, tx)) {
+        const refused = await starterCodeWriteError(startedBy, grant, deps, tx);
+        if (refused) return Result.err(refused);
       }
 
       if (workItemId !== null) {

@@ -21,6 +21,7 @@ import { PipelineGraphEntity } from "@scarn/core/pipeline-definitions/pipeline-g
 import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
 import type { AutomationScheduleRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-schedule-repo";
 import type { AutomationEventRuleRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-event-rule-repo";
+import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
 import type { IntegrationRuleCheckDeps } from "@scarn/core/pipeline-definitions/automation/application/integration-rule-checks";
 import { publishAutomationDocument } from "@scarn/core/pipeline-definitions/automation/application/publish-automation";
 import { enableAutomation } from "@scarn/core/pipeline-definitions/automation/application/manage-automations";
@@ -64,6 +65,7 @@ export type InstallLibrarySetupDeps =
   ResolveStepDefinitionTaskExecutionConfigDeps &
   IntegrationRuleCheckDeps & {
     setupRepo: SetupRepo;
+    projectRepo: Pick<ProjectRepo, "loadAccess">;
     libraryPackageInfo: LibraryPackageInfo;
     stepDefinitionRepo: StepDefinitionRepo;
     concurrencyGroupRepo: ConcurrencyGroupRepo;

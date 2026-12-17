@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { workItemPrompt } from "@scarn/sdk/definitions/steps/work-item-features";
-import type { Grant } from "@/tasks/task/domain/grants";
+import { REPO_WRITE_GRANT, type Grant } from "@/tasks/task/domain/grants";
 import { reportedHead } from "@/tasks/task/domain/base-commit";
 import { chatHeadCommit } from "@/tasks/task-run/application/chat-head-commit";
 import {
@@ -26,8 +26,8 @@ const context = (
   baseBranch: "main",
   configuredBaseBranch: null,
   baseCommit: SHA,
-  gitCredentials: "none",
   grants: [],
+  grantRequests: false,
   designer: false,
   ...overrides,
 });
@@ -63,23 +63,36 @@ describe("chat framing work item lines", () => {
 });
 
 describe("chat framing git lines", () => {
-  test('"auto" asks for a pushed, named feature branch', () => {
-    const lines = buildRepoAskPromptLines(context({ gitCredentials: "auto" }));
+  const ASK_LINE =
+    "You can't push. If the change needs pushing, ask for access.";
+
+  test("holding the repo grant asks for a pushed, named feature branch", () => {
+    const lines = buildRepoAskPromptLines(
+      context({ grants: [REPO_WRITE_GRANT], grantRequests: true }),
+    );
     expect(lines).toContain(PUSH_LINE);
+    expect(lines).not.toContain(ASK_LINE);
     expect(lines.join("\n")).not.toContain("can't be pushed");
   });
 
-  test('"none" says changes can\'t be pushed and asks for proposals', () => {
+  test("without the repo grant, a chat that may ask is told to ask for access", () => {
+    const lines = buildRepoAskPromptLines(context({ grantRequests: true }));
+    expect(lines).toContain(ASK_LINE);
+    expect(lines).not.toContain(PUSH_LINE);
+  });
+
+  test("without the repo grant or requests, changes can't be pushed and are proposed", () => {
     const lines = buildRepoAskPromptLines(context());
     expect(lines.join("\n")).toContain(
       "can't be pushed, so propose them instead",
     );
     expect(lines).not.toContain(PUSH_LINE);
+    expect(lines).not.toContain(ASK_LINE);
   });
 
   test("the turn preamble carries the same line and the checked-out branch", () => {
     const preamble = buildChatTurnPreamble(
-      context({ gitCredentials: "auto", baseBranch: "feat/a" }),
+      context({ grants: [REPO_WRITE_GRANT], baseBranch: "feat/a" }),
     );
     expect(preamble).toContain(PUSH_LINE);
     expect(preamble).toContain(`branch feat/a, commit ${SHA}`);

@@ -10,6 +10,7 @@ import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-co
 import { BUILT_IN_CHAT_CONFIG } from "@/conversations/chat-config/domain/chat-config";
 import { REPO_ASK_PROMPT } from "@/conversations/conversation/domain/repo-ask-prompt";
 import { getDb } from "@/lib/db";
+import { holdsRepoWrite } from "@/tasks/task/domain/grants";
 import { conversationMessages, environments, projects } from "@/lib/db/schema";
 import { serialTest, unwrapAsync } from "tests/utils";
 import {
@@ -89,6 +90,25 @@ describe("repo conversations: chat config at start", () => {
         mode: "readOnly",
         gitCredentials: "auto",
       });
+    },
+  );
+
+  serialTest(
+    "a chat with gitCredentials auto started by a member with code:write holds the repo grant",
+    async () => {
+      await setChatDefaults({ git: { gitCredentials: "auto" } });
+      const chat = await created();
+      const task = await h.appContext.taskRepo.load(parseUuidV7(chat.taskId));
+      expect(holdsRepoWrite(task?.grants ?? [])).toBe(true);
+    },
+  );
+
+  serialTest(
+    "a chat with gitCredentials none starts read-only, without the repo grant",
+    async () => {
+      const chat = await created();
+      const task = await h.appContext.taskRepo.load(parseUuidV7(chat.taskId));
+      expect(holdsRepoWrite(task?.grants ?? [])).toBe(false);
     },
   );
 

@@ -259,6 +259,9 @@ export type TaskRunRepo = {
    * `batchSize` if fewer were available/lockable — in one batched
    * `loadManyFromRows` call regardless of how many rows were claimed.
    * `machineId` records the claiming worker's machine on each run.
+   * Unless `mayWriteCode` (the claimer holds `code:write` on the project),
+   * runs whose Task holds the repo grant are skipped, not failed: they wait
+   * for a worker whose owner may write code (ADR 0031).
    */
   claimBatch(
     projectId: UuidV7,
@@ -270,6 +273,7 @@ export type TaskRunRepo = {
     dbExecutor?: DbExecutor,
     workItemId?: string,
     machineId?: string,
+    mayWriteCode?: boolean,
   ): Promise<TaskRunEntity[]>;
   /**
    * Sets the run's `baseCommit`, and its `baseBranch` when given, only where

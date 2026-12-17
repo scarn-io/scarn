@@ -265,6 +265,7 @@ export {
   formatTaskAccess,
   grantSelector,
   pendingGrantRequest,
+  requestedGrantSentence,
   selectApproval,
   type AccessDecision,
   type DecidedAccess,

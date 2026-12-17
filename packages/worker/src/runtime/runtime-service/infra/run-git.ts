@@ -1,7 +1,12 @@
 import { execFile } from "node:child_process";
 import { GitCommandError } from "./git-failure";
 
-export type RunGitOptions = { label: string; timeoutMs: number };
+export type RunGitOptions = {
+  label: string;
+  timeoutMs: number;
+  /** Extra environment for this command only (e.g. `GIT_CONFIG_*` auth). */
+  env?: Readonly<Record<string, string>> | undefined;
+};
 
 /** Runs `git <args>` and resolves with stdout. Injectable for fault tests. */
 export type GitRunner = (
@@ -19,7 +24,7 @@ export const runGit: GitRunner = (args, options) => {
       "git",
       args,
       {
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+        env: { ...process.env, ...options.env, GIT_TERMINAL_PROMPT: "0" },
         timeout: options.timeoutMs,
         maxBuffer: 16 * 1024 * 1024,
       },

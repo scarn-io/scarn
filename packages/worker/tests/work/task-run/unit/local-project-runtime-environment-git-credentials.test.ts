@@ -81,6 +81,9 @@ describe("launch with gitCredentials", () => {
       taskRunId: input.currentExecutionInfo.taskRunId,
       claimToken: input.claimToken,
       repoGitUrl: input.gitUrl,
+      access: "read",
+      appCovered: false,
+      issueGitCredential: null,
     });
     const registered = log.indexOf(
       "registerSecrets:https://api.example.com,secret-token,fake-credential-secret",
@@ -153,21 +156,40 @@ describe("launch with gitCredentials", () => {
     expect(log).not.toContain("openGitCredentialRelay");
   });
 
-  test("a chat run with auto opens a session that leaves push enabled", async () => {
+  test.each([
+    { name: "a chat with the repo grant", write: true, allowPush: true },
+    { name: "a chat without the repo grant", write: false, allowPush: false },
+  ])(
+    "$name opens a session with allowPush $allowPush",
+    async ({ write, allowPush }) => {
+      const { deps, orchestrator } = setup();
+      deps.repoContextGit.branchCommits.set("main", "a".repeat(40));
+
+      const environment = await orchestrator.launch({
+        ...buildLaunchInput(),
+        repo: { mode: "readOnly", gitCredentials: "auto", baseBranch: null },
+        repoContext: {
+          write,
+          baseCommit: null,
+          pinBaseCommit: (pin) => Promise.resolve(pin.baseCommit),
+        },
+      });
+      await environment.cleanup();
+
+      expect(deps.gitCredentialRelay.openInputs).toHaveLength(1);
+      expect(deps.gitCredentialRelay.openInputs[0]?.allowPush).toBe(allowPush);
+    },
+  );
+
+  test("a step never pushes from its container", async () => {
     const { deps, orchestrator } = setup();
-    deps.repoContextGit.branchCommits.set("main", "a".repeat(40));
 
     const environment = await orchestrator.launch({
       ...buildLaunchInput(),
-      repo: { mode: "readOnly", gitCredentials: "auto", baseBranch: null },
-      repoContext: {
-        baseCommit: null,
-        pinBaseCommit: (pin) => Promise.resolve(pin.baseCommit),
-      },
+      repo: AUTO_REPO,
     });
     await environment.cleanup();
 
-    expect(deps.gitCredentialRelay.openInputs).toHaveLength(1);
-    expect(deps.gitCredentialRelay.openInputs[0]?.allowPush).toBe(true);
+    expect(deps.gitCredentialRelay.openInputs[0]?.allowPush).toBe(false);
   });
 });

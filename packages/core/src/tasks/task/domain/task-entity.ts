@@ -196,6 +196,9 @@ export class TaskEntity {
         startedByAutomationId: props.startedByAutomationId ?? null,
         startedByScheduleId: props.startedByScheduleId ?? null,
         maxTurns: props.maxTurns ?? null,
+        chat: props.chatConfig
+          ? { designer: props.chatConfig.features.designer }
+          : null,
       }),
       maxTurns: props.maxTurns ?? null,
       logArchive: props.logArchive,

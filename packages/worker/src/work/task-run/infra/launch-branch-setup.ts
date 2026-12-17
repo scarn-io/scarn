@@ -1,6 +1,7 @@
 import type { RepoConfig } from "@scarn/sdk/repo-config";
 import { loadProjectConfig } from "../../../project/project-config/infra/fs-project-config-repo";
 import type { GitCommitPushService } from "../../../runtime/runtime-service/application/git-commit-push-service";
+import type { HostGitAuth } from "../../../runtime/runtime-service/application/host-git-auth";
 import { BASE_WORK_BRANCH_ENV_VAR } from "../application/process-claimed-task-run-helpers";
 import type {
   BaseBranchSource,
@@ -88,12 +89,16 @@ export async function setUpLaunchBranches(input: {
   repoContextGit: RepoContextGit;
   repoContext?: RepoContextLaunchInput | undefined;
   logger?: ProjectWorkLogger | undefined;
+  /** Read credentials for fetches from `origin`. */
+  auth?: HostGitAuth | undefined;
 }): Promise<LaunchBranchSetup> {
+  const { auth } = input;
   if (input.repoContext) {
     const { repoContextGit, workspacePath } = input;
     const checkout = await setUpRepoContext({
       repoContextGit,
       workspacePath,
+      auth,
       resolvedBranch: input.resolvedBranch,
       baseWorkBranch: input.baseWorkBranch ?? null,
       configuredBaseBranch: input.stepBaseBranch ?? null,
@@ -110,6 +115,7 @@ export async function setUpLaunchBranches(input: {
         repoContextGit.readPushedBranch({
           workspacePath,
           baseBranch: checkout.branch,
+          auth,
         }),
     };
   }
@@ -148,6 +154,7 @@ export async function setUpLaunchBranches(input: {
       workBranch: input.repo.workBranch,
       baseSource: picked.source,
       logger: input.logger,
+      auth,
     });
     return {
       workBranch: prepared.workBranch,
@@ -163,6 +170,7 @@ export async function setUpLaunchBranches(input: {
     workspacePath: input.workspacePath,
     resolvedBranch: input.resolvedBranch,
     baseWorkBranch: picked.branch,
+    auth,
   });
   return {
     workBranch: null,

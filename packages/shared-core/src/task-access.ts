@@ -1,4 +1,4 @@
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { RequestedGrant } from "@scarn/sdk/contracts/grant-request";
 import { grantSentence } from "@scarn/sdk/definitions/steps/work-item-features";
 import type { GatheredTaskView } from "./gather-tasks";
 import { ActionError, unwrapAction } from "./lib/action-error";
@@ -11,15 +11,24 @@ import type { TaskGrantRequest } from "./lib/task-api-types";
  * denies it.
  */
 
-/** How the CLI names a grant: `action:scope`, as `--only` takes it. */
-export const grantSelector = (grant: Grant): string =>
-  `${grant.action}:${grant.scope}`;
+/**
+ * How the CLI names a grant, as `--only` takes it: `action:scope` for a work
+ * item grant, `write:repo` for the repo grant.
+ */
+export const grantSelector = (grant: RequestedGrant): string =>
+  grant.resource === "repo" ? "write:repo" : `${grant.action}:${grant.scope}`;
 
-const labelsOf = (grant: Grant): readonly string[] | undefined =>
+const labelsOf = (grant: RequestedGrant): readonly string[] | undefined =>
   "labels" in grant ? grant.labels : undefined;
 
-function grantLine(grant: Grant): string {
-  return `  ${grantSelector(grant).padEnd(17)} ${grantSentence(grant)}`;
+/** What `grant` lets the agent do, as one sentence. */
+export const requestedGrantSentence = (grant: RequestedGrant): string =>
+  grant.resource === "repo"
+    ? "Push to the project's repo."
+    : grantSentence(grant);
+
+function grantLine(grant: RequestedGrant): string {
+  return `  ${grantSelector(grant).padEnd(17)} ${requestedGrantSentence(grant)}`;
 }
 
 export function pendingGrantRequest(
@@ -63,7 +72,10 @@ export type AccessDecision =
       note?: string;
     };
 
-function narrowLabels(grant: Grant, labels: ReadonlySet<string>): Grant {
+function narrowLabels(
+  grant: RequestedGrant,
+  labels: ReadonlySet<string>,
+): RequestedGrant {
   const held = labelsOf(grant);
   if (held === undefined || labels.size === 0) return grant;
   const kept = held.filter((label) => labels.has(label));
@@ -73,7 +85,7 @@ function narrowLabels(grant: Grant, labels: ReadonlySet<string>): Grant {
       `--labels leaves ${grantSelector(grant)} with no labels; it asks for: ${held.join(", ")}.`,
     );
   }
-  return { ...grant, labels: kept } as Grant;
+  return { ...grant, labels: kept } as RequestedGrant;
 }
 
 /**
@@ -84,7 +96,7 @@ function narrowLabels(grant: Grant, labels: ReadonlySet<string>): Grant {
 export function selectApproval(
   request: TaskGrantRequest,
   decision: Extract<AccessDecision, { kind: "approve" }>,
-): Grant[] {
+): RequestedGrant[] {
   const unknownSelectors = decision.only.filter(
     (selector) =>
       !request.requested.some((grant) => grantSelector(grant) === selector),
@@ -116,8 +128,8 @@ export function selectApproval(
 export type DecidedAccess = {
   taskId: string;
   grantRequestId: string;
-  requested: Grant[];
-  approved: Grant[];
+  requested: RequestedGrant[];
+  approved: RequestedGrant[];
 };
 
 /** Decides the Task's pending grant request; `action_conflict` when none is. */

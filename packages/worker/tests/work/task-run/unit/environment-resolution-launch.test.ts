@@ -288,6 +288,7 @@ describe("post-checkout environment resolution", () => {
       ),
       baseWorkBranch: "ignored",
       repoContext: {
+        write: true,
         baseCommit: pinned,
         pinBaseCommit: () => {
           throw new Error("must not repin");

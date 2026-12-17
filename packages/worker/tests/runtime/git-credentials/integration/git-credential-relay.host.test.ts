@@ -21,14 +21,20 @@ import {
   GIT_CREDENTIAL_HELPER_FILENAME,
 } from "../../../../src/runtime/git-credentials/domain/git-credential-container-env";
 import { GIT_CREDENTIAL_HELPER_MISSING_TOOL_MESSAGE } from "../../../../src/runtime/git-credentials/domain/git-credential-helper-script";
+import type {
+  GitCredentialSourceFactory,
+  IssueTaskRunGitCredential,
+} from "../../../../src/runtime/git-credentials/application/git-credential-source";
 import {
   createGitCredentialRelaySessionOpener,
+  selectGitCredentialSourceFactory,
   type GitCredentialRelaySession,
 } from "../../../../src/runtime/git-credentials/infra";
 
 const execFileAsync = promisify(execFile);
 
 const PASSWORD = "ghs_relayIntegrationSecret0123";
+const PROJECT_TOKEN = "ghs_projectRouteToken0123456789";
 const REPO_URL = "https://github.com/acme/app.git";
 const BASE_TOOLS = ["cat", "dirname", "mktemp", "rm"];
 
@@ -49,6 +55,34 @@ beforeEach(async () => {
   auditLines = [];
   const execPath = (await execFileAsync("git", ["--exec-path"])).stdout.trim();
   realGit = path.join(execPath, "git");
+  session = await openSession({ allowPush: undefined });
+});
+
+afterEach(async () => {
+  await session.stop();
+  await rm(scratch, { recursive: true, force: true });
+});
+
+function stubSourceFactory(): GitCredentialSourceFactory {
+  return () => ({
+    mode: "host",
+    get: (query) => {
+      queries.push(query);
+      return Promise.resolve({
+        username: "x-access-token",
+        password: PASSWORD,
+        expiresAt: null,
+      });
+    },
+  });
+}
+
+function openSession(input: {
+  allowPush: boolean | undefined;
+  sourceFactory?: GitCredentialSourceFactory;
+  appCovered?: boolean;
+  issueGitCredential?: IssueTaskRunGitCredential;
+}): Promise<GitCredentialRelaySession> {
   const open = createGitCredentialRelaySessionOpener({
     config: {
       enabled: true,
@@ -56,28 +90,22 @@ beforeEach(async () => {
       extraHosts: [],
       bindAddress: "127.0.0.1",
     },
-    sourceFactory: () => ({
-      mode: "host",
-      get: (query) => {
-        queries.push(query);
-        return Promise.resolve({
-          username: "x-access-token",
-          password: PASSWORD,
-          expiresAt: null,
-        });
-      },
-    }),
+    sourceFactory: input.sourceFactory ?? stubSourceFactory(),
     baseDir: path.join(scratch, "sessions"),
     endpointHost: "127.0.0.1",
   });
-  session = await open({
+  return open({
     sessionId: createUuidV7(),
     runContext: {
       taskRunId: createUuidV7(),
       claimToken: "claim",
       repoGitUrl: REPO_URL,
+      access: input.allowPush === true ? "write" : "read",
+      appCovered: input.appCovered ?? false,
+      issueGitCredential: input.issueGitCredential ?? null,
     },
     rewriteSshUrls: true,
+    allowPush: input.allowPush,
     logger: {
       debug: () => {},
       log: (_scope, message) => auditLines.push(message),
@@ -85,12 +113,7 @@ beforeEach(async () => {
     },
     onSecretValues: (values) => secrets.push(...values),
   });
-});
-
-afterEach(async () => {
-  await session.stop();
-  await rm(scratch, { recursive: true, force: true });
-});
+}
 
 async function toolBin(
   name: string,
@@ -263,5 +286,139 @@ describe("git credential relay session", () => {
     expect(result.code).not.toBe(0);
     expect(result.stderr).toContain("scarn-push-disabled");
     expect(queries).toEqual([]);
+  });
+
+  describe("pushing a chat's branch to a bare remote", () => {
+    /**
+     * The remote is the project's https URL, which an `insteadOf` entry
+     * appended after the session's own entries maps to a local bare repo.
+     * The guardrail's `pushInsteadOf` wins over it for pushes when present.
+     */
+    async function pushToBareRemote(): Promise<{
+      result: GitResult;
+      remoteHead: GitResult;
+    }> {
+      const bin = await toolBin("bare-push", BASE_TOOLS);
+      const bare = path.join(scratch, "remote.git");
+      const repo = path.join(scratch, "chat");
+      const sessionEnv = gitEnv(bin);
+      const count = Number(sessionEnv["GIT_CONFIG_COUNT"]);
+      const env: NodeJS.ProcessEnv = {
+        ...sessionEnv,
+        GIT_CONFIG_COUNT: String(count + 1),
+        [`GIT_CONFIG_KEY_${String(count)}`]: `url.file://${bare}.insteadOf`,
+        [`GIT_CONFIG_VALUE_${String(count)}`]: REPO_URL,
+      };
+      expect(
+        (await run(realGit, ["init", "-q", "--bare", bare], { env })).code,
+      ).toBe(0);
+      expect((await run(realGit, ["init", "-q", repo], { env })).code).toBe(0);
+      expect(
+        (
+          await run(realGit, ["commit", "-q", "--allow-empty", "-m", "chat"], {
+            env,
+            cwd: repo,
+          })
+        ).code,
+      ).toBe(0);
+      await run(realGit, ["remote", "add", "origin", REPO_URL], {
+        env,
+        cwd: repo,
+      });
+      const result = await run(
+        realGit,
+        ["push", "origin", "HEAD:refs/heads/chat"],
+        {
+          env,
+          cwd: repo,
+        },
+      );
+      const remoteHead = await run(
+        realGit,
+        [
+          "--git-dir",
+          bare,
+          "rev-parse",
+          "--verify",
+          "--quiet",
+          "refs/heads/chat",
+        ],
+        { env },
+      );
+      return { result, remoteHead };
+    }
+
+    test("a chat without the repo grant keeps the guardrail", async () => {
+      await session.stop();
+      session = await openSession({ allowPush: false });
+
+      const { result, remoteHead } = await pushToBareRemote();
+
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain("scarn-push-disabled");
+      expect(remoteHead.code).not.toBe(0);
+    });
+
+    test("a chat with the repo grant pushes", async () => {
+      await session.stop();
+      session = await openSession({ allowPush: true });
+
+      const { result, remoteHead } = await pushToBareRemote();
+
+      expect(result.code).toBe(0);
+      expect(remoteHead.code).toBe(0);
+    });
+
+    test.skipIf(Bun.which("curl") === null)(
+      "a chat with the repo grant gets a write token from the project route and pushes",
+      async () => {
+        const routeCalls: Parameters<IssueTaskRunGitCredential>[0][] = [];
+        const issueGitCredential: IssueTaskRunGitCredential = (call) => {
+          routeCalls.push(call);
+          return Promise.resolve({
+            ok: true,
+            credential: {
+              username: "x-access-token",
+              password: PROJECT_TOKEN,
+              expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+            },
+          });
+        };
+        await session.stop();
+        session = await openSession({
+          allowPush: true,
+          sourceFactory: selectGitCredentialSourceFactory("auto", {
+            host: stubSourceFactory(),
+            project: selectGitCredentialSourceFactory("project"),
+          }),
+          appCovered: true,
+          issueGitCredential,
+        });
+
+        const bin = await toolBin("project-fill", [...BASE_TOOLS, "curl"]);
+        const filled = await fill(bin, "github.com");
+        const { result, remoteHead } = await pushToBareRemote();
+
+        expect(filled.code).toBe(0);
+        expect(filled.stdout).toContain(`password=${PROJECT_TOKEN}`);
+        expect(routeCalls).toEqual([
+          {
+            taskRunId: expect.any(String) as string,
+            claimToken: "claim",
+            host: "github.com",
+            path: "acme/app.git",
+            access: "write",
+          },
+        ]);
+        expect(queries).toEqual([]);
+        expect(secrets).toEqual([PROJECT_TOKEN]);
+        expect(auditLines).toContain(
+          "git credential get github.com/acme/app.git: issued (project)",
+        );
+        expect(auditLines.join("\n")).not.toContain(PROJECT_TOKEN);
+        expect(result.code).toBe(0);
+        expect(remoteHead.code).toBe(0);
+      },
+    );
   });
 });

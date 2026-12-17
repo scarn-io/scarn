@@ -37,14 +37,14 @@ const codeOf = (fn: () => unknown): string | undefined => {
 
 describe("standalone Task turns", () => {
   test.concurrent("a standalone Task copies its step's maxTurns", () => {
-    expect(stepDefinitionTaskSpec(stepDefinition(3)).maxTurns).toBe(3);
+    expect(stepDefinitionTaskSpec(stepDefinition(3), false).maxTurns).toBe(3);
   });
 
   test.concurrent.each([[undefined], [null]])(
     "a step with maxTurns %p gives its Tasks default mode (null)",
     (maxTurns) => {
       expect(
-        stepDefinitionTaskSpec(stepDefinition(maxTurns)).maxTurns,
+        stepDefinitionTaskSpec(stepDefinition(maxTurns), false).maxTurns,
       ).toBeNull();
     },
   );

@@ -30,8 +30,12 @@ import {
 import type { TaskGroup } from "./task-group";
 import type { TaskRepo } from "./task-repo";
 import { isBuilderDraft } from "@scarn/core/pipeline-definitions/builder/domain/version-status";
+import { requireStarterMayWriteCode } from "@scarn/core/projects/project/application/code-write";
+import { withRepoWrite } from "../domain/grants";
 import { taskEntityToContract } from "./task-contract-mapper";
+import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
 import {
+  configWritesRepo,
   promptTaskExecutionConfig,
   promptTaskSpec,
   startTask,
@@ -39,7 +43,7 @@ import {
   type StandaloneTaskSpec,
 } from "./start-task-from-step-definition";
 
-const stepDefinitionTaskSpec = async (
+const loadRunnableStepDefinition = async (
   input: {
     projectId: string;
     stepDefinitionId: string;
@@ -47,7 +51,7 @@ const stepDefinitionTaskSpec = async (
   },
   stepDefinitionRepo: StepDefinitionRepo,
   dbExecutor: DbExecutor | undefined,
-): Promise<StandaloneTaskSpec> => {
+): Promise<StepDefinitionEntity> => {
   const stepDefinition = await stepDefinitionRepo.load(
     parseUuidV7(input.stepDefinitionId),
     dbExecutor,
@@ -67,22 +71,22 @@ const stepDefinitionTaskSpec = async (
       "STEP_DEFINITION_VERSION_MISMATCH",
     );
   }
-  return specFromStepDefinition(stepDefinition);
+  return stepDefinition;
 };
 
 const loadStepConfig = async (
-  spec: StandaloneTaskSpec,
+  stepDefinition: StepDefinitionEntity,
   taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "load">,
   tx: DbExecutor,
 ): Promise<TaskExecutionConfigEntity | null> => {
-  if (spec.taskExecutionConfigId === null) return null;
+  if (stepDefinition.taskExecutionConfigId === null) return null;
   const config = await taskExecutionConfigRepo.load(
-    spec.taskExecutionConfigId,
+    stepDefinition.taskExecutionConfigId,
     tx,
   );
   if (config === null) {
     throw new InvariantViolationError(
-      `Task execution config ${spec.taskExecutionConfigId} not found`,
+      `Task execution config ${stepDefinition.taskExecutionConfigId} not found`,
       "TASK_EXECUTION_CONFIG_NOT_FOUND",
     );
   }
@@ -101,7 +105,9 @@ const findPromptTaskConfig = async (
 /**
  * Creates a standalone Task, from a step-definition version or from a
  * prompt, in one transaction (see `startTask`). A prompt Task runs on
- * `promptTaskExecutionConfig` (`readOnly` unless `repoWrite`). `environment` overrides the
+ * `promptTaskExecutionConfig` (`readOnly` unless `repoWrite`). A Task that
+ * writes to the repo needs the starter to hold `code:write` (403
+ * `CODE_WRITE_REQUIRED`). `environment` overrides the
  * Task's environment and adds connectors (`applyEnvironmentSelection`). A
  * step whose concurrency group is full creates nothing and throws
  * `ConcurrencyGroupFullError` (409 `Scarn.ConcurrencyGroupFull`, naming the
@@ -142,7 +148,7 @@ export const createTask = async (
 ): Promise<CreatedTaskContract> => {
   const parsedInput = createTaskInputSchema.parse(input);
   const projectId = parseUuidV7(parsedInput.projectId);
-  await userAuthz.requireProjectPermission({
+  const grant = await userAuthz.requireProjectPermission({
     projectId,
     permission: "executions:write",
   });
@@ -154,25 +160,45 @@ export const createTask = async (
   if (!workItem || workItem.projectId !== projectId) {
     throw new ResourceNotFoundError("Work item", parsedInput.workItemId);
   }
-  const spec =
+  const source =
     "prompt" in parsedInput
-      ? promptTaskSpec(parsedInput.prompt)
-      : await stepDefinitionTaskSpec(
-          parsedInput,
-          stepDefinitionRepo,
-          dbExecutor,
-        );
+      ? {
+          kind: "prompt" as const,
+          prompt: parsedInput.prompt,
+          repoWrite: parsedInput.repoWrite,
+        }
+      : {
+          kind: "step" as const,
+          stepDefinition: await loadRunnableStepDefinition(
+            parsedInput,
+            stepDefinitionRepo,
+            dbExecutor,
+          ),
+        };
 
   const db = dbExecutor ?? getDb();
   return await db.transaction(async (tx) => {
     const baseConfig =
-      "prompt" in parsedInput
+      source.kind === "prompt"
         ? await findPromptTaskConfig(
-            promptTaskExecutionConfig(projectId, parsedInput.repoWrite),
+            promptTaskExecutionConfig(projectId, source.repoWrite),
             taskExecutionConfigRepo,
             tx,
           )
-        : await loadStepConfig(spec, taskExecutionConfigRepo, tx);
+        : await loadStepConfig(
+            source.stepDefinition,
+            taskExecutionConfigRepo,
+            tx,
+          );
+    const repoWrite = configWritesRepo(baseConfig);
+    if (repoWrite) requireStarterMayWriteCode(grant);
+    const spec: StandaloneTaskSpec =
+      source.kind === "prompt"
+        ? {
+            ...promptTaskSpec(source.prompt),
+            grants: withRepoWrite([], repoWrite),
+          }
+        : specFromStepDefinition(source.stepDefinition, repoWrite);
     const applied = Result.unwrap(
       await applyEnvironmentSelection(
         {

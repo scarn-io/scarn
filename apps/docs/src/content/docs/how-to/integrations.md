@@ -53,6 +53,12 @@ If GitHub requests updated App permissions, an installation owner must approve
 them before the newly required events arrive. Self-hosters should check the
 [App permissions and event subscriptions](/scarn/self-hosting/github-app/#permissions).
 
+The App also gives runs [repo access](/scarn/guides/repo-access/): workers
+clone and push the repos it covers with short-lived tokens instead of their
+own git credentials. Its card under **Settings → Integrations** lists those
+repos under **Repo access**, and asks an owner to approve the **Contents**
+permission if GitHub hasn't granted it yet.
+
 Once linked, GitHub sends Scarn a webhook whenever an issue changes, so work
 items update within seconds:
 
@@ -270,9 +276,14 @@ Import `Env` from `@scarn/sdk/definitions/steps`. Create the token with
 Atlassian org admin must allow API-token access (or, for the connection, your
 domain) for Atlassian's MCP server.
 
-For GitHub, save a token as the [project secret](/scarn/guides/secrets/) `GITHUB_TOKEN` (a fine-grained
-token with **Issues: read** on the repos, or a classic `repo` token) and use
-`githubIssueImport`:
+For GitHub, first check whether the project's
+[GitHub App](#connect-the-github-app) covers the repo. If it does, you don't
+need an import or a `GITHUB_TOKEN` secret: the App already keeps issues in
+sync, and runs get [repo access](/scarn/guides/repo-access/) from it. Don't
+save a personal token for either job. For a repo the App doesn't cover, save
+a token as the [project secret](/scarn/guides/secrets/) `GITHUB_TOKEN` (a
+fine-grained token with **Issues: read** on the repos, or a classic `repo`
+token) and use `githubIssueImport`:
 
 ```typescript
 import { Env } from "@scarn/sdk/definitions/steps";

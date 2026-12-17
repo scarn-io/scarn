@@ -3,6 +3,7 @@ import {
   buildGrantRequestDecisionText,
   buildGrantsAddedPromptLines,
   GRANTS_ADDED_HEADING,
+  REPO_WRITE_GRANTED_TEXT,
   UNANSWERED_GRANT_REQUEST_TEXT,
 } from "@/tasks/task-run/application/task-run-worker-context-grant-requests";
 import {
@@ -10,7 +11,7 @@ import {
   NO_ANSWER_TEXT,
 } from "@/tasks/task-run/application/task-run-worker-context-conversation";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import type { Grant } from "@/tasks/task/domain/grants";
+import { REPO_WRITE_GRANT, type Grant } from "@/tasks/task/domain/grants";
 import { concurrentTest } from "tests/utils";
 import { grant } from "tests/tasks/task/grants-test-support";
 
@@ -51,6 +52,22 @@ describe("buildGrantRequestDecisionText", () => {
         "Not granted: Add or remove labels on your work item, with the label `c`. Close your work item.",
         "Note from alex: Only b for now.",
       ].join("\n\n"),
+    );
+  });
+
+  concurrentTest("the repo grant is named whether granted or not", () => {
+    expect(
+      buildGrantRequestDecisionText(
+        decided([REPO_WRITE_GRANT], [REPO_WRITE_GRANT]),
+        "alex",
+      ),
+    ).toBe(
+      `alex answered your access request.\n\nGranted:\n\n${REPO_WRITE_GRANTED_TEXT}`,
+    );
+    expect(
+      buildGrantRequestDecisionText(decided([REPO_WRITE_GRANT], []), "alex"),
+    ).toBe(
+      "alex answered your access request.\n\nNot granted: You may not push to the repo.",
     );
   });
 

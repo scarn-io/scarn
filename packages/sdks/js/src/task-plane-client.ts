@@ -10,6 +10,7 @@ import type {
   PostApiTaskRunsByTaskRunIdBaseCommitData,
   PostApiTaskRunsByTaskRunIdCompletionsData,
   PostApiTaskRunsByTaskRunIdEnvironmentData,
+  PostApiTaskRunsByTaskRunIdGitCredentialsData,
   PostApiTaskRunsByTaskRunIdLogFeedTokenData,
   PostApiTaskRunsByTaskRunIdLogsData,
   PostApiTaskRunsByTaskRunIdManagedLaunchData,
@@ -152,6 +153,15 @@ const buildTaskPlaneClient = (taskRuns: TaskRuns) => {
       ...body
     }: TaskRunRef & PostApiTaskRunsByTaskRunIdWorkItemUpsertsData["body"]) =>
       taskRuns.upsertTaskRunWorkItems({ path: { taskRunId }, body }),
+    /**
+     * Not unwrapped: callers read `response.status` (404 = repo not covered).
+     * The answer holds a live token; never log it.
+     */
+    issueTaskRunGitCredential: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdGitCredentialsData["body"]) =>
+      taskRuns.issueTaskRunGitCredential({ path: { taskRunId }, body }),
     /** Not unwrapped: the step bridge relays the API's status and error. */
     createTaskRunWorkItem: ({
       taskRunId,

@@ -6,7 +6,8 @@ import type { GrantOrigin } from "./task-access-section";
 
 const { api, buildTask, resetApi, withProjectRoute } =
   await import("./tasks-test-support");
-const { cleanup, render, waitFor } = await import("@testing-library/react");
+const { act, cleanup, render, waitFor } =
+  await import("@testing-library/react");
 const { TaskAccessSection, grantOrigins } =
   await import("./task-access-section");
 
@@ -23,6 +24,8 @@ const labelSelf = (labels: string[]): Grant => ({
   scope: "self",
   labels,
 });
+
+const repoWrite: Grant = { resource: "repo", action: "write", scope: "self" };
 
 const decided = (approved: Grant[]): GrantRequest => ({
   id: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa7b1"),
@@ -57,6 +60,12 @@ describe("grantOrigins", () => {
       at: "2026-10-01T12:05:00.000Z",
     };
     expect(origins).toEqual([[approval], [{ kind: "step" }, approval]]);
+  });
+
+  test("an approved repo grant names its approval", () => {
+    expect(grantOrigins([repoWrite], [decided([repoWrite])])).toEqual([
+      [{ kind: "approved", userId: alexId, at: "2026-10-01T12:05:00.000Z" }],
+    ]);
   });
 
   test("a denied or unanswered request adds nothing", () => {
@@ -106,6 +115,50 @@ describe("TaskAccessSection", () => {
       "Add or remove labels on your work item, with the label bug.From step Implement",
     ]);
     expect(texts[2]).toMatch(/^Comment on your work item\.Approved by alex, /);
+  });
+
+  test("shows a step's repo grant as pushing to the project's repo", async () => {
+    const { ProjectRouteProvider } =
+      await import("@/components/project-route-context");
+    const task = { ...buildTask(), grants: [readSelf, repoWrite] };
+    const view = render(
+      <ProjectRouteProvider
+        username="alice"
+        projectSlug="demo"
+        projectId={task.projectId}
+        isMember
+        gitUrl="git@github.com:acme/api.git"
+      >
+        <TaskAccessSection task={task as never} />
+      </ProjectRouteProvider>,
+    );
+    await act(async () => {});
+
+    const rows = view.getAllByTestId("task-access-grant");
+    expect(rows[1]?.textContent).toBe("Push to acme/api.From step Implement");
+    expect(rows[1]?.querySelector("code")?.textContent).toBe("acme/api");
+  });
+
+  test("a chat's repo grant comes from the chat's settings", async () => {
+    const task = {
+      ...buildTask({
+        workItem: null,
+        repoConversation: {
+          id: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa901"),
+          title: "Fix the build",
+        },
+        source: { kind: "prompt", promptPreview: "Fix the build" },
+      }),
+      grants: [repoWrite],
+    };
+    const view = render(
+      await withProjectRoute(<TaskAccessSection task={task as never} />),
+    );
+    await act(async () => {});
+
+    expect(view.getByTestId("task-access-grant").textContent).toBe(
+      "Push to the project's repo.From the chat's settings",
+    );
   });
 
   test("renders nothing for a Task with no grants", async () => {

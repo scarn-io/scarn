@@ -25,7 +25,10 @@ import {
   type ValidateChatConfigDeps,
 } from "@scarn/core/conversations/chat-config/application/validate-chat-config";
 import { chatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
+import { resolveProjectPermissionGrant } from "@scarn/core/projects/project/application/project-authorization";
+import { withRepoWrite } from "@scarn/core/tasks/task/domain/grants";
 import {
+  chatStartsWithRepoWrite,
   chatTaskGrants,
   resolveChatConfig,
   type ChatConfig,
@@ -80,7 +83,9 @@ export const chatExecutionConfig = (projectId: UuidV7, config: ChatConfig) =>
  * A person asks about the project's repo: in one transaction, a
  * `queued` Conversation with their question as its first message, and
  * its chat Task (no work item; its grants are its config's
- * `chatTaskGrants`, all on `project`) with a queued `initial` run.
+ * `chatTaskGrants`, all on `project`, plus the repo grant when
+ * `chatStartsWithRepoWrite`: `gitCredentials: "auto"` and the starter holds
+ * `code:write`; otherwise it starts read-only) with a queued `initial` run.
  * The Task is marked with the chat config resolved from the input's
  * `overrides` (environment and git for this chat only) and the project's
  * chat defaults (decision 10), checked again here
@@ -124,6 +129,12 @@ export const startChat = async (
             project: project.chatDefaults,
           }),
           actorId: source.userAuthz.actorId,
+          starterMayWriteCode:
+            resolveProjectPermissionGrant(
+              project,
+              source.userAuthz.actorId,
+              "code:write",
+            ) !== null,
           body: parsed.body,
         },
         deps,
@@ -137,6 +148,8 @@ export type OpenChatInput = {
   project: Pick<ProjectEntity, "id" | "chatDefaults">;
   chatConfig: ChatConfig;
   actorId: UuidV7;
+  /** Whether the starter holds `code:write` (`chatStartsWithRepoWrite`). */
+  starterMayWriteCode: boolean;
   body: string;
 };
 
@@ -147,7 +160,7 @@ export type OpenChatInput = {
  * {@link startChat}).
  */
 export const openChat = async (
-  { project, chatConfig, actorId, body }: OpenChatInput,
+  { project, chatConfig, actorId, starterMayWriteCode, body }: OpenChatInput,
   deps: StartChatDeps,
   tx: DbExecutor,
 ): Promise<CreatedRepoConversationContract> => {
@@ -196,7 +209,10 @@ export const openChat = async (
           applied.taskExecutionConfigId,
         ),
         environmentSelection: applied.selection,
-        grants: chatTaskGrants(chatConfig),
+        grants: withRepoWrite(
+          chatTaskGrants(chatConfig),
+          chatStartsWithRepoWrite(chatConfig, starterMayWriteCode),
+        ),
       },
       {
         projectId: project.id,

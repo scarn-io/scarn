@@ -21,7 +21,6 @@ import {
   assertClaimOwnership,
   buildTimedOutTaskRunError,
 } from "./task-run-claim-helpers";
-import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import {
   completeClaimedTaskRun,
   finalizeCompletedStepLog,
@@ -43,9 +42,12 @@ import {
 import type { TaskRunEntity } from "../domain/task-run-entity";
 import type { NamedError } from "@scarn/core/tasks/task/domain/run-error";
 import {
-  grantKindRefusals,
+  requestedGrantRefusals,
   type Grant,
 } from "@scarn/core/tasks/task/domain/grants";
+import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
+import { recordGrantRequest } from "@scarn/core/tasks/task/application/hand-over";
+import { withdrawGrantRequest } from "@scarn/core/tasks/grant-request/domain/grant-request";
 import {
   assertManagedAuthorityForSeal,
   type AssertManagedAuthorityForSealDeps,
@@ -113,7 +115,8 @@ export const yieldClaimedTaskRun = async (
       const parent = await requestDeps.taskRepo.lock(task.taskId, tx);
       if (parent?.maxTurns === null) {
         return await completeDefaultModeHandOver(
-          taskRunId,
+          task,
+          parent,
           parsedInput,
           { ...requestDeps, endedTaskSessions },
           tx,
@@ -218,23 +221,47 @@ export const yieldClaimedTaskRun = async (
 
 /**
  * A hand-over by a default-mode Task (`maxTurns` null) ends it: the run
- * completes `succeeded` with `{ summary }`, the agent's final message, as
- * `completeClaimedTaskRun` records it, with the uploaded session for a
- * follow-up to restore. Any grant request is dropped: only a Task with turns
- * can pause to ask.
+ * completes `succeeded` with `{ summary }`, the agent's final message (the
+ * request's reason when empty), as `completeClaimedTaskRun` records it, with
+ * the uploaded session for a follow-up to restore.
+ *
+ * Such a Task can't pause, so a grant request ends the turn instead
+ * (decision 11 of `docs/plans/github-app-repo-access.md`): a chat's request
+ * is checked (`assertGrantRequestAllowed`) and recorded `pending`, the
+ * closing message links it, and approving it starts the follow-up
+ * (`decideGrantRequest`). A run that doesn't succeed withdraws it. Any other
+ * default-mode Task's request is dropped.
  */
 const completeDefaultModeHandOver = async (
-  taskRunId: UuidV7,
+  run: TaskRunEntity,
+  task: TaskEntity,
   input: z.output<typeof yieldClaimedTaskRunInputSchema>,
   deps: YieldClaimedTaskRunDeps & { endedTaskSessions: EndedTaskSessions },
   tx: DbExecutor,
-): Promise<Result<TaskRunContract, ResourceNotFoundError>> =>
-  await completeClaimedTaskRun(
-    taskRunId,
+): Promise<Result<TaskRunContract, ResourceNotFoundError>> => {
+  const grantRequest = task.grantRequests ? input.grantRequest : undefined;
+  if (grantRequest) {
+    await assertGrantRequestAllowed(run, grantRequest.grants, deps, tx);
+  }
+  const requestId = await recordGrantRequest(
+    task,
+    run,
+    grantRequest,
+    deps,
+    deps.timeProvider.now(),
+    tx,
+  );
+  const completed = await completeClaimedTaskRun(
+    run.id,
     {
       claimToken: input.claimToken,
       status: "succeeded",
-      resultJson: { summary: input.message },
+      resultJson: {
+        summary:
+          input.message.trim() === "" && grantRequest
+            ? grantRequest.reason
+            : input.message,
+      },
       errorJson: null,
       workBranch: input.workBranch,
       createdFromBranch: input.createdFromBranch,
@@ -246,11 +273,26 @@ const completeDefaultModeHandOver = async (
     },
     { ...deps, dbExecutor: tx },
   );
+  if (
+    requestId !== null &&
+    completed.ok &&
+    completed.value.status !== "succeeded"
+  ) {
+    const pending = await deps.grantRequestRepo.findPendingByTaskId(
+      task.id,
+      tx,
+    );
+    if (pending?.id === requestId) {
+      await deps.grantRequestRepo.save(withdrawGrantRequest(pending), tx);
+    }
+  }
+  return completed;
+};
 
 /**
  * Refuses, with a 422 before anything changes, a grant request the Task may
- * not make: its Task doesn't take grant requests, or a grant doesn't fit an
- * agent (`grantKindRefusals`).
+ * not make: its Task doesn't take grant requests, or a grant can't be asked
+ * for (`requestedGrantRefusals`: a chat may ask only for the repo grant).
  */
 const assertGrantRequestAllowed = async (
   run: TaskRunEntity,
@@ -271,7 +313,9 @@ const assertGrantRequestAllowed = async (
       "GRANT_REQUEST_NOT_ALLOWED",
     );
   }
-  const refusals = grantKindRefusals("agent", grants);
+  const refusals = requestedGrantRefusals(grants, {
+    chat: task.chatConfig !== null,
+  });
   if (refusals.length > 0) {
     throw new CoreValidationError(
       refusals.join("; "),

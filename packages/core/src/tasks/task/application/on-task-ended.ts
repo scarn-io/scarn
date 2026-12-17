@@ -33,7 +33,10 @@ import {
 } from "@scarn/core/tasks/task-run/application/task-run-sessions";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
-import { withdrawGrantRequest } from "@scarn/core/tasks/grant-request/domain/grant-request";
+import {
+  withdrawGrantRequest,
+  type GrantRequest,
+} from "@scarn/core/tasks/grant-request/domain/grant-request";
 import type { TaskEntity, TaskStatus } from "../domain/task-entity";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import { startConversationWaitingTurn } from "./follow-up";
@@ -97,12 +100,14 @@ export const conversationResult = (
 
 /**
  * Posts the summary of a Task with no result schema whose `run` succeeded as
- * the agent's closing message (when it isn't empty), creating the
+ * the agent's closing message (when it isn't empty), linked to the grant
+ * request `grantRequestId` the run ended with, if any, creating the
  * conversation the run's result names when the agent never handed over.
  */
 const writeClosingMessage = async (
   task: TaskEntity,
   run: TaskRunEntity,
+  grantRequestId: UuidV7 | null,
   deps: OnTaskEndedDeps,
   tx: DbExecutor,
 ): Promise<TaskEntity> => {
@@ -135,6 +140,7 @@ const writeClosingMessage = async (
     ConversationMessageEntity.agent({
       conversationId,
       taskRunId: run.id,
+      grantRequestId,
       body: parsed.data.summary,
       createdAt: now,
     }),
@@ -156,16 +162,32 @@ const dropHeldWorkItemChanges = async (
         tx,
       );
 
-/** Closes the ended Task's `pending` grant request, if any, as `withdrawn`. */
+/**
+ * Closes the ended Task's `pending` grant request, if any, as `withdrawn`.
+ * A chat whose turn ended with a request (`run` succeeded asking for it)
+ * keeps it pending for a person to decide (decision 11 of
+ * `docs/plans/github-app-repo-access.md`); it is returned.
+ */
 const withdrawPendingRequest = async (
   task: TaskEntity,
+  run: TaskRunEntity | null,
   deps: OnTaskEndedDeps,
   tx: DbExecutor,
-): Promise<void> => {
+): Promise<GrantRequest | null> => {
   const pending = await deps.grantRequestRepo.findPendingByTaskId(task.id, tx);
-  if (pending) {
-    await deps.grantRequestRepo.save(withdrawGrantRequest(pending), tx);
+  if (!pending) {
+    return null;
   }
+  if (
+    task.chatConfig !== null &&
+    task.status === "succeeded" &&
+    run?.status === "succeeded" &&
+    pending.taskRunId === run.id
+  ) {
+    return pending;
+  }
+  await deps.grantRequestRepo.save(withdrawGrantRequest(pending), tx);
+  return null;
 };
 
 /**
@@ -177,7 +199,8 @@ const withdrawPendingRequest = async (
  * its concurrency group (`TaskGroup.ended`). A keyed conversation's turn
  * then passes to the oldest step visit held for it. A Task that failed or was
  * cancelled drops the work item changes it held from hand-overs, and a
- * grant request still pending is withdrawn. Returns the Task as saved.
+ * grant request still pending is withdrawn, except the one a chat's turn
+ * ended with (`withdrawPendingRequest`). Returns the Task as saved.
  */
 export const onTaskEnded = async (
   endedTask: TaskEntity,
@@ -186,13 +209,13 @@ export const onTaskEnded = async (
   tx: DbExecutor,
 ): Promise<TaskEntity> => {
   const task = await dropHeldWorkItemChanges(endedTask, deps, tx);
-  await withdrawPendingRequest(task, deps, tx);
+  const kept = await withdrawPendingRequest(task, run, deps, tx);
   const ended =
     run &&
     task.status === "succeeded" &&
     run.status === "succeeded" &&
     endsAsConversation(run)
-      ? await writeClosingMessage(task, run, deps, tx)
+      ? await writeClosingMessage(task, run, kept?.id ?? null, deps, tx)
       : task;
   let keyedConversationId: UuidV7 | null = null;
   if (ended.conversationId !== null) {

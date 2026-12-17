@@ -20,6 +20,7 @@ export const PROJECT_RESOURCES = [
   "settings",
   "integrations",
   "members",
+  "code",
 ] as const;
 export const PROJECT_ACTIONS = ["read", "write"] as const;
 

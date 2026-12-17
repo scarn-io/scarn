@@ -2,7 +2,7 @@ import type { ApiResult } from "./api-result";
 import type { PipelineVersion } from "./pipeline-api-types";
 import type { OverrulePreview, OverruleRequest } from "./route-api-types";
 import type { PipelineDefinitionSummary, RunWithVisits } from "./run-api-types";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { RequestedGrant } from "@scarn/sdk/contracts/grant-request";
 import type {
   TaskDetail,
   TaskGrantRequest,
@@ -100,7 +100,7 @@ export type TaskAccessClient = {
     }) => Promise<ApiResult<TaskGrantRequest[]>>;
     decideTaskGrantRequest: (options: {
       path: { grantRequestId: string };
-      body: { approved: Grant[]; note?: string };
+      body: { approved: RequestedGrant[]; note?: string };
     }) => Promise<ApiResult<unknown>>;
   };
 };

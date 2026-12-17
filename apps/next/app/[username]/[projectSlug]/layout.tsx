@@ -103,6 +103,7 @@ export default async function ProjectLayout({
         isMember={isMember}
         role={role}
         permissions={permissions}
+        gitUrl={project.gitUrl}
       >
         <ProjectConversionBanner />
         <Box

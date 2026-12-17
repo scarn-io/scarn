@@ -17,6 +17,7 @@ import { buildLogFeedToken } from "@scarn/core/tasks/task-log/application/issue-
 import type { Logger } from "@scarn/observability/logging";
 import type { MachineRepo } from "@scarn/core/machines/machine/application/machine-repo";
 import { recordMachinePoll } from "@scarn/core/machines/machine/application/record-machine-report";
+import { membershipMayWriteCode } from "@scarn/core/projects/project/application/code-write";
 
 /**
  * Small, fixed pad on top of `batchSize` for how many timed-out and abandoned
@@ -34,6 +35,9 @@ const CLAIMABLE_DETECTION_PAD = 5;
  * the race outright or waits until the claim commits. Each claim carries a write
  * token for the run's live log feed, scoped to the project's org, when
  * `logFeedConnection` is set.
+ *
+ * A claimer without `code:write` on the project skips runs whose Task holds
+ * the repo grant; they wait for a worker whose owner holds it (ADR 0031).
  *
  * With a `machineId`, records that the machine polled the project, whether or
  * not the poll claims anything (ADR 0028; throttled to once a minute).
@@ -63,10 +67,11 @@ export const claimTaskRuns = async (
   },
 ): Promise<TaskRunClaimContract[]> => {
   const parsedInput = claimTaskRunsInputSchema.parse(input);
-  const { orgId } = await userAuthz.requireProjectPermission({
+  const { orgId, membership } = await userAuthz.requireProjectPermission({
     projectId: parsedInput.projectId,
     permission: "executions:write",
   });
+  const mayWriteCode = membershipMayWriteCode(membership);
   const now = timeProvider.now();
   if (machineRepo) {
     await recordMachinePoll(
@@ -108,6 +113,7 @@ export const claimTaskRuns = async (
       tx,
       parsedInput.workItemId,
       parsedInput.machineId,
+      mayWriteCode,
     );
     for (const run of runs) {
       await syncTaskWithRun(run, { taskRepo, taskRunRepo, timeProvider }, tx);

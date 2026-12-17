@@ -43,10 +43,10 @@ import {
   type SendConversationMessageInput,
 } from "../contracts/conversation-contracts";
 import type { ConversationEntity } from "../domain/conversation-entity";
-import {
-  ConversationMessageEntity,
-  type PersonAuthor,
-} from "../domain/conversation-message-entity";
+import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import { markGrantRequestUnanswered } from "@scarn/core/tasks/grant-request/domain/grant-request";
+import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import { ConversationMessageEntity } from "../domain/conversation-message-entity";
 
 export type SendMessageDeps = ActOnTaskDeps & {
   taskRunRepo: Pick<TaskRunRepo, "lockByConversationId">;
@@ -59,7 +59,7 @@ type DeliverMessageDeps = Omit<SendMessageDeps, "userAuthz">;
 /** The conversation, and the Task that will take the message. */
 export type SentMessage = ActedOnTask & { taskId: TaskEntity["id"] };
 
-type LockedConversation = {
+export type LockedConversation = {
   conversation: ConversationEntity;
   /** The conversation's newest Task. */
   latest: TaskEntity;
@@ -202,36 +202,103 @@ const refuseFollowUpOfRun = async (
   });
 };
 
-/** Stores the message and gives it to the turn that takes it (module doc). */
-const deliver = async (
-  locked: LockedConversation,
-  message: { body: string; author: PersonAuthor },
+/**
+ * A pending grant request the latest Task ended its turn with (an ended
+ * chat's, decision 11 of `docs/plans/github-app-repo-access.md`) closes
+ * `unanswered` when a message starts a follow-up instead of deciding it.
+ */
+const closeUnansweredRequest = async (
+  latest: TaskEntity,
   deps: DeliverMessageDeps,
   tx: DbExecutor,
+): Promise<void> => {
+  const pending = await deps.grantRequestRepo.findPendingByTaskId(
+    latest.id,
+    tx,
+  );
+  if (pending) {
+    await deps.grantRequestRepo.save(markGrantRequestUnanswered(pending), tx);
+  }
+};
+
+/**
+ * Stores the message `write` builds and gives it to the turn that takes it
+ * (module doc). A follow-up holds `grants` on top of the latest Task's.
+ */
+const deliver = async (
+  locked: LockedConversation,
+  write: (now: Date) => ConversationMessageEntity,
+  deps: DeliverMessageDeps,
+  tx: DbExecutor,
+  grants: readonly Grant[] = [],
 ): Promise<SentMessage> => {
   const { conversation, latest } = locked;
   const joins = await nextTurnWaits(locked, deps, tx);
   const continues = !joins && latestContinues(locked);
+  if (!joins && !continues) {
+    await closeUnansweredRequest(latest, deps, tx);
+  }
   const taker =
     joins || continues
       ? (locked.live.find((task) => !holdsFloor(task)) ?? latest)
-      : await createFollowUp(locked, deps, tx);
+      : await createFollowUp(
+          grants.length === 0
+            ? locked
+            : {
+                ...locked,
+                latest: latest.withGrants(grants, deps.timeProvider.now()),
+              },
+          deps,
+          tx,
+        );
   const now = deps.timeProvider.now();
   await deps.conversationRepo.save(conversation.acceptPersonMessage(now), tx);
-  await deps.conversationRepo.insertMessage(
-    ConversationMessageEntity.person({
-      conversationId: conversation.id,
-      ...message.author,
-      body: message.body,
-      createdAt: now,
-    }),
-    tx,
-  );
+  await deps.conversationRepo.insertMessage(write(now), tx);
   if (continues && latest.status === "waiting_for_person") {
     await resume(latest, deps, tx);
   }
   return { conversationId: conversation.id, taskId: taker.id };
 };
+
+/**
+ * Locks the conversation `conversationId` as `sendMessage` does, for a
+ * caller that delivers its own message (`deliverGrantDecision`). Null when
+ * it has no Task.
+ */
+export const lockConversationForMessage = lockConversation;
+
+/**
+ * Approval of the grant request an ended chat's turn closed with (decision
+ * 11 of `docs/plans/github-app-repo-access.md`): the decision's `system`
+ * message, linked to the request, is delivered as if the approver had
+ * replied, and the follow-up it starts holds `approved` on top of the
+ * chat's grants. The caller locked the conversation
+ * (`lockConversationForMessage`) and checked permissions.
+ */
+export const deliverGrantDecision = async (
+  locked: LockedConversation,
+  decision: {
+    body: string;
+    grantRequestId: UuidV7;
+    approved: readonly Grant[];
+  },
+  deps: SendMessageDeps,
+  tx: DbExecutor,
+): Promise<SentMessage> =>
+  await deliver(
+    locked,
+    (now) =>
+      ConversationMessageEntity.system({
+        conversationId: locked.conversation.id,
+        authorUserId: deps.userAuthz.actorId,
+        body: decision.body,
+        grantRequestId: decision.grantRequestId,
+        createdAt: now,
+      }),
+    deps,
+    tx,
+    decision.approved,
+  );
 
 /**
  * A person's message in a conversation; see the module doc for which turn
@@ -259,10 +326,13 @@ export const sendMessage = async (
   return Result.ok(
     await deliver(
       locked,
-      {
-        body: parsed.body,
-        author: { authorUserId: deps.userAuthz.actorId },
-      },
+      (now) =>
+        ConversationMessageEntity.person({
+          conversationId: locked.conversation.id,
+          authorUserId: deps.userAuthz.actorId,
+          body: parsed.body,
+          createdAt: now,
+        }),
       deps,
       tx,
     ),

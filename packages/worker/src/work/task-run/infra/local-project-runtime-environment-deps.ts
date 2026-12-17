@@ -1,10 +1,13 @@
 import os from "node:os";
 import path from "node:path";
 import type { Logger } from "@scarn/observability/logging/host";
+import type { GitCredentialRunContext } from "../../../runtime/git-credentials/application/git-credential-source";
+import type { HostGitAuth } from "../../../runtime/runtime-service/application/host-git-auth";
 import {
   createGitCredentialRelaySessionOpener,
-  hostGitCredentialSourceFactory,
+  createHostGitAuth,
   resolveGitCredentialRelayConfig,
+  selectGitCredentialSourceFactory,
   type OpenGitCredentialRelaySession,
 } from "../../../runtime/git-credentials/infra";
 import type { DevcontainerLauncher } from "../../../runtime/runtime-service/application/devcontainer-launcher";
@@ -61,6 +64,14 @@ export type LocalProjectRuntimeEnvironmentDeps = {
    * or a dry run).
    */
   openGitCredentialRelaySession: OpenGitCredentialRelaySession | null;
+  /**
+   * Credentials for the worker's own git (clone, cache, base fetch, push),
+   * picked by `SCARN_GIT_CREDENTIAL_SOURCE` like the relay's source. Machine
+   * credentials when absent.
+   */
+  hostGitAuth?:
+    | ((context: Omit<GitCredentialRunContext, "access">) => HostGitAuth)
+    | undefined;
 };
 
 /**
@@ -99,9 +110,18 @@ export function buildLocalProjectRuntimeDeps(
     openGitCredentialRelaySession: gitCredentialRelayConfig.enabled
       ? createGitCredentialRelaySessionOpener({
           config: gitCredentialRelayConfig,
-          sourceFactory: hostGitCredentialSourceFactory,
+          sourceFactory: selectGitCredentialSourceFactory(
+            gitCredentialRelayConfig.sourceMode,
+          ),
         })
       : null,
+    hostGitAuth: gitCredentialRelayConfig.enabled
+      ? (runContext) =>
+          createHostGitAuth({
+            setting: gitCredentialRelayConfig.sourceMode,
+            runContext,
+          })
+      : undefined,
     ...overrides,
   };
 }

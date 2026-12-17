@@ -1,3 +1,5 @@
+import type { HostGitAuth } from "./host-git-auth";
+
 /**
  * Structural subset of the work logger so `runtime-service` does not import
  * from `work/`. `ProjectWorkLogger` satisfies it.
@@ -20,6 +22,8 @@ export type PreparedMirror = {
 
 export type PrepareMirrorOptions = {
   logger?: GitCacheLogger | undefined;
+  /** Read credentials for the mirror's network commands, never stored. */
+  auth?: HostGitAuth | undefined;
 };
 
 /**

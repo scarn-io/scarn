@@ -35,12 +35,17 @@ export const RESULT_SCHEMA = {
 
 export async function writeExecutionInfo(
   workspacePath: string,
-  input: { conversation: boolean; turnsRemaining: number | null },
+  input: {
+    conversation: boolean;
+    turnsRemaining: number | null;
+    grantRequests?: boolean;
+  },
 ): Promise<void> {
   await writeCurrentExecutionInfoFile(workspacePath, {
     taskRunId: TASK_ID,
     resultSchemaJson: input.conversation ? null : RESULT_SCHEMA,
     turnsRemaining: input.turnsRemaining,
+    grantRequests: input.grantRequests,
   });
 }
 

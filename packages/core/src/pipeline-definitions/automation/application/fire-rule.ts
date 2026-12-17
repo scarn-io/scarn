@@ -10,7 +10,8 @@ import { startNoWorkItemPipeline } from "@scarn/core/pipeline-executions/pipelin
 import { lockEventRuleAdmission } from "@scarn/core/pipeline-executions/pipeline-run/infra/event-rule-admission-queries";
 import {
   startTaskFromStepDefinition,
-  type StartTaskDeps,
+  stepWritesRepo,
+  type StartTaskFromStepDefinitionDeps,
   type TaskEventRule,
   type TaskSchedule,
 } from "@scarn/core/tasks/task/application/start-task-from-step-definition";
@@ -24,8 +25,9 @@ import {
   resolveConversationKey,
   type AutomationEventContext,
 } from "./automation-event-context";
+import { automationEnablerCodeWriteError } from "./automation-code-write";
 
-export type FireRuleDeps = StartTaskDeps &
+export type FireRuleDeps = StartTaskFromStepDefinitionDeps &
   Omit<CreatePipelineRunDeps, "userAuthz" | "dbExecutor"> & {
     stepDefinitionRepo: Pick<StepDefinitionRepo, "listLatestActiveByKeys">;
     pipelineGraphRepo: PipelineGraphRepo;
@@ -86,7 +88,11 @@ const ownerGroup = (owner: FireRuleOwner): FullConcurrencyGroup =>
     ? { kind: "schedule", name: owner.schedule.scheduleId, scope: "" }
     : { kind: "event_rule", name: owner.eventRule.eventRuleId, scope: "" };
 
-/** Fires one selected no-work-item target in the caller's project transaction. */
+/**
+ * Fires one selected no-work-item target in the caller's project transaction.
+ * A target that writes to the repo fails with `CODE_WRITE_REQUIRED` when
+ * whoever enabled the automation no longer holds `code:write`.
+ */
 export const fireRule = async (
   owner: FireRuleOwner,
   target: AutomationTargetJson | null,
@@ -208,6 +214,14 @@ export const fireRule = async (
         "AUTOMATION_STEP_NOT_FOUND",
       ),
     );
+  }
+  if (await stepWritesRepo(step, deps, tx)) {
+    const refused = await automationEnablerCodeWriteError(
+      owner.automationId,
+      deps,
+      tx,
+    );
+    if (refused) return failed(refused);
   }
   if (conversationKey !== null && "eventRule" in owner) {
     const repo = deps.standaloneConversationTurnRepo;

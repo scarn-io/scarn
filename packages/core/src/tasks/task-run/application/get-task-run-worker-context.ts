@@ -49,6 +49,10 @@ import type { TaskRunRepo } from "./task-run-repo";
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import type { TaskRunStepKeyReader } from "./task-run-step-key-reader";
 import { loadTaskFacts } from "./task-run-worker-context-task-facts";
+import {
+  projectAppCoversRepo,
+  type AppCoverageDeps,
+} from "./task-run-worker-context-app-coverage";
 import { memoizedRunArtifacts } from "./task-run-worker-context-run-artifacts";
 import { workerTaskInstructions } from "./task-run-worker-context-task-instructions";
 import {
@@ -58,6 +62,7 @@ import {
 } from "./task-run-worker-context-designer-catalog";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
+import { holdsRepoWrite } from "@scarn/core/tasks/task/domain/grants";
 import {
   buildGrantsAddedPromptLines,
   buildRequestAccessPromptLines,
@@ -169,7 +174,8 @@ export const getTaskRunWorkerContext = async (
     orgRepo,
     grantRequestRepo,
     ...catalogDeps
-  }: DesignerCatalogDeps & {
+  }: DesignerCatalogDeps &
+    AppCoverageDeps & {
     userAuthz: UserAuthorizationService;
     projectRepo: ProjectRepo;
     taskRepo: Pick<TaskRepo, "loadRunFacts" | "listLiveByConversationId">;
@@ -217,7 +223,7 @@ export const getTaskRunWorkerContext = async (
 
   const loadRunArtifacts = memoizedRunArtifacts(taskRunRepo);
 
-  const [pipelineStepKey, taskExecutionConfig, workItem, facts] =
+  const [pipelineStepKey, taskExecutionConfig, workItem, facts, appCovered] =
     await Promise.all([
       taskRunStepKeyReader.loadStepKey(task.id),
       task.taskExecutionConfigId
@@ -227,6 +233,7 @@ export const getTaskRunWorkerContext = async (
         ? Promise.resolve(null)
         : workItemRepo.load(parseWorkItemId(workItemId)),
       loadTaskFacts(task, { taskRepo, stepDefinitionRepo }),
+      projectAppCoversRepo(project, catalogDeps),
     ]);
   const {
     turnsRemaining,
@@ -280,8 +287,8 @@ export const getTaskRunWorkerContext = async (
         baseBranch: baseWorkBranch,
         configuredBaseBranch: stepBaseBranch,
         baseCommit: task.baseCommit,
-        gitCredentials: inline.repo.gitCredentials,
         grants,
+        grantRequests,
         designer: facts.designer,
       }
     : null;
@@ -364,6 +371,7 @@ export const getTaskRunWorkerContext = async (
         (conversationId !== null || task.resultSchemaJson === null),
       grants,
     },
+    repo: { write: holdsRepoWrite(grants), appCovered },
     runtime: {
       environment,
       repo: inline.repo,

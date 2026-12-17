@@ -19,12 +19,12 @@ import type {
   AgentRuntime,
   McpCallLaunch,
 } from "../contracts/launched-runtime-handles";
-import { startStopwatch } from "../../../lib/elapsed";
 import { logWork } from "../application/work-logger";
 import { writePreviousRunFiles } from "../application/write-previous-run-files";
 import { removeRunCache } from "../application/remove-run-cache";
 import { noopLogger, type Logger } from "@scarn/observability/logging/host";
 import { noopReporter } from "../contracts/work-reporter";
+import { containerMayPush } from "../contracts/repo-context-launch-input";
 import {
   cleanupEnvironment,
   devcontainerHostEnv,
@@ -43,7 +43,11 @@ import {
   buildLocalProjectRuntimeDeps,
   type LocalProjectRuntimeEnvironmentDeps,
 } from "./local-project-runtime-environment-deps";
-import { prepareGitCredentialRelay } from "./local-project-git-credentials";
+import {
+  cloneLaunchRepository,
+  launchGitCredentialRunContext,
+  prepareGitCredentialRelay,
+} from "./local-project-git-credentials";
 import { launchPlan } from "./resolve-launch-environment";
 import {
   launchMcpCallingKind,
@@ -109,13 +113,11 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
       workspacePath = workspace.workspacePath;
 
       reporter.event({ type: "task:runtime-cloning", taskRunId });
-      const elapsedClone = startStopwatch();
-      const cloneResult = await deps.gitCloneService.cloneRepository({
-        gitUrl: input.gitUrl,
-        workspacePath,
-        logger: input.logger,
-      });
-      input.logger?.log("runtime", `repository cloned in ${elapsedClone()}`);
+      const { cloneResult, hostGitAuth } = await cloneLaunchRepository(
+        deps,
+        input,
+        { workspacePath, taskRunId },
+      );
 
       const {
         workBranch,
@@ -135,6 +137,7 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
         deps,
         workspacePath,
         cloneResult.resolvedBranch,
+        hostGitAuth,
       );
       const isHost = resolvedEnvironment.runtime.kind === "host";
       const register = input.registerManagedLaunch;
@@ -228,14 +231,10 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
           deps: deps,
           repo,
           sessionId: input.sessionId,
-          runContext: {
-            taskRunId,
-            claimToken: input.claimToken,
-            repoGitUrl: input.gitUrl,
-          },
+          runContext: launchGitCredentialRunContext(input, taskRunId),
           workspacePath,
           devcontainerConfigPath,
-          allowPush: input.repoContext !== undefined,
+          allowPush: containerMayPush(input.repoContext),
           logger: input.logger,
           onSecretValues: input.onSecretValues,
         });
@@ -363,6 +362,7 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
                 message: repo.message,
                 inputJson: input.stepInputJson,
                 onPushFailure: repo.onPushFailure,
+                auth: hostGitAuth,
                 extraExcludePaths: [
                   ...(devcontainerConfigPath ? [devcontainerConfigPath] : []),
                   ...(managedRuntime

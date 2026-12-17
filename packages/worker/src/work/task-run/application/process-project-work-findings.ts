@@ -180,6 +180,7 @@ async function readCurrentExecutionInfo(
     taskRunId,
     resultSchemaJson: resultSchemaJson as Record<string, unknown> | null,
     turnsRemaining: typeof turnsRemaining === "number" ? turnsRemaining : null,
+    grantRequests: parsedRecord["grantRequests"] === true,
   };
 }
 

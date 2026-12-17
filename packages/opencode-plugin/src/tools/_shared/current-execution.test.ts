@@ -68,6 +68,33 @@ describe("loadCurrentExecutionInfo grants", () => {
   });
 });
 
+describe("loadCurrentExecutionInfo repoWrite", () => {
+  test.concurrent(
+    "reads the repo grant apart from the work item grants",
+    async () => {
+      const read: Grant = {
+        resource: "workItem",
+        action: "read",
+        scope: "project",
+      };
+      const info = await loadCurrentExecutionInfo(
+        await workItemTestWorkspace({
+          grants: [read, { resource: "repo", action: "write", scope: "self" }],
+        }),
+      );
+
+      expect(info.repoWrite).toBe(true);
+      expect(info.grants).toEqual([read]);
+    },
+  );
+
+  test.concurrent("is false without the repo grant", async () => {
+    const info = await loadCurrentExecutionInfo(await workItemTestWorkspace());
+
+    expect(info.repoWrite).toBe(false);
+  });
+});
+
 describe("loadCurrentExecutionInfo grantRequests", () => {
   test.concurrent("reads grantRequests and turnsRemaining", async () => {
     const info = await loadCurrentExecutionInfo(

@@ -12,7 +12,9 @@
  * `gitCredentials: "auto"` the real git credential relay supplies the
  * credential inside a container launched by the real devcontainer CLI (the
  * testcontainers launcher ignores `containerEnv`); with `"none"` there is no
- * relay and the push fails. The worker's own end-of-run check runs on the host
+ * relay and the push fails. An `"auto"` chat holds the repo grant
+ * (`repo.write`), as a chat started with "Agent can push" does; without it
+ * the push guardrail blocks the push. The worker's own end-of-run check runs on the host
  * checkout against the bare repo directly.
  *
  * Gated behind SCARN_INTEGRATION=true because it starts Docker containers.
@@ -194,6 +196,7 @@ describe.skipIf(!integrationEnabled)("chat run branches (integration)", () => {
       const step = scenario.steps[0];
       if (!step) throw new Error("scenario has no step");
       step.workerContext.task.conversationId = createUuidV7();
+      step.workerContext.repo = { write: gitCredentials === "auto" };
       step.workerContext.baseWorkBranch = input.baseWorkBranch ?? null;
       step.workerContext.baseCommit = input.baseCommit ?? null;
       const workerClient = new FakeTaskRunWorkerClient(scenario);

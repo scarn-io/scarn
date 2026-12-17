@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "grantsJson": {
+    "permissions": {
+      "contents": "write",
+      "issues": "write",
+      "metadata": "read"
+    },
+    "events": ["issues", "issue_comment"]
+  }
+}

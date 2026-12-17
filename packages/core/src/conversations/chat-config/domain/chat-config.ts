@@ -275,6 +275,16 @@ export const chatTaskGrants = (config: ChatConfig): Grant[] =>
   );
 
 /**
+ * Whether a chat's Tasks start with the repo grant (ADR 0031, decisions 6
+ * and 7): its config has `gitCredentials: "auto"` and a person who holds
+ * `code:write` starts it. A chat with no such starter starts read-only.
+ */
+export const chatStartsWithRepoWrite = (
+  config: ChatConfig,
+  starterMayWriteCode: boolean,
+): boolean => config.git.gitCredentials === "auto" && starterMayWriteCode;
+
+/**
  * Why `grants` can't be a chat's, one message per grant; empty when they
  * can. A chat has no work item, so only `project` grants apply, and it is
  * an agent, so not `update` on `project`, which only code steps use.

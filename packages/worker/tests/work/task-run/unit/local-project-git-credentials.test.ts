@@ -81,6 +81,8 @@ describe("prepareGitCredentialRelay", () => {
         taskRunId: createUuidV7(),
         claimToken: "claim-token",
         repoGitUrl: "https://github.com/acme/app.git",
+        appCovered: false,
+        issueGitCredential: null,
       },
       workspacePath,
       devcontainerConfigPath: DEVCONTAINER_CONFIG_PATH,
@@ -169,11 +171,20 @@ describe("prepareGitCredentialRelay", () => {
     expect(await readConfig()).toEqual(config);
   });
 
-  test("passes allowPush through for a chat run", async () => {
+  test("passes allowPush through for a chat run and asks for write access", async () => {
     await writeConfig({ image: "base" });
 
     await prepare(AUTO_REPO, undefined, true, true);
     expect(opener.openInputs[0]?.allowPush).toBe(true);
+    expect(opener.openInputs[0]?.runContext.access).toBe("write");
+  });
+
+  test("asks for read access when the container may not push", async () => {
+    await writeConfig({ image: "base" });
+
+    await prepare(AUTO_REPO, undefined, true, false);
+    expect(opener.openInputs[0]?.allowPush).toBe(false);
+    expect(opener.openInputs[0]?.runContext.access).toBe("read");
   });
 
   test("keeps SSH URLs when the container forwards an SSH agent", async () => {

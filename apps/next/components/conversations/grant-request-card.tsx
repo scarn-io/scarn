@@ -20,13 +20,13 @@ import {
   Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import {
-  isWorkItemGrant,
-  type Grant,
-} from "@scarn/core/tasks/task/domain/grants";
+import type { Grant } from "@scarn/core/tasks/task/domain/grants";
 import { grantSentence } from "@scarn/sdk/definitions/steps/work-item-features";
 import { formatDateTime } from "@/components/executions/format-datetime";
-import { useHasProjectPermission } from "@/components/project-route-context";
+import {
+  useHasProjectPermission,
+  useProjectRepoName,
+} from "@/components/project-route-context";
 import {
   decideGrantRequest,
   useGrantRequest,
@@ -36,11 +36,23 @@ import {
 
 const NOTE_MAX_LENGTH = 2000;
 
+/** What `grant` lets the agent do, as one sentence; `repoName` is `owner/repo`. */
+export function grantText(grant: Grant, repoName: string | null): string {
+  switch (grant.resource) {
+    case "workItem":
+      return grantSentence(grant);
+    case "pipelineDraft":
+      return "Save pipeline drafts in its chat's builder session.";
+    case "repo":
+      return repoName === null
+        ? "Push to the project's repo."
+        : `Push to \`${repoName}\`.`;
+  }
+}
+
 /** A grant sentence with its `code` spans set in monospace. */
 export function GrantSentence({ grant }: { grant: Grant }) {
-  const sentence = isWorkItemGrant(grant)
-    ? grantSentence(grant)
-    : "Save pipeline drafts in its chat's builder session.";
+  const sentence = grantText(grant, useProjectRepoName());
   const parts = sentence.split("`");
   return (
     <>
@@ -74,7 +86,7 @@ const withLabels = (grant: Grant, labels: string[] | undefined): Grant =>
 /** Why the viewer can't approve `selected`; null when they can. */
 export function approveBlockedReason(
   selected: readonly Grant[],
-  permissions: { executions: boolean; workItems: boolean },
+  permissions: { executions: boolean; workItems: boolean; code: boolean },
 ): string | null {
   if (!permissions.executions) {
     return "Only people who can run steps can decide on access.";
@@ -82,7 +94,13 @@ export function approveBlockedReason(
   if (selected.length === 0) {
     return "Select at least one grant to approve, or deny the request.";
   }
-  if (!permissions.workItems && selected.some((g) => g.action !== "read")) {
+  if (!permissions.code && selected.some((g) => g.resource === "repo")) {
+    return "Only people who can write code can approve pushing.";
+  }
+  if (
+    !permissions.workItems &&
+    selected.some((g) => g.resource === "workItem" && g.action !== "read")
+  ) {
     return "Approving a grant that changes work items needs permission to edit work items.";
   }
   return null;
@@ -115,6 +133,7 @@ export function GrantRequestCard({
   decidedBy,
   canWriteExecutions,
   canWriteWorkItems,
+  canWriteCode,
   onDecide,
 }: {
   request: GrantRequest;
@@ -122,6 +141,7 @@ export function GrantRequestCard({
   decidedBy: string | null;
   canWriteExecutions: boolean;
   canWriteWorkItems: boolean;
+  canWriteCode: boolean;
   onDecide: (
     approved: Grant[],
     note: string,
@@ -145,6 +165,7 @@ export function GrantRequestCard({
   const blocked = approveBlockedReason(selected, {
     executions: canWriteExecutions,
     workItems: canWriteWorkItems,
+    code: canWriteCode,
   });
 
   const update = (index: number, change: Partial<Choice>) => {
@@ -353,6 +374,7 @@ export function GrantRequestMessageCard({
 }) {
   const canWriteExecutions = useHasProjectPermission("executions:write");
   const canWriteWorkItems = useHasProjectPermission("work-items:write");
+  const canWriteCode = useHasProjectPermission("code:write");
   const state = useGrantRequest(grantRequestId, taskRunId, refreshKey);
   if (state.status === "loading") {
     return (
@@ -371,6 +393,7 @@ export function GrantRequestMessageCard({
       decidedBy={decidedBy}
       canWriteExecutions={canWriteExecutions}
       canWriteWorkItems={canWriteWorkItems}
+      canWriteCode={canWriteCode}
       onDecide={async (approved, note) => {
         const outcome = await decideGrantRequest(
           state.request.id,
