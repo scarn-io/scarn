@@ -387,7 +387,6 @@ describe("startProcessClaimedTaskRun declared health checks", () => {
             config: ".devcontainer/devcontainer.json",
           },
           envVars: [],
-          connectors: [],
         });
         throw new Error("devcontainer failed to start");
       },

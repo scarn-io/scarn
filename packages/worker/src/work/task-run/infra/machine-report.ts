@@ -1,5 +1,10 @@
 import { hostname } from "node:os";
 import {
+  listConnectors,
+  machineOverrideNames,
+  type MachineOverrideNames,
+} from "@scarn/sdk/connectors";
+import {
   checkOpencodeProviderCredentials,
   type CheckOpencodeProviderCredentialsInput,
 } from "../../../runtime/host-opencode-tui/application/check-opencode-provider-credentials";
@@ -15,6 +20,12 @@ export type MachineReport = {
   machineName?: string | undefined;
   cliVersion?: string | undefined;
   providers?: MachineProviders | undefined;
+  /**
+   * The project's machine overrides (ADR 0035 decision 11): the connectors
+   * this project's `.scarn/.env` serves with the machine's own key, by
+   * method and variable names, never values. Omitted keeps the stored ones.
+   */
+  connectorOverrides?: MachineOverrideNames[] | undefined;
 };
 
 export type MachineProviders = {
@@ -110,6 +121,21 @@ async function readProviders(
       loadCredentials: input.loadCredentials,
     });
     return toMachineProviders(check.ok ? check.providers : [], env);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The machine overrides a project's host `.scarn/.env` serves, for its
+ * report; `undefined` when the file can't be read, which keeps the server's
+ * stored value.
+ */
+export async function readConnectorOverrides(
+  readLocalEnv: () => Promise<Readonly<Record<string, string>>>,
+): Promise<MachineOverrideNames[] | undefined> {
+  try {
+    return machineOverrideNames(listConnectors(), await readLocalEnv());
   } catch {
     return undefined;
   }

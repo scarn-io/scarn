@@ -1,10 +1,12 @@
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
-import type {
-  ManagedOAuthProviderTarget,
-  ManagedOAuthProviders,
+import {
+  managedOptionChoicesKey,
+  type ManagedOAuthProviderTarget,
+  type ManagedOAuthProviders,
 } from "../application/managed-oauth-providers";
 import type { ManagedConnectionPresets } from "../application/managed-connection-preset";
 import type { ManagedOAuthProvider } from "../application/oauth-provider";
+import type { ManagedConfidentialClients } from "../application/managed-confidential-clients";
 import { managedConnectionDiscoveryKey } from "../domain/managed-connection-discovery";
 import type { ManagedConnectionGuards } from "./managed-connection-guards";
 import { McpOAuthProvider } from "./mcp-oauth-provider";
@@ -15,6 +17,8 @@ export type McpOAuthProvidersOptions = {
   guards: ManagedConnectionGuards;
   /** The catalog a connection's preset key is looked up in. */
   presets: ManagedConnectionPresets;
+  /** Where a confidential server's client secret is read from. */
+  confidentialClients: ManagedConfidentialClients;
 };
 
 /**
@@ -31,13 +35,18 @@ export class McpOAuthProviders implements ManagedOAuthProviders {
     this.options = options;
   }
 
-  for({ server, preset }: ManagedOAuthProviderTarget): ManagedOAuthProvider {
+  for({
+    server,
+    preset,
+    optionChoices,
+  }: ManagedOAuthProviderTarget): ManagedOAuthProvider {
     const key = [
       server.resource,
       server.issuerOrigin,
       server.clientRegistration,
       managedConnectionDiscoveryKey(server.discovery),
       preset ?? "",
+      managedOptionChoicesKey(optionChoices),
     ].join("|");
     const cached = this.providers.get(key);
     if (cached) {
@@ -46,8 +55,12 @@ export class McpOAuthProviders implements ManagedOAuthProviders {
     const provider = new McpOAuthProvider({
       guardedFetch: this.options.guards.for(server),
       timeProvider: this.options.timeProvider,
+      confidentialClients: this.options.confidentialClients,
       server,
-      preset: preset === null ? null : this.options.presets.get(preset),
+      preset:
+        preset === null
+          ? null
+          : this.options.presets.get(preset, optionChoices ?? {}),
     });
     this.providers.set(key, provider);
     return provider;

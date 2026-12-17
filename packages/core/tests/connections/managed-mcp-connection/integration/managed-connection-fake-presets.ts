@@ -6,14 +6,24 @@ import type {
 } from "@/connections/managed-mcp-connection/application/managed-connection-preset";
 import { startManagedConnection } from "@/connections/managed-mcp-connection/application/start-managed-connection";
 import type { ManagedConnectionDefinition } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
-import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import {
+  managedConnectionPresetCatalog,
+  requireManagedConnectionPreset,
+} from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import type { AppContext } from "@/lib/di";
+import type { FakeMcpConfidentialClient } from "tests/connections/support/fake-mcp-clients";
+import { InMemoryConfidentialClients } from "tests/connections/support/in-memory-confidential-clients";
 import type { ProjectSecretsTestUser } from "tests/secrets/secret/integration/project-secret-test-support";
 
 /** The harness catalog's extra preset, pointing at the loopback fake. */
 export const FAKE_PRESET_KEY = "fake-docs";
 
-type FakeServer = { resource: string; origin: string };
+type FakeServer = {
+  resource: string;
+  origin: string;
+  /** Preset fields to lay over the catalog's, beside its server. */
+  overrides?: Partial<Pick<ManagedConnectionPreset, "tokenEndpointAuthMethod">>;
+};
 
 /**
  * The core catalog plus {@link FAKE_PRESET_KEY}: the fake with Notion's
@@ -29,29 +39,83 @@ export const presetsWithFake = (
     resource: fake.resource,
     issuerOrigin: fake.origin,
     clientRegistration: "cimd",
-    parseIdentity: MANAGED_CONNECTION_PRESETS.notion.parseIdentity,
+    parseIdentity: requireManagedConnectionPreset("notion").parseIdentity,
     requireIssParameter: true,
     revokeReplacedGrants: false,
   };
-  const catalog = [
-    ...Object.entries(MANAGED_CONNECTION_PRESETS).map(([key, preset]) => {
-      const pointed = presetFakes[key];
-      return {
-        key,
-        preset: pointed
-          ? {
-              ...preset,
-              resource: pointed.resource,
-              issuerOrigin: pointed.origin,
-            }
-          : preset,
-      };
-    }),
-    { key: FAKE_PRESET_KEY, preset: fakePreset },
-  ];
+  const pointedAt = (
+    key: string,
+    preset: ManagedConnectionPreset,
+  ): ManagedConnectionPreset => {
+    const pointed = presetFakes[key];
+    return pointed
+      ? {
+          ...preset,
+          ...pointed.overrides,
+          resource: pointed.resource,
+          issuerOrigin: pointed.origin,
+        }
+      : preset;
+  };
+  const resolve: ManagedConnectionPresets["resolve"] = (key, choices = {}) => {
+    if (key === FAKE_PRESET_KEY) {
+      return { status: "ok", preset: fakePreset, optionChoices: {} };
+    }
+    const resolved = managedConnectionPresetCatalog.resolve(key, choices);
+    return resolved.status === "ok"
+      ? { ...resolved, preset: pointedAt(key, resolved.preset) }
+      : resolved;
+  };
   return {
-    get: (key) => catalog.find((entry) => entry.key === key)?.preset ?? null,
-    list: () => catalog,
+    resolve,
+    get: (key, choices = {}) => {
+      if (key === FAKE_PRESET_KEY) return fakePreset;
+      const preset = managedConnectionPresetCatalog.get(key, choices);
+      return preset === null ? null : pointedAt(key, preset);
+    },
+    list: () => [
+      ...managedConnectionPresetCatalog
+        .list()
+        .map(({ key, preset }) => ({ key, preset: pointedAt(key, preset) })),
+      { key: FAKE_PRESET_KEY, preset: fakePreset },
+    ],
+  };
+};
+
+/** A harness fake's confidential client, and whether the operator has set it. */
+export type HarnessConfidentialClient = FakeMcpConfidentialClient & {
+  operatorSetsClient?: boolean;
+};
+
+/**
+ * {@link presetsWithFake}, with the catalog's `github` preset also pointed at
+ * the fake when it runs with a confidential `client` (a basic-auth client
+ * drops the preset's own auth method, so the one metadata advertises is
+ * used), and the operator's confidential clients: `client` as GitHub's unless
+ * `operatorSetsClient` is false.
+ */
+export const confidentialPresetsWithFake = (
+  fake: FakeServer,
+  presetFakes: Readonly<Record<string, FakeServer>> = {},
+  client: HarnessConfidentialClient | undefined,
+) => {
+  const github: FakeServer = {
+    resource: fake.resource,
+    origin: fake.origin,
+    ...(client?.authMethod === "client_secret_basic"
+      ? { overrides: { tokenEndpointAuthMethod: undefined } }
+      : {}),
+  };
+  return {
+    presets: presetsWithFake(fake, {
+      ...presetFakes,
+      ...(client === undefined ? {} : { github }),
+    }),
+    confidentialClients: new InMemoryConfidentialClients(
+      client === undefined || client.operatorSetsClient === false
+        ? {}
+        : { github: client },
+    ),
   };
 };
 

@@ -33,6 +33,7 @@ export const recordMachineReport = async (
       name: input.machineName ?? null,
       cliVersion: input.cliVersion ?? null,
       providers: input.providers ?? null,
+      connectorOverrides: input.connectorOverrides ?? null,
     },
     projectId,
     dbExecutor,

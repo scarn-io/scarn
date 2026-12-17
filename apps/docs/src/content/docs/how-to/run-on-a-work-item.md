@@ -35,9 +35,6 @@ Pick a **Step definition** or write a **Prompt**, then:
 - **Environment.** _Step default_ (_Repo default_ for a prompt) keeps the
   step's own. Pick a named environment to run in it instead. It's disabled
   for a step with an inline environment.
-- **Connectors.** Check catalog connectors to add for this Task only. For
-  each variable one needs, name a project secret or save one with **+**; an
-  unsaved name must be in the worker's `.scarn/.env`.
 - **Allow commits** (prompt only). Off, the repo is read-only. On, the agent
   can push a new `scarn/…` branch.
 

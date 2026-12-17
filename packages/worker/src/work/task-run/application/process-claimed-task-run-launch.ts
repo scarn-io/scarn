@@ -135,7 +135,6 @@ export async function launchRuntimeEnvironment(
     repoContext,
     stepKey: input.workerContext.task.key,
     opencodeMcpJson: input.workerContext.runtime.opencodeMcpJson,
-    extraConnectors: input.workerContext.runtime.extraConnectors,
     // The step prompt is delivered solely as the user message via promptAsync
     // below. We deliberately do NOT also set it as the build agent's system
     // prompt: doing so duplicated the entire prompt in every request (system +
@@ -206,23 +205,34 @@ function buildRegisterManagedLaunch(
 ): RegisterManagedLaunch | undefined {
   const register = client.registerTaskRunManagedLaunch;
   if (!register) return undefined;
-  return async ({ runtimeKind, entries: entryUrls, remotesWithoutAuth }) => {
-    const entries = await register({
+  return async ({
+    runtimeKind,
+    entries: entryUrls,
+    remotesWithoutAuth,
+    machineOverrides,
+  }) => {
+    const { entries, connectionChoices } = await register({
       taskRunId: parseUuidV7(input.taskRunId),
       claimToken: input.claimToken,
       entries: entryUrls,
       remotesWithoutAuth,
+      ...(machineOverrides && machineOverrides.length > 0
+        ? { machineOverrides }
+        : {}),
     });
-    input.onManagedLaunchRegistered?.();
-    return Object.fromEntries(
-      Object.entries(entries).map(([key, entry]) => [
-        key,
-        {
-          relayUrl: agentReachableBaseUrl(entry.relayUrl, runtimeKind),
-          capability: entry.capability,
-        },
-      ]),
-    );
+    if (Object.keys(entries).length > 0) input.onManagedLaunchRegistered?.();
+    return {
+      entries: Object.fromEntries(
+        Object.entries(entries).map(([key, entry]) => [
+          key,
+          {
+            relayUrl: agentReachableBaseUrl(entry.relayUrl, runtimeKind),
+            capability: entry.capability,
+          },
+        ]),
+      ),
+      connectionChoices,
+    };
   };
 }
 

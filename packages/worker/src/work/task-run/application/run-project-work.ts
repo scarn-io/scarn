@@ -22,7 +22,8 @@ export async function runProjectWork(
 ): Promise<ProcessProjectWorkResult> {
   const setup = await buildProjectWorkSetup(
     options,
-    deps ?? createDefaultProjectWorkDeps(
+    deps ??
+      createDefaultProjectWorkDeps(
         options.dest,
         options.reporter,
         options.machine,

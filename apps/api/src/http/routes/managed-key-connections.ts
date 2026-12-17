@@ -1,0 +1,164 @@
+import { Elysia } from "elysia";
+import { z } from "zod";
+import type { AppContext } from "@scarn/core/lib/di";
+import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
+import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
+import { saveCustomKeyConnection } from "@scarn/core/connections/managed-mcp-connection/application/save-custom-key-connection";
+import { saveManagedKeyConnection } from "@scarn/core/connections/managed-mcp-connection/application/save-managed-key-connection";
+import {
+  customKeyConnectionSchema,
+  saveCustomKeyConnectionSchema,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/custom-key-connection-contracts";
+import {
+  managedKeyConnectionSchema,
+  saveManagedKeyConnectionSchema,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/managed-key-connection-contracts";
+import { apiErrorResponseSchema } from "../../contracts";
+import { createAuthenticated } from "./authenticated";
+import { mapperDepsOf } from "./managed-mcp-connections";
+import { stdErrors } from "./task-run-route-helpers";
+import { requireTrustedOrigin } from "./trusted-origin";
+import { responseSchemas } from "../response-schemas";
+
+const connectorParamsSchema = z.object({
+  projectId: uuidV7Schema,
+  connectorId: z.string().min(1).max(63),
+});
+
+const customParamsSchema = z.object({
+  projectId: uuidV7Schema,
+  name: z.string().min(1).max(63),
+});
+
+const saveDepsOf = (
+  appContext: AppContext,
+  auth: { userAuthz: UserAuthorizationService },
+) => ({
+  ...mapperDepsOf(appContext),
+  userAuthz: auth.userAuthz,
+  managedConnectionRepo: appContext.managedConnectionRepo,
+  managedConnectionEventRepo: appContext.managedConnectionEventRepo,
+  managedConnectionPresets: appContext.managedConnectionPresets,
+  managedKeySecrets: appContext.managedKeySecrets,
+  timeProvider: appContext.timeProvider,
+});
+
+const customDepsOf = (
+  appContext: AppContext,
+  auth: { userAuthz: UserAuthorizationService },
+) => ({
+  ...mapperDepsOf(appContext),
+  userAuthz: auth.userAuthz,
+  managedConnectionRepo: appContext.managedConnectionRepo,
+  managedConnectionEventRepo: appContext.managedConnectionEventRepo,
+  managedKeySecrets: appContext.managedKeySecrets,
+  managedConnectionReach: appContext.managedConnectionGuards,
+  timeProvider: appContext.timeProvider,
+});
+
+const customResponses = responseSchemas({
+  200: customKeyConnectionSchema,
+  404: apiErrorResponseSchema,
+  409: apiErrorResponseSchema,
+  ...stdErrors,
+});
+
+const CUSTOM_DESCRIPTION =
+  "Creates or replaces the project's custom key connection `name`: an MCP URL that isn't a catalog connector's, typed in full (no options), header templates (`{ Authorization: \"Bearer {token}\" }`) and `fields` mapping each `{placeholder}` to a project secret by name (`{ project: NAME }`), never a value. Every placeholder must name a field and every field be used. The relay fills the templates from the secrets on each call, through the same guarded fetch as catalog connectors. The connection is `ready` once saved; saving again replaces it and bumps `generation`. 422 codes: `MANAGED_CONNECTION_RESOURCE_INVALID`, `MANAGED_CONNECTION_KEY_HEADERS_INVALID`, `MANAGED_CONNECTION_SECRET_MISSING`. A same-named catalog connection or another connection on the URL is 409 `MANAGED_CONNECTION_EXISTS`. Needs `secrets:write` and `settings:write`.";
+
+const saveResponses = responseSchemas({
+  200: managedKeyConnectionSchema,
+  404: apiErrorResponseSchema,
+  409: apiErrorResponseSchema,
+  ...stdErrors,
+});
+
+/**
+ * Key connections (ADR 0035): a catalog connector's `apiKey` sign-in method
+ * whose fields point at project secrets by name, needing `secrets:write`; or
+ * a custom key connection to a URL outside the catalog with its own header
+ * templates (decision 8), needing `settings:write` too. The
+ * browser route needs a trusted `Origin`; the `/cli` twin takes the CLI's
+ * access token instead, as the CLI's candidate confirm does. Neither carries
+ * a secret's value.
+ */
+export const createManagedKeyConnectionRoutes = (appContext: AppContext) =>
+  new Elysia()
+    .use(createAuthenticated(appContext.createUserAuthorizationService))
+    .put(
+      "/projects/:projectId/connectors/:connectorId/key-connection",
+      {
+        params: connectorParamsSchema,
+        body: saveManagedKeyConnectionSchema,
+        beforeHandle: requireTrustedOrigin,
+        response: saveResponses,
+        detail: {
+          operationId: "saveManagedKeyConnection",
+          description:
+            "Creates or replaces the project's key connection for a catalog connector: one per connector, named after it. `method` is an offered `apiKey` sign-in method; `fields` maps every one of its fields to a project secret by name (`{ project: NAME }`), never a value; `optionChoices` must come from the connector's lists. The connection is `ready` once saved; saving again replaces the key and bumps `generation`. Deleting or renaming a referenced secret moves it to `reconnect_required` (`secret_missing`) until it is saved again. 422 codes: `MANAGED_CONNECTION_PRESET_UNKNOWN`, `MANAGED_CONNECTION_METHOD_INVALID`, `MANAGED_CONNECTION_OPTION_INVALID`, `MANAGED_CONNECTION_KEY_FIELDS_INVALID`, `MANAGED_CONNECTION_SECRET_MISSING`. A connection serving OAuth must be disconnected first (409). Needs `secrets:write`.",
+          tags: ["Connections"],
+        },
+      },
+      async ({ params, body, auth }) =>
+        await saveManagedKeyConnection(
+          { ...connectorParamsSchema.parse(params), body },
+          saveDepsOf(appContext, auth),
+        ),
+    )
+    .put(
+      "/projects/:projectId/connectors/:connectorId/key-connection/cli",
+      {
+        params: connectorParamsSchema,
+        body: saveManagedKeyConnectionSchema,
+        response: saveResponses,
+        detail: {
+          operationId: "saveManagedKeyConnectionCli",
+          description:
+            "`saveManagedKeyConnection` for the CLI: takes an access token and needs no trusted `Origin`.",
+          tags: ["Connections"],
+        },
+      },
+      async ({ params, body, auth }) =>
+        await saveManagedKeyConnection(
+          { ...connectorParamsSchema.parse(params), body },
+          saveDepsOf(appContext, auth),
+        ),
+    )
+    .put(
+      "/projects/:projectId/custom-key-connections/:name",
+      {
+        params: customParamsSchema,
+        body: saveCustomKeyConnectionSchema,
+        beforeHandle: requireTrustedOrigin,
+        response: customResponses,
+        detail: {
+          operationId: "saveCustomKeyConnection",
+          description: CUSTOM_DESCRIPTION,
+          tags: ["Connections"],
+        },
+      },
+      async ({ params, body, auth }) =>
+        await saveCustomKeyConnection(
+          { ...customParamsSchema.parse(params), body },
+          customDepsOf(appContext, auth),
+        ),
+    )
+    .put(
+      "/projects/:projectId/custom-key-connections/:name/cli",
+      {
+        params: customParamsSchema,
+        body: saveCustomKeyConnectionSchema,
+        response: customResponses,
+        detail: {
+          operationId: "saveCustomKeyConnectionCli",
+          description:
+            "`saveCustomKeyConnection` for the CLI: takes an access token and needs no trusted `Origin`.",
+          tags: ["Connections"],
+        },
+      },
+      async ({ params, body, auth }) =>
+        await saveCustomKeyConnection(
+          { ...customParamsSchema.parse(params), body },
+          customDepsOf(appContext, auth),
+        ),
+    );

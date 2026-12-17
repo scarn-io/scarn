@@ -4,7 +4,7 @@
  */
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { loadReferencedManagedConnections } from "@/connections/managed-mcp-connection/application/load-referenced-managed-connections";
 import { getDb } from "@/lib/db";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
@@ -19,7 +19,7 @@ import { createManagedConnectionHarness } from "./managed-connection-test-suppor
 const refWithAuth = { type: "ref", auth: { connection: "notion" } } as const;
 const remoteWithAuth = {
   type: "remote",
-  url: MANAGED_CONNECTION_PRESETS.notion.resource,
+  url: requireManagedConnectionPreset("notion").resource,
   auth: { connection: "notion" },
 } as const;
 

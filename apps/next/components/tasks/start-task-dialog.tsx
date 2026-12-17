@@ -29,33 +29,18 @@ import {
   useHasProjectPermission,
   useProjectPath,
 } from "@/components/project-route-context";
-import type { TaskEnvironmentInput } from "@scarn/core/tasks/task/contracts/task-environment-selection-contracts";
+import type { TaskEnvironmentInput } from "@scarn/core/tasks/task/contracts/task-contracts";
 import {
-  StartTaskConnectorsField,
-  StartTaskConnectorVarFields,
-} from "./start-task-connector-fields";
-import {
-  activeExtras,
   buildEnvironmentInput,
-  effectiveEnvironmentFacts,
-  effectiveEnvironmentName,
   environmentDefaultLabel,
   isEnvironmentLocked,
-  lockedConnectors,
   mapStartTaskError,
-  type ExtraVarDrafts,
   type StartTaskErrors,
   type StartTaskMode,
 } from "./start-task-environment";
-import { StartTaskAddSecretDialog } from "./start-task-add-secret-dialog";
 import { StartTaskEnvironmentField } from "./start-task-environment-fields";
 import { startTask, type StartTaskInput } from "./task-api";
-import {
-  useConnectorCatalog,
-  useEnvironmentFacts,
-  useProjectEnvironments,
-  useProjectSecretNames,
-} from "./use-project-environments";
+import { useProjectEnvironments } from "./use-project-environments";
 
 /** One entry per step definition, at its highest version. */
 export function latestStepDefinitions<
@@ -88,9 +73,8 @@ export function buildStartTaskInput({
   prompt: string;
   /** "Allow commits", for a prompt Task only. */
   repoWrite?: boolean;
-  environment?: TaskEnvironmentInput | null;
+  environment?: TaskEnvironmentInput | undefined;
 }): StartTaskInput | null {
-  if (environment === null) return null;
   const chosen = environment ? { environment } : {};
   if (mode === "step") {
     if (!stepDefinition) return null;
@@ -159,24 +143,9 @@ export function StartTaskDialog({
   const [prompt, setPrompt] = useState("");
   const [repoWrite, setRepoWrite] = useState(false);
   const [override, setOverride] = useState("");
-  const [extras, setExtras] = useState<string[]>([]);
-  const [drafts, setDrafts] = useState<ExtraVarDrafts>({});
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<StartTaskErrors>({});
   const environments = useProjectEnvironments(projectId);
-  const catalog = useConnectorCatalog();
-  const loadedSecretNames = useProjectSecretNames(projectId);
-  const [addedSecretNames, setAddedSecretNames] = useState<string[]>([]);
-  const savedSecretNames = useMemo(
-    () => [...new Set([...loadedSecretNames, ...addedSecretNames])],
-    [loadedSecretNames, addedSecretNames],
-  );
-  const canAddSecrets = useHasProjectPermission("secrets:write");
-  const [addingSecret, setAddingSecret] = useState<{
-    connectorId: string;
-    varName: string;
-    name: string;
-  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -195,23 +164,6 @@ export function StartTaskDialog({
   const step = mode === "step" ? selected : null;
   const environmentLocked = isEnvironmentLocked(mode, step);
   const chosenOverride = environmentLocked ? "" : override;
-  const namedFacts = useEnvironmentFacts(
-    projectId,
-    effectiveEnvironmentName(mode, step, chosenOverride),
-  );
-  const environment = effectiveEnvironmentFacts(
-    mode,
-    step,
-    chosenOverride,
-    namedFacts,
-  );
-  const locked = lockedConnectors({
-    mode,
-    step,
-    override: chosenOverride,
-    environment,
-  });
-  const chosenExtras = activeExtras(extras, locked);
   const input = buildStartTaskInput({
     projectId,
     workItemId,
@@ -219,14 +171,7 @@ export function StartTaskDialog({
     stepDefinition: selected,
     prompt,
     repoWrite,
-    environment: buildEnvironmentInput({
-      override: chosenOverride,
-      extras: chosenExtras,
-      catalog,
-      environment,
-      drafts,
-      savedSecretNames,
-    }),
+    environment: buildEnvironmentInput(chosenOverride),
   });
   const canSubmit = !submitting && input !== null;
 
@@ -245,14 +190,6 @@ export function StartTaskDialog({
 
   const clearError = (field: keyof StartTaskErrors) => {
     setErrors((current) => ({ ...current, [field]: undefined }));
-  };
-
-  const changeVar = (connectorId: string, varName: string, secret: string) => {
-    setDrafts((current) => ({
-      ...current,
-      [connectorId]: { ...current[connectorId], [varName]: secret },
-    }));
-    clearError("vars");
   };
 
   return (
@@ -328,46 +265,6 @@ export function StartTaskDialog({
               clearError("environment");
             }}
           />
-          <StartTaskConnectorsField
-            catalog={catalog}
-            locked={locked}
-            extras={chosenExtras}
-            error={errors.connectors}
-            onChange={(next) => {
-              setExtras(next);
-              clearError("connectors");
-            }}
-          />
-          <StartTaskConnectorVarFields
-            catalog={catalog}
-            extras={chosenExtras}
-            environment={environment}
-            drafts={drafts}
-            savedSecretNames={savedSecretNames}
-            errors={errors.vars}
-            onChange={changeVar}
-            onAddSecret={
-              canAddSecrets
-                ? (connectorId, varName, name) => {
-                    setAddingSecret({ connectorId, varName, name });
-                  }
-                : undefined
-            }
-          />
-          {addingSecret ? (
-            <StartTaskAddSecretDialog
-              projectId={projectId}
-              initialName={addingSecret.name}
-              onClose={() => {
-                setAddingSecret(null);
-              }}
-              onSaved={(name) => {
-                setAddedSecretNames((current) => [...current, name]);
-                changeVar(addingSecret.connectorId, addingSecret.varName, name);
-                setAddingSecret(null);
-              }}
-            />
-          ) : null}
           {errors.general ? (
             <Alert severity="error">{errors.general}</Alert>
           ) : null}

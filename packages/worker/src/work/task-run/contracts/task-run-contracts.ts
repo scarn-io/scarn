@@ -5,15 +5,6 @@ import type { PackageEntrypoint } from "@scarn/sdk/contracts/package-entrypoint"
 import type { RepoConfig } from "@scarn/sdk/repo-config";
 import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
 
-/**
- * A catalog connector one Task adds: each var `NAME` takes its value from the
- * project secret `secret`, looked up like an environment's `secret` var.
- */
-export type ExtraConnector = {
-  connectorId: string;
-  vars: Record<string, { secret: string }>;
-};
-
 /** A code Task's entrypoint: a source file in the checkout, or a package factory. */
 export type CodeTaskEntrypoint = { sourceFile: string } | PackageEntrypoint;
 
@@ -177,12 +168,6 @@ export type TaskRunWorkerContextContract = {
      */
     healthChecksJson: HealthCheck[] | null;
     opencodeMcpJson: OpenCodeMcpServers | null;
-    /**
-     * Catalog connectors the Task adds on top of its environment's. The
-     * server guarantees their ids collide with neither the environment's
-     * connectors nor the step's `mcps`.
-     */
-    extraConnectors: ExtraConnector[];
   };
   agentPrompt: {
     sessionTitle: string;

@@ -62,7 +62,6 @@ export type EnvironmentWire =
       kind: "inline";
       runtime?: { kind: string; config?: string; id?: string };
       envJson: EnvVarWire[] | null;
-      connectors?: string[];
     };
 
 export type HealthCheckWire = Record<string, unknown> & {

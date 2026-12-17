@@ -95,7 +95,6 @@ function fakeLaunch(
             ? { kind: "host" }
             : { kind: "managed", id: "bun1" },
         envVars: [],
-        connectors: [],
       },
       health: options.health ?? HEALTHY,
       healthChecksByStep: new Map(

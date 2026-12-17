@@ -201,7 +201,7 @@ The read-only database is at ${env.READONLY_DB_URL}.
 
 ### Named environments — `defineEnvironment`
 
-The runtime, `vars` and connectors several steps share. Export it
+The runtime and `vars` several steps share. Export it
 from a file here (usually `environments.ts`); `push` uploads it before the
 steps.
 
@@ -211,7 +211,6 @@ import { defineEnvironment, Env, Runtime } from "@scarn/sdk/definitions/environm
 export const frontend = defineEnvironment({
   name: "frontend", // [a-z0-9][a-z0-9-]*, unique in the project
   runtime: Runtime.devcontainer({ config: ".devcontainer/frontend/devcontainer.json" }),
-  connectors: ["playwright"],
   vars: { NODE_ENV: "development", NPM_TOKEN: Env.secret("NPM_TOKEN") },
 });
 ```

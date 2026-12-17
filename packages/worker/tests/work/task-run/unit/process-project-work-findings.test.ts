@@ -57,7 +57,6 @@ function createBaseStartedTask(workspacePath: string): StartedClaimedTask {
           config: ".devcontainer/devcontainer.json",
         },
         envVars: [],
-        connectors: [],
       },
       workspacePath,
       workspaceFolder: "/workspaces/repo",

@@ -58,7 +58,7 @@ const toEntity = (row: LaunchConnectionRow): ManagedLaunchConnectionEntity =>
     entryKey: row.entryKey,
     connectionId: parseUuidV7(row.connectionId),
     generation: row.generation,
-    grantId: parseUuidV7(row.grantId),
+    grantId: row.grantId === null ? null : parseUuidV7(row.grantId),
     capabilityDigest: row.capabilityDigest,
     mcpSessionIdDigest: row.mcpSessionIdDigest,
     state: row.state,

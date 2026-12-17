@@ -263,11 +263,11 @@ describe("step definition managedRuntime", () => {
       });
 
       const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({ stepDefinitionId: switched.id }).get(
-          {
-            headers: { ...authHeaders },
-          },
-        ),
+        apiClient.api["step-definitions"]({
+          stepDefinitionId: switched.id,
+        }).get({
+          headers: { ...authHeaders },
+        }),
       );
       expect(reloaded.environment).toEqual(switched.environment);
 

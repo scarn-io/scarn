@@ -172,7 +172,6 @@ describe("environment diagnostics for secret vars", () => {
         source: "inline",
         runtime: { kind: "host" },
         envVars: [],
-        connectors: [],
       } as unknown as Parameters<typeof buildEnvironmentDiagnostics>[0],
       {
         definitionVersion: null,

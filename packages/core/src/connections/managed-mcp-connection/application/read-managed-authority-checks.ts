@@ -16,8 +16,8 @@ export type ReadManagedAuthorityChecksDeps = {
 /**
  * Reads what the authority fence checks for `run`: takes each distinct
  * pinned connection `FOR SHARE`, in ID order, and reads the serving grant of
- * every launch the connection still authorizes. A run with no open launch
- * connection costs one query.
+ * every launch the connection still authorizes (a key connection has none).
+ * A run with no open launch connection costs one query.
  */
 export const readManagedAuthorityChecks = async (
   run: Pick<TaskRunEntity, "id" | "projectId">,
@@ -50,12 +50,11 @@ export const readManagedAuthorityChecks = async (
   });
   const grants = await deps.managedOAuthGrantRepo.findManyByIds(
     run.projectId,
-    authorized
-      .filter(({ serving }) => serving)
-      .map(({ launch }) => ({
-        connectionId: launch.connectionId,
-        grantId: launch.grantId,
-      })),
+    authorized.flatMap(({ serving, launch }) =>
+      serving && launch.grantId !== null
+        ? [{ connectionId: launch.connectionId, grantId: launch.grantId }]
+        : [],
+    ),
     tx,
   );
   const grantKey = (connectionId: string, grantId: string) =>
@@ -64,7 +63,7 @@ export const readManagedAuthorityChecks = async (
     grants.map((grant) => [grantKey(grant.connectionId, grant.id), grant]),
   );
   return authorized.map(({ launch, connection, serving }) => {
-    if (connection === null || !serving) {
+    if (connection === null || !serving || launch.grantId === null) {
       return { launch, connection, servingGrant: null };
     }
     const servingGrant = grantsByKey.get(

@@ -32,6 +32,7 @@ export {
   type ManagedConnectionRowProps,
   type ManagedConnectionState,
   type ManagedConnectionTransition,
+  type UseKeyInput,
 } from "../entities/managed-connection-entity-base";
 export {
   DisconnectedManagedConnectionEntity,
@@ -92,6 +93,21 @@ const required = (
   return value;
 };
 
+/**
+ * The grant a serving or broken connection holds: required for an OAuth
+ * connection, absent for a key connection, which serves its fields.
+ */
+const grantForMethod = (
+  row: ManagedConnectionRowProps,
+  activeGrantId: UuidV7 | null,
+): UuidV7 | null => {
+  if (row.keyFields !== null && row.keyFields !== undefined) {
+    assertAbsent(row, { activeGrantId });
+    return null;
+  }
+  return required(row, "activeGrantId", activeGrantId);
+};
+
 const assertAbsent = (
   row: ManagedConnectionRowProps,
   fields: Partial<Record<string, UuidV7 | string | null>>,
@@ -121,6 +137,10 @@ export const ManagedConnectionEntity = {
       connectedByUserId,
       ...base
     } = row;
+    const servesKey = row.keyFields !== null && row.keyFields !== undefined;
+    if (servesKey && state !== "ready" && state !== "reconnect_required") {
+      throw invalidRow(row, "must not have key fields");
+    }
     switch (state) {
       case "disconnected":
         assertAbsent(row, {
@@ -150,7 +170,7 @@ export const ManagedConnectionEntity = {
         assertAbsent(row, { reasonCode, candidateGrantId });
         return ReadyManagedConnectionEntity.rehydrate({
           ...base,
-          activeGrantId: required(row, "activeGrantId", activeGrantId),
+          activeGrantId: grantForMethod(row, activeGrantId),
           connectedByUserId: required(
             row,
             "connectedByUserId",
@@ -175,7 +195,7 @@ export const ManagedConnectionEntity = {
         }
         return ReconnectRequiredManagedConnectionEntity.rehydrate({
           ...base,
-          activeGrantId: required(row, "activeGrantId", activeGrantId),
+          activeGrantId: grantForMethod(row, activeGrantId),
           candidateGrantId,
           connectedByUserId: required(
             row,

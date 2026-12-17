@@ -275,6 +275,7 @@ describe("POST /projects/:projectId/work-signal-token", () => {
           name: "dev-laptop",
           cliVersion: "1.4.0",
           providers: { ids: ["anthropic"], defaultModel: null },
+          connectorOverrides: null,
         },
       },
     ]);

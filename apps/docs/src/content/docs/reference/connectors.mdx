@@ -1,54 +1,89 @@
 ---
 title: Connectors
-description: The MCP servers an environment can turn on by id
+description: The services Scarn already knows, and how a step mounts one from @scarn/sdk/connectors
 ---
 
 import ConnectorCatalog from "../../../components/ConnectorCatalog.astro";
 
-A **connector** is an MCP server Scarn has already set up. An environment turns
-connectors on by id:
+A **connector** is a service Scarn already knows: its MCP server, the ways it
+signs in (OAuth, an API key, or nothing) and its options, such as Datadog's
+site. Each connector has a ready-made MCP handle in `@scarn/sdk/connectors`.
 
-```jsonc
-{
-  "connectors": ["datadog"],
-  "vars": {
-    "DD_API_KEY": { "secret": "DD_API_KEY" },
-    "DD_APPLICATION_KEY": { "secret": "DD_APPLICATION_KEY" },
-  },
-}
+## Mount a connector in a step
+
+Import the handle and mount it in the step's `mcps`, like any other
+[`defineMcp`](/scarn/reference/sdk/#definemcp) server:
+
+```typescript
+import { datadog } from "@scarn/sdk/connectors";
+
+agentStep({
+  // …
+  mcps: { datadog },
+});
 ```
 
-Inline environments take the same `connectors` array. Each id may appear once.
-A standalone Task can also add connectors for itself when it starts; see
-[Add connectors for one Task](/scarn/guides/environments/#add-connectors-for-one-task).
+The `mcps` key is the server's name, so the agent sees it as `datadog`. A
+handle's id with a hyphen becomes camelCase: `cloudflare-observability` is
+`cloudflareObservability`. A handle carries the connector's tool catalog, and
+a connector that signs in carries `auth: { connection: "<id>" }`, so the step
+calls the service through the project's connection.
 
-## How connectors work
+## Connect it to the project
 
-- **Variables.** A connector names the variables it needs. The environment's
-  `vars` provide them, from any source: a [project secret](/scarn/guides/secrets/),
-  a `worker` variable or a fixed value. A variable with `applies: "setup"` does
-  not count, because the MCP server runs with the agent. If one is missing, the
-  run fails with `SCARN_CONNECTOR_VARS_MISSING`.
-- **Merging.** Connectors and the step's own `mcps` become one set of MCP
-  servers. A connector runs under its id.
-- **Name clashes.** A step `mcps` key equal to a connector id is an error,
-  `SCARN_ENVIRONMENT_INVALID`. An environment handle reports it when the step
-  is defined, and inline or named environments when you publish; a named
-  environment that changed after the step was published reports it when the
-  run starts. Rename the step's server or drop the
-  connector.
-- **Startup.** Before the first prompt, every connector must report
-  `connected` within 60 seconds, or the run fails with
-  `SCARN_CONNECTOR_UNAVAILABLE`. See
-  [Connectors](/scarn/guides/environments/#connectors).
+A connector that signs in needs a connection on the project. Connect it once
+from the project's **Settings** → **MCP connections**, or from the CLI:
 
-`GET /api/connectors` lists the catalog: id, name, description, auth and
-required variables. See [Failure codes](/scarn/guides/environments/#failure-codes)
-for how to fix each error.
+- OAuth services: see [MCP connections](/scarn/connections/) and
+  [Connect from the CLI](/scarn/connections/cli/).
+- Key services, such as Datadog: save the key as a
+  [project secret](/scarn/guides/secrets/), then name it with
+  [`scarn connections set-key`](/scarn/reference/cli/#scarn-connections-set-key-connector).
+
+Steps refer to the connection by the connector's id, so reconnecting never
+needs a step edit.
+
+## Use your own key on a machine
+
+A machine whose `.scarn/.env` sets every variable of one of a connector's key
+methods calls the service directly with that key and skips the project's
+connection. Options can be set the same way, such as `DD_SITE` for Datadog.
+Run [`scarn connections overrides`](/scarn/reference/cli/#scarn-connections-overrides)
+to see which connectors a machine overrides; see
+[Use your own key on a machine](/scarn/connections/cli/#use-your-own-key-on-a-machine).
+
+A connector whose server runs locally, such as Playwright, can't use a
+connection. The catalog shows it as "Set on each machine": mount it and the
+worker starts it.
+
+## Startup
+
+Before the first prompt, every server in the step's `mcps`, connectors
+included, must report `connected` within 60 seconds, or the run fails with
+`SCARN_CONNECTOR_UNAVAILABLE`. See
+[Startup gate](/scarn/guides/environments/#startup-gate).
+
+## Environments no longer take connectors
+
+Environments used to turn connectors on by id with `connectors: ["datadog"]`.
+That field is gone:
+
+- `defineEnvironment` and inline environments with `connectors` throw, and
+  `scarn pipelines push` of an environment with `connectors` is rejected
+  (HTTP 422). The message names the import to use.
+- Environments and Tasks stored with `connectors` still load. The connectors
+  are no longer turned on, and Scarn logs a warning naming the import that
+  replaces them.
+
+To migrate, delete `connectors` from the environment, mount each connector's
+handle in the `mcps` of the steps that need it, and connect it to the project.
+Variables the environment gave a connector, such as `DD_API_KEY`, are no
+longer needed by it; use a [key connection](#connect-it-to-the-project) or a
+[machine override](#use-your-own-key-on-a-machine) instead.
 
 ## Catalog
 
-This list is generated from the SDK's `CONNECTOR_CATALOG`
-(`@scarn/sdk/connectors`), so it matches what the worker accepts.
+This list is generated from the SDK's `listConnectors()`
+(`@scarn/sdk/connectors`), so it matches what the SDK, API and worker know.
 
 <ConnectorCatalog />

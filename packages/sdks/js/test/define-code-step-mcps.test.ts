@@ -1,10 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
-import {
-  Env,
-  Runtime,
-  defineEnvironment,
-} from "../src/definitions/environments";
+
 import {
   McpUnavailableError,
   codeStep,
@@ -219,39 +215,6 @@ describe("codeStep — mcps compile", () => {
       docs: { search: () => Promise.resolve({ results: [{ title: "a" }] }) },
     });
     expect(await findPage({ title: "a" }, { mcp })).toEqual({ count: 1 });
-  });
-
-  test("a step mcps key that collides with a handle's connector throws", () => {
-    const observability = defineEnvironment({
-      name: "obs",
-      runtime: Runtime.managed.bun1(),
-      connectors: ["datadog"],
-      vars: {
-        DD_API_KEY: Env.secret("DD_API_KEY"),
-        DD_APPLICATION_KEY: Env.inherit({ secret: true }),
-      },
-    });
-    const datadog = defineMcp({ type: "ref", name: "datadog" });
-    expect(() =>
-      codeStep({
-        key: "s",
-        name: "S",
-        environment: observability,
-        mcps: { datadog },
-        fn: () => ({}),
-      }),
-    ).toThrow(
-      'Step "s" environment "obs": step mcps "datadog" collide with the environment\'s connectors',
-    );
-    expect(() =>
-      codeStep({
-        key: "s",
-        name: "S",
-        environment: observability,
-        mcps: { dd: datadog },
-        fn: () => ({}),
-      }),
-    ).not.toThrow();
   });
 
   test("a value under mcps that isn't a defineMcp handle throws", () => {

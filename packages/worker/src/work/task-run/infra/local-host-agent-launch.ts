@@ -49,11 +49,12 @@ export async function startHostAgent(input: {
   workspacePath: string;
   sessionAgentHomeDir: string;
   opencodeMcpJson?: OpenCodeMcpServers | null | undefined;
-  connectors?: readonly string[] | undefined;
   fakeAiProviderOverride?: { baseUrl: string } | undefined;
   stepEnv?: Readonly<Record<string, string>> | undefined;
   resolveMcpEnv?: ((refs: readonly McpEnvRef[]) => ResolvedStepEnv) | undefined;
   registerManagedLaunch?: RegisterLaunchServers | undefined;
+  /** The host's `.scarn/.env`, for machine overrides. */
+  hostEnv?: Readonly<Record<string, string>> | undefined;
   reporter: WorkReporter;
   taskRunId: string;
   onSecretValues?: ((values: readonly string[]) => void) | undefined;
@@ -74,10 +75,10 @@ export async function startHostAgent(input: {
   const mcpLaunch = applyStepMcpEnv({
     plan: await planStepMcpServers({
       servers: input.opencodeMcpJson,
-      connectors: input.connectors,
       workspacePath,
       sessionId: input.sessionId,
       registerManagedLaunch: input.registerManagedLaunch,
+      hostEnv: input.hostEnv,
     }),
     stepEnv: input.stepEnv,
     resolveMcpEnv: input.resolveMcpEnv,

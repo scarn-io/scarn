@@ -7,13 +7,17 @@ import {
   type ManagedConnectionEntityBaseProps,
   type ManagedConnectionReasonCode,
   type ManagedConnectionRowProps,
+  type UseKeyInput,
 } from "./managed-connection-entity-base";
 import { ReadyManagedConnectionEntity } from "./ready-managed-connection-entity";
 
 export type ReconnectRequiredManagedConnectionEntityProps =
   ManagedConnectionEntityBaseProps & {
-    /** The grant that stopped working; kept so disconnect can revoke it. */
-    activeGrantId: UuidV7;
+    /**
+     * The grant that stopped working, kept so disconnect can revoke it; null
+     * for a key connection (for example one whose secret was deleted).
+     */
+    activeGrantId: UuidV7 | null;
     candidateGrantId: UuidV7 | null;
     connectedByUserId: UuidV7;
     reasonCode: ManagedConnectionReasonCode;
@@ -23,10 +27,11 @@ export type ReconnectRequiredManagedConnectionEntityProps =
  * The active grant can no longer be used (for example its refresh failed)
  * and someone has to reconnect. A reconnect's candidate waits here for
  * confirmation; confirming replaces the broken grant and bumps `generation`.
+ * A key connection is saved again with {@link useKey} instead.
  */
 export class ReconnectRequiredManagedConnectionEntity extends ManagedConnectionEntityBase {
   public readonly state = "reconnect_required" as const;
-  public readonly activeGrantId: UuidV7;
+  public readonly activeGrantId: UuidV7 | null;
   public readonly candidateGrantId: UuidV7 | null;
   public readonly connectedByUserId: UuidV7;
   public readonly reasonCode: ManagedConnectionReasonCode;
@@ -53,6 +58,7 @@ export class ReconnectRequiredManagedConnectionEntity extends ManagedConnectionE
   }
 
   override startReconnect(now: Date): ManagedConnectionEntity {
+    this.rejectForKey("startReconnect");
     if (this.candidateGrantId !== null) {
       return super.startReconnect(now);
     }
@@ -63,6 +69,7 @@ export class ReconnectRequiredManagedConnectionEntity extends ManagedConnectionE
     candidateGrantId: UuidV7,
     now: Date,
   ): ManagedConnectionEntity {
+    this.rejectForKey("attachCandidate");
     if (this.candidateGrantId !== null) {
       return super.attachCandidate(candidateGrantId, now);
     }
@@ -108,9 +115,18 @@ export class ReconnectRequiredManagedConnectionEntity extends ManagedConnectionE
     return this.withCandidate(null, now);
   }
 
+  override useKey(input: UseKeyInput): ManagedConnectionEntity {
+    this.requireKey("useKey");
+    return ReadyManagedConnectionEntity.rehydrate({
+      ...this.keyProps(input),
+      activeGrantId: null,
+      connectedByUserId: input.savedByUserId,
+    });
+  }
+
   override disconnect(now: Date): ManagedConnectionEntity {
     return DisconnectedManagedConnectionEntity.rehydrate({
-      ...this.nextProps(now, { bumpGeneration: true }),
+      ...this.clearedProps(now),
       reasonCode: null,
     });
   }

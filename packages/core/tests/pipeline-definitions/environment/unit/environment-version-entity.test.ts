@@ -42,7 +42,6 @@ describe("environment content validation", () => {
         description: "Frontend",
         runtime: { kind: "managed", id: "bun1" },
         vars: datadogVars,
-        connectors: ["datadog"],
       }),
     ).toMatchSnapshot();
   });
@@ -51,10 +50,8 @@ describe("environment content validation", () => {
     expect(normalizeEnvironmentContent({})).toEqual({});
   });
 
-  concurrentTest("drops empty vars and connectors", () => {
-    expect(normalizeEnvironmentContent({ vars: [], connectors: [] })).toEqual(
-      {},
-    );
+  concurrentTest("drops empty vars", () => {
+    expect(normalizeEnvironmentContent({ vars: [] })).toEqual({});
   });
 
   concurrentTest("rejects an invalid runtime", () => {
@@ -76,29 +73,14 @@ describe("environment content validation", () => {
     );
   });
 
-  concurrentTest("rejects an unknown connector", () => {
-    expect(invalidMessage({ connectors: ["nope"] })).toContain(
-      'unknown connector "nope"',
-    );
-  });
-
-  concurrentTest("rejects a connector missing a required var", () => {
-    expect(
-      invalidMessage({
-        connectors: ["datadog"],
-        vars: [ddApiKey],
-      }),
-    ).toContain('connector "datadog" needs DD_APPLICATION_KEY');
-  });
-
-  concurrentTest("a setup-only var does not satisfy a connector", () => {
-    expect(
-      invalidMessage({
-        connectors: ["datadog"],
-        vars: [{ ...ddApiKey, applies: "setup" }, ddApplicationKey],
-      }),
-    ).toContain("DD_API_KEY");
-  });
+  concurrentTest(
+    "rejects connectors, naming the import that replaces them",
+    () => {
+      expect(invalidMessage({ connectors: ["datadog"] })).toContain(
+        'import { datadog } from "@scarn/sdk/connectors"',
+      );
+    },
+  );
 
   concurrentTest("rejects a secret var with a default", () => {
     expect(
@@ -174,7 +156,7 @@ describe("EnvironmentVersionEntity", () => {
     const version = EnvironmentVersionEntity.create({
       environmentId: createUuidV7(),
       version: 1,
-      content: { runtime: { kind: "host" }, connectors: [] },
+      content: { runtime: { kind: "host" }, vars: [] },
       createdByUserId: createUuidV7(),
       createdAt: new Date(),
     });

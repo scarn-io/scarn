@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "optionChoices": { "site": "us5.datadoghq.com" },
+  "expected": { "site": "us5.datadoghq.com" }
+}

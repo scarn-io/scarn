@@ -5,7 +5,10 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import { ManagedConnectionEntity } from "../domain/managed-connection-entity";
 import type { ManagedConnectionDefinition } from "../domain/managed-connection-server";
 import { randomOAuthToken } from "../domain/managed-oauth-digests";
-import { sameManagedConnectionTarget } from "./managed-oauth-providers";
+import {
+  managedOptionChoicesKey,
+  sameManagedConnectionTarget,
+} from "./managed-oauth-providers";
 import {
   managedConnectionNameTaken,
   managedConnectionResourceTaken,
@@ -52,13 +55,17 @@ export type StartManagedConnectionDeps = {
 /**
  * Whether `existing`, the project's connection named like `definition`, is
  * the connection `definition` describes: created from the same preset (or
- * both without one). The server isn't compared: the row is the source of
- * truth, so a preset whose URL changed still restarts its existing row.
+ * both without one) with the same option choices. The server isn't
+ * compared: the row is the source of truth, so a preset whose URL changed
+ * still restarts its existing row.
  */
 const isSameConnection = (
   existing: ManagedConnectionEntity,
   definition: ManagedConnectionDefinition,
-): boolean => existing.preset === definition.preset;
+): boolean =>
+  existing.preset === definition.preset &&
+  managedOptionChoicesKey(existing.optionChoices) ===
+    managedOptionChoicesKey(definition.optionChoices);
 
 /**
  * Starts a first connect: creates the project's connection from `definition`,

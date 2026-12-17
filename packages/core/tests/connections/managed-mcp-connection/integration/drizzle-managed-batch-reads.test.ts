@@ -47,6 +47,13 @@ describe("drizzle managed connection batch reads", () => {
     return projectId;
   };
 
+  const grantIdOf = (connection: ServingManagedConnectionEntity): UuidV7 => {
+    if (connection.activeGrantId === null) {
+      throw new Error("expected an OAuth connection");
+    }
+    return connection.activeGrantId;
+  };
+
   /** A ready connection named `name` in the project, serving its own grant. */
   const readyConnection = async (
     projectId: UuidV7,
@@ -127,10 +134,10 @@ describe("drizzle managed connection batch reads", () => {
       const elsewhere = await readyConnection(await createProject(), "notion");
 
       const found = await grantRepo.findManyByIds(projectId, [
-        { connectionId: first.id, grantId: first.activeGrantId },
-        { connectionId: second.id, grantId: second.activeGrantId },
-        { connectionId: first.id, grantId: second.activeGrantId },
-        { connectionId: elsewhere.id, grantId: elsewhere.activeGrantId },
+        { connectionId: first.id, grantId: grantIdOf(first) },
+        { connectionId: second.id, grantId: grantIdOf(second) },
+        { connectionId: first.id, grantId: grantIdOf(second) },
+        { connectionId: elsewhere.id, grantId: grantIdOf(elsewhere) },
       ]);
 
       const byId = (a: { id: string }, b: { id: string }) =>
@@ -140,7 +147,7 @@ describe("drizzle managed connection batch reads", () => {
           const grant = await grantRepo.findById(
             projectId,
             connection.id,
-            connection.activeGrantId,
+            grantIdOf(connection),
           );
           if (!grant) {
             throw new Error("expected the serving grant");

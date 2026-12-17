@@ -6,153 +6,20 @@ import {
   managedMcpConnections,
   managedOAuthGrants,
 } from "@scarn/core/lib/db/schema";
+import { readRowsSkippingUnreadable } from "@scarn/core/lib/db/stored-json";
 import { isUniqueViolation } from "@scarn/core/lib/db/unique-violation";
-import { CoreError, InvariantViolationError } from "@scarn/core/lib/errors";
+import { CoreError } from "@scarn/core/lib/errors";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import type { ManagedConnectionRepo } from "../application/managed-connection-repo";
-import { readStoredManagedConnectionDiscovery } from "../contracts/managed-connection-discovery-stored";
+import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
 import {
-  isManagedConnectionReasonCode,
-  ManagedConnectionEntity,
-  type ManagedConnectionReasonCode,
-} from "../domain/managed-connection-entity";
-import {
-  managedConnectionClientRegistrationSchema,
-  type ManagedConnectionServer,
-} from "../domain/managed-connection-server";
-import {
-  managedDiscoveryOverridesOf,
-  type ManagedConnectionDiscovery,
-} from "../domain/managed-connection-discovery";
+  managedConnectionFromRow,
+  managedConnectionToRow,
+  readManagedConnectionRow,
+  type ManagedConnectionRow,
+} from "./managed-connection-row-mapper";
 
-type ManagedConnectionRow = typeof managedMcpConnections.$inferSelect;
-
-const optionalUuid = (value: string | null): UuidV7 | null =>
-  value === null ? null : parseUuidV7(value);
-
-const reasonCodeFromRow = (
-  row: ManagedConnectionRow,
-): ManagedConnectionReasonCode | null => {
-  if (row.reasonCode === null) {
-    return null;
-  }
-  if (!isManagedConnectionReasonCode(row.reasonCode)) {
-    throw new InvariantViolationError(
-      `Managed connection ${row.id} has an unknown reason code`,
-    );
-  }
-  return row.reasonCode;
-};
-
-/**
- * The connection's discovery overrides. `discovery` is a cache of what the
- * probe found, so an unreadable one is logged and left unset rather than
- * failing the read; the connection is re-discovered on its next start.
- */
-const discoveryFromRow = (
-  row: ManagedConnectionRow,
-  logger: Logger,
-): { discovery?: ManagedConnectionDiscovery } => {
-  const read = readStoredManagedConnectionDiscovery(row.discovery);
-  if (!read.success) {
-    logger.error(
-      {
-        table: "managed_mcp_connections",
-        projectId: row.projectId,
-        connectionId: row.id,
-        reason: read.reason,
-      },
-      "Stored discovery is unreadable; reading the connection without it",
-    );
-    return {};
-  }
-  return managedDiscoveryOverridesOf(read.value).length === 0
-    ? {}
-    : { discovery: read.value };
-};
-
-const serverFromRow = (
-  row: ManagedConnectionRow,
-  logger: Logger,
-): ManagedConnectionServer => {
-  const base = {
-    resource: row.resource,
-    issuerOrigin: row.issuerOrigin,
-    ...discoveryFromRow(row, logger),
-    ...(row.scopes === null ? {} : { scopes: row.scopes }),
-  };
-  const clientRegistration = managedConnectionClientRegistrationSchema.parse(
-    row.clientRegistration,
-  );
-  if (clientRegistration !== "supplied") {
-    return { ...base, clientRegistration };
-  }
-  if (row.suppliedClientId === null || row.suppliedRedirectUri === null) {
-    throw new InvariantViolationError(
-      `Managed connection ${row.id} is supplied but has no client`,
-    );
-  }
-  return {
-    ...base,
-    clientRegistration,
-    suppliedClientId: row.suppliedClientId,
-    suppliedRedirectUri: row.suppliedRedirectUri,
-  };
-};
-
-const serverToRow = (
-  server: ManagedConnectionServer,
-): Pick<
-  typeof managedMcpConnections.$inferInsert,
-  | "resource"
-  | "issuerOrigin"
-  | "clientRegistration"
-  | "suppliedClientId"
-  | "suppliedRedirectUri"
-  | "discovery"
-  | "scopes"
-> => ({
-  resource: server.resource,
-  issuerOrigin: server.issuerOrigin,
-  discovery: server.discovery ?? {},
-  scopes: server.scopes === undefined ? null : [...server.scopes],
-  clientRegistration: server.clientRegistration,
-  suppliedClientId:
-    server.clientRegistration === "supplied" ? server.suppliedClientId : null,
-  suppliedRedirectUri:
-    server.clientRegistration === "supplied"
-      ? server.suppliedRedirectUri
-      : null,
-});
-
-export const managedConnectionFromRow = (
-  row: ManagedConnectionRow,
-  logger: Logger,
-): ManagedConnectionEntity =>
-  ManagedConnectionEntity.rehydrate({
-    id: parseUuidV7(row.id),
-    projectId: parseUuidV7(row.projectId),
-    name: row.name,
-    label: row.label,
-    preset: row.preset,
-    server: serverFromRow(row, logger),
-    state: row.state,
-    reasonCode: reasonCodeFromRow(row),
-    generation: row.generation,
-    version: row.version,
-    activeGrantId: optionalUuid(row.activeGrantId),
-    candidateGrantId: optionalUuid(row.candidateGrantId),
-    connectedByUserId: optionalUuid(row.connectedByUserId),
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-  });
-
-const toRow = (
-  entity: ManagedConnectionEntity,
-): typeof managedMcpConnections.$inferInsert => {
-  const { server, ...rest } = entity.toJSON();
-  return { ...rest, ...serverToRow(server) };
-};
+export { managedConnectionFromRow };
 
 const connectionExists = () =>
   new CoreError({
@@ -197,7 +64,16 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
       .from(managedMcpConnections)
       .where(eq(managedMcpConnections.projectId, projectId))
       .orderBy(asc(managedMcpConnections.createdAt));
-    return rows.map((row) => this.toEntity(row));
+    return readRowsSkippingUnreadable(
+      rows,
+      (row) => readManagedConnectionRow(row, this.logger),
+      this.logger,
+      (row) => ({
+        table: "managed_mcp_connections",
+        projectId: row.projectId,
+        connectionId: row.id,
+      }),
+    );
   }
 
   async loadForUpdate(
@@ -309,7 +185,9 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
   ): Promise<void> {
     const db = dbExecutor ?? getDb();
     try {
-      await db.insert(managedMcpConnections).values(toRow(entity));
+      await db
+        .insert(managedMcpConnections)
+        .values(managedConnectionToRow(entity));
     } catch (error) {
       if (isUniqueViolation(error as Error)) {
         throw connectionExists();
@@ -324,8 +202,39 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
     dbExecutor?: DbExecutor,
   ): Promise<boolean> {
     const db = dbExecutor ?? getDb();
-    const row = entity.toJSON();
-    const rows = await db
+    const row = managedConnectionToRow(entity);
+    const rows = await this.updateCatchingTaken(
+      db,
+      row,
+      entity,
+      expectedVersion,
+    );
+    return rows.length === 1;
+  }
+
+  private async updateCatchingTaken(
+    db: DbExecutor,
+    row: typeof managedMcpConnections.$inferInsert,
+    entity: ManagedConnectionEntity,
+    expectedVersion: number,
+  ): Promise<{ id: string }[]> {
+    try {
+      return await this.update(db, row, entity, expectedVersion);
+    } catch (error) {
+      if (isUniqueViolation(error as Error)) {
+        throw connectionExists();
+      }
+      throw error;
+    }
+  }
+
+  private async update(
+    db: DbExecutor,
+    row: typeof managedMcpConnections.$inferInsert,
+    entity: ManagedConnectionEntity,
+    expectedVersion: number,
+  ): Promise<{ id: string }[]> {
+    return await db
       .update(managedMcpConnections)
       .set({
         state: row.state,
@@ -335,6 +244,17 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
         activeGrantId: row.activeGrantId,
         candidateGrantId: row.candidateGrantId,
         connectedByUserId: row.connectedByUserId,
+        method: row.method,
+        optionChoices: row.optionChoices,
+        keyFields: row.keyFields,
+        keyHeaders: row.keyHeaders,
+        schemaVersion: row.schemaVersion,
+        resource: row.resource,
+        issuerOrigin: row.issuerOrigin,
+        clientRegistration: row.clientRegistration,
+        suppliedClientId: row.suppliedClientId,
+        suppliedRedirectUri: row.suppliedRedirectUri,
+        scopes: row.scopes,
         updatedAt: row.updatedAt,
       })
       .where(
@@ -345,7 +265,6 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
         ),
       )
       .returning({ id: managedMcpConnections.id });
-    return rows.length === 1;
   }
 
   async listLapsed(

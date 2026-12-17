@@ -22,6 +22,7 @@ export const managedConnectionEventTypeValues = [
   "refresh_claim_recovered",
   "launch_registered",
   "authority_lost",
+  "key_saved",
 ] as const;
 
 export type ManagedConnectionEventType =

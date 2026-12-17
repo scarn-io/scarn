@@ -1,4 +1,7 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, mock } from "bun:test";
+import type { Logger } from "@scarn/observability/logging";
+import { parseUuidV7 } from "@/common/contracts/uuid-v7";
+import { loadTaskRunFacts } from "@/tasks/task/infra/drizzle-task-run-facts";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { tasks } from "@/lib/db/schema";
@@ -8,12 +11,14 @@ import {
   useEnvironmentSelectionProject,
 } from "./task-environment-selection-test-support";
 
-const datadog = {
-  connectorId: "datadog",
-  vars: {
-    DD_API_KEY: { secret: "DATADOG_STAGING_KEY" },
-    DD_APPLICATION_KEY: { secret: "DATADOG_STAGING_APP_KEY" },
-  },
+const storedDatadogExtra = {
+  schemaVersion: 1,
+  extraConnectors: [
+    {
+      connectorId: "datadog",
+      vars: { DD_API_KEY: { secret: "DATADOG_STAGING_KEY" } },
+    },
+  ],
 };
 
 describe("runs of a Task with an environment selection", () => {
@@ -56,83 +61,74 @@ describe("runs of a Task with an environment selection", () => {
     );
   };
 
-  describe("secrets", () => {
+  describe("a Task stored with extra connectors", () => {
     concurrentTest(
-      "a run may fetch the secrets its Task's extra connectors name",
+      "runs without them and can't fetch their secrets",
       async () => {
-        const { run, claimToken } = await startClaimed({
-          extraConnectors: [datadog],
-        });
-        expect(
-          await unwrapAsync(
-            requestSecrets(run.id, claimToken, [
-              "DATADOG_STAGING_KEY",
-              "DATADOG_STAGING_APP_KEY",
-            ]),
-          ),
-        ).toEqual({
-          secrets: {},
-          missing: ["DATADOG_STAGING_KEY", "DATADOG_STAGING_APP_KEY"],
-        });
-      },
-    );
-
-    concurrentTest(
-      "a run can't fetch an extra's secret its Task didn't select",
-      async () => {
-        await startClaimed({ extraConnectors: [datadog] });
-        const { run, claimToken } = await startClaimed({
-          extraConnectors: [{ connectorId: "playwright", vars: {} }],
-        });
+        const { task, run } = await unwrapAsync(
+          postTask({ prompt: "Look around" }),
+        );
+        if (!run || task.workItemId === null) throw new Error("Expected a run");
+        await getDb()
+          .update(tasks)
+          .set({ environmentSelectionJson: storedDatadogExtra })
+          .where(eq(tasks.id, task.id));
+        const claimToken = await claim(task.workItemId, run.id);
+        const workerContextBody = await unwrapAsync(
+          workerContext(run.id, claimToken),
+        );
+        expect(workerContextBody.runtime).not.toHaveProperty("extraConnectors");
         const { error } = await requestSecrets(run.id, claimToken, [
           "DATADOG_STAGING_KEY",
         ]);
         expect(error?.status).toBe(403);
         expect(error?.value).toMatchObject({ code: "SECRET_NOT_REFERENCED" });
+
+        const warn = mock();
+        await loadTaskRunFacts(getDb(), parseUuidV7(task.id), {
+          warn,
+        } as unknown as Logger);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]?.[1])).toContain(
+          'import { datadog } from "@scarn/sdk/connectors"',
+        );
       },
     );
   });
 
   describe("continuations", () => {
-    concurrentTest(
-      "a manual retry keeps the derived config and extras",
-      async () => {
-        const name = await publish();
-        const { task, run, claimToken } = await startClaimed({
-          name,
-          extraConnectors: [datadog],
-        });
-        await fail(run.id, claimToken);
-        const { apiClient, owner } = context();
-        const retried = await unwrapAsync(
-          apiClient.api
-            .tasks({ taskId: task.id })
-            .retry.post(
-              { expectedLatestRunId: run.id },
-              { headers: owner.authHeaders },
-            ),
-        );
-        const after = await getTask(task.id);
-        expect(after.taskExecutionConfigId).toBe(task.taskExecutionConfigId);
-        expect(after.environmentSelection).toEqual(task.environmentSelection);
-        const retryRun = (await runsOf(task.id)).find(
-          (each) => each.id === retried.taskRunId,
-        );
-        if (!retryRun || task.workItemId === null) {
-          throw new Error("Expected the retry run");
-        }
-        expect((await runOf(retryRun.id)).taskExecutionConfigId).toBe(
-          task.taskExecutionConfigId,
-        );
-        const retryContext = await unwrapAsync(
-          workerContext(retryRun.id, await claim(task.workItemId, retryRun.id)),
-        );
-        expect(retryContext.runtime.environment).toMatchObject({
-          kind: "named",
-          name,
-        });
-      },
-    );
+    concurrentTest("a manual retry keeps the derived config", async () => {
+      const name = await publish();
+      const { task, run, claimToken } = await startClaimed({ name });
+      await fail(run.id, claimToken);
+      const { apiClient, owner } = context();
+      const retried = await unwrapAsync(
+        apiClient.api
+          .tasks({ taskId: task.id })
+          .retry.post(
+            { expectedLatestRunId: run.id },
+            { headers: owner.authHeaders },
+          ),
+      );
+      const after = await getTask(task.id);
+      expect(after.taskExecutionConfigId).toBe(task.taskExecutionConfigId);
+      const retryRun = (await runsOf(task.id)).find(
+        (each) => each.id === retried.taskRunId,
+      );
+      if (!retryRun || task.workItemId === null) {
+        throw new Error("Expected the retry run");
+      }
+      expect((await runOf(retryRun.id)).taskExecutionConfigId).toBe(
+        task.taskExecutionConfigId,
+      );
+      const retryContext = await unwrapAsync(
+        workerContext(retryRun.id, await claim(task.workItemId, retryRun.id)),
+      );
+      expect(retryContext.runtime.environment).toMatchObject({
+        kind: "named",
+        name,
+      });
+    });
 
     concurrentTest(
       "an automatic retry runs on the derived config",
@@ -143,7 +139,7 @@ describe("runs of a Task with an environment selection", () => {
           retry: [{ on: ["MergeConflict"], maxAttempts: 2 }],
         });
         const { task, run, claimToken } = await startClaimed(
-          { name, extraConnectors: [datadog] },
+          { name },
           fromStep(step),
         );
         await fail(run.id, claimToken);
@@ -157,9 +153,6 @@ describe("runs of a Task with an environment selection", () => {
         expect((await runOf(latest.id)).taskExecutionConfigId).toBe(
           task.taskExecutionConfigId,
         );
-        expect((await getTask(task.id)).environmentSelection).toEqual(
-          task.environmentSelection,
-        );
       },
     );
 
@@ -167,10 +160,7 @@ describe("runs of a Task with an environment selection", () => {
       "a reply's continuation runs on the derived config",
       async () => {
         const name = await publish();
-        const { task, run, claimToken } = await startClaimed({
-          name,
-          extraConnectors: [datadog],
-        });
+        const { task, run, claimToken } = await startClaimed({ name });
         // A prompt Task ends on hand-over; this one pauses, as a turns Task.
         await getDb()
           .update(tasks)
@@ -202,9 +192,6 @@ describe("runs of a Task with an environment selection", () => {
         if (!latest) throw new Error("Expected a second run");
         expect((await runOf(latest.id)).taskExecutionConfigId).toBe(
           task.taskExecutionConfigId,
-        );
-        expect((await getTask(task.id)).environmentSelection).toEqual(
-          task.environmentSelection,
         );
       },
     );

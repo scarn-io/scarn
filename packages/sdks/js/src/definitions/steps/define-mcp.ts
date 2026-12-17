@@ -136,7 +136,7 @@ type McpHandleData = {
 /** The tools a handle has: a catalog's tool map, or `undefined` before `withTools`. */
 export type McpHandleTools = Record<string, McpTool> | undefined;
 
-interface McpHandleMethods<
+export interface McpHandleMethods<
   TNames extends string,
   TTools extends McpHandleTools,
 > {

@@ -8,10 +8,7 @@ import {
 } from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
 import { taskStatusValues } from "../domain/task-entity";
 import { grantsSchema } from "../domain/grants";
-import {
-  taskEnvironmentInputSchema,
-  taskEnvironmentSelectionSchema,
-} from "./task-environment-selection-contracts";
+import { environmentNameSchema } from "@scarn/core/common/contracts/environment";
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 
@@ -26,8 +23,6 @@ export const taskSchema = z.object({
   name: nonEmptyStringSchema.nullable(),
   /** `null` runs on the repo's own config; shared with the step it came from. */
   taskExecutionConfigId: uuidV7Schema.nullable(),
-  /** The extra connectors the Task adds on top of its environment's; null when none. */
-  environmentSelection: taskEnvironmentSelectionSchema.nullable(),
   inputJson: anyJsonValueSchema.nullable(),
   /** The pipeline node's `retry` list, when a step visit created the Task. */
   retryJson: anyJsonValueSchema.nullable(),
@@ -50,6 +45,27 @@ export const taskSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
+
+/**
+ * What a person chooses about a new Task's environment. Extra connectors
+ * were removed; a request still sending `extraConnectors` gets a 422 that
+ * names their replacement.
+ */
+export const taskEnvironmentInputSchema = z.strictObject(
+  {
+    /** A named environment to run in instead of the step's own or the repo default. */
+    name: environmentNameSchema.optional(),
+  },
+  {
+    error: (issue) =>
+      issue.code === "unrecognized_keys" &&
+      issue.keys.includes("extraConnectors")
+        ? 'Extra connectors were removed: mount the connector in the step\'s `mcps` (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the project'
+        : undefined,
+  },
+);
+
+export type TaskEnvironmentInput = z.input<typeof taskEnvironmentInputSchema>;
 
 const createTaskSharedShape = {
   projectId: uuidV7Schema,

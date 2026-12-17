@@ -119,6 +119,14 @@ export default async function ProjectSettingsPage({
     ? secretsResponse.data
     : [];
 
+  const secretUsagesResponse = await scarnApiClient.api
+    .projects({ projectId })
+    ["secret-usages"].get({ headers: requestHeaders });
+
+  const secretUsages = Array.isArray(secretUsagesResponse.data)
+    ? secretUsagesResponse.data
+    : [];
+
   const mcpConnectionsResponse = await scarnApiClient.api
     .projects({ projectId })
     ["mcp-connections"].get({ headers: requestHeaders });
@@ -133,6 +141,14 @@ export default async function ProjectSettingsPage({
 
   const mcpPresets = Array.isArray(mcpPresetsResponse.data)
     ? mcpPresetsResponse.data
+    : [];
+
+  const connectorsResponse = await scarnApiClient.api
+    .projects({ projectId })
+    .connectors.get({ headers: requestHeaders });
+
+  const connectors = Array.isArray(connectorsResponse.data)
+    ? connectorsResponse.data
     : [];
 
   const mcpCallbackError =
@@ -243,7 +259,11 @@ export default async function ProjectSettingsPage({
           save them. A worker that sets the same name in its own{" "}
           <code>.scarn/.env</code> uses its value instead.
         </Typography>
-        <ProjectSecretsPanel projectId={projectId} initialSecrets={secrets} />
+        <ProjectSecretsPanel
+          projectId={projectId}
+          initialSecrets={secrets}
+          usages={secretUsages}
+        />
       </Stack>
       <Stack spacing={2}>
         <Typography variant="h6">MCP connections</Typography>
@@ -257,6 +277,7 @@ export default async function ProjectSettingsPage({
           projectId={projectId}
           initialConnections={mcpConnections}
           presets={mcpPresets}
+          connectors={connectors}
           callbackError={mcpCallbackError}
         />
       </Stack>

@@ -83,17 +83,20 @@ export function createToolCallFixtureServer(hooks: {
  * A stateless Streamable HTTP endpoint at `/mcp`. `failFirstRequests` answers
  * the first N POSTs with 503 (a connection failure before `initialize`), and
  * `dropToolCalls` answers every `tools/call` with 500 after counting it (a
- * failure after the request went out).
+ * failure after the request went out). `requestHeaders` holds every
+ * request's headers.
  */
 export function serveToolCallFixtureOverHttp(options: {
   failFirstRequests?: number;
   dropToolCalls?: boolean;
 }) {
   const calls: string[] = [];
+  const requestHeaders: Headers[] = [];
   let posts = 0;
   const httpServer = Bun.serve({
     port: 0,
     async fetch(request) {
+      requestHeaders.push(request.headers);
       if (new URL(request.url).pathname !== "/mcp") {
         return new Response("not found", { status: 404 });
       }
@@ -127,6 +130,7 @@ export function serveToolCallFixtureOverHttp(options: {
   return {
     url: `http://127.0.0.1:${String(httpServer.port)}/mcp`,
     calls,
+    requestHeaders,
     stop: () => httpServer.stop(true),
   };
 }

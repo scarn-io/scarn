@@ -10,7 +10,6 @@ import {
   type ResolvedEnvironment,
   type ResolvedEnvironmentRefInput,
 } from "./environment";
-import { ConnectorVarsMissing, findMissingConnectorVars } from "./connectors";
 
 const DEVCONTAINER_DISCOVERY_PATHS = [
   ".devcontainer/devcontainer.json",
@@ -30,16 +29,22 @@ type NamedEnvironmentContent = Extract<
   { content: unknown }
 >["content"];
 
-const namedContentAsInline = ({
-  runtime,
-  vars,
-  connectors,
-}: NamedEnvironmentContent) => ({
+const namedContentAsInline = ({ runtime, vars }: NamedEnvironmentContent) => ({
   kind: "inline" as const,
   ...(runtime === undefined ? {} : { runtime }),
   ...(vars === undefined ? {} : { envJson: vars }),
-  ...(connectors === undefined ? {} : { connectors }),
 });
+
+/**
+ * Drops the `connectors` a server older than their removal still sends on
+ * an inline environment; nothing turns them on any more.
+ */
+const withoutLegacyConnectors = (ref: ResolvedEnvironmentRefInput) => {
+  if (ref === null || !("connectors" in ref)) return ref;
+  return Object.fromEntries(
+    Object.entries(ref).filter(([key]) => key !== "connectors"),
+  );
+};
 
 const namedEnvironmentEnvelopeSchema = z.union([
   z.object({
@@ -75,7 +80,7 @@ export function readEnvironmentDefinition(
   const parsedRef = inlineEnvironmentReadSchema.safeParse(
     ref?.kind === "named" && "content" in ref
       ? namedContentAsInline(ref.content)
-      : ref,
+      : withoutLegacyConnectors(ref),
   );
   if (!parsedRef.success) {
     return new EnvironmentInvalid(
@@ -91,18 +96,12 @@ export function readEnvironmentDefinition(
   const reference = parsedRef.data;
   const runtime = reference?.runtime;
   const envVars = reference?.envJson ?? [];
-  const connectors = reference?.connectors ?? [];
-  const missing = findMissingConnectorVars(connectors, envVars);
-  if (missing.length > 0) {
-    return new ConnectorVarsMissing(named?.label, missing);
-  }
 
   return {
     source: named ? "named" : (reference?.kind ?? "repo-default"),
     ...(named ? { name: named.name } : {}),
     ...(runtime === undefined ? {} : { runtime }),
     envVars,
-    connectors,
   };
 }
 

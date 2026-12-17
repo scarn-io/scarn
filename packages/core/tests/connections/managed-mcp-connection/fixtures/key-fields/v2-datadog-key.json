@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "method": "keys",
+  "optionChoices": { "site": "us5.datadoghq.com" },
+  "keyFields": {
+    "apiKey": { "project": "DD_API_KEY" },
+    "appKey": { "project": "DD_APPLICATION_KEY" }
+  },
+  "expected": {
+    "optionChoices": { "site": "us5.datadoghq.com" },
+    "keyFields": {
+      "apiKey": { "project": "DD_API_KEY" },
+      "appKey": { "project": "DD_APPLICATION_KEY" }
+    }
+  }
+}

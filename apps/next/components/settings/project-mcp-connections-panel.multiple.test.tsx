@@ -39,6 +39,9 @@ const disconnected: Partial<ManagedConnectionContract> = {
 const card = (view: ReturnType<typeof renderPanel>, label: string) =>
   within(view.getByRole("region", { name: `${label} connection` }));
 
+const connectorRow = (view: ReturnType<typeof renderPanel>, label: string) =>
+  within(view.getByRole("region", { name: `${label} connector` }));
+
 /** Several connections in one project: one card each, each acting on its own. */
 describe("ProjectMcpConnectionsPanel with several connections", () => {
   beforeEach(() => {
@@ -67,16 +70,15 @@ describe("ProjectMcpConnectionsPanel with several connections", () => {
     ).toBeTruthy();
   });
 
-  test("the add menu lists only presets with no connection yet", () => {
+  test("a connected connector shows its card instead of its catalog row", () => {
     const view = renderPanel(buildConnection());
 
-    fireEvent.click(view.getByRole("button", { name: "Add connection" }));
-
-    expect(view.getByRole("menuitem", { name: "Acme docs" })).toBeTruthy();
-    expect(view.queryByRole("menuitem", { name: "Notion" })).toBeNull();
+    expect(connectorRow(view, "Acme docs")).toBeTruthy();
+    expect(view.queryByRole("region", { name: "Notion connector" })).toBeNull();
+    expect(card(view, "Notion").getByText("Connected")).toBeTruthy();
   });
 
-  test("a disconnected connection keeps its card and stays out of the add menu", () => {
+  test("a disconnected connection keeps its card and no catalog row", () => {
     const view = renderPanel([
       buildConnection(disconnected),
       buildAcmeConnection(),
@@ -85,18 +87,21 @@ describe("ProjectMcpConnectionsPanel with several connections", () => {
     expect(
       card(view, "Notion").getByRole("button", { name: "Connect Notion" }),
     ).toBeTruthy();
-    expect(view.queryByRole("button", { name: "Add connection" })).toBeNull();
+    expect(view.queryByRole("region", { name: /connector$/ })).toBeNull();
   });
 
-  test("a connection with another name on a preset's MCP URL hides that preset", () => {
+  test("a connection with another name on a preset's MCP URL takes that connector's place", () => {
     const view = renderPanel(
       buildAcmeConnection({ name: "docs", preset: null }),
     );
 
-    fireEvent.click(view.getByRole("button", { name: "Add connection" }));
-
-    expect(view.getByRole("menuitem", { name: "Notion" })).toBeTruthy();
-    expect(view.queryByRole("menuitem", { name: "Acme docs" })).toBeNull();
+    expect(connectorRow(view, "Notion")).toBeTruthy();
+    expect(
+      view.queryByRole("region", { name: "Acme docs connector" }),
+    ).toBeNull();
+    expect(
+      view.getAllByRole("region", { name: "Acme docs connection" }),
+    ).toHaveLength(1);
   });
 
   test("adding a preset starts it by key with its own disclosure", async () => {
@@ -109,8 +114,11 @@ describe("ProjectMcpConnectionsPanel with several connections", () => {
     };
     const view = renderPanel(buildConnection());
 
-    fireEvent.click(view.getByRole("button", { name: "Add connection" }));
-    fireEvent.click(view.getByRole("menuitem", { name: "Acme docs" }));
+    fireEvent.click(
+      connectorRow(view, "Acme docs").getByRole("button", {
+        name: "Connect Acme docs",
+      }),
+    );
     expect(dialog(view).getByText(disclosureFor("Acme docs"))).toBeTruthy();
     fireEvent.click(
       dialog(view).getByRole("button", { name: "Continue to Acme docs" }),

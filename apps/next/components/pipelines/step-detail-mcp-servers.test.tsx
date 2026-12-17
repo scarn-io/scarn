@@ -164,6 +164,7 @@ function makeConnection(
     issuerOrigin: "https://mcp.notion.com",
     suppliedClient: null,
     scopes: null,
+    key: null,
     state: "ready",
     reasonCode: null,
     generation: 1,

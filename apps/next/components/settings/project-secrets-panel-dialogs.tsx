@@ -12,12 +12,13 @@ import {
   Stack,
 } from "@mui/material";
 import type { ProjectSecretContract } from "@scarn/core/secrets/secret/contracts/project-secret-contracts";
+import type { ProjectSecretUserContract } from "@scarn/api/frontend-contracts";
 import { NameField, TokenField } from "./api-key-form-shared";
 
-const NAME_HELPER_TEXT =
+export const NAME_HELPER_TEXT =
   "Uppercase letters, digits and underscores, like DATADOG_API_KEY.";
 
-const NAME_PLACEHOLDER = "DATADOG_API_KEY";
+export const NAME_PLACEHOLDER = "DATADOG_API_KEY";
 
 /** Decision 7: renaming or deleting is allowed, but environments may still use the old name. */
 function StartupWarning({ name }: { name: string }) {
@@ -29,13 +30,33 @@ function StartupWarning({ name }: { name: string }) {
   );
 }
 
-type DialogStateProps = {
+/** Removing a secret's name breaks the key connections reading it until they're saved again. */
+function ConnectionsWarning({
+  name,
+  usedBy,
+}: {
+  name: string;
+  usedBy: ProjectSecretUserContract[];
+}) {
+  if (usedBy.length === 0) return null;
+  const labels = usedBy.map((user) => user.label).join(", ");
+  return (
+    <Alert severity="warning">
+      {usedBy.length === 1 ? "The connection" : "The connections"} {labels}{" "}
+      {usedBy.length === 1 ? "reads" : "read"} <code>{name}</code> and will need
+      to be connected again with another secret.
+    </Alert>
+  );
+}
+
+export type DialogStateProps = {
   isSaving: boolean;
   errorMessage: string | null;
   onClose: () => void;
 };
 
-function SecretFormDialog({
+/** The dialog + form shell every secret dialog shares (project and user secrets). */
+export function SecretFormDialog({
   title,
   submitLabel,
   submitColor = "primary",
@@ -161,10 +182,12 @@ export function ReplaceProjectSecretValueDialog({
 
 export function RenameProjectSecretDialog({
   secret,
+  usedBy = [],
   onConfirm,
   ...props
 }: DialogStateProps & {
   secret: ProjectSecretContract;
+  usedBy?: ProjectSecretUserContract[];
   onConfirm: (name: string) => void;
 }) {
   const [name, setName] = useState(secret.name);
@@ -181,6 +204,7 @@ export function RenameProjectSecretDialog({
       }}
     >
       <StartupWarning name={secret.name} />
+      <ConnectionsWarning name={secret.name} usedBy={usedBy} />
       <NameField
         placeholder={NAME_PLACEHOLDER}
         value={name}
@@ -194,10 +218,12 @@ export function RenameProjectSecretDialog({
 
 export function DeleteProjectSecretDialog({
   secret,
+  usedBy = [],
   onConfirm,
   ...props
 }: DialogStateProps & {
   secret: ProjectSecretContract;
+  usedBy?: ProjectSecretUserContract[];
   onConfirm: () => void;
 }) {
   return (
@@ -210,6 +236,7 @@ export function DeleteProjectSecretDialog({
       onSubmit={onConfirm}
     >
       <StartupWarning name={secret.name} />
+      <ConnectionsWarning name={secret.name} usedBy={usedBy} />
       <DialogContentText>
         The saved value is gone for good. This can&apos;t be undone.
       </DialogContentText>

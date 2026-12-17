@@ -59,7 +59,7 @@ export type ProbeDryRunEnvironment = (input: {
   environment: LaunchedRuntime;
   /** Null for a launch without an agent. */
   agent: { server: OpencodeServerHandle; version: string } | null;
-  /** The MCP startup gate's servers: the step `mcps` keys plus connectors. */
+  /** The MCP startup gate's servers: the step `mcps` keys. */
   mcpServerNames: readonly string[];
 }) => Promise<DryRunEnvironmentHealth>;
 
@@ -127,7 +127,6 @@ export async function runInDryRunEnvironment<T>(input: {
       agent: agent && server ? { server, version: agent.version } : null,
       mcpServerNames: mcpStartupGateServers({
         stepMcpServerKeys: Object.keys(input.launchInput.opencodeMcpJson ?? {}),
-        connectors: environment.resolvedEnvironment.connectors,
       }),
     });
     const result = await input.run(server, environment);

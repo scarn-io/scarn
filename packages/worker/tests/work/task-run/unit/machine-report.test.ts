@@ -264,4 +264,69 @@ describe("worker machine report", () => {
     const claim = requests.find(({ path }) => path === "/api/task-runs/claims");
     expect(JSON.parse(claim?.body ?? "{}")).not.toHaveProperty("machineId");
   });
+
+  test("sends the project's machine overrides by name, never their values", async () => {
+    const localEnv: Record<string, string> = {
+      DD_API_KEY: "synthetic-dd-api-key-4c1e",
+      DD_APPLICATION_KEY: "synthetic-dd-app-key-90ab",
+    };
+    let signalOptions: WorkSignalClientOptions | undefined;
+    const setup = await buildProjectWorkSetup(
+      {
+        projectId: PROJECT_ID,
+        baseUrl,
+        readLocalEnv: () => Promise.resolve({ ...localEnv }),
+      },
+      {
+        createWorkerClient: (url, options) =>
+          createTaskPlaneWorkerClient(url, {
+            ...options,
+            resolveUserId: () => Promise.resolve(USER_ID),
+          }),
+        createRunTracker,
+        artifactStore: {} as never,
+        runtimeEnvironmentOrchestrator: {
+          launch: vi.fn(() => Promise.reject(new Error("Not used"))),
+        },
+        agentRunner: {} as never,
+        sleep: () => Promise.resolve(),
+        logger: { debug: vi.fn(), log: vi.fn(), error: vi.fn() },
+        machine: createMachineReporter({
+          machineId: MACHINE_ID,
+          env: {},
+          homeDir: credentialHome,
+        }),
+        createWorkSignalClient: (options) => {
+          signalOptions = options;
+          return {
+            start: async () => (await options.fetchToken()) !== null,
+            wake: () => new Promise<void>(() => {}),
+            isConnected: () => true,
+            disconnected: () => new Promise<void>(() => {}),
+            stop: () => undefined,
+          };
+        },
+      },
+    );
+    delete localEnv["DD_APPLICATION_KEY"];
+    await signalOptions?.fetchToken();
+    setup.close();
+
+    const tokenBodies = requests
+      .filter(({ path }) => path.endsWith("/work-signal-token"))
+      .map(({ body }) => JSON.parse(body) as Record<string, unknown>);
+    expect(tokenBodies.map((body) => body["connectorOverrides"])).toEqual([
+      [
+        {
+          connectorId: "datadog",
+          methodId: "keys",
+          envNames: ["DD_API_KEY", "DD_APPLICATION_KEY"],
+        },
+      ],
+      [],
+    ]);
+    const sent = requests.map(({ body }) => body).join("\n");
+    expect(sent).not.toContain("synthetic-dd-api-key-4c1e");
+    expect(sent).not.toContain("synthetic-dd-app-key-90ab");
+  });
 });

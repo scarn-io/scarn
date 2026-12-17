@@ -165,7 +165,7 @@ export function renderDryRunReport(
   }
 
   if (report.mcpServers.length === 0) {
-    reporter.info("MCP servers: no connectors or step MCP servers");
+    reporter.info("MCP servers: no step MCP servers");
   } else {
     for (const server of report.mcpServers) {
       const line = `MCP ${server.name}: ${server.status}${

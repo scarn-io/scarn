@@ -54,6 +54,16 @@ describe("githubIssueImport auth", () => {
     expect(envJsonOf(spec)).toBeNull();
   });
 
+  test("a key connection names only the connection; no token reaches a worker", () => {
+    const spec = stepWith({ type: "apiKey", connection: "github-issues" });
+    expect(spec.opencodeMcpJson?.["github"]).toEqual({
+      type: "remote",
+      url: GITHUB_URL,
+      auth: { connection: "github-issues" },
+    });
+    expect(envJsonOf(spec)).toBeNull();
+  });
+
   test("a literal token throws", () => {
     expect(() =>
       stepWith({

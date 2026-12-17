@@ -129,7 +129,6 @@ describe("run-offer gate with connection auth", () => {
           source: "repo-default",
           runtime: { kind: "managed", id: "bun1" },
           envVars: [],
-          connectors: [],
         },
         health: {
           containerHealth: { status: "running", healthy: true },

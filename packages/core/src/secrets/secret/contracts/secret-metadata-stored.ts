@@ -9,7 +9,8 @@ import { createStoredReader } from "@scarn/core/lib/db/stored-json";
  * Structural only: the write-side rules (a valid, lowercased email; a
  * trimmed, non-empty GitHub login) are not re-applied, so tightening them
  * never makes a stored secret unreadable. Unknown keys are stripped. A
- * project secret carries no metadata, so its `metadata_json` is ignored.
+ * project secret or user secret carries no metadata, so its `metadata_json`
+ * is ignored.
  * Each version's shape is frozen here.
  *
  * A breaking change to the stored shape adds a new version, a stored schema
@@ -37,6 +38,7 @@ const storedSecretMetadataV1Schema = z.discriminatedUnion("kind", [
     metadata: storedEmailMetadataV1Schema,
   }),
   z.object({ kind: z.literal("project_secret") }),
+  z.object({ kind: z.literal("user_secret") }),
 ]);
 
 export type StoredSecretMetadata = z.infer<typeof storedSecretMetadataV1Schema>;

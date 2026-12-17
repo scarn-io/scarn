@@ -172,7 +172,7 @@ asks for one. To keep issues arriving without clicking anything,
 
 1. Create an API token on your
    [Atlassian API tokens page](https://id.atlassian.com/manage-profile/security/api-tokens).
-2. In Scarn, open **Account settings → API keys** and fill in **Add Jira API
+2. In Scarn, open **Account → Secrets** and, under **API keys**, fill in **Add Jira API
    key**: a name (for example `Work Jira`), your Atlassian email (for example
    `user@example.com`), the token, and an expiry date.
 3. Set the expiry date to the date Atlassian shows for the token, then click
@@ -276,6 +276,19 @@ Import `Env` from `@scarn/sdk/definitions/steps`. Create the token with
 Atlassian org admin must allow API-token access (or, for the connection, your
 domain) for Atlassian's MCP server.
 
+An `Env.secret` token is sent from the worker. To keep it on the server,
+make a key connection to Atlassian's MCP server and name it instead. Save
+base64 of `email:token` as a project secret first:
+
+```bash
+scarn connections add-key atlassian-key --url https://mcp.atlassian.com/v2/mcp \
+  --header 'Authorization=Basic {credentials}' --field credentials=JIRA_BASIC
+```
+
+```typescript
+auth: { type: "apiKey", connection: "atlassian-key" },
+```
+
 For GitHub, first check whether the project's
 [GitHub App](#connect-the-github-app) covers the repo. If it does, you don't
 need an import or a `GITHUB_TOKEN` secret: the App already keeps issues in
@@ -294,6 +307,15 @@ export const importGitHub = githubIssueImport({
   repos: ["acme/web"],
   auth: { type: "apiKey", token: Env.secret("GITHUB_TOKEN") },
 });
+```
+
+To keep the token off workers, make a key connection to the issues MCP URL
+and use `auth: { type: "apiKey", connection: "github-issues" }` instead:
+
+```bash
+scarn connections add-key github-issues \
+  --url https://api.githubcopilot.com/mcp/x/issues/readonly \
+  --header 'Authorization=Bearer {token}' --field token=GITHUB_TOKEN
 ```
 
 Then push and enable the automation:

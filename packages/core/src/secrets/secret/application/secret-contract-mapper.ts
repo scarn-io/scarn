@@ -38,6 +38,8 @@ export const secretEntityToContract = (
         metadata: { email: entity.metadata.email },
         expiresAt: entity.expiresAt.toISOString(),
       };
+    case "user_secret":
+      return { ...shared, kind: entity.kind, expiresAt: null };
     case "project_secret":
       throw new InvariantViolationError(
         `Secret ${entity.id} is a project secret, not a user's saved key`,

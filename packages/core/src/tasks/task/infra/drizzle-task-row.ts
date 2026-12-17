@@ -2,7 +2,6 @@ import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { tasks } from "@scarn/core/lib/db/schema";
 import type { StoredReadResult } from "@scarn/core/lib/db/stored-json";
 import { PersistenceError } from "@scarn/core/lib/errors";
-import { toStoredTaskEnvironmentSelection } from "../contracts/task-environment-selection-contracts";
 import {
   CURRENT_TASK_SCHEMA_VERSION,
   readStoredTask,
@@ -17,14 +16,12 @@ const optionalUuid = (value: string | null): UuidV7 | null =>
   value === null ? null : parseUuidV7(value);
 
 export const toRow = (task: TaskEntity) => {
-  const { environmentSelection, heldWorkItemChanges, chatConfig, ...props } =
-    task.toJSON();
+  const { heldWorkItemChanges, chatConfig, ...props } = task.toJSON();
   return {
     ...props,
     heldWorkItemChangesJson: heldWorkItemChanges,
     chatConfigJson: chatConfig ?? null,
-    environmentSelectionJson:
-      toStoredTaskEnvironmentSelection(environmentSelection),
+    environmentSelectionJson: null,
     schemaVersion: CURRENT_TASK_SCHEMA_VERSION,
   };
 };
@@ -54,7 +51,6 @@ export const readTaskRow = (row: TaskRow): StoredReadResult<TaskEntity> => {
       toolCallJson: stored.toolCallJson,
       resultSchemaJson: stored.resultSchemaJson,
       taskExecutionConfigId: optionalUuid(row.taskExecutionConfigId),
-      environmentSelection: stored.environmentSelection,
       inputJson: stored.inputJson,
       retryJson: stored.retryJson,
       grants: stored.grants,

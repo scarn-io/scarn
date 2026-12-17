@@ -6,8 +6,6 @@ import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environme
 import type { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import { environmentFitsStep } from "@scarn/core/tasks/task/domain/environment-fits-step";
-import { extraConnectorsFit } from "@scarn/core/tasks/task/domain/extra-connectors-fit";
-import type { ExtraConnector } from "@scarn/core/tasks/task/domain/task-environment-selection";
 import type { TaskKind, TaskRunEntity } from "../domain/task-run-entity";
 import type { TaskRunRepo } from "./task-run-repo";
 
@@ -80,11 +78,9 @@ export const resolveRunEnvironment = async (
 };
 
 /**
- * Decisions 4 and 5 again at startup, because an environment can change
- * after its Task is created: a named environment's resolved version must
- * still fit the step (`environmentFitsStep`), and the Task's extra
- * connectors must still fit the effective environment and the step's
- * `mcps`. A name with no live environment is left to the worker, which
+ * Decision 4 again at startup, because an environment can change after its
+ * Task is created: a named environment's resolved version must still fit
+ * the step (`environmentFitsStep`). A name with no live environment is left to the worker, which
  * fails the run as not found. Returns the first problem as a 422, or
  * `null` when the run can start.
  */
@@ -92,36 +88,16 @@ export const runEnvironmentFitsStep = ({
   environment,
   stepKind,
   stepConfig,
-  extraConnectors,
 }: {
   environment: ResolvedEnvironmentRef;
   stepKind: TaskKind;
   stepConfig: TaskExecutionConfigEntity | null;
-  extraConnectors: readonly ExtraConnector[];
 }): CoreValidationError | null => {
-  if (environment?.kind === "named" && "notFound" in environment) return null;
-  if (environment?.kind === "named") {
-    const misfit = environmentFitsStep({
-      name: environment.name,
-      content: environment.content,
-      stepKind,
-      stepConfig,
-    });
-    if (misfit !== null) return misfit;
-  }
-  if (extraConnectors.length === 0) return null;
-  const effective =
-    environment === null
-      ? {}
-      : environment.kind === "inline"
-        ? {
-            connectors: environment.connectors,
-            vars: environment.envJson ?? [],
-          }
-        : environment.content;
-  return extraConnectorsFit(
-    extraConnectors,
-    effective,
-    Object.keys(stepConfig?.mcp ?? {}),
-  );
+  if (environment?.kind !== "named" || "notFound" in environment) return null;
+  return environmentFitsStep({
+    name: environment.name,
+    content: environment.content,
+    stepKind,
+    stepConfig,
+  });
 };

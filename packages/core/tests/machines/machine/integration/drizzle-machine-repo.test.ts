@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import { machineProjects, machines, projects } from "@/lib/db/schema";
 import { DrizzleMachineRepo } from "@/machines/machine/infra/drizzle-machine-repo";
 import { concurrentTest } from "tests/utils";
+import fixture from "../fixtures/connector-overrides/overrides.json";
 import v1Fixture from "../fixtures/v1.json";
 
 const repo = new DrizzleMachineRepo(noopLogger);
@@ -255,5 +256,74 @@ describe("DrizzleMachineRepo", () => {
         ]);
         expect(projectId).toBeString();
       }),
+  );
+
+  concurrentTest(
+    "stores a report's overrides per project, keeps them when omitted, and counts them",
+    () =>
+      withProject(async (projectId, userId) => {
+        const keys = {
+          connectorId: "datadog",
+          methodId: "keys",
+          envNames: ["DD_API_KEY", "DD_APPLICATION_KEY"],
+        };
+        await repo.recordReport(
+          { ...report(userId, "m-a"), connectorOverrides: [keys] },
+          projectId,
+        );
+        await repo.recordReport(
+          { ...report(userId, "m-b"), connectorOverrides: [] },
+          projectId,
+        );
+        await repo.recordReport(report(userId, "m-c"), projectId);
+        expect(await repo.countOverridesByProject(projectId)).toEqual({
+          datadog: 1,
+        });
+
+        await repo.recordReport(
+          { ...report(userId, "m-b"), connectorOverrides: [keys] },
+          projectId,
+        );
+        await repo.recordReport(report(userId, "m-a"), projectId);
+        expect(await repo.countOverridesByProject(projectId)).toEqual({
+          datadog: 2,
+        });
+
+        await repo.recordReport(
+          { ...report(userId, "m-a"), connectorOverrides: [] },
+          projectId,
+        );
+        expect(await repo.countOverridesByProject(projectId)).toEqual({
+          datadog: 1,
+        });
+      }),
+  );
+
+  concurrentTest("the count skips an unreadable row", () =>
+    withProject(async (projectId, userId) => {
+      await repo.recordReport(report(userId, "m-a"), projectId);
+      await repo.recordReport(report(userId, "m-b"), projectId);
+      await getDb()
+        .update(machineProjects)
+        .set({ connectorOverridesJson: [{ connectorId: "datadog" }] })
+        .where(
+          and(
+            eq(machineProjects.machineId, "m-a"),
+            eq(machineProjects.userId, userId),
+          ),
+        );
+      await getDb()
+        .update(machineProjects)
+        .set({ connectorOverridesJson: fixture.connectorOverridesJson })
+        .where(
+          and(
+            eq(machineProjects.machineId, "m-b"),
+            eq(machineProjects.userId, userId),
+          ),
+        );
+      expect(await repo.countOverridesByProject(projectId)).toEqual({
+        datadog: 1,
+      });
+    }),
   );
 });

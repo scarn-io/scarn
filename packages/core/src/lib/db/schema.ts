@@ -1374,9 +1374,10 @@ export const tasks = appSchema.table(
     ),
     inputJson: jsonb("input_json"),
     retryJson: jsonb("retry_json"),
-    // The Task's extra connectors (`{ schemaVersion, extraConnectors }`);
-    // null when it adds none. An environment override lives in the Task's
-    // derived execution config instead.
+    // Retired: held the Task's extra connectors (`{ schemaVersion,
+    // extraConnectors }`), which were removed. No longer written (new rows
+    // are null); old rows are read only to warn about the connectors they
+    // name (`readStoredTaskRunFacts`). To be dropped in a later migration.
     environmentSelectionJson: jsonb("environment_selection_json"),
     // What the Task's agent may do (`Grant[]`): its step definition's grants
     // when the Task started, plus `read` on `self`.
@@ -2884,6 +2885,7 @@ export const secretKindEnum = pgEnum("secret_kind", [
   "github_token",
   "bitbucket_api_token",
   "project_secret",
+  "user_secret",
 ]);
 
 export const secretValueKindEnum = pgEnum("secret_value_kind", ["static"]);
@@ -2975,6 +2977,7 @@ export const managedConnectionEventTypeEnum = pgEnum(
     "refresh_claim_recovered",
     "launch_registered",
     "authority_lost",
+    "key_saved",
   ],
 );
 
@@ -2997,7 +3000,10 @@ export const managedRevocationOutcomeEnum = pgEnum(
 // `generation` only moves when the grant it serves changes. The row outlives
 // a disconnect as a tombstone so its UUID never rebinds to another account.
 // `connected_by_user_id` references `identity.user.id` by value, like
-// `secrets.updated_by_user_id`.
+// `secrets.updated_by_user_id`. `method` is the connector's sign-in method id
+// (`oauth` for every OAuth connection); a key connection (ADR 0035) holds
+// `key_fields`, references to secrets, never values, and no grant; a custom
+// key connection (no preset) also holds its `key_headers` templates.
 export const managedMcpConnections = appSchema.table(
   "managed_mcp_connections",
   {
@@ -3015,6 +3021,11 @@ export const managedMcpConnections = appSchema.table(
     discovery: jsonb("discovery").notNull().default({}),
     scopes: text("scopes").array(),
     preset: text("preset"),
+    method: text("method").notNull().default("oauth"),
+    optionChoices: jsonb("option_choices").notNull().default({}),
+    keyFields: jsonb("key_fields"),
+    keyHeaders: jsonb("key_headers"),
+    schemaVersion: integer("schema_version").notNull(),
     state: managedConnectionStateEnum("state").notNull(),
     reasonCode: text("reason_code"),
     generation: integer("generation").notNull().default(0),
@@ -3039,13 +3050,23 @@ export const managedMcpConnections = appSchema.table(
       table.resource,
     ),
     check(
+      "managed_mcp_connections_schema_version_check",
+      sql`${table.schemaVersion} >= 1`,
+    ),
+    check(
       "managed_mcp_connections_state_shape_check",
       sql`(${table.state} = 'disconnected' and ${table.activeGrantId} is null and ${table.candidateGrantId} is null and ${table.connectedByUserId} is null)
         or (${table.state} = 'connecting' and ${table.activeGrantId} is null and ${table.candidateGrantId} is null and ${table.connectedByUserId} is null and ${table.reasonCode} is null)
         or (${table.state} = 'awaiting_confirmation' and ${table.activeGrantId} is null and ${table.candidateGrantId} is not null and ${table.connectedByUserId} is null and ${table.reasonCode} is null)
         or (${table.state} = 'ready' and ${table.activeGrantId} is not null and ${table.candidateGrantId} is null and ${table.connectedByUserId} is not null and ${table.reasonCode} is null)
         or (${table.state} = 'ready_with_pending_reconnect' and ${table.activeGrantId} is not null and ${table.candidateGrantId} is not null and ${table.connectedByUserId} is not null and ${table.reasonCode} is null)
-        or (${table.state} = 'reconnect_required' and ${table.activeGrantId} is not null and ${table.connectedByUserId} is not null and ${table.reasonCode} is not null)`,
+        or (${table.state} = 'reconnect_required' and ${table.activeGrantId} is not null and ${table.connectedByUserId} is not null and ${table.reasonCode} is not null)
+        or (${table.state} = 'ready' and ${table.keyFields} is not null and ${table.activeGrantId} is null and ${table.candidateGrantId} is null and ${table.connectedByUserId} is not null and ${table.reasonCode} is null)
+        or (${table.state} = 'reconnect_required' and ${table.keyFields} is not null and ${table.activeGrantId} is null and ${table.candidateGrantId} is null and ${table.connectedByUserId} is not null and ${table.reasonCode} is not null)`,
+    ),
+    check(
+      "managed_mcp_connections_key_fields_shape_check",
+      sql`(${table.keyHeaders} is null or ${table.keyFields} is not null) and (${table.keyFields} is null or (${table.activeGrantId} is null and ${table.candidateGrantId} is null and ${table.state} in ('ready', 'reconnect_required')))`,
     ),
     check(
       "managed_mcp_connections_counters_check",
@@ -3140,6 +3161,24 @@ export const managedOAuthClients = appSchema.table(
   ],
 );
 
+// The confidential OAuth clients Scarn's operator set, one per connector id
+// (plan decision 12 of `docs/plans/connectors-and-connections.md`, amending
+// ADR 0013 decision 44). The client secret is encrypted with the
+// `SecretCipher`, its AAD naming the connector and client ID. Written only
+// by the operator's CLI, never by a route.
+export const managedOAuthConfidentialClients = appSchema.table(
+  "managed_oauth_confidential_clients",
+  {
+    connectorId: text("connector_id").primaryKey(),
+    clientId: text("client_id").notNull(),
+    secretCiphertext: bytea("secret_ciphertext").notNull(),
+    secretIv: bytea("secret_iv").notNull(),
+    secretAuthTag: bytea("secret_auth_tag").notNull(),
+    secretKeyVersion: integer("secret_key_version").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+);
+
 // One trip through the provider's OAuth consent. `completion` says who
 // finishes it: a `server_callback` attempt is bound to the browser session
 // that started it, a `loopback` attempt to a secret held by the CLI. Only
@@ -3209,7 +3248,7 @@ export const managedOAuthAttempts = appSchema.table(
 // One connection a managed launch may use (ADR 0013, Relay). Pins the
 // connection's generation and serving grant at registration; `grant_id` is a
 // value, not a foreign key, so a retired or swept grant leaves the pin behind
-// to fail the authority check. Only digests of the relay capability, the
+// to fail the authority check. A key connection pins no grant (null). Only digests of the relay capability, the
 // claim token and the provider's MCP session ID are stored.
 export const managedMcpLaunchConnections = appSchema.table(
   "managed_mcp_launch_connections",
@@ -3227,7 +3266,7 @@ export const managedMcpLaunchConnections = appSchema.table(
       .references(() => managedMcpConnections.id, { onDelete: "cascade" })
       .notNull(),
     generation: integer("generation").notNull(),
-    grantId: uuid("grant_id").notNull(),
+    grantId: uuid("grant_id"),
     capabilityDigest: bytea("capability_digest").notNull(),
     mcpSessionIdDigest: bytea("mcp_session_id_digest"),
     state: managedLaunchConnectionStateEnum("state").notNull(),
@@ -3396,7 +3435,8 @@ export const machines = appSchema.table(
  * The projects a machine works on. Linked when the machine is issued a
  * work-signal token for the project; `last_polled_at` is when it last polled
  * the project's claim route (null until it does), written at most once a
- * minute.
+ * minute. `connector_overrides_json` is the machine overrides the machine
+ * last reported for the project with a token request.
  */
 export const machineProjects = appSchema.table(
   "machine_projects",
@@ -3407,6 +3447,11 @@ export const machineProjects = appSchema.table(
       .references(() => projects.id, { onDelete: "cascade" })
       .notNull(),
     lastPolledAt: timestamp("last_polled_at", { withTimezone: true }),
+    /**
+     * The machine overrides the machine's `.scarn/.env` for this project
+     * serves (names only, never values); null until a worker reports them.
+     */
+    connectorOverridesJson: jsonb("connector_overrides_json"),
     createdAt: createdAtColumn(),
   },
   (table) => [

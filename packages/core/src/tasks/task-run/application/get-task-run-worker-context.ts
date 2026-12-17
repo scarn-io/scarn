@@ -242,7 +242,6 @@ export const getTaskRunWorkerContext = async (
     chatConversationId,
     conversationId,
     followedTaskId,
-    extraConnectors,
     declaredErrors,
     stepDefinitionKey,
   } = facts;
@@ -334,7 +333,6 @@ export const getTaskRunWorkerContext = async (
     environment,
     stepKind: task.kind,
     stepConfig: taskExecutionConfig,
-    extraConnectors,
   });
   if (misfit !== null) return Result.err(misfit);
 
@@ -377,7 +375,6 @@ export const getTaskRunWorkerContext = async (
       repo: inline.repo,
       healthChecksJson: inline.healthChecksJson,
       opencodeMcpJson: inline.opencodeMcpJson,
-      extraConnectors,
     },
     agentPrompt: {
       sessionTitle: title ? `${title} (${task.id})` : task.id,

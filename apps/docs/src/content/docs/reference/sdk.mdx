@@ -58,7 +58,7 @@ Return a summary and quality score.
 | `healthChecks` | `StepHealthCheck[]`                                                                                                                                             | No       | `cli` checks and non-MCP `tool` checks forced against the environment before the agent is prompted. See [`healthChecks`](#healthchecks)                                                                                                                                                                                                                                                                                                                                         |
 | `features`     | `StepFeature[]`                                                                                                                                                 | No       | Built-in feature plugins (e.g. `Features.notifications()`)                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `status`       | `"draft" \| "active"`                                                                                                                                           | No       | Draft steps are skipped by workers                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `environment`  | `string \| EnvironmentHandle \| { runtime?: RuntimeSpec; vars?: Record<string, EnvEntry> \| (({ input }) => Record<string, EnvEntry>); connectors?: string[] }` | No       | A named environment, by name or by [`defineEnvironment`](#defineenvironmentoptions) handle, or inline runtime, variables and [connectors](/scarn/reference/connectors/); declare before `agentPrompt` and `repo`. A step `mcps` key equal to a connector id is rejected when you define the step (handle) or publish it (name or inline). See [Environments](/scarn/guides/environments/)                                                                                       |
+| `environment`  | `string \| EnvironmentHandle \| { runtime?: RuntimeSpec; vars?: Record<string, EnvEntry> \| (({ input }) => Record<string, EnvEntry>) }` | No       | A named environment, by name or by [`defineEnvironment`](#defineenvironmentoptions) handle, or inline runtime and variables; declare before `agentPrompt` and `repo`. Environments have no connectors: mount a [connector](#scarnsdkconnectors) in `mcps`. See [Environments](/scarn/guides/environments/) |
 | `repo`         | `RepoSpec \| (({ input, result, env }) => RepoSpec)`                                                                                                            | No       | Repository write policy, separate from `environment`; defaults to `Repo.readWrite()`. See [`Repo`](#repo)                                                                                                                                                                                                                                                                                                                                                                       |
 
 ### `agentPrompt`
@@ -464,6 +464,21 @@ Every `McpHandle` method returns a new handle and leaves its receiver unchanged:
 
 See [MCP servers](/scarn/guides/steps/#mcp-servers) for examples of each type, where refs are looked up, how checks are named and serialized, check severity, and what happens when a variable is missing, and [Secrets](/scarn/guides/steps/#secrets) for where the real values live.
 
+### `@scarn/sdk/connectors`
+
+`@scarn/sdk/connectors` exports a ready-made `McpHandle` for each service in the [connector catalog](/scarn/reference/connectors/): `atlassian`, `cloudflareObservability`, `datadog`, `github`, `linear`, `neon`, `netlify`, `notion`, `playwright`, `posthog`, `sentry`, `slack` and `stripe`. Mount one in a step's `mcps` like any other handle:
+
+```typescript
+import { datadog } from "@scarn/sdk/connectors";
+
+defineStep({
+  // …
+  mcps: { datadog },
+});
+```
+
+A handle carries the connector's tool catalog and, when the service signs in, `auth: { connection: "<id>" }`, so the step uses the project's connection; a machine whose `.scarn/.env` holds its own key uses that instead. It also exports `listConnectors()`, `connectorById(id)` and `CONNECTORS`, the catalog itself. See [Connectors](/scarn/reference/connectors/).
+
 ### `healthChecks`
 
 A step's own checks: `cli` checks and `tool` checks on plugin, standalone and built-in tools. MCP checks are declared on the server, in [`defineMcp`](#definemcp)'s `healthChecks`; a step check has no `mcp` field.
@@ -590,7 +605,6 @@ export const frontend = defineEnvironment({
   runtime: Runtime.devcontainer({
     config: ".devcontainer/frontend/devcontainer.json",
   }),
-  connectors: ["playwright"],
   vars: {
     NODE_ENV: "development",
     NPM_TOKEN: Env.secret("NPM_TOKEN"),
@@ -604,9 +618,8 @@ export const frontend = defineEnvironment({
 | `description` | `string`                   | No       | Human-readable description                                                                                             |
 | `runtime`     | `RuntimeSpec`              | No       | Where steps run; see [`Runtime`](#runtime). Omitted means [repository discovery](/scarn/guides/environments/#defaults) |
 | `vars`        | `Record<string, EnvEntry>` | No       | Variables, as [`Env`](#env) entries. A record only: no function form and no `{{input.…}}` templates                    |
-| `connectors`  | `string[]`                 | No       | [Connector](/scarn/reference/connectors/) ids to turn on; `vars` must provide each connector's required variables      |
 
-It returns an `EnvironmentHandle`. Pass it as a step's `environment` instead of the name: the stored step is the same, but the prompt's `env` is typed from the handle's non-secret `vars`, and a host runtime on a `codeStep()` or a step `mcps` key equal to a connector id throws when the step is defined. An environment has no `branch`; set the step's [`repo` `baseBranch`](#repo) instead. `defineEnvironment` itself throws on an invalid name, a static secret, `setup` variables on `Runtime.host()`, an unknown connector id, or a connector whose required variables are missing.
+It returns an `EnvironmentHandle`. Pass it as a step's `environment` instead of the name: the stored step is the same, but the prompt's `env` is typed from the handle's non-secret `vars`, and a host runtime on a `codeStep()` throws when the step is defined. An environment has no `branch`; set the step's [`repo` `baseBranch`](#repo) instead. `defineEnvironment` itself throws on an invalid name, a static secret, `setup` variables on `Runtime.host()`, or `connectors`, which environments no longer take (mount a [connector](#scarnsdkconnectors) in the step's `mcps` instead).
 
 See [Environments](/scarn/guides/environments/#use-a-named-environment) for the guide.
 

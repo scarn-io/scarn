@@ -1,7 +1,15 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import {
+  MANAGED_CONNECTION_OAUTH_METHOD,
+  type ManagedConnectionKeyFields,
+  type ManagedConnectionKeyHeaders,
+} from "../domain/managed-connection-key-fields";
+import type {
+  ManagedConnectionOptionChoices,
+  ManagedConnectionServer,
+} from "../domain/managed-connection-server";
 
 export const managedConnectionStateValues = [
   "disconnected",
@@ -26,6 +34,7 @@ export const managedConnectionReasonCodeValues = [
   "refresh_failed",
   "grant_expired",
   "client_configuration",
+  "secret_missing",
 ] as const;
 
 export type ManagedConnectionReasonCode =
@@ -44,6 +53,7 @@ export type ManagedConnectionTransition =
   | "cancelCandidate"
   | "expire"
   | "requireReconnect"
+  | "useKey"
   | "disconnect";
 
 /** The fields every managed connection carries whatever its state. */
@@ -53,10 +63,21 @@ export type ManagedConnectionEntityBaseProps = {
   /** What `auth: { connection }` refers to; unique per project. */
   name: string;
   label: string;
-  /** The preset key the connection was created from, if any. */
+  /** The preset key (the connector id) the connection was created from, if any. */
   preset: string | null;
+  /** The choice made for each of the connector's options; none when absent. */
+  optionChoices?: ManagedConnectionOptionChoices | undefined;
+  /** The connector's sign-in method id; `oauth` when absent. */
+  method?: string | undefined;
+  /**
+   * A key connection's fields, each pointing at a secret; null (or absent)
+   * for an OAuth connection. Set exactly when the connection serves a key.
+   */
+  keyFields?: ManagedConnectionKeyFields | null | undefined;
+  /** A custom key connection's header templates; null (or absent) otherwise. */
+  keyHeaders?: ManagedConnectionKeyHeaders | null | undefined;
   server: ManagedConnectionServer;
-  /** Goes up only when the grant the connection serves changes. */
+  /** Goes up only when the credential the connection serves changes. */
   generation: number;
   /** Compare-and-set counter: goes up on every transition. */
   version: number;
@@ -74,6 +95,20 @@ export type ManagedConnectionRowProps = ManagedConnectionEntityBaseProps & {
   activeGrantId: UuidV7 | null;
   candidateGrantId: UuidV7 | null;
   connectedByUserId: UuidV7 | null;
+};
+
+/** What a key connection is (re)saved with (decision 9). */
+export type UseKeyInput = {
+  /** An `apiKey` method id of the connection's connector. */
+  method: string;
+  optionChoices: ManagedConnectionOptionChoices;
+  keyFields: ManagedConnectionKeyFields;
+  /** A custom key connection's header templates; omitted for a catalog method. */
+  keyHeaders?: ManagedConnectionKeyHeaders | null | undefined;
+  /** The server the method and choices resolve to. */
+  server: ManagedConnectionServer;
+  savedByUserId: UuidV7;
+  now: Date;
 };
 
 export type ConfirmCandidateInput = {
@@ -114,6 +149,10 @@ export abstract class ManagedConnectionEntityBase {
   public readonly name: string;
   public readonly label: string;
   public readonly preset: string | null;
+  public readonly optionChoices: ManagedConnectionOptionChoices;
+  public readonly method: string;
+  public readonly keyFields: ManagedConnectionKeyFields | null;
+  public readonly keyHeaders: ManagedConnectionKeyHeaders | null;
   public readonly server: ManagedConnectionServer;
   public readonly generation: number;
   public readonly version: number;
@@ -128,6 +167,10 @@ export abstract class ManagedConnectionEntityBase {
     this.name = props.name;
     this.label = props.label;
     this.preset = props.preset;
+    this.optionChoices = props.optionChoices ?? {};
+    this.method = props.method ?? MANAGED_CONNECTION_OAUTH_METHOD;
+    this.keyFields = props.keyFields ?? null;
+    this.keyHeaders = this.keyFields === null ? null : (props.keyHeaders ?? null);
     this.server = props.server;
     this.generation = props.generation;
     this.version = props.version;
@@ -178,6 +221,15 @@ export abstract class ManagedConnectionEntityBase {
     return this.reject("requireReconnect");
   }
 
+  /**
+   * Serves a key (method, choices and fields) in place of whatever the
+   * connection served, bumping `generation` so runs pinned to the old
+   * credential fail at seal.
+   */
+  useKey(_input: UseKeyInput): ManagedConnectionEntity {
+    return this.reject("useKey");
+  }
+
   disconnect(_now: Date): ManagedConnectionEntity {
     return this.reject("disconnect");
   }
@@ -188,6 +240,11 @@ export abstract class ManagedConnectionEntityBase {
 
   /** The ID of the grant the connection serves, if any. */
   abstract get servingGrantId(): UuidV7 | null;
+
+  /** Whether the connection signs in with a key rather than an OAuth grant. */
+  get isKeyConnection(): boolean {
+    return this.keyFields !== null;
+  }
 
   abstract toJSON(): ManagedConnectionRowProps;
 
@@ -201,6 +258,45 @@ export abstract class ManagedConnectionEntityBase {
       version: this.version + 1,
       updatedAt: now,
     };
+  }
+
+  /** The props of the connection once it serves `input`'s key. */
+  protected keyProps(input: UseKeyInput): ManagedConnectionEntityBaseProps {
+    return {
+      ...this.nextProps(input.now, { bumpGeneration: true }),
+      method: input.method,
+      optionChoices: { ...input.optionChoices },
+      keyFields: { ...input.keyFields },
+      keyHeaders: input.keyHeaders ? { ...input.keyHeaders } : null,
+      server: input.server,
+    };
+  }
+
+  /** The props of the connection once it serves nothing: back to OAuth, with no fields. */
+  protected clearedProps(now: Date): ManagedConnectionEntityBaseProps {
+    return {
+      ...this.nextProps(now, { bumpGeneration: true }),
+      method: MANAGED_CONNECTION_OAUTH_METHOD,
+      keyFields: null,
+      keyHeaders: null,
+    };
+  }
+
+  /** OAuth transitions don't apply to a key connection. */
+  protected rejectForKey(transition: ManagedConnectionTransition): void {
+    if (this.isKeyConnection) {
+      this.reject(transition);
+    }
+  }
+
+  /**
+   * A connection serving an OAuth grant must be disconnected before it can
+   * serve a key, so its grant is retired and revoked first.
+   */
+  protected requireKey(transition: ManagedConnectionTransition): void {
+    if (!this.isKeyConnection) {
+      this.reject(transition);
+    }
   }
 
   protected assertCandidate(
@@ -231,6 +327,10 @@ export abstract class ManagedConnectionEntityBase {
       name: this.name,
       label: this.label,
       preset: this.preset,
+      optionChoices: this.optionChoices,
+      method: this.method,
+      keyFields: this.keyFields,
+      keyHeaders: this.keyHeaders,
       server: this.server,
       generation: this.generation,
       version: this.version,
@@ -239,7 +339,7 @@ export abstract class ManagedConnectionEntityBase {
     };
   }
 
-  private reject(transition: ManagedConnectionTransition): never {
+  protected reject(transition: ManagedConnectionTransition): never {
     throw new CoreError({
       code: "MANAGED_CONNECTION_STATE_CONFLICT",
       message: `Cannot ${transition} a managed connection that is ${this.state}`,

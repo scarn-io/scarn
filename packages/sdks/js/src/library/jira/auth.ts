@@ -1,7 +1,9 @@
 /**
  * `JiraAuth`: how `jiraIssueImport` reaches Jira. `oauth` (the default) uses
  * the project's managed Atlassian connection; `apiKey` uses an Atlassian
- * account's email and a scoped API token as Jira Cloud basic auth.
+ * account's email and a scoped API token as Jira Cloud basic auth, or a key
+ * connection whose headers the server fills in (ADR 0034: the token never
+ * reaches a worker).
  */
 import { z } from "zod";
 import { managedConnectionNameSchema } from "../../managed-connections";
@@ -40,7 +42,18 @@ export type JiraApiKey = {
   readonly token: JiraSecretRef;
 };
 
-export type JiraAuth = JiraOAuth | JiraApiKey;
+/**
+ * A key connection to the Atlassian MCP server (`scarn connections add-key`
+ * with URL `https://mcp.atlassian.com/v2/mcp`), e.g. the header
+ * `Authorization: Basic {credentials}` reading a project secret that holds
+ * base64 of `email:token`. The relay sends the header; no worker sees it.
+ */
+export type JiraKeyConnection = {
+  readonly type: "apiKey";
+  readonly connection: string;
+};
+
+export type JiraAuth = JiraOAuth | JiraApiKey | JiraKeyConnection;
 
 // eslint-disable-next-line local/no-unknown-parameter-type -- inspects author values
 function hasKind(value: unknown, kind: string): boolean {
@@ -70,6 +83,12 @@ const secretInheritSchema = z.custom<EnvInherit<true>>(
 const TOKEN_MESSAGE =
   'token must be Env.secret("NAME") or Env.inherit({ secret: true }); a literal token would be stored with the step definition';
 
+/** `apiKey` through a key connection: only the connection's name. */
+const jiraKeyConnectionSchema = z.strictObject({
+  type: z.literal("apiKey"),
+  connection: managedConnectionNameSchema,
+});
+
 export const jiraAuthSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("oauth"),
@@ -96,15 +115,21 @@ export function parseJiraAuth(
   stepKey: string,
   auth: JiraAuth | undefined,
 ): JiraAuth {
-  const parsed = jiraAuthSchema.safeParse(
-    auth?.type === "apiKey"
-      ? {
-          ...auth,
-          email: reviveEnvRef(auth.email),
-          token: reviveEnvRef(auth.token),
-        }
-      : (auth ?? { type: "oauth", connection: DEFAULT_ATLASSIAN_CONNECTION }),
-  );
+  const parsed =
+    auth?.type === "apiKey" && "connection" in auth
+      ? jiraKeyConnectionSchema.safeParse(auth)
+      : jiraAuthSchema.safeParse(
+          auth?.type === "apiKey"
+            ? {
+                ...auth,
+                email: reviveEnvRef(auth.email),
+                token: reviveEnvRef(auth.token),
+              }
+            : (auth ?? {
+                type: "oauth",
+                connection: DEFAULT_ATLASSIAN_CONNECTION,
+              }),
+        );
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const path = issue?.path.join(".") ?? "";

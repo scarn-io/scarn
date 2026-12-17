@@ -74,19 +74,14 @@ export class FakeMcpOAuth {
       ? "none"
       : (options.identityShape ?? "notion");
     this.registrations = new FakeMcpRegistrations(this.slowMs);
-    const suppliedClient = options.suppliedClient ?? null;
-    this.clients = new FakeMcpClients(
-      suppliedClient === null
-        ? (options.clientRegistration ?? "cimd")
-        : "supplied",
-      {
-        registrations: this.registrations,
-        fetchClientMetadata:
-          options.fetchClientMetadata ?? ((url) => fetch(url)),
-        strictRedirects: options.strictRedirects ?? false,
-        suppliedClient,
-      },
-    );
+    this.clients = new FakeMcpClients(FakeMcpClients.modeFor(options), {
+      confidentialClient: options.confidentialClient ?? null,
+      tokenErrorsAsOk: options.tokenErrorsAsOk ?? false,
+      registrations: this.registrations,
+      fetchClientMetadata: options.fetchClientMetadata ?? ((url) => fetch(url)),
+      strictRedirects: options.strictRedirects ?? false,
+      suppliedClient: options.suppliedClient ?? null,
+    });
     this.mcp = new FakeMcpServer({
       ...(options.toolPrefix === undefined
         ? {}
@@ -205,6 +200,7 @@ export class FakeMcpOAuth {
         method: request.method,
         path: url.pathname,
         params,
+        authorization: request.headers.get("authorization"),
       });
 
     const onResource = routes !== "endpoints";
@@ -250,10 +246,9 @@ export class FakeMcpOAuth {
       const grant =
         params["grant_type"] === "refresh_token" ? "refresh" : "exchange";
       record(grant === "refresh" ? "refresh" : "token");
-      const response =
-        grant === "refresh"
-          ? await this.refresh(params)
-          : await this.token(params);
+      const response = await this.clients.answerToken(request, params, () =>
+        grant === "refresh" ? this.refresh(params) : this.token(params),
+      );
       return this.slack === null
         ? response
         : await this.slack.asSlack(response, grant, this.scopes);
@@ -283,6 +278,7 @@ export class FakeMcpOAuth {
         revocation: this.revocation,
         clientMode: this.clients.mode,
         issParameterSupported: this.issParameterSupported,
+        confidentialAuthMethod: this.clients.confidentialAuthMethod,
       }),
       ...this.authorizationServerOverrides,
     };

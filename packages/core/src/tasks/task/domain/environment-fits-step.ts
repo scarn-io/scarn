@@ -1,8 +1,4 @@
 import {
-  connectorMcpCollisionMessage,
-  findConnectorMcpCollisions,
-} from "@scarn/sdk/connectors";
-import {
   describeBaseBranchEnvProblem,
   findBaseBranchEnvProblems,
 } from "@scarn/sdk/repo-config";
@@ -24,9 +20,8 @@ const incompatible = (name: string, reason: string, detail: string) =>
 /**
  * Decision 4: whether the named environment `name` (one version's
  * `content`) can replace a step's environment. A `code` step can't run on a
- * `host` runtime, the step's `mcps` keys can't reuse the environment's
- * connector ids, and every `{{env.X}}` in the step's `repo.baseBranch` must
- * be a non-secret var of the environment. Returns the first problem as a
+ * `host` runtime, and every `{{env.X}}` in the step's `repo.baseBranch`
+ * must be a non-secret var of the environment. Returns the first problem as a
  * 422 `ENVIRONMENT_OVERRIDE_INCOMPATIBLE`, or `null` when it fits. Checked
  * when the Task is created and again at startup against the pinned version.
  */
@@ -46,17 +41,6 @@ export const environmentFitsStep = ({
       name,
       "code_step_host_runtime",
       "a code step can't run on a host runtime",
-    );
-  }
-  const collisions = findConnectorMcpCollisions(
-    content.connectors ?? [],
-    Object.keys(stepConfig?.mcp ?? {}),
-  );
-  if (collisions.length > 0) {
-    return incompatible(
-      name,
-      "connector_mcp_collision",
-      connectorMcpCollisionMessage(collisions),
     );
   }
   const baseBranch = stepConfig?.git?.baseBranch ?? null;

@@ -112,6 +112,7 @@ export const createProjectSecretRoutes = (appContext: AppContext) =>
             secretCipher: appContext.secretCipher,
             timeProvider: appContext.timeProvider,
             usernameReader: appContext.usernameReader,
+            domainEventDispatcher: appContext.domainEventDispatcher,
           },
         ),
     )
@@ -133,5 +134,7 @@ export const createProjectSecretRoutes = (appContext: AppContext) =>
         await deleteProjectSecret(projectSecretParamsSchema.parse(params), {
           userAuthz: auth.userAuthz,
           secretRepo: appContext.secretRepo,
+          domainEventDispatcher: appContext.domainEventDispatcher,
+          timeProvider: appContext.timeProvider,
         }),
     );

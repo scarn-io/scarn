@@ -47,3 +47,20 @@ describe("environment branch", () => {
     );
   });
 });
+
+describe("environment connectors", () => {
+  test.each([
+    ["named environment content", () => environmentContentSchema],
+    ["an inline environment", () => environmentRefSchema],
+  ])("%s rejects connectors on write, naming the import", (_label, schema) => {
+    const parsed = schema().safeParse({
+      kind: "inline",
+      connectors: ["datadog"],
+    });
+    expect(parsed.error?.issues.map((issue) => issue.message)).toEqual([
+      expect.stringContaining(
+        'import { datadog } from "@scarn/sdk/connectors"',
+      ),
+    ]);
+  });
+});

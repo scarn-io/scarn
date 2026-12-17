@@ -46,19 +46,12 @@ describe("environment publication validation", () => {
       "runtime",
     ],
     [
-      "an unknown connector",
-      environmentContent({ connectors: ["not-a-connector"] }),
-      "connectors",
-    ],
-    [
-      "a connector missing a required variable",
-      environmentContent({
+      "connectors, which were removed",
+      {
+        ...environmentContent(),
         connectors: ["datadog"],
-        vars: [
-          { name: "DD_API_KEY", source: "secret", secretName: "DD_API_KEY" },
-        ],
-      }),
-      "DD_APPLICATION_KEY",
+      } as unknown as EnvironmentContentInput,
+      "@scarn/sdk/connectors",
     ],
     [
       "a secret variable with a default",

@@ -148,13 +148,19 @@ const describeRow = (row: SecretRow) => ({
   ownerProjectId: row.ownerProjectId,
 });
 
-const secretNameTakenError = (owner: SecretOwner) =>
+const secretNameTakenMessage = (entity: SecretEntity): string => {
+  if (entity.owner.type === "project") {
+    return "This project already has a secret with that name.";
+  }
+  return entity.kind === "user_secret"
+    ? "You already have a secret with that name."
+    : "You already have a key of this kind with that name.";
+};
+
+const secretNameTakenError = (entity: SecretEntity) =>
   new CoreError({
     code: "SECRET_NAME_TAKEN",
-    message:
-      owner.type === "project"
-        ? "This project already has a secret with that name."
-        : "You already have a key of this kind with that name.",
+    message: secretNameTakenMessage(entity),
     status: 409,
   });
 
@@ -186,7 +192,7 @@ export class DrizzleSecretRepo implements SecretRepo {
       return secretFromRow(row);
     } catch (error) {
       if (isUniqueViolation(error as Error)) {
-        throw secretNameTakenError(entity.owner);
+        throw secretNameTakenError(entity);
       }
       throw error;
     }

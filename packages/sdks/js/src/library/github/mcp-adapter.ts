@@ -26,13 +26,21 @@ export const GITHUB_MCP_KEY = "github";
 export const GITHUB_TOKEN_VAR = "GITHUB_TOKEN";
 export const GITHUB_PAGE_SIZE = 100;
 
-function githubServer(tokenVar: string, vars?: Record<string, EnvEntry>) {
+function githubServer(
+  auth:
+    | { tokenVar: string; vars?: Record<string, EnvEntry> }
+    | { connection: string },
+) {
   return defineMcp({
     type: "remote",
     name: GITHUB_MCP_KEY,
     url: GITHUB_MCP_URL,
-    headers: { Authorization: `Bearer {env:${tokenVar}}` },
-    ...(vars ? { vars } : {}),
+    ...("connection" in auth
+      ? { auth: { connection: auth.connection } }
+      : {
+          headers: { Authorization: `Bearer {env:${auth.tokenVar}}` },
+          ...(auth.vars ? { vars: auth.vars } : {}),
+        }),
   }).withTools(githubTools);
 }
 
@@ -43,18 +51,27 @@ export type GitHubServer = {
 };
 
 /**
- * GitHub's MCP server for `auth`. The token is read by the server's header,
+ * GitHub's MCP server for `auth`. A key connection fills the header on the
+ * server. Otherwise the token is read by the server's header,
  * from a worker variable directly or a project secret declared on the
  * server, so it stays on the worker side of the MCP bridge, out of the
  * step's container.
  */
 export function githubServerFor(auth: GitHubAuth): GitHubServer {
+  if ("connection" in auth) {
+    return { handle: githubServer({ connection: auth.connection }) };
+  }
   const { token } = auth;
   if (token.kind === "inherit") {
-    return { handle: githubServer(token.from ?? GITHUB_TOKEN_VAR) };
+    return {
+      handle: githubServer({ tokenVar: token.from ?? GITHUB_TOKEN_VAR }),
+    };
   }
   return {
-    handle: githubServer(GITHUB_TOKEN_VAR, { [GITHUB_TOKEN_VAR]: token }),
+    handle: githubServer({
+      tokenVar: GITHUB_TOKEN_VAR,
+      vars: { [GITHUB_TOKEN_VAR]: token },
+    }),
   };
 }
 

@@ -34,15 +34,9 @@ describe("starting a run of a Task with an environment selection", () => {
     source: Parameters<typeof postTask>[0],
     created: EnvironmentContentInput,
     changed: EnvironmentContentInput | "deleted",
-    extraConnectors: {
-      connectorId: string;
-      vars: Record<string, never>;
-    }[] = [],
   ) => {
     const name = await publish(created);
-    const { task, run } = await unwrapAsync(
-      postTask(source, { name, extraConnectors }),
-    );
+    const { task, run } = await unwrapAsync(postTask(source, { name }));
     if (!run || task.workItemId === null) throw new Error("Expected a run");
     if (changed === "deleted") await deleteEnvironment(name);
     else await publish(changed, name);
@@ -92,23 +86,6 @@ describe("starting a run of a Task with an environment selection", () => {
   );
 
   concurrentTest(
-    "an environment that gained a connector a step mcps key uses fails to start",
-    async () => {
-      const step = await putStep({
-        opencodeMcpJson: {
-          playwright: { type: "local", command: ["npx", "playwright-mcp"] },
-        },
-      });
-      const { result } = await contextAfterChange(
-        fromStep(step),
-        environmentContent(),
-        environmentContent({ connectors: ["playwright"] }),
-      );
-      expectMisfit(result, "connector_mcp_collision");
-    },
-  );
-
-  concurrentTest(
     "an environment whose base branch var became secret fails to start",
     async () => {
       const stepEnvironment = await publish(
@@ -142,19 +119,6 @@ describe("starting a run of a Task with an environment selection", () => {
         name,
         notFound: true,
       });
-    },
-  );
-
-  concurrentTest(
-    "an extra connector the environment now has fails to start",
-    async () => {
-      const { result } = await contextAfterChange(
-        { prompt: "Look around" },
-        environmentContent(),
-        environmentContent({ connectors: ["playwright"] }),
-        [{ connectorId: "playwright", vars: {} }],
-      );
-      expect422(result, "CONNECTOR_ALREADY_PRESENT");
     },
   );
 });

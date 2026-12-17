@@ -116,8 +116,7 @@ describe("ProjectMcpConnectionsPanel", () => {
     const view = renderPanel(null);
 
     expect(view.getByText("This project has no connections yet.")).toBeTruthy();
-    fireEvent.click(view.getByRole("button", { name: "Add connection" }));
-    fireEvent.click(view.getByRole("menuitem", { name: "Notion" }));
+    fireEvent.click(view.getByRole("button", { name: "Connect Notion" }));
     expect(dialog(view).getByText(DISCLOSURE)).toBeTruthy();
     fireEvent.click(
       dialog(view).getByRole("button", { name: "Continue to Notion" }),
@@ -142,8 +141,7 @@ describe("ProjectMcpConnectionsPanel", () => {
     };
     const view = renderPanel(null);
 
-    fireEvent.click(view.getByRole("button", { name: "Add connection" }));
-    fireEvent.click(view.getByRole("menuitem", { name: "Notion" }));
+    fireEvent.click(view.getByRole("button", { name: "Connect Notion" }));
     fireEvent.click(
       dialog(view).getByRole("button", { name: "Continue to Notion" }),
     );

@@ -61,14 +61,6 @@ describe("buildStartTaskInput", () => {
       environment: { name: "staging" },
     });
     expect(
-      buildStartTaskInput({
-        ...base,
-        mode: "prompt",
-        prompt: "Go",
-        environment: null,
-      }),
-    ).toBeNull();
-    expect(
       buildStartTaskInput({ ...base, mode: "prompt", prompt: "   " }),
     ).toBeNull();
   });

@@ -2,7 +2,14 @@ import type {
   OpenCodeMcpServers,
   ResolvedOpenCodeMcpServers,
 } from "../../../common/contracts/opencode-mcp";
-import { mergeConnectorMcpServers } from "@scarn/sdk/connectors";
+import {
+  connectorById,
+  connectorServerUrls,
+  machineOverrideFor,
+  machineOverrideMethod,
+  type Connector,
+} from "@scarn/sdk/connectors";
+import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
 import { containsBasicPlaceholder } from "@scarn/sdk/opencode-mcp";
 import { ConfigurationError } from "../../../lib/errors";
 import { discoverRepoAgentTools } from "../../../project/agent-tools/infra/discover-repo-agent-tools";
@@ -10,8 +17,11 @@ import type {
   McpEnvRef,
   ResolvedStepEnv,
 } from "../application/resolve-step-env";
-import { logWork } from "../application/work-logger";
-import type { RegisterLaunchServers } from "../contracts/managed-launch-types";
+import { logWork, logWorkWarn } from "../application/work-logger";
+import type {
+  ManagedLaunchResult,
+  RegisterLaunchServers,
+} from "../contracts/managed-launch-types";
 import {
   type ResolvedConnectionAuth,
   resolveStepMcpServers,
@@ -33,28 +43,31 @@ export type StepMcpServerPlan = {
  * ref by key, source and type, plus the disabled and skipped server names —
  * never a definition, which can carry secrets.
  *
- * The environment's `connectors` join under their ids (decision 9); their
- * `{env:NAME}` placeholders read the step env, which the environment's
- * `vars` already cover.
- *
  * An enabled entry with `auth: { connection }` (logged by key, connection,
  * source and the names of the dropped headers) calls `registerManagedLaunch`
  * once with every such entry's resolved URL and every other enabled remote's,
  * which the server checks against the project's connections, and points at
  * the relay entry it returns (see `pointAtManagedRelay`).
  *
+ * A machine override (ADR 0035 decision 9, plan decision 21): an entry whose
+ * connection is a catalog connector, pointed at one of that connector's
+ * URLs, whose host `.scarn/.env` (`hostEnv`) sets every field variable of
+ * one of the connector's `apiKey` methods, calls the server directly with
+ * that method's headers instead of the relay (see `applyMachineOverrides`).
+ * It is named in the registration's `machineOverrides`, so it needs no
+ * project connection. The log names the variables it read, never values.
+ *
  * Throws `McpServerRefNotFoundError`, `McpConnectionAuthNotRemoteError`,
  * whatever `registerManagedLaunch` throws (`ManagedConnectionNotReadyError`,
- * `McpConnectionAuthRejectedError`),
- * or `ConnectorMcpCollision` when a step `mcps` key reuses a connector id;
- * the caller lets each propagate so the launch fails before OpenCode starts.
+ * `McpConnectionAuthRejectedError`); the caller lets each propagate so the launch fails before OpenCode starts.
  */
 export async function planStepMcpServers(input: {
   servers: OpenCodeMcpServers | null | undefined;
-  connectors?: readonly string[] | undefined;
   workspacePath: string;
   sessionId: string;
   registerManagedLaunch?: RegisterLaunchServers | undefined;
+  /** The host's `.scarn/.env`; only these values make a machine override. */
+  hostEnv?: Readonly<Record<string, string>> | undefined;
 }): Promise<StepMcpServerPlan> {
   const tools = await discoverRepoAgentTools(input.workspacePath);
   const {
@@ -106,21 +119,11 @@ export async function planStepMcpServers(input: {
           remotesWithoutAuth,
           registerManagedLaunch: input.registerManagedLaunch,
           sessionId: input.sessionId,
+          hostEnv: input.hostEnv ?? {},
         })
       : [];
-  const connectors = input.connectors ?? [];
-  if (connectors.length > 0) {
-    logWork("runtime", "Connectors added to the step's MCP servers", {
-      sessionId: input.sessionId,
-      connectors,
-    });
-  }
   return {
-    servers: mergeConnectorMcpServers(
-      connectors,
-      servers,
-      Object.keys(input.servers ?? {}),
-    ),
+    servers,
     refs: resolvedRefs.map(({ key, requiredEnv }) => ({ key, requiredEnv })),
     secretValues,
   };
@@ -129,11 +132,57 @@ export async function planStepMcpServers(input: {
 const urlsByKey = (entries: readonly { key: string; url: string }[]) =>
   Object.fromEntries(entries.map(({ key, url }) => [key, { url }]));
 
+type MachineOverrideCandidate = {
+  auth: ResolvedConnectionAuth;
+  connector: Connector;
+};
+
+/**
+ * The connection-auth entries this host can serve with its own key: a
+ * catalog connector's entry pointed at one of its URLs, with every field
+ * variable of one of its `apiKey` methods set in `hostEnv`.
+ */
+function machineOverrideCandidates(
+  connectionAuth: readonly ResolvedConnectionAuth[],
+  hostEnv: Readonly<Record<string, string>>,
+): MachineOverrideCandidate[] {
+  return connectionAuth.flatMap((auth) => {
+    const connector = connectorById(auth.connection);
+    if (
+      connector === undefined ||
+      machineOverrideMethod(connector, hostEnv) === undefined
+    ) {
+      return [];
+    }
+    const resource = normalizeMcpResourceUrl(auth.url);
+    const reachable = connectorServerUrls(connector).map((url) =>
+      normalizeMcpResourceUrl(url),
+    );
+    return resource !== null && reachable.includes(resource)
+      ? [{ auth, connector }]
+      : [];
+  });
+}
+
+/** Whether an override leaves an option to the project connection's choice. */
+const needsConnectionChoices = (
+  candidates: readonly MachineOverrideCandidate[],
+  hostEnv: Readonly<Record<string, string>>,
+) =>
+  candidates.some(({ connector }) =>
+    Object.values(connector.options).some(
+      (option) => option.env === undefined || !hostEnv[option.env]?.trim(),
+    ),
+  );
+
 /**
  * Registers the managed launch with the resolved URLs and replaces each
  * connection-auth server, in place, with its relay entry: the relay URL and
- * the capability as a bearer header, with OpenCode's own OAuth off. Returns
- * the capabilities for the log masker.
+ * the capability as a bearer header, with OpenCode's own OAuth off. A
+ * machine-override server is named in the registration instead and pointed
+ * at the connector's server with the host's own key (see
+ * `applyMachineOverrides`). Returns the capabilities and override keys for
+ * the log masker.
  */
 async function pointAtManagedRelay(input: {
   servers: ResolvedOpenCodeMcpServers;
@@ -141,20 +190,30 @@ async function pointAtManagedRelay(input: {
   remotesWithoutAuth: readonly { key: string; url: string }[];
   registerManagedLaunch: RegisterLaunchServers | undefined;
   sessionId: string;
+  hostEnv: Readonly<Record<string, string>>;
 }): Promise<string[]> {
-  const keys = input.connectionAuth.map(({ key }) => key);
-  if (!input.registerManagedLaunch) {
+  const overrides = machineOverrideCandidates(
+    input.connectionAuth,
+    input.hostEnv,
+  );
+  const overrideKeys = new Set(overrides.map(({ auth }) => auth.key));
+  const relayed = input.connectionAuth.filter(
+    ({ key }) => !overrideKeys.has(key),
+  );
+  const keys = relayed.map(({ key }) => key);
+  if (keys.length > 0 && !input.registerManagedLaunch) {
     throw new Error(
       `MCP servers ${keys.map((key) => `"${key}"`).join(", ")} use a managed connection, which this launch can't register.`,
     );
   }
-  const entries = await input.registerManagedLaunch({
-    entries: urlsByKey(input.connectionAuth),
-    remotesWithoutAuth: urlsByKey(input.remotesWithoutAuth),
+  const registration = await registerLaunch({
+    ...input,
+    relayed,
+    overrides,
   });
   const secretValues: string[] = [];
   for (const key of keys) {
-    const entry = entries[key];
+    const entry = registration.entries[key];
     const server = input.servers[key];
     if (!entry || server?.type !== "remote") {
       throw new Error(
@@ -169,10 +228,122 @@ async function pointAtManagedRelay(input: {
     };
     secretValues.push(entry.capability);
   }
-  logWork("runtime", "Managed connection MCP servers point at the relay", {
-    sessionId: input.sessionId,
-    keys,
+  if (keys.length > 0) {
+    logWork("runtime", "Managed connection MCP servers point at the relay", {
+      sessionId: input.sessionId,
+      keys,
+    });
+  }
+  secretValues.push(
+    ...applyMachineOverrides({
+      servers: input.servers,
+      overrides,
+      hostEnv: input.hostEnv,
+      connectionChoices: registration.connectionChoices,
+      sessionId: input.sessionId,
+    }),
+  );
+  return secretValues;
+}
+
+const NO_REGISTRATION: ManagedLaunchResult = {
+  entries: {},
+  connectionChoices: {},
+};
+
+/**
+ * Registers the launch when a server is relayed, or when an override leaves
+ * an option to the project connection's choice. A registration made only for
+ * those choices that fails is logged, and the overrides fall back to each
+ * option's default.
+ */
+async function registerLaunch(input: {
+  relayed: readonly ResolvedConnectionAuth[];
+  overrides: readonly MachineOverrideCandidate[];
+  remotesWithoutAuth: readonly { key: string; url: string }[];
+  registerManagedLaunch: RegisterLaunchServers | undefined;
+  sessionId: string;
+  hostEnv: Readonly<Record<string, string>>;
+}): Promise<ManagedLaunchResult> {
+  const register = input.registerManagedLaunch;
+  const forChoicesOnly = input.relayed.length === 0;
+  if (
+    !register ||
+    (forChoicesOnly && !needsConnectionChoices(input.overrides, input.hostEnv))
+  ) {
+    return NO_REGISTRATION;
+  }
+  const request = register({
+    entries: urlsByKey(input.relayed),
+    remotesWithoutAuth: urlsByKey(input.remotesWithoutAuth),
+    ...(input.overrides.length > 0
+      ? { machineOverrides: input.overrides.map(({ auth }) => auth.key) }
+      : {}),
   });
+  if (!forChoicesOnly) return await request;
+  try {
+    return await request;
+  } catch (error) {
+    logWorkWarn(
+      "runtime",
+      "Could not read the project connection's options for a machine override; using each option's default",
+      {
+        sessionId: input.sessionId,
+        error: error instanceof Error ? error.message : String(error),
+      },
+    );
+    return NO_REGISTRATION;
+  }
+}
+
+/**
+ * Points each override server, in place, at its connector's server for the
+ * resolved option choices (host variable, then the project connection's
+ * choice, then the default) with the method's headers filled from the
+ * host's variables, OpenCode's own OAuth off. Logs the variable names and
+ * where each option came from; returns the key values for the log masker.
+ */
+function applyMachineOverrides(input: {
+  servers: ResolvedOpenCodeMcpServers;
+  overrides: readonly MachineOverrideCandidate[];
+  hostEnv: Readonly<Record<string, string>>;
+  connectionChoices: ManagedLaunchResult["connectionChoices"];
+  sessionId: string;
+}): string[] {
+  const secretValues: string[] = [];
+  for (const { auth, connector } of input.overrides) {
+    const override = machineOverrideFor(
+      connector,
+      input.hostEnv,
+      input.connectionChoices[auth.key],
+    );
+    const server = input.servers[auth.key];
+    if (!override?.url || server?.type !== "remote") {
+      throw new Error(
+        `MCP server "${auth.key}" can't use this machine's own key for "${auth.connection}".`,
+      );
+    }
+    input.servers[auth.key] = {
+      ...server,
+      url: override.url,
+      headers: override.headers,
+      oauth: false,
+    };
+    secretValues.push(...override.secretValues);
+    logWork("runtime", "MCP server uses this machine's own key", {
+      sessionId: input.sessionId,
+      key: auth.key,
+      connection: auth.connection,
+      method: override.methodId,
+      variables: override.envNames,
+      options: Object.fromEntries(
+        Object.entries(override.choices).map(([name, { source }]) => [
+          name,
+          source,
+        ]),
+      ),
+    });
+  }
   return secretValues;
 }
 

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 3,
+  "method": "custom",
+  "optionChoices": {},
+  "keyFields": {
+    "token": { "project": "ACME_TOKEN" }
+  },
+  "keyHeaders": { "Authorization": "Bearer {token}" },
+  "expected": {
+    "optionChoices": {},
+    "keyFields": {
+      "token": { "project": "ACME_TOKEN" }
+    },
+    "keyHeaders": { "Authorization": "Bearer {token}" }
+  }
+}

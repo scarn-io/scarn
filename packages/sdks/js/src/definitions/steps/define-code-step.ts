@@ -41,7 +41,7 @@ import {
   type RepoSpec,
 } from "./repo";
 import { isEnvironmentHandle } from "../../push/code-step-lookup";
-import { assertNoConnectorMcpCollisions, mergeStepMcps } from "./compile-mcps";
+import { mergeStepMcps } from "./compile-mcps";
 import type { McpHandle } from "./define-mcp";
 import {
   createCodeStepMcpClient,
@@ -155,8 +155,7 @@ export type DefineCodeStepInput<
   /**
    * The MCP servers `fn` calls, built with `defineMcp` (add a catalog with
    * `withTools` for typed methods) and keyed by the step's server key. Each
-   * server's health checks run before `fn`. A key may not reuse a connector
-   * id of the step's environment.
+   * server's health checks run before `fn`.
    */
   mcps?: TMcps;
   /**
@@ -334,7 +333,6 @@ export function codeStep<
     knownEnvironmentVars(config.environment, environment),
     { stepKey: config.key },
   );
-  assertNoConnectorMcpCollisions(config.key, config.environment, config.mcps);
   const mcpFields = mergeStepMcps(config.key, {
     mcps: config.mcps,
     healthChecks: null,
@@ -355,9 +353,7 @@ export function codeStep<
     inputSchemaJson: config.inputSchema
       ? schemaToJson(config.inputSchema)
       : null,
-    resultSchemaJson: effectiveResult
-      ? schemaToJson(effectiveResult)
-      : null,
+    resultSchemaJson: effectiveResult ? schemaToJson(effectiveResult) : null,
     opencodeMcpJson: mcpFields.opencodeMcpJson,
     healthChecksJson: mcpFields.healthChecksJson,
     ...(repo !== undefined ? { repo } : {}),

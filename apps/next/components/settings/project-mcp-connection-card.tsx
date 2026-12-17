@@ -5,6 +5,7 @@ import { Alert, Stack } from "@mui/material";
 import type {
   DisconnectManagedConnectionResponse,
   ManagedConnectionContract,
+  ProjectConnectorContract,
 } from "@scarn/api/frontend-contracts";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
@@ -17,39 +18,62 @@ import {
 import {
   DisconnectConnectionDialog,
   StartConnectionDialog,
+  connectorMethodLabel,
 } from "./project-mcp-connections-dialogs";
+import type { SaveKeyInput } from "./project-mcp-key-connection";
 import { ProjectMcpConnectionTools } from "./project-mcp-connection-tools";
+import { MachineOverridesNote } from "./project-mcp-machine-overrides-note";
 
 export type Flash = { severity: "success" | "info" | "error"; text: string };
 
+export type SaveKeyHandler = (
+  input: SaveKeyInput,
+  handlers: {
+    setSaving: (saving: boolean) => void;
+    setError: (message: string | null) => void;
+    onDone: () => void;
+  },
+) => void;
+
 type OpenDialog =
-  | { kind: "start"; mode: "connect" | "reconnect" }
+  | { kind: "start"; mode: "connect" | "reconnect" | "change" }
   | { kind: "disconnect"; result: DisconnectManagedConnectionResponse | null };
 
 /**
  * One managed MCP connection in project settings: its status card, its
  * pending candidate and its connect, reconnect and disconnect dialogs. Every
  * request it sends names this connection only; `onChange` hands the panel the
- * connection as the API last returned it.
+ * connection as the API last returned it. A key connection (its connector's
+ * connection has fields) shows its method and secrets and is changed, not
+ * reconnected, through the connect dialog's key fields and `onSaveKey`.
  */
 export function ProjectMcpConnectionCard({
   projectId,
   connection,
+  connector,
   removalUrl,
   canManage,
   canListTools,
   onChange,
+  onSaveKey,
+  onChangeCustomKey,
   reload,
   onFlash,
   onSettled,
 }: {
   projectId: string;
   connection: ManagedConnectionContract;
+  /** The catalog connector it was created from, whose options a connect asks for again. */
+  connector?: ProjectConnectorContract;
   /** Where to remove Scarn's access on the service's side, from the connection's preset. */
   removalUrl: string | null;
   canManage: boolean;
   canListTools: boolean;
   onChange: (connection: ManagedConnectionContract) => void;
+  /** Saves the connector's key connection; absent for a custom connection. */
+  onSaveKey?: SaveKeyHandler;
+  /** Opens the custom key connection dialog to change it; absent unless it is one the viewer may change. */
+  onChangeCustomKey?: () => void;
   reload: () => Promise<void>;
   onFlash: (flash: Flash | null) => void;
   /** Called once a confirm, cancel or disconnect went through, to drop the callback's query string. */
@@ -85,7 +109,10 @@ export function ProjectMcpConnectionCard({
     setDialogError(null);
   };
 
-  const handleStart = (mode: "connect" | "reconnect") => {
+  const handleStart = (
+    mode: "connect" | "reconnect",
+    choices: Record<string, string>,
+  ) => {
     const fallback = `Couldn't start connecting to ${label}.`;
     const { preset, name } = connection;
     if (mode === "connect" && preset === null) return;
@@ -95,7 +122,11 @@ export function ProjectMcpConnectionCard({
       mode === "connect" && preset !== null
         ? getBrowserScarnApiClient()
             .api.projects({ projectId })
-            ["mcp-connections"].post({ preset, name })
+            ["mcp-connections"].post(
+              Object.keys(choices).length > 0
+                ? { preset, name, choices }
+                : { preset, name },
+            )
         : connectionApi().reconnect.post();
     void request
       .then(({ data, error }) => {
@@ -186,6 +217,50 @@ export function ProjectMcpConnectionCard({
       });
   };
 
+  const shown =
+    connector?.connection?.id === connection.id
+      ? connector.connection
+      : undefined;
+  const connectionChoices = shown?.optionChoices;
+  const keyMethod = shown?.fields
+    ? connector?.methods.find((method) => method.id === shown.method)
+    : undefined;
+  const servesKey =
+    connection.state === "ready" || connection.state === "reconnect_required";
+  const customKey = connection.preset === null ? connection.key : null;
+  const keyDetails =
+    servesKey && customKey
+      ? {
+          methodLabel: `a key sent to ${connection.resource}`,
+          secrets: Object.entries(customKey.fields).map(
+            ([field, reference]) => ({ field, secret: reference.project }),
+          ),
+        }
+      : servesKey && shown?.fields && connector
+        ? {
+            methodLabel: keyMethod
+              ? connectorMethodLabel(keyMethod, connector.label)
+              : shown.method,
+            secrets: Object.entries(shown.fields).map(([field, reference]) => ({
+              field:
+                keyMethod?.fields.find((each) => each.name === field)?.label ??
+                field,
+              secret: reference.project,
+            })),
+          }
+        : null;
+  const offersKeys =
+    onSaveKey !== undefined &&
+    (connector?.methods.some((method) => method.type === "apiKey") ?? false);
+  const dialogConnector = (mode: "connect" | "reconnect" | "change") => {
+    if (!connector) return undefined;
+    if (mode === "change" || (mode === "connect" && offersKeys)) {
+      return connector;
+    }
+    return mode === "connect" && connector.options.length
+      ? { ...connector, methods: [] }
+      : undefined;
+  };
   const candidate = connection.candidate;
   const isServing =
     connection.state === "ready" ||
@@ -197,16 +272,23 @@ export function ProjectMcpConnectionCard({
         connection={connection}
         removalUrl={removalUrl}
         canManage={canManage}
+        keyDetails={keyDetails}
         tools={
-          isServing && canListTools ? (
-            <ProjectMcpConnectionTools
-              key={`${connection.id}:${String(connection.generation)}`}
-              projectId={projectId}
-              connectionId={connection.id}
+          <>
+            <MachineOverridesNote
               label={label}
-              onNotReady={reloadQuietly}
+              count={connector?.machineOverrides ?? 0}
             />
-          ) : null
+            {isServing && canListTools ? (
+              <ProjectMcpConnectionTools
+                key={`${connection.id}:${String(connection.generation)}`}
+                projectId={projectId}
+                connectionId={connection.id}
+                label={label}
+                onNotReady={reloadQuietly}
+              />
+            ) : null}
+          </>
         }
         onConnect={
           connection.preset === null
@@ -215,9 +297,16 @@ export function ProjectMcpConnectionCard({
                 openDialog({ kind: "start", mode: "connect" });
               }
         }
-        onReconnect={() => {
-          openDialog({ kind: "start", mode: "reconnect" });
-        }}
+        onReconnect={
+          customKey
+            ? (onChangeCustomKey ?? null)
+            : () => {
+                openDialog({
+                  kind: "start",
+                  mode: keyDetails && offersKeys ? "change" : "reconnect",
+                });
+              }
+        }
         onDisconnect={() => {
           openDialog({ kind: "disconnect", result: null });
         }}
@@ -250,12 +339,33 @@ export function ProjectMcpConnectionCard({
         <StartConnectionDialog
           label={label}
           kind={dialog.mode}
+          projectId={projectId}
+          connector={dialogConnector(dialog.mode)}
+          initialChoices={connectionChoices}
+          initialMethodId={shown?.method}
+          initialFields={shown?.fields}
           isSaving={isSaving}
           errorMessage={dialogError}
           onClose={closeDialog}
-          onConfirm={() => {
-            handleStart(dialog.mode);
+          onConfirm={(choices) => {
+            handleStart(
+              dialog.mode === "reconnect" ? "reconnect" : "connect",
+              dialog.mode === "reconnect" ? {} : choices,
+            );
           }}
+          onSaveKey={
+            onSaveKey
+              ? (input) => {
+                  onSaveKey(input, {
+                    setSaving: setIsSaving,
+                    setError: setDialogError,
+                    onDone: () => {
+                      setDialog(null);
+                    },
+                  });
+                }
+              : undefined
+          }
         />
       ) : null}
       {dialog?.kind === "disconnect" ? (

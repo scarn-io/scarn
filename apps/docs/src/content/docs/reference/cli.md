@@ -488,12 +488,12 @@ Pipelines (2)
   jira-import  v1  setup:jira-import
 ```
 
-| Flag                     | Default | Description                                                      |
-| ------------------------ | ------- | ---------------------------------------------------------------- |
-| `--project <owner/slug>` | config  | The project                                                      |
-| `--limit <n>`            | —       | How many pipelines to show                                       |
-| `--json`                 | `false` | Print the pipelines as returned by the API, `setup` included     |
-| `--base-url <url>`       | —       | Override the API server URL                                      |
+| Flag                     | Default | Description                                                  |
+| ------------------------ | ------- | ------------------------------------------------------------ |
+| `--project <owner/slug>` | config  | The project                                                  |
+| `--limit <n>`            | —       | How many pipelines to show                                   |
+| `--json`                 | `false` | Print the pipelines as returned by the API, `setup` included |
+| `--base-url <url>`       | —       | Override the API server URL                                  |
 
 ### `scarn pipelines show <pipeline>`
 
@@ -598,6 +598,57 @@ scarn connections reconnect slack
 | `--no-browser`           | —       | Print the sign-in URL instead of opening a browser       |
 | `--project <owner/slug>` | config  | The project                                              |
 | `--base-url <url>`       | —       | Override the API server URL                              |
+
+### `scarn connections set-key <connector>`
+
+Connect a service that signs in with a key, such as Datadog. Each field of the key method reads a project secret by name. Save the secret first in project settings → Secrets: the CLI only names secrets and never takes a value. Saving again replaces the connection's method, options and secrets. A connection signed in with OAuth must be disconnected first.
+
+```bash
+scarn connections set-key datadog --method token --field token=DD_ACCESS_TOKEN --option site=datadoghq.eu
+```
+
+| Flag                       | Default             | Description                                               |
+| -------------------------- | ------------------- | --------------------------------------------------------- |
+| `--method <id>`            | the only key method | The key method, such as `token` or `keys`                 |
+| `--field <field>=<SECRET>` | —                   | The project secret a field reads; repeat for each field   |
+| `--option <name>=<choice>` | the defaults        | One of the service's options, such as `site=datadoghq.eu` |
+| `--project <owner/slug>`   | config              | The project                                               |
+| `--base-url <url>`         | —                   | Override the API server URL                               |
+
+### `scarn connections add-key <name>`
+
+Connect an MCP server that isn't in the catalog and signs in with a key. Give its full https URL and one or more header templates; each `{field}` placeholder in a template reads the project secret its `--field` names, filled in on every call. Every placeholder needs a `--field` and every `--field` must be used. The CLI only names secrets and never takes a value. Saving again replaces the URL, headers and secrets. Needs the `settings:write` and `secrets:write` permissions, since it chooses where project secrets are sent.
+
+```bash
+scarn connections add-key acme --url https://mcp.acme.example/mcp --header 'Authorization=Bearer {token}' --field token=ACME_TOKEN
+```
+
+| Flag                         | Default  | Description                                                                        |
+| ---------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `--url <url>`                | required | The MCP server's full https URL                                                    |
+| `--header <name>=<template>` | —        | A header and its template, such as `Authorization=Bearer {token}`; repeat for more |
+| `--field <field>=<SECRET>`   | —        | The project secret a `{field}` placeholder reads; repeat for each field            |
+| `--project <owner/slug>`     | config   | The project                                                                        |
+| `--base-url <url>`           | —        | Override the API server URL                                                        |
+
+### `scarn connections overrides`
+
+List the services this machine calls directly with its own key. A service is overridden when the repository's `.scarn/.env` sets every variable of one of its key methods (such as `DD_ACCESS_TOKEN` for Datadog); its steps then call the service directly and skip the project's connection. For each one it prints the method, the variables it reads, and each option's choice and where it came from: `.scarn/.env` (such as `DD_SITE`), the project's connection, or the default. When signed in, it also says how many of the project's machines use their own key for the service. It never prints a key.
+
+```bash
+scarn connections overrides
+```
+
+```text
+datadog (Datadog): method token, reads DD_ACCESS_TOKEN
+  site: datadoghq.eu (from DD_SITE)
+  2 machines in this project use their own key for datadog.
+```
+
+| Flag                     | Default | Description                 |
+| ------------------------ | ------- | --------------------------- |
+| `--project <owner/slug>` | config  | The project                 |
+| `--base-url <url>`       | —       | Override the API server URL |
 
 ---
 
@@ -1189,20 +1240,19 @@ Scarn. The dry run checks out the same base branch as execution, from rules 3–
 environment startup and health, not the step's prompt.
 
 It never fetches project secrets. For each `secret` variable it prints where
-the value would come from, and for each connector and step MCP server its
-startup status:
+the value would come from, and for each step MCP server its startup status:
 
 ```
 Secret DB_PASSWORD (STAGING_DB_PASSWORD): will request from Scarn
-Secret DD_API_KEY: from .scarn/.env
+Secret SERVICE_TOKEN: from .scarn/.env
 MCP datadog: connected
 MCP playwright: failed — <OpenCode's error>
 ```
 
 A server that isn't `connected` is an error line; in a real run it fails with
 `SCARN_CONNECTOR_UNAVAILABLE` (see
-[Failure codes](/scarn/guides/environments/#failure-codes)). With no connectors
-or step MCP servers it prints `MCP servers: no connectors or step MCP servers`.
+[Startup gate](/scarn/guides/environments/#startup-gate)). With no step MCP
+servers it prints `MCP servers: no step MCP servers`.
 
 ---
 
@@ -1428,58 +1478,59 @@ When a command fails, the failure is classified with one of these codes —
 the `code` on the [`cli_command_failed`](/scarn/reference/observability/) event. The process still exits `1`
 unless noted above.
 
-| Code                             | Meaning                                                                                                 |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `not_in_git_repo`                | No directory at or above the current one contains `.git`                                                |
-| `no_origin_remote`               | The repository has no `origin` remote                                                                   |
-| `not_signed_in_noninteractive`   | Not signed in, and the terminal can't run the device login                                              |
-| `session_invalid`                | The API rejected your saved session; run `scarn auth login` again                                       |
-| `device_login_expired`           | The device-flow login expired or timed out before you approved it                                       |
-| `device_login_denied`            | You denied the device-flow login in the browser                                                         |
-| `device_login_failed`            | The device-flow login failed for another reason                                                         |
-| `runtime_download_failed`        | The pinned OpenCode runtime could not be downloaded                                                     |
-| `no_tty`                         | The command needs an interactive terminal                                                               |
-| `opencode_login_failed`          | `opencode auth login` exited with an error, or closed without connecting a provider                     |
-| `project_handoff_unresolved`     | `init` waited 15 minutes and no project for this repo was created                                       |
-| `project_handoff_noninteractive` | No project for this repo, and no interactive terminal to hand off to a browser                          |
-| `no_project_id`                  | `design` couldn't identify the project and none was entered                                             |
-| `no_work_item`                   | No work item was chosen: the picker or the description prompt was cancelled or left blank               |
-| `work_item_create_failed`        | The server rejected creating the work item you described                                                |
-| `no_package_manager`             | Neither `bun` nor `npm` is on your `PATH` to install the builder's dependencies                         |
-| `builder_install_failed`         | Installing the builder's dependencies failed                                                            |
-| `run_queue_failed`               | The run offer could not queue the run                                                                   |
-| `push_failed`                    | `pipelines push` failed: no builder directory, missing dependencies, or the push script exited non-zero |
-| `push_connection_url_mismatch`   | `pipelines push` published, but an MCP server's URL isn't the URL of the connection its `auth` names    |
-| `pipeline_list_failed`           | The server rejected `pipelines list`                                                                    |
-| `automation_request_failed`      | The server rejected an `automations` command, e.g. enabling a work-item automation                      |
-| `automation_schedule_busy`       | `automations run` found a run of the schedule still open, so no Task started                            |
-| `build_failed`                   | `pipelines build` couldn't run: no builder directory, missing dependencies, or no runtime               |
-| `build_check_failed`             | `pipelines build --check` found missing, out-of-date or invalid pipeline JSON                           |
-| `designer_exited_nonzero`        | The designer TUI exited with a non-zero code                                                            |
-| `invalid_usage`                  | The command line was rejected: unknown command or flag, or a missing argument                           |
-| `confirmation_required`          | A command that changes something needs confirmation, and there is no terminal to ask in: pass `--yes`   |
-| `work_item_lookup_failed`        | The server rejected looking up a work item by id, URL or platform key                                   |
-| `body_unreadable`                | The file named by `--body @path` could not be read                                                      |
-| `action_not_found`               | An action's target doesn't exist: the pipeline run, step, attempt, Task or question                     |
-| `action_forbidden`               | The server refused an action because you lack the permission it needs                                   |
-| `action_conflict`                | An action raced a change: a stale Task retry, or a question that is no longer open                      |
-| `action_rejected`                | The server rejected an action in the target's current state, e.g. retrying a pipeline step's Task       |
-| `action_failed`                  | An action failed for another reason; the server's message is on stderr                                  |
-| `worker_already_running`         | `worker start --foreground` found a background worker already running for this instance                 |
-| `worker_start_failed`            | `worker start` spawned the background worker but it did not answer within 15 seconds                    |
-| `worker_base_url_mismatch`       | `worker start --base-url` or `worker add` named another server than the one the instance is bound to    |
-| `worker_not_running`             | A `worker` command needs the instance's background worker and none is running (exit `3`)                |
-| `worker_version_mismatch`        | The running worker is another version or protocol than this CLI; run `worker stop && worker start`      |
-| `worker_unresponsive`            | The worker's process is alive but its control API does not answer                                       |
-| `worker_request_failed`          | The worker answered a control-API request with an error                                                 |
-| `loopback_port_in_use`           | `connections connect` or `reconnect` couldn't listen for the sign-in redirect: the port is in use       |
-| `loopback_timeout`               | No sign-in redirect arrived within 5 minutes                                                            |
-| `loopback_cancelled`             | The sign-in was cancelled with Ctrl-C before the redirect arrived                                       |
-| `connection_not_found`           | `connections reconnect` named a connection the project doesn't have                                     |
-| `connection_request_failed`      | The server rejected a `connections` request; its message is on stderr                                   |
-| `connection_completion_failed`   | Scarn couldn't finish the sign-in, e.g. access wasn't granted or the attempt expired                    |
-| `connection_client_required`     | The server lets Scarn register no client of its own: add `oauth.clientId` to your MCP config            |
-| `unknown`                        | Anything not classified above                                                                           |
+| Code                             | Meaning                                                                                                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `not_in_git_repo`                | No directory at or above the current one contains `.git`                                                                                                               |
+| `no_origin_remote`               | The repository has no `origin` remote                                                                                                                                  |
+| `not_signed_in_noninteractive`   | Not signed in, and the terminal can't run the device login                                                                                                             |
+| `session_invalid`                | The API rejected your saved session; run `scarn auth login` again                                                                                                      |
+| `device_login_expired`           | The device-flow login expired or timed out before you approved it                                                                                                      |
+| `device_login_denied`            | You denied the device-flow login in the browser                                                                                                                        |
+| `device_login_failed`            | The device-flow login failed for another reason                                                                                                                        |
+| `runtime_download_failed`        | The pinned OpenCode runtime could not be downloaded                                                                                                                    |
+| `no_tty`                         | The command needs an interactive terminal                                                                                                                              |
+| `opencode_login_failed`          | `opencode auth login` exited with an error, or closed without connecting a provider                                                                                    |
+| `project_handoff_unresolved`     | `init` waited 15 minutes and no project for this repo was created                                                                                                      |
+| `project_handoff_noninteractive` | No project for this repo, and no interactive terminal to hand off to a browser                                                                                         |
+| `no_project_id`                  | `design` couldn't identify the project and none was entered                                                                                                            |
+| `no_work_item`                   | No work item was chosen: the picker or the description prompt was cancelled or left blank                                                                              |
+| `work_item_create_failed`        | The server rejected creating the work item you described                                                                                                               |
+| `no_package_manager`             | Neither `bun` nor `npm` is on your `PATH` to install the builder's dependencies                                                                                        |
+| `builder_install_failed`         | Installing the builder's dependencies failed                                                                                                                           |
+| `run_queue_failed`               | The run offer could not queue the run                                                                                                                                  |
+| `push_failed`                    | `pipelines push` failed: no builder directory, missing dependencies, or the push script exited non-zero                                                                |
+| `push_connection_url_mismatch`   | `pipelines push` published, but an MCP server's URL isn't the URL of the connection its `auth` names                                                                   |
+| `pipeline_list_failed`           | The server rejected `pipelines list`                                                                                                                                   |
+| `automation_request_failed`      | The server rejected an `automations` command, e.g. enabling a work-item automation                                                                                     |
+| `automation_schedule_busy`       | `automations run` found a run of the schedule still open, so no Task started                                                                                           |
+| `build_failed`                   | `pipelines build` couldn't run: no builder directory, missing dependencies, or no runtime                                                                              |
+| `build_check_failed`             | `pipelines build --check` found missing, out-of-date or invalid pipeline JSON                                                                                          |
+| `designer_exited_nonzero`        | The designer TUI exited with a non-zero code                                                                                                                           |
+| `invalid_usage`                  | The command line was rejected: unknown command or flag, or a missing argument                                                                                          |
+| `confirmation_required`          | A command that changes something needs confirmation, and there is no terminal to ask in: pass `--yes`                                                                  |
+| `work_item_lookup_failed`        | The server rejected looking up a work item by id, URL or platform key                                                                                                  |
+| `body_unreadable`                | The file named by `--body @path` could not be read                                                                                                                     |
+| `action_not_found`               | An action's target doesn't exist: the pipeline run, step, attempt, Task or question                                                                                    |
+| `action_forbidden`               | The server refused an action because you lack the permission it needs                                                                                                  |
+| `action_conflict`                | An action raced a change: a stale Task retry, or a question that is no longer open                                                                                     |
+| `action_rejected`                | The server rejected an action in the target's current state, e.g. retrying a pipeline step's Task                                                                      |
+| `action_failed`                  | An action failed for another reason; the server's message is on stderr                                                                                                 |
+| `worker_already_running`         | `worker start --foreground` found a background worker already running for this instance                                                                                |
+| `worker_start_failed`            | `worker start` spawned the background worker but it did not answer within 15 seconds                                                                                   |
+| `worker_base_url_mismatch`       | `worker start --base-url` or `worker add` named another server than the one the instance is bound to                                                                   |
+| `worker_not_running`             | A `worker` command needs the instance's background worker and none is running (exit `3`)                                                                               |
+| `worker_version_mismatch`        | The running worker is another version or protocol than this CLI; run `worker stop && worker start`                                                                     |
+| `worker_unresponsive`            | The worker's process is alive but its control API does not answer                                                                                                      |
+| `worker_request_failed`          | The worker answered a control-API request with an error                                                                                                                |
+| `loopback_port_in_use`           | `connections connect` or `reconnect` couldn't listen for the sign-in redirect: the port is in use                                                                      |
+| `loopback_timeout`               | No sign-in redirect arrived within 5 minutes                                                                                                                           |
+| `loopback_cancelled`             | The sign-in was cancelled with Ctrl-C before the redirect arrived                                                                                                      |
+| `connection_not_found`           | `connections reconnect` named a connection the project doesn't have                                                                                                    |
+| `connection_request_failed`      | The server rejected a `connections` request; its message is on stderr                                                                                                  |
+| `connection_completion_failed`   | Scarn couldn't finish the sign-in, e.g. access wasn't granted or the attempt expired                                                                                   |
+| `connection_client_required`     | The server lets Scarn register no client of its own: add `oauth.clientId` to your MCP config                                                                           |
+| `connection_key_invalid`         | `connections set-key` named an unknown service, method, field or option choice, or a field was missing; `add-key` had a placeholder without a field or an unused field |
+| `unknown`                        | Anything not classified above                                                                                                                                          |
 
 These are the CLI's own failures. A Task run the worker aborts has its own error code on the server: a run
 aborted by [`scarn worker stop --force`](#scarn-worker-stop) fails with `WORKER_STOPPED`. A run whose base

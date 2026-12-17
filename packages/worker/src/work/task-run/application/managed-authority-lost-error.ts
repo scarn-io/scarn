@@ -17,8 +17,7 @@ export const MANAGED_CONNECTION_AUTHORITY_LOST_ERROR_NAME =
  * accepted for a whole lease, so the server stopped relaying the run's calls.
  */
 export type ManagedAuthorityAbortReason =
-  | ManagedAuthorityLossReason
-  | "control_lost";
+  ManagedAuthorityLossReason | "control_lost";
 
 /**
  * Thrown when the run was aborted with the `managed_authority_lost` reason.

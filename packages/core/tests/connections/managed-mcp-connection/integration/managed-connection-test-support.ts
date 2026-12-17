@@ -6,8 +6,11 @@ import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { GuardedMcpPassthrough } from "@/connections/managed-mcp-connection/infra/guarded-mcp-passthrough";
 import { GuardedMcpServerProber } from "@/connections/managed-mcp-connection/infra/guarded-mcp-server-prober";
 import { SdkManagedMcpToolLister } from "@/connections/managed-mcp-connection/infra/sdk-managed-mcp-tool-lister";
-import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
-import { ManagedConnectionGuards } from "@/connections/managed-mcp-connection/infra/managed-connection-guards";
+import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import {
+  ManagedConnectionGuards,
+  type ManagedConnectionGuardsOptions,
+} from "@/connections/managed-mcp-connection/infra/managed-connection-guards";
 import { McpOAuthProviders } from "@/connections/managed-mcp-connection/infra/mcp-oauth-providers";
 import { ManagedConnectionEntity } from "@/connections/managed-mcp-connection/domain/managed-connection-entity";
 import type {
@@ -28,8 +31,9 @@ import {
 import { createScarnTreaty } from "tests/treaty";
 import { unwrapAsync } from "tests/utils";
 import {
-  presetsWithFake,
+  confidentialPresetsWithFake,
   startConnectionFromDefinition,
+  type HarnessConfidentialClient,
 } from "./managed-connection-fake-presets";
 
 export const MANAGED_CONNECTION_APP_URL = "https://scarn.test";
@@ -89,6 +93,12 @@ export const createManagedConnectionHarness = (
     authorizeProbe?: ManagedOAuthAuthorizeProbe;
     /** Runs the fake like Slack's server, whose endpoint origin the custom-server probe takes for Slack's; needs `suppliedClient`. */
     slackLike?: boolean;
+    /** How the relay's and tool lister's guards resolve hosts and send requests, to stand in for a provider's real hostname. */
+    transport?: ManagedConnectionGuardsOptions["transport"];
+    /** Runs the fake with this confidential client; see {@link confidentialPresetsWithFake}. */
+    confidentialClient?: HarnessConfidentialClient;
+    /** Answers token errors with HTTP 200 and an OAuth `error`, as GitHub does. */
+    tokenErrorsAsOk?: boolean;
   } = {},
 ) => {
   const appUrl = options.appUrl ?? MANAGED_CONNECTION_APP_URL;
@@ -106,6 +116,10 @@ export const createManagedConnectionHarness = (
     fetchClientMetadata,
     clientRegistration,
     ...(supplied === undefined ? {} : { suppliedClient: supplied }),
+    ...(options.confidentialClient === undefined
+      ? {}
+      : { confidentialClient: options.confidentialClient }),
+    ...(options.tokenErrorsAsOk === true ? { tokenErrorsAsOk: true } : {}),
     ...(options.slackLike === true ? { slackLike: true } : {}),
     ...(options.slowMs === undefined ? {} : { slowMs: options.slowMs }),
     ...(options.strictRedirects === undefined
@@ -133,9 +147,20 @@ export const createManagedConnectionHarness = (
       ...(options.loopbackOrigins ?? []),
     ]),
   ];
-  const guards = new ManagedConnectionGuards({ loopbackOrigins });
-  const presets = presetsWithFake(fake, options.presetFakes);
+  const guards = new ManagedConnectionGuards({
+    loopbackOrigins,
+    ...(options.transport === undefined
+      ? {}
+      : { transport: options.transport }),
+  });
+  const routedThroughTransport = options.transport !== undefined;
+  const { presets, confidentialClients } = confidentialPresetsWithFake(
+    fake,
+    options.presetFakes,
+    options.confidentialClient,
+  );
   const appContext = createAppContext({
+    managedConfidentialClients: confidentialClients,
     appUrl,
     apiUrl: null,
     managedOAuthLoopbackOrigins: loopbackOrigins,
@@ -160,9 +185,10 @@ export const createManagedConnectionHarness = (
               timeoutMs: options.outboundTimeoutMs,
             }),
             presets,
+            confidentialClients,
           }),
         }),
-    ...(options.mcp === undefined
+    ...(options.mcp === undefined && !routedThroughTransport
       ? {}
       : {
           managedMcpToolLister: new SdkManagedMcpToolLister({
@@ -170,7 +196,7 @@ export const createManagedConnectionHarness = (
             ...options.mcp,
           }),
         }),
-    ...(options.relay === undefined
+    ...(options.relay === undefined && !routedThroughTransport
       ? {}
       : {
           managedMcpPassthrough: new GuardedMcpPassthrough({
@@ -207,7 +233,7 @@ export const createManagedConnectionHarness = (
       ManagedConnectionEntity.create({
         projectId,
         name: "notion",
-        label: MANAGED_CONNECTION_PRESETS.notion.label,
+        label: requireManagedConnectionPreset("notion").label,
         ...fakeTarget,
         now: clock.now(),
       }),
@@ -227,7 +253,7 @@ export const createManagedConnectionHarness = (
     if (fakeTarget.preset === null) {
       return await startConnectionFromDefinition(appContext, user, projectId, {
         name: "notion",
-        label: MANAGED_CONNECTION_PRESETS.notion.label,
+        label: requireManagedConnectionPreset("notion").label,
         ...fakeTarget,
       });
     }

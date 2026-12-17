@@ -106,7 +106,7 @@ describe("createTaskPlaneWorkerClient managed launch", () => {
     };
     responseBody = { entries };
 
-    expect(await register()).toEqual(entries);
+    expect(await register()).toEqual({ entries, connectionChoices: {} });
     expect(seenBodies).toEqual([{ claimToken: "claim", ...urls }]);
   });
 

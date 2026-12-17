@@ -252,7 +252,7 @@ function CustomConnectionDetails({
 }: {
   connection: ManagedConnectionContract;
 }) {
-  if (connection.preset !== null) return null;
+  if (connection.preset !== null || connection.key !== null) return null;
   return (
     <>
       <Typography variant="body2" color="text.secondary">
@@ -268,16 +268,41 @@ function CustomConnectionDetails({
   );
 }
 
+/** What a key connection's card shows: its method and the secret each field reads. */
+export type KeyConnectionDetails = {
+  methodLabel: string;
+  secrets: { field: string; secret: string }[];
+};
+
+function KeyDetails({ details }: { details: KeyConnectionDetails }) {
+  return (
+    <Stack spacing={0.5} aria-label="Key connection">
+      <Typography variant="body2">
+        Signs in with {details.methodLabel}
+      </Typography>
+      {details.secrets.map(({ field, secret }) => (
+        <Typography key={field} variant="body2" color="text.secondary">
+          {field}: secret <code>{secret}</code>
+        </Typography>
+      ))}
+    </Stack>
+  );
+}
+
 /**
  * One connection's status and actions. `onConnect` is null when the
  * connection can't be started again from settings (it has no preset);
  * `removalUrl` is its preset's removal page, shown with its revocation
  * history. A connection with a supplied client has no browser reconnect.
+ * A key connection (`keyDetails`) shows its method and secrets; its
+ * reconnect action is "Change", which `onReconnect` opens; a null
+ * `onReconnect` offers neither.
  */
 export function ConnectionStatusCard({
   connection,
   removalUrl,
   canManage,
+  keyDetails = null,
   tools,
   onConnect,
   onReconnect,
@@ -286,9 +311,10 @@ export function ConnectionStatusCard({
   connection: ManagedConnectionContract;
   removalUrl: string | null;
   canManage: boolean;
+  keyDetails?: KeyConnectionDetails | null;
   tools?: ReactNode;
   onConnect: (() => void) | null;
-  onReconnect: () => void;
+  onReconnect: (() => void) | null;
   onDisconnect: () => void;
 }) {
   const { label, state } = connection;
@@ -296,6 +322,7 @@ export function ConnectionStatusCard({
   const canConnect =
     onConnect !== null && (state === "disconnected" || state === "connecting");
   const canReconnect =
+    onReconnect !== null &&
     connection.suppliedClient === null &&
     (state === "ready" || state === "reconnect_required") &&
     connection.candidate === null;
@@ -330,6 +357,7 @@ export function ConnectionStatusCard({
             </Typography>
           ) : null}
           <CustomConnectionDetails connection={connection} />
+          {keyDetails ? <KeyDetails details={keyDetails} /> : null}
           {connection.account ? (
             <>
               <Typography variant="body2">
@@ -342,7 +370,7 @@ export function ConnectionStatusCard({
               ) : null}
               <ScopeChips scopes={connection.grantedScopes} label={label} />
             </>
-          ) : state === "disconnected" ? (
+          ) : state === "disconnected" && !keyDetails ? (
             <Typography variant="body2" color="text.secondary">
               No {label} account is connected.
             </Typography>
@@ -387,7 +415,7 @@ export function ConnectionStatusCard({
           ) : null}
           {canReconnect ? (
             <Button variant="outlined" onClick={onReconnect}>
-              Reconnect
+              {keyDetails ? "Change" : "Reconnect"}
             </Button>
           ) : null}
           {canConnect ? (

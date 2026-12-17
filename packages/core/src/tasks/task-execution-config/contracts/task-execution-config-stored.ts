@@ -1,11 +1,12 @@
 import {
   storedEnvironmentFieldsSchema,
-  type storedEnvironmentRuntimeSchema,
+  storedEnvironmentRuntimeSchema,
 } from "@scarn/core/common/contracts/environment";
 import { storedEnvVarsSchema } from "@scarn/core/common/contracts/env-vars";
 import { managedRuntimeIdSchema } from "@scarn/core/common/contracts/managed-runtime";
 import { storedOpenCodeMcpServersSchema } from "@scarn/core/common/contracts/stored-opencode-mcp";
 import { z } from "zod";
+import { isV3BaseBranchTemplate } from "./task-execution-config-stored-v3-base-branch";
 
 /**
  * Read-side schemas for `task_execution_configs` rows, one per
@@ -15,7 +16,23 @@ import { z } from "zod";
  * unreadable. A breaking change to the stored shape adds a new version, a
  * stored schema for it, a `vN → vN+1` converter and a fixture under
  * `tests/tasks/task-execution-config/fixtures/`.
+ *
+ * v3 and v4 inline environments could turn on catalog connectors by id
+ * (`connectors`); v5 has none (a step mounts a connector's handle from
+ * `@scarn/sdk/connectors` in its `mcps`), and a v3/v4 row's connectors are
+ * dropped on read (`task-execution-config-dropped-connectors.ts` names them
+ * for a warning).
  */
+
+/**
+ * Frozen fields of a v3/v4 inline environment, as they stood before
+ * connectors were removed.
+ */
+const storedEnvironmentFieldsV3Schema = z.object({
+  runtime: storedEnvironmentRuntimeSchema.optional(),
+  vars: storedEnvVarsSchema.optional(),
+  connectors: z.array(z.string()).optional(),
+});
 
 /**
  * Frozen copy of the SDK's `healthChecksSchema` (`@scarn/sdk/health-checks`)
@@ -129,7 +146,7 @@ export type TaskExecutionConfigContentV2 = z.output<
 >;
 
 const storedEnvironmentV3Schema = z.discriminatedUnion("kind", [
-  storedEnvironmentFieldsSchema.extend({
+  storedEnvironmentFieldsV3Schema.extend({
     kind: z.literal("inline"),
     branch: z.string().optional(),
   }),
@@ -203,7 +220,7 @@ const storedGitV4Schema = z.discriminatedUnion("mode", [
 
 /** v4 inline environments have no `branch`: it moved to `git.baseBranch`. */
 const storedEnvironmentV4Schema = z.discriminatedUnion("kind", [
-  storedEnvironmentFieldsSchema.extend({ kind: z.literal("inline") }),
+  storedEnvironmentFieldsV3Schema.extend({ kind: z.literal("inline") }),
   z.object({ kind: z.literal("named"), name: z.string() }),
 ]);
 
@@ -218,40 +235,33 @@ export type TaskExecutionConfigContentV4 = z.output<
   typeof storedTaskExecutionConfigV4Schema
 >;
 
-const BASE_BRANCH_TOKEN_PATTERN = /\{\{([^}]+)\}\}/g;
+/** v5 inline environments have no `connectors`. */
+const storedEnvironmentV5Schema = z.discriminatedUnion("kind", [
+  storedEnvironmentFieldsSchema.extend({ kind: z.literal("inline") }),
+  z.object({ kind: z.literal("named"), name: z.string() }),
+]);
 
-/**
- * Whether `template` passes the SDK's `repoBaseBranchSchema`
- * (`@scarn/sdk/repo-config`) as it stood when v3 rows were written. Frozen
- * here so converting a v3 row can't change when the write rule does: at most
- * 255 characters, a single line, only `{{input.…}}`, `{{env.NAME}}` and
- * `{{workItem.platformKey}}` tokens, and a valid branch name by
- * `git check-ref-format --branch` once each token stands for a plain segment.
- */
-const isV3BaseBranchTemplate = (template: string): boolean => {
-  if (template.length > 255 || /[\r\n]/.test(template)) return false;
-  for (const match of template.matchAll(BASE_BRANCH_TOKEN_PATTERN)) {
-    const [root = "", ...rest] = (match[1] ?? "").split(".");
-    const allowed =
-      root === "input" ||
-      (root === "env" && rest.length === 1 && rest[0] !== "") ||
-      (root === "workItem" && rest.length === 1 && rest[0] === "platformKey");
-    if (!allowed) return false;
+export const storedTaskExecutionConfigV5Schema = z.object({
+  environment: storedEnvironmentV5Schema.nullable(),
+  git: storedGitV4Schema.nullable(),
+  mcp: storedOpenCodeMcpServersSchema.nullable(),
+  healthChecks: storedHealthChecksV1Schema.nullable(),
+});
+
+export type TaskExecutionConfigContentV5 = z.output<
+  typeof storedTaskExecutionConfigV5Schema
+>;
+
+/** Drops an inline environment's connectors; nothing turns them on any more. */
+export const convertTaskExecutionConfigV4ToV5 = (
+  content: TaskExecutionConfigContentV4,
+): TaskExecutionConfigContentV5 => {
+  if (content.environment?.kind !== "inline") {
+    return { ...content, environment: content.environment };
   }
-  const name = template.replace(BASE_BRANCH_TOKEN_PATTERN, "x");
-  if (name === "" || name === "@") return false;
-  if (name.startsWith("-") || name.startsWith("/")) return false;
-  if (name.endsWith("/") || name.endsWith(".")) return false;
-  if (name.includes("..") || name.includes("//") || name.includes("@{")) {
-    return false;
-  }
-  // eslint-disable-next-line no-control-regex -- git rejects ASCII control characters
-  if (/[\x00-\x20\x7f~^:?*[\\]/.test(name)) return false;
-  return name
-    .split("/")
-    .every(
-      (component) => !component.startsWith(".") && !component.endsWith(".lock"),
-    );
+  const environment = { ...content.environment };
+  delete environment.connectors;
+  return { ...content, environment };
 };
 
 /**
@@ -317,10 +327,17 @@ export const convertTaskExecutionConfigV1ToV2 = (
       : content.git,
 });
 
-export const CURRENT_TASK_EXECUTION_CONFIG_SCHEMA_VERSION = 4;
+export const CURRENT_TASK_EXECUTION_CONFIG_SCHEMA_VERSION = 5;
+
+/**
+ * The schema version mixed into `content_hash`. It stays 4: v5 only removed
+ * inline `connectors`, so content without them hashes as it did and
+ * deduplicates against rows written before.
+ */
+export const TASK_EXECUTION_CONFIG_HASH_SCHEMA_VERSION = 4;
 
 /** The config content in the current version's shape. */
-export type TaskExecutionConfigContent = TaskExecutionConfigContentV4;
+export type TaskExecutionConfigContent = TaskExecutionConfigContentV5;
 export type StoredEnvironment = TaskExecutionConfigContent["environment"];
 export type StoredRuntimeConfig = z.output<
   typeof storedEnvironmentRuntimeSchema
@@ -336,6 +353,7 @@ type TaskExecutionConfigContentByVersion = {
   2: TaskExecutionConfigContentV2;
   3: TaskExecutionConfigContentV3;
   4: TaskExecutionConfigContentV4;
+  5: TaskExecutionConfigContentV5;
 };
 
 /** Every schema version a stored row may carry. */
@@ -381,11 +399,14 @@ export const taskExecutionConfigConverters: {
     ? 2
     : Version extends 2
       ? 3
-      : 4];
+      : Version extends 3
+        ? 4
+        : 5];
 } = {
   1: convertTaskExecutionConfigV1ToV2,
   2: convertTaskExecutionConfigV2ToV3,
   3: convertTaskExecutionConfigV3ToV4,
+  4: convertTaskExecutionConfigV4ToV5,
 };
 
 type StoredContentReader = (
@@ -420,18 +441,25 @@ const readStoredContentByVersion: Record<
       .transform(taskExecutionConfigConverters[1])
       .transform(taskExecutionConfigConverters[2])
       .transform(taskExecutionConfigConverters[3])
+      .transform(taskExecutionConfigConverters[4])
       .safeParse(storedContentOf(columns)),
   2: (columns) =>
     storedTaskExecutionConfigV2Schema
       .transform(taskExecutionConfigConverters[2])
       .transform(taskExecutionConfigConverters[3])
+      .transform(taskExecutionConfigConverters[4])
       .safeParse(storedContentOf(columns)),
   3: (columns) =>
     storedTaskExecutionConfigV3Schema
       .transform(taskExecutionConfigConverters[3])
+      .transform(taskExecutionConfigConverters[4])
       .safeParse(currentStoredContentOf(columns)),
   4: (columns) =>
-    storedTaskExecutionConfigV4Schema.safeParse(
+    storedTaskExecutionConfigV4Schema
+      .transform(taskExecutionConfigConverters[4])
+      .safeParse(currentStoredContentOf(columns)),
+  5: (columns) =>
+    storedTaskExecutionConfigV5Schema.safeParse(
       currentStoredContentOf(columns),
     ),
 };

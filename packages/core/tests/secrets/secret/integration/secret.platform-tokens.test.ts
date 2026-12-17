@@ -71,7 +71,7 @@ describe("/me/secrets with GitHub and Bitbucket tokens", () => {
     expect(created.kind).toBe("github_token");
     expect(created.expiresAt).toBe(daysFromNow(10));
     expect(created.status).toBe("expiring_soon");
-    expect(created.metadata).toEqual({ login: null });
+    expect(created).toMatchObject({ metadata: { login: null } });
   });
 
   concurrentTest(

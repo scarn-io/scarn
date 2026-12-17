@@ -21,10 +21,16 @@ import {
   refreshedAccessToken,
   type RelayAccessTokenDeps,
 } from "./relay-access-token";
+import {
+  managedKeyCredentialOf,
+  managedKeyHeaders,
+} from "./managed-key-headers";
+import type { ManagedKeySecrets } from "./managed-key-secrets";
 import type { ManagedLaunchRepo } from "./managed-launch-repo";
-import type {
-  ManagedMcpPassthrough,
-  ManagedMcpPassthroughResult,
+import {
+  bearerAuthHeaders,
+  type ManagedMcpPassthrough,
+  type ManagedMcpPassthroughResult,
 } from "./managed-mcp-passthrough";
 
 /** Request bodies larger than this are refused before admission (decision 14). */
@@ -41,6 +47,7 @@ export type RelayManagedMcpCallDeps = RelayAccessTokenDeps & {
     | "saveSessionBinding"
   >;
   managedMcpPassthrough: ManagedMcpPassthrough;
+  managedKeySecrets: ManagedKeySecrets;
   /** Keeps the host alive for `task`, which settles after the response is sent. */
   runAfterResponse: (task: Promise<unknown>) => void;
 };
@@ -319,28 +326,52 @@ const isInitializeRequest = (body: Uint8Array | null): boolean => {
   }
 };
 
-/** Steps 3 to 5: token, forward (with one refresh and resend on 401), session binding. */
+/** Steps 3 and 4 for an OAuth connection: token, forward, and one refresh and resend on 401. */
+const forwardWithAccessToken = async (
+  forward: Forward,
+  connection: ManagedConnectionEntity,
+  deps: RelayManagedMcpCallDeps,
+): Promise<ManagedMcpPassthroughResult> => {
+  const send = ({ server, accessToken }: ManagedAccessToken) =>
+    forward(server, bearerAuthHeaders(accessToken));
+  const token = await admittedAccessToken(connection, deps);
+  const result = await send(token);
+  if (result.kind === "rejected" && result.status === 401) {
+    return await send(await refreshedAccessToken(connection, token, deps));
+  }
+  return result;
+};
+
+type Forward = (
+  server: ManagedConnectionEntity["server"],
+  authHeaders: Readonly<Record<string, string>>,
+) => Promise<ManagedMcpPassthroughResult>;
+
+/** Steps 3 to 5: credentials, forward, session binding. */
 const forwardAdmitted = async (
   request: RelayRequest,
   launch: ManagedLaunchConnectionEntity,
   connection: ManagedConnectionEntity,
   deps: RelayManagedMcpCallDeps,
 ): Promise<Extract<ManagedMcpPassthroughResult, { kind: "forwarded" }>> => {
-  const forward = ({ server, accessToken }: ManagedAccessToken) =>
+  const forward: Forward = (server, authHeaders) =>
     deps.managedMcpPassthrough.forward({
       server,
       method: request.method,
       headers: request.headers,
       body: request.body,
-      accessToken,
+      authHeaders,
       signal: request.signal,
     });
 
-  const token = await admittedAccessToken(connection, deps);
-  let result = await forward(token);
-  if (result.kind === "rejected" && result.status === 401) {
-    result = await forward(await refreshedAccessToken(connection, token, deps));
-  }
+  const credential = managedKeyCredentialOf(connection);
+  const result =
+    credential === null
+      ? await forwardWithAccessToken(forward, connection, deps)
+      : await forward(
+          connection.server,
+          await managedKeyHeaders(credential, deps.managedKeySecrets),
+        );
   if (result.kind !== "forwarded") {
     throw providerFailure(result);
   }
@@ -381,6 +412,11 @@ const forwardAdmitted = async (
  * acquired under the generation, serving grant and server admission just
  * read; otherwise it is acquired through the database and cached. A 401
  * drops the cached token before the forced refresh.
+ *
+ * A key connection (ADR 0035) has no token: its method's headers are
+ * filled from the project secrets its fields point at, read on the server
+ * for each call and never cached, logged or returned, and a 401 is not
+ * retried.
  *
  * A 2xx body is streamed back unchanged (decision 8). Any other answer
  * becomes a fixed error with no provider body or header; a 401 first gets

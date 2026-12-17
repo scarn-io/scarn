@@ -5,19 +5,35 @@ import { tasks } from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import type { TaskRunFacts } from "../application/task-repo";
 import { readStoredTaskRunFacts } from "../contracts/task-stored";
-import { taskEnvironmentSelection } from "../domain/task-environment-selection";
+import type { Logger } from "@scarn/observability/logging";
+import { connectorImportStatement } from "@scarn/core/common/contracts/removed-environment-connectors";
 
 const optionalUuid = (value: string | null): UuidV7 | null =>
   value === null ? null : parseUuidV7(value);
 
+const warnDroppedExtraConnectors = (
+  taskId: string,
+  connectorIds: readonly string[],
+  logger: Logger,
+) => {
+  if (connectorIds.length === 0) return;
+  logger.warn(
+    { taskId, connectorIds },
+    `Task ${taskId} adds extra connectors (${connectorIds.join(", ")}), which were removed and are ignored; mount them in the step's \`mcps\` with \`${connectorImportStatement(connectorIds)}\`, or connect them to the project`,
+  );
+};
+
 /**
  * Reads what a Task contributes to its runs' worker context in one query
- * over `tasks`, taking only those columns and reading its grants,
- * environment selection and chat config through `readStoredTaskRunFacts`.
+ * over `tasks`, taking only those columns and reading its grants and chat
+ * config through `readStoredTaskRunFacts`. A Task created before extra
+ * connectors were removed may still name some; they are no longer applied,
+ * and each load logs a warning naming what replaces them.
  */
 export const loadTaskRunFacts = async (
   db: DbExecutor,
   id: UuidV7,
+  logger: Logger,
 ): Promise<TaskRunFacts | null> => {
   const [row] = await db
     .select({
@@ -47,6 +63,11 @@ export const loadTaskRunFacts = async (
       "TASK_ROW_UNREADABLE",
     );
   }
+  warnDroppedExtraConnectors(
+    row.id,
+    read.value.droppedExtraConnectorIds,
+    logger,
+  );
   return {
     id: parseUuidV7(row.id),
     workItemId: optionalUuid(row.workItemId),
@@ -57,12 +78,6 @@ export const loadTaskRunFacts = async (
     grants: read.value.grants,
     grantRequests: row.grantRequests,
     maxTurns: row.maxTurns,
-    environmentSelection:
-      read.value.environmentSelection === null
-        ? null
-        : taskEnvironmentSelection(
-            read.value.environmentSelection.extraConnectors,
-          ),
     chatConfig: read.value.chatConfig,
   };
 };

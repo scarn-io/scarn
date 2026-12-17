@@ -9,7 +9,6 @@ import {
 } from "../src/definitions/environments";
 import {
   codeStep,
-  defineMcp,
   defineStep,
   stepEnvironmentHandle,
   toStepSpec,
@@ -28,7 +27,6 @@ describe("defineEnvironment", () => {
       runtime: Runtime.devcontainer({
         config: ".devcontainer/frontend/devcontainer.json",
       }),
-      connectors: ["playwright"],
       vars: {
         NODE_ENV: "development",
         MODE: Env.value({ value: "fast" }),
@@ -49,7 +47,6 @@ describe("defineEnvironment", () => {
         kind: "devcontainer",
         config: ".devcontainer/frontend/devcontainer.json",
       },
-      connectors: ["playwright"],
       vars: [
         {
           name: "NODE_ENV",
@@ -132,14 +129,25 @@ describe("defineEnvironment", () => {
     );
   });
 
-  test("a connector with its required vars is accepted", () => {
-    expect(
-      defineEnvironment({
-        name: "obs",
-        connectors: ["datadog"],
-        vars: datadogKeys,
-      }).content.connectors,
-    ).toEqual(["datadog"]);
+  test("connectors are rejected, naming their replacement", () => {
+    expect(() =>
+      // @ts-expect-error environments have no connectors
+      defineEnvironment({ name: "obs", connectors: ["datadog"] }),
+    ).toThrow(
+      'Environment "obs": environments have no connectors any more: mount the connector in the step\'s `mcps` (`import { datadog } from "@scarn/sdk/connectors"`)',
+    );
+  });
+
+  test("an inline step environment with connectors is rejected", () => {
+    expect(() =>
+      defineStep({
+        key: "s",
+        name: "S",
+        // @ts-expect-error environments have no connectors
+        environment: { connectors: ["datadog"] },
+        agentPrompt: "go",
+      }),
+    ).toThrow('Step "s" environments have no connectors any more');
   });
 
   describe("definition-time errors start with the environment's name", () => {
@@ -192,37 +200,6 @@ describe("defineEnvironment", () => {
         'Environment "host" env "FLAG": applies "setup" needs a container',
       ],
       [
-        "an unknown connector",
-        () => defineEnvironment({ name: "con", connectors: ["nope"] }),
-        'Environment "con" environment connectors: unknown connector "nope"',
-      ],
-      [
-        "a missing connector var",
-        () =>
-          defineEnvironment({
-            name: "obs",
-            connectors: ["datadog"],
-            vars: { DD_API_KEY: Env.secret("DD_API_KEY") },
-          }),
-        'Environment "obs" is missing variables its connectors need: datadog needs DD_APPLICATION_KEY',
-      ],
-      [
-        "a connector var that only applies to setup",
-        () =>
-          defineEnvironment({
-            name: "obs",
-            connectors: ["datadog"],
-            vars: {
-              ...datadogKeys,
-              DD_APPLICATION_KEY: Env.inherit({
-                secret: true,
-                applies: "setup",
-              }),
-            },
-          }),
-        "datadog needs DD_APPLICATION_KEY",
-      ],
-      [
         "a var name the env-var schema rejects",
         () => defineEnvironment({ name: "bad", vars: { SCARN_X: "1" } }),
         'Environment "bad": vars.0.name',
@@ -264,7 +241,6 @@ describe("steps given an environment handle", () => {
   const build = defineEnvironment({
     name: "build",
     runtime: Runtime.managed.bun1(),
-    connectors: ["datadog"],
     vars: { ...datadogKeys, NODE_ENV: "test" },
   });
 
@@ -334,38 +310,5 @@ describe("steps given an environment handle", () => {
       defineStep({ key: "s", name: "S", environment: host, agentPrompt: "go" })
         .environment,
     ).toEqual({ kind: "named", name: "host" });
-  });
-
-  test("a step mcps key that collides with a handle's connector throws", () => {
-    const datadog = defineMcp({ type: "ref", name: "datadog" });
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        environment: build,
-        mcps: { datadog },
-        agentPrompt: "go",
-      }),
-    ).toThrow(
-      'Step "s" environment "build": step mcps "datadog" collide with the environment\'s connectors',
-    );
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        environment: build,
-        mcps: { "my-datadog": datadog },
-        agentPrompt: "go",
-      }),
-    ).not.toThrow();
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        environment: "build",
-        mcps: { datadog },
-        agentPrompt: "go",
-      }),
-    ).not.toThrow();
   });
 });

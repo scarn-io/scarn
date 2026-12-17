@@ -12,7 +12,7 @@ import {
 import { canonicalJson } from "@scarn/core/lib/canonical-json";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { z } from "zod";
-import { CURRENT_ENVIRONMENT_CONTENT_SCHEMA_VERSION } from "../contracts/environment-content-stored";
+import { ENVIRONMENT_CONTENT_HASH_SCHEMA_VERSION } from "../contracts/environment-content-stored";
 
 export type EnvironmentVersionEntityProps = {
   id: UuidV7;
@@ -25,8 +25,8 @@ export type EnvironmentVersionEntityProps = {
 };
 
 /**
- * Validates `input` against the strict write schema and drops empty `vars`
- * and `connectors`, so `[]` and an omitted field are the same content.
+ * Validates `input` against the strict write schema and drops empty `vars`,
+ * so `[]` and an omitted field are the same content.
  */
 export const normalizeEnvironmentContent = (
   input: EnvironmentContentInput,
@@ -38,25 +38,23 @@ export const normalizeEnvironmentContent = (
       "ENVIRONMENT_CONTENT_INVALID",
     );
   }
-  const { vars, connectors, ...rest } = parsed.data;
+  const { vars, ...rest } = parsed.data;
   return {
     ...rest,
     ...(vars === undefined || vars.length === 0 ? {} : { vars }),
-    ...(connectors === undefined || connectors.length === 0
-      ? {}
-      : { connectors }),
   };
 };
 
 /**
- * sha256 of the canonical JSON of the content and the current schema
- * version. Object key order is ignored; array order is significant.
+ * sha256 of the canonical JSON of the content and
+ * `ENVIRONMENT_CONTENT_HASH_SCHEMA_VERSION`. Object key order is ignored;
+ * array order is significant.
  */
 export const hashEnvironmentContent = (content: EnvironmentContent): string =>
   createHash("sha256")
     .update(
       canonicalJson({
-        schemaVersion: CURRENT_ENVIRONMENT_CONTENT_SCHEMA_VERSION,
+        schemaVersion: ENVIRONMENT_CONTENT_HASH_SCHEMA_VERSION,
         content,
       }),
     )

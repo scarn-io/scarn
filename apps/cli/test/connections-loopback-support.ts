@@ -39,6 +39,7 @@ export const candidateConnection = (
   resource: "https://mcp.notion.test/mcp",
   issuerOrigin: "https://mcp.notion.test",
   suppliedClient: null,
+  key: null,
   scopes: null,
   state: "awaiting_confirmation",
   reasonCode: null,

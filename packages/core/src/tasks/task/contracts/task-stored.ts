@@ -17,8 +17,6 @@ import type {
 } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type { Grant } from "../domain/grants";
 import type { WorkItemChange } from "./work-item-change-contracts";
-import type { TaskEnvironmentSelection } from "../domain/task-environment-selection";
-import { readStoredTaskEnvironmentSelection } from "./task-environment-selection-contracts";
 import { storedChatConfigV1Schema } from "@scarn/core/conversations/chat-config/contracts/chat-config-stored";
 import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
 
@@ -43,8 +41,13 @@ import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/ch
  *   are kept. In v1 `maxAttempts` counts the retries after the first
  *   attempt; v2 (the same shape) counts every attempt of a turn, so a v1
  *   row reads with each `maxAttempts` +1.
- * - `environment_selection_json` versions itself inside the JSON; v1 reads
- *   it with `readStoredTaskEnvironmentSelection`.
+ * - `environment_selection_json` held a Task's extra connectors
+ *   (`{ schemaVersion: 1, extraConnectors }`, versioned inside the JSON).
+ *   Extra connectors are gone: the column is still read structurally, so
+ *   a malformed row stays unreadable, but its connectors are dropped. Only
+ *   `readStoredTaskRunFacts` reports their ids (`droppedExtraConnectorIds`)
+ *   so a run can warn about them. Nothing writes the column any more; new
+ *   rows leave it null, which every version (and an older deploy) reads.
  * - `held_work_item_changes_json` is a list of `WorkItemChange`s; rows
  *   written before the column existed read its default `[]`.
  * - `chat_config_json` is a chat Task's resolved `ChatConfig`
@@ -76,16 +79,24 @@ const storedTaskErrorV1 = z.looseObject({
   cause: z.json().optional(),
 });
 
+/**
+ * `environment_selection_json` v1 (frozen): a Task's extra connectors, or
+ * null. Read only for the ids of the connectors it no longer adds.
+ */
 const storedTaskEnvironmentSelectionV1 = z
-  .unknown()
-  .transform((stored, context) => {
-    const read = readStoredTaskEnvironmentSelection(stored);
-    if (!read.success) {
-      context.addIssue({ code: "custom", message: read.reason });
-      return z.NEVER;
-    }
-    return read.selection;
-  });
+  .object({
+    schemaVersion: z.literal(1),
+    extraConnectors: z.array(
+      z.object({
+        connectorId: z.string(),
+        vars: z.record(z.string(), z.object({ secret: z.string() })),
+      }),
+    ),
+  })
+  .nullish()
+  .transform((selection) =>
+    (selection?.extraConnectors ?? []).map((extra) => extra.connectorId),
+  );
 
 /**
  * `held_work_item_changes_json`: the frozen v1 shape of a
@@ -156,7 +167,6 @@ export type StoredTaskInstructions = {
 /** A Task's JSON columns, read into the current domain shapes. */
 export type StoredTaskDocument = StoredTaskInstructions & {
   retryJson: AnyJsonValue | null;
-  environmentSelection: TaskEnvironmentSelection | null;
   grants: Grant[];
   heldWorkItemChanges: WorkItemChange[];
   resultJson: AnyJsonValue | null;
@@ -168,14 +178,24 @@ export type StoredTaskDocument = StoredTaskInstructions & {
 const storedTaskV2Schema = storedTaskV1Schema;
 
 const toStoredTaskDocument = ({
-  environmentSelectionJson,
+  entrypointJson,
+  toolCallJson,
+  resultSchemaJson,
+  inputJson,
+  retryJson,
   grantsJson,
   heldWorkItemChangesJson,
+  resultJson,
+  errorJson,
   chatConfigJson,
-  ...rest
 }: z.output<typeof storedTaskV1Schema>) => ({
-  ...rest,
-  environmentSelection: environmentSelectionJson,
+  entrypointJson,
+  toolCallJson,
+  resultSchemaJson,
+  inputJson,
+  retryJson,
+  resultJson,
+  errorJson,
   grants: grantsJson,
   heldWorkItemChanges: heldWorkItemChangesJson,
   chatConfig: chatConfigJson,
@@ -277,10 +297,11 @@ export const readStoredTaskInstructions = createStoredReader<
   },
 });
 
-/** The grants, environment selection and chat config of a Task, in the current shapes. */
+/** The grants and chat config of a Task, in the current shapes. */
 export type StoredTaskRunFacts = {
   grants: Grant[];
-  environmentSelection: TaskEnvironmentSelection | null;
+  /** The extra connectors a Task created before they were removed still names; no longer applied. */
+  droppedExtraConnectorIds: string[];
   chatConfig: ChatConfig | null;
 };
 
@@ -299,15 +320,15 @@ const readTaskRunFactsV1 = (columns: StoredTaskRunFactsColumns) =>
     })
     .transform(({ grants, environmentSelectionJson, chatConfigJson }) => ({
       grants,
-      environmentSelection: environmentSelectionJson,
+      droppedExtraConnectorIds: environmentSelectionJson,
       chatConfig: chatConfigJson,
     }))
     .safeParse(columns) as z.ZodSafeParseResult<StoredTaskRunFacts>;
 
 /**
- * Reads only a Task's `grants_json`, `environment_selection_json` and
- * `chat_config_json`, at the Task's `schemaVersion`, for a run's worker
- * context.
+ * Reads only a Task's `grants_json`, `environment_selection_json` (for its
+ * dropped extra connectors) and `chat_config_json`, at the Task's
+ * `schemaVersion`, for a run's worker context.
  */
 export const readStoredTaskRunFacts = createStoredReader<
   StoredTaskRunFactsColumns,

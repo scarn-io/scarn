@@ -21,7 +21,9 @@ describe("immutable step versions", () => {
     await harness.setUp();
   });
 
-  const put = async (body: ReturnType<typeof buildAgentStepDefinitionPayload>) =>
+  const put = async (
+    body: ReturnType<typeof buildAgentStepDefinitionPayload>,
+  ) =>
     await unwrapAsync(
       harness.apiClient.api["step-definitions"].put(body, {
         headers: harness.requireSetup().headers,

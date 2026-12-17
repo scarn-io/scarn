@@ -108,7 +108,7 @@ const findPromptTaskConfig = async (
  * `promptTaskExecutionConfig` (`readOnly` unless `repoWrite`). A Task that
  * writes to the repo needs the starter to hold `code:write` (403
  * `CODE_WRITE_REQUIRED`). `environment` overrides the
- * Task's environment and adds connectors (`applyEnvironmentSelection`). A
+ * Task's environment (`applyEnvironmentSelection`). A
  * step whose concurrency group is full creates nothing and throws
  * `ConcurrencyGroupFullError` (409 `Scarn.ConcurrencyGroupFull`, naming the
  * Tasks that hold the group).
@@ -209,7 +209,6 @@ export const createTask = async (
             parsedInput.environment?.name === undefined
               ? null
               : { name: parsedInput.environment.name },
-          extraConnectors: parsedInput.environment?.extraConnectors ?? [],
         },
         { environmentRepo, taskExecutionConfigRepo },
         tx,
@@ -219,7 +218,6 @@ export const createTask = async (
       {
         ...spec,
         taskExecutionConfigId: applied.taskExecutionConfigId,
-        environmentSelection: applied.selection,
       },
       {
         projectId,

@@ -3,7 +3,7 @@ import type { SecretContract } from "@scarn/core/secrets/secret/contracts/secret
 import { installDom } from "@/tests/support/install-dom";
 
 /**
- * Shared harness for the `ApiKeysPanel` tests. The DOM globals are installed
+ * Shared harness for the `ApiKeysPanel` and `UserSecretsPanel` tests. The DOM globals are installed
  * before React DOM and Testing Library load (hence the dynamic imports below).
  * React DOM decides at import time whether the DOM can emit `input` events,
  * and without that `fireEvent.change` never reaches a controlled field's
@@ -84,10 +84,15 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
 export const { cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
 export const { ApiKeysPanel } = await import("./api-keys-panel");
+export const { UserSecretsPanel } = await import("./user-secrets-panel");
 export const { defaultExpiryDate, isFutureDate } =
   await import("./api-key-form-shared");
 
-type KeyOverrides = Partial<Omit<SecretContract, "id">> & { id?: string };
+type KeyOverrides = {
+  [K in SecretContract["kind"]]: Partial<
+    Omit<Extract<SecretContract, { kind: K }>, "id">
+  >;
+}[SecretContract["kind"]] & { id?: string };
 
 export const buildKey = (overrides: KeyOverrides = {}): SecretContract =>
   ({

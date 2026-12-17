@@ -102,13 +102,7 @@ describe("task stored json compatibility", () => {
         expect(task?.startedByScheduleId).toBe(
           fixture.owner === "schedule" ? owners.scheduleId : null,
         );
-        expect(task?.environmentSelection?.extraConnectors).toEqual(
-          (
-            fixture.environmentSelectionJson as {
-              extraConnectors?: unknown;
-            } | null
-          )?.extraConnectors as never,
-        );
+        expect(task).not.toHaveProperty("environmentSelection");
 
         const runId = await insertStoredRun(
           owners,

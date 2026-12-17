@@ -22,7 +22,11 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import DriveFileRenameOutlineIcon from "@mui/icons-material/DriveFileRenameOutline";
 import KeyIcon from "@mui/icons-material/Key";
 import type { ProjectSecretContract } from "@scarn/core/secrets/secret/contracts/project-secret-contracts";
-import { parseUuidV7 } from "@scarn/api/frontend-contracts";
+import {
+  parseUuidV7,
+  type ProjectSecretUsageContract,
+  type ProjectSecretUserContract,
+} from "@scarn/api/frontend-contracts";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { apiErrorStatus, parseApiError } from "@/app/_lib/api-error";
 import { useHasProjectPermission } from "@/components/project-route-context";
@@ -51,18 +55,49 @@ function RelativeTime({ iso }: { iso: string }) {
   );
 }
 
+function UsedBy({ users }: { users: ProjectSecretUserContract[] }) {
+  if (users.length === 0) {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        —
+      </Typography>
+    );
+  }
+  return (
+    <Stack spacing={0.25}>
+      {users.map((user) => (
+        <Tooltip key={user.connectionId} title={user.url}>
+          <Typography variant="body2">
+            {user.connectorId === null
+              ? `${user.label} connection (${user.url})`
+              : user.name === user.connectorId
+                ? `${user.label} connection`
+                : `${user.label} connection (${user.name})`}
+          </Typography>
+        </Tooltip>
+      ))}
+    </Stack>
+  );
+}
+
 /**
  * Project settings "Secrets": named values the project's environments
  * reference by name. Values are write-only — the table only ever shows the
  * last four characters. Members without `secrets:write` see a read-only list.
+ * `usages` lists what else reads each secret (key connections), shown as
+ * "Used by" and named again before a rename or delete.
  */
 export function ProjectSecretsPanel({
   projectId,
   initialSecrets,
+  usages = [],
 }: {
   projectId: string;
   initialSecrets: ProjectSecretContract[];
+  usages?: ProjectSecretUsageContract[];
 }) {
+  const usersOf = (name: string): ProjectSecretUserContract[] =>
+    usages.find((usage) => usage.secretName === name)?.usedBy ?? [];
   const canManage = useHasProjectPermission("secrets:write");
   const [secrets, setSecrets] = useState(initialSecrets);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
@@ -216,6 +251,7 @@ export function ProjectSecretsPanel({
                 <TableCell>Value</TableCell>
                 <TableCell>Updated</TableCell>
                 <TableCell>Last used</TableCell>
+                <TableCell>Used by</TableCell>
                 {canManage ? (
                   <TableCell align="right">Actions</TableCell>
                 ) : null}
@@ -254,6 +290,9 @@ export function ProjectSecretsPanel({
                         "Never"
                       )}
                     </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <UsedBy users={usersOf(secret.name)} />
                   </TableCell>
                   {canManage ? (
                     <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
@@ -329,6 +368,7 @@ export function ProjectSecretsPanel({
         <RenameProjectSecretDialog
           key={dialog.secret.id}
           secret={dialog.secret}
+          usedBy={usersOf(dialog.secret.name)}
           isSaving={isSaving}
           errorMessage={dialogError}
           onClose={close}
@@ -346,6 +386,7 @@ export function ProjectSecretsPanel({
         <DeleteProjectSecretDialog
           key={dialog.secret.id}
           secret={dialog.secret}
+          usedBy={usersOf(dialog.secret.name)}
           isSaving={isSaving}
           errorMessage={dialogError}
           onClose={close}

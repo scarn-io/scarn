@@ -73,7 +73,7 @@ Under every token field is a checkbox, **Securely save this token to my API
 keys**. It's checked by default.
 
 - **Saved**: Scarn saves the token only after the check passes. It's
-  encrypted, you can't view it again, and it appears under **Account settings →
+  encrypted, you can't view it again, and it appears under **Account → Secrets →
   API keys**, where you can rename or delete it. Give it a name and set its
   expiry date to the one GitHub or Atlassian shows. Bitbucket and Jira tokens
   always expire; a GitHub token can be set to **No expiry**.

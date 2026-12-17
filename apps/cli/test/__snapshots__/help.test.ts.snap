@@ -125,15 +125,38 @@ exports[`scarn --help scarn connections --help 1`] = `
 Manage the project's managed MCP connections
 
 Commands:
-  scarn connections list              List the project's managed MCP connections
-  scarn connections connect <name>    Sign a managed MCP connection in through
-                                      your browser: the remote server named
-                                      <name> in the project's MCP config, else
-                                      the service <name>. A config entry without
-                                      oauth.clientId whose url is a service's
-                                      uses that service.
-  scarn connections reconnect <name>  Sign an existing managed MCP connection in
-                                      again
+  scarn connections list                 List the project's managed MCP
+                                         connections
+  scarn connections connect <name>       Sign a managed MCP connection in
+                                         through your browser: the remote server
+                                         named <name> in the project's MCP
+                                         config, else the service <name>. A
+                                         config entry without oauth.clientId
+                                         whose url is a service's uses that
+                                         service.
+  scarn connections reconnect <name>     Sign an existing managed MCP connection
+                                         in again
+  scarn connections set-key <connector>  Connect a service that signs in with a
+                                         key (such as datadog): each of the
+                                         method's fields reads a project secret
+                                         by name. Save the secret first in
+                                         project settings; the CLI never takes a
+                                         value. Saving again replaces the key.
+  scarn connections add-key <name>       Connect an MCP server outside the
+                                         catalog that signs in with a key: give
+                                         its URL and header templates whose
+                                         {field} placeholders each read a
+                                         project secret by name. Needs the
+                                         settings:write and secrets:write
+                                         permissions; the CLI never takes a
+                                         value. Saving again replaces it.
+  scarn connections overrides            List the services this machine calls
+                                         directly with keys from its
+                                         .scarn/.env, skipping the project's
+                                         connection: the method, the variable
+                                         names it reads and each option's choice
+                                         and where it came from. Never prints a
+                                         key.
 
 Options:
       --help                 Show help                                 [boolean]

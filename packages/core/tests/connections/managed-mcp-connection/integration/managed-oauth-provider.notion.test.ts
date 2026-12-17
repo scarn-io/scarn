@@ -4,12 +4,13 @@ import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { ManagedOAuthAttemptEntity } from "@/connections/managed-mcp-connection/domain/managed-oauth-attempt-entity";
 import { cimdClientIdentity } from "@/connections/managed-mcp-connection/infra/cimd-client-registry";
 import { GuardedFetch } from "@/connections/managed-mcp-connection/infra/guarded-fetch";
-import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { McpOAuthProvider } from "@/connections/managed-mcp-connection/infra/mcp-oauth-provider";
 import { createAppContext } from "@/lib/di";
 import { systemTimeProvider } from "@/lib/time-provider";
 import { FakeMcpOAuth } from "tests/connections/support/fake-mcp-oauth";
 import { createScarnTreaty } from "tests/treaty";
+import { NO_CONFIDENTIAL_CLIENTS } from "tests/connections/support/in-memory-confidential-clients";
 
 const APP_URL = "https://scarn.test";
 const CLIENT_ID = `${APP_URL}/api/oauth/mcp/client-metadata.json`;
@@ -225,7 +226,8 @@ describe("Notion managed OAuth provider", () => {
       }),
       timeProvider: systemTimeProvider,
       server: { ...server.target, clientRegistration: "cimd" },
-      preset: MANAGED_CONNECTION_PRESETS.notion,
+      preset: requireManagedConnectionPreset("notion"),
+      confidentialClients: NO_CONFIDENTIAL_CLIENTS,
     });
 
   describe("refresh", () => {
@@ -370,7 +372,8 @@ describe("Notion managed OAuth provider", () => {
         }),
         timeProvider: systemTimeProvider,
         server: { ...fake.target, clientRegistration: "cimd" },
-        preset: MANAGED_CONNECTION_PRESETS.notion,
+        preset: requireManagedConnectionPreset("notion"),
+        confidentialClients: NO_CONFIDENTIAL_CLIENTS,
       });
 
       expect(await refresh("any", blocked)).toEqual({

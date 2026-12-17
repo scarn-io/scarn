@@ -9,6 +9,7 @@ export const secretKindValues = [
   "github_token",
   "bitbucket_api_token",
   "project_secret",
+  "user_secret",
 ] as const;
 
 export type SecretKind = (typeof secretKindValues)[number];
@@ -19,6 +20,7 @@ export const SECRET_KIND_OWNER_TYPE = {
   github_token: "user",
   bitbucket_api_token: "user",
   project_secret: "project",
+  user_secret: "user",
 } as const satisfies Record<SecretKind, SecretOwnerType>;
 
 /** How a secret's value is obtained. Only static values exist today; OAuth comes later. */

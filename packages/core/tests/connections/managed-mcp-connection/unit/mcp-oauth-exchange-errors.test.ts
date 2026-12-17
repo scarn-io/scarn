@@ -6,10 +6,11 @@ import { cimdClientIdentity } from "@/connections/managed-mcp-connection/infra/c
 import { GuardedFetch } from "@/connections/managed-mcp-connection/infra/guarded-fetch";
 import {
   managedConnectionDefinitionFromPreset,
-  MANAGED_CONNECTION_PRESETS,
+  requireManagedConnectionPreset,
 } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { McpOAuthProvider } from "@/connections/managed-mcp-connection/infra/mcp-oauth-provider";
 import { concurrentTest } from "tests/utils";
+import { NO_CONFIDENTIAL_CLIENTS } from "tests/connections/support/in-memory-confidential-clients";
 
 const ORIGIN = "https://mcp.notion.com";
 const SECRET = "canary-sensitive-provider-value";
@@ -61,7 +62,8 @@ const exchange = async (token: () => Promise<Response>) => {
     }),
     timeProvider: { now: () => now, nowIso: () => now.toISOString() },
     server: managedConnectionDefinitionFromPreset("notion").server,
-    preset: MANAGED_CONNECTION_PRESETS.notion,
+    preset: requireManagedConnectionPreset("notion"),
+    confidentialClients: NO_CONFIDENTIAL_CLIENTS,
   });
   const attempt = ManagedOAuthAttemptEntity.create({
     id: createUuidV7(),

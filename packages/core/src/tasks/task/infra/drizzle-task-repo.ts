@@ -89,7 +89,7 @@ export class DrizzleTaskRepo implements TaskRepo {
   }
 
   async loadRunFacts(id: UuidV7, dbExecutor?: DbExecutor) {
-    return await loadTaskRunFacts(dbExecutor ?? getDb(), id);
+    return await loadTaskRunFacts(dbExecutor ?? getDb(), id, this.logger);
   }
 
   async loadProjectId(id: UuidV7, dbExecutor?: DbExecutor) {

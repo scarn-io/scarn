@@ -11,6 +11,17 @@ export type MachineProviders = {
   defaultModel: string | null;
 };
 
+/**
+ * A machine override the machine's `.scarn/.env` serves for a project (ADR
+ * 0035 decision 9): the connector, the `apiKey` method and the variable
+ * names it reads. Never values.
+ */
+export type MachineConnectorOverride = {
+  connectorId: string;
+  methodId: string;
+  envNames: string[];
+};
+
 export type Machine = {
   userId: UuidV7;
   machineId: string;
@@ -40,11 +51,32 @@ export type MachineReport = {
   name: string | null;
   cliVersion: string | null;
   providers: MachineProviders | null;
+  /** The project's machine overrides; null keeps the stored ones. */
+  connectorOverrides?: MachineConnectorOverride[] | null | undefined;
 };
 
 export const NO_MACHINE_PROVIDERS: MachineProviders = {
   ids: [],
   defaultModel: null,
+};
+
+/** How many of a project's machines serve a machine override, by connector id. */
+export type MachineOverrideCounts = Record<string, number>;
+
+/** Counts the machines with an override for each connector; a machine counts once per connector. */
+export const countMachineOverrides = (
+  machines: readonly { connectorOverrides: readonly MachineConnectorOverride[] }[],
+): MachineOverrideCounts => {
+  const counts: MachineOverrideCounts = {};
+  for (const machine of machines) {
+    const connectorIds = new Set(
+      machine.connectorOverrides.map(({ connectorId }) => connectorId),
+    );
+    for (const connectorId of connectorIds) {
+      counts[connectorId] = (counts[connectorId] ?? 0) + 1;
+    }
+  }
+  return counts;
 };
 
 /**

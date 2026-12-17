@@ -7,11 +7,6 @@ import {
 } from "../../opencode-mcp";
 import { isMcpHandle, resolveMcpChecks, type McpHandle } from "./define-mcp";
 import { inferredMcpEnv } from "./mcp-server-config";
-import {
-  connectorMcpCollisionMessage,
-  findConnectorMcpCollisions,
-} from "../../connectors";
-import { isEnvironmentHandle } from "../../push/code-step-lookup";
 
 /**
  * Compiles a step's `mcps` (`defineMcp` handles keyed by the step's server
@@ -88,11 +83,10 @@ function compileEnv(key: string, handle: McpHandle): WorkerVar[] {
     mcp: key,
     applies: "agent",
   });
-  const declared = handle.vars.map(
-    (spec): WorkerVar =>
-      spec.source === "inherit"
-        ? { ...spec, mcp: key, applies: "agent" }
-        : { ...spec, applies: "agent" },
+  const declared = handle.vars.map((spec): WorkerVar =>
+    spec.source === "inherit"
+      ? { ...spec, mcp: key, applies: "agent" }
+      : { ...spec, applies: "agent" },
   );
   const listed = new Set([
     ...handle.env,
@@ -127,28 +121,6 @@ export function compileMcps(
     compiled.healthChecks.push(...compileChecks(key, handle));
   }
   return compiled;
-}
-
-/**
- * Throws when a step `mcps` key reuses a connector id of the step's
- * environment handle. A name-only environment is checked at publish and
- * startup instead.
- */
-export function assertNoConnectorMcpCollisions(
-  stepKey: string,
-  // eslint-disable-next-line local/no-unknown-parameter-type
-  environment: unknown,
-  mcps: Readonly<Record<string, McpHandle>> | undefined,
-): void {
-  if (!isEnvironmentHandle(environment) || mcps === undefined) return;
-  const collisions = findConnectorMcpCollisions(
-    environment.content.connectors ?? [],
-    Object.keys(mcps),
-  );
-  if (collisions.length === 0) return;
-  throw new Error(
-    `Step "${stepKey}" environment "${environment.name}": ${connectorMcpCollisionMessage(collisions)}`,
-  );
 }
 
 /**

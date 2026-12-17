@@ -182,4 +182,42 @@ describe("POST /task-runs/:taskRunId/managed-launch URL checks", () => {
 
     expect(Object.keys(launch.entries)).toEqual(["notion"]);
   });
+
+  test("a machine-override entry needs no URL and no connection, and gets no launch", async () => {
+    const { owner, projectId } = await harness.connectToReady("urls-override");
+    const { taskRunId, claimToken } = await startAndClaim(owner, projectId, {
+      ...notionRef,
+      datadog: { type: "ref", auth: { connection: "datadog" } },
+    });
+
+    const launch = await unwrapAsync(
+      register(owner, taskRunId, claimToken, { machineOverrides: ["datadog"] }),
+    );
+
+    expect(Object.keys(launch.entries)).toEqual(["notion"]);
+    expect(launch.connectionChoices).toBeUndefined();
+    expect(
+      (await openLaunches(taskRunId)).map((open) => open.entryKey),
+    ).toEqual(["notion"]);
+  });
+
+  test("a machine-override entry gets its connection's option choices instead of a relay entry", async () => {
+    const { owner, projectId } = await harness.connectToReady("urls-ovr-conn");
+    const { taskRunId, claimToken } = await startAndClaim(
+      owner,
+      projectId,
+      notionRef,
+    );
+
+    const launch = await unwrapAsync(
+      register(owner, taskRunId, claimToken, {
+        entries: {},
+        machineOverrides: ["notion"],
+      }),
+    );
+
+    expect(launch.entries).toEqual({});
+    expect(launch.connectionChoices).toEqual({ notion: {} });
+    expect(await openLaunches(taskRunId)).toEqual([]);
+  });
 });

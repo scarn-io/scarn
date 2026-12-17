@@ -92,4 +92,42 @@ describe("recordMachineReport", () => {
       expect(captured).toEqual([]);
     },
   );
+
+  concurrentTest(
+    "passes the project's machine overrides to the repo, null when omitted",
+    async () => {
+      const reports: MachineReport[] = [];
+      const deps = {
+        ...fakes().deps,
+        machineRepo: {
+          recordReport: (report: MachineReport) => {
+            reports.push(report);
+            return Promise.resolve({ inserted: false });
+          },
+        },
+      };
+      const overrides = [
+        {
+          connectorId: "datadog",
+          methodId: "keys",
+          envNames: ["DD_API_KEY", "DD_APPLICATION_KEY"],
+        },
+      ];
+      const userId = createUuidV7();
+      const projectId = createUuidV7();
+
+      await recordMachineReport(
+        userId,
+        projectId,
+        { machineId: "m-3", connectorOverrides: overrides },
+        deps,
+      );
+      await recordMachineReport(userId, projectId, { machineId: "m-3" }, deps);
+
+      expect(reports.map((report) => report.connectorOverrides)).toEqual([
+        overrides,
+        null,
+      ]);
+    },
+  );
 });

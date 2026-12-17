@@ -242,6 +242,8 @@ import type { ManagedLaunchRepo } from "@scarn/core/connections/managed-mcp-conn
 import { DrizzleManagedLaunchRepo } from "@scarn/core/connections/managed-mcp-connection/infra/drizzle-managed-launch-repo";
 import type { ManagedOAuthProviders } from "@scarn/core/connections/managed-mcp-connection/application/managed-oauth-providers";
 import type { ManagedOAuthClientRegistry } from "@scarn/core/connections/managed-mcp-connection/application/managed-oauth-client-registry";
+import type { ManagedConfidentialClients } from "@scarn/core/connections/managed-mcp-connection/application/managed-confidential-clients";
+import { DrizzleManagedConfidentialClients } from "@scarn/core/connections/managed-mcp-connection/infra/drizzle-managed-confidential-clients";
 import { managedOAuthClientRegistry as createManagedOAuthClientRegistry } from "@scarn/core/connections/managed-mcp-connection/infra/managed-oauth-client-registries";
 import type { ManagedConnectionPresets } from "@scarn/core/connections/managed-mcp-connection/application/managed-connection-preset";
 import { ManagedGrantCrypto } from "@scarn/core/connections/managed-mcp-connection/application/managed-grant-crypto";
@@ -250,10 +252,15 @@ import { ManagedMcpToolCache } from "@scarn/core/connections/managed-mcp-connect
 import { ManagedAccessTokenCache } from "@scarn/core/connections/managed-mcp-connection/application/managed-access-token-cache";
 import { SdkManagedMcpToolLister } from "@scarn/core/connections/managed-mcp-connection/infra/sdk-managed-mcp-tool-lister";
 import type { ManagedMcpPassthrough } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-passthrough";
+import type { ManagedKeySecrets } from "@scarn/core/connections/managed-mcp-connection/application/managed-key-secrets";
+import { SecretRepoManagedKeySecrets } from "@scarn/core/connections/managed-mcp-connection/infra/secret-repo-managed-key-secrets";
+import { RequireReconnectOnProjectSecretRemoved } from "@scarn/core/connections/managed-mcp-connection/application/require-reconnect-on-project-secret-removed";
+import { PROJECT_SECRET_REMOVED_DOMAIN_EVENT_TYPE } from "@scarn/core/secrets/secret/domain/project-secret-removed.domain-event";
 import { GuardedMcpPassthrough } from "@scarn/core/connections/managed-mcp-connection/infra/guarded-mcp-passthrough";
 import { scheduleBackgroundTask } from "@scarn/core/lib/background-tasks";
 import { McpOAuthProviders } from "@scarn/core/connections/managed-mcp-connection/infra/mcp-oauth-providers";
 import { ManagedConnectionGuards } from "@scarn/core/connections/managed-mcp-connection/infra/managed-connection-guards";
+import { resolveManagedMcpHostOverrides } from "@scarn/core/connections/managed-mcp-connection/infra/managed-mcp-host-overrides";
 import { GuardedMcpServerProber } from "@scarn/core/connections/managed-mcp-connection/infra/guarded-mcp-server-prober";
 import type { ManagedMcpServerProber } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-server-prober";
 import {
@@ -379,6 +386,7 @@ export type CreateAppContextOverrides = {
   managedLaunchRepo?: ManagedLaunchRepo;
   managedOAuthProviders?: ManagedOAuthProviders;
   managedOAuthClientRegistry?: ManagedOAuthClientRegistry;
+  managedConfidentialClients?: ManagedConfidentialClients;
   managedOAuthAuthorizeProbe?: ManagedOAuthAuthorizeProbe;
   managedMcpServerProber?: ManagedMcpServerProber;
   managedConnectionPresets?: ManagedConnectionPresets;
@@ -386,6 +394,7 @@ export type CreateAppContextOverrides = {
   managedMcpToolCache?: ManagedMcpToolCache;
   managedAccessTokenCache?: ManagedAccessTokenCache;
   managedMcpPassthrough?: ManagedMcpPassthrough;
+  managedKeySecrets?: ManagedKeySecrets;
   /** The app's public URL; defaults to `APP_URL`. */
   appUrl?: string | null;
   /** The API's own public URL (`${apiUrl}/api`); defaults to `API_URL`, then to `appUrl`. */
@@ -467,14 +476,13 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const stepDefinitionRepo =
     overrides?.stepDefinitionRepo ?? new DrizzleStepDefinitionRepo(logger);
   const environmentRepo =
-    overrides?.environmentRepo ?? new DrizzleEnvironmentRepo();
+    overrides?.environmentRepo ?? new DrizzleEnvironmentRepo(logger);
   const concurrencyGroupRepo =
     overrides?.concurrencyGroupRepo ?? new DrizzleConcurrencyGroupRepo();
   const taskRepo = overrides?.taskRepo ?? new DrizzleTaskRepo(logger);
   const grantRequestRepo =
     overrides?.grantRequestRepo ?? new DrizzleGrantRequestRepo();
-  const machineRepo =
-    overrides?.machineRepo ?? new DrizzleMachineRepo(logger);
+  const machineRepo = overrides?.machineRepo ?? new DrizzleMachineRepo(logger);
   const taskSummaryReader =
     overrides?.taskSummaryReader ?? new DrizzleTaskSummaryReader();
   const taskRunRepo =
@@ -530,7 +538,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.taskArtifactResolutionRepo ??
     new DrizzleTaskArtifactResolutionRepo();
   const taskExecutionConfigRepo =
-    overrides?.taskExecutionConfigRepo ?? new DrizzleTaskExecutionConfigRepo();
+    overrides?.taskExecutionConfigRepo ??
+    new DrizzleTaskExecutionConfigRepo(logger);
   const agentSessionRepo =
     overrides?.agentSessionRepo ?? new DrizzleAgentSessionRepo();
   const conversationRepo =
@@ -668,8 +677,12 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     );
   const contentRateLimiter =
     overrides?.contentRateLimiter ?? new InMemoryContentRateLimiter();
+  const managedMcpHostOverrides = resolveManagedMcpHostOverrides(process.env);
   const managedConnectionGuards = new ManagedConnectionGuards({
     loopbackOrigins: overrides?.managedOAuthLoopbackOrigins ?? [],
+    ...(managedMcpHostOverrides === undefined
+      ? {}
+      : { transport: managedMcpHostOverrides }),
   });
   const managedOAuthAuthorizeProbe =
     overrides?.managedOAuthAuthorizeProbe ??
@@ -681,12 +694,16 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     );
   const managedConnectionPresets =
     overrides?.managedConnectionPresets ?? managedConnectionPresetCatalog;
+  const managedConfidentialClients =
+    overrides?.managedConfidentialClients ??
+    new DrizzleManagedConfidentialClients({ secretCipher, timeProvider });
   const managedOAuthProviders =
     overrides?.managedOAuthProviders ??
     new McpOAuthProviders({
       timeProvider,
       guards: managedConnectionGuards,
       presets: managedConnectionPresets,
+      confidentialClients: managedConfidentialClients,
     });
   const managedOAuthClientRegistry =
     overrides?.managedOAuthClientRegistry ??
@@ -695,6 +712,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
       guards: managedConnectionGuards,
       authorizeProbe: managedOAuthAuthorizeProbe,
       timeProvider,
+      confidentialClients: managedConfidentialClients,
     });
   const managedMcpServerProber =
     overrides?.managedMcpServerProber ??
@@ -709,6 +727,9 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const managedMcpPassthrough =
     overrides?.managedMcpPassthrough ??
     new GuardedMcpPassthrough({ guards: managedConnectionGuards });
+  const managedKeySecrets =
+    overrides?.managedKeySecrets ??
+    new SecretRepoManagedKeySecrets({ secretRepo, secretCipher });
   const runAfterResponse = (task: Promise<unknown>) => {
     scheduleBackgroundTask(task, logger);
   };
@@ -946,6 +967,15 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     new RecordUsageOnSessionsReleased({ usageMeterRepo, timeProvider }),
   );
 
+  domainEventDispatcher.register(
+    PROJECT_SECRET_REMOVED_DOMAIN_EVENT_TYPE,
+    new RequireReconnectOnProjectSecretRemoved({
+      managedConnectionRepo,
+      managedConnectionEventRepo,
+      timeProvider,
+    }),
+  );
+
   const context = {
     logger,
     analytics,
@@ -1055,12 +1085,17 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     managedConnectionPresets,
     managedOAuthProviders,
     managedOAuthClientRegistry,
+    managedConfidentialClients,
     managedMcpServerProber,
+    /** The outbound guards every connection's calls go through; `reaches` checks a URL they may call. */
+    managedConnectionGuards,
     managedMcpToolLister,
     managedMcpToolCache,
     /** Decrypted access tokens the relay reuses while admission still allows them. */
     managedAccessTokenCache,
     managedMcpPassthrough,
+    /** Server-only reads of the project secrets key connections point at. */
+    managedKeySecrets,
     /**
      * Keeps the host alive for work that settles after the response is sent;
      * the entry point binds the host with `runWithBackgroundTaskHost`.

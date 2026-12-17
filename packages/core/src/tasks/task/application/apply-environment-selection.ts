@@ -8,12 +8,6 @@ import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-c
 import { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import type { TaskKind } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import { environmentFitsStep } from "../domain/environment-fits-step";
-import { extraConnectorsFit } from "../domain/extra-connectors-fit";
-import {
-  taskEnvironmentSelection,
-  type ExtraConnector,
-  type TaskEnvironmentSelection,
-} from "../domain/task-environment-selection";
 
 export type ApplyEnvironmentSelectionDeps = {
   environmentRepo: Pick<EnvironmentRepo, "findLiveWithLatestVersionByName">;
@@ -29,12 +23,10 @@ export type ApplyEnvironmentSelectionInput = {
   baseConfig: TaskExecutionConfigEntity | null;
   stepKind: TaskKind;
   override: { name: string } | null;
-  extraConnectors: readonly ExtraConnector[];
 };
 
 export type AppliedEnvironmentSelection = {
   taskExecutionConfigId: UuidV7 | null;
-  selection: TaskEnvironmentSelection | null;
 };
 
 const environmentNotFound = (name: string) =>
@@ -59,53 +51,24 @@ const loadEnvironmentContent = async (
 };
 
 /**
- * Applies what a person chose about a new standalone Task's environment
- * (decisions 2–5). With no override the Task keeps `baseConfig`. An
+ * Applies the environment override a person chose for a new standalone
+ * Task (decisions 2–4). With no override the Task keeps `baseConfig`. An
  * override names a live named environment that must fit the step
  * (`environmentFitsStep`); the Task then gets a config derived from
  * `baseConfig` (or the repo default) that runs in it, shared with every
  * Task with the same content. An inline step environment can't be
- * overridden. Extra connectors are checked against the effective
- * environment's latest version and the step's `mcps`. Call inside the
- * transaction that creates the Task.
+ * overridden. Call inside the transaction that creates the Task.
  */
 export const applyEnvironmentSelection = async (
   input: ApplyEnvironmentSelectionInput,
   deps: ApplyEnvironmentSelectionDeps,
   tx: DbExecutor,
 ): Promise<Result<AppliedEnvironmentSelection, CoreValidationError>> => {
-  const { projectId, baseConfig, stepKind, override, extraConnectors } = input;
+  const { projectId, baseConfig, stepKind, override } = input;
   const baseEnvironment = baseConfig?.environment ?? null;
-  const stepMcpKeys = Object.keys(baseConfig?.mcp ?? {});
 
   if (override === null) {
-    if (extraConnectors.length > 0) {
-      let environment: Pick<EnvironmentContent, "connectors" | "vars"> = {};
-      if (baseEnvironment?.kind === "inline") {
-        environment = baseEnvironment;
-      } else if (baseEnvironment?.kind === "named") {
-        const content = await loadEnvironmentContent(
-          projectId,
-          baseEnvironment.name,
-          deps,
-          tx,
-        );
-        if (content === null) {
-          return Result.err(environmentNotFound(baseEnvironment.name));
-        }
-        environment = content;
-      }
-      const problem = extraConnectorsFit(
-        extraConnectors,
-        environment,
-        stepMcpKeys,
-      );
-      if (problem !== null) return Result.err(problem);
-    }
-    return Result.ok({
-      taskExecutionConfigId: baseConfig?.id ?? null,
-      selection: taskEnvironmentSelection(extraConnectors),
-    });
+    return Result.ok({ taskExecutionConfigId: baseConfig?.id ?? null });
   }
 
   if (baseEnvironment?.kind === "inline") {
@@ -131,8 +94,6 @@ export const applyEnvironmentSelection = async (
     stepConfig: baseConfig,
   });
   if (misfit !== null) return Result.err(misfit);
-  const problem = extraConnectorsFit(extraConnectors, content, stepMcpKeys);
-  if (problem !== null) return Result.err(problem);
 
   const derived = await deps.taskExecutionConfigRepo.findOrCreate(
     (
@@ -149,8 +110,5 @@ export const applyEnvironmentSelection = async (
     ).withNamedEnvironment(override.name),
     tx,
   );
-  return Result.ok({
-    taskExecutionConfigId: derived.id,
-    selection: taskEnvironmentSelection(extraConnectors),
-  });
+  return Result.ok({ taskExecutionConfigId: derived.id });
 };

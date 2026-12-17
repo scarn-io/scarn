@@ -1,6 +1,11 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { Machine, MachineReport, ProjectMachine } from "../domain/machine";
+import type {
+  Machine,
+  MachineOverrideCounts,
+  MachineReport,
+  ProjectMachine,
+} from "../domain/machine";
 
 export interface MachineRepo {
   /**
@@ -30,6 +35,15 @@ export interface MachineRepo {
     projectId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<ProjectMachine[]>;
+  /**
+   * How many of the project's machines last reported a machine override for
+   * each connector (ADR 0035 decision 11). Unreadable rows are logged and
+   * skipped.
+   */
+  countOverridesByProject(
+    projectId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<MachineOverrideCounts>;
   /** Deletes the machine and its project links. Returns whether it existed. */
   remove(
     userId: UuidV7,

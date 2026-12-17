@@ -1,14 +1,16 @@
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { ManagedConnectionPreset } from "@/connections/managed-mcp-connection/application/managed-connection-preset";
+import type { ManagedConfidentialClients } from "@/connections/managed-mcp-connection/application/managed-confidential-clients";
 import type { ManagedConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import { ManagedOAuthAttemptEntity } from "@/connections/managed-mcp-connection/domain/managed-oauth-attempt-entity";
 import { GuardedFetch } from "@/connections/managed-mcp-connection/infra/guarded-fetch";
 import {
-  MANAGED_CONNECTION_PRESETS,
+  requireManagedConnectionPreset,
   managedConnectionDefinitionFromPreset,
 } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { McpOAuthProvider } from "@/connections/managed-mcp-connection/infra/mcp-oauth-provider";
 import { cimdClientIdentity } from "@/connections/managed-mcp-connection/infra/cimd-client-registry";
+import { NO_CONFIDENTIAL_CLIENTS } from "tests/connections/support/in-memory-confidential-clients";
 
 /** Stubbed-fetch fixtures for {@link McpOAuthProvider} unit tests. */
 export const NOW = new Date("2026-11-17T12:00:00.000Z");
@@ -61,11 +63,12 @@ export type Target = {
   protectedResource: Record<string, unknown>;
   authorizationServer: Record<string, unknown>;
   allowedOrigins: string[];
+  confidentialClients?: ManagedConfidentialClients;
 };
 
 export const NOTION: Target = {
   server: NOTION_SERVER,
-  preset: MANAGED_CONNECTION_PRESETS.notion,
+  preset: requireManagedConnectionPreset("notion"),
   protectedResource,
   authorizationServer,
   allowedOrigins: [NOTION_MCP_ORIGIN],
@@ -110,6 +113,7 @@ export const providerWith = (
     timeProvider: { now, nowIso: () => now().toISOString() },
     server: target.server,
     preset: target.preset,
+    confidentialClients: target.confidentialClients ?? NO_CONFIDENTIAL_CLIENTS,
   });
   return { provider, requests };
 };

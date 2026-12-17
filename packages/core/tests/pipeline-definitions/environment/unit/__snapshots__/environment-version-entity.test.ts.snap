@@ -2,9 +2,6 @@
 
 exports[`environment content validation accepts a full environment 1`] = `
 {
-  "connectors": [
-    "datadog",
-  ],
   "description": "Frontend",
   "runtime": {
     "id": "bun1",

@@ -98,9 +98,20 @@ export function useSavedCredentials(
   };
 }
 
+const keyAccount = (key: SecretContract): string | null => {
+  switch (key.kind) {
+    case "github_token":
+      return key.metadata.login;
+    case "jira_api_key":
+    case "bitbucket_api_token":
+      return key.metadata.email;
+    case "user_secret":
+      return null;
+  }
+};
+
 const keyCaption = (key: SecretContract): string => {
-  const account =
-    key.kind === "github_token" ? key.metadata.login : key.metadata.email;
+  const account = keyAccount(key);
   return account ? `${account} · ••••${key.lastFour}` : `••••${key.lastFour}`;
 };
 

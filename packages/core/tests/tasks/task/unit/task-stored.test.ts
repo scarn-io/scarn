@@ -5,6 +5,7 @@ import {
   CURRENT_TASK_SCHEMA_VERSION,
   readStoredTask,
   readStoredTaskInstructions,
+  readStoredTaskRunFacts,
 } from "@/tasks/task/contracts/task-stored";
 import { concurrentTest } from "tests/utils";
 import {
@@ -34,16 +35,6 @@ describe("tasks stored reader", () => {
           resultSchemaJson: fixture.resultSchemaJson,
           inputJson: fixture.inputJson,
           retryJson: currentRetryJson(fixture),
-          environmentSelection:
-            fixture.environmentSelectionJson === null
-              ? null
-              : {
-                  extraConnectors: (
-                    fixture.environmentSelectionJson as {
-                      extraConnectors: unknown;
-                    }
-                  ).extraConnectors,
-                },
           grants: fixture.grantsJson,
           heldWorkItemChanges:
             (fixture as StoredTaskFixture).heldWorkItemChangesJson ?? [],
@@ -182,6 +173,37 @@ describe("tasks stored reader", () => {
     });
     expect(read.success).toBe(false);
   });
+
+  concurrentTest(
+    "drops stored extra connectors, reporting their ids only as run facts",
+    () => {
+      const fixture = storedTaskFixtures["v2-agent"];
+      const read = readStoredTask(2, columnsOf(fixture));
+      expect(read.success && read.value).not.toHaveProperty(
+        "environmentSelection",
+      );
+      expect(
+        readStoredTaskRunFacts(2, {
+          grants: fixture.grantsJson,
+          environmentSelectionJson: fixture.environmentSelectionJson,
+          chatConfigJson: null,
+        }),
+      ).toMatchObject({
+        success: true,
+        value: { droppedExtraConnectorIds: ["example-connector"] },
+      });
+      expect(
+        readStoredTaskRunFacts(2, {
+          grants: [],
+          environmentSelectionJson: null,
+          chatConfigJson: null,
+        }),
+      ).toMatchObject({
+        success: true,
+        value: { droppedExtraConnectorIds: [] },
+      });
+    },
+  );
 
   concurrentTest(
     "an unreadable environment selection makes the row unreadable",

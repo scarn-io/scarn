@@ -3,10 +3,6 @@ import {
   EnvironmentInvalid,
   BrokenDevcontainerReference,
 } from "@scarn/sdk/environment";
-import {
-  ConnectorMcpCollision,
-  ConnectorVarsMissing,
-} from "@scarn/sdk/connectors";
 import { MissingStepEnvError } from "./resolve-step-env";
 import { ProjectSecretsRequestError } from "./resolve-secret-env";
 import { RepoBranchNotFoundError } from "./repo-branch-not-found-error";
@@ -102,13 +98,9 @@ function failureIdentity(error: TaskRunFailureInputError): {
   if (
     error instanceof EnvironmentNotFound ||
     error instanceof EnvironmentInvalid ||
-    error instanceof BrokenDevcontainerReference ||
-    error instanceof ConnectorVarsMissing
+    error instanceof BrokenDevcontainerReference
   ) {
     return { name: `Scarn.${error.kind}`, code: error.code };
-  }
-  if (error instanceof ConnectorMcpCollision) {
-    return { name: "Scarn.EnvironmentInvalid", code: error.code };
   }
   if (
     error instanceof RepoBranchNotFoundError ||

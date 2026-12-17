@@ -135,7 +135,6 @@ describe("work dry-run runtime launch input", () => {
         name: "ci",
         runtime: { kind: "managed", id: "node24" },
         envVars: [],
-        connectors: [],
       }),
     ).toMatchObject({
       runtimeKind: "managed",

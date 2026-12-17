@@ -17,7 +17,7 @@ import {
 } from "../../../../src/runtime/runtime-service/infra/host-opencode-bootstrap";
 import { resolveSessionAgentHomeDir } from "../../../../src/runtime/runtime-service/infra/opencode-agent-home";
 import { launchRuntimeEnvironment } from "../../../../src/work/task-run/application/process-claimed-task-run-launch";
-import type { ManagedLaunchEntries } from "../../../../src/work/task-run/contracts/managed-launch-types";
+import type { ManagedLaunchResult } from "../../../../src/work/task-run/contracts/managed-launch-types";
 import type {
   LaunchedRuntimeOrchestrator,
   TaskRunWorkerClient,
@@ -64,14 +64,15 @@ function registeringClient(): TaskRunWorkerClient & {
   return {
     ...createWorkerClient(hostEnvironment),
     registerTaskRunManagedLaunch: vi.fn(({ entries }) =>
-      Promise.resolve<ManagedLaunchEntries>(
-        Object.fromEntries(
+      Promise.resolve<ManagedLaunchResult>({
+        entries: Object.fromEntries(
           Object.keys(entries).map((key) => [
             key,
             { relayUrl: LOCAL_RELAY_URL, capability: CAPABILITY },
           ]),
         ),
-      ),
+        connectionChoices: {},
+      }),
     ),
   };
 }
@@ -201,7 +202,7 @@ describe("managed launch registration", () => {
     "a %s runtime reaches the relay at %s",
     async (runtimeKind, relayUrl) => {
       const workerClient = registeringClient();
-      const registered: ManagedLaunchEntries[] = [];
+      const registered: ManagedLaunchResult[] = [];
       const launch = vi.fn<LaunchedRuntimeOrchestrator["launch"]>(
         async (input) => {
           const entries = await input.registerManagedLaunch?.({
@@ -231,7 +232,10 @@ describe("managed launch registration", () => {
       });
 
       expect(registered).toEqual([
-        { notion: { relayUrl, capability: CAPABILITY } },
+        {
+          entries: { notion: { relayUrl, capability: CAPABILITY } },
+          connectionChoices: {},
+        },
       ]);
       expect(onManagedLaunchRegistered).toHaveBeenCalledTimes(1);
     },

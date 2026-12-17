@@ -3,11 +3,15 @@ import type { McpHandshakeReport } from "./poll-mcp-status";
 /** Failure code for a run stopped by the MCP startup gate (decision 10). */
 export const CONNECTOR_UNAVAILABLE_ERROR_CODE = "SCARN_CONNECTOR_UNAVAILABLE";
 
-/** The named error a pipeline's `retry`/`catch` matches for an unavailable connector or step MCP server. */
+/**
+ * The named error a pipeline's `retry`/`catch` matches for an unavailable
+ * step MCP server (a mounted connector is one). Kept as named so existing
+ * pipelines keep matching.
+ */
 export const CONNECTOR_UNAVAILABLE_ERROR_NAME = "Scarn.ConnectorUnavailable";
 
 /**
- * Thrown before the first prompt when a connector or step `mcps` server is not
+ * Thrown before the first prompt when a step `mcps` server is not
  * `connected` (see `mcp-startup-gate.ts`). The message lists every failing
  * server with its status and OpenCode's error.
  */

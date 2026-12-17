@@ -4,7 +4,7 @@ import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import type { ManagedOAuthAuthorizeProbe } from "@/connections/managed-mcp-connection/application/managed-oauth-authorize-probe";
 import { completeManagedLoopbackAttempt } from "@/connections/managed-mcp-connection/application/complete-managed-loopback-attempt";
 import { startManagedConnection } from "@/connections/managed-mcp-connection/application/start-managed-connection";
-import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { getDb } from "@/lib/db";
 import { managedOAuthClients } from "@/lib/db/schema";
 import {
@@ -83,7 +83,7 @@ const dcrLoopbackHarness = (
         projectId,
         definition: {
           name: "notion",
-          label: MANAGED_CONNECTION_PRESETS.notion.label,
+          label: requireManagedConnectionPreset("notion").label,
           ...harness.fakeTarget,
         },
         binding: { kind: "loopback", redirectUri },

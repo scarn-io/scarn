@@ -7,8 +7,10 @@ import type {
   TaskSummaryContract,
 } from "@scarn/core/tasks/task/contracts/task-summary-contracts";
 import type { TaskConcurrencyGroupContract } from "@scarn/core/tasks/task/contracts/task-concurrency-group-contracts";
-import type { CreatedTaskContract } from "@scarn/core/tasks/task/contracts/task-contracts";
-import type { TaskEnvironmentInput } from "@scarn/core/tasks/task/contracts/task-environment-selection-contracts";
+import type {
+  CreatedTaskContract,
+  TaskEnvironmentInput,
+} from "@scarn/core/tasks/task/contracts/task-contracts";
 import type {
   TaskRunSummaryContract,
   RetriedTaskContract,

@@ -21,10 +21,16 @@ export type ManagedOAuthServerMetadata = {
   registrationEndpoint: string | null;
   /** Whether the server advertises `authorization_response_iss_parameter_supported`. */
   issParameterSupported: boolean;
+  /** The token endpoint auth methods advertised (`client_secret_basic` when the server lists none). */
+  tokenEndpointAuthMethods: readonly string[];
   scopesSupported: readonly string[];
 };
 
-/** Who Scarn is to the provider: a public client, by its CIMD URL or its registered client ID. */
+/**
+ * Who Scarn is to the provider: a public client, by its CIMD URL or its
+ * registered client ID, or the operator's confidential client by its ID (its
+ * secret is read only when a token request is sent).
+ */
 export type ManagedOAuthClientIdentity = {
   clientId: string;
   redirectUri: string;

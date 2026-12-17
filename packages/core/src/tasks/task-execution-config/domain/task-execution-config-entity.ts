@@ -14,7 +14,7 @@ import {
   taskExecutionConfigContentSchema,
 } from "../contracts/task-execution-config-contracts";
 import {
-  CURRENT_TASK_EXECUTION_CONFIG_SCHEMA_VERSION,
+  TASK_EXECUTION_CONFIG_HASH_SCHEMA_VERSION,
   type StoredGitConfig,
   type TaskExecutionConfigContent,
 } from "../contracts/task-execution-config-stored";
@@ -164,15 +164,15 @@ export class TaskExecutionConfigEntity {
   }
 
   /**
-   * sha256 of the canonical JSON of the content and the current schema
-   * version (D7). Object key order is ignored; array order is significant.
+   * sha256 of the canonical JSON of the content and
+   * `TASK_EXECUTION_CONFIG_HASH_SCHEMA_VERSION` (D7). Object key order is ignored; array order is significant.
    * A default `git.gitCredentials` is not hashed (see `hashedGit`).
    */
   contentHash(): string {
     return createHash("sha256")
       .update(
         canonicalJson({
-          schemaVersion: CURRENT_TASK_EXECUTION_CONFIG_SCHEMA_VERSION,
+          schemaVersion: TASK_EXECUTION_CONFIG_HASH_SCHEMA_VERSION,
           ...this.content(),
           git: hashedGit(this.git),
         }),

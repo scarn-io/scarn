@@ -180,6 +180,7 @@ const createManagedMcpConnectionReadRoutes = (appContext: AppContext) => {
             managedOAuthProviders: appContext.managedOAuthProviders,
             managedOAuthClientRegistry: appContext.managedOAuthClientRegistry,
             managedMcpToolLister: appContext.managedMcpToolLister,
+            managedKeySecrets: appContext.managedKeySecrets,
             managedMcpToolCache: appContext.managedMcpToolCache,
             timeProvider: appContext.timeProvider,
           },
@@ -225,7 +226,7 @@ const createManagedMcpConnectionStartRoutes = (appContext: AppContext) => {
         detail: {
           operationId: "startManagedMcpConnection",
           description:
-            "Starts connecting the project to a preset's MCP server, as connection `name` (the preset key when omitted). Starting again on a disconnected or still-connecting connection of the same name and preset reuses it. An unknown preset is 422 `MANAGED_CONNECTION_PRESET_UNKNOWN`; a name taken by a connection from another preset, or an MCP URL already used by another connection, is 409 `MANAGED_CONNECTION_EXISTS`. A server that uses dynamic client registration is registered with on its first connect: a registration Scarn can't use (a client secret, another auth method or other redirect URIs) is 502 `MANAGED_CONNECTION_CLIENT_CONFIGURATION`, and a failed registration request is 502 `MANAGED_CONNECTION_PROVIDER_UNAVAILABLE`. Open `authorizationUrl` in the same browser session to authorize.",
+            "Starts connecting the project to a preset's MCP server, as connection `name` (the preset key when omitted), for `choices` of the connector's options (option name → choice; defaults for the rest). Starting again on a disconnected or still-connecting connection of the same name and preset reuses it. An unknown preset is 422 `MANAGED_CONNECTION_PRESET_UNKNOWN`, a choice the connector doesn't list is 422 `MANAGED_CONNECTION_OPTION_INVALID`, a preset OAuth can't be started from yet (not offered, or no verified issuer for the choice) is 422 `MANAGED_CONNECTION_PRESET_UNAVAILABLE`, and a preset that needs a confidential client Scarn's operator hasn't set (GitHub's) is 409 `MANAGED_CONNECTION_CLIENT_NOT_CONFIGURED`; a name taken by a connection from another preset, or an MCP URL already used by another connection, is 409 `MANAGED_CONNECTION_EXISTS`. A server that uses dynamic client registration is registered with on its first connect: a registration Scarn can't use (a client secret, another auth method or other redirect URIs) is 502 `MANAGED_CONNECTION_CLIENT_CONFIGURATION`, and a failed registration request is 502 `MANAGED_CONNECTION_PROVIDER_UNAVAILABLE`. Open `authorizationUrl` in the same browser session to authorize.",
           tags: ["Connections"],
         },
       },
@@ -239,6 +240,7 @@ const createManagedMcpConnectionStartRoutes = (appContext: AppContext) => {
           {
             ...startDeps,
             managedConnectionPresets: appContext.managedConnectionPresets,
+            managedConfidentialClients: appContext.managedConfidentialClients,
             userAuthz: auth.userAuthz,
           },
         );

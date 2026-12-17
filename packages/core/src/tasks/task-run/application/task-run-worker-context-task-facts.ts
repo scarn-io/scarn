@@ -2,7 +2,6 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import { taskGrants, type Grant } from "@scarn/core/tasks/task/domain/grants";
-import type { ExtraConnector } from "@scarn/core/tasks/task/domain/task-environment-selection";
 import { turnsLeft } from "@scarn/core/tasks/task/domain/task-turns";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 
@@ -20,7 +19,6 @@ export type TaskFacts = {
    * `previousTaskId`), the Task it follows; null otherwise.
    */
   followedTaskId: UuidV7 | null;
-  extraConnectors: ExtraConnector[];
   declaredErrors: string[];
   stepDefinitionKey: string | null;
 };
@@ -30,8 +28,7 @@ export type TaskFacts = {
  * turns left as of `run`, the turns before it counting as used), which work items its agent may change and
  * whether it may ask for more, the
  * conversation of a chat (a Task marked with a chat config), its own conversation and
- * the Task a follow-up's turn 1 follows, the extra connectors it
- * selected, and the key and error names of the step definition it came from.
+ * the Task a follow-up's turn 1 follows, and the key and error names of the step definition it came from.
  */
 export const loadTaskFacts = async (
   run: Pick<TaskRunEntity, "taskId" | "turn" | "workItemId">,
@@ -46,7 +43,6 @@ export const loadTaskFacts = async (
     : taskGrants([], { workItemId: run.workItemId });
   const chatConversationId =
     task?.chatConfig != null ? task.conversationId : null;
-  const extraConnectors = task?.environmentSelection?.extraConnectors ?? [];
   const stepDefinition = task?.stepDefinitionId
     ? await deps.stepDefinitionRepo.load(task.stepDefinitionId)
     : null;
@@ -61,7 +57,6 @@ export const loadTaskFacts = async (
     conversationId: task?.conversationId ?? null,
     followedTaskId:
       run.turn === 1 && task?.conversationId ? task.previousTaskId : null,
-    extraConnectors,
     declaredErrors,
     stepDefinitionKey: stepDefinition?.key ?? null,
   };

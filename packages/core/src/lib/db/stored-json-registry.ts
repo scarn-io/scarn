@@ -50,7 +50,8 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
     reader:
       "conversations/conversation/contracts/standalone-conversation-turn-stored.ts",
     fixtures: "conversations/conversation/fixtures/standalone-turns",
-    reason: "opaque caller-owned JSON; lifecycle and ownership use scalar columns",
+    reason:
+      "opaque caller-owned JSON; lifecycle and ownership use scalar columns",
   },
   {
     table: "automation_versions",
@@ -86,13 +87,13 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
   },
   {
     table: "managed_mcp_connections",
-    columns: ["discovery"],
-    status: "tolerant",
+    columns: ["discovery", "option_choices", "key_fields", "key_headers"],
+    status: "versioned",
     reader:
-      "connections/managed-mcp-connection/contracts/managed-connection-discovery-stored.ts",
+      "connections/managed-mcp-connection/contracts/managed-connection-columns-stored.ts",
     fixtures: "connections/managed-mcp-connection/fixtures",
     reason:
-      "cache of what the provider reported; unreadable rows are re-discovered",
+      "option_choices, key_fields and key_headers are versioned; discovery is a provider cache read by the tolerant managed-connection-discovery-stored.ts, unreadable rows re-discovered",
   },
   {
     table: "conversation_messages",
@@ -224,6 +225,15 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
     fixtures: "machines/machine/fixtures",
   },
   {
+    table: "machine_projects",
+    columns: ["connector_overrides_json"],
+    status: "tolerant",
+    reader: "machines/machine/contracts/machine-connector-overrides-stored.ts",
+    fixtures: "machines/machine/fixtures/connector-overrides",
+    reason:
+      "re-reported by the worker with every token request; an unreadable row reads as no overrides until then",
+  },
+  {
     table: "task_runs",
     columns: ["result_json", "error_json"],
     status: "tolerant",
@@ -273,7 +283,8 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
     reader:
       "integrations/github-installation/contracts/github-installation-grants-stored.ts",
     fixtures: "integrations/github-installation/fixtures",
-    reason: "durable observed grants; repository mirror retains its tolerant reader",
+    reason:
+      "durable observed grants; repository mirror retains its tolerant reader",
   },
   {
     table: "inbound_events",

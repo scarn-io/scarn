@@ -25,7 +25,6 @@ import {
   grantSchema,
   grantsSchema,
 } from "@scarn/core/tasks/task/domain/grants";
-import { extraConnectorSchema } from "@scarn/core/tasks/task/contracts/task-environment-selection-contracts";
 import {
   taskKindValues,
   taskRunResultStatusValues,
@@ -275,12 +274,6 @@ export const taskRunWorkerContextSchema = z.object({
     repo: repoConfigSchema,
     healthChecksJson: healthChecksSchema.nullable(),
     opencodeMcpJson: openCodeMcpServersSchema.nullable(),
-    /**
-     * Catalog connectors this run's Task adds on top of its environment's,
-     * each with the project secret behind every var it needs. Their ids never
-     * collide with the environment's connectors or the step's `mcps`.
-     */
-    extraConnectors: z.array(extraConnectorSchema),
   }),
   agentPrompt: z.object({
     sessionTitle: nonEmptyStringSchema,

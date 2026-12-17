@@ -1,17 +1,60 @@
 import {
+  connectorById,
+  defaultConnectorChoices,
+  resolveConnectorUrl,
+  type CatalogConnectorId,
+} from "@scarn/sdk/connectors";
+import {
   managedConnectionDefinitionOf,
   type ManagedConnectionPreset,
+  type ManagedConnectionPresetResolution,
   type ManagedConnectionPresets,
 } from "../application/managed-connection-preset";
-import type { ManagedConnectionDefinition } from "../domain/managed-connection-server";
+import type {
+  ManagedConnectionDefinition,
+  ManagedConnectionOptionChoices,
+} from "../domain/managed-connection-server";
 import { parseNotionIdentity } from "./notion-identity";
 
-/** The MCP services Scarn knows how to connect to, keyed by preset key. */
+/**
+ * The authorization server's origin: one for the connector, or one per
+ * choice of the option that changes the server (decision 6). A choice whose
+ * issuer hasn't been verified against the live server goes in `unverified`
+ * instead, and OAuth can't be started for it.
+ */
+export type ManagedConnectionPresetIssuer =
+  | { origin: string }
+  | {
+      option: string;
+      origins: Readonly<Partial<Record<string, string>>>;
+      unverified: readonly string[];
+    };
+
+/**
+ * The server-only half of a connector (decision 6): its issuer, how Scarn
+ * registers a client, and the behaviour its server needs. Label and MCP URL
+ * come from the connector in `@scarn/sdk/connectors`. A `confidential`
+ * preset signs in with the client Scarn's operator set for the connector
+ * (plan decision 12); OAuth can't be started until the operator sets it.
+ * `unavailable` holds OAuth back with a reason even when everything else is
+ * in place.
+ */
+export type ManagedConnectionPresetEntry = Omit<
+  ManagedConnectionPreset,
+  "label" | "resource" | "issuerOrigin"
+> & {
+  issuer: ManagedConnectionPresetIssuer;
+  unavailable?: string;
+};
+
+/**
+ * Every catalog connector that signs in with OAuth, keyed by connector id.
+ * Connectors without an `oauth` method (Playwright, which runs locally) have
+ * no preset.
+ */
 export const MANAGED_CONNECTION_PRESETS = {
   notion: {
-    label: "Notion",
-    resource: "https://mcp.notion.com/mcp",
-    issuerOrigin: "https://mcp.notion.com",
+    issuer: { origin: "https://mcp.notion.com" },
     clientRegistration: "cimd",
     removalUrl: "https://www.notion.so/profile/integrations",
     parseIdentity: parseNotionIdentity,
@@ -19,65 +62,49 @@ export const MANAGED_CONNECTION_PRESETS = {
     revokeReplacedGrants: false,
   },
   "cloudflare-observability": {
-    label: "Cloudflare Observability",
-    resource: "https://observability.mcp.cloudflare.com/mcp",
-    issuerOrigin: "https://observability.mcp.cloudflare.com",
+    issuer: { origin: "https://observability.mcp.cloudflare.com" },
     clientRegistration: "dcr",
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
   linear: {
-    label: "Linear",
-    resource: "https://mcp.linear.app/mcp",
-    issuerOrigin: "https://mcp.linear.app",
+    issuer: { origin: "https://mcp.linear.app" },
     clientRegistration: "cimd",
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
   sentry: {
-    label: "Sentry",
-    resource: "https://mcp.sentry.dev/mcp",
-    issuerOrigin: "https://mcp.sentry.dev",
+    issuer: { origin: "https://mcp.sentry.dev" },
     clientRegistration: "cimd",
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
   neon: {
-    label: "Neon",
-    resource: "https://mcp.neon.tech/mcp",
-    issuerOrigin: "https://mcp.neon.tech",
+    issuer: { origin: "https://mcp.neon.tech" },
     clientRegistration: "cimd",
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
   posthog: {
-    label: "PostHog",
-    resource: "https://mcp.posthog.com/mcp",
-    issuerOrigin: "https://oauth.posthog.com",
+    issuer: { origin: "https://oauth.posthog.com" },
     clientRegistration: "cimd",
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
   stripe: {
-    label: "Stripe",
-    resource: "https://mcp.stripe.com",
-    issuerOrigin: "https://access.stripe.com",
+    issuer: { origin: "https://access.stripe.com" },
     clientRegistration: "dcr",
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
   netlify: {
-    label: "Netlify",
-    resource: "https://netlify-mcp.netlify.app/mcp",
-    issuerOrigin: "https://netlify-mcp.netlify.app",
+    issuer: { origin: "https://netlify-mcp.netlify.app" },
     clientRegistration: "dcr",
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
   atlassian: {
-    label: "Atlassian",
-    resource: "https://mcp.atlassian.com/v2/mcp",
-    issuerOrigin: "https://auth.atlassian.com",
+    issuer: { origin: "https://auth.atlassian.com" },
     clientRegistration: "cimd",
     scopes: [
       "read:me",
@@ -90,7 +117,53 @@ export const MANAGED_CONNECTION_PRESETS = {
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
-} satisfies Record<string, ManagedConnectionPreset>;
+  /**
+   * Each site's issuer is `https://mcp.<site>/v1/mcp`, as its
+   * protected-resource and authorization-server metadata name it (checked
+   * 2026-12-15). Datadog doesn't offer `oauth` yet (see the connector).
+   */
+  datadog: {
+    issuer: {
+      option: "site",
+      origins: {
+        "datadoghq.com": "https://mcp.datadoghq.com",
+        "us3.datadoghq.com": "https://mcp.us3.datadoghq.com",
+        "us5.datadoghq.com": "https://mcp.us5.datadoghq.com",
+        "datadoghq.eu": "https://mcp.datadoghq.eu",
+        "ap1.datadoghq.com": "https://mcp.ap1.datadoghq.com",
+        "ap2.datadoghq.com": "https://mcp.ap2.datadoghq.com",
+        "uk1.datadoghq.com": "https://mcp.uk1.datadoghq.com",
+      },
+      unverified: [],
+    },
+    clientRegistration: "dcr",
+    requireIssParameter: false,
+    revokeReplacedGrants: false,
+  },
+  /**
+   * GitHub's MCP server names `https://github.com/login/oauth` as its
+   * authorization server, which advertises `iss`, S256 and refresh tokens
+   * but no registration, revocation or token auth methods (checked
+   * 2026-12-15). The operator's client must be a GitHub App with expiring
+   * user tokens, so grants carry an expiry and a refresh token; GitHub takes
+   * the secret in the form body.
+   */
+  github: {
+    issuer: { origin: "https://github.com" },
+    clientRegistration: "confidential",
+    tokenEndpointAuthMethod: "client_secret_post",
+    requireIssParameter: true,
+    revokeReplacedGrants: false,
+  },
+  slack: {
+    issuer: { origin: "https://mcp.slack.com" },
+    clientRegistration: "confidential",
+    unavailable:
+      "Slack sign-in isn't available yet: it still needs testing in a real Slack workspace",
+    requireIssParameter: false,
+    revokeReplacedGrants: false,
+  },
+} satisfies Partial<Record<CatalogConnectorId, ManagedConnectionPresetEntry>>;
 
 export type ManagedConnectionPresetKey =
   keyof typeof MANAGED_CONNECTION_PRESETS;
@@ -100,32 +173,168 @@ export const isManagedConnectionPresetKey = (
 ): key is ManagedConnectionPresetKey =>
   Object.hasOwn(MANAGED_CONNECTION_PRESETS, key);
 
+const entryFor = (key: string): ManagedConnectionPresetEntry | null =>
+  isManagedConnectionPresetKey(key) ? MANAGED_CONNECTION_PRESETS[key] : null;
+
+/** The issuer origin `entry` names for `choices`, or null when it has none verified. */
+export const presetIssuerOrigin = (
+  entry: Pick<ManagedConnectionPresetEntry, "issuer">,
+  choices: ManagedConnectionOptionChoices,
+): string | null => {
+  if ("origin" in entry.issuer) return entry.issuer.origin;
+  const choice = choices[entry.issuer.option];
+  return choice === undefined ? null : (entry.issuer.origins[choice] ?? null);
+};
+
+type ServerResolution =
+  | {
+      status: "ok";
+      entry: ManagedConnectionPresetEntry;
+      preset: ManagedConnectionPreset | null;
+      optionChoices: ManagedConnectionOptionChoices;
+      oauthOffered: boolean;
+    }
+  | Exclude<ManagedConnectionPresetResolution, { status: "ok" }>;
+
+function resolveServer(
+  key: string,
+  choices: ManagedConnectionOptionChoices,
+): ServerResolution {
+  const entry = entryFor(key);
+  const connector = connectorById(key);
+  if (entry === null || connector === undefined) return { status: "unknown" };
+  let resource: string | undefined;
+  try {
+    resource = resolveConnectorUrl(connector, choices);
+  } catch (error) {
+    return { status: "invalid_choice", message: (error as Error).message };
+  }
+  if (resource === undefined) {
+    throw new Error(`Preset ${key}'s connector has no remote server`);
+  }
+  const optionChoices = { ...defaultConnectorChoices(connector), ...choices };
+  const oauthOffered = Object.values(connector.methods).some(
+    (method) => method.type === "oauth" && method.offered !== false,
+  );
+  const issuerOrigin = presetIssuerOrigin(entry, optionChoices);
+  if (issuerOrigin === null) {
+    return { status: "ok", entry, preset: null, optionChoices, oauthOffered };
+  }
+  return {
+    status: "ok",
+    entry,
+    optionChoices,
+    oauthOffered,
+    preset: {
+      label: connector.label,
+      resource,
+      issuerOrigin,
+      clientRegistration: entry.clientRegistration,
+      ...(entry.scopes === undefined ? {} : { scopes: entry.scopes }),
+      ...(entry.removalUrl === undefined
+        ? {}
+        : { removalUrl: entry.removalUrl }),
+      ...(entry.parseIdentity === undefined
+        ? {}
+        : { parseIdentity: entry.parseIdentity }),
+      requireIssParameter: entry.requireIssParameter,
+      revokeReplacedGrants: entry.revokeReplacedGrants,
+      ...(entry.tokenEndpointAuthMethod === undefined
+        ? {}
+        : { tokenEndpointAuthMethod: entry.tokenEndpointAuthMethod }),
+    },
+  };
+}
+
+/**
+ * Preset `key` resolved for `choices`: its label and MCP URL from the
+ * connector, its issuer for the choice. OAuth can't be started (it's
+ * `unavailable`) when the connector doesn't offer `oauth`, the preset holds
+ * it back, or the choice has no verified issuer. A confidential preset
+ * resolves even when the operator hasn't set its client; callers check
+ * that separately (it needs the database).
+ */
+export function resolveManagedConnectionPreset(
+  key: string,
+  choices: ManagedConnectionOptionChoices = {},
+): ManagedConnectionPresetResolution {
+  const resolved = resolveServer(key, choices);
+  if (resolved.status !== "ok") return resolved;
+  const label = connectorById(key)?.label ?? key;
+  if (!resolved.oauthOffered) {
+    return {
+      status: "unavailable",
+      message: `${label} doesn't offer OAuth sign-in yet`,
+    };
+  }
+  if (resolved.entry.unavailable !== undefined) {
+    return { status: "unavailable", message: resolved.entry.unavailable };
+  }
+  if (resolved.preset === null) {
+    return {
+      status: "unavailable",
+      message: `${label} has no verified OAuth issuer for ${JSON.stringify(resolved.optionChoices)}`,
+    };
+  }
+  return {
+    status: "ok",
+    preset: resolved.preset,
+    optionChoices: resolved.optionChoices,
+  };
+}
+
+/**
+ * The server-side behaviour of preset `key` at `choices`, for a connection
+ * that already exists: unlike {@link resolveManagedConnectionPreset} it
+ * doesn't ask whether the connector still offers OAuth. Null for an unknown
+ * key, a choice the connector doesn't list, or a choice with no verified
+ * issuer.
+ */
 export function managedConnectionPresetFor(
   key: string,
+  choices: ManagedConnectionOptionChoices = {},
 ): ManagedConnectionPreset | null {
-  return isManagedConnectionPresetKey(key)
-    ? MANAGED_CONNECTION_PRESETS[key]
-    : null;
+  const resolved = resolveServer(key, choices);
+  return resolved.status === "ok" ? resolved.preset : null;
 }
 
 /** {@link MANAGED_CONNECTION_PRESETS} behind the application layer's port. */
 export const managedConnectionPresetCatalog: ManagedConnectionPresets = {
+  resolve: resolveManagedConnectionPreset,
   get: managedConnectionPresetFor,
   list: () =>
-    Object.entries(MANAGED_CONNECTION_PRESETS).map(([key, preset]) => ({
-      key,
-      preset,
-    })),
+    Object.keys(MANAGED_CONNECTION_PRESETS).flatMap((key) => {
+      const resolved = resolveManagedConnectionPreset(key);
+      return resolved.status === "ok" ? [{ key, preset: resolved.preset }] : [];
+    }),
 };
+
+/** Preset `key` at `choices`; throws when OAuth can't be started from it. */
+export function requireManagedConnectionPreset(
+  key: ManagedConnectionPresetKey,
+  choices: ManagedConnectionOptionChoices = {},
+): ManagedConnectionPreset {
+  const resolved = resolveManagedConnectionPreset(key, choices);
+  if (resolved.status !== "ok") {
+    throw new Error(`Preset ${key} can't be started: ${resolved.status}`);
+  }
+  return resolved.preset;
+}
 
 /** A new connection's definition from preset `key`, named `name` or else the key. */
 export function managedConnectionDefinitionFromPreset(
   key: ManagedConnectionPresetKey,
   name: string = key,
+  choices: ManagedConnectionOptionChoices = {},
 ): ManagedConnectionDefinition {
+  const resolved = resolveManagedConnectionPreset(key, choices);
+  if (resolved.status !== "ok") {
+    throw new Error(`Preset ${key} can't be started: ${resolved.status}`);
+  }
   return managedConnectionDefinitionOf(
     key,
-    MANAGED_CONNECTION_PRESETS[key],
+    resolved.preset,
     name,
+    resolved.optionChoices,
   );
 }

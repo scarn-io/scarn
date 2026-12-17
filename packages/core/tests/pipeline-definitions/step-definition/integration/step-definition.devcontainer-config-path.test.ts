@@ -171,11 +171,11 @@ describe("step definition devcontainerConfigPath", () => {
       });
 
       const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({ stepDefinitionId: withPath.id }).get(
-          {
-            headers: { ...authHeaders },
-          },
-        ),
+        apiClient.api["step-definitions"]({
+          stepDefinitionId: withPath.id,
+        }).get({
+          headers: { ...authHeaders },
+        }),
       );
       expect(reloaded.environment).toEqual(withPath.environment);
 

@@ -18,11 +18,17 @@ const launchUrlsSchema = z.record(z.string(), z.object({ url: z.string() }));
  * `auth: { connection }` (a `ref`'s URL comes from the repository, which
  * only the worker reads), and `remotesWithoutAuth` every other enabled
  * remote, so a server pointed at a connection's URL without `auth` is caught.
+ *
+ * `machineOverrides` names the connection-auth entries the worker serves
+ * with its host's own key instead (a machine override, ADR 0035 decision 9):
+ * they are not relayed, need no URL in `entries`, and work whether or not
+ * the project has the connection.
  */
 export const registerManagedLaunchInputSchema = z.object({
   claimToken: z.string().trim().min(1),
   entries: launchUrlsSchema,
   remotesWithoutAuth: launchUrlsSchema,
+  machineOverrides: z.array(z.string()).max(64).optional(),
 });
 
 export const managedLaunchEntrySchema = z.object({
@@ -31,9 +37,17 @@ export const managedLaunchEntrySchema = z.object({
   capability: z.string(),
 });
 
-/** One entry per connection-auth MCP server in the run's config, by entry key. */
+/**
+ * One entry per relayed connection-auth MCP server in the run's config, by
+ * entry key. `connectionChoices` has, for each machine-override entry whose
+ * connection the project has, that connection's option choices, which an
+ * override uses for an option its host doesn't set.
+ */
 export const managedLaunchSchema = z.object({
   entries: z.record(z.string(), managedLaunchEntrySchema),
+  connectionChoices: z
+    .record(z.string(), z.record(z.string(), z.string()))
+    .optional(),
 });
 
 export type RegisterManagedLaunchInput = z.input<

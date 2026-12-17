@@ -1,0 +1,9 @@
+{
+  "connectorOverridesJson": [
+    {
+      "connectorId": "datadog",
+      "methodId": "keys",
+      "envNames": ["DD_API_KEY", "DD_APPLICATION_KEY", "DD_SITE"]
+    }
+  ]
+}

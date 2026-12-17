@@ -76,7 +76,7 @@ const checkedClient = (
 const serverOf = (
   probe: ManagedMcpServerProbe,
   client: SuppliedClient | null,
-): ManagedConnectionServer => {
+): Exclude<ManagedConnectionServer, { clientRegistration: "confidential" }> => {
   const base = {
     resource: probe.resource,
     issuerOrigin: probe.issuerOrigin,

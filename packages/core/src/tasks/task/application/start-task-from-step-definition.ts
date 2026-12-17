@@ -27,7 +27,6 @@ import type { ScheduleConcurrency } from "@scarn/sdk/contracts/automation-docume
 import { TaskEntity, type TaskStatus } from "../domain/task-entity";
 import { taskMaxTurns } from "../domain/task-turns";
 import { withRepoWrite, type Grant } from "../domain/grants";
-import type { TaskEnvironmentSelection } from "../domain/task-environment-selection";
 import { ConcurrencyGroupFullError, type TaskGroup } from "./task-group";
 import type { TaskRepo } from "./task-repo";
 import { followUpRunBase } from "./follow-up";
@@ -65,8 +64,6 @@ export type StandaloneTaskSpec = TaskInstructions & {
   logArchive?: LogArchive | undefined;
   /** null for a prompt Task, which skips concurrency groups. */
   concurrencyGroup: TaskConcurrencyGroup | null;
-  /** The extra connectors a person added (`applyEnvironmentSelection`). */
-  environmentSelection?: TaskEnvironmentSelection | null | undefined;
   /** Whether the step declares `grantRequests`; ignored for a prompt Task. */
   stepGrantRequests?: boolean | undefined;
 };

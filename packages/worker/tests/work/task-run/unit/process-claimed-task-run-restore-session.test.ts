@@ -84,7 +84,6 @@ function environment(): LaunchedRuntime {
       source: "inline",
       runtime: { kind: "host" },
       envVars: [],
-      connectors: [],
     },
     workspacePath: "/tmp/ws",
     workspaceFolder: WORKSPACE_FOLDER,

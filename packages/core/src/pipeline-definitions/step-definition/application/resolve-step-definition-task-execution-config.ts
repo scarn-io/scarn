@@ -1,4 +1,3 @@
-import { findConnectorMcpCollisions } from "@scarn/sdk/connectors";
 import {
   findBaseBranchEnvProblems,
   type BaseBranchEnvVar,
@@ -19,7 +18,6 @@ import {
 } from "../domain/step-definition-entity";
 import {
   RepoBaseBranchInvalidError,
-  StepEnvironmentConnectorCollisionError,
   StepEnvironmentNotFoundError,
 } from "../domain/step-named-environment-errors";
 
@@ -33,8 +31,7 @@ export type ResolveStepDefinitionTaskExecutionConfigDeps =
 
 /**
  * Checks a named environment against the project's latest version of it:
- * the name must exist and not be deleted, and the step's `mcps` keys must
- * not reuse its connector ids (decision 8), and `repo.baseBranch` may only
+ * the name must exist and not be deleted, and `repo.baseBranch` may only
  * read its declared, non-secret vars.
  */
 const assertNamedEnvironmentFits = async (
@@ -49,13 +46,6 @@ const assertNamedEnvironmentFits = async (
     dbExecutor,
   );
   if (!found) throw new StepEnvironmentNotFoundError(name);
-  const collisions = findConnectorMcpCollisions(
-    found.latestVersion.content.connectors ?? [],
-    Object.keys(input.opencodeMcpJson ?? {}),
-  );
-  if (collisions.length > 0) {
-    throw new StepEnvironmentConnectorCollisionError(name, collisions);
-  }
   assertBaseBranchFitsVars(input, found.latestVersion.content.vars ?? [], name);
 };
 

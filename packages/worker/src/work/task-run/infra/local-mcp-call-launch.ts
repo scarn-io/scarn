@@ -40,13 +40,13 @@ export type McpCallingTaskKind = "mcp_tool" | "code";
 
 /**
  * Resolves the MCP servers of a step the worker calls them for the way an
- * agent launch does (refs, connectors, managed relay, inferred env) without
+ * agent launch does (refs, managed relay, inferred env) without
  * starting OpenCode. Runs before the container starts, so a missing ref or
  * variable, or a managed connection that isn't ready, fails the launch first.
  *
  * Keeps only the step's own servers (`opencodeMcpJson`'s keys): the
- * repository servers the plan disables for OpenCode, and the environment's
- * connectors, are not the step's to call.
+ * repository servers the plan disables for OpenCode are not the step's to
+ * call.
  *
  * A step with no server of its own fails. A code step without servers never
  * gets here: it needs no bridge (see {@link declaresMcpServers}).
@@ -55,19 +55,19 @@ export async function planMcpCallLaunch(input: {
   kind: McpCallingTaskKind;
   launch: Pick<LaunchInput, "sessionId" | "opencodeMcpJson">;
   workspacePath: string;
-  connectors: readonly string[] | undefined;
   stepEnv: Readonly<Record<string, string>> | undefined;
   resolveMcpEnv: ((refs: readonly McpEnvRef[]) => ResolvedStepEnv) | undefined;
   registerManagedLaunch: RegisterLaunchServers | undefined;
+  hostEnv?: Readonly<Record<string, string>> | undefined;
 }): Promise<McpCallLaunchPlan> {
   const { sessionId, opencodeMcpJson } = input.launch;
   const launch = applyStepMcpEnv({
     plan: await planStepMcpServers({
       servers: opencodeMcpJson,
-      connectors: input.connectors,
       workspacePath: input.workspacePath,
       sessionId,
       registerManagedLaunch: input.registerManagedLaunch,
+      hostEnv: input.hostEnv,
     }),
     stepEnv: input.stepEnv,
     resolveMcpEnv: input.resolveMcpEnv,

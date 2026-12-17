@@ -6,11 +6,6 @@ import {
   type EnvVarSpec,
 } from "./env-vars";
 import { managedRuntimeIdSchema } from "./managed-runtimes";
-import {
-  connectorIdsSchema,
-  findMissingConnectorVars,
-  type ConnectorVarsMissing,
-} from "./connectors";
 
 export const environmentNameSchema = z
   .string()
@@ -28,11 +23,25 @@ export const environmentRuntimeSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("host") }),
 ]);
 
-/** Environments have no branch: the step's repo `baseBranch` picks the code. */
-export const rejectEnvironmentBranch: z.core.$ZodErrorMap = (issue) =>
-  issue.code === "unrecognized_keys" && issue.keys.includes("branch")
-    ? "environments have no branch; use the step's repo baseBranch"
-    : undefined;
+/** Why an environment written with `connectors` is rejected, and what replaces it. */
+export const ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE =
+  'environments have no connectors any more: mount the connector in the step\'s `mcps` (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the project';
+
+/**
+ * Explains fields environments no longer have: no branch (the step's repo
+ * `baseBranch` picks the code) and no connectors (a step mounts a
+ * connector's handle from `@scarn/sdk/connectors` in its `mcps`).
+ */
+export const rejectRemovedEnvironmentFields: z.core.$ZodErrorMap = (issue) => {
+  if (issue.code !== "unrecognized_keys") return undefined;
+  if (issue.keys.includes("connectors")) {
+    return ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE;
+  }
+  if (issue.keys.includes("branch")) {
+    return "environments have no branch; use the step's repo baseBranch";
+  }
+  return undefined;
+};
 
 /**
  * The fields an environment defines, shared by an inline environment in a
@@ -43,9 +52,8 @@ export const environmentFieldsSchema = z.strictObject(
   {
     runtime: environmentRuntimeSchema.optional(),
     vars: envVarsSchema.optional(),
-    connectors: connectorIdsSchema.optional(),
   },
-  { error: rejectEnvironmentBranch },
+  { error: rejectRemovedEnvironmentFields },
 );
 
 type EnvironmentVarsAndRuntime = {
@@ -72,8 +80,7 @@ export const hostSetupVarMessage = (
  * A named environment's content as written (`PUT
  * /projects/:projectId/environments/:name`, and what `defineEnvironment`
  * compiles to): the inline environment fields plus `description`, with the
- * checks that need the whole environment (no setup vars on host, every
- * connector's required vars present).
+ * checks that need the whole environment (no setup vars on host).
  */
 export const environmentContentSchema = environmentFieldsSchema
   .extend({ description: z.string().optional() })
@@ -84,16 +91,6 @@ export const environmentContentSchema = environmentFieldsSchema
         code: "custom",
         path: ["vars"],
         message: hostSetupVarMessage(setupVar),
-      });
-    }
-    for (const { connector, vars } of findMissingConnectorVars(
-      value.connectors ?? [],
-      value.vars ?? [],
-    )) {
-      context.addIssue({
-        code: "custom",
-        path: ["connectors"],
-        message: `connector "${connector}" needs ${vars.join(", ")}; add them to the environment's vars`,
       });
     }
   });
@@ -130,9 +127,8 @@ const inlineEnvironmentRefSchema = z.strictObject(
     kind: z.literal("inline"),
     runtime: environmentRuntimeSchema.optional(),
     envJson: envVarsSchema.nullish(),
-    connectors: connectorIdsSchema.optional(),
   },
-  { error: rejectEnvironmentBranch },
+  { error: rejectRemovedEnvironmentFields },
 );
 
 function rejectHostSetupRef(
@@ -189,7 +185,6 @@ export const storedEnvironmentRuntimeSchema = z.discriminatedUnion("kind", [
 export const storedEnvironmentFieldsSchema = z.object({
   runtime: storedEnvironmentRuntimeSchema.optional(),
   vars: storedEnvVarsSchema.optional(),
-  connectors: z.array(z.string()).optional(),
 });
 
 /** Read-side shape of a named environment's content. */
@@ -210,11 +205,12 @@ export type StoredEnvironmentContent = z.output<
  */
 export const resolvedEnvironmentRefSchema = z
   .union([
-    z.strictObject({
+    // Not strict: a server older than the removal of environment connectors
+    // still sends `connectors`, which is dropped.
+    z.object({
       kind: z.literal("inline"),
       runtime: environmentRuntimeSchema.optional(),
       envJson: storedEnvVarsSchema.nullish(),
-      connectors: z.array(z.string()).optional(),
     }),
     z.strictObject({
       kind: z.literal("named"),
@@ -248,8 +244,6 @@ export type ResolvedEnvironment = {
     | { kind: "managed"; id: z.infer<typeof managedRuntimeIdSchema> }
     | { kind: "host" };
   envVars: EnvVarSpec[];
-  /** Catalog connector ids the environment turns on. */
-  connectors: string[];
 };
 
 export class EnvironmentNotFound extends Error {
@@ -295,7 +289,4 @@ export class BrokenDevcontainerReference extends Error {
 }
 
 export type EnvironmentError =
-  | EnvironmentNotFound
-  | EnvironmentInvalid
-  | BrokenDevcontainerReference
-  | ConnectorVarsMissing;
+  EnvironmentNotFound | EnvironmentInvalid | BrokenDevcontainerReference;

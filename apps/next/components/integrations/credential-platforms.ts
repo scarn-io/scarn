@@ -4,7 +4,8 @@ import type {
   SecretContract,
 } from "@scarn/core/secrets/secret/contracts/secret-contracts";
 
-export const ACCOUNT_SETTINGS_HREF = "/account/settings";
+/** Account → Secrets, where saved API keys and user secrets are managed. */
+export const ACCOUNT_SETTINGS_HREF = "/account/secrets";
 
 /**
  * The platforms a user's own token can connect. Each one maps to a saved
@@ -12,7 +13,11 @@ export const ACCOUNT_SETTINGS_HREF = "/account/settings";
  */
 export type CredentialPlatform = "github" | "bitbucket" | "jira";
 
-export type SavedCredentialKind = SecretContract["kind"];
+/** The fixed integration-credential kinds; a generic `user_secret` is never a platform credential. */
+export type SavedCredentialKind = Exclude<
+  SecretContract["kind"],
+  "user_secret"
+>;
 
 type CredentialPlatformConfig = {
   secretKind: SavedCredentialKind;

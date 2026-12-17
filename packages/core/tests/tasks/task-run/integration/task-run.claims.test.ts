@@ -624,7 +624,6 @@ describe("task claims", () => {
         },
         healthChecksJson: null,
         opencodeMcpJson: null,
-        extraConnectors: [],
       });
       expect(named.agentPrompt.sessionTitle).toBe(
         `Claimable step (${task.id})`,

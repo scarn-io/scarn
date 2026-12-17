@@ -25,7 +25,6 @@ function fakeOrchestrator(
   options: {
     launchError?: string;
     noAgent?: boolean;
-    connectors?: string[];
   } = {},
 ) {
   const state = { cleanups: 0 };
@@ -35,7 +34,6 @@ function fakeOrchestrator(
       name: "ci",
       runtime: { kind: "managed", id: "node24" },
       envVars: [],
-      connectors: options.connectors ?? [],
     },
     workspacePath: "/tmp/ws",
     workspaceFolder: "/workspace",
@@ -92,14 +90,14 @@ describe("runInDryRunEnvironment", () => {
     expect(state.cleanups).toBe(1);
   });
 
-  test("probes the MCP startup gate's servers: step mcps keys plus connectors", async () => {
-    const { orchestrator } = fakeOrchestrator({ connectors: ["playwright"] });
+  test("probes the MCP startup gate's servers: the step mcps keys", async () => {
+    const { orchestrator } = fakeOrchestrator();
     const gateProbe = vi.fn(() => Promise.resolve(HEALTHY));
     await runInDryRunEnvironment({
       orchestrator,
       launchInput: {
         startAgent: true,
-        opencodeMcpJson: { db: { type: "ref" } },
+        opencodeMcpJson: { db: { type: "ref" }, playwright: { type: "ref" } },
       } as unknown as DryRunLaunchInput,
       keep: false,
       probe: gateProbe,

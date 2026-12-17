@@ -12,11 +12,6 @@ import { installDom as installTestDom } from "@/tests/support/install-dom";
 export const projectId = parseUuidV7("019e9a92-b432-73e8-9341-3519156fa900");
 export const workItemId = parseUuidV7("019e9a92-b432-73e8-9341-3519156fa901");
 
-type FakeEnvironmentContent = {
-  connectors?: string[];
-  vars?: { name: string; source: "secret"; secret: string }[];
-};
-
 export const api = {
   postBodies: [] as Record<string, unknown>[],
   stepDefinitions: [] as {
@@ -27,17 +22,7 @@ export const api = {
     environment?: unknown;
     opencodeMcpJson?: Record<string, unknown> | null;
   }[],
-  environments: {} as Record<string, FakeEnvironmentContent>,
-  connectors: [] as {
-    id: string;
-    name: string;
-    description: string;
-    auth: "none";
-    requiredVars: { name: string; description: string }[];
-  }[],
-  secretNames: [] as string[],
-  secretPosts: [] as { name: string; value: string }[],
-  createSecretError: null as unknown,
+  environmentNames: [] as string[],
   createTaskError: null as unknown,
   pushes: [] as string[],
   taskDetail: null as unknown,
@@ -81,55 +66,20 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
         "pipeline-definitions": {
           get: () => Promise.resolve({ data: [], error: null }),
         },
-        environments: Object.assign(
-          ({ name }: { name: string }) => ({
-            get: () => {
-              const content = api.environments[name];
-              return Promise.resolve(
-                content
-                  ? { data: { version: { content } }, error: null }
-                  : { data: null, error: { status: 404, value: {} } },
-              );
-            },
-          }),
-          {
-            get: () =>
-              Promise.resolve({
-                data: Object.keys(api.environments).map((name) => ({
-                  name,
-                  description: null,
-                })),
-                error: null,
-              }),
-          },
-        ),
+        environments: {
+          get: () =>
+            Promise.resolve({
+              data: api.environmentNames.map((name) => ({
+                name,
+                description: null,
+              })),
+              error: null,
+            }),
+        },
         members: {
           get: () => Promise.resolve({ data: api.members, error: null }),
         },
-        secrets: {
-          get: () =>
-            Promise.resolve({
-              data: api.secretNames.map((name) => ({ name })),
-              error: null,
-            }),
-          post: (body: { name: string; value: string }) => {
-            api.secretPosts.push(body);
-            if (api.createSecretError !== null) {
-              return Promise.resolve({
-                data: null,
-                error: { status: 422, value: api.createSecretError },
-              });
-            }
-            return Promise.resolve({
-              data: { name: body.name, lastFour: body.value.slice(-4) },
-              error: null,
-            });
-          },
-        },
       }),
-      connectors: {
-        get: () => Promise.resolve({ data: api.connectors, error: null }),
-      },
       "step-definitions": {
         get: () => Promise.resolve({ data: api.stepDefinitions, error: null }),
       },
@@ -206,11 +156,7 @@ void mock.module("next/navigation", () => ({
 export function resetApi() {
   api.postBodies.length = 0;
   api.stepDefinitions.length = 0;
-  api.environments = {};
-  api.connectors = [];
-  api.secretNames = [];
-  api.secretPosts = [];
-  api.createSecretError = null;
+  api.environmentNames = [];
   api.createTaskError = null;
   api.pushes.length = 0;
   api.taskDetail = null;

@@ -1,6 +1,6 @@
 /**
- * The MCP startup gate (decision 10): before the first prompt, every connector
- * and every step `mcps` server must report `connected`. Runs whether or not
+ * The MCP startup gate (decision 10): before the first prompt, every step
+ * `mcps` server must report `connected`. Runs whether or not
  * the step declares `healthChecks`; declared checks run after it. Servers the
  * repo's own OpenCode config contributes (which Scarn didn't add, and may
  * legitimately be disabled) are not part of the gate.
@@ -20,12 +20,11 @@ export type McpStartupGateOptions = {
   poll?: typeof pollMcpStatus | undefined;
 };
 
-/** The servers the gate waits on: the step's `mcps` keys plus its connector ids. */
+/** The servers the gate waits on: the step's `mcps` keys. */
 export function mcpStartupGateServers(input: {
   stepMcpServerKeys: readonly string[];
-  connectors: readonly string[];
 }): string[] {
-  return [...new Set([...input.stepMcpServerKeys, ...input.connectors])];
+  return [...new Set(input.stepMcpServerKeys)];
 }
 
 /**

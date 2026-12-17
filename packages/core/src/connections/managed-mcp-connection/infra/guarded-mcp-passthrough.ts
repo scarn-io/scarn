@@ -105,7 +105,9 @@ export class GuardedMcpPassthrough implements ManagedMcpPassthrough {
       idle.signal,
     ]);
     const headers = pick(request.headers, MANAGED_RELAY_REQUEST_HEADERS);
-    headers.set("authorization", `Bearer ${request.accessToken}`);
+    for (const [name, value] of Object.entries(request.authHeaders)) {
+      headers.set(name, value);
+    }
 
     let response: Response;
     idle.arm();

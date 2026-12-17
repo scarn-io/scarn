@@ -1,0 +1,556 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "34ed0b64-f450-48a9-a3b3-cf426c8e9550",
+  "prevIds": [
+    "f135dbf9-d4e3-4d2d-8b82-646e9e849711"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "secret_kind"
+      ],
+      "writes": [
+        "s|enum|public.secret_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "managed_connection_event_type"
+      ],
+      "writes": [
+        "s|enum|public.managed_connection_event_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "managed_oauth_confidential_clients"
+      ],
+      "writes": [
+        "s|tbl|app.managed_oauth_confidential_clients",
+        "n|tbl|app.managed_oauth_confidential_clients",
+        "e|tbl|app.managed_oauth_confidential_clients",
+        "n|rel|app.managed_oauth_confidential_clients",
+        "n|type|app.managed_oauth_confidential_clients",
+        "n|rel|app.managed_oauth_confidential_clients_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "machine_projects",
+        "connector_overrides_json"
+      ],
+      "writes": [
+        "s|col|app.machine_projects.connector_overrides_json",
+        "n|col|app.machine_projects.connector_overrides_json",
+        "e|col|app.machine_projects.connector_overrides_json"
+      ],
+      "reads": [
+        "n|tbl|app.machine_projects",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "method"
+      ],
+      "writes": [
+        "s|col|app.managed_mcp_connections.method",
+        "n|col|app.managed_mcp_connections.method",
+        "e|col|app.managed_mcp_connections.method"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "option_choices"
+      ],
+      "writes": [
+        "s|col|app.managed_mcp_connections.option_choices",
+        "n|col|app.managed_mcp_connections.option_choices",
+        "e|col|app.managed_mcp_connections.option_choices"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "key_fields"
+      ],
+      "writes": [
+        "s|col|app.managed_mcp_connections.key_fields",
+        "n|col|app.managed_mcp_connections.key_fields",
+        "e|col|app.managed_mcp_connections.key_fields"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "key_headers"
+      ],
+      "writes": [
+        "s|col|app.managed_mcp_connections.key_headers",
+        "n|col|app.managed_mcp_connections.key_headers",
+        "e|col|app.managed_mcp_connections.key_headers"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "schema_version"
+      ],
+      "writes": [
+        "s|col|app.managed_mcp_connections.schema_version",
+        "n|col|app.managed_mcp_connections.schema_version",
+        "e|col|app.managed_mcp_connections.schema_version"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_launch_connections",
+        "grant_id"
+      ],
+      "writes": [
+        "s|colprop|app.managed_mcp_launch_connections.grant_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_launch_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_launch_connections.grant_id"
+      ],
+      "sqlHash": "de9f6c15d8b463a1"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "managed_mcp_connections"
+      ],
+      "writes": [
+        "s|ck|app.managed_mcp_connections.managed_mcp_connections_schema_version_check",
+        "n|ck|app.managed_mcp_connections.managed_mcp_connections_schema_version_check",
+        "e|ck|app.managed_mcp_connections.managed_mcp_connections_schema_version_check",
+        "n|con|app.managed_mcp_connections.managed_mcp_connections_schema_version_check"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.schema_version"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "managed_mcp_connections"
+      ],
+      "writes": [
+        "s|ck|app.managed_mcp_connections.managed_mcp_connections_key_fields_shape_check",
+        "n|ck|app.managed_mcp_connections.managed_mcp_connections_key_fields_shape_check",
+        "e|ck|app.managed_mcp_connections.managed_mcp_connections_key_fields_shape_check",
+        "n|con|app.managed_mcp_connections.managed_mcp_connections_key_fields_shape_check"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.key_headers",
+        "n|col|app.managed_mcp_connections.key_fields",
+        "n|col|app.managed_mcp_connections.active_grant_id",
+        "n|col|app.managed_mcp_connections.candidate_grant_id",
+        "n|col|app.managed_mcp_connections.state"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "managed_mcp_connections"
+      ],
+      "writes": [
+        "s|ck|app.managed_mcp_connections.managed_mcp_connections_state_shape_check"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.state",
+        "n|col|app.managed_mcp_connections.active_grant_id",
+        "n|col|app.managed_mcp_connections.candidate_grant_id",
+        "n|col|app.managed_mcp_connections.connected_by_user_id",
+        "n|col|app.managed_mcp_connections.reason_code",
+        "n|col|app.managed_mcp_connections.key_fields",
+        "e|col|app.managed_mcp_connections.state",
+        "e|col|app.managed_mcp_connections.active_grant_id",
+        "e|col|app.managed_mcp_connections.candidate_grant_id",
+        "e|col|app.managed_mcp_connections.connected_by_user_id",
+        "e|col|app.managed_mcp_connections.reason_code"
+      ],
+      "sqlHash": "461304ad698d3e2b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "managed_oauth_confidential_clients",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "machine_projects",
+        "name": "connector_overrides_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "method",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'oauth'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "option_choices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "key_fields",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "key_headers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_oauth_confidential_clients",
+        "name": "connector_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_oauth_confidential_clients",
+        "name": "client_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_oauth_confidential_clients",
+        "name": "secret_ciphertext",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_oauth_confidential_clients",
+        "name": "secret_iv",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_oauth_confidential_clients",
+        "name": "secret_auth_tag",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_oauth_confidential_clients",
+        "name": "secret_key_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_oauth_confidential_clients",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_oauth_confidential_clients",
+        "name": "managed_oauth_confidential_clients_pkey",
+        "columns": [
+          "connector_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "managed_mcp_connections_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "managed_mcp_connections_key_fields_shape_check",
+        "value": "(\"key_headers\" is null or \"key_fields\" is not null) and (\"key_fields\" is null or (\"active_grant_id\" is null and \"candidate_grant_id\" is null and \"state\" in ('ready', 'reconnect_required')))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"secret_kind\"]",
+      "set": {
+        "values": [
+          "jira_api_key",
+          "github_token",
+          "bitbucket_api_token",
+          "project_secret",
+          "user_secret"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"managed_connection_event_type\"]",
+      "set": {
+        "values": [
+          "connect_started",
+          "reconnect_started",
+          "attempt_failed",
+          "candidate_attached",
+          "candidate_confirmed",
+          "candidate_cancelled",
+          "candidate_expired",
+          "reconnect_required",
+          "disconnected",
+          "revocation_attempted",
+          "refresh_succeeded",
+          "refresh_failed",
+          "refresh_claim_recovered",
+          "launch_registered",
+          "authority_lost",
+          "key_saved"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"managed_mcp_launch_connections\",\"grant_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"app\",\"managed_mcp_connections\",\"managed_mcp_connections_state_shape_check\"]",
+      "set": {
+        "value": "(\"state\" = 'disconnected' and \"active_grant_id\" is null and \"candidate_grant_id\" is null and \"connected_by_user_id\" is null)\n        or (\"state\" = 'connecting' and \"active_grant_id\" is null and \"candidate_grant_id\" is null and \"connected_by_user_id\" is null and \"reason_code\" is null)\n        or (\"state\" = 'awaiting_confirmation' and \"active_grant_id\" is null and \"candidate_grant_id\" is not null and \"connected_by_user_id\" is null and \"reason_code\" is null)\n        or (\"state\" = 'ready' and \"active_grant_id\" is not null and \"candidate_grant_id\" is null and \"connected_by_user_id\" is not null and \"reason_code\" is null)\n        or (\"state\" = 'ready_with_pending_reconnect' and \"active_grant_id\" is not null and \"candidate_grant_id\" is not null and \"connected_by_user_id\" is not null and \"reason_code\" is null)\n        or (\"state\" = 'reconnect_required' and \"active_grant_id\" is not null and \"connected_by_user_id\" is not null and \"reason_code\" is not null)\n        or (\"state\" = 'ready' and \"key_fields\" is not null and \"active_grant_id\" is null and \"candidate_grant_id\" is null and \"connected_by_user_id\" is not null and \"reason_code\" is null)\n        or (\"state\" = 'reconnect_required' and \"key_fields\" is not null and \"active_grant_id\" is null and \"candidate_grant_id\" is null and \"connected_by_user_id\" is not null and \"reason_code\" is not null)"
+      }
+    }
+  ]
+}

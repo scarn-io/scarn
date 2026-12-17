@@ -200,6 +200,35 @@ connections can be reconnected either way. A connection to a server from your
 MCP config has no **Connect** button in settings either; after disconnecting
 it, run `scarn connections connect <name>` again.
 
+## Connect a service with a key
+
+A service that signs in with a key, such as Datadog, reads each key from a
+project secret. Save the secret in project settings → Secrets first, then name
+it:
+
+```bash
+scarn connections set-key datadog --method token --field token=DD_ACCESS_TOKEN
+```
+
+The CLI never takes a key's value. See
+[`scarn connections set-key`](/scarn/reference/cli/#scarn-connections-set-key-connector)
+for every flag.
+
+## Use your own key on a machine
+
+A machine whose `.scarn/.env` sets every variable of one of a service's key
+methods (for Datadog, `DD_ACCESS_TOKEN`, or `DD_API_KEY` and
+`DD_APPLICATION_KEY`) calls the service directly with that key and skips the
+project's connection. To see which services this machine overrides:
+
+```bash
+scarn connections overrides
+```
+
+It prints the variable names and option choices only, never a key. In
+settings, the service's card says how many machines use their own key. See
+[`scarn connections overrides`](/scarn/reference/cli/#scarn-connections-overrides).
+
 ## In settings
 
 A connection made from your MCP config shows "Connected from the CLI · Signs in

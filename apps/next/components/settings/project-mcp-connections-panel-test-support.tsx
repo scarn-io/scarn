@@ -4,8 +4,15 @@ import type {
   ManagedConnectionCandidateContract,
   ManagedConnectionContract,
   ManagedConnectionPresetContract,
+  ProjectConnectorContract,
 } from "@scarn/api/frontend-contracts";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
+import {
+  ACME_CONNECTOR,
+  ACME_PRESET,
+  NOTION_CONNECTOR,
+  NOTION_PRESET,
+} from "./project-mcp-connections-panel-fixtures";
 
 /**
  * Shared harness for the `ProjectMcpConnectionsPanel` tests. DOM globals go
@@ -32,7 +39,23 @@ Object.assign(globalThis, {
   IS_REACT_ACT_ENVIRONMENT: true,
 });
 
+type StartBody = {
+  preset: string;
+  name?: string;
+  choices?: Record<string, string>;
+};
 type ApiResult = { data: unknown; error: unknown; response?: Response };
+type KeyBody = {
+  method: string;
+  optionChoices?: Record<string, string>;
+  fields: Record<string, { project: string }>;
+};
+type SecretBody = { name: string; value: string };
+type CustomKeyBody = {
+  url: string;
+  headers: Record<string, string>;
+  fields: Record<string, { project: string }>;
+};
 type CandidateBody = {
   candidateId: string;
   fingerprint?: string;
@@ -60,15 +83,23 @@ export const apiState = {
   usageCalls: [] as string[],
   /** Served in order; the last one repeats. */
   toolsResults: [] as ApiResult[],
+  secretsResult: { data: [], error: null } as ApiResult,
+  /** Served in order; the last one repeats. */
+  createSecretResults: [] as ApiResult[],
+  saveKeyResult: { data: null, error: null } as ApiResult,
+  saveCustomKeyResult: { data: null, error: null } as ApiResult,
   calls: [] as {
     route: string;
     connectionId?: string;
-    body?: CandidateBody | { preset: string; name?: string };
+    connectorId?: string;
+    name?: string;
+    body?: CandidateBody | StartBody | KeyBody | SecretBody | CustomKeyBody;
   }[],
 };
 
 export const redirects: string[] = [];
 export const replaces: string[] = [];
+export const refreshes: number[] = [];
 export const navigationState = { search: "" };
 
 export const resetHarness = () => {
@@ -81,6 +112,10 @@ export const resetHarness = () => {
   apiState.cancelResult = { data: null, error: null };
   apiState.deleteResult = { data: null, error: null };
   apiState.toolsResults = [];
+  apiState.secretsResult = { data: [], error: null };
+  apiState.createSecretResults = [];
+  apiState.saveKeyResult = { data: null, error: null };
+  apiState.saveCustomKeyResult = { data: null, error: null };
   apiState.usageResult = Promise.resolve({
     data: { steps: [], liveRuns: 0 },
     error: null,
@@ -89,7 +124,13 @@ export const resetHarness = () => {
   apiState.calls.length = 0;
   redirects.length = 0;
   replaces.length = 0;
+  refreshes.length = 0;
 };
+
+const servedInOrder = (results: ApiResult[]) =>
+  results.length > 1
+    ? results.shift()
+    : (results[0] ?? { data: null, error: null });
 
 void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
   getBrowserScarnApiClient: () => ({
@@ -98,6 +139,30 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
         get: () => Promise.resolve(apiState.stepDefinitionsResult),
       },
       projects: () => ({
+        secrets: {
+          get: () => {
+            apiState.calls.push({ route: "secrets" });
+            return Promise.resolve(apiState.secretsResult);
+          },
+          post: (body: SecretBody) => {
+            apiState.calls.push({ route: "createSecret", body });
+            return Promise.resolve(servedInOrder(apiState.createSecretResults));
+          },
+        },
+        connectors: ({ connectorId }: { connectorId: string }) => ({
+          "key-connection": {
+            put: (body: KeyBody) => {
+              apiState.calls.push({ route: "saveKey", connectorId, body });
+              return Promise.resolve(apiState.saveKeyResult);
+            },
+          },
+        }),
+        "custom-key-connections": ({ name }: { name: string }) => ({
+          put: (body: CustomKeyBody) => {
+            apiState.calls.push({ route: "saveCustomKey", name, body });
+            return Promise.resolve(apiState.saveCustomKeyResult);
+          },
+        }),
         "mcp-connections": Object.assign(
           ({ connectionId }: { connectionId: string }) => ({
             usage: {
@@ -133,12 +198,7 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
             tools: {
               get: () => {
                 apiState.calls.push({ route: "tools", connectionId });
-                const results = apiState.toolsResults;
-                return Promise.resolve(
-                  results.length > 1
-                    ? results.shift()
-                    : (results[0] ?? { data: null, error: null }),
-                );
+                return Promise.resolve(servedInOrder(apiState.toolsResults));
               },
             },
           }),
@@ -147,7 +207,7 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
               apiState.calls.push({ route: "list" });
               return Promise.resolve(apiState.listResult);
             },
-            post: (body: { preset: string; name?: string }) => {
+            post: (body: StartBody) => {
               apiState.calls.push({ route: "start", body });
               return Promise.resolve(apiState.startResult);
             },
@@ -163,6 +223,9 @@ void mock.module("next/navigation", () => ({
   useRouter: () => ({
     replace: (href: string) => {
       replaces.push(href);
+    },
+    refresh: () => {
+      refreshes.push(Date.now());
     },
   }),
   usePathname: () => "/tester/demo/settings",
@@ -212,6 +275,7 @@ export const buildConnection = (
   issuerOrigin: "https://mcp.notion.com",
   suppliedClient: null,
   scopes: null,
+  key: null,
   state: "ready",
   reasonCode: null,
   generation: 1,
@@ -245,19 +309,18 @@ export const buildAcmeConnection = (
     ...overrides,
   });
 
-export const NOTION_PRESET: ManagedConnectionPresetContract = {
-  key: "notion",
-  label: "Notion",
-  resource: "https://mcp.notion.com/mcp",
-  removalUrl: "https://www.notion.so/profile/integrations",
-};
-
-export const ACME_PRESET: ManagedConnectionPresetContract = {
-  key: "acme-docs",
-  label: "Acme docs",
-  resource: "https://mcp.acme.example/mcp",
-  removalUrl: null,
-};
+export {
+  ACME_CONNECTOR,
+  ACME_PRESET,
+  DATADOG_CONNECTOR,
+  DATADOG_KEYS_METHOD,
+  DATADOG_TOKEN_METHOD,
+  NOTION_CONNECTOR,
+  NOTION_PRESET,
+  OAUTH_METHOD,
+  PLAYWRIGHT_CONNECTOR,
+  buildConnector,
+} from "./project-mcp-connections-panel-fixtures";
 
 export const awaitingFirstConfirmation = () =>
   buildConnection({
@@ -276,16 +339,18 @@ export const problem = (status: number, code: string, detail: string) => ({
 
 const ADMIN = ["secrets:read", "secrets:write"];
 
-/** Renders the panel with no, one or several connections and the given preset catalog. */
+/** Renders the panel with no, one or several connections and the given preset and connector catalogs. */
 export const renderPanel = (
   connections: ManagedConnectionContract | ManagedConnectionContract[] | null,
   {
     permissions = ADMIN,
     callbackError = null,
     presets = [NOTION_PRESET, ACME_PRESET],
+    connectors = [NOTION_CONNECTOR, ACME_CONNECTOR],
   }: {
     permissions?: string[];
     presets?: ManagedConnectionPresetContract[];
+    connectors?: ProjectConnectorContract[];
     callbackError?: Parameters<
       typeof ProjectMcpConnectionsPanel
     >[0]["callbackError"];
@@ -309,6 +374,7 @@ export const renderPanel = (
               : [connections]
         }
         presets={presets}
+        connectors={connectors}
         callbackError={callbackError}
       />
     </ProjectRouteProvider>,

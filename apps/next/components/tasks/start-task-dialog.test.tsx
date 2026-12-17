@@ -81,17 +81,6 @@ const openPromptDialog = async () => {
 const startButton = (dialog: HTMLElement) =>
   within(dialog).getByRole("button", { name: "Start" });
 
-const datadog = {
-  id: "datadog",
-  name: "Datadog",
-  description: "Metrics",
-  auth: "none" as const,
-  requiredVars: [
-    { name: "DD_API_KEY", description: "API key" },
-    { name: "DD_APP_KEY", description: "App key" },
-  ],
-};
-
 const renderButton = async (permissions = ["executions:write"]) =>
   render(
     await withProjectRoute(
@@ -158,21 +147,10 @@ describe("StartTaskButton", () => {
   });
 });
 
-describe("StartTaskDialog environment and connectors", () => {
+describe("StartTaskDialog environment", () => {
   beforeEach(() => {
     resetApi();
-    api.environments = {
-      base: { connectors: ["github"] },
-      staging: {
-        connectors: ["sentry"],
-        vars: [{ name: "DD_API_KEY", source: "secret", secret: "DD_STAGING" }],
-      },
-    };
-    api.connectors.push(
-      datadog,
-      { ...datadog, id: "github", name: "GitHub", requiredVars: [] },
-      { ...datadog, id: "sentry", name: "Sentry", requiredVars: [] },
-    );
+    api.environmentNames = ["base", "staging"];
   });
 
   afterEach(() => {
@@ -217,21 +195,11 @@ describe("StartTaskDialog environment and connectors", () => {
     });
   });
 
-  test("sends a chosen override and locks its connectors", async () => {
+  test("sends a chosen override", async () => {
     const dialog = await openPromptDialog();
 
     await choose(dialog, "Environment", "staging");
-    const menu = await openOptions(dialog, "Connectors");
-    const { listbox } = menu;
-    await waitFor(() => {
-      expect(option(listbox, "Sentry").getAttribute("aria-disabled")).toBe(
-        "true",
-      );
-    });
-    expect(
-      within(listbox).getByText('From environment "staging"'),
-    ).toBeTruthy();
-    await closeOptions(menu);
+    expect(within(dialog).queryByText("Connectors")).toBeNull();
     fireEvent.click(startButton(dialog));
 
     await waitFor(() => {
@@ -247,7 +215,7 @@ describe("StartTaskDialog environment and connectors", () => {
     });
   });
 
-  test("labels the default Step default and locks the step's named environment connectors", async () => {
+  test("labels the default Step default for a step with a named environment", async () => {
     api.stepDefinitions.push({
       id: stepDefinitionId,
       key: "implement",
@@ -260,9 +228,6 @@ describe("StartTaskDialog environment and connectors", () => {
     await choose(dialog, "Step definition", "Implement (implement v1)");
 
     expect(field(dialog, "Environment").textContent).toBe("Step default");
-    await waitFor(() => {
-      expect(field(dialog, "Connectors").textContent).toBe("GitHub, linear");
-    });
   });
 
   test("disables the Environment select for an inline step environment", async () => {
@@ -271,7 +236,7 @@ describe("StartTaskDialog environment and connectors", () => {
       key: "implement",
       name: "Implement",
       version: 1,
-      environment: { kind: "inline", connectors: ["github"] },
+      environment: { kind: "inline", runtime: { kind: "host" } },
       opencodeMcpJson: null,
     });
     const dialog = await openDialog();
@@ -287,80 +252,12 @@ describe("StartTaskDialog environment and connectors", () => {
     ).toBeTruthy();
   });
 
-  test("pre-fills an extra's var with the saved secret of the same name", async () => {
-    api.secretNames.push("DD_API_KEY", "DD_APP_KEY");
-    const dialog = await openPromptDialog();
-    await waitFor(() => {
-      expect(api.connectors.length).toBeGreaterThan(0);
-    });
-    await choose(dialog, "Connectors", "Datadog");
-
-    await waitFor(() => {
-      expect(
-        within(dialog)
-          .getByLabelText("Datadog: DD_API_KEY")
-          .getAttribute("value"),
-      ).toBe("DD_API_KEY");
-    });
-    fireEvent.click(startButton(dialog));
-
-    await waitFor(() => {
-      expect(api.postBodies[0]?.["environment"]).toEqual({
-        extraConnectors: [
-          {
-            connectorId: "datadog",
-            vars: {
-              DD_API_KEY: { secret: "DD_API_KEY" },
-              DD_APP_KEY: { secret: "DD_APP_KEY" },
-            },
-          },
-        ],
-      });
-    });
-  });
-
-  test("accepts a typed secret name as required from the worker, and skips vars the environment provides", async () => {
-    const dialog = await openPromptDialog();
-    await choose(dialog, "Environment", "staging");
-    await choose(dialog, "Connectors", "Datadog");
-
-    expect(within(dialog).queryByLabelText("Datadog: DD_API_KEY")).toBeNull();
-    const field = within(dialog).getByLabelText("Datadog: DD_APP_KEY");
-    fireEvent.change(field, { target: { value: "DD_STAGING_APP" } });
-    expect(
-      within(dialog).getByText("Not saved in Scarn: required from worker."),
-    ).toBeTruthy();
-    fireEvent.click(startButton(dialog));
-
-    await waitFor(() => {
-      expect(api.postBodies[0]?.["environment"]).toEqual({
-        name: "staging",
-        extraConnectors: [
-          {
-            connectorId: "datadog",
-            vars: { DD_APP_KEY: { secret: "DD_STAGING_APP" } },
-          },
-        ],
-      });
-    });
-  });
-
-  test("keeps Start disabled while an extra's var has no secret name", async () => {
-    const dialog = await openPromptDialog();
-    await choose(dialog, "Connectors", "Datadog");
-
-    expect(within(dialog).getAllByText("Name a project secret.")).toHaveLength(
-      2,
-    );
-    expect(startButton(dialog).hasAttribute("disabled")).toBe(true);
-  });
-
   test("shows a 422 on the field it's about", async () => {
     api.createTaskError = {
       status: 422,
       code: "ENVIRONMENT_OVERRIDE_INCOMPATIBLE",
       detail: 'Environment "staging" doesn\'t fit this step',
-      meta: { name: "staging", reason: "connector_mcp_collision" },
+      meta: { name: "staging", reason: "code_step_host_runtime" },
     };
     const dialog = await openPromptDialog();
     await choose(dialog, "Environment", "staging");
@@ -372,25 +269,5 @@ describe("StartTaskDialog environment and connectors", () => {
       ),
     ).toBeTruthy();
     expect(within(dialog).queryByRole("alert")).toBeNull();
-  });
-
-  test("shows a missing-var 422 under that var", async () => {
-    api.secretNames.push("DD_API_KEY", "DD_APP_KEY");
-    api.createTaskError = {
-      status: 422,
-      code: "CONNECTOR_VAR_MISSING",
-      detail: "needs DD_APP_KEY",
-      meta: { connectorId: "datadog", vars: ["DD_APP_KEY"] },
-    };
-    const dialog = await openPromptDialog();
-    await choose(dialog, "Connectors", "Datadog");
-    await waitFor(() => {
-      expect(startButton(dialog).hasAttribute("disabled")).toBe(false);
-    });
-    fireEvent.click(startButton(dialog));
-
-    expect(
-      await within(dialog).findByText("Name a project secret for this var."),
-    ).toBeTruthy();
   });
 });

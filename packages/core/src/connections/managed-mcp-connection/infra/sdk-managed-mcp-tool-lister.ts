@@ -42,7 +42,7 @@ export class SdkManagedMcpToolLister implements ManagedMcpToolLister {
 
   async listTools(input: {
     server: ManagedMcpServerTarget;
-    accessToken: string;
+    authHeaders: Readonly<Record<string, string>>;
   }): Promise<ManagedMcpToolListResult> {
     const session = new GuardedMcpFetch({
       guardedFetch: this.options.guards.for(input.server),
@@ -59,7 +59,7 @@ export class SdkManagedMcpToolLister implements ManagedMcpToolLister {
       {
         fetch: session.fetch,
         requestInit: {
-          headers: { Authorization: `Bearer ${input.accessToken}` },
+          headers: { ...input.authHeaders },
         },
       },
     );

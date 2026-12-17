@@ -138,7 +138,6 @@ function toStepReport(
   const declared = new Set(
     mcpStartupGateServers({
       stepMcpServerKeys: Object.keys(step.opencodeMcpJson ?? {}),
-      connectors: outcome.resolvedEnvironment.connectors,
     }),
   );
   return {

@@ -1,3 +1,4 @@
+import type { FakeMcpConfidentialClient } from "./fake-mcp-clients";
 import type { FakeMcpServerFault } from "./fake-mcp-server";
 
 /** Options, faults and recorded calls of {@link FakeMcpOAuth}. */
@@ -50,6 +51,8 @@ export type FakeMcpCall = {
   method: string;
   path: string;
   params: Record<string, string>;
+  /** The request's `Authorization` header, or null. */
+  authorization: string | null;
 };
 
 export type FakeMcpIssuedCode = {
@@ -79,6 +82,19 @@ export type FakeMcpOptions = {
    * registration endpoint. Overrides `clientRegistration`.
    */
   suppliedClient?: { clientId: string; redirectUri: string };
+  /**
+   * A confidential client registered up front (an operator's). When set, it
+   * is the only client the fake knows: `/authorize` accepts it with any
+   * redirect, `/token` requires its secret by its one auth method (the only
+   * one metadata advertises), and metadata advertises neither CIMD nor a
+   * registration endpoint. Overrides `clientRegistration`.
+   */
+  confidentialClient?: FakeMcpConfidentialClient;
+  /**
+   * Answers token errors with HTTP 200 and an OAuth `error` body, as GitHub
+   * does; false by default.
+   */
+  tokenErrorsAsOk?: boolean;
   /** Whether metadata advertises, and the callback carries, `iss`; true by default. */
   issParameterSupported?: boolean;
   /** Whether metadata advertises a revocation endpoint; true by default. */

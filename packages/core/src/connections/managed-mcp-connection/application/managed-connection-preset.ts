@@ -2,20 +2,25 @@ import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
 import type {
   ManagedConnectionClientRegistration,
   ManagedConnectionDefinition,
+  ManagedConnectionOptionChoices,
 } from "../domain/managed-connection-server";
 import type { ManagedGrantIdentity } from "./managed-grant-crypto";
 
 /**
- * A known MCP service a connection can be created from. It fills in the
- * connection's server and carries the server-only behaviour that service
- * needs; the connection row stays the source of truth after creation.
+ * A known MCP service a connection can be created from, resolved for one
+ * choice of each of its connector's options. It fills in the connection's
+ * server and carries the server-only behaviour that service needs; the
+ * connection row stays the source of truth after creation.
  */
 export type ManagedConnectionPreset = {
   label: string;
   /** The MCP URL; normalized when a connection is created from it. */
   resource: string;
   issuerOrigin: string;
-  /** Presets never supply a client (decision 6). */
+  /**
+   * Presets never supply a client (decision 6). `confidential` signs in with
+   * the client Scarn's operator set for the preset's connector.
+   */
   clientRegistration: Exclude<ManagedConnectionClientRegistration, "supplied">;
   /**
    * The scopes every sign-in asks for, copied onto the connection. When
@@ -31,13 +36,52 @@ export type ManagedConnectionPreset = {
   requireIssParameter: boolean;
   /** Whether connecting again revokes the grant it replaces. */
   revokeReplacedGrants: boolean;
+  /**
+   * How a confidential client authenticates at the token endpoint. When
+   * absent, `client_secret_basic` if the server advertises it, else
+   * `client_secret_post`.
+   */
+  tokenEndpointAuthMethod?: ManagedOAuthClientAuthMethod;
 };
+
+/** The token endpoint auth methods a confidential client can use (RFC 6749 §2.3.1). */
+export type ManagedOAuthClientAuthMethod =
+  "client_secret_basic" | "client_secret_post";
+
+/**
+ * A preset key resolved for some option choices: the preset and every
+ * option's choice (defaults filled in), or why OAuth can't be started:
+ * - `unknown`: no preset has this key.
+ * - `invalid_choice`: a choice names an option or choice the connector
+ *   doesn't list.
+ * - `unavailable`: the connector doesn't offer OAuth yet, the preset holds
+ *   it back, or it has no verified issuer for the choice. A confidential
+ *   preset whose client the operator hasn't set still resolves; see
+ *   `ManagedConfidentialClients`.
+ */
+export type ManagedConnectionPresetResolution =
+  | {
+      status: "ok";
+      preset: ManagedConnectionPreset;
+      optionChoices: ManagedConnectionOptionChoices;
+    }
+  | { status: "unknown" }
+  | { status: "invalid_choice"; message: string }
+  | { status: "unavailable"; message: string };
 
 /** The core preset catalog, as the application layer reads it. */
 export interface ManagedConnectionPresets {
-  /** The preset with this key, or null when the catalog has none. */
-  get(key: string): ManagedConnectionPreset | null;
-  /** Every preset, in catalog order. */
+  /** Preset `key` resolved for `optionChoices` (defaults for the rest). */
+  resolve(
+    key: string,
+    optionChoices?: ManagedConnectionOptionChoices,
+  ): ManagedConnectionPresetResolution;
+  /** The preset when {@link resolve} succeeds, else null. */
+  get(
+    key: string,
+    optionChoices?: ManagedConnectionOptionChoices,
+  ): ManagedConnectionPreset | null;
+  /** Every preset OAuth can be started from at its default choices, in catalog order. */
   list(): { key: string; preset: ManagedConnectionPreset }[];
 }
 
@@ -46,6 +90,7 @@ export function managedConnectionDefinitionOf(
   key: string,
   preset: ManagedConnectionPreset,
   name: string,
+  optionChoices: ManagedConnectionOptionChoices = {},
 ): ManagedConnectionDefinition {
   const resource = normalizeMcpResourceUrl(preset.resource);
   if (resource === null) {
@@ -55,10 +100,15 @@ export function managedConnectionDefinitionOf(
     name,
     label: preset.label,
     preset: key,
+    ...(Object.keys(optionChoices).length === 0
+      ? {}
+      : { optionChoices: { ...optionChoices } }),
     server: {
       resource,
       issuerOrigin: preset.issuerOrigin,
-      clientRegistration: preset.clientRegistration,
+      ...(preset.clientRegistration === "confidential"
+        ? { clientRegistration: "confidential", confidentialConnector: key }
+        : { clientRegistration: preset.clientRegistration }),
       ...(preset.scopes === undefined ? {} : { scopes: [...preset.scopes] }),
     },
   };

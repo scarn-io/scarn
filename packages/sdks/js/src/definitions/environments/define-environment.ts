@@ -4,8 +4,7 @@
  * (`PUT /projects/:projectId/environments/:name`), and steps take the handle
  * in place of the name.
  */
-import { containsInputToken, type EnvVarsInput } from "../../env-vars";
-import { findMissingConnectorVars } from "../../connectors";
+import { containsInputToken } from "../../env-vars";
 import {
   environmentContentSchema,
   environmentNameSchema,
@@ -13,8 +12,8 @@ import {
 } from "../../environment";
 import { normalizeEnv, type EnvRecord } from "../steps/env";
 import {
+  assertNoEnvironmentConnectors,
   assertNoSetupVarsOnHost,
-  compileConnectors,
   type RuntimeSpec,
 } from "../steps/runtime";
 
@@ -30,10 +29,11 @@ export type DefineEnvironmentInput<TEnv extends EnvRecord = EnvRecord> = {
    */
   vars?: TEnv;
   /**
-   * Scarn catalog connectors to turn on, e.g. `["datadog"]`. `vars` must
-   * provide each connector's required variables.
+   * @deprecated Removed: mount the connector's handle in each step's `mcps`
+   * (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the
+   * project.
    */
-  connectors?: readonly string[];
+  connectors?: never;
 };
 
 /** A named environment's compiled content: what push uploads. */
@@ -73,15 +73,12 @@ function compileContent(
     );
   }
   assertNoSetupVarsOnHost(vars, config.runtime, owner);
-  const connectors = compileConnectors(config.connectors, owner);
-  assertConnectorVars(owner, connectors ?? [], vars ?? []);
   const parsed = environmentContentSchema.safeParse({
     ...(config.description === undefined
       ? {}
       : { description: config.description }),
     ...(config.runtime === undefined ? {} : { runtime: config.runtime }),
     ...(vars === null ? {} : { vars }),
-    ...(connectors === undefined ? {} : { connectors }),
   });
   if (parsed.success) return parsed.data;
   throw new Error(
@@ -95,24 +92,10 @@ function compileContent(
   );
 }
 
-function assertConnectorVars(
-  owner: string,
-  connectors: readonly string[],
-  vars: EnvVarsInput,
-): void {
-  const missing = findMissingConnectorVars(connectors, vars);
-  if (missing.length === 0) return;
-  throw new Error(
-    `${owner} is missing variables its connectors need: ${missing
-      .map(({ connector, vars }) => `${connector} needs ${vars.join(", ")}`)
-      .join("; ")}. Add them to the environment's vars.`,
-  );
-}
-
 /**
  * Defines a named environment. Runs the checks inline environments run (no
- * static secrets, no setup vars on host, known connectors) plus every
- * connector's required vars, and throws on the first problem.
+ * static secrets, no setup vars on host, no connectors) and throws on the
+ * first problem.
  */
 export function defineEnvironment<
   const TEnv extends EnvRecord = Record<never, never>,
@@ -129,6 +112,7 @@ export function defineEnvironment<
       `${owner}: environments have no branch; use the step's repo baseBranch.`,
     );
   }
+  assertNoEnvironmentConnectors(config, `${owner}:`);
   let content: EnvironmentContent;
   try {
     content = compileContent(owner, config);

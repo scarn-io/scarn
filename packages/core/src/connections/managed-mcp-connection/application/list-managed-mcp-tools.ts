@@ -1,10 +1,22 @@
+import { isServingManagedConnection } from "../domain/managed-connection-entity";
 import {
   acquireManagedAccessToken,
   forceRefreshManagedAccessToken,
+  managedConnectionNotReady,
   type AcquireManagedAccessTokenDeps,
   type AcquireManagedAccessTokenInput,
 } from "./acquire-managed-access-token";
-import { managedConnectionProviderUnavailable } from "./managed-connection-access";
+import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
+import {
+  managedConnectionNotFound,
+  managedConnectionProviderUnavailable,
+} from "./managed-connection-access";
+import {
+  managedKeyCredentialOf,
+  managedKeyHeaders,
+} from "./managed-key-headers";
+import type { ManagedKeySecrets } from "./managed-key-secrets";
+import { bearerAuthHeaders } from "./managed-mcp-passthrough";
 import type {
   ManagedMcpTool,
   ManagedMcpToolLister,
@@ -12,6 +24,35 @@ import type {
 
 export type ListManagedMcpToolsDeps = AcquireManagedAccessTokenDeps & {
   managedMcpToolLister: ManagedMcpToolLister;
+  managedKeySecrets: ManagedKeySecrets;
+};
+
+/**
+ * A key connection's listing: one attempt with its filled headers (there is
+ * nothing to refresh, so a rejection is `MANAGED_CONNECTION_PROVIDER_UNAVAILABLE`).
+ */
+const listKeyConnectionTools = async (
+  connection: ManagedConnectionEntity,
+  deps: ListManagedMcpToolsDeps,
+): Promise<ManagedMcpTool[]> => {
+  const credential = managedKeyCredentialOf(connection);
+  if (credential === null) {
+    throw new Error("expected a key connection");
+  }
+  if (!isServingManagedConnection(connection)) {
+    throw managedConnectionNotReady(
+      connection.state,
+      "reasonCode" in connection ? connection.reasonCode : null,
+    );
+  }
+  const listed = await deps.managedMcpToolLister.listTools({
+    server: connection.server,
+    authHeaders: await managedKeyHeaders(credential, deps.managedKeySecrets),
+  });
+  if (listed.status === "listed") {
+    return listed.tools;
+  }
+  throw managedConnectionProviderUnavailable();
 };
 
 /**
@@ -22,16 +63,28 @@ export type ListManagedMcpToolsDeps = AcquireManagedAccessTokenDeps & {
  * retried once; `tools/list` is read-only, so the retry is safe. Any other
  * listing failure, or a second rejection, is
  * `MANAGED_CONNECTION_PROVIDER_UNAVAILABLE`. Token errors propagate as
- * {@link acquireManagedAccessToken} throws them. Does no authorization.
+ * {@link acquireManagedAccessToken} throws them. A key connection lists
+ * once with its method's headers, filled from its secrets on the server.
+ * Does no authorization.
  */
 export const listManagedMcpTools = async (
   input: AcquireManagedAccessTokenInput,
   deps: ListManagedMcpToolsDeps,
 ): Promise<ManagedMcpTool[]> => {
+  const connection = await deps.managedConnectionRepo.findById(
+    input.projectId,
+    input.connectionId,
+  );
+  if (!connection) {
+    throw managedConnectionNotFound(input.connectionId);
+  }
+  if (connection.isKeyConnection) {
+    return await listKeyConnectionTools(connection, deps);
+  }
   const token = await acquireManagedAccessToken(input, deps);
   const first = await deps.managedMcpToolLister.listTools({
     server: token.server,
-    accessToken: token.accessToken,
+    authHeaders: bearerAuthHeaders(token.accessToken),
   });
   if (first.status === "listed") {
     return first.tools;
@@ -46,7 +99,7 @@ export const listManagedMcpTools = async (
   );
   const retry = await deps.managedMcpToolLister.listTools({
     server: refreshed.server,
-    accessToken: refreshed.accessToken,
+    authHeaders: bearerAuthHeaders(refreshed.accessToken),
   });
   if (retry.status === "listed") {
     return retry.tools;

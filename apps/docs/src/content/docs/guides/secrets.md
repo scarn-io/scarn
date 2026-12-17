@@ -60,9 +60,8 @@ For each `secret` variable, the worker looks up the **secret name**:
 2. Otherwise in Scarn. The worker makes one request per run, for the names
    `.scarn/.env` didn't have. Scarn returns only secrets that the run's
    environment names in a `secret` variable (the named environment version the
-   run uses, or the step's inline environment) or that the Task's
-   [extra connectors](/scarn/guides/environments/#add-connectors-for-one-task)
-   name. A request for any other secret is refused.
+   run uses, or the step's inline environment) or that the step's MCP servers
+   name in their own `secret` variables. A request for any other secret is refused.
 
 The worker's `process.env` is not read for `secret` variables. It still is for
 `worker` variables.
@@ -95,6 +94,23 @@ where each secret would come from and never fetches one:
 Secret DB_PASSWORD (STAGING_DB_PASSWORD): will request from Scarn
 Secret DD_API_KEY: from .scarn/.env
 ```
+
+## Your own secrets
+
+A **user secret** is a named value only you own, such as your own API key for a
+service. Open **Account** from the profile menu and go to **Secrets**. The
+**Secrets** table lists each one's name, the last four characters of its value,
+when you created it and when it was last used. From there you can add, rename
+or delete one. Below it, **API keys** lists the Jira, GitHub and Bitbucket
+tokens your integrations pick from.
+
+- **Names** follow the same syntax as project secret names,
+  `[A-Z_][A-Z0-9_]*`, and are unique among your user secrets.
+- **Values** are write-only and encrypted. No page or API route returns them.
+- **Only you** can see, rename or delete them. Project members, admins
+  included, never see them.
+
+A user secret is not given to runs by name the way a project secret is.
 
 ## What secrets do not protect against
 

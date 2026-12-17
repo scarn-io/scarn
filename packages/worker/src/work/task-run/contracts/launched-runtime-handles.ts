@@ -33,7 +33,7 @@ export type AgentRuntime = {
  * The resolved MCP servers of a step whose worker calls them (an `mcp_tool`
  * step's one tool call, or a code step's calls through the MCP bridge), and
  * where to call them from. The launch resolves the step's servers exactly as
- * for an agent (refs, connectors, managed relay, inferred env) but starts no
+ * for an agent (refs, managed relay, inferred env) but starts no
  * OpenCode; the worker process calls the tools itself.
  */
 export type McpCallLaunch = {

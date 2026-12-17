@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "contentJson": {
+    "description": "Frontend app",
+    "runtime": {
+      "kind": "devcontainer",
+      "config": ".devcontainer/frontend/devcontainer.json"
+    },
+    "vars": [
+      {
+        "name": "LOG_LEVEL",
+        "source": "value",
+        "value": "debug",
+        "secret": false,
+        "applies": "both"
+      },
+      {
+        "name": "DD_API_KEY",
+        "source": "secret",
+        "secretName": "DD_API_KEY",
+        "applies": "agent"
+      },
+      {
+        "name": "DD_APPLICATION_KEY",
+        "source": "inherit",
+        "from": "DD_APPLICATION_KEY",
+        "secret": true,
+        "optional": false,
+        "applies": "agent"
+      }
+    ]
+  }
+}

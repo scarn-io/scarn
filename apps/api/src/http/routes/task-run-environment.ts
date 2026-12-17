@@ -31,7 +31,7 @@ export const createTaskRunEnvironmentRoutes = (appContext: AppContext) =>
           operationId: "resolveTaskRunEnvironment",
           tags: ["TaskRuns"],
           description:
-            "Returns the values of the named project secrets for the task run's project, and lists the names the project has no secret for. Marks each returned secret used. Requires the claim token and `executions:write`. Only secrets referenced by the run's environment (its inline vars, or its pinned named environment version) or by its Task's extra connectors may be asked for; any other name returns 403 `SECRET_NOT_REFERENCED`.",
+            "Returns the values of the named project secrets for the task run's project, and lists the names the project has no secret for. Marks each returned secret used. Requires the claim token and `executions:write`. Only secrets referenced by the run's environment (its inline vars, or its pinned named environment version) or by the step's MCP servers' worker vars may be asked for; any other name returns 403 `SECRET_NOT_REFERENCED`.",
         },
       },
       async ({ params, body, auth }) =>
@@ -41,7 +41,6 @@ export const createTaskRunEnvironmentRoutes = (appContext: AppContext) =>
             resolveTaskRunEnvironmentInputSchema.parse(body),
             {
               userAuthz: auth.userAuthz,
-              taskRepo: appContext.taskRepo,
               taskRunRepo: appContext.taskRunRepo,
               taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
               environmentRepo: appContext.environmentRepo,

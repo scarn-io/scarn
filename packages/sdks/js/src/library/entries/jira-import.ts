@@ -12,7 +12,7 @@ import { importScheduleOptions, nonEmptyLabels } from "./import-options";
 
 /**
  * Options are plain JSON, so a setup can store them: an API token is named
- * by the project secret that holds it.
+ * by the project secret that holds it, or by the key connection that sends it.
  */
 const jiraImportOptions = z.strictObject({
   /** The Jira Cloud site, e.g. `https://acme.atlassian.net`. */
@@ -21,7 +21,7 @@ const jiraImportOptions = z.strictObject({
   projectKeys: z.tuple([z.string()], z.string()),
   /** Defaults to the project's `atlassian` connection. */
   auth: z
-    .discriminatedUnion("type", [
+    .union([
       z.strictObject({
         type: z.literal("oauth"),
         connection: managedConnectionNameSchema.optional(),
@@ -31,6 +31,11 @@ const jiraImportOptions = z.strictObject({
         email: z.string().trim().min(1),
         /** The project secret holding the API token. */
         tokenSecret: z.string().min(1),
+      }),
+      z.strictObject({
+        type: z.literal("apiKey"),
+        /** A key connection to the Atlassian MCP server; the server sends its header. */
+        connection: managedConnectionNameSchema,
       }),
     ])
     .optional(),
@@ -42,7 +47,7 @@ const jiraImportOptions = z.strictObject({
 function jiraAuth(
   auth: z.output<typeof jiraImportOptions>["auth"],
 ): JiraAuth | undefined {
-  if (auth?.type !== "apiKey") return auth;
+  if (auth?.type !== "apiKey" || "connection" in auth) return auth;
   return {
     type: "apiKey",
     email: auth.email,
@@ -60,7 +65,7 @@ export const jiraImportEntry = defineLibraryEntry({
   descriptionMarkdown: `\
 A code step that imports a Jira site's issues for the project keys you pick as \`jira\` work items, keyed by issue key, and a project automation that runs it on a schedule (every 5 minutes unless you set \`cron\`).
 
-It signs in with the project's **Atlassian** connection unless you give it an Atlassian account's email and the project secret that holds its API token. Imports arrive only while a worker for the project is online.
+It signs in with the project's **Atlassian** connection unless you give it an Atlassian account's email and the project secret that holds its API token, or a key connection to the Atlassian MCP server (\`auth: { type: "apiKey", connection }\`), which keeps the token off workers. Imports arrive only while a worker for the project is online.
 `,
   tags: ["import", "jira"],
   defaultBaseKey: "jira-import",

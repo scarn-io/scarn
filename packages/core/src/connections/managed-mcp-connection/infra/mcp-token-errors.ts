@@ -8,7 +8,10 @@ import type { ManagedOAuthAttemptFailureCode } from "../domain/managed-oauth-att
  * How a token endpoint's failures are read. A standard server answers with a
  * non-200 status and an OAuth `error` (RFC 6749 §5.2). With the `slack`
  * override a 200 `{ ok: false, error }` is a failure too, classified by
- * Slack's error codes.
+ * Slack's error codes. Any server's 200 that carries an OAuth `error` and no
+ * `access_token` is a failure too: GitHub answers that way, with its own
+ * codes (`bad_refresh_token`, `bad_verification_code`,
+ * `incorrect_client_credentials`) beside the standard ones.
  */
 
 type TokenErrors = ManagedConnectionDiscovery["tokenErrors"];
@@ -16,6 +19,26 @@ type TokenErrors = ManagedConnectionDiscovery["tokenErrors"];
 type TokenErrorClass = "rejected" | "client_rejected" | "unknown";
 
 const tokenErrorSchema = z.object({ error: z.string() });
+
+/** A 200 OAuth error as GitHub sends it: an `error`, no token, no Slack `ok`. */
+const isOkOAuthError = (body: string): boolean => {
+  const parsed = parseJson(body);
+  return (
+    typeof parsed === "object" &&
+    parsed !== null &&
+    typeof (parsed as Record<string, unknown>)["error"] === "string" &&
+    !("access_token" in parsed) &&
+    !("ok" in parsed)
+  );
+};
+
+const OAUTH_ERROR_CLASSES: Record<string, TokenErrorClass> = {
+  invalid_grant: "rejected",
+  invalid_client: "client_rejected",
+  bad_refresh_token: "rejected",
+  bad_verification_code: "rejected",
+  incorrect_client_credentials: "client_rejected",
+};
 
 const parseJson = (body: string): unknown => {
   try {
@@ -27,14 +50,13 @@ const parseJson = (body: string): unknown => {
 
 const oauthErrorClass = (body: string): TokenErrorClass => {
   const parsed = tokenErrorSchema.safeParse(parseJson(body));
-  switch (parsed.success ? parsed.data.error : null) {
-    case "invalid_grant":
-      return "rejected";
-    case "invalid_client":
-      return "client_rejected";
-    default:
-      return "unknown";
+  if (
+    !parsed.success ||
+    !Object.hasOwn(OAUTH_ERROR_CLASSES, parsed.data.error)
+  ) {
+    return "unknown";
   }
+  return OAUTH_ERROR_CLASSES[parsed.data.error] ?? "unknown";
 };
 
 const SLACK_ERROR_CLASSES: Record<string, TokenErrorClass> = {
@@ -51,7 +73,7 @@ const okErrorClass = (
   tokenErrors: TokenErrors,
 ): TokenErrorClass | null => {
   if (tokenErrors !== "slack") {
-    return null;
+    return isOkOAuthError(body) ? oauthErrorClass(body) : null;
   }
   const error = slackOkFalseError(body);
   if (error === null) {

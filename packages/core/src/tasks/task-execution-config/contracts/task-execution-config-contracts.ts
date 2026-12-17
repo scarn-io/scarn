@@ -4,10 +4,6 @@ import {
   environmentRefSchema,
 } from "@scarn/core/common/contracts/environment";
 import {
-  connectorMcpCollisionMessage,
-  findConnectorMcpCollisions,
-} from "@scarn/sdk/connectors";
-import {
   envVarSpecSchema,
   envVarsSchema,
 } from "@scarn/core/common/contracts/env-vars";
@@ -107,44 +103,13 @@ export type TaskExecutionConfigContentInput = z.input<
  * A step definition's public overrides. `resolveTaskExecutionConfig` maps
  * the environment ref into the stored content and deduplicates its row.
  */
-export const resolveTaskExecutionConfigInputSchema = z
-  .object({
-    projectId: uuidV7Schema,
-    environment: environmentRefSchema.optional(),
-    repo: repoConfigInputSchema.nullable().optional(),
-    opencodeMcpJson: taskExecutionConfigMcpServersSchema.nullable().optional(),
-    healthChecksJson: taskExecutionConfigHealthChecksSchema
-      .nullable()
-      .optional(),
-  })
-  .superRefine(rejectConnectorMcpCollisions);
-
-/**
- * Decision 9: an inline environment's connectors and the step's own `mcps`
- * share one set of MCP server keys, so a step key may not reuse a connector
- * id. A named environment's connectors are stored server-side, so
- * `resolveStepDefinitionTaskExecutionConfig` checks them at publish and the
- * worker checks them again at startup.
- */
-export function rejectConnectorMcpCollisions(
-  value: {
-    environment?: z.output<typeof environmentRefSchema> | undefined;
-    opencodeMcpJson?: Record<string, unknown> | null | undefined;
-  },
-  context: z.RefinementCtx,
-): void {
-  if (value.environment?.kind !== "inline") return;
-  const collisions = findConnectorMcpCollisions(
-    value.environment.connectors ?? [],
-    Object.keys(value.opencodeMcpJson ?? {}),
-  );
-  if (collisions.length === 0) return;
-  context.addIssue({
-    code: "custom",
-    path: ["opencodeMcpJson"],
-    message: connectorMcpCollisionMessage(collisions),
-  });
-}
+export const resolveTaskExecutionConfigInputSchema = z.object({
+  projectId: uuidV7Schema,
+  environment: environmentRefSchema.optional(),
+  repo: repoConfigInputSchema.nullable().optional(),
+  opencodeMcpJson: taskExecutionConfigMcpServersSchema.nullable().optional(),
+  healthChecksJson: taskExecutionConfigHealthChecksSchema.nullable().optional(),
+});
 
 export type ResolveTaskExecutionConfigInput = z.input<
   typeof resolveTaskExecutionConfigInputSchema

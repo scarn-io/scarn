@@ -159,9 +159,9 @@ describe("step definition repo put endpoint", () => {
       expect(upserted.id).not.toBe(created.id);
 
       const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({ stepDefinitionId: upserted.id }).get(
-          { headers: { ...authHeaders } },
-        ),
+        apiClient.api["step-definitions"]({
+          stepDefinitionId: upserted.id,
+        }).get({ headers: { ...authHeaders } }),
       );
       expect(reloaded.maxTurns).toBe(5);
 

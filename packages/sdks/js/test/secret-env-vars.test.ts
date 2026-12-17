@@ -36,7 +36,6 @@ describe("environment secret vars", () => {
       name: "frontend",
       runtime: { kind: "host" },
       envVars: [githubToken],
-      connectors: [],
     });
     expect(
       await resolveEnvironment(deps, {
@@ -48,7 +47,6 @@ describe("environment secret vars", () => {
       source: "inline",
       runtime: { kind: "host" },
       envVars: [githubToken],
-      connectors: [],
     });
   });
 });

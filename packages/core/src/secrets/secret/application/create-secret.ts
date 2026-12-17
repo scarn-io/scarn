@@ -59,6 +59,8 @@ const toEntityProps = (
         metadata: { email: parsed.email },
         expiresAt: new Date(parsed.expiresAt),
       };
+    case "user_secret":
+      return { ...shared, kind: parsed.kind };
   }
 };
 

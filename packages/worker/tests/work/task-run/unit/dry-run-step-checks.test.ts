@@ -36,7 +36,6 @@ function codeStepEnvironment(
       source: "inline",
       runtime: { kind: "managed", id: "bun1" },
       envVars: [],
-      connectors: [],
     },
     workspacePath: "/tmp/ws",
     workspaceFolder: "/workspace",

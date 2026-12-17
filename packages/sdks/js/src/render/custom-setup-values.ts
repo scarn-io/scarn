@@ -101,10 +101,6 @@ export function environmentExpr(
         ? undefined
         : runtimeExpr(environment.runtime),
     vars: envVars(environment.envJson, false),
-    connectors:
-      environment.connectors === undefined
-        ? undefined
-        : json(environment.connectors),
   });
 }
 

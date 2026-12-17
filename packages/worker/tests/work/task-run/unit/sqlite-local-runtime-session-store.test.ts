@@ -55,4 +55,20 @@ describe("SqliteLocalRuntimeSessionStore.listRecent", () => {
     expect(store.listRecent(5, [])).toEqual([]);
     expect(store.listRecent(0, ["p1"])).toEqual([]);
   });
+
+  test("loads a session whose metadata still lists environment connectors", () => {
+    const metadataJson = JSON.stringify({
+      environment: {
+        source: "named",
+        name: "frontend",
+        vars: [],
+        connectors: [{ id: "datadog", source: "environment" }],
+      },
+      resolvedBranch: "main",
+    });
+    store.createSession({ id: "s1", projectId: "p1", taskRunId: "task-s1" });
+    store.markSucceeded({ id: "s1", metadataJson });
+
+    expect(store.listRecent(1, ["p1"])[0]?.metadataJson).toBe(metadataJson);
+  });
 });

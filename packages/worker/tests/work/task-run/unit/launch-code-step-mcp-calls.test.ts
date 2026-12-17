@@ -94,7 +94,8 @@ describe("code step launch with MCP servers", () => {
     }
     const registerManagedLaunch = vi.fn<RegisterManagedLaunch>(() =>
       Promise.resolve({
-        notion: { relayUrl: RELAY_URL, capability: CAPABILITY },
+        entries: { notion: { relayUrl: RELAY_URL, capability: CAPABILITY } },
+        connectionChoices: {},
       }),
     );
     const resolvedRefs: (readonly McpEnvRef[])[] = [];

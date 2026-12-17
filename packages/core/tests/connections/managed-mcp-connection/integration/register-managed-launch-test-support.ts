@@ -77,13 +77,20 @@ export const createLaunchTestClient = (
     owner: ProjectSecretsTestUser,
     taskRunId: UuidV7,
     claimToken: string,
-    urls: { entries?: LaunchUrls; remotesWithoutAuth?: LaunchUrls } = {},
+    urls: {
+      entries?: LaunchUrls;
+      remotesWithoutAuth?: LaunchUrls;
+      machineOverrides?: string[];
+    } = {},
   ) =>
     apiClient.api["task-runs"]({ taskRunId })["managed-launch"].post(
       {
         claimToken,
         entries: urls.entries ?? { notion: { url: fake.resource } },
         remotesWithoutAuth: urls.remotesWithoutAuth ?? {},
+        ...(urls.machineOverrides
+          ? { machineOverrides: urls.machineOverrides }
+          : {}),
       },
       { headers: owner.authHeaders },
     );

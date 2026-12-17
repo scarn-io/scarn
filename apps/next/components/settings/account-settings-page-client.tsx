@@ -22,8 +22,6 @@ import {
   usernameHelperText,
   useUsernameAvailability,
 } from "@/components/auth/use-username-availability";
-import { PageHeader } from "@/components/page-header";
-import { ApiKeysPanel } from "./api-keys-panel";
 
 export function AccountSettingsPageClient({
   currentUsername,
@@ -96,10 +94,6 @@ export function AccountSettingsPageClient({
 
   return (
     <Stack spacing={4}>
-      <PageHeader
-        title="Account"
-        description="Manage your public handle, API keys, and account settings."
-      />
       <Stack spacing={2}>
         <Typography variant="h6">Username</Typography>
         <Typography variant="body2" color="text.secondary">
@@ -153,7 +147,6 @@ export function AccountSettingsPageClient({
           </CardContent>
         </Card>
       </Stack>
-      <ApiKeysPanel />
     </Stack>
   );
 }

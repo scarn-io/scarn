@@ -46,8 +46,8 @@ export type ManagedLaunchConnectionEntityProps = {
   connectionId: UuidV7;
   /** The connection's generation at registration. */
   generation: number;
-  /** The grant the connection served at registration. */
-  grantId: UuidV7;
+  /** The grant the connection served at registration; null for a key connection. */
+  grantId: UuidV7 | null;
   capabilityDigest: Buffer;
   /** Digest of the `Mcp-Session-Id` the provider returned on `initialize`. */
   mcpSessionIdDigest: Buffer | null;
@@ -75,7 +75,8 @@ const invalid = (message: string) =>
  * generation and serving grant pinned at registration. Only digests of the
  * relay capability, claim token and MCP session ID are held. A relay call or
  * seal is valid only while the connection still serves that generation and
- * grant (decision 12).
+ * grant (decision 12). A key connection pins no grant: every change to its
+ * method, choices or fields bumps its generation instead.
  */
 export class ManagedLaunchConnectionEntity {
   public readonly id: UuidV7;
@@ -85,7 +86,7 @@ export class ManagedLaunchConnectionEntity {
   public readonly entryKey: string;
   public readonly connectionId: UuidV7;
   public readonly generation: number;
-  public readonly grantId: UuidV7;
+  public readonly grantId: UuidV7 | null;
   public readonly capabilityDigest: Buffer;
   public readonly mcpSessionIdDigest: Buffer | null;
   public readonly state: ManagedLaunchConnectionState;

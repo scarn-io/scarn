@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { defineStep } from "@scarn/sdk/definitions/steps";
+import { defineStep, toStepSpec } from "@scarn/sdk/definitions/steps";
 import {
   buildLibraryEntry,
   defineLibraryEntry,
@@ -108,7 +108,9 @@ describe("libraryCatalog", () => {
           options: entry.exampleOptions,
         });
         const keys = new Set(build.steps.map((step) => step.key));
-        for (const node of Object.values(build.pipeline?.document.nodes ?? {})) {
+        for (const node of Object.values(
+          build.pipeline?.document.nodes ?? {},
+        )) {
           if (node.kind === "step") expect(keys.has(node.step)).toBe(true);
         }
         for (const rule of build.automation?.document.rules ?? []) {
@@ -163,15 +165,56 @@ describe("buildLibraryEntry", () => {
   });
 
   test("the import entries store a token by secret name", () => {
-    const github = libraryCatalog.find((entry) => entry.key === "github-import");
+    const github = libraryCatalog.find(
+      (entry) => entry.key === "github-import",
+    );
     expect(github).toBeDefined();
     if (github === undefined) return;
     expect(
-      github.options.safeParse({ repos: ["acme/web"], tokenSecret: "" }).success,
+      github.options.safeParse({ repos: ["acme/web"], tokenSecret: "" })
+        .success,
     ).toBe(false);
     const build = buildLibraryEntry(github, {
       options: github.exampleOptions,
     });
     expect(build.automation?.document.rules[0]?.event).toBe("schedule");
+  });
+
+  test("the import entries can use a key connection instead of a token secret", () => {
+    const github = libraryCatalog.find(
+      (entry) => entry.key === "github-import",
+    );
+    const jira = libraryCatalog.find((entry) => entry.key === "jira-import");
+    if (github === undefined || jira === undefined) {
+      throw new Error("expected the import entries");
+    }
+    expect(
+      github.options.safeParse({
+        repos: ["acme/web"],
+        tokenSecret: "GITHUB_TOKEN",
+        connection: "github-issues",
+      }).success,
+    ).toBe(false);
+    expect(github.options.safeParse({ repos: ["acme/web"] }).success).toBe(
+      false,
+    );
+    const builds = [
+      buildLibraryEntry(github, {
+        options: { repos: ["acme/web"], connection: "github-issues" },
+      }),
+      buildLibraryEntry(jira, {
+        options: {
+          site: "https://acme.atlassian.net",
+          projectKeys: ["ABC"],
+          auth: { type: "apiKey", connection: "atlassian-key" },
+        },
+      }),
+    ];
+    const text = JSON.stringify(
+      builds.flatMap((build) => build.steps.map((step) => toStepSpec(step))),
+    );
+    expect(text).toContain('"connection":"github-issues"');
+    expect(text).toContain('"connection":"atlassian-key"');
+    expect(text).not.toContain("workerVars");
   });
 });

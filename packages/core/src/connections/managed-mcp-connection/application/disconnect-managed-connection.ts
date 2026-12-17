@@ -174,7 +174,10 @@ export const disconnectManagedConnection = async (
     providerRemovalUrl:
       (disconnected.preset === null
         ? null
-        : deps.managedConnectionPresets.get(disconnected.preset)?.removalUrl) ??
+        : deps.managedConnectionPresets.get(
+            disconnected.preset,
+            disconnected.optionChoices,
+          )?.removalUrl) ??
       null,
   };
 };

@@ -19,10 +19,7 @@ import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
 import { BUILT_IN_ERRORS } from "@scarn/sdk/contracts/pipeline-document";
 import { packageEntrypointSchema } from "@scarn/sdk/contracts/package-entrypoint";
-import {
-  rejectConnectorMcpCollisions,
-  taskExecutionConfigMcpServersSchema,
-} from "@scarn/core/tasks/task-execution-config/contracts/task-execution-config-contracts";
+import { taskExecutionConfigMcpServersSchema } from "@scarn/core/tasks/task-execution-config/contracts/task-execution-config-contracts";
 import {
   grantKindRefusals,
   grantsSchema,
@@ -291,7 +288,6 @@ const refineStepDefinitionInput = (
   value: z.infer<typeof stepDefinitionInputObjectSchema>,
   context: z.RefinementCtx,
 ): void => {
-  rejectConnectorMcpCollisions(value, context);
   if (value.kind === "code" && !value.entrypointJson) {
     context.addIssue({
       code: "custom",

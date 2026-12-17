@@ -5,45 +5,88 @@ import {
 } from "@/pipeline-definitions/environment/contracts/environment-content-stored";
 import { environmentVersionFromRow } from "@/pipeline-definitions/environment/infra/drizzle-environment-repo";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
+import type { Logger } from "@scarn/observability/logging";
 import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
+import v2Fixture from "../fixtures/v2.json";
+
+const v1ContentWithoutConnectors: Partial<typeof v1Fixture.contentJson> = {
+  ...v1Fixture.contentJson,
+};
+delete v1ContentWithoutConnectors.connectors;
+
+const recordingLogger = () => {
+  const warnings: unknown[][] = [];
+  const logger = {
+    warn: (...args: unknown[]) => warnings.push(args),
+  } as unknown as Logger;
+  return { logger, warnings };
+};
+
+const versionRow = (fixture: {
+  schemaVersion: number;
+  contentJson: object;
+}) => ({
+  id: createUuidV7(),
+  environmentId: createUuidV7(),
+  version: 3,
+  schemaVersion: fixture.schemaVersion,
+  contentJson: fixture.contentJson,
+  contentHash: "hash",
+  createdByUserId: createUuidV7(),
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
+});
 
 describe("environment content stored read", () => {
-  concurrentTest("reads the v1 fixture as stored", () => {
+  concurrentTest("reads the v1 fixture without its connectors", () => {
     const read = readStoredEnvironmentContent(
       v1Fixture.schemaVersion,
       v1Fixture,
     );
     if (!read.success) throw new Error(read.reason);
-    expect<object>(read.value).toEqual(v1Fixture.contentJson);
-  });
-
-  concurrentTest("reads the v1 fixture through the row mapper", () => {
-    const version = environmentVersionFromRow({
-      id: createUuidV7(),
-      environmentId: createUuidV7(),
-      version: 3,
-      schemaVersion: v1Fixture.schemaVersion,
-      contentJson: v1Fixture.contentJson,
-      contentHash: "hash",
-      createdByUserId: createUuidV7(),
-      createdAt: new Date("2026-01-01T00:00:00.000Z"),
-    });
-    expect<object>(version.content).toEqual(v1Fixture.contentJson);
+    expect<object>(read.value).toEqual(v1ContentWithoutConnectors);
   });
 
   concurrentTest(
-    "does not reapply write rules (unknown connector, missing vars)",
+    "the row mapper drops v1 connectors with a warning naming the import",
     () => {
-      const read = readStoredEnvironmentContent(1, {
-        contentJson: { connectors: ["retired-connector"] },
-      });
-      expect(read).toEqual({
-        success: true,
-        value: { connectors: ["retired-connector"] },
-      });
+      const { logger, warnings } = recordingLogger();
+      const version = environmentVersionFromRow(versionRow(v1Fixture), logger);
+      expect<object>(version.content).toEqual(v1ContentWithoutConnectors);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]?.[0]).toMatchObject({ connectorIds: ["datadog"] });
+      expect(String(warnings[0]?.[1])).toContain(
+        'import { datadog } from "@scarn/sdk/connectors"',
+      );
     },
   );
+
+  concurrentTest("reads the v2 fixture as stored, without a warning", () => {
+    const { logger, warnings } = recordingLogger();
+    const version = environmentVersionFromRow(versionRow(v2Fixture), logger);
+    expect<object>(version.content).toEqual(v2Fixture.contentJson);
+    expect(warnings).toEqual([]);
+  });
+
+  concurrentTest("reads a v1 row with an unknown connector id", () => {
+    const { logger, warnings } = recordingLogger();
+    const version = environmentVersionFromRow(
+      versionRow({
+        schemaVersion: 1,
+        contentJson: { connectors: ["retired-connector"] },
+      }),
+      logger,
+    );
+    expect<object>(version.content).toEqual({});
+    expect(String(warnings[0]?.[1])).toContain("retired-connector");
+  });
+
+  concurrentTest("strips connectors from a v2 row", () => {
+    const read = readStoredEnvironmentContent(2, {
+      contentJson: { description: "Frontend", connectors: ["datadog"] },
+    });
+    expect(read).toEqual({ success: true, value: { description: "Frontend" } });
+  });
 
   concurrentTest(
     "strips a branch from content stored before it was removed",

@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { envVarsSchema, storedEnvVarsSchema } from "./env-vars";
-import { connectorIdsSchema } from "@scarn/sdk/connectors";
 import {
   environmentNameSchema,
   environmentRuntimeSchema,
-  rejectEnvironmentBranch,
+  rejectRemovedEnvironmentFields,
 } from "@scarn/sdk/environment";
 
 export {
+  ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE,
   environmentContentSchema,
   environmentFieldsSchema,
   environmentNameSchema,
@@ -35,9 +35,8 @@ const inlineEnvironmentRefSchema = z.strictObject(
     kind: z.literal("inline"),
     runtime: environmentRuntimeSchema.optional(),
     envJson: envVarsSchema.nullish(),
-    connectors: connectorIdsSchema.optional(),
   },
-  { error: rejectEnvironmentBranch },
+  { error: rejectRemovedEnvironmentFields },
 );
 
 export const environmentRefSchema = z
@@ -52,7 +51,6 @@ export const environmentRefReadSchema = z
     namedEnvironmentRefSchema,
     inlineEnvironmentRefSchema.extend({
       envJson: storedEnvVarsSchema.nullish(),
-      connectors: z.array(z.string()).optional(),
     }),
   ])
   .nullable();

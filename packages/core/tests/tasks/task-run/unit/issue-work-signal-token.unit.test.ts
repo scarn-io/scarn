@@ -292,6 +292,7 @@ describe("issueWorkSignalToken", () => {
               ids: ["anthropic", "openai"],
               defaultModel: "anthropic/claude-sonnet-4-5",
             },
+            connectorOverrides: null,
           },
         },
       ]);

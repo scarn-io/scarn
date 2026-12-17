@@ -73,7 +73,7 @@ describe("createEnvironmentsClient", () => {
         title: "Invalid environment",
         status: 422,
         code: "VALIDATION",
-        errors: [{ path: "/connectors/0", message: "Unknown connector" }],
+        errors: [{ path: "/vars/0/name", message: "Invalid name" }],
       },
     };
     const client = createEnvironmentsClient(BASE_URL);
@@ -90,7 +90,7 @@ describe("createEnvironmentsClient", () => {
     expect(error.code).toBe("VALIDATION");
     expect(error.status).toBe(422);
     expect(error.issues).toEqual([
-      { path: "/connectors/0", message: "Unknown connector" },
+      { path: "/vars/0/name", message: "Invalid name" },
     ]);
   });
 });

@@ -24,7 +24,7 @@ import {
   type ArgsTemplate,
   type ArgsTemplateContext,
 } from "./args-template";
-import { assertNoConnectorMcpCollisions, compileMcps } from "./compile-mcps";
+import { compileMcps } from "./compile-mcps";
 import { resolveMcpChecks, type McpHandle } from "./define-mcp";
 import { schemaToJson } from "./json-schema";
 import type { StepConcurrencySetting, StepDefinitionSpec } from "./define-step";
@@ -346,7 +346,6 @@ function defineMcpToolStep(
   assertArgsTemplateFitsEnvironment(argsTemplate, knownVars, { stepKey: key });
 
   const mcps = { [handle.name]: handle };
-  assertNoConnectorMcpCollisions(key, options.environment, mcps);
   const compiled = compileMcps(mcps, key);
   const concurrency = compileStepConcurrency(key, options.concurrency);
 

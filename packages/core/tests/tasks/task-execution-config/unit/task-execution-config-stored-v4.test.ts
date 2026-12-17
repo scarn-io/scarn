@@ -1,7 +1,6 @@
 import { describe, expect } from "bun:test";
 import {
   convertTaskExecutionConfigV3ToV4,
-  CURRENT_TASK_EXECUTION_CONFIG_SCHEMA_VERSION,
   readStoredTaskExecutionConfig,
   storedTaskExecutionConfigV3Schema,
   storedTaskExecutionConfigV4Schema,
@@ -136,14 +135,9 @@ describe("task execution config stored v4", () => {
   });
 
   concurrentTest(
-    "activates v4 in the current reader and converter registry",
+    "reads v4 through the current reader and converter registry",
     () => {
-      expect(CURRENT_TASK_EXECUTION_CONFIG_SCHEMA_VERSION).toBe(4);
-      expect(Object.keys(taskExecutionConfigConverters)).toEqual([
-        "1",
-        "2",
-        "3",
-      ]);
+      expect(Object.keys(taskExecutionConfigConverters)).toContain("3");
       expect<object>(readStoredTaskExecutionConfig(4, v4Fixture)).toEqual({
         success: true,
         content: {

@@ -64,7 +64,6 @@ describe("resolveEnvironment", () => {
           ...(ref?.kind === "named" ? { name: ref.name } : {}),
           runtime,
           envVars: [],
-          connectors: [],
         });
       },
     );
@@ -101,7 +100,6 @@ describe("resolveEnvironment", () => {
           applies: "agent",
         },
       ],
-      connectors: [],
     });
     expect(checks).toEqual([]);
   });
@@ -136,7 +134,6 @@ describe("resolveEnvironment", () => {
       source: "inline",
       runtime: { kind: "host" },
       envVars: [{ ...entry, applies: "agent" }],
-      connectors: [],
     });
   });
 
@@ -160,7 +157,6 @@ describe("resolveEnvironment", () => {
         source: "inline",
         runtime: { kind: "devcontainer", config },
         envVars: [],
-        connectors: [],
       });
       expect(checks).toEqual(expectedChecks);
     },
@@ -263,7 +259,6 @@ describe("resolveEnvironment", () => {
         ],
       },
     ],
-    ["unknown connector", { connectors: ["nope"] }],
   ])(
     "invalid named content (%s) names the environment version",
     async (_label, content) => {
@@ -282,6 +277,22 @@ describe("resolveEnvironment", () => {
       expect(checks).toEqual([]);
     },
   );
+
+  test("connectors from a server older than their removal are ignored", async () => {
+    const { deps } = fixture();
+    const legacy = { connectors: ["datadog"] };
+    for (const ref of [
+      named(legacy as NamedContent),
+      { kind: "inline", ...legacy } as ResolvedEnvironmentRefInput,
+    ]) {
+      expect(await resolveEnvironment(deps, ref)).toEqual({
+        source: ref?.kind ?? "repo-default",
+        ...(ref?.kind === "named" ? { name: ref.name } : {}),
+        runtime: { kind: "managed", id: "bun1" },
+        envVars: [],
+      });
+    }
+  });
 
   test("invalid named vars report under the content's vars key", async () => {
     const { deps } = fixture();

@@ -11,7 +11,6 @@ import {
   readEnvironmentDefinition,
   resolveEnvironmentDefinition,
 } from "@scarn/sdk/resolve-environment";
-import { mergeExtraConnectors } from "../../../../../src/work/task-run/application/merge-extra-connectors";
 import { parseUuidV7 } from "../../../../../src/common/contracts/uuid-v7";
 import type { pollMcpStatus } from "../../../../../src/work/task-run/application/poll-mcp-status";
 import { startProcessClaimedTaskRun } from "../../../../../src/work/task-run/application/process-claimed-task-run";
@@ -97,7 +96,6 @@ export function createWorkerContext(
           },
     healthChecksJson: healthChecksJson ?? null,
     opencodeMcpJson: null,
-    extraConnectors: [],
   };
   for (const [key, value] of Object.entries(overrides)) {
     if (key in task) Object.assign(task, { [key]: value });
@@ -243,7 +241,7 @@ export function createRecordingOrchestrator(
     if (definition instanceof Error) throw definition;
     const resolvedEnvironment = await resolveEnvironmentDefinition(
       { devcontainerExists: () => Promise.resolve(true) },
-      mergeExtraConnectors(definition, input.extraConnectors ?? []),
+      definition,
     );
     if (resolvedEnvironment instanceof Error) throw resolvedEnvironment;
     lifecycle("resolved");

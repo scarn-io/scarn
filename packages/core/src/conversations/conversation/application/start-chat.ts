@@ -195,7 +195,6 @@ export const openChat = async (
         baseConfig,
         stepKind: "agent",
         override: chatConfig.environment,
-        extraConnectors: [],
       },
       deps,
       tx,
@@ -208,7 +207,6 @@ export const openChat = async (
           chatConfig.instructions ?? REPO_ASK_PROMPT,
           applied.taskExecutionConfigId,
         ),
-        environmentSelection: applied.selection,
         grants: withRepoWrite(
           chatTaskGrants(chatConfig),
           chatStartsWithRepoWrite(chatConfig, starterMayWriteCode),

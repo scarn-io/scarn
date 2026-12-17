@@ -20,7 +20,11 @@ export type ManagedMcpPassthroughRequest = {
   /** The caller's headers; only the allow-listed ones are sent. */
   headers: Headers;
   body: Uint8Array<ArrayBuffer> | null;
-  accessToken: string;
+  /**
+   * The connection's credentials as headers: `Authorization: Bearer <token>`
+   * for an OAuth connection, the method's filled headers for a key one.
+   */
+  authHeaders: Readonly<Record<string, string>>;
   /** Aborts the upstream request, and the response stream once it is open. */
   signal: AbortSignal;
 };
@@ -51,3 +55,8 @@ export interface ManagedMcpPassthrough {
     request: ManagedMcpPassthroughRequest,
   ): Promise<ManagedMcpPassthroughResult>;
 }
+
+/** The auth headers of an OAuth connection: its access token as a bearer token. */
+export const bearerAuthHeaders = (
+  accessToken: string,
+): Record<string, string> => ({ authorization: `Bearer ${accessToken}` });

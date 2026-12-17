@@ -5,6 +5,9 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { taskExecutionConfigs } from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import type { TaskExecutionConfigRepo } from "../application/task-execution-config-repo";
+import { removedConnectorsWarning } from "@scarn/core/common/contracts/removed-environment-connectors";
+import { noopLogger, type Logger } from "@scarn/observability/logging";
+import { readDroppedTaskExecutionConfigConnectorIds } from "../contracts/task-execution-config-dropped-connectors";
 import {
   CURRENT_TASK_EXECUTION_CONFIG_SCHEMA_VERSION,
   readStoredTaskExecutionConfig,
@@ -21,16 +24,31 @@ type TaskExecutionConfigRow = Omit<
 /**
  * Reads the row's JSON through its version's stored schema and the converter
  * chain (D6). A row that does not parse is a persistence fault, not a
- * validation error: it was written by this code.
+ * validation error: it was written by this code. An inline environment's
+ * connectors (v3/v4) are dropped, with a warning naming their replacement.
  */
 export const taskExecutionConfigFromRow = (
   row: TaskExecutionConfigRow,
+  logger: Logger = noopLogger,
 ): TaskExecutionConfigEntity => {
   const read = readStoredTaskExecutionConfig(row.schemaVersion, row);
   if (!read.success) {
     throw new PersistenceError(
       `task execution config ${row.id} is unreadable: ${read.reason}`,
       "TASK_EXECUTION_CONFIG_ROW_UNREADABLE",
+    );
+  }
+  const droppedConnectorIds = readDroppedTaskExecutionConfigConnectorIds(
+    row.schemaVersion,
+    row,
+  );
+  if (droppedConnectorIds.length > 0) {
+    logger.warn(
+      { taskExecutionConfigId: row.id, connectorIds: droppedConnectorIds },
+      removedConnectorsWarning(
+        `The inline environment of task execution config ${row.id}`,
+        droppedConnectorIds,
+      ),
     );
   }
 
@@ -57,6 +75,8 @@ const toRow = (
 });
 
 export class DrizzleTaskExecutionConfigRepo implements TaskExecutionConfigRepo {
+  constructor(private readonly logger: Logger = noopLogger) {}
+
   async load(id: UuidV7, dbExecutor?: DbExecutor) {
     const db = dbExecutor ?? getDb();
     const [row] = await db
@@ -65,7 +85,7 @@ export class DrizzleTaskExecutionConfigRepo implements TaskExecutionConfigRepo {
       .where(eq(taskExecutionConfigs.id, id))
       .limit(1);
 
-    return row ? taskExecutionConfigFromRow(row) : null;
+    return row ? taskExecutionConfigFromRow(row, this.logger) : null;
   }
 
   async loadMany(ids: UuidV7[], dbExecutor?: DbExecutor) {
@@ -76,7 +96,7 @@ export class DrizzleTaskExecutionConfigRepo implements TaskExecutionConfigRepo {
       .from(taskExecutionConfigs)
       .where(inArray(taskExecutionConfigs.id, ids));
 
-    return rows.map(taskExecutionConfigFromRow);
+    return rows.map((row) => taskExecutionConfigFromRow(row, this.logger));
   }
 
   async findOrCreate(

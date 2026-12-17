@@ -23,6 +23,8 @@ const ALLOWLIST: Record<string, string> = {
     "Defines createAppContext and DefaultAppContext; callers own the scope.",
   "apps/api/src/seed-demo-project.ts":
     "Seeds the public demo project, whose runs the seed drives itself; no worker serves it, so there is no one to wake.",
+  "apps/api/src/managed-oauth-client.ts":
+    "Operator CLI that only sets, shows or removes a connector's confidential OAuth client; queues nothing.",
   "packages/core/src/lib/db/audit-stored-json.ts":
     "Read-only audit script; uses DefaultAppContext only for the outbox handler registry and queues nothing.",
   "packages/local-dev/src/seed.ts":

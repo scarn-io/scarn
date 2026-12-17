@@ -17,6 +17,17 @@ export const createSecretsTestClient = (
   timeProvider: TimeProvider = fixedTimeProvider(SECRETS_TEST_NOW),
 ) => createScarnTreaty(createApp(createAppContext({ timeProvider })));
 
+/** A client plus the app context behind it, for core reads the API doesn't expose. */
+export const createSecretsTestApp = (
+  timeProvider: TimeProvider = fixedTimeProvider(SECRETS_TEST_NOW),
+) => {
+  const appContext = createAppContext({ timeProvider });
+  return {
+    appContext,
+    apiClient: createScarnTreaty(createApp(appContext)),
+  };
+};
+
 export const createSecretsTestUser = async () =>
   await createTestUserAndSession({
     email: `secrets-${crypto.randomUUID()}@example.com`,
@@ -52,5 +63,14 @@ export const bitbucketApiTokenInput = (
   email: "me@example.com",
   value: `bitbucket-token-${crypto.randomUUID()}`,
   expiresAt: daysFromNow(90),
+  ...overrides,
+});
+
+export const userSecretInput = (
+  overrides: Partial<Extract<CreateSecretInput, { kind: "user_secret" }>> = {},
+): CreateSecretInput => ({
+  kind: "user_secret",
+  name: `SECRET_${crypto.randomUUID().replaceAll("-", "_").toUpperCase()}`,
+  value: `user-secret-${crypto.randomUUID()}`,
   ...overrides,
 });

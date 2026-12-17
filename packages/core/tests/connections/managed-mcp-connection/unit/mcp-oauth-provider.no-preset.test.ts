@@ -69,6 +69,7 @@ describe("McpOAuthProvider without a preset: discover", () => {
         revocationEndpoint: null,
         registrationEndpoint: `${CUSTOM_ISSUER}/register`,
         issParameterSupported: false,
+        tokenEndpointAuthMethods: ["none"],
         scopesSupported: [],
       });
       expect(requests.map((request) => request.url)).toEqual([

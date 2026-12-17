@@ -10,7 +10,7 @@ import { eq } from "drizzle-orm";
 import { defineMcp, defineStep } from "@scarn/sdk";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { acquireManagedAccessToken } from "@/connections/managed-mcp-connection/application/acquire-managed-access-token";
-import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { getDb } from "@/lib/db";
 import { stepDefinitions } from "@/lib/db/schema";
 import { createManagedConnectionHarness } from "tests/connections/managed-mcp-connection/integration/managed-connection-test-support";
@@ -23,12 +23,8 @@ import {
   createPipelineFromDocument,
   singleStepPipelineDocument,
 } from "../../pipeline-test-support";
-import {
-  environmentContent,
-  uniqueEnvironmentName,
-} from "../../environment/integration/environment-test-support";
 
-const NOTION_RESOURCE = MANAGED_CONNECTION_PRESETS.notion.resource;
+const NOTION_RESOURCE = requireManagedConnectionPreset("notion").resource;
 const HOUR_MS = 60 * 60 * 1000;
 
 describe("step definition MCP connection auth", () => {
@@ -295,35 +291,5 @@ describe("step definition MCP connection auth", () => {
     expect(connection.state).toBe("reconnect_required");
 
     await publishesWith(projectId, owner.authHeaders);
-  });
-
-  test("a step key that equals a named environment's connector id is rejected", async () => {
-    const { projectId, headers } = await newProject("mcp-auth-collision");
-    const name = uniqueEnvironmentName();
-    await unwrapAsync(
-      apiClient.api
-        .projects({ projectId })
-        .environments({ name })
-        .put(
-          { content: environmentContent({ connectors: ["playwright"] }) },
-          { headers },
-        ),
-    );
-
-    const { data, error } = await apiClient.api["step-definitions"].put(
-      {
-        ...stepPayload(projectId, {
-          playwright: { type: "ref", auth: { connection: "notion" } },
-        }),
-        environment: { kind: "named", name },
-      },
-      { headers },
-    );
-
-    expect(data).toBeNull();
-    expect(error?.status).toBe(400);
-    expect(error?.value).toMatchObject({
-      code: "STEP_ENVIRONMENT_CONNECTOR_COLLISION",
-    });
   });
 });

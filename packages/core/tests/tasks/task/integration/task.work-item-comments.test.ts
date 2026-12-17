@@ -118,7 +118,9 @@ describe("task run work item comments", () => {
         ].post({ claimToken: claim.claimToken, workItemId }),
       );
 
-      expect(read.comments.items.map((comment) => comment.body)).toContain(body);
+      expect(read.comments.items.map((comment) => comment.body)).toContain(
+        body,
+      );
     },
     30_000,
   );

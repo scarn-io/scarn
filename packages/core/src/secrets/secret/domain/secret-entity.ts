@@ -1,8 +1,8 @@
 /**
  * `SecretEntity` is a discriminated union of per-kind classes
  * (`JiraApiKeySecretEntity`, `GitHubTokenSecretEntity`,
- * `BitbucketApiTokenSecretEntity`, owned by a user; `ProjectSecretEntity`,
- * owned by a project), so each kind carries exactly the owner, metadata and
+ * `BitbucketApiTokenSecretEntity` and the generic `UserSecretEntity`, owned
+ * by a user; `ProjectSecretEntity`, owned by a project), so each kind carries exactly the owner, metadata and
  * expiry rules that apply to it. Callers narrow on `.kind`.
  *
  * `SecretEntity` is also a companion value whose `create`/`rehydrate`/
@@ -29,6 +29,10 @@ import {
   ProjectSecretEntity,
   type CreateProjectSecretEntityProps,
 } from "../entities/project-secret-entity";
+import {
+  UserSecretEntity,
+  type CreateUserSecretEntityProps,
+} from "../entities/user-secret-entity";
 import {
   assertOwnerMatchesKind,
   secretKindValues,
@@ -83,15 +87,22 @@ export {
   type ProjectSecretEntityProps,
   type CreateProjectSecretEntityProps,
 } from "../entities/project-secret-entity";
+export {
+  UserSecretEntity,
+  normalizeUserSecretName,
+  type UserSecretEntityProps,
+  type CreateUserSecretEntityProps,
+} from "../entities/user-secret-entity";
 
 export type SecretEntity =
   | JiraApiKeySecretEntity
   | GitHubTokenSecretEntity
   | BitbucketApiTokenSecretEntity
-  | ProjectSecretEntity;
+  | ProjectSecretEntity
+  | UserSecretEntity;
 
-/** The kinds a user may own: their integration credentials. */
-export type UserSecretEntity = Exclude<SecretEntity, ProjectSecretEntity>;
+/** The kinds a user may own: their integration credentials and user secrets. */
+export type UserOwnedSecretEntity = Exclude<SecretEntity, ProjectSecretEntity>;
 
 export type CreateSecretEntityProps =
   | (CreateJiraApiKeySecretEntityProps & { kind: "jira_api_key" })
@@ -99,7 +110,8 @@ export type CreateSecretEntityProps =
   | (CreateBitbucketApiTokenSecretEntityProps & {
       kind: "bitbucket_api_token";
     })
-  | (CreateProjectSecretEntityProps & { kind: "project_secret" });
+  | (CreateProjectSecretEntityProps & { kind: "project_secret" })
+  | (CreateUserSecretEntityProps & { kind: "user_secret" });
 
 const unsupportedKind = (kind: string) =>
   new CoreValidationError(
@@ -150,6 +162,8 @@ export const SecretEntity = {
         return BitbucketApiTokenSecretEntity.create(props);
       case "project_secret":
         return ProjectSecretEntity.create(props);
+      case "user_secret":
+        return UserSecretEntity.create(props);
       default:
         throw unsupportedKind(untrustedKind);
     }
@@ -215,6 +229,13 @@ export const SecretEntity = {
           ...props,
           owner: projectOwner(owner, kind),
           valueKind,
+        });
+      }
+      case "user_secret": {
+        const { kind, ...props } = stored;
+        return UserSecretEntity.rehydrate({
+          ...props,
+          owner: userOwner(owner, kind),
         });
       }
       default:

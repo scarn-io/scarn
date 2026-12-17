@@ -87,7 +87,6 @@ export function createStartedTask(
           config: ".devcontainer/devcontainer.json",
         },
         envVars: [],
-        connectors: [],
       },
       workspacePath,
       workspaceFolder: "/workspaces/repo",

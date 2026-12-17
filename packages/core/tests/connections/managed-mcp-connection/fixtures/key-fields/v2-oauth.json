@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 2,
+  "method": "oauth",
+  "optionChoices": {},
+  "keyFields": null,
+  "expected": { "optionChoices": {}, "keyFields": null }
+}

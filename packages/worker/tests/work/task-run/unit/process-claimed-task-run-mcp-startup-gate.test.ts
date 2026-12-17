@@ -79,17 +79,17 @@ describe("startProcessClaimedTaskRun MCP startup gate", () => {
     return { deps, tracker, markFailed, promptAsync };
   }
 
-  const withConnectorAndStepMcp = () =>
+  const withStepMcps = () =>
     createWorkerContext(
       {
         kind: "inline",
         runtime: { kind: "managed", id: "bun1" },
-        connectors: ["playwright"],
       },
       null,
       {
         opencodeMcpJson: {
           db: { type: "remote", url: "https://db.example.com" },
+          playwright: { type: "local", command: ["npx", "playwright-mcp"] },
         },
       },
     );
@@ -106,15 +106,13 @@ describe("startProcessClaimedTaskRun MCP startup gate", () => {
     throw new Error("Expected the run to fail");
   }
 
-  test("prompts once every connector and step MCP server is connected, ignoring repo-only servers", async () => {
+  test("prompts once every step MCP server is connected, ignoring repo-only servers", async () => {
     stubMcpList([
       { name: "db", status: { status: "connected" } },
       { name: "playwright", status: { status: "connected" } },
       { name: "repo-only", status: { status: "disabled" } },
     ]);
-    const { deps, tracker, promptAsync } = await setup(
-      withConnectorAndStepMcp(),
-    );
+    const { deps, tracker, promptAsync } = await setup(withStepMcps());
 
     await runClaim(deps, { tracker });
 
@@ -129,9 +127,8 @@ describe("startProcessClaimedTaskRun MCP startup gate", () => {
         status: { status: "failed", error: "spawn npx ENOENT" },
       },
     ]);
-    const { deps, tracker, markFailed, promptAsync } = await setup(
-      withConnectorAndStepMcp(),
-    );
+    const { deps, tracker, markFailed, promptAsync } =
+      await setup(withStepMcps());
 
     const error = await runExpectingFailure(runClaim(deps, { tracker }));
 
@@ -150,9 +147,7 @@ describe("startProcessClaimedTaskRun MCP startup gate", () => {
 
   test("a server still pending or never listed when the window ends fails the run", async () => {
     stubMcpList([{ name: "playwright", status: { status: "pending" } }]);
-    const { deps, tracker, promptAsync } = await setup(
-      withConnectorAndStepMcp(),
-    );
+    const { deps, tracker, promptAsync } = await setup(withStepMcps());
 
     const error = await runExpectingFailure(runClaim(deps, { tracker }));
 
@@ -168,9 +163,7 @@ describe("startProcessClaimedTaskRun MCP startup gate", () => {
       { name: "db", status: { status: "disabled" } },
       { name: "playwright", status: { status: "connected" } },
     ]);
-    const { deps, tracker, promptAsync } = await setup(
-      withConnectorAndStepMcp(),
-    );
+    const { deps, tracker, promptAsync } = await setup(withStepMcps());
 
     const error = await runExpectingFailure(runClaim(deps, { tracker }));
 
@@ -182,7 +175,7 @@ describe("startProcessClaimedTaskRun MCP startup gate", () => {
 
   test("the gate runs before declared health checks and stops their harness when it fails", async () => {
     stubMcpList([{ name: "playwright", status: { status: "needs_auth" } }]);
-    const context = withConnectorAndStepMcp();
+    const context = withStepMcps();
     context.runtime.healthChecksJson = [
       { kind: "tool", tool: "greet", severity: "required", timeoutSeconds: 5 },
     ];
@@ -207,7 +200,7 @@ describe("startProcessClaimedTaskRun MCP startup gate", () => {
     expect(promptAsync).not.toHaveBeenCalled();
   });
 
-  test("a run with no connectors or step MCP servers skips the gate", async () => {
+  test("a run with no step MCP servers skips the gate", async () => {
     const reads = stubMcpList([]);
     const { deps, tracker, promptAsync } = await setup(createWorkerContext());
 

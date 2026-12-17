@@ -1,4 +1,3 @@
-import { connectorMcpCollisionMessage } from "@scarn/sdk/connectors";
 import {
   describeBaseBranchEnvProblem,
   type BaseBranchEnvProblem,
@@ -36,18 +35,6 @@ export class RepoBaseBranchInvalidError extends CoreError {
       }`,
       status: 400,
       meta: { token: problem.token, reason: problem.reason },
-    });
-  }
-}
-
-/** A step `mcps` key reuses a connector id of its named environment (400). */
-export class StepEnvironmentConnectorCollisionError extends CoreError {
-  constructor(name: string, collisions: readonly string[]) {
-    super({
-      code: "STEP_ENVIRONMENT_CONNECTOR_COLLISION",
-      message: `Environment "${name}": ${connectorMcpCollisionMessage(collisions)}`,
-      status: 400,
-      meta: { name, collisions: [...collisions] },
     });
   }
 }

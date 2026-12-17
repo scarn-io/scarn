@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "optionChoices": { "site": "retired.datadoghq.com", "region": "eu" },
+  "expected": { "site": "retired.datadoghq.com", "region": "eu" }
+}

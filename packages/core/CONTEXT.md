@@ -40,6 +40,10 @@ _Avoid_: push permission (a permission is a role's), write access (ambiguous)
 Where a run's git credential comes from: `host` (the worker machine's own git credentials), `project` (a short-lived token from the project's GitHub App, as much as the Task holds) or, later, `user`. The worker setting `SCARN_GIT_CREDENTIAL_SOURCE` picks it; `auto` uses `project` when the project's App covers the run's repo and `host` otherwise. See `packages/worker/docs/adr/0001-container-git-credentials-relay.md`.
 _Avoid_: credential (alone; that's a user's integration secret), token source
 
+**Code host**:
+How a project reaches its code and its host's events: `github-app` (the project's GitHub App, for code and events) or `machine-git` (each machine's own git login, and no GitHub events). It's a project setting that picks the credential source for every run and gates project features that need the App, such as automations on GitHub events. A repo GitHub can't host is always `machine-git`. Proposed in `docs/adr/0033-code-host-is-a-project-setting.md`; until it's built, the worker setting above decides.
+_Avoid_: credential source (that's what the code host picks for a run), git mode, repo provider
+
 **Requested grant** / **approved grant**:
 The grants a grant request asks for, and the subset of them a person approved.
 _Avoid_: pending grant, candidate grant (those are about a managed connection's **Grant**)
@@ -78,7 +82,7 @@ An environment defined directly on a step rather than shared by name.
 _Avoid_: anonymous environment, embedded profile
 
 **Repo default**:
-The environment used when a step names or defines none, or a Task has no step: the repo's devcontainer if present, otherwise managed `bun1`, with the usual branch choice and no added variables.
+The environment used when a step names or defines none, or a Task has no step: the repo's devcontainer if present, otherwise managed `bun1`, with the usual branch choice and no added variables. Not to be confused with a step's missing `repo`, which today means `readWrite` and is proposed to mean no checkout (`docs/adr/0032-steps-declare-repo-and-mcp-handles.md`).
 _Avoid_: default profile, host default
 
 **Environment override**:
@@ -86,37 +90,69 @@ A named environment chosen for one Task in place of its step's own or the repo d
 _Avoid_: environment swap
 
 **Environment selection**:
-What a Task stores about its environment: the override and extra connectors.
+What a person chooses about a new Task's environment: today only an **Environment override**. It used to also add extra connectors, which were removed; a step mounts a connector's handle from `@scarn/sdk/connectors` in its `mcps` instead.
 
 **Runtime**:
 Where a Task run executes: a repo devcontainer, a managed runtime or the worker's host. Every runtime runs against a fresh clone of the repo.
 _Avoid_: execution mode
 
 **Project secret**:
-A named value saved in a project's settings that an environment refers to by name. A worker's own `.scarn/.env` value for that name wins; Scarn's saved value is used otherwise.
+A named value saved in a project's settings that an environment refers to by name. A worker's own `.scarn/.env` value for that name wins; Scarn's saved value is used otherwise. Proposed in `docs/adr/0034-secret-values-never-reach-workers.md`: Scarn stops sending saved values to workers, and a project secret only authenticates a **Key connection**.
 _Avoid_: token, credential (credential means a user's integration secret)
 
 **Connector**:
-A pre-built MCP server an environment turns on by id. It names the variables it needs, and the environment's variables provide them.
-_Avoid_: integration (that's a project's link to an outside service, such as an issue tracker or Slack)
+A catalog entry for a service, such as `datadog` or `jira`: its id, label, **Sign-in methods**, **Connector options** and, when the service has one, its MCP server and tool catalog. A connector with an MCP server exports a ready-made MCP handle from `@scarn/sdk/connectors`, mounted like any handle the user defines; one without still gets connected the same way, and library code uses its connection. See `docs/adr/0032-steps-declare-repo-and-mcp-handles.md` and `docs/adr/0035-connections-sign-in-and-lending.md`. Environments no longer turn connectors on by id; a stored environment that did reads without them and logs a warning naming the import that replaces them.
+_Avoid_: integration (that's a project's link to an outside service, such as an issue tracker or Slack), first-party handle (say the connector's handle), MCP connector, preset (that's core's server-only half of a service)
+
+**Connector option**:
+A setting a connector declares with a fixed list of choices and a default, such as Datadog's site, that picks its server URL (`https://mcp.{site}/v1/mcp`). A connection stores the choice it made; changing it replaces the credential like switching method. Options never change the tool catalog. Proposed in `docs/adr/0035-connections-sign-in-and-lending.md`.
+_Avoid_: region, variant, connector setting
+
+**MCP handle**:
+What `defineMcp` returns: one MCP server with its auth, variables, health checks and, after `withTools`, its tool catalog. A step mounts it in `mcps`; the same handle serves agent steps, code steps and MCP tool steps. It's the unit of tool access: a step gets tools only through the handles it mounts and Scarn's own work-item tools.
+_Avoid_: tool source, connector (that's a catalog entry for a service, which may export a handle), MCP config (that's OpenCode's)
+
+**Tool allowlist**:
+The tools a step may call on one handle, set with `.allow(...)`. Calls to any other tool are refused. A handle without one exposes every tool. Proposed in `docs/adr/0032-steps-declare-repo-and-mcp-handles.md`.
+_Avoid_: tool filter, permissions (those are a project's), scopes (those are OAuth's)
 
 **Connector catalog**:
-The fixed list of connectors Scarn ships in code. An environment can only turn on connectors from it.
-_Avoid_: marketplace, registry
+The fixed list of connectors Scarn ships in code, in `@scarn/sdk/connectors` (`listConnectors()`), shared by the SDK, the API, the CLI, the worker and the web app. It holds every service, with or without an MCP server. See `docs/adr/0032-steps-declare-repo-and-mcp-handles.md` and `docs/adr/0035-connections-sign-in-and-lending.md`.
+_Avoid_: marketplace, registry, MCP catalog
 
-**Extra connector**:
-A catalog connector added to one Task on top of its environment's.
+**Extra connector** (retired):
+A catalog connector once added to one Task on top of its environment's. Removed: mount the connector's handle (`import { datadog } from "@scarn/sdk/connectors"`) in the step's `mcps`, or connect it to the project. A Task stored with some runs without them and logs a warning.
 _Avoid_: ad-hoc connector
 
 **Startup gate**:
-The check before a run's first prompt that every connector and step MCP server reports `connected`. Any other status stops the run.
+The check before a run's first prompt that every step MCP server (a mounted connector is one) reports `connected`. Any other status stops the run.
 _Avoid_: health check (that's a step's own declared check)
 
 ### Managed connections
 
 **Managed connection**:
 A project's link to a hosted MCP server that a project admin authorized through OAuth, such as Notion. Scarn keeps its grant on its own servers and never hands a token to a route, a worker or an agent. A project has at most one per provider. See `docs/adr/0013-managed-mcp-connections.md`.
-_Avoid_: project secret, OAuth secret, secret kind (a managed connection isn't a project secret: it has no name, no value anyone can read and isn't delivered to runs), integration (that's a project's link to an issue tracker or a chat workspace), connector (that's a catalog MCP server an environment turns on)
+_Avoid_: project secret, OAuth secret, secret kind (a managed connection isn't a project secret: it has no name, no value anyone can read and isn't delivered to runs), integration (that's a project's link to an issue tracker or a chat workspace), connector (that's a catalog entry for a service)
+
+**Sign-in method**:
+How a managed connection authenticates to its server: `oauth` (a grant) or `apiKey` (a **Key connection**); a connector that needs no sign-in lists `none`. A connector lists the methods it accepts under its own method ids, possibly several `apiKey` ones (Datadog's access token, or its API and application key pair); a connection uses exactly one. Proposed in `docs/adr/0035-connections-sign-in-and-lending.md`.
+_Avoid_: auth type, credential type
+
+**Key connection**:
+A managed connection whose sign-in method is `apiKey`. Each of its fields points at a project secret or a lent user secret, never holds a value, and the relay adds them to each call as the service's headers.
+_Avoid_: API key connection (in prose: say key connection), secret connection
+
+**Account connection**:
+A managed connection owned by a user rather than a project, made under their account settings. It's used only by projects it's lent to.
+_Avoid_: personal connection, user connection (that's a later per-user choice at run time)
+
+**Lending**:
+A user letting a project's connection use their account connection or user secret. The project never sees the credential; the lender can take it back, and it ends when they leave the project. Lending, taking back and replacing each move the connection's generation.
+_Avoid_: sharing, delegation (that's acting on someone's behalf at run time), borrowing
+
+**Machine override**:
+A machine using its own key for a key connection: when every field's variable is in its `.scarn/.env`, the worker calls the server directly instead of through the relay. The machine reports which overrides it can serve, never the values.
+_Avoid_: local connection, worker credential
 
 **Grant**:
 The tokens, identity and granted scopes a provider issued to a managed connection, stored encrypted. The connection's active grant is the one it uses; it is replaced only when someone confirms a candidate grant, and deleted on disconnect.
@@ -147,8 +183,8 @@ The JSON document Scarn's API serves to describe itself as an OAuth client. Its 
 _Avoid_: client registration, DCR (that's the fallback it replaces), CIMD (in prose)
 
 **Connection auth**:
-The `auth: { connection }` on a step's `ref` or `remote` MCP server entry, such as `auth: { connection: "notion" }`. It says the server is authenticated by the project's managed connection for that provider, in place of any headers or OAuth the definition has. It's the only way an execution may use a grant: nothing is attached because a URL happens to match, and environment connectors can't have it. The server itself stays an ordinary MCP server defined where it already is.
-_Avoid_: managed server (the server is ordinary; only its auth is managed), connector (that's a catalog MCP server an environment turns on), binding, OAuth override
+The `auth: { connection }` on a step's `ref` or `remote` MCP server entry, such as `auth: { connection: "notion" }`. It says the server is authenticated by the project's managed connection for that provider, in place of any headers or OAuth the definition has. It's the only way an execution may use a grant: nothing is attached because a URL happens to match, and nothing else carries it. The server itself stays an ordinary MCP server defined where it already is.
+_Avoid_: managed server (the server is ordinary; only its auth is managed), connector (that's a catalog entry for a service), binding, OAuth override
 
 **Managed launch**:
 A run's registration of the managed connections its step references, made by the worker with its claim token before the agent starts. It pins each connection's generation and grant; a relayed call or a seal is valid only while the connection is still serving that generation and grant. Re-registering under the same claim rotates its relay capabilities.
@@ -528,7 +564,7 @@ _Avoid_: delivery (that's the provider's incoming request), run (a dispatch may 
 
 **Integration**:
 A project's link to an outside service: an issue tracker it syncs from, or a chat workspace it talks in. Its kind fixes its category (`issue_tracker` or `chat`); every integration has a status and a last error, and everything else belongs to its category. A project admin (`integrations:write`) adds and changes it.
-_Avoid_: connection (that's a managed connection or an MCP connection), connector (that's a catalog MCP server an environment turns on), source (that's where imported work items come from)
+_Avoid_: connection (that's a managed connection or an MCP connection), connector (that's a catalog entry for a service), source (that's where imported work items come from)
 
 **Issue-tracker integration**:
 An integration that syncs a project's work items from GitHub, Bitbucket or Jira. It has a platform, a scope of repos or project keys, and a last sync.

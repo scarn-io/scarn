@@ -10,7 +10,9 @@ import {
   type ManagedConnectionEntityBaseProps,
   type ManagedConnectionReasonCode,
   type ManagedConnectionRowProps,
+  type UseKeyInput,
 } from "./managed-connection-entity-base";
+import { ReadyManagedConnectionEntity } from "./ready-managed-connection-entity";
 
 export type DisconnectedManagedConnectionEntityProps =
   ManagedConnectionEntityBaseProps & {
@@ -48,6 +50,7 @@ export class DisconnectedManagedConnectionEntity extends ManagedConnectionEntity
       name: props.name,
       label: props.label,
       preset: props.preset,
+      optionChoices: props.optionChoices ?? {},
       server: props.server,
       generation: 0,
       version: 0,
@@ -67,6 +70,14 @@ export class DisconnectedManagedConnectionEntity extends ManagedConnectionEntity
     return ConnectingManagedConnectionEntity.rehydrate(
       this.nextProps(now, { bumpGeneration: false }),
     );
+  }
+
+  override useKey(input: UseKeyInput): ManagedConnectionEntity {
+    return ReadyManagedConnectionEntity.rehydrate({
+      ...this.keyProps(input),
+      activeGrantId: null,
+      connectedByUserId: input.savedByUserId,
+    });
   }
 
   get pendingCandidateGrantId(): null {

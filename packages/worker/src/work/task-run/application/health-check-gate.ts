@@ -208,7 +208,6 @@ export async function runLaunchGatesOrThrow(input: {
         server: toOpencodeServerHandle(agent, environment.workspaceFolder),
         expectedServers: mcpStartupGateServers({
           stepMcpServerKeys: input.stepMcpServerKeys,
-          connectors: environment.resolvedEnvironment.connectors,
         }),
         options: input.mcpStartupGate,
         logger: input.logger,

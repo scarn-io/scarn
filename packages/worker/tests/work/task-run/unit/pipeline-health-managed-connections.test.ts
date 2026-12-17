@@ -85,7 +85,6 @@ const runLaunch: RunHealthCheckLaunch = (launch) =>
       source: "repo-default",
       runtime: { kind: "host" },
       envVars: [],
-      connectors: [],
     },
     health: {
       containerHealth: null,

@@ -68,7 +68,6 @@ describe("persisted environment resolution", () => {
       source: "inline",
       runtime: { kind: "managed", id: "bun1" },
       envVars: entries.map((entry) => ({ ...entry, applies: "agent" })),
-      connectors: [],
     });
   });
 

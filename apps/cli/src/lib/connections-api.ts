@@ -7,6 +7,7 @@ import type {
 import type { createScarnClient } from "@scarn/sdk/client";
 import { CliError } from "./cli-error";
 import { describeApiError } from "./cli-api-client";
+import type { KeyConnectionsApi } from "./connections-key";
 
 /**
  * The managed-connection API calls `scarn connections` makes, as a port so the
@@ -165,10 +166,47 @@ function unwrapCustom<T>(
   return unwrap(action, result);
 }
 
+const KEY_SAVE_MESSAGES: Record<string, string> = {
+  MANAGED_CONNECTION_STATE_CONFLICT:
+    "This connection is signed in with OAuth. Disconnect it in project settings first, then save a key.",
+};
+
 /** The real {@link ConnectionsApi} over the generated client. */
-export function createConnectionsApi(client: ScarnClient): ConnectionsApi {
+export function createConnectionsApi(
+  client: ScarnClient,
+): ConnectionsApi & KeyConnectionsApi {
   const api = client.connections;
   return {
+    async listConnectors(projectId) {
+      return unwrap(
+        "list the connectors",
+        await api.listProjectConnectors({ path: { projectId } }),
+      );
+    },
+    async saveKeyConnection({ projectId, connectorId, body }) {
+      const result = await api.saveManagedKeyConnectionCli({
+        path: { projectId, connectorId },
+        body,
+      });
+      const code = (result.error as ApiErrorBody | undefined)?.code;
+      const known = code === undefined ? undefined : KEY_SAVE_MESSAGES[code];
+      if (result.data === undefined && known !== undefined) {
+        throw new CliError("connection_request_failed", known);
+      }
+      return unwrap("save the key connection", result);
+    },
+    async saveCustomKeyConnection({ projectId, name, body }) {
+      const result = await api.saveCustomKeyConnectionCli({
+        path: { projectId, name },
+        body,
+      });
+      const code = (result.error as ApiErrorBody | undefined)?.code;
+      const known = code === undefined ? undefined : KEY_SAVE_MESSAGES[code];
+      if (result.data === undefined && known !== undefined) {
+        throw new CliError("connection_request_failed", known);
+      }
+      return unwrap("save the key connection", result);
+    },
     async list(projectId) {
       return unwrap(
         "list the project's connections",

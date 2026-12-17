@@ -123,6 +123,7 @@ export const createManagedMcpConnectionCliRoutes = (appContext: AppContext) => {
         const deps = {
           ...startDeps,
           managedConnectionPresets: appContext.managedConnectionPresets,
+          managedConfidentialClients: appContext.managedConfidentialClients,
           managedMcpServerProber: appContext.managedMcpServerProber,
           userAuthz: auth.userAuthz,
         };

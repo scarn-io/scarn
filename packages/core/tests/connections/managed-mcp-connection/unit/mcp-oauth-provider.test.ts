@@ -26,6 +26,7 @@ describe("McpOAuthProvider with the Notion preset: discover", () => {
       revocationEndpoint: `${NOTION_MCP_ORIGIN}/token`,
       registrationEndpoint: null,
       issParameterSupported: true,
+      tokenEndpointAuthMethods: ["client_secret_basic", "none"],
       scopesSupported: ["default"],
     });
   });

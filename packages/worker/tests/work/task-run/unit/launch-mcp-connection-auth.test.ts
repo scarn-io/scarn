@@ -83,7 +83,8 @@ const repoNotion = {
 function relayRegistration() {
   return vi.fn<RegisterManagedLaunch>(() =>
     Promise.resolve({
-      notion: { relayUrl: RELAY_URL, capability: CAPABILITY },
+      entries: { notion: { relayUrl: RELAY_URL, capability: CAPABILITY } },
+      connectionChoices: {},
     }),
   );
 }
@@ -247,7 +248,8 @@ describe("launch with connection auth points at the managed relay", () => {
         },
         vi.fn<RegisterManagedLaunch>(() =>
           Promise.resolve({
-            docs: { relayUrl: RELAY_URL, capability: CAPABILITY },
+            entries: { docs: { relayUrl: RELAY_URL, capability: CAPABILITY } },
+            connectionChoices: {},
           }),
         ),
       );

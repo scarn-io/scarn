@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { ProjectSecretContract } from "@scarn/core/secrets/secret/contracts/project-secret-contracts";
-import { parseUuidV7 } from "@scarn/api/frontend-contracts";
+import {
+  parseUuidV7,
+  type ProjectSecretUsageContract,
+} from "@scarn/api/frontend-contracts";
 import { installDom } from "@/tests/support/install-dom";
 
 /**
@@ -86,9 +89,29 @@ const problem = (status: number, code: string, detail: string) => ({
 
 const ADMIN = ["secrets:read", "secrets:write"];
 
+const SECOND_ID = "0198f2c4-0000-7000-8000-000000000002";
+
+const DATADOG_USAGE: ProjectSecretUsageContract = {
+  secretName: "DATADOG_API_KEY",
+  usedBy: [
+    {
+      kind: "connection",
+      connectionId: parseUuidV7("0198f2c4-0000-7000-8000-0000000000cc"),
+      name: "datadog",
+      label: "Datadog",
+      connectorId: "datadog",
+      url: "https://mcp.datadoghq.com/api/unstable/mcp-server/mcp",
+      fields: ["apiKey"],
+    },
+  ],
+};
+
+const ACME_URL = "https://mcp.acme.example/mcp";
+
 const renderPanel = (
   secrets: ProjectSecretContract[],
   permissions: string[] = ADMIN,
+  usages: ProjectSecretUsageContract[] = [],
 ) =>
   render(
     <ProjectRouteProvider
@@ -98,7 +121,11 @@ const renderPanel = (
       isMember
       permissions={permissions}
     >
-      <ProjectSecretsPanel projectId={PROJECT_ID} initialSecrets={secrets} />
+      <ProjectSecretsPanel
+        projectId={PROJECT_ID}
+        initialSecrets={secrets}
+        usages={usages}
+      />
     </ProjectRouteProvider>,
   );
 
@@ -153,6 +180,38 @@ describe("ProjectSecretsPanel", () => {
     );
     expect(sentry.getByText("••••zz99")).toBeTruthy();
     expect(sentry.queryByText("Never")).toBeNull();
+  });
+
+  test("shows the key connections that read a secret", () => {
+    const other = buildSecret({ id: SECOND_ID, name: "SENTRY_TOKEN" });
+    const view = renderPanel([buildSecret(), other], ADMIN, [DATADOG_USAGE]);
+    const row = (name: string) =>
+      within(view.getByRole("row", { name: `Secret ${name}` }));
+
+    expect(row("DATADOG_API_KEY").getByText("Datadog connection")).toBeTruthy();
+    expect(row("SENTRY_TOKEN").queryByText(/connection/)).toBeNull();
+  });
+
+  test("a custom key connection that reads a secret shows its URL", () => {
+    const [datadog] = DATADOG_USAGE.usedBy;
+    if (!datadog) throw new Error("expected a user");
+    const user = { ...datadog, label: "Acme", connectorId: null };
+    const usage = { ...DATADOG_USAGE, usedBy: [{ ...user, url: ACME_URL }] };
+    const view = renderPanel([buildSecret()], ADMIN, [usage]);
+
+    expect(view.getByText(`Acme connection (${ACME_URL})`)).toBeTruthy();
+  });
+
+  test("deleting a secret a connection reads names the connection", () => {
+    const view = renderPanel([buildSecret()], ADMIN, [DATADOG_USAGE]);
+
+    fireEvent.click(
+      view.getByRole("button", { name: "Delete DATADOG_API_KEY" }),
+    );
+
+    expect(
+      dialog(view).getByText(/will need to be connected again/).textContent,
+    ).toContain("The connection Datadog reads DATADOG_API_KEY");
   });
 
   test("shows an empty state", () => {

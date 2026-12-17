@@ -46,10 +46,6 @@ import { taskMayRequestGrants } from "./task-grant-requests";
 import { positiveIntegerOrNull } from "./task-limits";
 import type { WorkItemChange } from "../contracts/work-item-change-contracts";
 import { DEFAULT_LOG_ARCHIVE, type LogArchive } from "./log-archive";
-import {
-  taskEnvironmentSelection,
-  type TaskEnvironmentSelection,
-} from "./task-environment-selection";
 import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import type {
   CreateTaskEntityProps,
@@ -78,7 +74,6 @@ export class TaskEntity {
   public readonly toolCallJson: TaskToolCall | null;
   public readonly resultSchemaJson: AnyJsonObject | null;
   public readonly taskExecutionConfigId: UuidV7 | null;
-  public readonly environmentSelection: TaskEnvironmentSelection | null;
   public readonly inputJson: AnyJsonValue | null;
   public readonly retryJson: AnyJsonValue | null;
   public readonly grants: readonly Grant[];
@@ -125,10 +120,6 @@ export class TaskEntity {
       props.taskExecutionConfigId === null
         ? null
         : parseUuidV7(props.taskExecutionConfigId);
-    this.environmentSelection =
-      props.environmentSelection === null
-        ? null
-        : taskEnvironmentSelection(props.environmentSelection.extraConnectors);
     this.inputJson = props.inputJson;
     this.retryJson = props.retryJson;
     this.grants = props.grants.map((grant) => ({ ...grant }));
@@ -183,7 +174,6 @@ export class TaskEntity {
       toolCallJson: props.toolCallJson ?? null,
       resultSchemaJson: props.resultSchemaJson ?? null,
       taskExecutionConfigId: props.taskExecutionConfigId ?? null,
-      environmentSelection: props.environmentSelection ?? null,
       inputJson: props.inputJson ?? null,
       retryJson: props.retryJson ?? null,
       grants: taskGrants(props.grants ?? [], { workItemId: props.workItemId }),
@@ -431,7 +421,6 @@ export class TaskEntity {
       toolCallJson: this.toolCallJson,
       resultSchemaJson: this.resultSchemaJson,
       taskExecutionConfigId: this.taskExecutionConfigId,
-      environmentSelection: this.environmentSelection,
       inputJson: this.inputJson,
       retryJson: this.retryJson,
       grants: this.grants,

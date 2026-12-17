@@ -13,7 +13,7 @@ export type ManagedMcpTool = {
 };
 
 /**
- * `unauthorized`: the server rejected the access token. `unavailable`: any
+ * `unauthorized`: the server rejected the credentials. `unavailable`: any
  * other failure (refused destination, redirect, oversize, timeout, protocol
  * error, too many pages). Neither carries anything the server sent.
  */
@@ -23,10 +23,13 @@ export type ManagedMcpToolListResult =
   | { status: "listed"; tools: ManagedMcpTool[] }
   | { status: "failed"; failure: ManagedMcpToolListFailure };
 
-/** Lists the tools of a connection's MCP server, authenticated with `accessToken`. */
+/**
+ * Lists the tools of a connection's MCP server, authenticated with
+ * `authHeaders` (a bearer access token, or a key connection's headers).
+ */
 export interface ManagedMcpToolLister {
   listTools(input: {
     server: ManagedMcpServerTarget;
-    accessToken: string;
+    authHeaders: Readonly<Record<string, string>>;
   }): Promise<ManagedMcpToolListResult>;
 }

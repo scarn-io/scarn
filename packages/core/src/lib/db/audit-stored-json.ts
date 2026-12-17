@@ -10,6 +10,7 @@ import {
 import { readStoredConversationMessageExternalAuthor } from "@scarn/core/conversations/conversation/contracts/conversation-message-author-stored";
 import { readStoredChatDefaults } from "@scarn/core/conversations/chat-config/contracts/chat-config-stored";
 import { readStoredManagedConnectionDiscovery } from "@scarn/core/connections/managed-mcp-connection/contracts/managed-connection-discovery-stored";
+import { readStoredManagedConnectionColumns } from "@scarn/core/connections/managed-mcp-connection/contracts/managed-connection-columns-stored";
 import { readStoredGitHubInstallationGrants } from "@scarn/core/integrations/github-installation/contracts/github-installation-grants-stored";
 import { readStoredInboundEventPayload } from "@scarn/core/integrations/inbound-events/contracts/inbound-event-payload-stored";
 import { readProjectIntegrationRow } from "@scarn/core/integrations/project-integration/infra/drizzle-project-integration-repo";
@@ -31,6 +32,7 @@ import { readStepDefinitionRow } from "@scarn/core/pipeline-definitions/step-def
 import { readSetupRow } from "@scarn/core/pipeline-definitions/setup/infra/drizzle-setup-repo";
 import { readSecretRow } from "@scarn/core/secrets/secret/infra/drizzle-secret-repo";
 import { readStoredTaskExecutionConfig } from "@scarn/core/tasks/task-execution-config/contracts/task-execution-config-stored";
+import { readStoredMachineConnectorOverrides } from "@scarn/core/machines/machine/contracts/machine-connector-overrides-stored";
 import { readMachineRow } from "@scarn/core/machines/machine/infra/drizzle-machine-repo";
 import { readGrantRequestRow } from "@scarn/core/tasks/grant-request/infra/drizzle-grant-request-repo";
 import { readTaskRow } from "@scarn/core/tasks/task/infra/drizzle-task-repo";
@@ -127,8 +129,16 @@ const auditors: Record<string, TableAuditor> = {
   ),
   managed_mcp_connections: auditTable(
     schema.managedMcpConnections,
-    "readStoredManagedConnectionDiscovery",
-    (row) => readStoredManagedConnectionDiscovery(row.discovery),
+    "readStoredManagedConnectionColumns, then readStoredManagedConnectionDiscovery",
+    (row) => {
+      const choices = readStoredManagedConnectionColumns(
+        row.schemaVersion,
+        row,
+      );
+      return choices.success
+        ? readStoredManagedConnectionDiscovery(row.discovery)
+        : choices;
+    },
   ),
   projects: auditTable(schema.projects, "readStoredChatDefaults", (row) =>
     readStoredChatDefaults(row.schemaVersion, row),
@@ -169,6 +179,19 @@ const auditors: Record<string, TableAuditor> = {
       const rows = await getDb().select().from(schema.machines);
       for (let start = 0; start < rows.length; start += pageSize) {
         yield rows.slice(start, start + pageSize).map(readMachineRow);
+      }
+    },
+  },
+  machine_projects: {
+    readPath: "readStoredMachineConnectorOverrides",
+    async *readAll() {
+      const rows = await getDb()
+        .select({ json: schema.machineProjects.connectorOverridesJson })
+        .from(schema.machineProjects);
+      for (let start = 0; start < rows.length; start += pageSize) {
+        yield rows
+          .slice(start, start + pageSize)
+          .map(({ json }) => readStoredMachineConnectorOverrides(json));
       }
     },
   },
@@ -219,7 +242,8 @@ const auditors: Record<string, TableAuditor> = {
   conversation_messages: auditTable(
     schema.conversationMessages,
     "readStoredConversationMessageExternalAuthor",
-    (row) => readStoredConversationMessageExternalAuthor(row.authorExternalJson),
+    (row) =>
+      readStoredConversationMessageExternalAuthor(row.authorExternalJson),
   ),
   inbound_events: auditTable(
     schema.inboundEvents,

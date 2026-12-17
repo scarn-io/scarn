@@ -83,6 +83,7 @@ export const managedConnectionReasonMessage = (
       "The last connection was cancelled before it was used.",
     refresh_failed: `${label} stopped accepting this connection. Reconnect to keep using it.`,
     grant_expired: `This connection's access to ${label} has expired.`,
+    secret_missing: `A project secret this ${label} connection reads was deleted or renamed. Save the connection again.`,
     client_configuration: `${label} rejected Scarn's app configuration. Ask your Scarn administrator to check the ${label} connection setup.`,
   }[reasonCode];
 };

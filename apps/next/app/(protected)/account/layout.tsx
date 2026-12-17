@@ -1,5 +1,6 @@
 import { Box } from "@mui/material";
 import { CONTENT_MAX_WIDTH } from "@/components/theme-provider";
+import { AccountTabs } from "@/components/settings/account-tabs";
 
 export default function AccountLayout({
   children,
@@ -17,6 +18,7 @@ export default function AccountLayout({
           py: 3,
         }}
       >
+        <AccountTabs />
         {children}
       </Box>
     </Box>

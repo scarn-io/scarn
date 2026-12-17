@@ -1007,7 +1007,7 @@ export const browserStep = defineStep({
 
 A `tool` check's `tool` is a flat plugin/standalone/built-in tool id. A step's `healthChecks` doesn't accept `mcp`; on a `defineMcp` check, `tool` is the bare tool name, resolved to `<mcpsKey>_<tool>` at runtime (OpenCode's MCP tool-naming convention).
 
-Checks run after the MCP startup gate: every server in the step's `mcps`, and every [connector](/scarn/guides/environments/#connectors), must report `connected` within 60 seconds first, or the run fails with `SCARN_CONNECTOR_UNAVAILABLE`. A check doesn't wait for a server the step doesn't list in `mcps`.
+Checks run after the [MCP startup gate](/scarn/guides/environments/#startup-gate): every server in the step's `mcps` must report `connected` within 60 seconds first, or the run fails with `SCARN_CONNECTOR_UNAVAILABLE`. A check doesn't wait for a server the step doesn't list in `mcps`.
 
 | Field            | Type                      | Required | Description                                                                                                                                   |
 | ---------------- | ------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1477,7 +1477,7 @@ export const fileReport = codeStep({
 });
 ```
 
-- The `mcps` key is the server's name: `mcp.notion` calls the server mounted as `notion`. A key may not reuse a [connector](/scarn/guides/environments/#connectors) id of the step's environment.
+- The `mcps` key is the server's name: `mcp.notion` calls the server mounted as `notion`.
 - `mcp.<server>.<tool>(args)` exists for each tool of a catalog bound with `.withTools()` (see [Build a library of MCP tool steps](/scarn/guides/mcp-tool-steps/#bind-the-catalog-to-a-server)). Arguments are typed and parsed with the tool's input schema before the call is sent. The result is the tool's `structuredContent`, parsed with its output schema, or the MCP content result `{ content, structuredContent }` when it declares none: the same result an MCP tool step has.
 - `mcp.<server>.call(toolName, args)` is the untyped escape hatch, for a handle with no catalog or a tool missing from it. It returns the MCP content result. A catalog tool keyed `call` is only reachable this way.
 - Each call takes an optional second argument `{ timeoutMs, signal }`. A call is bounded by the smallest of `timeoutMs`, the server's `timeout.execution` and 10 minutes. The step's own timeout still bounds the whole run.

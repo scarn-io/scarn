@@ -32,7 +32,7 @@ describe("PATCH /me/secrets/:secretId", () => {
     );
 
     expect(renamed.name).toBe("Renamed");
-    expect(renamed.metadata).toEqual(secret.metadata);
+    expect(renamed).toMatchObject({ metadata: { email: "me@example.com" } });
     expect(renamed.lastFour).toBe(secret.lastFour);
   });
 

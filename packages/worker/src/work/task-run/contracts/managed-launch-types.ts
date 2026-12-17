@@ -17,6 +17,20 @@ export type ManagedLaunchUrls = Readonly<Record<string, { url: string }>>;
 export type ManagedLaunchServerUrls = {
   entries: ManagedLaunchUrls;
   remotesWithoutAuth: ManagedLaunchUrls;
+  /**
+   * Connection-auth entries this machine serves with its own key (a machine
+   * override): not relayed, and absent from `entries`.
+   */
+  machineOverrides?: string[] | undefined;
+};
+
+/**
+ * A registration's answer: the relay entries, and the project connection's
+ * option choices for each machine-override entry whose connection exists.
+ */
+export type ManagedLaunchResult = {
+  entries: ManagedLaunchEntries;
+  connectionChoices: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };
 
 /** A claimed run's launch registration request. */
@@ -35,9 +49,9 @@ export type RegisterManagedLaunch = (
   input: ManagedLaunchServerUrls & {
     runtimeKind: "host" | "devcontainer" | "managed";
   },
-) => Promise<ManagedLaunchEntries>;
+) => Promise<ManagedLaunchResult>;
 
 /** {@link RegisterManagedLaunch} with the launch's runtime already bound. */
 export type RegisterLaunchServers = (
   urls: ManagedLaunchServerUrls,
-) => Promise<ManagedLaunchEntries>;
+) => Promise<ManagedLaunchResult>;

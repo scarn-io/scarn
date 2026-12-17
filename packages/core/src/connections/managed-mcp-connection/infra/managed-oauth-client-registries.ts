@@ -12,6 +12,8 @@ import {
   DcrClientRegistry,
   type DcrClientRegistryOptions,
 } from "./dcr-client-registry";
+import type { ManagedConfidentialClients } from "../application/managed-confidential-clients";
+import { ConfidentialClientRegistry } from "./confidential-client-registry";
 import { SuppliedClientRegistry } from "./supplied-client-registry";
 
 /**
@@ -55,10 +57,16 @@ export class ManagedOAuthClientRegistries implements ManagedOAuthClientRegistry 
 
 /** The registry for every registration method, DCR reaching servers through `guards`. */
 export const managedOAuthClientRegistry = (
-  options: DcrClientRegistryOptions,
+  options: DcrClientRegistryOptions & {
+    confidentialClients: ManagedConfidentialClients;
+  },
 ): ManagedOAuthClientRegistry =>
   new ManagedOAuthClientRegistries({
     cimd: new CimdClientRegistry(options.apiBaseUrl),
     dcr: new DcrClientRegistry(options),
     supplied: new SuppliedClientRegistry(),
+    confidential: new ConfidentialClientRegistry({
+      apiBaseUrl: options.apiBaseUrl,
+      confidentialClients: options.confidentialClients,
+    }),
   });

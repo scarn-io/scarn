@@ -12,6 +12,7 @@
   },
   "scripts": {
     "dev": "bun run src/index.ts",
+    "managed-oauth-client": "bun --env-file=../../.env run src/managed-oauth-client.ts",
     "seed:demo-project": "bun --env-file=../../.env run src/seed-demo-project.ts",
     "seed:demo-project:reset": "bun --env-file=../../.env run src/seed-demo-project.ts --reset",
     "start": "bun run src/index.ts",

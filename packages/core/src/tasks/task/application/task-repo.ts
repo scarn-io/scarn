@@ -67,8 +67,8 @@ export const concurrencyGroupKeyOf = ({
 
 /**
  * The Task columns its runs' worker context reads: who started it, its
- * conversation and step definition, its grants and turns, its
- * environment selection, and its chat config.
+ * conversation and step definition, its grants and turns, and its chat
+ * config.
  */
 export type TaskRunFacts = Pick<
   TaskEntity,
@@ -81,7 +81,6 @@ export type TaskRunFacts = Pick<
   | "grants"
   | "grantRequests"
   | "maxTurns"
-  | "environmentSelection"
   | "chatConfig"
 >;
 
@@ -92,7 +91,7 @@ export type TaskRepo = {
   /**
    * What the Task contributes to its runs' worker context, reading only
    * those columns; null when it doesn't exist. Throws `TASK_ROW_UNREADABLE`
-   * when its grants or environment selection are unreadable.
+   * when its grants or chat config are unreadable.
    */
   loadRunFacts(
     id: UuidV7,

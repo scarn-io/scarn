@@ -29,6 +29,7 @@ export const createManagedMcpRelayRoutes = (appContext: AppContext) => {
         managedOAuthProviders: appContext.managedOAuthProviders,
         managedOAuthClientRegistry: appContext.managedOAuthClientRegistry,
         managedMcpPassthrough: appContext.managedMcpPassthrough,
+        managedKeySecrets: appContext.managedKeySecrets,
         managedAccessTokenCache: appContext.managedAccessTokenCache,
         runAfterResponse: appContext.runAfterResponse,
         timeProvider: appContext.timeProvider,

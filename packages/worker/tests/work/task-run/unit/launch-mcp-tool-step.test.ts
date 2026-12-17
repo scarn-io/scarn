@@ -69,7 +69,8 @@ describe("mcp_tool launch", () => {
     const hostStart = vi.spyOn(deps.hostOpencodeBootstrap, "start");
     const registerManagedLaunch = vi.fn<RegisterManagedLaunch>(() =>
       Promise.resolve({
-        notion: { relayUrl: RELAY_URL, capability: CAPABILITY },
+        entries: { notion: { relayUrl: RELAY_URL, capability: CAPABILITY } },
+        connectionChoices: {},
       }),
     );
     const resolvedRefs: (readonly McpEnvRef[])[] = [];

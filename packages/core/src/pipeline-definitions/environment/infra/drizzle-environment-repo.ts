@@ -18,8 +18,11 @@ import type {
 } from "../application/environment-repo";
 import {
   CURRENT_ENVIRONMENT_CONTENT_SCHEMA_VERSION,
+  readDroppedEnvironmentConnectorIds,
   readStoredEnvironmentContent,
 } from "../contracts/environment-content-stored";
+import { removedConnectorsWarning } from "@scarn/core/common/contracts/removed-environment-connectors";
+import { noopLogger, type Logger } from "@scarn/observability/logging";
 import { EnvironmentEntity } from "../domain/environment-entity";
 import { EnvironmentVersionEntity } from "../domain/environment-version-entity";
 
@@ -38,16 +41,35 @@ const environmentFromRow = (
 
 /**
  * Reads the version's `content_json` through its version's stored schema. A
- * row that does not parse is a persistence fault: this code wrote it.
+ * row that does not parse is a persistence fault: this code wrote it. A v1
+ * row's connectors are dropped, with a warning naming their replacement.
  */
 export const environmentVersionFromRow = (
   row: typeof environmentVersions.$inferSelect,
+  logger: Logger = noopLogger,
 ): EnvironmentVersionEntity => {
   const read = readStoredEnvironmentContent(row.schemaVersion, row);
   if (!read.success) {
     throw new PersistenceError(
       `environment version ${row.id} is unreadable: ${read.reason}`,
       "ENVIRONMENT_VERSION_ROW_UNREADABLE",
+    );
+  }
+  const droppedConnectorIds = readDroppedEnvironmentConnectorIds(
+    row.schemaVersion,
+    row,
+  );
+  if (droppedConnectorIds.length > 0) {
+    logger.warn(
+      {
+        environmentVersionId: row.id,
+        environmentId: row.environmentId,
+        connectorIds: droppedConnectorIds,
+      },
+      removedConnectorsWarning(
+        `Environment version ${row.id} (v${String(row.version)})`,
+        droppedConnectorIds,
+      ),
     );
   }
   return EnvironmentVersionEntity.rehydrate({
@@ -74,6 +96,8 @@ const toEnvironmentRow = (
 });
 
 export class DrizzleEnvironmentRepo implements EnvironmentRepo {
+  constructor(private readonly logger: Logger = noopLogger) {}
+
   async findByName(projectId: UuidV7, name: string, dbExecutor?: DbExecutor) {
     const db = dbExecutor ?? getDb();
     const [row] = await db
@@ -157,7 +181,7 @@ export class DrizzleEnvironmentRepo implements EnvironmentRepo {
       .orderBy(asc(environments.name));
     return rows.map((row) => ({
       environment: environmentFromRow(row.environment),
-      latestVersion: environmentVersionFromRow(row.version),
+      latestVersion: environmentVersionFromRow(row.version, this.logger),
     }));
   }
 
@@ -189,7 +213,7 @@ export class DrizzleEnvironmentRepo implements EnvironmentRepo {
     return row
       ? {
           environment: environmentFromRow(row.environment),
-          latestVersion: environmentVersionFromRow(row.version),
+          latestVersion: environmentVersionFromRow(row.version, this.logger),
         }
       : null;
   }
@@ -211,7 +235,7 @@ export class DrizzleEnvironmentRepo implements EnvironmentRepo {
     return row
       ? {
           environment: environmentFromRow(row.environment),
-          version: environmentVersionFromRow(row.version),
+          version: environmentVersionFromRow(row.version, this.logger),
         }
       : null;
   }
@@ -232,7 +256,7 @@ export class DrizzleEnvironmentRepo implements EnvironmentRepo {
         ),
       )
       .limit(1);
-    return row ? environmentVersionFromRow(row) : null;
+    return row ? environmentVersionFromRow(row, this.logger) : null;
   }
 
   async insertVersion(
@@ -259,7 +283,7 @@ export class DrizzleEnvironmentRepo implements EnvironmentRepo {
         "ENVIRONMENT_VERSION_CREATE_FAILED",
       );
     }
-    return environmentVersionFromRow(row);
+    return environmentVersionFromRow(row, this.logger);
   }
 
   async listActiveStepKeysUsing(

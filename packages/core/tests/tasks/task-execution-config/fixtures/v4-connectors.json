@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 4,
+  "environmentJson": {
+    "kind": "inline",
+    "runtime": {
+      "kind": "managed",
+      "id": "bun1"
+    },
+    "vars": [
+      {
+        "name": "DD_API_KEY",
+        "source": "secret",
+        "secretName": "DD_API_KEY",
+        "applies": "agent"
+      }
+    ],
+    "connectors": ["datadog", "retired-connector"]
+  },
+  "gitJson": {
+    "mode": "readOnly",
+    "gitCredentials": "none",
+    "baseBranch": null
+  },
+  "mcpJson": null,
+  "healthChecksJson": null
+}

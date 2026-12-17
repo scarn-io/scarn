@@ -16,7 +16,7 @@ describe("starting a Task in a chosen environment", () => {
 
   describe("prompt Tasks", () => {
     concurrentTest(
-      "without an environment run on the repo default, read-only, with no selection",
+      "without an environment run on the repo default, read-only",
       async () => {
         const { task } = await unwrapAsync(postTask({ prompt: "Look around" }));
         expect(await configOf(task.taskExecutionConfigId)).toMatchObject({
@@ -24,7 +24,6 @@ describe("starting a Task in a chosen environment", () => {
           git: { mode: "readOnly" },
           mcp: null,
         });
-        expect(task.environmentSelection).toBeNull();
       },
     );
 
@@ -66,6 +65,17 @@ describe("starting a Task in a chosen environment", () => {
       );
     });
 
+    concurrentTest(
+      "extra connectors are refused with a 422 naming their replacement",
+      async () => {
+        const { error } = await postTask({ prompt: "Look around" }, {
+          extraConnectors: [{ connectorId: "datadog", vars: {} }],
+        } as never);
+        expect(error?.status).toBe(422);
+        expect(JSON.stringify(error?.value)).toContain("@scarn/sdk/connectors");
+      },
+    );
+
     concurrentTest("a deleted environment is a 422", async () => {
       const name = await publish();
       await deleteEnvironment(name);
@@ -86,7 +96,6 @@ describe("starting a Task in a chosen environment", () => {
         expect(await configOf(task.taskExecutionConfigId)).toMatchObject({
           environment: { kind: "named", name },
         });
-        expect(task.environmentSelection).toBeNull();
       },
     );
 
@@ -143,25 +152,6 @@ describe("starting a Task in a chosen environment", () => {
         meta: { reason: "code_step_host_runtime" },
       });
     });
-
-    concurrentTest(
-      "a step mcps key can't collide with an environment connector",
-      async () => {
-        const name = await publish(
-          environmentContent({ connectors: ["playwright"] }),
-        );
-        const step = await putStep({
-          opencodeMcpJson: {
-            playwright: { type: "local", command: ["npx", "playwright-mcp"] },
-          },
-        });
-        const result = await postTask(fromStep(step), { name });
-        expect422(result, "ENVIRONMENT_OVERRIDE_INCOMPATIBLE");
-        expect(result.error?.value).toMatchObject({
-          meta: { reason: "connector_mcp_collision" },
-        });
-      },
-    );
 
     concurrentTest(
       "every {{env.X}} in the step's base branch must be a non-secret var of the environment",

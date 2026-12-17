@@ -33,8 +33,7 @@ type YieldInput = {
    * passes the monitor's completion step, which also collects artifacts.
    */
   commitAndPush?:
-    | (() => Promise<CommitAndPushWorkBranchResult | undefined>)
-    | undefined;
+    (() => Promise<CommitAndPushWorkBranchResult | undefined>) | undefined;
 };
 
 /** Pushes the work branch and saves the session; the yield's shared fields. */

@@ -1,6 +1,6 @@
 import { managedConnectionDiscoveryKey } from "../domain/managed-connection-discovery";
 import type { ManagedConnectionServer } from "../domain/managed-connection-server";
-import { GuardedFetch } from "./guarded-fetch";
+import { GuardedFetch, type GuardedFetchOptions } from "./guarded-fetch";
 
 /** The part of a connection's server its outbound guard is built from. */
 export type ManagedConnectionGuardTarget = Pick<
@@ -13,6 +13,12 @@ export type ManagedConnectionGuardsOptions = {
   loopbackOrigins?: readonly string[];
   /** Overrides the guard's outbound timeout for `request`. */
   timeoutMs?: number;
+  /**
+   * Test-only: how every guard resolves hosts and sends requests, so a test
+   * can stand in for a provider's real hostname. The origin allow list and
+   * the public-address check still apply to the addresses this resolves.
+   */
+  transport?: Pick<GuardedFetchOptions, "resolveHost" | "fetchImpl">;
 };
 
 /**
@@ -25,6 +31,7 @@ export function managedConnectionGuardedFetch(
   server: ManagedConnectionGuardTarget,
   loopbackOrigins: readonly string[],
   timeoutMs?: number,
+  transport: ManagedConnectionGuardsOptions["transport"] = {},
 ): GuardedFetch {
   const origins = new Set(
     [
@@ -40,6 +47,7 @@ export function managedConnectionGuardedFetch(
     allowedOrigins: [...origins].filter((origin) => !loopback.has(origin)),
     loopbackOrigins: [...origins].filter((origin) => loopback.has(origin)),
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    ...transport,
   });
 }
 
@@ -54,6 +62,7 @@ export function managedConnectionGuardedFetch(
 export class ManagedConnectionGuards {
   private readonly loopbackOrigins: readonly string[];
   private readonly timeoutMs: number | undefined;
+  private readonly transport: ManagedConnectionGuardsOptions["transport"];
   private readonly guards = new Map<string, GuardedFetch>();
 
   constructor(options: ManagedConnectionGuardsOptions = {}) {
@@ -61,6 +70,7 @@ export class ManagedConnectionGuards {
       (origin) => new URL(origin).origin,
     );
     this.timeoutMs = options.timeoutMs;
+    this.transport = options.transport;
   }
 
   /**
@@ -84,6 +94,7 @@ export class ManagedConnectionGuards {
       server,
       this.loopbackOrigins,
       this.timeoutMs,
+      this.transport,
     );
   }
 
@@ -101,6 +112,7 @@ export class ManagedConnectionGuards {
       server,
       this.loopbackOrigins,
       this.timeoutMs,
+      this.transport,
     );
     this.guards.set(key, guard);
     return guard;

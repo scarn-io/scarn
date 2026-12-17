@@ -15,11 +15,15 @@ const secretNameSchema = z.string().trim().min(1).max(SECRET_NAME_MAX_LENGTH);
 
 const secretValueSchema = z.string().trim().min(1).max(SECRET_VALUE_MAX_LENGTH);
 
-/** The kinds a user saves for themselves; project secrets have their own contracts. */
+/**
+ * The kinds a user saves for themselves: three fixed integration credentials
+ * and the generic `user_secret`. Project secrets have their own contracts.
+ */
 export const secretKindSchema = z.enum([
   "jira_api_key",
   "github_token",
   "bitbucket_api_token",
+  "user_secret",
 ]);
 
 export const secretStatusSchema = z.enum(secretStatusValues);
@@ -54,10 +58,23 @@ export const createBitbucketApiTokenSecretSchema = z
   })
   .strict();
 
+/**
+ * A generic named value. The name follows the project secret name shape
+ * (`UPPER_SNAKE_CASE`), checked by the entity as `SECRET_NAME_INVALID`.
+ */
+export const createUserSecretSchema = z
+  .object({
+    kind: z.literal("user_secret"),
+    name: secretNameSchema,
+    value: secretValueSchema,
+  })
+  .strict();
+
 export const createSecretSchema = z.discriminatedUnion("kind", [
   createJiraApiKeySecretSchema,
   createGitHubTokenSecretSchema,
   createBitbucketApiTokenSecretSchema,
+  createUserSecretSchema,
 ]);
 
 export const renameSecretSchema = z
@@ -109,10 +126,23 @@ export const bitbucketApiTokenSecretSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+export const userSecretSchema = z.object({
+  id: uuidV7Schema,
+  kind: z.literal("user_secret"),
+  name: z.string(),
+  lastFour: z.string(),
+  expiresAt: z.null(),
+  lastUsedAt: z.iso.datetime().nullable(),
+  status: secretStatusSchema,
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
 export const secretSchema = z.discriminatedUnion("kind", [
   jiraApiKeySecretSchema,
   githubTokenSecretSchema,
   bitbucketApiTokenSecretSchema,
+  userSecretSchema,
 ]);
 
 export const deleteSecretResponseSchema = z.object({
@@ -191,6 +221,7 @@ export type GitHubTokenSecretContract = z.infer<typeof githubTokenSecretSchema>;
 export type BitbucketApiTokenSecretContract = z.infer<
   typeof bitbucketApiTokenSecretSchema
 >;
+export type UserSecretContract = z.infer<typeof userSecretSchema>;
 export type DeleteSecretResponse = z.infer<typeof deleteSecretResponseSchema>;
 export type JiraCredentialChoice = z.infer<typeof jiraCredentialChoiceSchema>;
 export type GitHubCredentialChoice = z.infer<

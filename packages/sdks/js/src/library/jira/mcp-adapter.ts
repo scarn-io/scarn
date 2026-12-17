@@ -81,7 +81,7 @@ function credentialVar(
 
 /** The Atlassian MCP server for `auth`, with the variables its header reads. */
 export function atlassianServerFor(auth: JiraAuth): AtlassianServer {
-  if (auth.type === "oauth") {
+  if (auth.type === "oauth" || "connection" in auth) {
     return {
       handle: defineMcp({
         type: "remote",

@@ -31,11 +31,7 @@ import {
   type RepoField,
   type RepoSpec,
 } from "./repo";
-import {
-  assertNoAgentBasicPlaceholders,
-  assertNoConnectorMcpCollisions,
-  mergeStepMcps,
-} from "./compile-mcps";
+import { assertNoAgentBasicPlaceholders, mergeStepMcps } from "./compile-mcps";
 import { isEnvironmentHandle } from "../../push/code-step-lookup";
 import type { McpHandle } from "./define-mcp";
 import type { ConcurrencyGroupHandle } from "../concurrency-groups/define-concurrency-group";
@@ -473,7 +469,6 @@ export function defineStep<
     { stepKey: config.key },
   );
   assertStepMcpInput(config);
-  assertNoConnectorMcpCollisions(config.key, config.environment, config.mcps);
   assertNoAgentBasicPlaceholders(config.key, config.mcps);
   const mcpFields = mergeStepMcps(config.key, {
     mcps: config.mcps,
@@ -496,9 +491,7 @@ export function defineStep<
     status: config.status ?? "active",
     environment,
     prompt: effectivePrompt,
-    inputSchemaJson: config.input
-      ? schemaToJson(config.input)
-      : null,
+    inputSchemaJson: config.input ? schemaToJson(config.input) : null,
     resultSchemaJson,
     opencodeMcpJson: mcpFields.opencodeMcpJson,
     healthChecksJson: mcpFields.healthChecksJson,

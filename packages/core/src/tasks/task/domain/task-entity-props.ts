@@ -12,7 +12,6 @@ import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/ch
 import type { Grant } from "./grants";
 import type { GrantRequestsSubject } from "./task-grant-requests";
 import type { LogArchive } from "./log-archive";
-import type { TaskEnvironmentSelection } from "./task-environment-selection";
 import type { WorkItemChange } from "../contracts/work-item-change-contracts";
 
 export const taskStatusValues = [
@@ -47,8 +46,6 @@ export type TaskEntityProps = {
   resultSchemaJson: AnyJsonObject | null;
   /** `null` runs on the repo's own config. */
   taskExecutionConfigId: UuidV7 | null;
-  /** The extra connectors the Task adds; `null` when it adds none. */
-  environmentSelection: TaskEnvironmentSelection | null;
   inputJson: AnyJsonValue | null;
   /**
    * The Task's retry policy (`retryDecision`): the pipeline node's `retry`
@@ -128,7 +125,6 @@ type OptionalOnCreate =
   | "toolCallJson"
   | "resultSchemaJson"
   | "taskExecutionConfigId"
-  | "environmentSelection"
   | "inputJson"
   | "retryJson"
   | "grants"

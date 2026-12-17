@@ -1,6 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
+import { connectorById, connectorServerUrls } from "@scarn/sdk/connectors";
 import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
 import type { RegisterManagedLaunchInput } from "../contracts/managed-launch-contracts";
 import type { ServingManagedConnectionEntity } from "../domain/managed-connection-entity";
@@ -41,11 +42,26 @@ export const requireEntryUrls = (
   }
 };
 
+/** Every normalized URL the connection's catalog connector can reach; none for a custom connection. */
+const catalogResourcesOf = (
+  connection: ServingManagedConnectionEntity,
+): string[] => {
+  const connector =
+    connection.preset === null ? undefined : connectorById(connection.preset);
+  if (connector === undefined) return [];
+  return connectorServerUrls(connector).flatMap(
+    (url) => normalizeMcpResourceUrl(url) ?? [],
+  );
+};
+
 /**
  * Refuses with `SCARN_MCP_CONNECTION_AUTH_INVALID` when the URL the worker
  * resolved for `entry` isn't a valid MCP URL or doesn't normalize to its
- * connection's `resource` (ADR 0013 decision 40). Correctness only: the relay
- * always forwards to the stored `resource`.
+ * connection's `resource` (ADR 0013 decision 40). A connection made from a
+ * catalog connector also accepts any URL that connector can reach under any
+ * option choices: the catalog handle carries its default choices' URL, and
+ * the connection's options pick the server (plan decisions 4 and 11).
+ * Correctness only: the relay always forwards to the stored `resource`.
  */
 export const assertEntryUrlMatches = (
   entry: ReferencedManagedConnection,
@@ -53,7 +69,11 @@ export const assertEntryUrlMatches = (
   connection: ServingManagedConnectionEntity,
 ): void => {
   const expected = connection.server.resource;
-  if (normalizeMcpResourceUrl(url) === expected) {
+  const resource = normalizeMcpResourceUrl(url);
+  if (
+    resource !== null &&
+    (resource === expected || catalogResourcesOf(connection).includes(resource))
+  ) {
     return;
   }
   throw mcpConnectionAuthInvalid(

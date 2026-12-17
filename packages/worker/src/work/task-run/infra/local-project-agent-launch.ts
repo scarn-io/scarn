@@ -81,20 +81,21 @@ export async function prepareAgentLaunch(input: {
   devcontainerConfigPath: string;
   agentWorkspaceFolder: string;
   opencodeMcpJson?: OpenCodeMcpServers | null | undefined;
-  connectors?: readonly string[] | undefined;
   stepEnv?: Readonly<Record<string, string>> | undefined;
   resolveMcpEnv?: ((refs: readonly McpEnvRef[]) => ResolvedStepEnv) | undefined;
   registerManagedLaunch?: RegisterLaunchServers | undefined;
+  /** The host's `.scarn/.env`, for machine overrides. */
+  hostEnv?: Readonly<Record<string, string>> | undefined;
 }): Promise<AgentLaunchPlan> {
   const { deps } = input;
 
   const mcp = applyStepMcpEnv({
     plan: await planStepMcpServers({
       servers: input.opencodeMcpJson,
-      connectors: input.connectors,
       workspacePath: input.workspacePath,
       sessionId: input.sessionId,
       registerManagedLaunch: input.registerManagedLaunch,
+      hostEnv: input.hostEnv,
     }),
     stepEnv: input.stepEnv,
     resolveMcpEnv: input.resolveMcpEnv,

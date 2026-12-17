@@ -62,7 +62,7 @@ const ready = (projectId: UuidV7): ServingManagedConnectionEntity => {
 
 const grantOf = (connection: ServingManagedConnectionEntity) =>
   ManagedOAuthGrantEntity.create({
-    id: connection.activeGrantId,
+    id: connection.activeGrantId ?? createUuidV7(),
     connectionId: connection.id,
     projectId: connection.projectId,
     clientId: "https://scarn.test/api/oauth/mcp/client-metadata.json",
@@ -247,7 +247,7 @@ describe("readManagedAuthorityChecks", () => {
         );
         expect(error).toBeInstanceOf(InvariantViolationError);
         expect(error).toMatchObject({
-          message: `Managed connection ${notion.id} serves grant ${notion.activeGrantId}, which is missing`,
+          message: `Managed connection ${notion.id} serves grant ${String(notion.activeGrantId)}, which is missing`,
         });
       }
     },

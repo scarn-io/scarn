@@ -39,7 +39,7 @@ export type StepHealthCheckReport = {
   notRunnable?: string | null | undefined;
   /** Container/OpenCode problems in the launch this step shared. */
   environmentProblems: string[];
-  /** MCP startup gate result for this step's `mcps` servers and connectors, in the launch it shared. */
+  /** MCP startup gate result for this step's `mcps` servers, in the launch it shared. */
   mcpServers: McpHandshakeReport[];
   healthChecks: HealthCheckReport[];
   /**

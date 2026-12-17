@@ -8,7 +8,7 @@ import { startManagedReconnect } from "@/connections/managed-mcp-connection/appl
 import { MANAGED_OAUTH_ATTEMPT_TTL_MS } from "@/connections/managed-mcp-connection/domain/managed-oauth-attempt-entity";
 import { managedOAuthCompletionSecretDigest } from "@/connections/managed-mcp-connection/domain/managed-oauth-digests";
 import { cimdClientIdentity } from "@/connections/managed-mcp-connection/infra/cimd-client-registry";
-import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { getDb } from "@/lib/db";
 import { managedOAuthAttempts, managedOAuthGrants } from "@/lib/db/schema";
 import {
@@ -86,7 +86,7 @@ describe("managed connection loopback completion", () => {
         projectId,
         definition: {
           name: "notion",
-          label: MANAGED_CONNECTION_PRESETS.notion.label,
+          label: requireManagedConnectionPreset("notion").label,
           ...harness.fakeTarget,
         },
         binding: { kind: "loopback", redirectUri: LOOPBACK_REDIRECT },
@@ -409,7 +409,7 @@ describe("managed connection loopback completion", () => {
             projectId,
             definition: {
               name: "notion",
-              label: MANAGED_CONNECTION_PRESETS.notion.label,
+              label: requireManagedConnectionPreset("notion").label,
               ...harness.fakeTarget,
             },
             binding: { kind: "loopback", redirectUri },

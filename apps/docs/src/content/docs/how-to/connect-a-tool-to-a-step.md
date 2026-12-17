@@ -10,23 +10,24 @@ scarn pipelines design
 Tell the designer which tools each step needs. A step gets only the MCP
 servers it lists.
 
-## Is it a connector? Turn it on in the environment
+## Is it a connector? Import its handle
 
-For a [connector](/scarn/reference/connectors/), use the environment's
-`connectors` and [project secrets](/scarn/guides/secrets/), not `defineMcp`:
+For a [connector](/scarn/reference/connectors/), import its handle from
+`@scarn/sdk/connectors` and mount it in the step's `mcps`:
 
-```jsonc
-{
-  "connectors": ["datadog"],
-  "vars": {
-    "DD_API_KEY": { "secret": "DD_API_KEY" },
-    "DD_APPLICATION_KEY": { "secret": "DD_APPLICATION_KEY" },
-  },
-}
+```typescript
+import { datadog } from "@scarn/sdk/connectors";
+
+// in the step
+mcps: { datadog },
 ```
 
-Every step using this environment gets the server. Duplicating its id in
-`mcps` fails the run.
+Then connect the service to the project once: in **Settings** → **MCP
+connections**, or with
+[`scarn connections`](/scarn/reference/cli/#scarn-connections). A machine
+whose `.scarn/.env` holds its own key uses that instead; see
+[`scarn connections overrides`](/scarn/reference/cli/#scarn-connections-overrides).
+Environments no longer take `connectors`.
 
 ## Already in your repo? The step refers to it
 
@@ -104,11 +105,11 @@ For optional checks, use
 
 ## Every server must connect before the first prompt
 
-Every connector and declared server must report `connected` within 60 seconds, before
-health checks and the first prompt. Otherwise the run fails with
-`SCARN_CONNECTOR_UNAVAILABLE`, regardless of check severity. Servers only
-in repository OpenCode config aren't checked. See
-[Failure codes](/scarn/guides/environments/#failure-codes).
+Every server in the step's `mcps`, connectors included, must report
+`connected` within 60 seconds, before health checks and the first prompt.
+Otherwise the run fails with `SCARN_CONNECTOR_UNAVAILABLE`, regardless of check
+severity. Servers only in repository OpenCode config aren't checked. See
+[Startup gate](/scarn/guides/environments/#startup-gate).
 
 ## Check it connects
 

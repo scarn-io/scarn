@@ -1,5 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
+import { getDb } from "@scarn/core/lib/db";
+import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import {
@@ -7,6 +9,7 @@ import {
   type ProjectSecretContract,
   type UpdateProjectSecretInput,
 } from "../contracts/project-secret-contracts";
+import { ProjectSecretRemovedDomainEvent } from "../domain/project-secret-removed.domain-event";
 import { secretAad } from "../domain/secret-aad";
 import { projectSecretOwner } from "../domain/secret-owner";
 import type { SecretCipher } from "./secret-cipher";
@@ -28,12 +31,15 @@ export type UpdateProjectSecretDeps = ProjectSecretContractMapperDeps & {
   secretRepo: SecretRepo;
   secretCipher: SecretCipher;
   timeProvider: TimeProvider;
+  domainEventDispatcher: InMemoryDomainEventDispatcher;
 };
 
 /**
  * Renames a project secret, replaces its value, or both in one save.
  * Requires `secrets:write`. A secret of another project is a 404; a name the
- * project already uses is `SECRET_NAME_TAKEN` (409).
+ * project already uses is `SECRET_NAME_TAKEN` (409). A rename publishes
+ * {@link ProjectSecretRemovedDomainEvent} for the old name in the same
+ * transaction: whatever read the secret by that name no longer finds it.
  */
 export const updateProjectSecret = async (
   input: UpdateProjectSecretArgs,
@@ -71,8 +77,25 @@ export const updateProjectSecret = async (
     );
   }
 
-  return await projectSecretToContract(
-    await deps.secretRepo.save(secret),
-    deps,
-  );
+  const renamedFrom = secret.name === found.name ? null : found.name;
+  const saved = await getDb().transaction(async (tx) => {
+    const written = await deps.secretRepo.save(secret, tx);
+    if (renamedFrom !== null) {
+      await deps.domainEventDispatcher.publish(
+        [
+          new ProjectSecretRemovedDomainEvent(
+            {
+              projectId: input.projectId,
+              name: renamedFrom,
+              actorUserId: actorId,
+            },
+            now,
+          ),
+        ],
+        tx,
+      );
+    }
+    return written;
+  });
+  return await projectSecretToContract(saved, deps);
 };

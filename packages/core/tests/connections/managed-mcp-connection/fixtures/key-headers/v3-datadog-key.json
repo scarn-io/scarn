@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 3,
+  "method": "token",
+  "optionChoices": { "site": "datadoghq.eu" },
+  "keyFields": {
+    "token": { "project": "DD_ACCESS_TOKEN" }
+  },
+  "keyHeaders": null,
+  "expected": {
+    "optionChoices": { "site": "datadoghq.eu" },
+    "keyFields": {
+      "token": { "project": "DD_ACCESS_TOKEN" }
+    },
+    "keyHeaders": null
+  }
+}

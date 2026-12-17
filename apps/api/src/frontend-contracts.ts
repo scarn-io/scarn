@@ -159,6 +159,24 @@ export type {
   ManagedOAuthCallbackError,
 } from "@scarn/core/connections/managed-mcp-connection/contracts/managed-connection-contracts";
 export type {
+  ProjectConnectorConnectionContract,
+  ProjectConnectorContract,
+  ProjectConnectorMethodContract,
+  ProjectConnectorOptionContract,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/project-connector-contracts";
+export type {
+  ProjectSecretUsageContract,
+  ProjectSecretUserContract,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/project-secret-usage-contracts";
+export type {
+  ManagedKeyConnectionContract,
+  SaveManagedKeyConnectionInput,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/managed-key-connection-contracts";
+export type {
+  CustomKeyConnectionContract,
+  SaveCustomKeyConnectionInput,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/custom-key-connection-contracts";
+export type {
   RetryTaskInput,
   RetriedTaskContract,
 } from "@scarn/core/tasks/task/contracts/task-contracts";

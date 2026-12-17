@@ -10,7 +10,8 @@ import type { GuardedFetch } from "./guarded-fetch";
  * confirm the connection's stored `resource` (or its `advertisedResource`
  * override), `issuerOrigin` and `endpointOrigins`; it never chooses any.
  * Anything short of what the connect flow relies on (S256 PKCE, refresh
- * tokens, public-client token auth for a client Scarn registers, the
+ * tokens, public-client token auth for a client Scarn registers (or a
+ * client secret method for an operator's confidential client), the
  * connection's client registration method, and `iss` on the callback when
  * the policy asks for it) is rejected.
  */
@@ -47,7 +48,7 @@ const authorizationServerSchema = z.object({
   response_types_supported: z.array(z.string()),
   grant_types_supported: z.array(z.string()),
   code_challenge_methods_supported: z.array(z.string()),
-  token_endpoint_auth_methods_supported: z.array(z.string()),
+  token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
   authorization_response_iss_parameter_supported: z.boolean().optional(),
   client_id_metadata_document_supported: z.boolean().optional(),
   scopes_supported: z.array(z.string()).optional(),
@@ -183,9 +184,24 @@ export const fetchAuthorizationServerMetadata = async (
 };
 
 /**
+ * The token endpoint auth methods `metadata` advertises; RFC 8414 §2 makes
+ * an absent list mean `client_secret_basic`.
+ */
+const tokenEndpointAuthMethodsOf = (
+  metadata: AuthorizationServerMetadata,
+): readonly string[] =>
+  metadata.token_endpoint_auth_methods_supported ?? ["client_secret_basic"];
+
+const CONFIDENTIAL_AUTH_METHODS = new Set([
+  "client_secret_basic",
+  "client_secret_post",
+]);
+
+/**
  * The checks every server's authorization-server metadata gets (decision
  * 41): the code flow with S256 PKCE, refresh tokens, public-client token
- * auth unless the client is supplied, `iss` when `policy` asks for it,
+ * auth unless the client is supplied (or, for a confidential client, a
+ * client secret auth method), `iss` when `policy` asks for it,
  * `clientRegistration`'s method when one is given, and every endpoint
  * within the guard and on `issuerOrigin`, except that the authorization and
  * token endpoints may also be on one of `endpointOrigins`.
@@ -217,12 +233,15 @@ export const checkAuthorizationServerMetadata = (
       "grant_types_supported",
     );
   }
-  if (expected.clientRegistration !== "supplied") {
-    requireValue(
-      metadata.token_endpoint_auth_methods_supported,
-      "none",
-      "token_endpoint_auth_methods_supported",
-    );
+  const authMethods = tokenEndpointAuthMethodsOf(metadata);
+  if (expected.clientRegistration === "confidential") {
+    if (!authMethods.some((method) => CONFIDENTIAL_AUTH_METHODS.has(method))) {
+      throw new ManagedOAuthDiscoveryError(
+        "Authorization server metadata token_endpoint_auth_methods_supported lacks client_secret_basic and client_secret_post",
+      );
+    }
+  } else if (expected.clientRegistration !== "supplied") {
+    requireValue(authMethods, "none", "token_endpoint_auth_methods_supported");
   }
   if (
     expected.policy.requireIssParameter &&
@@ -336,6 +355,7 @@ export const fetchMcpOAuthMetadata = async (
     registrationEndpoint: metadata.registration_endpoint ?? null,
     issParameterSupported:
       metadata.authorization_response_iss_parameter_supported === true,
+    tokenEndpointAuthMethods: tokenEndpointAuthMethodsOf(metadata),
     scopesSupported: resourceMetadata.scopes_supported ?? [],
   };
 };

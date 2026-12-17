@@ -1,0 +1,83 @@
+/**
+ * The connector catalog (ADR 0035): every service Scarn knows, keyed by
+ * connector id, plus the ready-made MCP handle of each connector that has an
+ * MCP server. The handles carry their pulled tool catalog and, when the
+ * connector signs in, `auth: { connection: id }`.
+ */
+import { atlassianConnector } from "./catalog/atlassian";
+import { cloudflareObservabilityConnector } from "./catalog/cloudflare-observability";
+import { datadogConnector } from "./catalog/datadog";
+import { githubConnector } from "./catalog/github";
+import { linearConnector } from "./catalog/linear";
+import { neonConnector } from "./catalog/neon";
+import { netlifyConnector } from "./catalog/netlify";
+import { notionConnector } from "./catalog/notion";
+import { playwrightConnector } from "./catalog/playwright";
+import { posthogConnector } from "./catalog/posthog";
+import { sentryConnector } from "./catalog/sentry";
+import { slackConnector } from "./catalog/slack";
+import { stripeConnector } from "./catalog/stripe";
+import type { Connector } from "./define-connector";
+
+export {
+  atlassianConnector,
+  cloudflareObservabilityConnector,
+  datadogConnector,
+  githubConnector,
+  linearConnector,
+  neonConnector,
+  netlifyConnector,
+  notionConnector,
+  playwrightConnector,
+  posthogConnector,
+  sentryConnector,
+  slackConnector,
+  stripeConnector,
+};
+
+/** Every catalog connector, by id. */
+export const CONNECTORS = Object.freeze({
+  atlassian: atlassianConnector,
+  "cloudflare-observability": cloudflareObservabilityConnector,
+  datadog: datadogConnector,
+  github: githubConnector,
+  linear: linearConnector,
+  neon: neonConnector,
+  netlify: netlifyConnector,
+  notion: notionConnector,
+  playwright: playwrightConnector,
+  posthog: posthogConnector,
+  sentry: sentryConnector,
+  slack: slackConnector,
+  stripe: stripeConnector,
+} satisfies Record<string, Connector>);
+
+export type CatalogConnectorId = keyof typeof CONNECTORS;
+
+export function isCatalogConnectorId(id: string): id is CatalogConnectorId {
+  return Object.hasOwn(CONNECTORS, id);
+}
+
+/** The catalog connector `id`, or `undefined`. */
+export function connectorById(id: string): Connector | undefined {
+  return isCatalogConnectorId(id) ? CONNECTORS[id] : undefined;
+}
+
+/** Every catalog connector, in id order. */
+export function listConnectors(): Connector[] {
+  return Object.values(CONNECTORS);
+}
+
+export const atlassian = atlassianConnector.mcp;
+export const cloudflareObservability = cloudflareObservabilityConnector.mcp;
+export const datadog = datadogConnector.mcp;
+export const github = githubConnector.mcp;
+export const linear = linearConnector.mcp;
+export const neon = neonConnector.mcp;
+export const netlify = netlifyConnector.mcp;
+export const notion = notionConnector.mcp;
+export const playwright = playwrightConnector.mcp;
+export const posthog = posthogConnector.mcp;
+export const sentry = sentryConnector.mcp;
+export const slack = slackConnector.mcp;
+export const stripe = stripeConnector.mcp;

@@ -70,6 +70,7 @@ export const CLI_ERROR_CODES = [
   "connection_request_failed",
   "connection_completion_failed",
   "connection_client_required",
+  "connection_key_invalid",
 ] as const;
 
 export type CliErrorCode = (typeof CLI_ERROR_CODES)[number];

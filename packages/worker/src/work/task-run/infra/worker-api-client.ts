@@ -356,7 +356,10 @@ export async function createTaskPlaneWorkerClient(
         }
         throw new Error(JSON.stringify(result.error));
       }
-      return result.data.entries;
+      return {
+        entries: result.data.entries,
+        connectionChoices: result.data.connectionChoices ?? {},
+      };
     },
     issueWorkSignalToken: async (input) => {
       const result = await planeClient.issueWorkSignalToken(input);

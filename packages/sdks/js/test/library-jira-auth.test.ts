@@ -42,6 +42,28 @@ describe("jiraIssueImport auth", () => {
     });
   });
 
+  test("apiKey through a key connection names only the connection", () => {
+    const spec = stepWith({ type: "apiKey", connection: "atlassian-key" });
+    expect(spec.opencodeMcpJson).toEqual({
+      atlassian: {
+        type: "remote",
+        url: ATLASSIAN_URL,
+        auth: { connection: "atlassian-key" },
+      },
+    });
+    expect(JSON.stringify(spec)).not.toContain("workerVars");
+  });
+
+  test("apiKey through a key connection takes no token beside it", () => {
+    expect(() =>
+      stepWith({
+        type: "apiKey",
+        connection: "atlassian-key",
+        token: Env.secret("X"),
+      } as unknown as JiraAuth),
+    ).toThrow(/auth/);
+  });
+
   test("apiKey with worker variables reads them in the basic header, MCP-only", () => {
     const spec = stepWith({
       type: "apiKey",

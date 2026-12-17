@@ -8,6 +8,15 @@ export const json = (status: number, body: object): Response =>
     headers: { "content-type": "application/json" },
   });
 
+/**
+ * A token endpoint's 4xx answered as HTTP 200 with the same body, the way
+ * GitHub reports token errors; anything else as it was.
+ */
+export const asOkTokenError = async (response: Response): Promise<Response> =>
+  response.status >= 400 && response.status < 500
+    ? json(200, (await response.json()) as object)
+    : response;
+
 export const s256 = (verifier: string) =>
   createHash("sha256").update(verifier).digest("base64url");
 

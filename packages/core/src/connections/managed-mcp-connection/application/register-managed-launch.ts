@@ -109,13 +109,19 @@ const requireServing = async (
  * MCP server in the run's own config, it requires the worker's resolved URL
  * for it (400 when missing), the project's connection to be serving
  * (`MANAGED_CONNECTION_NOT_READY`), and that URL to normalize to the
- * connection's `resource` (`SCARN_MCP_CONNECTION_AUTH_INVALID`). When the run
+ * connection's `resource`, or for a catalog connection to any URL its
+ * connector can reach (`SCARN_MCP_CONNECTION_AUTH_INVALID`). When the run
  * has such servers, an enabled remote without `auth` at a connection's URL is
  * refused the same way (ADR 0013 decision 40). It then pins each
  * connection's generation and grant on a launch connection, and mints a
  * fresh relay capability whose digest alone is stored. Registering again
  * under the same claim rotates every capability: the old ones stop
  * matching. Capabilities appear only in this response.
+ *
+ * An entry the worker names in `machineOverrides` is served by its host's
+ * own key (ADR 0035 decision 9): it gets no launch connection, so the seal's
+ * authority fence never sees it, and its connection need not exist or be
+ * serving. The response carries that connection's option choices, if any.
  */
 export const registerManagedLaunch = async (
   taskRunIdInput: GetTaskRunInput,
@@ -127,6 +133,7 @@ export const registerManagedLaunch = async (
     claimToken,
     entries: entryUrls,
     remotesWithoutAuth,
+    machineOverrides = [],
   } = registerManagedLaunchInputSchema.parse(input);
   const { apiBaseUrl } = deps;
   if (!apiBaseUrl) {
@@ -147,12 +154,20 @@ export const registerManagedLaunch = async (
     assertClaimOwnership(run, claimToken, now);
 
     const referenced = await loadReferencedManagedConnections(run, deps, tx);
-    requireEntryUrls(referenced, entryUrls);
+    const overridden = new Set(machineOverrides);
+    const relayed = referenced.filter(({ key }) => !overridden.has(key));
+    requireEntryUrls(relayed, entryUrls);
+    const connectionChoices = await overrideConnectionChoices(
+      run,
+      referenced.filter(({ key }) => overridden.has(key)),
+      deps,
+      tx,
+    );
     const serving: {
       entry: ReferencedManagedConnection;
       connection: ServingManagedConnectionEntity;
     }[] = [];
-    for (const entry of referenced) {
+    for (const entry of relayed) {
       const connection = await requireServing(run, entry, deps, tx);
       assertEntryUrlMatches(entry, entryUrls[entry.key]?.url ?? "", connection);
       serving.push({ entry, connection });
@@ -199,6 +214,36 @@ export const registerManagedLaunch = async (
         capability,
       };
     }
-    return Result.ok({ entries });
+    return Result.ok({
+      entries,
+      ...(Object.keys(connectionChoices).length > 0
+        ? { connectionChoices }
+        : {}),
+    });
   });
+};
+
+/**
+ * The option choices of each machine-override entry's connection, when the
+ * project has one; whatever its state, since an override never uses its
+ * credentials.
+ */
+const overrideConnectionChoices = async (
+  run: TaskRunEntity,
+  overrides: readonly ReferencedManagedConnection[],
+  deps: RegisterManagedLaunchDeps,
+  tx: DbExecutor,
+): Promise<Record<string, Record<string, string>>> => {
+  const choices: Record<string, Record<string, string>> = {};
+  for (const entry of overrides) {
+    const connection = entry.connectionId
+      ? await deps.managedConnectionRepo.loadForShare(
+          run.projectId,
+          entry.connectionId,
+          tx,
+        )
+      : null;
+    if (connection) choices[entry.key] = { ...connection.optionChoices };
+  }
+  return choices;
 };

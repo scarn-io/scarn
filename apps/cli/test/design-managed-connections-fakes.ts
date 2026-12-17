@@ -41,6 +41,7 @@ export function connection(
     resource: NOTION_URL,
     issuerOrigin: "https://mcp.notion.com",
     suppliedClient: null,
+    key: null,
     scopes: null,
     state: "ready",
     reasonCode: null,

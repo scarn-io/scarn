@@ -1,11 +1,13 @@
 import type { EnvVarsInput } from "../../env-vars";
-import { environmentNameSchema } from "../../environment";
+import {
+  ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE,
+  environmentNameSchema,
+} from "../../environment";
 import { devcontainerConfigPathSchema } from "../../devcontainer-config-path";
 import {
   MANAGED_RUNTIME_IDS,
   type ManagedRuntimeId,
 } from "../../managed-runtimes";
-import { connectorIdsSchema } from "../../connectors";
 import { normalizeEnv, type EnvFn, type EnvRecord } from "./env";
 import type { CompileRepoContext } from "./repo";
 import type { EnvironmentHandle } from "../environments/define-environment";
@@ -40,7 +42,7 @@ export type RuntimeSpec =
 
 /**
  * A named environment, by name or by `defineEnvironment` handle, or an inline
- * runtime, vars and connectors.
+ * runtime and vars.
  *
  * For inline environments, declare `vars` before `agentPrompt` so `TEnv` is
  * inferred into the prompt's `env`: only declared, non-secret keys. A handle
@@ -60,10 +62,11 @@ export type InlineStepEnvironment<
   runtime?: RuntimeSpec;
   vars?: EnvFn<TInput, TEnv> | TEnv;
   /**
-   * Scarn catalog connectors to turn on, e.g. `["datadog"]`. `vars` must
-   * provide each connector's required variables.
+   * @deprecated Removed: mount the connector's handle in the step's `mcps`
+   * (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the
+   * project.
    */
-  connectors?: readonly string[];
+  connectors?: never;
 };
 
 /**
@@ -143,7 +146,6 @@ export type CompiledInlineEnvironment = {
   kind: "inline";
   runtime?: RuntimeSpec;
   envJson: EnvVarsInput | null;
-  connectors?: string[];
 };
 
 export type CompiledEnvironment =
@@ -177,19 +179,19 @@ export function assertNoSetupVarsOnHost(
   );
 }
 
-/** Checks connector ids against the catalog. `owner` prefixes the error. */
-export function compileConnectors(
-  connectors: readonly string[] | undefined,
+/**
+ * Environments no longer turn connectors on; an authored `connectors` field
+ * (from code written before the removal) throws naming the replacement.
+ * `owner` prefixes the error.
+ */
+export function assertNoEnvironmentConnectors(
+  environment: object | undefined,
   owner: string | undefined,
-): string[] | undefined {
-  if (connectors === undefined || connectors.length === 0) return undefined;
-  const parsed = connectorIdsSchema.safeParse([...connectors]);
-  if (!parsed.success) {
-    throw new Error(
-      `${owner ? `${owner} ` : ""}environment connectors: ${parsed.error.issues.map((issue) => issue.message).join("; ")}`,
-    );
-  }
-  return parsed.data;
+): void {
+  if (environment === undefined || !("connectors" in environment)) return;
+  throw new Error(
+    `${owner ? `${owner} ` : ""}${ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE}.`,
+  );
 }
 
 function stepOwner(stepKey: string | undefined): string | undefined {
@@ -251,16 +253,13 @@ export function compileEnvironment<TInput, TEnv extends EnvRecord>(
     environment?.runtime ?? ctx.defaultRuntime;
   const envJson = normalizeEnv(environment?.vars);
   assertNoSetupVarsOnHost(envJson, runtime, stepOwner(ctx.stepKey));
-  const connectors = compileConnectors(
-    environment !== undefined && "connectors" in environment
-      ? environment.connectors
-      : undefined,
-    stepOwner(ctx.stepKey),
+  assertNoEnvironmentConnectors(
+    environment,
+    stepOwner(ctx.stepKey) ?? "Inline environment:",
   );
   return {
     kind: "inline",
     ...(runtime === undefined ? {} : { runtime }),
     envJson,
-    ...(connectors === undefined ? {} : { connectors }),
   };
 }

@@ -40,19 +40,26 @@ const STATUS_CHIP: Record<
   expired: { label: "Expired", color: "error" },
 };
 
-const PROVIDER_LABEL: Record<SecretContract["kind"], string> = {
+type ApiKey = Exclude<SecretContract, { kind: "user_secret" }>;
+
+type ApiKeyKind = ApiKey["kind"];
+
+const isApiKey = (secret: SecretContract): secret is ApiKey =>
+  secret.kind !== "user_secret";
+
+const PROVIDER_LABEL: Record<ApiKeyKind, string> = {
   jira_api_key: "Jira",
   github_token: "GitHub",
   bitbucket_api_token: "Bitbucket",
 };
 
-const ADD_FORMS: Record<SecretContract["kind"], typeof AddJiraApiKeyForm> = {
+const ADD_FORMS: Record<ApiKeyKind, typeof AddJiraApiKeyForm> = {
   jira_api_key: AddJiraApiKeyForm,
   github_token: AddGitHubTokenForm,
   bitbucket_api_token: AddBitbucketApiTokenForm,
 };
 
-const keyAccount = (key: SecretContract): string | null => {
+const keyAccount = (key: ApiKey): string | null => {
   switch (key.kind) {
     case "jira_api_key":
     case "bitbucket_api_token":
@@ -74,27 +81,27 @@ type ListState =
   | { status: "loaded" }
   | { status: "failed"; message: string };
 
-const expiryText = (key: SecretContract): string => {
+const expiryText = (key: ApiKey): string => {
   if (key.expiresAt === null) return "Never expires";
   return `${key.status === "expired" ? "Expired" : "Expires"} ${formatDate(key.expiresAt)}`;
 };
 
 /**
- * Account settings "API keys": the signed-in user's saved Jira API keys,
+ * Account → Secrets "API keys": the signed-in user's saved Jira API keys,
  * GitHub tokens and Bitbucket API tokens, with add, rename, and delete.
  * Values are write-only — the list only ever shows the last four characters.
+ * Generic user secrets are listed by `UserSecretsPanel` instead.
  */
 export function ApiKeysPanel() {
-  const [keys, setKeys] = useState<SecretContract[]>([]);
+  const [keys, setKeys] = useState<ApiKey[]>([]);
   const [listState, setListState] = useState<ListState>({ status: "loading" });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [renaming, setRenaming] = useState<SecretContract | null>(null);
+  const [renaming, setRenaming] = useState<ApiKey | null>(null);
   const [isRenaming, setIsRenaming] = useState(false);
-  const [deleting, setDeleting] = useState<SecretContract | null>(null);
+  const [deleting, setDeleting] = useState<ApiKey | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [addKind, setAddKind] =
-    useState<SecretContract["kind"]>("jira_api_key");
+  const [addKind, setAddKind] = useState<ApiKeyKind>("jira_api_key");
   const AddForm = ADD_FORMS[addKind];
 
   useEffect(() => {
@@ -110,7 +117,7 @@ export function ApiKeysPanel() {
           return;
         }
         if (cancelled) return;
-        setKeys(data);
+        setKeys(data.filter(isApiKey));
         setListState({ status: "loaded" });
       })
       .catch(() => {
@@ -140,9 +147,11 @@ export function ApiKeysPanel() {
           );
           return;
         }
-        setKeys((current) =>
-          current.map((key) => (key.id === data.id ? data : key)),
-        );
+        if (isApiKey(data)) {
+          setKeys((current) =>
+            current.map((key) => (key.id === data.id ? data : key)),
+          );
+        }
         setRenaming(null);
       })
       .catch(() => {
@@ -284,7 +293,7 @@ export function ApiKeysPanel() {
         size="small"
         aria-label="Kind of API key to add"
         value={addKind}
-        onChange={(_event, kind: SecretContract["kind"] | null) => {
+        onChange={(_event, kind: ApiKeyKind | null) => {
           if (kind) setAddKind(kind);
         }}
         sx={{ alignSelf: "flex-start" }}
@@ -298,6 +307,7 @@ export function ApiKeysPanel() {
         onSubmitStart={clearMessages}
         onError={setErrorMessage}
         onCreated={(secret) => {
+          if (!isApiKey(secret)) return;
           setKeys((current) => [secret, ...current]);
           setListState({ status: "loaded" });
           setSuccessMessage(`Saved "${secret.name}".`);

@@ -37,7 +37,7 @@ describe("managed connections from presets", () => {
   const start = (
     owner: ProjectSecretsTestUser,
     projectId: UuidV7,
-    body: { preset: string; name?: string },
+    body: { preset: string; name?: string; choices?: Record<string, string> },
   ) =>
     harness
       .connections(projectId)
@@ -106,6 +106,67 @@ describe("managed connections from presets", () => {
       expect(error?.status).toBe(422);
     },
   );
+
+  test("a preset OAuth can't be started from is 422 and creates nothing", async () => {
+    const { owner, projectId } = await newProject("preset-unavailable");
+
+    for (const preset of ["datadog", "slack"]) {
+      const { error } = await start(owner, projectId, { preset });
+
+      expect(error?.status).toBe(422);
+      expect(error?.value).toMatchObject({
+        code: "MANAGED_CONNECTION_PRESET_UNAVAILABLE",
+      });
+    }
+    expect(
+      await unwrapAsync(
+        harness.connections(projectId).get({ headers: owner.authHeaders }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("a confidential preset whose client the operator hasn't set is 409 and creates nothing", async () => {
+    const { owner, projectId } = await newProject("preset-not-configured");
+
+    const { error } = await start(owner, projectId, { preset: "github" });
+
+    expect(error?.status).toBe(409);
+    expect(error?.value).toMatchObject({
+      code: "MANAGED_CONNECTION_CLIENT_NOT_CONFIGURED",
+    });
+    expect(JSON.stringify(error?.value)).toContain("GitHub");
+    expect(fake.callsTo("protected_resource_metadata")).toHaveLength(0);
+    expect(
+      await unwrapAsync(
+        harness.connections(projectId).get({ headers: owner.authHeaders }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("a choice the connector doesn't list is 422 and creates nothing", async () => {
+    const { owner, projectId } = await newProject("preset-bad-choice");
+
+    const invalidChoices: Record<string, string>[] = [
+      { site: "example.com" },
+      { region: "eu" },
+    ];
+    for (const choices of invalidChoices) {
+      const { error } = await start(owner, projectId, {
+        preset: "datadog",
+        choices,
+      });
+
+      expect(error?.status).toBe(422);
+      expect(error?.value).toMatchObject({
+        code: "MANAGED_CONNECTION_OPTION_INVALID",
+      });
+    }
+    expect(
+      await unwrapAsync(
+        harness.connections(projectId).get({ headers: owner.authHeaders }),
+      ),
+    ).toEqual([]);
+  });
 
   test("a name taken by a connection from another preset is 409", async () => {
     const { owner, projectId } = await newProject("preset-name-taken");
@@ -254,6 +315,12 @@ describe("managed connections from presets", () => {
           removalUrl: "https://id.atlassian.com/manage-profile/apps",
         },
         {
+          key: "github",
+          label: "GitHub",
+          resource: "https://api.githubcopilot.com/mcp",
+          removalUrl: null,
+        },
+        {
           key: FAKE_PRESET_KEY,
           label: "Fake Docs",
           resource: fake.resource,
@@ -268,7 +335,7 @@ describe("managed connections from presets", () => {
       await addWriteMember(apiClient, projectId, owner, writer);
       const stranger = await createProjectSecretsTestUser("presets-stranger");
 
-      expect(await unwrapAsync(presetsOf(writer, projectId))).toHaveLength(10);
+      expect(await unwrapAsync(presetsOf(writer, projectId))).toHaveLength(11);
       expect((await presetsOf(stranger, projectId)).error?.status).toBe(404);
     });
   });

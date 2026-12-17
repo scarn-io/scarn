@@ -7,7 +7,7 @@ import {
   managedOAuthAttempts,
   managedOAuthGrants,
 } from "@/lib/db/schema";
-import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { waitFor } from "tests/support/wait-for";
 import { createManagedConnectionHarness } from "./managed-connection-test-support";
 
@@ -62,7 +62,7 @@ describe("managed connection disconnect", () => {
 
     expect(response).toMatchObject({
       revocation: "accepted",
-      providerRemovalUrl: MANAGED_CONNECTION_PRESETS.notion.removalUrl,
+      providerRemovalUrl: requireManagedConnectionPreset("notion").removalUrl,
       connection: {
         id: connectionId,
         state: "disconnected",

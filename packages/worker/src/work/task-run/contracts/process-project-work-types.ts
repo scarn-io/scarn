@@ -45,7 +45,7 @@ import type { OpencodeServerHandle } from "../../../runtime/runtime-service/infr
 import type { TaskAgentRunner } from "./task-agent-runner";
 import type { RepoContextLaunchInput } from "./repo-context-launch-input";
 import type {
-  ManagedLaunchEntries,
+  ManagedLaunchResult,
   ManagedLaunchRegistration,
   RegisterManagedLaunch,
 } from "./managed-launch-types";
@@ -292,7 +292,7 @@ export type TaskRunWorkerClient = TaskRunArtifactClient & {
    * on clients with no API behind them; a managed-connection step then fails.
    */
   registerTaskRunManagedLaunch?:
-    | ((input: ManagedLaunchRegistration) => Promise<ManagedLaunchEntries>)
+    | ((input: ManagedLaunchRegistration) => Promise<ManagedLaunchResult>)
     | undefined;
   failTaskRun(input: {
     taskRunId: UuidV7;
@@ -455,9 +455,6 @@ export type LaunchedRuntimeOrchestrator = {
     /** Step key used (sanitized) in the work branch name `scarn/<key>-<id>`. */
     stepKey?: string | undefined;
     opencodeMcpJson?: TaskRunWorkerContextContract["runtime"]["opencodeMcpJson"];
-    /** The Task's extra connectors, merged into the environment before its vars resolve. */
-    extraConnectors?:
-      TaskRunWorkerContextContract["runtime"]["extraConnectors"] | undefined;
     currentExecutionInfo: CurrentExecutionInfo;
     /** Optional reporter to emit granular sub-step progress events during launch. */
     reporter?: WorkReporter | undefined;

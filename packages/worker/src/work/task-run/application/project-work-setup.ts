@@ -16,7 +16,10 @@ import type {
   WorkReporter,
 } from "../contracts/process-project-work-types";
 import type { TaskPlaneWorkerClientOptions } from "../infra/worker-api-client";
-import type { MachineReporter } from "../infra/machine-report";
+import {
+  readConnectorOverrides,
+  type MachineReporter,
+} from "../infra/machine-report";
 import {
   createWorkSignalClient,
   type WorkSignalClient,
@@ -154,11 +157,31 @@ function resolveReadWorkItemId(options: ProjectWorkOptions) {
   return workItemId === undefined ? undefined : () => workItemId;
 }
 
+/**
+ * The machine report sent with each token request, with this project's
+ * machine overrides read from its `.scarn/.env` when the worker reports a
+ * machine and can read the file.
+ */
+async function projectMachineReport(
+  deps: ProjectWorkHostDeps,
+  readLocalEnv: ProjectWorkOptions["readLocalEnv"],
+) {
+  if (!deps.machine) return {};
+  const report = await deps.machine.report();
+  const connectorOverrides = readLocalEnv
+    ? await readConnectorOverrides(readLocalEnv)
+    : undefined;
+  return connectorOverrides === undefined
+    ? report
+    : { ...report, connectorOverrides };
+}
+
 async function startWorkSignal(
   workerClient: TaskRunWorkerClient,
   projectId: UuidV7,
   workerId: string,
   deps: ProjectWorkHostDeps,
+  readLocalEnv: ProjectWorkOptions["readLocalEnv"],
 ): Promise<WorkSignalClient | null> {
   const issueToken = workerClient.issueWorkSignalToken;
   if (!issueToken) {
@@ -170,7 +193,7 @@ async function startWorkSignal(
       issueToken({
         projectId,
         workerId,
-        ...(await deps.machine?.report()),
+        ...(await projectMachineReport(deps, readLocalEnv)),
       }),
     reporter: deps.reporter,
     logger: deps.logger,
@@ -247,7 +270,13 @@ export async function buildProjectWorkSetup(
 
   const workSignal = options.once
     ? null
-    : await startWorkSignal(workerClient, projectId, workerId, hostDeps);
+    : await startWorkSignal(
+        workerClient,
+        projectId,
+        workerId,
+        hostDeps,
+        options.readLocalEnv,
+      );
 
   return {
     input: {

@@ -109,7 +109,7 @@ describe("IntegrationCredentialDialog (Jira)", () => {
       (view.getByLabelText("Atlassian email") as HTMLInputElement).value,
     ).toBe("me@scarn.test");
     const link = view.getByRole("link", { name: "Save a key for next time" });
-    expect(link.getAttribute("href")).toBe("/account/settings");
+    expect(link.getAttribute("href")).toBe("/account/secrets");
     const token = view.getByLabelText("API token") as HTMLInputElement;
     expect(token.type).toBe("password");
     expect(token.getAttribute("autocomplete")).toBe("off");

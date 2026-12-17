@@ -60,6 +60,18 @@ export const managedConnectionSchema = z.object({
    * server's metadata advertises.
    */
   scopes: z.array(z.string()).nullable(),
+  /**
+   * What a key connection signs in with: its method, each field's secret
+   * reference (never a value) and, for a custom key connection, its header
+   * templates. Null for an OAuth connection.
+   */
+  key: z
+    .object({
+      method: z.string(),
+      fields: z.record(z.string(), z.object({ project: z.string() })),
+      headers: z.record(z.string(), z.string()).nullable(),
+    })
+    .nullable(),
   state: z.enum(managedConnectionStateValues),
   reasonCode: z.enum(managedConnectionReasonCodeValues).nullable(),
   generation: z.number().int().nonnegative(),
@@ -97,6 +109,10 @@ export const startManagedConnectionFromPresetSchema = z
   .object({
     preset: z.string().min(1).max(63),
     name: managedConnectionNameSchema.optional(),
+    /** Option name → choice (e.g. `{ site: "datadoghq.eu" }`); defaults fill the rest. */
+    choices: z
+      .record(z.string().min(1).max(63), z.string().min(1).max(253))
+      .optional(),
   })
   .strict();
 

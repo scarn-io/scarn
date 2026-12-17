@@ -12,7 +12,7 @@ import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { acquireManagedAccessToken } from "@/connections/managed-mcp-connection/application/acquire-managed-access-token";
 import { startManagedConnection } from "@/connections/managed-mcp-connection/application/start-managed-connection";
 import { startManagedReconnect } from "@/connections/managed-mcp-connection/application/start-managed-reconnect";
-import { MANAGED_CONNECTION_PRESETS } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
+import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { getDb } from "@/lib/db";
 import { managedConnectionEvents } from "@/lib/db/schema";
 import {
@@ -199,7 +199,7 @@ describe("a connection with a supplied client", () => {
           projectId,
           definition: {
             name: "notion",
-            label: MANAGED_CONNECTION_PRESETS.notion.label,
+            label: requireManagedConnectionPreset("notion").label,
             ...harness.fakeTarget,
           },
           binding: { kind: "loopback", redirectUri },

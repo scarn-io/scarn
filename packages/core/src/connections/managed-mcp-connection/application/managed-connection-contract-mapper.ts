@@ -204,6 +204,17 @@ export const managedConnectionToContract = async (
       connection.server.scopes === undefined
         ? null
         : [...connection.server.scopes],
+    key:
+      connection.keyFields === null
+        ? null
+        : {
+            method: connection.method,
+            fields: { ...connection.keyFields },
+            headers:
+              connection.keyHeaders === null
+                ? null
+                : { ...connection.keyHeaders },
+          },
     state: connection.state,
     reasonCode: reasonCode(connection),
     generation: connection.generation,

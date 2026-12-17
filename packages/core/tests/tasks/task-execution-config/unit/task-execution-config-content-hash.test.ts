@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { canonicalJson } from "@/lib/canonical-json";
 import type { TaskExecutionConfigContentInput } from "@/tasks/task-execution-config/contracts/task-execution-config-contracts";
-import { CURRENT_TASK_EXECUTION_CONFIG_SCHEMA_VERSION } from "@/tasks/task-execution-config/contracts/task-execution-config-stored";
 import { TaskExecutionConfigEntity } from "@/tasks/task-execution-config/domain/task-execution-config-entity";
 import { concurrentTest } from "tests/utils";
 
@@ -110,7 +109,7 @@ describe("task execution config content hash (D7)", () => {
       const legacyHash = createHash("sha256")
         .update(
           canonicalJson({
-            schemaVersion: CURRENT_TASK_EXECUTION_CONFIG_SCHEMA_VERSION,
+            schemaVersion: 4,
             environment,
             git: { mode: "readOnly", baseBranch: null },
             mcp: null,

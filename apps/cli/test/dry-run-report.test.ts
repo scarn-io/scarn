@@ -175,9 +175,7 @@ describe("renderDryRunReport", () => {
 
   test("reports no gated MCP servers when there are none", () => {
     const lines = render({});
-    expect(lines).toContain(
-      "info:MCP servers: no connectors or step MCP servers",
-    );
+    expect(lines).toContain("info:MCP servers: no step MCP servers");
   });
 
   test("renders a passed health check as success", () => {
@@ -325,7 +323,7 @@ describe("renderDryRunReport", () => {
     expect(lines).toEqual([
       "info:Scope: global-only — no step MCP overrides injected",
       "success:Provider credentials: resolved",
-      "info:MCP servers: no connectors or step MCP servers",
+      "info:MCP servers: no step MCP servers",
       'success:Health check "browser_navigate" (browser_navigate): passed',
       'error:Health check "gh --version" (gh --version): failed [nonzero-exit] — ' +
         "Command exited with 127, expected 0. Output: not found",

@@ -10,7 +10,6 @@ import { revealProjectSecrets } from "@scarn/core/secrets/secret/application/rev
 import type { SecretCipher } from "@scarn/core/secrets/secret/application/secret-cipher";
 import type { SecretRepo } from "@scarn/core/secrets/secret/application/secret-repo";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
-import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import {
   getTaskRunInputSchema,
   type GetTaskRunInput,
@@ -40,7 +39,6 @@ const secretNamesOf = (vars: EnvVars): Set<string> =>
   );
 
 type ReferencedSecretDeps = {
-  taskRepo: Pick<TaskRepo, "load">;
   taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "load">;
   environmentRepo: Pick<EnvironmentRepo, "findVersionById">;
 };
@@ -72,7 +70,7 @@ const loadEnvironmentSecretNames = async (
   {
     taskExecutionConfigRepo,
     environmentRepo,
-  }: Omit<ReferencedSecretDeps, "taskRepo">,
+  }: ReferencedSecretDeps,
   tx: DbExecutor,
 ): Promise<Set<string>> => {
   const config = task.taskExecutionConfigId
@@ -113,31 +111,11 @@ const loadOwnEnvironmentSecretNames = async (
 };
 
 /**
- * The secret names the run may fetch: its environment's
- * (`loadEnvironmentSecretNames`) and those its Task's extra connectors
- * name (decision 5).
- */
-const loadReferencedSecretNames = async (
-  run: TaskRunEntity,
-  deps: ReferencedSecretDeps,
-  tx: DbExecutor,
-): Promise<Set<string>> => {
-  const [names, task] = await Promise.all([
-    loadEnvironmentSecretNames(run, deps, tx),
-    deps.taskRepo.load(run.taskId, tx),
-  ]);
-  for (const extra of task?.environmentSelection?.extraConnectors ?? []) {
-    for (const { secret } of Object.values(extra.vars)) names.add(secret);
-  }
-  return names;
-};
-
-/**
  * Gives the worker holding a Task's claim the values of the named project
  * secrets, from the Task's own project only, and lists the names that
  * project doesn't have. Requires the claim and `executions:write`. Only the
- * secrets the run's environment or its Task's extra connectors reference
- * may be asked for; any other name fails the whole request with
+ * secrets the run's environment or its step's MCP servers reference may be
+ * asked for; any other name fails the whole request with
  * `SECRET_NOT_REFERENCED` (ADR 0007).
  */
 export const resolveTaskRunEnvironmentSecrets = async (
@@ -145,7 +123,6 @@ export const resolveTaskRunEnvironmentSecrets = async (
   input: ResolveTaskRunEnvironmentInput,
   {
     userAuthz,
-    taskRepo,
     taskRunRepo,
     taskExecutionConfigRepo,
     environmentRepo,
@@ -155,7 +132,6 @@ export const resolveTaskRunEnvironmentSecrets = async (
     dbExecutor,
   }: {
     userAuthz: UserAuthorizationService;
-    taskRepo: Pick<TaskRepo, "load">;
     taskRunRepo: TaskRunRepo;
     taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "load">;
     environmentRepo: Pick<EnvironmentRepo, "findVersionById">;
@@ -181,9 +157,9 @@ export const resolveTaskRunEnvironmentSecrets = async (
     });
     assertClaimOwnership(task, claimToken, timeProvider.now());
 
-    const referenced = await loadReferencedSecretNames(
+    const referenced = await loadEnvironmentSecretNames(
       task,
-      { taskRepo, taskExecutionConfigRepo, environmentRepo },
+      { taskExecutionConfigRepo, environmentRepo },
       tx,
     );
     const rejected = secretNames.filter((name) => !referenced.has(name));

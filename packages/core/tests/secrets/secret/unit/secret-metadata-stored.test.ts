@@ -12,6 +12,7 @@ import v1JiraFixture from "../fixtures/v1-jira-api-key.json";
 import v1GitHubFixture from "../fixtures/v1-github-token.json";
 import v1BitbucketFixture from "../fixtures/v1-bitbucket-api-token.json";
 import v1ProjectSecretFixture from "../fixtures/v1-project-secret.json";
+import v1UserSecretFixture from "../fixtures/v1-user-secret.json";
 
 type Fixture = {
   schemaVersion: number;
@@ -24,6 +25,7 @@ const fixtures: readonly (readonly [string, Fixture])[] = [
   ["github_token", v1GitHubFixture as Fixture],
   ["bitbucket_api_token", v1BitbucketFixture as Fixture],
   ["project_secret", v1ProjectSecretFixture as Fixture],
+  ["user_secret", v1UserSecretFixture as Fixture],
 ];
 
 const thrownBy = (run: () => unknown): unknown => {

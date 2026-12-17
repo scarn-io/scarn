@@ -192,7 +192,6 @@ describe("launch environment diagnostics", () => {
         { name: "FIXED", source: "value" },
         { name: "TOKEN", source: "worker" },
       ],
-      connectors: [],
     });
     const metadata = buildRunningMetadata(launched);
     let trackedMetadata: string | null | undefined;

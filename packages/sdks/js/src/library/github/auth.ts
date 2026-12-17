@@ -1,10 +1,13 @@
 /**
  * `GitHubAuth`: how `githubIssueImport` reaches GitHub. Only `apiKey` for
  * now: a personal access token sent as a Bearer header to GitHub's remote
- * MCP server. GitHub's MCP OAuth needs a confidential client, which managed
- * connections don't support yet.
+ * MCP server, read on the worker side of the MCP bridge, or a key connection
+ * whose header the server fills in (ADR 0034: the token never reaches a
+ * worker). A managed GitHub OAuth connection (signed in with the Scarn
+ * operator's confidential client) isn't accepted here yet.
  */
 import { z } from "zod";
+import { managedConnectionNameSchema } from "../../managed-connections";
 import {
   reviveEnvRef,
   type EnvInherit,
@@ -25,7 +28,18 @@ export type GitHubApiKey = {
   readonly token: GitHubSecretRef;
 };
 
-export type GitHubAuth = GitHubApiKey;
+/**
+ * A key connection to GitHub's issues MCP URL
+ * (`https://api.githubcopilot.com/mcp/x/issues/readonly`, made with
+ * `scarn connections add-key` and `Authorization: Bearer {token}`). The relay
+ * sends the header; no worker sees the token.
+ */
+export type GitHubKeyConnection = {
+  readonly type: "apiKey";
+  readonly connection: string;
+};
+
+export type GitHubAuth = GitHubApiKey | GitHubKeyConnection;
 
 // eslint-disable-next-line local/no-unknown-parameter-type -- inspects author values
 function hasKind(value: unknown, kind: string): boolean {
@@ -60,6 +74,11 @@ export const gitHubAuthSchema = z.strictObject({
   }),
 });
 
+const gitHubKeyConnectionSchema = z.strictObject({
+  type: z.literal("apiKey"),
+  connection: managedConnectionNameSchema,
+});
+
 // eslint-disable-next-line local/no-unknown-parameter-type -- validates author input
 function reviveToken(auth: unknown): unknown {
   if (typeof auth !== "object" || auth === null || !("token" in auth)) {
@@ -74,7 +93,10 @@ function reviveToken(auth: unknown): unknown {
  */
 // eslint-disable-next-line local/no-unknown-parameter-type -- validates author input
 export function parseGitHubAuth(stepKey: string, auth: unknown): GitHubAuth {
-  const parsed = gitHubAuthSchema.safeParse(reviveToken(auth));
+  const parsed =
+    typeof auth === "object" && auth !== null && "connection" in auth
+      ? gitHubKeyConnectionSchema.safeParse(auth)
+      : gitHubAuthSchema.safeParse(reviveToken(auth));
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const path = issue?.path.join(".") ?? "";

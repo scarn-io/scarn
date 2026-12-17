@@ -36,6 +36,23 @@ describe("refreshFailureOf", () => {
     ).toBeNull();
   });
 
+  test.each([
+    ["bad_refresh_token", "rejected"],
+    ["invalid_grant", "rejected"],
+    ["incorrect_client_credentials", "client_rejected"],
+    ["something_else", "unknown"],
+  ] as const)("reads GitHub's 200 %p as %p", (error, status) => {
+    expect(refreshFailureOf(200, body({ error }), undefined)).toEqual({
+      status,
+    });
+  });
+
+  test("leaves a 200 with both an error and an access token to the parser", () => {
+    expect(
+      refreshFailureOf(200, body({ error: "x", access_token: "a" }), undefined),
+    ).toBeNull();
+  });
+
   test("leaves a Slack ok:true to the success parser", () => {
     expect(
       refreshFailureOf(200, body({ ok: true, access_token: "a" }), "slack"),
@@ -79,5 +96,12 @@ describe("exchangeFailureOf", () => {
       exchangeFailureOf(200, body({ ok: false, error: "x" }), undefined),
     ).toBeNull();
     expect(exchangeFailureOf(500, "", "slack")).toBe("exchange_unknown");
+  });
+
+  test.each([
+    ["bad_verification_code", "exchange_failed"],
+    ["incorrect_client_credentials", "client_configuration"],
+  ] as const)("reads GitHub's 200 %p as %p", (error, code) => {
+    expect(exchangeFailureOf(200, body({ error }), undefined)).toBe(code);
   });
 });

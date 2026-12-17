@@ -15,13 +15,7 @@ import {
   type EnvironmentsTestUser,
 } from "tests/pipeline-definitions/environment/integration/environment-test-support";
 
-type TaskEnvironmentBody = {
-  name?: string;
-  extraConnectors?: {
-    connectorId: string;
-    vars: Record<string, { secret: string }>;
-  }[];
-};
+type TaskEnvironmentBody = { name?: string };
 
 export const expect422 = (
   result: { error: { status: number; value: unknown } | null },

@@ -148,7 +148,7 @@ describe("relay limits", () => {
         relayCapabilityDigest(target.capability),
       );
       const grant =
-        stored &&
+        stored?.grantId &&
         (await appContext.managedOAuthGrantRepo.findById(
           stored.projectId,
           stored.connectionId,

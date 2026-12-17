@@ -646,6 +646,7 @@ const matrix: readonly MatrixEntry[] = [
     body: () => ({ name: "MATRIX_RENAMED" }),
   }),
   route("DELETE", "/api/projects/:projectId/secrets/:secretId", 403),
+  route("GET", "/api/projects/:projectId/secret-usages", 403),
   route("GET", "/api/projects/:projectId/environments", 403),
   route("GET", "/api/projects/:projectId/environments/:name", 403),
   route("PUT", "/api/projects/:projectId/environments/:name", 403, {
@@ -660,11 +661,13 @@ const matrix: readonly MatrixEntry[] = [
 
   // Managed MCP connections hide the project from non-members (404); an
   // attempt's completion is gated by its completion secret.
-  route("GET", "/api/connectors", null),
   route("GET", "/api/projects/:projectId/mcp-connections", 404, {
     anonymous: 404,
   }),
   route("GET", "/api/projects/:projectId/mcp-connection-presets", 404, {
+    anonymous: 404,
+  }),
+  route("GET", "/api/projects/:projectId/connectors", 404, {
     anonymous: 404,
   }),
   route("GET", "/api/projects/:projectId/mcp-connections/:connectionId", 404, {
@@ -691,6 +694,52 @@ const matrix: readonly MatrixEntry[] = [
   route("POST", "/api/projects/:projectId/mcp-connections/loopback", 404, {
     body: () => ({ preset: "notion", redirectUri: LOOPBACK_REDIRECT }),
   }),
+  route(
+    "PUT",
+    "/api/projects/:projectId/connectors/:connectorId/key-connection",
+    404,
+    {
+      body: () => ({
+        method: "token",
+        fields: { token: { project: "DD_TOKEN" } },
+      }),
+    },
+  ),
+  route(
+    "PUT",
+    "/api/projects/:projectId/connectors/:connectorId/key-connection/cli",
+    404,
+    {
+      body: () => ({
+        method: "token",
+        fields: { token: { project: "DD_TOKEN" } },
+      }),
+    },
+  ),
+  route(
+    "PUT",
+    "/api/projects/:projectId/custom-key-connections/:name",
+    404,
+    {
+      body: () => ({
+        url: "https://mcp.example.com/mcp",
+        headers: { Authorization: "Bearer {token}" },
+        fields: { token: { project: "ACME_TOKEN" } },
+      }),
+    },
+  ),
+  route(
+    "PUT",
+    "/api/projects/:projectId/custom-key-connections/:name/cli",
+    404,
+    {
+      body: () => ({
+        url: "https://mcp.example.com/mcp",
+        headers: { Authorization: "Bearer {token}" },
+        fields: { token: { project: "ACME_TOKEN" } },
+      }),
+    },
+  ),
   route(
     "DELETE",
     "/api/projects/:projectId/mcp-connections/:connectionId",

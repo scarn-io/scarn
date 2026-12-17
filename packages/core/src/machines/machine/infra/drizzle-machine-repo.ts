@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import type { Logger } from "@scarn/observability/logging";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
@@ -13,10 +13,14 @@ import {
   CURRENT_MACHINE_SCHEMA_VERSION,
   readStoredMachineProviders,
 } from "../contracts/machine-providers-stored";
+import { readStoredMachineConnectorOverrides } from "../contracts/machine-connector-overrides-stored";
 import {
+  countMachineOverrides,
   MACHINE_POLL_RECORD_INTERVAL_MS,
   NO_MACHINE_PROVIDERS,
   type Machine,
+  type MachineConnectorOverride,
+  type MachineOverrideCounts,
   type MachineReport,
   type ProjectMachine,
 } from "../domain/machine";
@@ -85,10 +89,23 @@ export class DrizzleMachineRepo implements MachineRepo {
         },
       })
       .returning({ inserted: sql<boolean>`(xmax = 0)` });
-    await db
-      .insert(machineProjects)
-      .values({ userId: report.userId, machineId: report.machineId, projectId })
-      .onConflictDoNothing();
+    const overrides = report.connectorOverrides ?? null;
+    const link = db.insert(machineProjects).values({
+      userId: report.userId,
+      machineId: report.machineId,
+      projectId,
+      ...(overrides === null ? {} : { connectorOverridesJson: overrides }),
+    });
+    await (overrides === null
+      ? link.onConflictDoNothing()
+      : link.onConflictDoUpdate({
+          target: [
+            machineProjects.userId,
+            machineProjects.machineId,
+            machineProjects.projectId,
+          ],
+          set: { connectorOverridesJson: overrides },
+        }));
     return { inserted: row?.inserted === true };
   }
 
@@ -187,6 +204,48 @@ export class DrizzleMachineRepo implements MachineRepo {
       },
       this.logger,
       describeRow,
+    );
+  }
+
+  async countOverridesByProject(
+    projectId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<MachineOverrideCounts> {
+    const db = dbExecutor ?? getDb();
+    const rows = await db
+      .select({
+        userId: machineProjects.userId,
+        machineId: machineProjects.machineId,
+        connectorOverridesJson: machineProjects.connectorOverridesJson,
+      })
+      .from(machineProjects)
+      .where(
+        and(
+          eq(machineProjects.projectId, projectId),
+          isNotNull(machineProjects.connectorOverridesJson),
+        ),
+      );
+    return countMachineOverrides(
+      readRowsSkippingUnreadable(
+        rows,
+        (row): StoredReadResult<{
+          connectorOverrides: MachineConnectorOverride[];
+        }> => {
+          const read = readStoredMachineConnectorOverrides(
+            row.connectorOverridesJson,
+          );
+          return read.success
+            ? { success: true, value: { connectorOverrides: read.value } }
+            : read;
+        },
+        this.logger,
+        (row) => ({
+          table: "machine_projects",
+          userId: row.userId,
+          machineId: row.machineId,
+          projectId,
+        }),
+      ),
     );
   }
 

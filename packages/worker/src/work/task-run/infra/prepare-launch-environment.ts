@@ -7,7 +7,6 @@ import { resolveLaunchEnvironment } from "./resolve-launch-environment";
 import { buildEnvironmentDiagnostics } from "../contracts/environment-diagnostics";
 import { withInferredMcpEnv } from "../application/resolve-step-env";
 import { renderBaseBranch } from "../application/render-base-branch";
-import { mergeExtraConnectors } from "../application/merge-extra-connectors";
 
 /** Validates the run's environment before branch selection and inspects runtime files after checkout. */
 export async function prepareLaunchEnvironment(
@@ -33,12 +32,6 @@ export async function prepareLaunchEnvironment(
   };
   const environmentDefinition = readEnvironmentDefinition(input.environment);
   if (environmentDefinition instanceof Error) throw environmentDefinition;
-  const extraConnectors = input.extraConnectors ?? [];
-  const extraConnectorIds = extraConnectors.map((extra) => extra.connectorId);
-  const definition = mergeExtraConnectors(
-    environmentDefinition,
-    extraConnectors,
-  );
   const stepBaseBranch =
     input.stepBaseBranch !== undefined
       ? input.stepBaseBranch
@@ -60,7 +53,7 @@ export async function prepareLaunchEnvironment(
     input,
     workspacePath,
     branches.devcontainerLookupBranch,
-    definition,
+    environmentDefinition,
   );
   const environmentDiagnostics = buildEnvironmentDiagnostics(
     resolved.resolvedEnvironment,
@@ -79,7 +72,6 @@ export async function prepareLaunchEnvironment(
       input.opencodeMcpJson,
     ),
     input.localEnvVars,
-    extraConnectorIds,
   );
   const logDiagnostics = () =>
     input.logger?.log(
@@ -99,7 +91,6 @@ export async function prepareLaunchEnvironment(
             input.opencodeMcpJson,
           ),
           input.localEnvVars,
-          extraConnectorIds,
         ).vars;
         logDiagnostics();
         return env;

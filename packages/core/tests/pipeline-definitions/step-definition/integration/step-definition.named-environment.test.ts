@@ -44,13 +44,10 @@ describe("named environment step definitions", () => {
   const environmentRoute = (name: string) =>
     apiClient.api.projects({ projectId }).environments({ name });
 
-  const publishEnvironment = async (
-    name: string,
-    connectors?: string[],
-  ): Promise<void> => {
+  const publishEnvironment = async (name: string): Promise<void> => {
     await unwrapAsync(
       environmentRoute(name).put(
-        { content: environmentContent(connectors ? { connectors } : {}) },
+        { content: environmentContent() },
         { headers },
       ),
     );
@@ -107,31 +104,9 @@ describe("named environment step definitions", () => {
   });
 
   concurrentTest(
-    "a step MCP server that reuses one of the environment's connector ids is rejected",
+    "a step MCP server may use a connector id as its key",
     async () => {
       const name = uniqueEnvironmentName();
-      await publishEnvironment(name, ["playwright"]);
-
-      const { data, error } = await putAgentStep(name, {
-        playwright: { type: "remote", url: "https://example.test/mcp" },
-      });
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(400);
-      expect(error?.value).toMatchObject({
-        code: "STEP_ENVIRONMENT_CONNECTOR_COLLISION",
-      });
-      expect(JSON.stringify(error?.value)).toContain(
-        'step mcps \\"playwright\\" collide',
-      );
-    },
-  );
-
-  concurrentTest(
-    "the collision check uses the environment's latest version",
-    async () => {
-      const name = uniqueEnvironmentName();
-      await publishEnvironment(name, ["playwright"]);
       await publishEnvironment(name);
 
       const created = await unwrapAsync(

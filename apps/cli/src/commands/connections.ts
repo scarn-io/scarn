@@ -1,12 +1,16 @@
 /**
- * `scarn connections list | connect <name> | reconnect <name>`: the project's
- * managed MCP connections, and signing one in from the terminal through a
- * loopback redirect. See `lib/connections-loopback.ts`.
+ * `scarn connections list | connect <name> | reconnect <name> | add-key <name> | set-key
+ * <connector> | overrides`: the project's managed MCP connections, signing
+ * one in from the terminal through a loopback redirect (see
+ * `lib/connections-loopback.ts`), saving a key connection that names project
+ * secrets (see `lib/connections-key.ts`), and listing this machine's own keys
+ * (see `lib/connections-overrides.ts`).
  */
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
 import {
   discoverRepoAgentTools,
   findGitRoot,
+  readLocalEnvVars,
   resolveScarnBaseUrl,
 } from "@scarn/worker";
 import { openBrowser } from "../auth/browser";
@@ -19,6 +23,12 @@ import {
   type ManagedConnection,
 } from "../lib/connections-api";
 import { resolveConnectTarget } from "../lib/connections-custom";
+import { addKeyConnection, setKeyConnection } from "../lib/connections-key";
+import {
+  hasMachineOverrides,
+  machineOverrideReport,
+  type ProjectConnectorView,
+} from "../lib/connections-overrides";
 import {
   accountLine,
   runLoopbackSignIn,
@@ -47,6 +57,20 @@ type SignInArguments = CommonArguments & {
 type ConnectArguments = SignInArguments & {
   preset: string | undefined;
   scope: string[] | undefined;
+};
+
+type SetKeyArguments = CommonArguments & {
+  connector: string;
+  method: string | undefined;
+  field: string[] | undefined;
+  option: string[] | undefined;
+};
+
+type AddKeyArguments = CommonArguments & {
+  name: string;
+  url: string;
+  header: string[] | undefined;
+  field: string[] | undefined;
 };
 
 const withCommonOptions = <T>(argv: Argv<T>) =>
@@ -244,6 +268,131 @@ const reconnectCommand: CommandModule<object, SignInArguments> = {
     ),
 };
 
+const setKeyCommand: CommandModule<object, SetKeyArguments> = {
+  command: "set-key <connector>",
+  describe:
+    "Connect a service that signs in with a key (such as datadog): each of the method's fields reads a project secret by name. Save the secret first in project settings; the CLI never takes a value. Saving again replaces the key.",
+  builder: (argv) =>
+    withCommonOptions(argv)
+      .positional("connector", {
+        type: "string",
+        demandOption: true,
+        describe: "The service to connect, such as datadog",
+      })
+      .option("method", {
+        type: "string",
+        describe:
+          "The key method, such as token (defaults to the service's only key method)",
+      })
+      .option("field", {
+        type: "string",
+        array: true,
+        describe:
+          "field=SECRET_NAME: the project secret a field reads (repeat for each field)",
+      })
+      .option("option", {
+        type: "string",
+        array: true,
+        describe:
+          "name=choice for one of the service's options, such as site=datadoghq.eu",
+      }),
+  handler: (args: ArgumentsCamelCase<SetKeyArguments>) =>
+    withReporter("connections", async () => {
+      const { projectId, api } = await openProject(args);
+      const lines = await setKeyConnection(api, {
+        projectId,
+        connectorId: args.connector,
+        method: args.method,
+        fields: args.field ?? [],
+        options: args.option ?? [],
+      });
+      process.stdout.write(`${lines.join("\n")}\n`);
+    }),
+};
+
+const addKeyCommand: CommandModule<object, AddKeyArguments> = {
+  command: "add-key <name>",
+  describe:
+    "Connect an MCP server outside the catalog that signs in with a key: give its URL and header templates whose {field} placeholders each read a project secret by name. Needs the settings:write and secrets:write permissions; the CLI never takes a value. Saving again replaces it.",
+  builder: (argv) =>
+    withCommonOptions(argv)
+      .positional("name", {
+        type: "string",
+        demandOption: true,
+        describe:
+          "The connection's name, which steps use in auth: { connection }",
+      })
+      .option("url", {
+        type: "string",
+        demandOption: true,
+        describe: "The MCP server's full https URL",
+      })
+      .option("header", {
+        type: "string",
+        array: true,
+        describe:
+          "Header=template, such as 'Authorization=Bearer {token}' (repeat for more)",
+      })
+      .option("field", {
+        type: "string",
+        array: true,
+        describe:
+          "field=SECRET_NAME: the project secret a {field} placeholder reads (repeat for each field)",
+      }),
+  handler: (args: ArgumentsCamelCase<AddKeyArguments>) =>
+    withReporter("connections", async () => {
+      const { projectId, api } = await openProject(args);
+      const lines = await addKeyConnection(api, {
+        projectId,
+        name: args.name,
+        url: args.url,
+        headers: args.header ?? [],
+        fields: args.field ?? [],
+      });
+      process.stdout.write(`${lines.join("\n")}\n`);
+    }),
+};
+
+async function projectConnectorViews(
+  args: CommonArguments,
+  reporter: BaseReporter,
+): Promise<Map<string, ProjectConnectorView> | undefined> {
+  try {
+    const { projectId, api } = await openProject(args);
+    const connectors = await api.listConnectors(projectId);
+    return new Map(
+      connectors.map((connector) => [
+        connector.id,
+        {
+          connectionChoices: connector.connection?.optionChoices ?? {},
+          machineOverrides: connector.machineOverrides,
+        },
+      ]),
+    );
+  } catch (error) {
+    reporter.warn(
+      `Couldn't read the project's connections, so options skip their choices: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return undefined;
+  }
+}
+
+const overridesCommand: CommandModule<object, CommonArguments> = {
+  command: "overrides",
+  describe:
+    "List the services this machine calls directly with keys from its .scarn/.env, skipping the project's connection: the method, the variable names it reads and each option's choice and where it came from. Never prints a key.",
+  builder: (argv) => withCommonOptions(argv),
+  handler: (args: ArgumentsCamelCase<CommonArguments>) =>
+    withReporter("connections", async ({ reporter }) => {
+      const projectRoot = (await findGitRoot(process.cwd())) ?? process.cwd();
+      const env = await readLocalEnvVars(projectRoot);
+      const project = hasMachineOverrides(env)
+        ? await projectConnectorViews(args, reporter)
+        : undefined;
+      process.stdout.write(`${machineOverrideReport(env, project).join("\n")}\n`);
+    }),
+};
+
 /** `scarn connections <command>`: the project's managed MCP connections. */
 export const connectionsCommand: CommandModule<object, object> = {
   command: "connections <command>",
@@ -253,6 +402,9 @@ export const connectionsCommand: CommandModule<object, object> = {
       .command(listCommand)
       .command(connectCommand)
       .command(reconnectCommand)
+      .command(setKeyCommand)
+      .command(addKeyCommand)
+      .command(overridesCommand)
       .demandCommand(1, "A connections command is required."),
   handler: () => undefined,
 };

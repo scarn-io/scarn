@@ -153,10 +153,10 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
           kind,
           launch: input,
           workspacePath: checkout,
-          connectors: resolvedEnvironment.connectors,
           stepEnv,
           resolveMcpEnv,
           registerManagedLaunch,
+          hostEnv: localEnvVars,
         });
       sessionAgentHomeDir = isHost
         ? resolveSessionAgentHomeDir(input.sessionId)
@@ -190,11 +190,11 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
           workspacePath,
           sessionAgentHomeDir,
           opencodeMcpJson: input.opencodeMcpJson,
-          connectors: resolvedEnvironment.connectors,
           fakeAiProviderOverride,
           stepEnv,
           resolveMcpEnv,
           registerManagedLaunch,
+          hostEnv: localEnvVars,
           reporter,
           taskRunId,
           onAgentLogReady: input.onAgentLogReady,
@@ -258,10 +258,10 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
               devcontainerConfigPath,
               agentWorkspaceFolder,
               opencodeMcpJson: input.opencodeMcpJson,
-              connectors: resolvedEnvironment.connectors,
               stepEnv,
               resolveMcpEnv,
               registerManagedLaunch,
+              hostEnv: localEnvVars,
             })
           : null;
         payloadVersion = agentPlan?.payload.version ?? null;

@@ -9,7 +9,6 @@ export const taskEntityToContract = (task: TaskEntity): TaskContract => ({
   kind: task.kind,
   name: task.name,
   taskExecutionConfigId: task.taskExecutionConfigId,
-  environmentSelection: task.environmentSelection,
   inputJson: task.inputJson,
   retryJson: task.retryJson,
   grants: [...task.grants],
