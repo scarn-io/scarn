@@ -9,6 +9,11 @@
  * The secret is read from stdin, so it stays out of shell history and the
  * process list, and is stored encrypted with `SECRETS_ENCRYPTION_KEY`. It is
  * never printed.
+ *
+ * `github` needs no step here when `GITHUB_APP_CLIENT_ID` and
+ * `GITHUB_APP_CLIENT_SECRET` are set: it falls back to the GitHub App. A
+ * client set here overrides that, and `remove` goes back to it; `show`
+ * reports the client in use.
  */
 import { DefaultAppContext } from "@scarn/core/lib/di";
 import { closeDb } from "@scarn/core/lib/db";

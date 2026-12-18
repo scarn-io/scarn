@@ -30,7 +30,7 @@ Fill in:
 | ------------------------------------------------------ | ------------------------------------------------------------ |
 | GitHub App name                                        | Anything unique on GitHub, such as `scarn-acme`              |
 | Homepage URL                                           | `https://scarn.example.com`                                  |
-| Callback URL                                           | `https://scarn.example.com/api/auth/callback/github`         |
+| Callback URLs                                          | The three below                                              |
 | Expire user authorization tokens                       | Leave it on                                                  |
 | Request user authorization (OAuth) during installation | Off                                                          |
 | Setup URL                                              | `https://scarn.example.com/api/integrations/github/callback` |
@@ -38,6 +38,14 @@ Fill in:
 | Webhook → Active                                       | On                                                           |
 | Webhook URL                                            | `https://scarn.example.com/api/integrations/github/webhook`  |
 | Webhook secret                                         | A random string: `openssl rand -hex 32`                      |
+
+Add a callback URL for each place people sign in with GitHub:
+
+| Callback URL                                         | For                                  |
+| ---------------------------------------------------- | ------------------------------------ |
+| `https://scarn.example.com/api/auth/callback/github` | Signing in to Scarn                  |
+| `https://scarn.example.com/api/oauth/mcp/callback`   | Connecting GitHub as an agent tool   |
+| `http://127.0.0.1/callback`                          | The same, from the CLI               |
 
 GitHub must be able to reach the webhook URL. On a private network, leave
 the webhook inactive: the daily reconciliation
@@ -124,6 +132,9 @@ The login page now shows **Continue with GitHub**, and **Settings →
 Integrations → Connect GitHub** installs your App.
 
 `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET` alone turn on GitHub
-sign-in. The App ID, slug and private key turn on App integrations. The
+sign-in, both to Scarn and for **Sign in with GitHub** when connecting GitHub
+as an agent tool. To connect the tool with a different App, register it with
+`bun run managed-oauth-client set github <client-id>` in `apps/api` (client
+secret on stdin); `remove github` goes back to the default. The App ID, slug and private key turn on App integrations. The
 webhook secret turns on instant updates; without it, the webhook route
 answers `503` and changes arrive with the next sync.

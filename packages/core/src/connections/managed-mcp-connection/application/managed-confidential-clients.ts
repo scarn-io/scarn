@@ -31,9 +31,11 @@ export class ManagedConfidentialClientCredentials {
 
 /**
  * The confidential OAuth clients Scarn's operator set, one per connector id
- * (`github`). The secret is stored encrypted with the `SecretCipher`. Set
- * and removed only by the operator (`bun run managed-oauth-client` in
- * `apps/api`), never through a route.
+ * (`github`). A saved client's secret is stored encrypted with the
+ * `SecretCipher`. Set and removed only by the operator (`bun run
+ * managed-oauth-client` in `apps/api`), never through a route. A connector
+ * with no saved client may fall back to one from the server's environment
+ * (`EnvDefaultConfidentialClients`): `github` uses the GitHub App's.
  */
 export interface ManagedConfidentialClients {
   /** The connector's client ID, or null when the operator hasn't set one. Never decrypts. */

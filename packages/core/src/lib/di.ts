@@ -244,6 +244,10 @@ import type { ManagedOAuthProviders } from "@scarn/core/connections/managed-mcp-
 import type { ManagedOAuthClientRegistry } from "@scarn/core/connections/managed-mcp-connection/application/managed-oauth-client-registry";
 import type { ManagedConfidentialClients } from "@scarn/core/connections/managed-mcp-connection/application/managed-confidential-clients";
 import { DrizzleManagedConfidentialClients } from "@scarn/core/connections/managed-mcp-connection/infra/drizzle-managed-confidential-clients";
+import {
+  defaultConfidentialClientsFromEnv,
+  EnvDefaultConfidentialClients,
+} from "@scarn/core/connections/managed-mcp-connection/infra/env-default-confidential-clients";
 import { managedOAuthClientRegistry as createManagedOAuthClientRegistry } from "@scarn/core/connections/managed-mcp-connection/infra/managed-oauth-client-registries";
 import type { ManagedConnectionPresets } from "@scarn/core/connections/managed-mcp-connection/application/managed-connection-preset";
 import { ManagedGrantCrypto } from "@scarn/core/connections/managed-mcp-connection/application/managed-grant-crypto";
@@ -696,7 +700,10 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.managedConnectionPresets ?? managedConnectionPresetCatalog;
   const managedConfidentialClients =
     overrides?.managedConfidentialClients ??
-    new DrizzleManagedConfidentialClients({ secretCipher, timeProvider });
+    new EnvDefaultConfidentialClients(
+      new DrizzleManagedConfidentialClients({ secretCipher, timeProvider }),
+      defaultConfidentialClientsFromEnv(process.env),
+    );
   const managedOAuthProviders =
     overrides?.managedOAuthProviders ??
     new McpOAuthProviders({
