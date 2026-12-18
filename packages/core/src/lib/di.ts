@@ -30,8 +30,6 @@ import type { UserNotificationRepo } from "@scarn/core/notifications/user-notifi
 import { DrizzleUserNotificationRepo } from "@scarn/core/notifications/user-notification/infra/drizzle-user-notification-repo";
 import type { NotificationDeliveryRepo } from "@scarn/core/notifications/notification-delivery/application/notification-delivery-repo";
 import { DrizzleNotificationDeliveryRepo } from "@scarn/core/notifications/notification-delivery/infra/drizzle-notification-delivery-repo";
-import type { NotificationRuleRepo } from "@scarn/core/notifications/notification-policy/application/notification-rule-repo";
-import { DrizzleNotificationRuleRepo } from "@scarn/core/notifications/notification-policy/infra/drizzle-notification-rule-repo";
 import type { NotificationProvenanceReader } from "@scarn/core/notifications/user-notification/application/notification-provenance-reader";
 import { DrizzleNotificationProvenanceReader } from "@scarn/core/notifications/user-notification/infra/drizzle-notification-provenance-reader";
 import type { CommentArtifactReader } from "@scarn/core/notifications/comment-artifacts/application/comment-artifact-reader";
@@ -348,7 +346,6 @@ export type CreateAppContextOverrides = {
   outboxHandlerRegistry?: OutboxHandlerRegistry;
   userNotificationRepo?: UserNotificationRepo;
   notificationDeliveryRepo?: NotificationDeliveryRepo;
-  notificationRuleRepo?: NotificationRuleRepo;
   notificationProvenanceReader?: NotificationProvenanceReader;
   commentArtifactReader?: CommentArtifactReader;
   notificationChannelAdapterRegistry?: NotificationChannelAdapterRegistry;
@@ -563,8 +560,6 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const notificationDeliveryRepo =
     overrides?.notificationDeliveryRepo ??
     new DrizzleNotificationDeliveryRepo(logger);
-  const notificationRuleRepo =
-    overrides?.notificationRuleRepo ?? new DrizzleNotificationRuleRepo(logger);
   const notificationProvenanceReader =
     overrides?.notificationProvenanceReader ??
     new DrizzleNotificationProvenanceReader();
@@ -863,7 +858,6 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const notifications: CreateUserNotificationsDeps = {
     notificationRepo: userNotificationRepo,
     deliveryRepo: notificationDeliveryRepo,
-    notificationRuleRepo,
     adapterRegistry: notificationChannelAdapterRegistry,
     provenanceReader: notificationProvenanceReader,
     commentArtifactReader,
@@ -1045,7 +1039,6 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     taskRunSnapshotReader,
     userNotificationRepo,
     notificationDeliveryRepo,
-    notificationRuleRepo,
     notificationProvenanceReader,
     commentArtifactReader,
     notificationChannelAdapterRegistry,

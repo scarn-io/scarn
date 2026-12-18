@@ -1,16 +1,15 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { NotificationPolicyService } from "@scarn/core/notifications/notification-policy/application/notification-policy-service";
-import { dispatchNotificationDeliveries } from "@scarn/core/notifications/notification-delivery/application/notification-delivery-dispatcher";
+import {
+  dispatchNotificationDeliveries,
+  inAppDecision,
+} from "@scarn/core/notifications/notification-delivery/application/notification-delivery-dispatcher";
 import { UserNotificationEntity } from "../domain/user-notification-entity";
 import type { CreateUserNotificationsDeps } from "./create-user-notifications-from-task-result";
 
 export type NotifyWaitingForPersonDeps = Pick<
   CreateUserNotificationsDeps,
-  | "notificationRepo"
-  | "deliveryRepo"
-  | "notificationRuleRepo"
-  | "adapterRegistry"
+  "notificationRepo" | "deliveryRepo" | "adapterRegistry"
 >;
 
 /**
@@ -43,8 +42,8 @@ export type NotifyWaitingForPersonInput = {
 
 /**
  * Creates the `feedback_request` notifications telling people Scarn waits
- * on them, one per recipient, and dispatches each under the project's
- * notification rules. Runs in the caller's transaction, like
+ * on them, one per recipient, and delivers each in-app.
+ * Runs in the caller's transaction, like
  * `createUserNotificationsFromTaskResult`.
  */
 export const notifyWaitingForPerson = async (
@@ -56,17 +55,7 @@ export const notifyWaitingForPerson = async (
   const recipients: (UuidV7 | null)[] =
     uniqueRecipients.length > 0 ? uniqueRecipients : [null];
   const { source, ...subjectIds } = input.subject;
-  const decisions = await new NotificationPolicyService(
-    deps.notificationRuleRepo,
-  ).evaluate(
-    {
-      projectId: input.projectId,
-      kind: "feedback_request",
-      priority: "normal",
-      suggestedChannels: [],
-    },
-    tx,
-  );
+  const decisions = [inAppDecision()];
 
   for (const recipientUserId of recipients) {
     const notification = await deps.notificationRepo.create(

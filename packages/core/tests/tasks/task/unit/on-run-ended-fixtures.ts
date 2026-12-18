@@ -86,9 +86,6 @@ export const setup = (task: TaskEntity, runs: TaskRunEntity[] = []) => {
       create: createNotification,
       updateStatus: vi.fn(() => Promise.resolve()),
     },
-    notificationRuleRepo: {
-      listByProjectId: vi.fn(() => Promise.resolve([])),
-    },
     deliveryRepo: {
       create: vi.fn(<T>(delivery: T) => Promise.resolve(delivery)),
       save: vi.fn(<T>(delivery: T) => Promise.resolve(delivery)),

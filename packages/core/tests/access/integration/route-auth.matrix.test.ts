@@ -582,16 +582,6 @@ const matrix: readonly MatrixEntry[] = [
   ),
   route("GET", "/api/projects/:projectId/inbox/waits", 403),
   route("GET", "/api/projects/:projectId/inbox/summary", 403),
-  route("GET", "/api/projects/:projectId/notification-rules", 403),
-  route("PUT", "/api/projects/:projectId/notification-rules", 403, {
-    body: () => ({
-      kind: "feedback_request",
-      channel: "in_app",
-      enabled: true,
-      minPriority: "normal",
-      conditionsJson: {},
-    }),
-  }),
 
   // Integrations
   route("GET", "/api/projects/:projectId/integrations", 403),

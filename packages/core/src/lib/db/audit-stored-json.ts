@@ -20,7 +20,6 @@ import {
   readStoredArtifactResolution,
   readStoredArtifactResolutionJson,
 } from "@scarn/core/notifications/comment-artifacts/contracts/artifact-resolution-stored";
-import { readStoredNotificationRuleConditions } from "@scarn/core/notifications/notification-policy/contracts/notification-rule-conditions-stored";
 import { readStoredUserNotificationPayload } from "@scarn/core/notifications/user-notification/contracts/user-notification-payload-stored";
 import { readStoredPipelineDocument } from "@scarn/core/pipeline-definitions/pipeline-graph/contracts/pipeline-graph-version-stored";
 import {
@@ -228,11 +227,6 @@ const auditors: Record<string, TableAuditor> = {
     schema.userNotifications,
     "readStoredUserNotificationPayload",
     (row) => readStoredUserNotificationPayload(row.payloadJson),
-  ),
-  notification_rules: auditTable(
-    schema.notificationRules,
-    "readStoredNotificationRuleConditions",
-    (row) => readStoredNotificationRuleConditions(row.conditionsJson),
   ),
   github_installations: auditTable(
     schema.githubInstallations,

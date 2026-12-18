@@ -4,8 +4,6 @@ import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 export const notificationChannelSchema = z.enum([
   "in_app",
   "work_item_platform_comment",
-  "email",
-  "slack",
 ]);
 
 /**

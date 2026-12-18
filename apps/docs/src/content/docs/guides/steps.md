@@ -1079,7 +1079,7 @@ Each notification item has:
 | `title`             | `string`                                                                            | Yes      | Short, human-readable title                                                 |
 | `body`              | `string`                                                                            | Yes      | Notification details                                                        |
 | `priority`          | `"low" \| "normal" \| "high" \| "urgent"`                                           | Yes      | How important the notification is                                           |
-| `suggestedChannels` | `("in_app" \| "work_item_platform_comment" \| "email" \| "slack")[]`                | No       | Channels the agent suggests; the platform policy decides the final channels |
+| `suggestedChannels` | `("in_app" \| "work_item_platform_comment")[]`                                      | No       | In-app is always delivered; a comment draft waits for approval              |
 | `payload`           | `Record<string, unknown>`                                                           | No       | Kind-specific data. For `feedback_request`: `{ category, urgency }`         |
 
 ### `Features.feedbackRequests()`
@@ -1144,7 +1144,7 @@ Notify.inApp(title, body, priority, options?);
 
 Returns `{ $scarn_notifications_v1: [item] }` — return it directly if the notification is the step's whole result, or spread it into a larger result object. `options` accepts `kind` (defaults to `"status_update"`) and `payload`.
 
-`inApp` is the only channel with dedicated sugar, because it's the only channel delivered without a human in the loop. `work_item_platform_comment` is delivered too, but as a draft: a human reviews the exact text and approves it before it is posted to the work item on Jira, GitHub or Bitbucket (see [Attaching artifacts to comments](#attaching-artifacts-to-comments) for showing files in it). `email` and `slack` suggestions are accepted by the schema but have no delivery adapter yet, so they end up as a failed delivery rather than a silent no-op. To suggest any channel other than `in_app`, use `Notify.create({ ..., suggestedChannels: [...] })` directly — `suggestedChannels` is always just a suggestion the platform's notification policy decides on, never a delivery guarantee, which is why it isn't hidden behind a same-looking function per channel.
+`inApp` is the only channel with dedicated sugar, because it's the only channel delivered without a human in the loop. In-app is always delivered; a `work_item_platform_comment` draft waits for approval: a human reviews the exact text and approves it before it is posted to the work item on Jira, GitHub or Bitbucket (see [Attaching artifacts to comments](#attaching-artifacts-to-comments) for showing files in it). To request a comment draft, use `Notify.create({ ..., suggestedChannels: ["work_item_platform_comment"] })` directly.
 
 `Notify.feedbackRequest(question, category, urgency)` is the value-builder counterpart to `Features.feedbackRequests()`. `Notify.merge(...)` combines fragments from more than one `Notify.*` call into a single result.
 

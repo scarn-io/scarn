@@ -33,7 +33,6 @@ import { createUserNotificationRoutes } from "./http/routes/user-notifications";
 import { createProjectInboxRoutes } from "./http/routes/project-inbox";
 import { createWorkSignalTokenRoutes } from "./http/routes/work-signal-token";
 import { createTaskRunLogFeedTokenRoutes } from "./http/routes/task-run-log-feed-token";
-import { createNotificationRuleRoutes } from "./http/routes/notification-rules";
 import { createProjectIntegrationRoutes } from "./http/routes/project-integrations";
 import { createIntegrationsReconcileRoutes } from "./http/routes/integrations-reconcile";
 import { createAutomationSchedulesTickRoutes } from "./http/routes/automation-schedules-tick";
@@ -123,7 +122,6 @@ const createNotificationAndIntegrationRoutes = (appContext: CoreAppContext) =>
   new Elysia()
     .use(createUserNotificationRoutes(appContext))
     .use(createProjectInboxRoutes(appContext))
-    .use(createNotificationRuleRoutes(appContext))
     .use(
       new Elysia()
         .use(createProjectIntegrationRoutes(appContext))

@@ -2,10 +2,8 @@ import { describe, expect } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { DbExecutor } from "@/lib/db/db-executor";
 import type { NotificationDeliveryEntity } from "@/notifications/notification-delivery/domain/notification-delivery-entity";
-import { NotificationRuleEntity } from "@/notifications/notification-policy/domain/notification-rule-entity";
 import type { NotificationChannel } from "@/notifications/notification-delivery/contracts/notification-delivery-contracts";
 import {
-  NOT_APPLICABLE_WITHOUT_WORK_ITEM,
   notifyRepoConversation,
   type NotifyRepoConversationDeps,
 } from "@/notifications/user-notification/application/notify-repo-conversation";
@@ -15,7 +13,7 @@ import { concurrentTest } from "tests/utils";
 const NOW = new Date("2026-11-10T12:00:00.000Z");
 const tx = {} as DbExecutor;
 
-const fakeDeps = (rules: NotificationRuleEntity[] = []) => {
+const fakeDeps = () => {
   const created: UserNotificationEntity[] = [];
   const deliveries: NotificationDeliveryEntity[] = [];
   const deps = {
@@ -26,7 +24,6 @@ const fakeDeps = (rules: NotificationRuleEntity[] = []) => {
       },
       updateStatus: () => Promise.resolve(),
     },
-    notificationRuleRepo: { listByProjectId: () => Promise.resolve(rules) },
     deliveryRepo: {
       create: (delivery: NotificationDeliveryEntity) => {
         deliveries.push(delivery);
@@ -108,20 +105,10 @@ describe("notifyRepoConversation", () => {
   });
 
   concurrentTest(
-    "never delivers a work item platform comment, even when a rule enables it",
+    "only delivers in-app, never a work item platform comment",
     async () => {
       const answer = input("answer_ready");
-      const rule = NotificationRuleEntity.create({
-        projectId: answer.projectId,
-        kind: "result_ready",
-        channel: "work_item_platform_comment",
-        enabled: true,
-        minPriority: null,
-        conditionsJson: null,
-        createdAt: NOW,
-        updatedAt: NOW,
-      });
-      const { deps, deliveries } = fakeDeps([rule]);
+      const { deps, deliveries } = fakeDeps();
 
       await notifyRepoConversation(answer, deps, tx);
 
@@ -133,11 +120,6 @@ describe("notifyRepoConversation", () => {
         })),
       ).toEqual([
         { channel: "in_app", status: "pending", suppressionReason: null },
-        {
-          channel: "work_item_platform_comment",
-          status: "suppressed",
-          suppressionReason: NOT_APPLICABLE_WITHOUT_WORK_ITEM,
-        },
       ]);
     },
   );

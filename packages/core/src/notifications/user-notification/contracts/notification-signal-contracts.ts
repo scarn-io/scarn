@@ -7,7 +7,6 @@ import {
   notificationPrioritySchema,
   userNotificationKindSchema,
 } from "./user-notification-contracts";
-import { notificationChannelSchema } from "@scarn/core/notifications/notification-delivery/contracts/notification-delivery-contracts";
 
 /**
  * The signal key the agent emits via the SDK `Features.notifications()` feature.
@@ -22,11 +21,13 @@ export const notificationSignalItemSchema = z.object({
   title: z.string().optional(),
   body: z.string(),
   priority: notificationPrioritySchema,
-  suggestedChannels: z.array(notificationChannelSchema).optional(),
+  suggestedChannels: z.array(z.string()).optional(),
   payload: z.record(z.string(), anyJsonValueSchema).optional(),
 });
 
-export type NotificationSignalItem = z.infer<typeof notificationSignalItemSchema>;
+export type NotificationSignalItem = z.infer<
+  typeof notificationSignalItemSchema
+>;
 
 export const parseNotificationSignalItems = (
   valueJson: AnyJsonValue,

@@ -1,0 +1,120 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "5ec0052b-13cf-46a8-91f2-2d3204374395",
+  "prevIds": [
+    "34ed0b64-f450-48a9-a3b3-cf426c8e9550"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "notification_rules"
+      ],
+      "writes": [
+        "s|tbl|app.notification_rules",
+        "n|tbl|app.notification_rules",
+        "e|tbl|app.notification_rules",
+        "n|rel|app.notification_rules",
+        "n|type|app.notification_rules"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "notification_channel"
+      ],
+      "writes": [
+        "s|enum|public.notification_channel",
+        "n|enum|public.notification_channel",
+        "e|enum|public.notification_channel",
+        "n|type|public.notification_channel",
+        "s|colprop|app.notification_deliveries.channel.type",
+        "s|colprop|app.notification_deliveries.channel.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|app.notification_deliveries",
+        "n|sch|app",
+        "n|col|app.notification_deliveries.channel"
+      ],
+      "sqlHash": "196cb93e6708eea0"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"app\",\"notification_rules\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"notification_rules\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"notification_rules\",\"project_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"notification_rules\",\"kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"notification_rules\",\"channel\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"notification_rules\",\"enabled\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"notification_rules\",\"min_priority\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"notification_rules\",\"conditions_json\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"notification_rules\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"notification_rules\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"notification_rules_project_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"notification_rules_project_kind_channel_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"app\",\"notification_rules\",\"notification_rules_project_id_projects_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"app\",\"notification_rules\",\"notification_rules_pkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"notification_channel\"]",
+      "set": {
+        "values": [
+          "in_app",
+          "work_item_platform_comment"
+        ]
+      }
+    }
+  ]
+}

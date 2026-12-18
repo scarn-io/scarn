@@ -191,8 +191,6 @@ export type NotificationPriority = z.infer<typeof notificationPrioritySchema>;
 const notificationChannelSchema = z.enum([
   "in_app",
   "work_item_platform_comment",
-  "email",
-  "slack",
 ]);
 export type NotificationChannel = z.infer<typeof notificationChannelSchema>;
 
@@ -221,7 +219,7 @@ const notificationItemSchema = z
       .array(notificationChannelSchema)
       .optional()
       .describe(
-        "Channels the agent thinks are worth using. The platform policy decides the final channels.",
+        "In-app is always delivered; a work_item_platform_comment draft waits for approval.",
       ),
     payload: z
       .record(z.string(), z.unknown())
@@ -266,7 +264,7 @@ const notificationsFeature: NotificationsFeature = {
     "- **body**: The details of the notification.",
     "- **priority**: One of `low`, `normal`, `high`, `urgent`.",
     '- **suggestedChannels** *(optional)*: Channels you think are worth using (e.g. `["in_app", "work_item_platform_comment"]`).',
-    "  You only *suggest* channels — the platform policy decides the final delivery channels.",
+    "  In-app is always delivered; a comment draft waits for approval.",
     "  Suggesting `work_item_platform_comment` does NOT post anything directly: it always requires a human to review the exact text and explicitly approve it before it's posted to the work item's originating platform issue (e.g. GitHub) — it becomes a pending draft on that comment thread, not an immediate post.",
     '- **payload** *(optional)*: Kind-specific data. For `feedback_request`, include `{ "category": string, "urgency": "blocking"|"clarification"|"assumption"|"informational" }`.',
     "",
@@ -348,14 +346,10 @@ export const Features = {
 // prompt) or `agentPrompt`-driven result can return.
 //
 // Only `inApp` gets dedicated sugar: it's the one channel delivered without a
-// human in the loop. `work_item_platform_comment` is delivered too, but as a
-// draft a human approves before it is posted to the work item (Jira, GitHub
-// or Bitbucket); `email`/`slack` are unimplemented and fail delivery even when
-// a policy rule allows them. Use `Notify.create({ ..., suggestedChannels })`
-// directly to suggest any other channel — the field is a suggestion the
-// platform's notification policy decides on, not a delivery guarantee, so it
-// deliberately isn't hidden behind one dedicated function per channel that
-// would otherwise look equally supported.
+// human in the loop. In-app is always delivered; a `work_item_platform_comment`
+// draft waits for a human to approve the exact text before it is posted to the
+// work item (Jira, GitHub or Bitbucket). Request a comment draft with
+// `Notify.create({ ..., suggestedChannels: ["work_item_platform_comment"] })`.
 export const Notify = {
   /** The one generic constructor. Field names match `NotificationItem`
    * exactly, so a new optional field never forces a call-site rewrite. */

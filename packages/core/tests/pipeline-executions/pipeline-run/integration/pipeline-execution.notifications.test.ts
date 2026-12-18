@@ -195,39 +195,38 @@ describe("pipeline execution notifications: telling people Scarn waits on them",
   );
 });
 
-describe("pipeline execution notifications: the project's notification rules", () => {
-  const { harness, headers, setUp, startHandedOverRun, listNotifications } =
-    createNotificationHarness("pipeline-run-notification-rules");
+describe("pipeline execution notifications: always delivered in-app", () => {
+  const { harness, setUp, startHandedOverRun, listNotifications, getNotification } =
+    createNotificationHarness("pipeline-run-in-app-notifications");
 
   beforeAll(async () => {
     await setUp();
   });
 
   serialTest(
-    "a rule turning in-app off suppresses the notification but still records it",
+    "in-app is delivered without project notification configuration",
     async () => {
-      const { projectId, userId } = harness.requireSetup();
-      await unwrapAsync(
-        harness.apiClient.api.projects({ projectId })["notification-rules"].put(
-          {
-            kind: "feedback_request",
-            channel: "in_app",
-            enabled: false,
-            minPriority: null,
-            conditionsJson: null,
-          },
-          { headers: headers() },
-        ),
-      );
+      const { userId } = harness.requireSetup();
 
       const { workItemId, conversationId } = await startHandedOverRun();
 
       const [notification] = await listNotifications(workItemId);
       expect(notification).toMatchObject({
-        status: "suppressed",
+        status: "delivered",
+        priority: "normal",
         recipientUserId: userId,
         payloadJson: { conversationId },
       });
+      if (!notification) {
+        throw new Error("Expected a notification");
+      }
+      const detail = await getNotification(notification.id);
+      expect(
+        detail.deliveries.map((delivery) => [
+          delivery.channel,
+          delivery.status,
+        ]),
+      ).toEqual([["in_app", "sent"]]);
     },
     30_000,
   );

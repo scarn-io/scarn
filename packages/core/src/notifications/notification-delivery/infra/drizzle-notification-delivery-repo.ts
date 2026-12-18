@@ -11,7 +11,10 @@ import {
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import { readStoredArtifactResolutionJson } from "@scarn/core/notifications/comment-artifacts/contracts/artifact-resolution-stored";
 import { userNotificationFromRow } from "@scarn/core/notifications/user-notification/infra/user-notification-row";
-import { WORK_ITEM_PLATFORM_COMMENT_CHANNEL } from "../contracts/notification-delivery-contracts";
+import {
+  notificationChannelSchema,
+  WORK_ITEM_PLATFORM_COMMENT_CHANNEL,
+} from "../contracts/notification-delivery-contracts";
 import type {
   NotificationDeliveryRepo,
   PendingWorkItemPlatformCommentDraft,
@@ -70,7 +73,7 @@ export class DrizzleNotificationDeliveryRepo implements NotificationDeliveryRepo
     return NotificationDeliveryEntity.rehydrate({
       id: parseUuidV7(row.id),
       notificationId: parseUuidV7(row.notificationId),
-      channel: row.channel,
+      channel: notificationChannelSchema.parse(row.channel),
       status: row.status,
       suppressionReason: row.suppressionReason,
       externalUrl: row.externalUrl,

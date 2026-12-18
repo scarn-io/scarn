@@ -225,8 +225,6 @@ export const userNotificationStatusEnum = pgEnum("user_notification_status", [
 export const notificationChannelEnum = pgEnum("notification_channel", [
   "in_app",
   "work_item_platform_comment",
-  "email",
-  "slack",
 ]);
 
 export const notificationDeliveryStatusEnum = pgEnum(
@@ -2170,32 +2168,6 @@ export const notificationDeliveries = appSchema.table(
     ),
     uniqueIndex("notification_deliveries_notification_channel_unique").on(
       table.notificationId,
-      table.channel,
-    ),
-  ],
-);
-
-export const notificationRules = appSchema.table(
-  "notification_rules",
-  {
-    id: uuid("id").primaryKey(),
-    projectId: uuid("project_id")
-      .references(() => projects.id, { onDelete: "cascade" })
-      .notNull(),
-    kind: userNotificationKindEnum("kind").notNull(),
-    channel: notificationChannelEnum("channel").notNull(),
-    enabled: boolean("enabled").notNull().default(true),
-    minPriority: notificationPriorityEnum("min_priority"),
-    // Reserved for quiet-hours / rate-limits etc.
-    conditionsJson: jsonb("conditions_json"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
-  },
-  (table) => [
-    index("notification_rules_project_id_idx").on(table.projectId),
-    uniqueIndex("notification_rules_project_kind_channel_unique").on(
-      table.projectId,
-      table.kind,
       table.channel,
     ),
   ],

@@ -102,7 +102,20 @@ describe("codeStep", () => {
         expect(spec.kind).toBe("code");
         expect(spec.prompt).toBeNull();
         expect(spec.resultSchemaJson).toMatchObject({
-          properties: { $scarn_notifications_v1: { type: "array" } },
+          properties: {
+            $scarn_notifications_v1: {
+              type: "array",
+              items: {
+                properties: {
+                  suggestedChannels: {
+                    items: {
+                      enum: ["in_app", "work_item_platform_comment"],
+                    },
+                  },
+                },
+              },
+            },
+          },
         });
       },
     );
@@ -141,17 +154,17 @@ describe("codeStep", () => {
     );
 
     test.concurrent(
-      "Notify.create(...) suggests any channel directly, without dedicated sugar",
+      "Notify.create(...) suggests a platform comment directly, without dedicated sugar",
       () => {
         const result = Notify.create({
           kind: "status_update",
           title: "Deployed",
           body: "v2.3.0 is live",
           priority: "normal",
-          suggestedChannels: ["slack"],
+          suggestedChannels: ["work_item_platform_comment"],
         });
         expect(result.$scarn_notifications_v1[0]).toMatchObject({
-          suggestedChannels: ["slack"],
+          suggestedChannels: ["work_item_platform_comment"],
         });
       },
     );
@@ -166,13 +179,13 @@ describe("codeStep", () => {
             title: "B",
             body: "b",
             priority: "normal",
-            suggestedChannels: ["email"],
+            suggestedChannels: ["work_item_platform_comment"],
           }),
         );
         expect(result.$scarn_notifications_v1).toHaveLength(2);
         expect(
           result.$scarn_notifications_v1.map((n) => n.suggestedChannels),
-        ).toEqual([["in_app"], ["email"]]);
+        ).toEqual([["in_app"], ["work_item_platform_comment"]]);
       },
     );
 

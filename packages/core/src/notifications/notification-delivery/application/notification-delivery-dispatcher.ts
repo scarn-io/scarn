@@ -5,15 +5,26 @@ import {
   type DeliveryOutcome,
 } from "@scarn/core/notifications/user-notification/domain/user-notification-entity";
 import type { UserNotificationRepo } from "@scarn/core/notifications/user-notification/application/user-notification-repo";
-import type { ChannelDecision } from "@scarn/core/notifications/notification-policy/domain/notification-policy";
 import { NotificationDeliveryEntity } from "../domain/notification-delivery-entity";
-import { WORK_ITEM_PLATFORM_COMMENT_CHANNEL } from "../contracts/notification-delivery-contracts";
+import {
+  WORK_ITEM_PLATFORM_COMMENT_CHANNEL,
+  type NotificationChannel,
+} from "../contracts/notification-delivery-contracts";
 import type { NotificationDeliveryRepo } from "./notification-delivery-repo";
 import type { NotificationChannelAdapterRegistry } from "./notification-channel-adapter";
 
-export type DispatchChannelDecision = ChannelDecision & {
+export type DispatchChannelDecision = {
+  channel: NotificationChannel;
+  allowed: boolean;
+  suppressionReason: string | null;
   artifactResolutionJson?: AnyJsonObject | null;
 };
+
+export const inAppDecision = (): DispatchChannelDecision => ({
+  channel: "in_app",
+  allowed: true,
+  suppressionReason: null,
+});
 
 export type NotificationDeliveryDispatcherDeps = {
   notificationRepo: UserNotificationRepo;

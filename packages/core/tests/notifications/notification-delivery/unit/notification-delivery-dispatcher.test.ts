@@ -2,7 +2,11 @@ import { describe, expect } from "bun:test";
 import { concurrentTest } from "tests/utils";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import { dispatchNotificationDeliveries } from "@/notifications/notification-delivery/application/notification-delivery-dispatcher";
+import {
+  dispatchNotificationDeliveries,
+  inAppDecision,
+  type DispatchChannelDecision,
+} from "@/notifications/notification-delivery/application/notification-delivery-dispatcher";
 import type { NotificationDeliveryRepo } from "@/notifications/notification-delivery/application/notification-delivery-repo";
 import type {
   DeliverResult,
@@ -17,7 +21,6 @@ import {
 import { UserNotificationEntity } from "@/notifications/user-notification/domain/user-notification-entity";
 import type { UserNotificationRepo } from "@/notifications/user-notification/application/user-notification-repo";
 import type { UserNotificationStatus } from "@/notifications/user-notification/contracts/user-notification-contracts";
-import type { ChannelDecision } from "@/notifications/notification-policy/domain/notification-policy";
 
 class FakeDeliveryRepo implements NotificationDeliveryRepo {
   public readonly created: NotificationDeliveryEntity[] = [];
@@ -149,7 +152,7 @@ describe("dispatchNotificationDeliveries", () => {
       // "no_adapter_registered"/"failed" rather than leaving it "pending".
       const adapterRegistry = new FakeAdapterRegistry();
 
-      const decisions: ChannelDecision[] = [
+      const decisions: DispatchChannelDecision[] = [
         {
           channel: WORK_ITEM_PLATFORM_COMMENT_CHANNEL,
           allowed: true,
@@ -184,18 +187,18 @@ describe("dispatchNotificationDeliveries", () => {
   );
 
   concurrentTest(
-    "work_item_platform_comment: a policy-denied decision is still suppressed at creation time, without reaching the special case",
+    "work_item_platform_comment: an unavailable artifact suppresses delivery without reaching the special case",
     async () => {
       const notification = buildNotification();
       const deliveryRepo = new FakeDeliveryRepo();
       const notificationRepo = new FakeNotificationRepo();
       const adapterRegistry = new FakeAdapterRegistry();
 
-      const decisions: ChannelDecision[] = [
+      const decisions: DispatchChannelDecision[] = [
         {
           channel: WORK_ITEM_PLATFORM_COMMENT_CHANNEL,
           allowed: false,
-          suppressionReason: "no_policy_rule",
+          suppressionReason: "artifact_unavailable",
         },
       ];
 
@@ -207,7 +210,9 @@ describe("dispatchNotificationDeliveries", () => {
 
       expect(deliveryRepo.created).toHaveLength(1);
       expect(deliveryRepo.created[0]?.status).toBe("suppressed");
-      expect(deliveryRepo.created[0]?.suppressionReason).toBe("no_policy_rule");
+      expect(deliveryRepo.created[0]?.suppressionReason).toBe(
+        "artifact_unavailable",
+      );
       expect(deliveryRepo.saved).toHaveLength(0);
       expect(adapterRegistry.getCalls).toHaveLength(0);
 
@@ -233,9 +238,7 @@ describe("dispatchNotificationDeliveries", () => {
         ),
       );
 
-      const decisions: ChannelDecision[] = [
-        { channel: "in_app", allowed: true, suppressionReason: null },
-      ];
+      const decisions = [inAppDecision()];
 
       await dispatchNotificationDeliveries(notification, decisions, {
         notificationRepo,
@@ -265,7 +268,7 @@ describe("dispatchNotificationDeliveries", () => {
         buildAdapter("in_app", () => Promise.reject(new Error("boom"))),
       );
 
-      const decisions: ChannelDecision[] = [
+      const decisions: DispatchChannelDecision[] = [
         { channel: "in_app", allowed: true, suppressionReason: null },
       ];
 
@@ -298,7 +301,7 @@ describe("dispatchNotificationDeliveries", () => {
         ),
       );
 
-      const decisions: ChannelDecision[] = [
+      const decisions: DispatchChannelDecision[] = [
         { channel: "in_app", allowed: true, suppressionReason: null },
         {
           channel: WORK_ITEM_PLATFORM_COMMENT_CHANNEL,

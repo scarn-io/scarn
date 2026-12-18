@@ -15,7 +15,6 @@ import { ProjectArtifactSharesPanel } from "@/components/settings/project-artifa
 import { ProjectAutomationsPanel } from "@/components/settings/project-automations-panel";
 import { ProjectChatDefaultsPanel } from "@/components/settings/project-chat-defaults-panel";
 import { slackInstallFlash } from "@/components/settings/slack-install-flash";
-import { NotificationRulesPanel } from "@/components/notifications/notification-rules-panel";
 import {
   getScarnApiClient,
   getScarnApiRequestHeaders,
@@ -23,10 +22,7 @@ import {
 import { getServerSession } from "@/app/_lib/auth";
 import { resolveProjectBySlug } from "@/app/(protected)/projects/_lib/project-work-items-server";
 import { isProjectMember } from "@/app/_lib/project-membership";
-import {
-  parseUuidV7,
-  type NotificationRuleContract,
-} from "@scarn/api/frontend-contracts";
+import { parseUuidV7 } from "@scarn/api/frontend-contracts";
 import { stepGrantsByKey } from "@/components/automation-graph/step-grants";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -68,8 +64,8 @@ const buildFlashMessage = (
   return null;
 };
 
-// Settings is entirely write affordances (integrations, collaborators,
-// notification channels) — issue #150 requires it to be reachable by nobody
+// Settings is entirely write affordances (integrations, collaborators) —
+// issue #150 requires it to be reachable by nobody
 // but a real member, on a public project exactly as on a private one.
 export default async function ProjectSettingsPage({
   params,
@@ -171,16 +167,6 @@ export default async function ProjectSettingsPage({
 
   const members = Array.isArray(membersResponse.data)
     ? membersResponse.data
-    : [];
-
-  const notificationRulesResponse = await scarnApiClient.api
-    .projects({ projectId })
-    ["notification-rules"].get({ headers: requestHeaders });
-
-  const initialNotificationRules: NotificationRuleContract[] = Array.isArray(
-    notificationRulesResponse.data,
-  )
-    ? notificationRulesResponse.data
     : [];
 
   const artifactsResponse = await scarnApiClient.api
@@ -317,19 +303,6 @@ export default async function ProjectSettingsPage({
           />
         </Stack>
       ) : null}
-      <Stack spacing={2}>
-        <Typography variant="h6">Notification Channels</Typography>
-        <Typography variant="body2" color="text.secondary">
-          Control which delivery channels are enabled for each notification
-          kind. In-app notifications are always on. Enable Jira, email, or Slack
-          channels here and optionally require a minimum priority before they
-          fire.
-        </Typography>
-        <NotificationRulesPanel
-          projectId={projectId}
-          initialRules={initialNotificationRules}
-        />
-      </Stack>
       <Stack spacing={2}>
         <Typography variant="h6">Artifacts</Typography>
         <Typography variant="body2" color="text.secondary">

@@ -226,10 +226,6 @@ export type {
   NotificationChannel,
   NotificationDeliveryStatus,
 } from "@scarn/core/notifications/notification-delivery/contracts/notification-delivery-contracts";
-export type {
-  NotificationRuleContract,
-  UpsertNotificationRuleInput,
-} from "@scarn/core/notifications/notification-policy/contracts/notification-rule-contracts";
 export {
   userNotificationKindSchema,
   notificationPrioritySchema,

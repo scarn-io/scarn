@@ -5,10 +5,9 @@ import {
   NOTIFICATION_SIGNAL_KEY,
   parseNotificationSignalItems,
 } from "../contracts/notification-signal-contracts";
-import { NotificationPolicyService } from "@scarn/core/notifications/notification-policy/application/notification-policy-service";
-import type { NotificationRuleRepo } from "@scarn/core/notifications/notification-policy/application/notification-rule-repo";
 import {
   dispatchNotificationDeliveries,
+  inAppDecision,
   type DispatchChannelDecision,
 } from "@scarn/core/notifications/notification-delivery/application/notification-delivery-dispatcher";
 import type { CommentArtifactReader } from "@scarn/core/notifications/comment-artifacts/application/comment-artifact-reader";
@@ -30,8 +29,6 @@ import type { NotificationProvenanceReader } from "./notification-provenance-rea
 const VALID_CHANNELS: ReadonlySet<NotificationChannel> = new Set([
   "in_app",
   "work_item_platform_comment",
-  "email",
-  "slack",
 ]);
 
 const sanitizeChannels = (
@@ -44,7 +41,6 @@ const sanitizeChannels = (
 export type CreateUserNotificationsDeps = {
   notificationRepo: UserNotificationRepo;
   deliveryRepo: NotificationDeliveryRepo;
-  notificationRuleRepo: NotificationRuleRepo;
   adapterRegistry: NotificationChannelAdapterRegistry;
   provenanceReader: NotificationProvenanceReader;
   commentArtifactReader: CommentArtifactReader;
@@ -81,10 +77,6 @@ export const createUserNotificationsFromTaskResult = async (
     tx,
   );
   if (!provenance) return;
-
-  const policyService = new NotificationPolicyService(
-    deps.notificationRuleRepo,
-  );
 
   const now = new Date();
 
@@ -141,23 +133,8 @@ export const createUserNotificationsFromTaskResult = async (
       tx,
     );
 
-    const decisions: DispatchChannelDecision[] = await policyService.evaluate(
-      {
-        projectId: provenance.projectId,
-        kind: item.kind,
-        priority: item.priority,
-        suggestedChannels: sanitized.filter(
-          (c) => c !== WORK_ITEM_PLATFORM_COMMENT_CHANNEL,
-        ),
-      },
-      tx,
-    );
+    const decisions: DispatchChannelDecision[] = [inAppDecision()];
 
-    // `work_item_platform_comment` unconditionally bypasses policy
-    // evaluation for every kind — there is still no automatic delivery
-    // implementation for this channel, so it's diverted to a pending,
-    // human-reviewed draft instead (see
-    // `docs/plans/route-comment-drafts-by-channel.md`, Decisions 1/3/10).
     if (prepared?.status === "suppressed") {
       decisions.push({
         channel: WORK_ITEM_PLATFORM_COMMENT_CHANNEL,

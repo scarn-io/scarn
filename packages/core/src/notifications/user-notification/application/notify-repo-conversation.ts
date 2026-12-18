@@ -1,22 +1,16 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { NotificationPolicyService } from "@scarn/core/notifications/notification-policy/application/notification-policy-service";
-import { dispatchNotificationDeliveries } from "@scarn/core/notifications/notification-delivery/application/notification-delivery-dispatcher";
-import { WORK_ITEM_PLATFORM_COMMENT_CHANNEL } from "@scarn/core/notifications/notification-delivery/contracts/notification-delivery-contracts";
+import {
+  dispatchNotificationDeliveries,
+  inAppDecision,
+} from "@scarn/core/notifications/notification-delivery/application/notification-delivery-dispatcher";
 import { UserNotificationEntity } from "../domain/user-notification-entity";
 import type { CreateUserNotificationsDeps } from "./create-user-notifications-from-task-result";
 
 export type NotifyRepoConversationDeps = Pick<
   CreateUserNotificationsDeps,
-  | "notificationRepo"
-  | "deliveryRepo"
-  | "notificationRuleRepo"
-  | "adapterRegistry"
+  "notificationRepo" | "deliveryRepo" | "adapterRegistry"
 >;
-
-/** A chat has no work item to comment on. */
-export const NOT_APPLICABLE_WITHOUT_WORK_ITEM =
-  "not_applicable_without_work_item";
 
 /** What happened to the chat's turn: an answer is ready, or it failed for good. */
 export type RepoConversationEvent = "answer_ready" | "failed";
@@ -48,8 +42,8 @@ export type NotifyRepoConversationInput = {
  * Tells a repo conversation's (chat's) creator, and nobody else, that its
  * answer is ready (`result_ready`) or that its turn failed after its retries
  * (`warning`). Title and body never carry the chat's content; the payload
- * names the conversation. Dispatched under the project's notification rules,
- * except that `work_item_platform_comment` is never applicable. Runs in the
+ * names the conversation. Delivered in-app only, since a chat has no work
+ * item to comment on. Runs in the
  * caller's transaction.
  */
 export const notifyRepoConversation = async (
@@ -61,25 +55,7 @@ export const notifyRepoConversation = async (
     return;
   }
   const { kind, title, body } = MESSAGES[input.event];
-  const decisions = (
-    await new NotificationPolicyService(deps.notificationRuleRepo).evaluate(
-      {
-        projectId: input.projectId,
-        kind,
-        priority: "normal",
-        suggestedChannels: [],
-      },
-      tx,
-    )
-  ).map((decision) =>
-    decision.channel === WORK_ITEM_PLATFORM_COMMENT_CHANNEL
-      ? {
-          ...decision,
-          allowed: false,
-          suppressionReason: NOT_APPLICABLE_WITHOUT_WORK_ITEM,
-        }
-      : decision,
-  );
+  const decisions = [inAppDecision()];
   const notification = await deps.notificationRepo.create(
     UserNotificationEntity.create({
       projectId: input.projectId,

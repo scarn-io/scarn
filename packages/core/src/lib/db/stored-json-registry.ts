@@ -268,15 +268,6 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
     reason: "short-lived; the renderer falls back on unknown payloads",
   },
   {
-    table: "notification_rules",
-    columns: ["conditions_json"],
-    status: "tolerant",
-    reader:
-      "notifications/notification-policy/contracts/notification-rule-conditions-stored.ts",
-    fixtures: "notifications/notification-policy/fixtures",
-    reason: "reserved; nothing reads it yet",
-  },
-  {
     table: "github_installations",
     columns: ["selected_repositories_json", "grants_json"],
     status: "versioned",

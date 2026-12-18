@@ -9,7 +9,6 @@ import { eq, inArray } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { notificationDeliveries, userNotifications } from "@/lib/db/schema";
-import { NOT_APPLICABLE_WITHOUT_WORK_ITEM } from "@/notifications/user-notification/application/notify-repo-conversation";
 import { serialTest, unwrapAsync } from "tests/utils";
 import {
   createRepoConversationHarness,
@@ -162,21 +161,8 @@ describe("repo conversations: notifications", () => {
   });
 
   serialTest(
-    "never delivers a work item platform comment, even when a rule enables it",
+    "delivers only in-app without project notification configuration",
     async () => {
-      const { projectId, headers } = h.requireSetup();
-      await unwrapAsync(
-        h.apiClient.api.projects({ projectId })["notification-rules"].put(
-          {
-            kind: "result_ready",
-            channel: "work_item_platform_comment",
-            enabled: true,
-            minPriority: null,
-            conditionsJson: null,
-          },
-          { headers },
-        ),
-      );
       const chat = await created();
 
       await answer(chat.taskRunId, ANSWER);
@@ -188,13 +174,11 @@ describe("repo conversations: notifications", () => {
         .select()
         .from(notificationDeliveries)
         .where(inArray(notificationDeliveries.notificationId, ids));
-      expect(
-        deliveries.find(
-          (each) => each.channel === "work_item_platform_comment",
-        ),
-      ).toMatchObject({
-        status: "suppressed",
-        suppressionReason: NOT_APPLICABLE_WITHOUT_WORK_ITEM,
+      expect(deliveries).toHaveLength(1);
+      expect(deliveries[0]).toMatchObject({
+        channel: "in_app",
+        status: "sent",
+        suppressionReason: null,
       });
     },
   );
