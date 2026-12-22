@@ -45,7 +45,9 @@ describe("managed connection start", () => {
       first.callbackUrl,
       owner.authHeaders,
     );
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expect(location.pathname).toBe("/connected");
+    expect(location.searchParams.get("status")).toBe("error");
+    expect(location.searchParams.has("error")).toBe(false);
     expect(fake.callsTo("token")).toHaveLength(0);
   });
 });

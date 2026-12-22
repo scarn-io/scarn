@@ -101,7 +101,7 @@ export const createSealTestClient = (
       await harness.authorize(started.authorizationUrl),
       target.owner.authHeaders,
     );
-    if (location.searchParams.get("error") !== null) {
+    if (location.searchParams.get("status") !== "pending") {
       throw new Error("expected the callback to succeed");
     }
     const pending = await harness.getConnection(

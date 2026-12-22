@@ -354,7 +354,10 @@ export function ProjectWorkItemsClient({ projectId }: { projectId: string }) {
               <>
                 Create one by hand to try a pipeline now, or connect GitHub or
                 Jira in{" "}
-                <MuiLink component={Link} href={projectPath("settings")}>
+                <MuiLink
+                  component={Link}
+                  href={projectPath("settings", "connections")}
+                >
                   project settings
                 </MuiLink>{" "}
                 to ingest issues automatically.

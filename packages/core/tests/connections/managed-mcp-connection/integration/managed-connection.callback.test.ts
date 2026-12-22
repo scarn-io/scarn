@@ -40,10 +40,18 @@ const withParams = (url: URL, edit: (params: URLSearchParams) => void) => {
   return edited;
 };
 
-/**
- * Every way a callback can be refused (decisions 7 and 8). A refused
- * callback stores no candidate and never reaches the provider's `/token`.
- */
+const expectFailedReceipt = (location: URL) => {
+  expect(location.pathname).toBe("/connected");
+  expect(location.searchParams.get("status")).toBe("error");
+  expect(location.searchParams.has("error")).toBe(false);
+  expect(location.searchParams.has("connection")).toBe(false);
+  expect(
+    [...location.searchParams.keys()].every((key) =>
+      ["service", "status", "backTo", "reason"].includes(key),
+    ),
+  ).toBe(true);
+};
+
 describe("managed connection callback", () => {
   const harness = createManagedConnectionHarness({ slowMs: 300 });
   const { fake, clock } = harness;
@@ -75,6 +83,32 @@ describe("managed connection callback", () => {
 
   const shownExpired = { state: "disconnected", reasonCode: "attempt_expired" };
 
+  test("a signed-out callback goes only to login", async () => {
+    const { callbackUrl } = await harness.connectToCallback("cb-signed-out");
+    const { location } = await harness.callback(callbackUrl, {});
+    expect(location.pathname).toBe("/login");
+    expect(location.search).toBe("");
+    expect(fake.callsTo("token")).toHaveLength(0);
+  });
+
+  test("provider error details never enter the public receipt", async () => {
+    const { owner, callbackUrl } =
+      await harness.connectToCallback("cb-private-error");
+    const { location } = await harness.callback(
+      withParams(callbackUrl, (params) => {
+        params.delete("code");
+        params.set("error", "sensitive-provider-error");
+        params.set("error_description", "private-token-value");
+        params.set("error_uri", "https://private.example/token");
+      }),
+      owner.authHeaders,
+    );
+    expectFailedReceipt(location);
+    expect(location.toString()).not.toMatch(
+      /sensitive-provider-error|private-token-value|private\.example/,
+    );
+  });
+
   test("a replayed callback creates no second candidate and no token call", async () => {
     const { owner, projectId, connectionId, callbackUrl, candidate } =
       await harness.connectToCandidate("cb-replay");
@@ -82,7 +116,7 @@ describe("managed connection callback", () => {
 
     const { location } = await harness.callback(callbackUrl, owner.authHeaders);
 
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expectFailedReceipt(location);
     expect(fake.callsTo("token")).toHaveLength(1);
     expect(await grantsOf(connectionId)).toEqual([{ id: candidate.id }]);
     const connection = await harness.getConnection(
@@ -100,8 +134,10 @@ describe("managed connection callback", () => {
 
     const { location } = await harness.callback(callbackUrl, owner.authHeaders);
 
-    expect(location.searchParams.get("error")).toBe("attempt_expired");
-    expect(location.pathname).toMatch(/\/settings$/u);
+    expectFailedReceipt(location);
+    expect(
+      new URL(location.searchParams.get("backTo") ?? "", location).pathname,
+    ).toMatch(/\/settings\/connections$/u);
     await expectNoCandidate(owner, projectId, connectionId, shownExpired);
     expect(await attemptStatusesOf(connectionId)).toEqual([
       { status: "expired", failureCode: null },
@@ -118,9 +154,11 @@ describe("managed connection callback", () => {
       otherBrowser.authHeaders,
     );
 
-    expect(location.pathname).toBe("/");
+    expectFailedReceipt(location);
     expect([...location.searchParams.entries()]).toEqual([
-      ["error", "invalid_callback"],
+      ["service", "mcp"],
+      ["status", "error"],
+      ["backTo", "/dashboard"],
     ]);
     await expectNoCandidate(owner, projectId, connectionId);
     expect(await attemptStatusesOf(connectionId)).toEqual([
@@ -138,8 +176,8 @@ describe("managed connection callback", () => {
       stranger.authHeaders,
     );
 
-    expect(location.pathname).toBe("/");
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expectFailedReceipt(location);
+    expect(location.searchParams.get("backTo")).toBe("/dashboard");
     await expectNoCandidate(owner, projectId, connectionId);
   });
 
@@ -154,7 +192,7 @@ describe("managed connection callback", () => {
       owner.authHeaders,
     );
 
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expectFailedReceipt(location);
     await expectNoCandidate(owner, projectId, connectionId);
   });
 
@@ -169,7 +207,7 @@ describe("managed connection callback", () => {
       owner.authHeaders,
     );
 
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expectFailedReceipt(location);
     await expectNoCandidate(owner, projectId, connectionId);
     expect(await attemptStatusesOf(connectionId)).toEqual([
       { status: "failed", failureCode: "invalid_callback" },
@@ -184,7 +222,7 @@ describe("managed connection callback", () => {
 
     const { location } = await harness.callback(callbackUrl, owner.authHeaders);
 
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expectFailedReceipt(location);
     await expectNoCandidate(owner, projectId, connectionId);
   });
 
@@ -195,7 +233,7 @@ describe("managed connection callback", () => {
 
     const { location } = await harness.callback(callbackUrl, owner.authHeaders);
 
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expectFailedReceipt(location);
     await expectNoCandidate(owner, projectId, connectionId);
   });
 
@@ -236,10 +274,10 @@ describe("managed connection callback", () => {
     ]);
 
     expect(fake.callsTo("token")).toHaveLength(1);
-    const errors = results
-      .map(({ location }) => location.searchParams.get("error"))
+    const statuses = results
+      .map(({ location }) => location.searchParams.get("status"))
       .sort();
-    expect(errors).toEqual(["invalid_callback", null].sort());
+    expect(statuses).toEqual(["error", "pending"]);
     expect(await grantsOf(connectionId)).toHaveLength(1);
     const connection = await harness.getConnection(
       owner,
@@ -274,7 +312,7 @@ describe("managed connection callback", () => {
 
     const { location } = await harness.callback(callbackUrl, admin.authHeaders);
 
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expectFailedReceipt(location);
     await expectNoCandidate(owner, projectId, connectionId);
     expect(await attemptStatusesOf(connectionId)).toEqual([
       { status: "cancelled", failureCode: null },
@@ -297,7 +335,8 @@ describe("managed connection callback", () => {
         owner.authHeaders,
       );
 
-      expect(location.searchParams.get("error")).toBe("access_denied");
+      expectFailedReceipt(location);
+      expect(location.searchParams.get("reason")).toBe("cancelled");
       await expectNoCandidate(owner, projectId, connectionId);
       expect(await attemptStatusesOf(connectionId)).toEqual([
         { status: "failed", failureCode: "access_denied" },
@@ -315,7 +354,7 @@ describe("managed connection callback", () => {
         owner.authHeaders,
       );
 
-      expect(location.searchParams.get("error")).toBe("invalid_callback");
+      expectFailedReceipt(location);
       await expectNoCandidate(owner, projectId, connectionId);
       expect(await attemptStatusesOf(connectionId)).toEqual([
         { status: "failed", failureCode: "invalid_callback" },
@@ -332,8 +371,8 @@ describe("managed connection callback", () => {
         otherBrowser.authHeaders,
       );
 
-      expect(location.pathname).toBe("/");
-      expect(location.searchParams.get("error")).toBe("invalid_callback");
+      expectFailedReceipt(location);
+      expect(location.searchParams.get("backTo")).toBe("/dashboard");
       await expectNoCandidate(owner, projectId, connectionId);
       expect(await attemptStatusesOf(connectionId)).toEqual([
         { status: "pending", failureCode: null },
@@ -350,17 +389,12 @@ describe("managed connection callback", () => {
         owner.authHeaders,
       );
 
-      expect(location.searchParams.get("error")).toBe("attempt_expired");
+      expectFailedReceipt(location);
       await expectNoCandidate(owner, projectId, connectionId, shownExpired);
     });
   });
 });
 
-/**
- * The `iss` rule for a server without a preset (plan decision 7): `iss` is
- * required only once the server advertises support for it, and a present
- * but wrong `iss` is always refused.
- */
 describe("managed connection callback without a preset", () => {
   const harness = createManagedConnectionHarness({ preset: null });
   const { fake, clock } = harness;
@@ -379,13 +413,21 @@ describe("managed connection callback without a preset", () => {
       authorization_response_iss_parameter_supported: false,
     };
     fake.faults.authorize = "missing_iss";
-    const { owner, callbackUrl } =
+    const { owner, connectionId, callbackUrl } =
       await harness.connectToCallback("cb-np-missing-iss");
     expect(callbackUrl.searchParams.has("iss")).toBe(false);
 
     const { location } = await harness.callback(callbackUrl, owner.authHeaders);
 
-    expect(location.searchParams.get("error")).toBeNull();
+    expect(location.pathname).toBe("/connected");
+    expect(location.searchParams.get("status")).toBe("pending");
+    expect(location.searchParams.get("service")).toBe(`custom-${connectionId}`);
+    expect(
+      new URL(
+        location.searchParams.get("backTo") ?? "",
+        location,
+      ).searchParams.get("service"),
+    ).toBe(`custom-${connectionId}`);
     expect(fake.callsTo("token")).toHaveLength(1);
   });
 
@@ -396,7 +438,7 @@ describe("managed connection callback without a preset", () => {
 
     const { location } = await harness.callback(callbackUrl, owner.authHeaders);
 
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expectFailedReceipt(location);
     expect(fake.callsTo("token")).toHaveLength(0);
     expect(await grantsOf(connectionId)).toHaveLength(0);
   });
@@ -411,7 +453,7 @@ describe("managed connection callback without a preset", () => {
 
     const { location } = await harness.callback(callbackUrl, owner.authHeaders);
 
-    expect(location.searchParams.get("error")).toBe("invalid_callback");
+    expectFailedReceipt(location);
     expect(fake.callsTo("token")).toHaveLength(0);
     expect(await grantsOf(connectionId)).toHaveLength(0);
   });

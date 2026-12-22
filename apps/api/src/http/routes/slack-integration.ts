@@ -30,7 +30,7 @@ import type { SlackAppCredentials } from "@scarn/core/integrations/slack-install
 import { apiErrorResponseSchema } from "../../contracts";
 import { responseSchemas } from "../response-schemas";
 import { createAuthenticated } from "./authenticated";
-import { appOrigin, appRedirectUrl } from "./app-redirect";
+import { appRedirectUrl, connectionCompletionUrl } from "./app-redirect";
 import {
   defaultInstallFlowDeps,
   resolveProjectSettingsPath,
@@ -68,19 +68,21 @@ const redirectAfterInstall = async (
   request: Request,
   appContext: AppContext,
   target: { projectId: UuidV7; returnTo: string | null } | null,
-  params: Record<string, string>,
+  status: "ok" | "error",
+  reason?: "cancelled",
 ): Promise<Response> => {
-  const safe = target?.returnTo ? safeReturnToPath(target.returnTo) : null;
-  const path =
-    safe ??
-    (target
-      ? await resolveProjectSettingsPath(appContext, target.projectId)
-      : "/");
-  let url = appRedirectUrl(appContext, request, path, params);
-  if (url.origin !== appOrigin(appContext, request)) {
-    url = appRedirectUrl(appContext, request, "/", params);
-  }
-  return Response.redirect(url, 302);
+  const path = target
+    ? await resolveProjectSettingsPath(appContext, target.projectId)
+    : "/";
+  return Response.redirect(
+    connectionCompletionUrl(appContext, request, {
+      service: "slack",
+      status,
+      backTo: path === "/" ? "/dashboard" : `${path}/connections`,
+      ...(reason ? { reason } : {}),
+    }),
+    302,
+  );
 };
 
 const outcomeRedirect = async (
@@ -90,20 +92,11 @@ const outcomeRedirect = async (
 ): Promise<Response> => {
   switch (result.outcome) {
     case "connected":
-      return await redirectAfterInstall(request, appContext, result, {
-        slack: "connected",
-        integrationId: result.integrationId,
-      });
+      return await redirectAfterInstall(request, appContext, result, "ok");
     case "cancelled":
-      return await redirectAfterInstall(request, appContext, result, {
-        slack: "cancelled",
-        message: "Cancelled",
-      });
+      return await redirectAfterInstall(request, appContext, result, "error", "cancelled");
     case "rejected":
-      return await redirectAfterInstall(request, appContext, result.target, {
-        slack: "error",
-        slack_error: result.reason,
-      });
+      return await redirectAfterInstall(request, appContext, result.target, "error");
   }
 };
 
@@ -171,7 +164,7 @@ const createSlackInstallRoutes = (
           operationId: "completeSlackInstall",
           tags: ["SlackIntegrations"],
           description:
-            "Slack's OAuth redirect back. Checks `state`, exchanges `code`, stores the workspace's installation and connects the project with no channels, then redirects to `returnTo` (or the project's settings) with `slack=connected|cancelled|error`. 404 when Slack isn't configured.",
+            "Slack's OAuth redirect back. Checks `state`, exchanges `code`, stores the workspace's installation and connects the project with no channels, then redirects to the app's completion page. 404 when Slack isn't configured.",
         },
       },
       async ({ request }) => {

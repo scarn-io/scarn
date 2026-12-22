@@ -9,11 +9,23 @@ import {
   dialog,
   fireEvent,
   problem,
-  renderPanel,
+  NOTION_CONNECTOR,
+  navigationState,
   resetHarness,
   waitFor,
   within,
 } from "./project-mcp-connections-panel-test-support";
+import { renderConnections } from "./connections/key-parity-test-support";
+
+const renderConnection = (
+  connection = buildConnection(),
+  permissions = ["secrets:read", "secrets:write", "settings:write"],
+) =>
+  renderConnections(
+    "service=notion",
+    { mcpConnections: [connection], connectors: [NOTION_CONNECTOR] },
+    permissions,
+  );
 
 const STEP_ID = "0198f2c4-0000-7000-8000-000000000003";
 const usage = {
@@ -36,7 +48,7 @@ describe("managed connection usage impact", () => {
     "%s shows live impact and a step-library deep link",
     async (mode) => {
       apiState.usageResult = Promise.resolve({ data: usage, error: null });
-      const view = renderPanel(
+      const view = renderConnection(
         buildConnection(
           mode === "reconnect"
             ? {
@@ -47,7 +59,7 @@ describe("managed connection usage impact", () => {
         ),
       );
       if (mode === "disconnect") {
-        fireEvent.click(view.getByRole("button", { name: "Disconnect" }));
+        fireEvent.click(view.getByRole("button", { name: "Disconnect notion" }));
       }
       const impact =
         mode === "disconnect"
@@ -57,7 +69,9 @@ describe("managed connection usage impact", () => {
             );
       expect(
         await impact.findByText(
-          "Used by 1 steps. 3 running steps will fail and won't retry.",
+          mode === "disconnect"
+            ? "Used by 1 steps. 3 running steps."
+            : "Used by 1 steps. 3 running steps will fail and won't retry.",
         ),
       ).toBeTruthy();
       const href = impact
@@ -65,14 +79,16 @@ describe("managed connection usage impact", () => {
         .getAttribute("href");
       expect(href).toBe(`/tester/demo/pipelines?stepDefinitionId=${STEP_ID}`);
       expect(impact.getByText(/Review pipeline/)).toBeTruthy();
-      expect(apiState.usageCalls).toEqual([CONNECTION_ID]);
+      expect(apiState.usageCalls).toEqual(
+        mode === "disconnect" ? [CONNECTION_ID] : [CONNECTION_ID, CONNECTION_ID],
+      );
     },
   );
 
   test("loading never implies zero usage", () => {
     apiState.usageResult = new Promise(() => undefined);
-    const view = renderPanel(buildConnection());
-    fireEvent.click(view.getByRole("button", { name: "Disconnect" }));
+    const view = renderConnection();
+    fireEvent.click(view.getByRole("button", { name: "Disconnect notion" }));
     expect(dialog(view).getByText("Loading connection usage…")).toBeTruthy();
     expect(dialog(view).queryByText(/Used by 0/)).toBeNull();
   });
@@ -82,8 +98,8 @@ describe("managed connection usage impact", () => {
       data: null,
       error: problem(404, "NOT_FOUND", "secret token must never be shown"),
     });
-    const view = renderPanel(buildConnection());
-    fireEvent.click(view.getByRole("button", { name: "Disconnect" }));
+    const view = renderConnection();
+    fireEvent.click(view.getByRole("button", { name: "Disconnect notion" }));
     expect(await dialog(view).findByText(/impact is unknown/)).toBeTruthy();
     expect(view.queryByText(/secret token/)).toBeNull();
     expect(view.queryByText(/Used by 0/)).toBeNull();
@@ -97,9 +113,9 @@ describe("managed connection usage impact", () => {
     apiState.usageResult = new Promise((resolve) => {
       resolveOld = resolve;
     });
-    const view = renderPanel(buildConnection());
-    fireEvent.click(view.getByRole("button", { name: "Disconnect" }));
-    fireEvent.click(dialog(view).getByRole("button", { name: "Cancel" }));
+    const view = renderConnection();
+    fireEvent.click(dialog(view).getByRole("button", { name: "Close" }));
+    view.navigate();
     await waitFor(() => {
       expect(view.queryByRole("dialog")).toBeNull();
     });
@@ -107,7 +123,8 @@ describe("managed connection usage impact", () => {
       data: { steps: [], liveRuns: 7 },
       error: null,
     });
-    fireEvent.click(view.getByRole("button", { name: "Disconnect" }));
+    navigationState.search = "service=notion";
+    view.navigate();
     expect(await dialog(view).findByText(/7 running steps/)).toBeTruthy();
     resolveOld({ data: usage, error: null });
     await waitFor(() => {
@@ -116,17 +133,21 @@ describe("managed connection usage impact", () => {
     });
   });
 
-  test("a member without secrets permissions sees no admin impact or requests", () => {
-    const view = renderPanel(
+  test("a member without secrets permissions sees read-only usage but no admin impact", async () => {
+    apiState.usageResult = Promise.resolve({ data: usage, error: null });
+    const view = renderConnection(
       buildConnection({
         state: "ready_with_pending_reconnect",
         candidate: buildCandidate(),
       }),
-      { permissions: [] },
+      [],
     );
-    expect(view.getByText(/Only project admins/)).toBeTruthy();
-    expect(view.queryByText(/running steps/)).toBeNull();
-    expect(apiState.usageCalls).toEqual([]);
+    expect(
+      await dialog(view).findByText("Used by 1 steps. 3 running steps."),
+    ).toBeTruthy();
+    expect(view.queryByText(/will fail and won't retry/)).toBeNull();
+    expect(view.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(apiState.usageCalls).toEqual([CONNECTION_ID]);
   });
 
   test("reloading a changed connection never reuses the old connection's impact", async () => {
@@ -134,32 +155,15 @@ describe("managed connection usage impact", () => {
     apiState.usageResult = new Promise((resolve) => {
       resolveOld = resolve;
     });
-    const view = renderPanel(
-      buildConnection({
-        state: "ready_with_pending_reconnect",
-        candidate: buildCandidate(),
-      }),
-    );
+    const view = renderConnection();
     const replacementId = parseUuidV7("0198f2c4-0000-7000-8000-000000000009");
-    apiState.confirmResult = {
-      data: null,
-      error: problem(409, "CONFLICT", "The connection changed."),
-    };
-    apiState.listResult = {
-      data: [
-        buildConnection({
-          id: replacementId,
-          state: "ready_with_pending_reconnect",
-          candidate: buildCandidate(),
-        }),
-      ],
-      error: null,
-    };
     apiState.usageResult = Promise.resolve({
       data: { steps: [], liveRuns: 8 },
       error: null,
     });
-    fireEvent.click(view.getByRole("button", { name: "Confirm" }));
+    view.navigate({
+      mcpConnections: [buildConnection({ id: replacementId })],
+    });
     expect(await view.findByText(/8 running steps/)).toBeTruthy();
     resolveOld({ data: usage, error: null });
     await waitFor(() => {

@@ -284,7 +284,7 @@ describe("StepDetailDialog MCP servers", () => {
     const link = view.baseElement.querySelector(
       '[data-testid="mcp-server-notion"] a',
     );
-    expect(link?.getAttribute("href")).toBe("/tester/demo/settings");
+    expect(link?.getAttribute("href")).toBe("/tester/demo/settings/connections");
     expect(connectionsApi.calls).toBe(1);
   });
 

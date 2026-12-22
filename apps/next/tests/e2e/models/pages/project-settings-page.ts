@@ -1,6 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 import { assertPageUrl } from "./page-url";
-import { type ProjectRouteLocation, parseProjectRoute } from "./project-route";
+import {
+  type ProjectRouteLocation,
+  parseProjectRoute,
+  projectRoutePath,
+} from "./project-route";
 import { InviteCollaboratorDialog } from "../components/invite-collaborator-dialog";
 import { ProjectNav } from "../components/project-nav";
 
@@ -22,7 +26,15 @@ export class ProjectSettingsPage {
     return new ProjectSettingsPage(page, location);
   }
 
+  async goToConnections(): Promise<void> {
+    await this.page.goto(`${projectRoutePath(this.location)}/settings/connections`);
+  }
+
   async openInviteDialog(): Promise<InviteCollaboratorDialog> {
+    const membersPath = `${projectRoutePath(this.location)}/settings/members`;
+    if (new URL(this.page.url()).pathname !== membersPath) {
+      await this.page.goto(membersPath);
+    }
     const dialog = this.page.getByRole("dialog", {
       name: "Invite Collaborator",
     });

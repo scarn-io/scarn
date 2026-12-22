@@ -230,7 +230,21 @@ describe("managed connection redaction", () => {
     );
     fake.faults = {};
 
-    expect(location.searchParams.get("error")).not.toBeNull();
+    expect(location.pathname).toBe("/connected");
+    expect(location.searchParams.get("status")).toBe("error");
+    expect([...location.searchParams.keys()].sort()).toEqual([
+      "backTo",
+      "service",
+      "status",
+    ]);
+    expect(location.toString()).not.toContain("invalid_client");
+    const backTo = location.searchParams.get("backTo") ?? "";
+    expect(backTo.startsWith("/")).toBe(true);
+    expect(backTo.startsWith("//")).toBe(false);
+    const back = new URL(backTo, location);
+    expect(back.origin).toBe(location.origin);
+    expect(back.pathname).toMatch(/\/settings\/connections$/u);
+    expect([...back.searchParams.entries()]).toEqual([["service", "notion"]]);
     const verifier =
       fake.callsTo("token").at(-1)?.params["code_verifier"] ?? "";
     expect(verifier.length).toBeGreaterThan(20);
@@ -250,7 +264,12 @@ describe("managed connection redaction", () => {
       ["events", JSON.stringify(events)],
       ["logs", logs.slice(logsBefore).join("\n")],
     ] as const) {
-      expectFreeOf(label, text, [code, state, verifier]);
+      expectFreeOf(label, text, [
+        code,
+        state,
+        verifier,
+        ...fake.issuedTokens,
+      ]);
     }
   });
 

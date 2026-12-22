@@ -114,7 +114,7 @@ export function ProjectDeliveriesPanel({ projectId }: { projectId: string }) {
   return (
     <Stack spacing={2}>
       <Breadcrumbs aria-label="Breadcrumb">
-        <Link component={NextLink} href={buildPath("settings")}>
+        <Link component={NextLink} href={buildPath("settings", "connections")}>
           Settings
         </Link>
         <Typography color="text.primary" aria-current="page">

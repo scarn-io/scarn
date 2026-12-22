@@ -31,9 +31,8 @@ export type ProjectArtifactsData = {
  * list fetch and seeds this hook via `initialArtifacts`/`initialHasMore`.
  * Deletes are applied optimistically to local state — no refetch.
  *
- * Error-handling mirrors `project-integrations-panel.tsx`'s convention
- * (destructure `{ error }` from the treaty response and surface it via
- * `parseApiError`), not `use-task-run-artifacts.ts`'s read-side
+ * Error-handling destructures `{ error }` from the treaty response and surfaces
+ * it via `parseApiError`, rather than `use-task-run-artifacts.ts`'s read-side
  * try/catch-plus-shape-guard style, since this hook's calls are pure
  * mutations with a single well-known response shape.
  */

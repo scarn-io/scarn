@@ -72,9 +72,11 @@ export function githubReadinessAction(status: IntegrationRuleStatus): string {
 export function GitHubReadiness({
   projectId,
   statuses,
+  canConnect = true,
 }: {
   projectId: string;
   statuses: readonly IntegrationRuleStatus[];
+  canConnect?: boolean;
 }) {
   const waiting = statuses.filter(
     (status) => status.kind === "github_app" && !status.ready,
@@ -98,7 +100,8 @@ export function GitHubReadiness({
                   ? "GitHub needs additional permissions."
                   : `Missing event access: ${status.missingEvents.join(", ") || status.event}.`}
           </Typography>
-          {status.missingIntegration ? (
+          {status.missingIntegration &&
+          !canConnect ? null : status.missingIntegration ? (
             <Link href={githubInstallHref({ projectId })} variant="caption">
               Connect GitHub
             </Link>

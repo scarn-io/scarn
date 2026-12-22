@@ -79,7 +79,7 @@ describe("managed connection lifecycle", () => {
   );
 
   serialTest(
-    "the callback stores a candidate and returns to settings",
+    "the callback stores a candidate and returns a pending receipt",
     async () => {
       const response = await app.handle(
         new Request(state.callbackUrl, { headers: state.owner.authHeaders }),
@@ -89,9 +89,17 @@ describe("managed connection lifecycle", () => {
       expect(response.headers.get("cache-control")).toBe("no-store");
       expect(response.headers.get("referrer-policy")).toBe("no-referrer");
       const location = new URL(response.headers.get("location") ?? "");
-      expect(location.pathname).toMatch(/\/settings$/u);
-      expect([...location.searchParams.entries()]).toEqual([
-        ["connection", state.connectionId],
+      expect(location.pathname).toBe("/connected");
+      expect(location.searchParams.get("service")).toBe("notion");
+      expect(location.searchParams.get("status")).toBe("pending");
+      const back = new URL(location.searchParams.get("backTo") ?? "", location);
+      expect(back.origin).toBe(MANAGED_CONNECTION_APP_URL);
+      expect(back.pathname).toMatch(/\/settings\/connections$/u);
+      expect([...back.searchParams.entries()]).toEqual([["service", "notion"]]);
+      expect([...location.searchParams.keys()].sort()).toEqual([
+        "backTo",
+        "service",
+        "status",
       ]);
       expect(fake.callsTo("token")).toHaveLength(1);
     },

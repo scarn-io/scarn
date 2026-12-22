@@ -22,10 +22,9 @@ import {
   redirectToProjectsNew,
   type GitHubInstallFlowDeps,
 } from "./github-install-flow";
-import { appRedirectUrl } from "./app-redirect";
+import { appRedirectUrl, connectionCompletionUrl } from "./app-redirect";
 import { createGitHubInstallationRepoRoutes } from "./github-installation-repos";
 import {
-  InstallStateError,
   safeReturnToPath,
   signInstallState,
   verifyInstallState,
@@ -186,8 +185,9 @@ export const createGitHubIntegrationRoutes = (
         const state = url.searchParams.get("state");
         if (!installationId || !state) {
           return Response.redirect(
-            appRedirectUrl(appContext, request, "/", {
-              error: "missing_params",
+            connectionCompletionUrl(appContext, request, {
+              service: "github",
+              status: "error",
             }),
             302,
           );
@@ -196,11 +196,12 @@ export const createGitHubIntegrationRoutes = (
         let claims;
         try {
           claims = verifyInstallState(state);
-        } catch (error) {
-          const reason =
-            error instanceof InstallStateError ? error.reason : "invalid_state";
+        } catch {
           return Response.redirect(
-            appRedirectUrl(appContext, request, "/", { error: reason }),
+            connectionCompletionUrl(appContext, request, {
+              service: "github",
+              status: "error",
+            }),
             302,
           );
         }

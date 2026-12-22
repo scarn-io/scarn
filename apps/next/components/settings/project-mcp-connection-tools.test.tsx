@@ -13,14 +13,31 @@ import {
   cleanup,
   fireEvent,
   problem,
-  renderPanel,
+  NOTION_CONNECTOR,
+  refreshes,
   resetHarness,
   waitFor,
 } from "./project-mcp-connections-panel-test-support";
+import { renderConnections } from "./connections/key-parity-test-support";
 
 setDefaultTimeout(15_000);
 
-const RUNNER = ["secrets:read", "secrets:write", "executions:write"];
+const RUNNER = [
+  "secrets:read",
+  "secrets:write",
+  "settings:write",
+  "executions:write",
+];
+
+const renderConnection = (
+  connection: ReturnType<typeof buildConnection>,
+  { permissions = RUNNER }: { permissions?: string[] } = {},
+) =>
+  renderConnections(
+    "service=notion",
+    { mcpConnections: [connection], connectors: [NOTION_CONNECTOR] },
+    permissions,
+  );
 
 const TOOLS = {
   data: {
@@ -61,7 +78,7 @@ describe("ProjectMcpConnectionTools", () => {
 
   test("shows the tool count, expandable to names, descriptions, read-only and structured-output badges", async () => {
     apiState.toolsResults = [TOOLS];
-    const view = renderPanel(buildConnection(), { permissions: RUNNER });
+    const view = renderConnection(buildConnection());
 
     await waitFor(() => {
       expect(view.getByText("Working — 2 tools available")).toBeTruthy();
@@ -83,7 +100,7 @@ describe("ProjectMcpConnectionTools", () => {
 
   test("members without executions:write see the card without the tool list", () => {
     apiState.toolsResults = [TOOLS];
-    const view = renderPanel(buildConnection(), {
+    const view = renderConnection(buildConnection(), {
       permissions: ["secrets:read", "secrets:write"],
     });
 
@@ -96,7 +113,7 @@ describe("ProjectMcpConnectionTools", () => {
 
   test("doesn't list tools when reconnect is required", () => {
     apiState.toolsResults = [TOOLS];
-    const view = renderPanel(
+    const view = renderConnection(
       buildConnection({
         state: "reconnect_required",
         reasonCode: "refresh_failed",
@@ -105,11 +122,11 @@ describe("ProjectMcpConnectionTools", () => {
     );
 
     expect(
-      view.getByText(
+      view.getAllByText(
         "Notion stopped accepting this connection. Reconnect to keep using it.",
       ),
     ).toBeTruthy();
-    expect(view.getByRole("button", { name: "Reconnect" })).toBeTruthy();
+    expect(view.getByRole("button", { name: "Reconnect notion" })).toBeTruthy();
     expect(toolCalls()).toBe(0);
   });
 
@@ -125,7 +142,7 @@ describe("ProjectMcpConnectionTools", () => {
       },
       TOOLS,
     ];
-    const view = renderPanel(buildConnection(), { permissions: RUNNER });
+    const view = renderConnection(buildConnection());
 
     await waitFor(() => {
       expect(
@@ -152,7 +169,7 @@ describe("ProjectMcpConnectionTools", () => {
       }),
     };
     apiState.toolsResults = [busy, TOOLS];
-    const view = renderPanel(buildConnection(), { permissions: RUNNER });
+    const view = renderConnection(buildConnection());
 
     await waitFor(() => {
       expect(view.getByText("Working — 2 tools available")).toBeTruthy();
@@ -171,7 +188,7 @@ describe("ProjectMcpConnectionTools", () => {
         }),
       },
     ];
-    const view = renderPanel(buildConnection(), { permissions: RUNNER });
+    const view = renderConnection(buildConnection());
 
     await waitFor(() => {
       expect(
@@ -181,29 +198,30 @@ describe("ProjectMcpConnectionTools", () => {
     expect(toolCalls()).toBe(2);
   });
 
-  test("a not-ready connection reloads and shows the reconnect UI", async () => {
+  test("a not-ready connection refreshes server props and shows the reconnect UI", async () => {
     apiState.toolsResults = [
       {
         data: null,
         error: problem(409, "MANAGED_CONNECTION_NOT_READY", "not ready"),
       },
     ];
-    apiState.listResult = {
-      data: [
+    const view = renderConnection(buildConnection());
+    await waitFor(() => {
+      expect(refreshes.length).toBeGreaterThan(0);
+    });
+    view.navigate({
+      mcpConnections: [
         buildConnection({
           state: "reconnect_required",
           reasonCode: "refresh_failed",
         }),
       ],
-      error: null,
-    };
-    const view = renderPanel(buildConnection(), { permissions: RUNNER });
+    });
 
     await waitFor(() => {
-      expect(view.getByText("Reconnect required")).toBeTruthy();
+      expect(view.getAllByText("Reconnect required").length).toBeGreaterThan(0);
     });
-    expect(apiState.calls).toContainEqual({ route: "list" });
-    expect(view.getByRole("button", { name: "Reconnect" })).toBeTruthy();
+    expect(view.getByRole("button", { name: "Reconnect notion" })).toBeTruthy();
     expect(view.queryByText(/list tools/)).toBeNull();
   });
 });

@@ -15,9 +15,11 @@ type UsageState =
 export function ProjectMcpConnectionUsage({
   projectId,
   connectionId,
+  showDisconnectImpact = true,
 }: {
   projectId: string;
   connectionId: string;
+  showDisconnectImpact?: boolean;
 }) {
   const buildPath = useProjectPath();
   const [state, setState] = useState<UsageState>({ kind: "loading" });
@@ -67,8 +69,10 @@ export function ProjectMcpConnectionUsage({
   return (
     <Stack spacing={1}>
       <Typography variant="body2">
-        Used by {usage.steps.length} steps. {usage.liveRuns} running steps will
-        fail and won&apos;t retry.
+        Used by {usage.steps.length} steps.{" "}
+        {showDisconnectImpact
+          ? `${String(usage.liveRuns)} running steps will fail and won't retry.`
+          : `${String(usage.liveRuns)} running steps.`}
       </Typography>
       {usage.steps.length > 0 ? (
         <Stack component="ul" spacing={0.5} sx={{ my: 0, pl: 2 }}>

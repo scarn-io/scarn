@@ -1,20 +1,8 @@
 "use client";
 
-import {
-  Alert,
-  Button,
-  Card,
-  CardContent,
-  Chip,
-  IconButton,
-  Link,
-  Stack,
-  Typography,
-} from "@mui/material";
-import DeleteIcon from "@mui/icons-material/Delete";
+import { Alert, Chip, Link, Stack, Typography } from "@mui/material";
 import GitHubIcon from "@mui/icons-material/GitHub";
 import SourceOutlinedIcon from "@mui/icons-material/SourceOutlined";
-import SyncIcon from "@mui/icons-material/Sync";
 import type { CredentialPlatform } from "@/components/integrations/credential-platforms";
 import type { ImportSchedule } from "@/components/integrations/import-schedules";
 import { IntegrationImportSchedule } from "@/components/integrations/integration-import-schedule";
@@ -145,8 +133,7 @@ function ContentsApprovalPrompt({
       {repoAccess.contents === "none"
         ? "Runs can't use this GitHub App for repo access yet."
         : "Runs can read repos through this GitHub App but can't push yet."}{" "}
-      An owner of the
-      GitHub account needs to approve the App&apos;s new{" "}
+      An owner of the GitHub account needs to approve the App&apos;s new{" "}
       <strong>Contents: read and write</strong> permission in GitHub.{" "}
       <Link
         href={repoAccess.installationSettingsUrl}
@@ -192,127 +179,88 @@ function RepoAccessSection({
 const statusColor = (status: ProjectIntegrationView["status"]) =>
   status === "active" ? "success" : status === "error" ? "error" : "default";
 
-export function ProjectIntegrationCard({
+/** Headerless integration details; schedules are informational, never mutation controls. */
+export function ProjectIntegrationDetails({
   integration,
-  isSyncing,
-  disabled,
   importSchedules,
-  onSync,
-  onRemove,
   waitingAutomations = [],
+  canWrite = true,
 }: {
   integration: ProjectIntegrationView;
-  isSyncing: boolean;
-  disabled: boolean;
-  /** The schedule rules importing this integration's issues. */
   importSchedules: readonly ImportSchedule[];
-  onSync: () => void;
-  onRemove: () => void;
   waitingAutomations?: ProjectReadiness["automations"];
+  canWrite?: boolean;
 }) {
   const summary = integrationSummary(integration);
   return (
-    <Card variant="outlined">
-      <CardContent>
-        <Stack
-          direction={{ xs: "column", md: "row" }}
-          spacing={2}
-          justifyContent="space-between"
-          alignItems={{ md: "center" }}
-        >
-          <Stack spacing={0.75}>
-            <Stack direction="row" spacing={1} alignItems="center">
-              {integration.kind === "github_app" ||
-              integration.kind === "github_token" ? (
-                <GitHubIcon fontSize="small" />
-              ) : integration.kind === "bitbucket" ? (
-                <SourceOutlinedIcon fontSize="small" />
-              ) : null}
-              <Typography variant="subtitle1">{summary.title}</Typography>
-              <Chip
-                size="small"
-                color={statusColor(integration.status)}
-                label={integration.status}
+    <Stack spacing={0.75}>
+      <Stack direction="row" spacing={1} alignItems="center">
+        {integration.kind === "github_app" ||
+        integration.kind === "github_token" ? (
+          <GitHubIcon fontSize="small" />
+        ) : integration.kind === "bitbucket" ? (
+          <SourceOutlinedIcon fontSize="small" />
+        ) : null}
+        <Typography variant="subtitle1">{summary.title}</Typography>
+        <Chip
+          size="small"
+          color={statusColor(integration.status)}
+          label={integration.status}
+        />
+      </Stack>
+      {summary.subtitle ? (
+        <Typography variant="caption" color="text.secondary">
+          {summary.subtitle}
+        </Typography>
+      ) : null}
+      <Typography variant="caption" color="text.secondary">
+        {summary.method}
+      </Typography>
+      <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+        {summary.chips}
+      </Stack>
+      <Typography variant="caption" color="text.secondary">
+        {integration.lastSyncedAt
+          ? `Last synced ${new Date(integration.lastSyncedAt).toLocaleString()}`
+          : "Never synced"}
+      </Typography>
+      {integration.lastError ? (
+        <Typography variant="caption" color="error">
+          {integration.lastError.length > 300
+            ? `${integration.lastError.slice(0, 300)}…`
+            : integration.lastError}
+        </Typography>
+      ) : null}
+      {integration.kind === "jira" || integration.kind === "github_token" ? (
+        <IntegrationImportSchedule
+          integration={integration}
+          schedules={importSchedules}
+        />
+      ) : null}
+      {integration.kind === "github_app" ? (
+        <RepoAccessSection
+          scope={integration.externalScope}
+          repoAccess={integration.repoAccess}
+        />
+      ) : null}
+      {integration.kind === "github_app" && waitingAutomations.length > 0 ? (
+        <Stack spacing={1}>
+          <Typography variant="body2">Automations waiting on GitHub</Typography>
+          {waitingAutomations.map((automation) => (
+            <Stack key={automation.id}>
+              <Typography variant="caption">
+                {automation.title ?? automation.key} · {automation.key}
+                {automation.enabled ? "" : " · disabled"}
+              </Typography>
+              <GitHubReadiness
+                projectId={integration.projectId}
+                statuses={automation.statuses}
+                canConnect={canWrite}
               />
             </Stack>
-            {summary.subtitle ? (
-              <Typography variant="caption" color="text.secondary">
-                {summary.subtitle}
-              </Typography>
-            ) : null}
-            <Typography variant="caption" color="text.secondary">
-              {summary.method}
-            </Typography>
-            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-              {summary.chips}
-            </Stack>
-            <Typography variant="caption" color="text.secondary">
-              {integration.lastSyncedAt
-                ? `Last synced ${new Date(integration.lastSyncedAt).toLocaleString()}`
-                : "Never synced"}
-            </Typography>
-            {integration.lastError ? (
-              <Typography variant="caption" color="error">
-                {integration.lastError.length > 300
-                  ? `${integration.lastError.slice(0, 300)}…`
-                  : integration.lastError}
-              </Typography>
-            ) : null}
-            {integration.kind === "jira" ||
-            integration.kind === "github_token" ? (
-              <IntegrationImportSchedule
-                integration={integration}
-                schedules={importSchedules}
-              />
-            ) : null}
-            {integration.kind === "github_app" ? (
-              <RepoAccessSection
-                scope={integration.externalScope}
-                repoAccess={integration.repoAccess}
-              />
-            ) : null}
-            {integration.kind === "github_app" &&
-            waitingAutomations.length > 0 ? (
-              <Stack spacing={1}>
-                <Typography variant="body2">
-                  Automations waiting on GitHub
-                </Typography>
-                {waitingAutomations.map((automation) => (
-                  <Stack key={automation.id}>
-                    <Typography variant="caption">
-                      {automation.title ?? automation.key} · {automation.key}
-                      {automation.enabled ? "" : " · disabled"}
-                    </Typography>
-                    <GitHubReadiness
-                      projectId={integration.projectId}
-                      statuses={automation.statuses}
-                    />
-                  </Stack>
-                ))}
-              </Stack>
-            ) : null}
-          </Stack>
-          <Stack direction="row" spacing={1} alignItems="center">
-            <Button
-              variant="outlined"
-              startIcon={<SyncIcon />}
-              onClick={onSync}
-              loading={isSyncing}
-              disabled={disabled && !isSyncing}
-            >
-              Sync now
-            </Button>
-            <IconButton
-              aria-label="Remove integration"
-              color="error"
-              onClick={onRemove}
-              disabled={disabled}
-            >
-              <DeleteIcon />
-            </IconButton>
-          </Stack>
+          ))}
         </Stack>
-      </CardContent>
-    </Card>
+      ) : null}
+    </Stack>
   );
 }

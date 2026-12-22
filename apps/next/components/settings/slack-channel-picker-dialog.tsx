@@ -42,6 +42,7 @@ export function SlackChannelPickerDialog({
   error,
   onClose,
   onSave,
+  inline = false,
 }: {
   open: boolean;
   projectId: string;
@@ -52,6 +53,7 @@ export function SlackChannelPickerDialog({
   error: string | null;
   onClose: () => void;
   onSave: (channels: SlackChannelChoice[]) => void;
+  inline?: boolean;
 }) {
   const [options, setOptions] = useState<SlackChannelOption[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -110,8 +112,8 @@ export function SlackChannelPickerDialog({
     );
   };
 
-  return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+  const content = (
+    <>
       <DialogTitle>Choose Slack channels</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
@@ -201,6 +203,15 @@ export function SlackChannelPickerDialog({
           {saving ? "Saving…" : "Save channels"}
         </Button>
       </DialogActions>
+    </>
+  );
+  return inline ? (
+    <Stack role="region" aria-label="Choose Slack channels">
+      {content}
+    </Stack>
+  ) : (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+      {content}
     </Dialog>
   );
 }

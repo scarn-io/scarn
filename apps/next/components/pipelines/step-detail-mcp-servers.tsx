@@ -114,7 +114,11 @@ function ConnectionAuthStatus({
           until then.
         </Typography>
       ) : null}
-      <Link component={NextLink} href={projectPath("settings")} variant="body2">
+      <Link
+        component={NextLink}
+        href={projectPath("settings", "connections")}
+        variant="body2"
+      >
         Manage in project settings
       </Link>
     </Stack>

@@ -15,7 +15,7 @@ void mock.module("./project-event-api", () => ({
 }));
 const { GitHubReadiness, githubReadinessAction, useProjectReadiness } =
   await import("./github-readiness");
-const { ProjectIntegrationCard } =
+const { ProjectIntegrationDetails } =
   await import("../settings/project-integration-card");
 
 const status: IntegrationRuleStatus = {
@@ -189,13 +189,9 @@ describe("GitHub readiness", () => {
     expect(view.queryByText("Ready")).toBeNull();
   });
 
-  test("GitHub App card shows waiting automation, token card does not", () => {
+  test("GitHub App details show waiting automation, token details do not", () => {
     const props = {
-      isSyncing: false,
-      disabled: false,
       importSchedules: [],
-      onSync: () => {},
-      onRemove: () => {},
       waitingAutomations: [
         {
           id: "automation-id",
@@ -218,7 +214,7 @@ describe("GitHub readiness", () => {
       createdAt: "2026-01-01",
     };
     const view = render(
-      <ProjectIntegrationCard {...props} integration={integration} />,
+      <ProjectIntegrationDetails {...props} integration={integration} />,
     );
     expect(view.getByText("CI follow-up · ci")).toBeTruthy();
     view.rerender(
@@ -228,7 +224,7 @@ describe("GitHub readiness", () => {
         projectId="project-id"
         isMember
       >
-        <ProjectIntegrationCard
+        <ProjectIntegrationDetails
           {...props}
           integration={{ ...integration, kind: "github_token" }}
         />

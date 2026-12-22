@@ -2,7 +2,7 @@ import { DrizzleAuthUserRepo, getIdentityAuth } from "@scarn/identity";
 import type { AppContext } from "@scarn/core/lib/di";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { fetchInstallationMetadata } from "@scarn/core/integrations/github-installation/infra/fetch-installation-metadata";
-import { appOrigin, appRedirectUrl } from "./app-redirect";
+import { appOrigin, appRedirectUrl, connectionCompletionUrl } from "./app-redirect";
 import { safeReturnToPath } from "./install-state";
 
 /**
@@ -48,7 +48,14 @@ export const redirectToProject = async (
 ): Promise<Response> => {
   const path = await resolveProjectSettingsPath(appContext, projectId);
   return Response.redirect(
-    appRedirectUrl(appContext, request, path, params),
+    connectionCompletionUrl(appContext, request, {
+      service: "github",
+      status: params["integration"] === "connected" ? "ok" : "error",
+      backTo: path === "/" ? "/dashboard" : `${path}/connections`,
+      ...(params["integration"] === "no_repositories"
+        ? { reason: "no_repositories" as const }
+        : {}),
+    }),
     302,
   );
 };

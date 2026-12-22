@@ -115,7 +115,9 @@ describe("managed consent permission changes", () => {
         callbackUrl,
         admin.authHeaders,
       );
-      expect(location.searchParams.get("error")).toBe("invalid_callback");
+      expect(location.pathname).toBe("/connected");
+      expect(location.searchParams.get("status")).toBe("error");
+      expect(location.searchParams.has("error")).toBe(false);
       expect(fake.callsTo("token")).toHaveLength(tokenCalls);
       const events = await getDb()
         .select()
@@ -149,7 +151,9 @@ describe("managed consent permission changes", () => {
         callbackUrl,
         owner.authHeaders,
       );
-      expect(location.searchParams.get("error")).toBeNull();
+      expect(location.pathname).toBe("/connected");
+      expect(location.searchParams.get("status")).toBe("pending");
+      expect(location.searchParams.has("error")).toBe(false);
     });
 
     test(`${path}: cleanup failure rolls back membership and candidate deletion`, async () => {
@@ -312,6 +316,8 @@ describe("managed consent permission changes", () => {
     await setRole(owner, projectId, admin, "admin");
     expect(await attemptsOf(connectionId)).toEqual(before);
     const { location } = await harness.callback(callbackUrl, admin.authHeaders);
-    expect(location.searchParams.get("error")).toBeNull();
+    expect(location.pathname).toBe("/connected");
+    expect(location.searchParams.get("status")).toBe("pending");
+    expect(location.searchParams.has("error")).toBe(false);
   });
 });

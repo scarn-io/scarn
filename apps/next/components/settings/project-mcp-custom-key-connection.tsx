@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   Alert,
   Button,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
@@ -129,16 +128,18 @@ const draftFor = (
  * Adds a custom key connection, or changes `connection` (its name is then
  * fixed). `onSaved` gets the connection as the API returned it.
  */
-export function CustomKeyConnectionDialog({
+export function CustomKeyConnectionBody({
   projectId,
   connection,
   onClose,
   onSaved,
+  onSavingChange,
 }: {
   projectId: string;
   connection?: ManagedConnectionContract;
   onClose: () => void;
   onSaved: (connection: CustomKeyConnectionContract) => void;
+  onSavingChange?: (saving: boolean) => void;
 }) {
   const [name, setName] = useState(connection?.name ?? "");
   const [url, setUrl] = useState(connection?.resource ?? "");
@@ -159,12 +160,33 @@ export function CustomKeyConnectionDialog({
     ]),
   );
   const nameValid = CONNECTION_NAME_PATTERN.test(name);
-  const rowsValid = rows.every(
-    (row) => row.name.trim() !== "" && row.template.trim() !== "",
-  );
+  const urlValid = (() => {
+    try {
+      const parsed = new URL(url.trim());
+      return (
+        parsed.protocol === "https:" &&
+        !parsed.username &&
+        !parsed.password &&
+        !parsed.search &&
+        !parsed.hash
+      );
+    } catch {
+      return false;
+    }
+  })();
+  const rowsValid =
+    rows.every(
+      (row) =>
+        /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u.test(row.name.trim()) &&
+        row.template.trim() !== "" &&
+        !/[\r\n]/u.test(row.template) &&
+        !/[{}]/u.test(row.template.replace(PLACEHOLDER_PATTERN, "")),
+    ) &&
+    new Set(rows.map((row) => row.name.trim().toLowerCase())).size ===
+      rows.length;
   const canSave =
     nameValid &&
-    url.trim() !== "" &&
+    urlValid &&
     rows.length > 0 &&
     rowsValid &&
     fieldNames.length > 0 &&
@@ -179,8 +201,10 @@ export function CustomKeyConnectionDialog({
   };
 
   const save = () => {
+    if (!canSave || isSaving) return;
     setError(null);
     setIsSaving(true);
+    onSavingChange?.(true);
     void saveCustomKeyConnection(projectId, {
       name,
       url: url.trim(),
@@ -208,17 +232,13 @@ export function CustomKeyConnectionDialog({
       })
       .finally(() => {
         setIsSaving(false);
+        onSavingChange?.(false);
       });
   };
 
   return (
-    <Dialog
-      open
-      onClose={isSaving ? undefined : onClose}
-      maxWidth="sm"
-      fullWidth
-    >
-      <DialogTitle>
+    <>
+      <DialogTitle id="connection-dialog-title">
         {connection
           ? `Change the ${connection.label} connection`
           : "Add a custom key connection"}
@@ -252,6 +272,8 @@ export function CustomKeyConnectionDialog({
             placeholder="https://mcp.example.com/mcp"
             value={url}
             disabled={isSaving}
+            error={url !== "" && !urlValid}
+            helperText="HTTPS URL without a query, fragment or credentials."
             onChange={(event) => {
               setUrl(event.target.value);
             }}
@@ -356,6 +378,6 @@ export function CustomKeyConnectionDialog({
           Save connection
         </Button>
       </DialogActions>
-    </Dialog>
+    </>
   );
 }

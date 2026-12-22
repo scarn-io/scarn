@@ -5,7 +5,8 @@ import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { GitHubInstallationEntity } from "@scarn/core/integrations/github-installation/domain/github-installation-entity";
 import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-installation/application/github-installation-repo";
 import { apiErrorHandler } from "../error-handler";
-import type { GitHubInstallFlowDeps } from "./github-install-flow";
+import { redirectToProject, type GitHubInstallFlowDeps } from "./github-install-flow";
+import { connectionCompletionUrl } from "./app-redirect";
 import { createGitHubIntegrationRoutes } from "./github-integration";
 import { signInstallState, verifyInstallState } from "./install-state";
 
@@ -215,7 +216,7 @@ describe("GitHub App install round-trip (intent: create)", () => {
       );
     });
 
-    test("an invalid state redirects to the app root with the error", async () => {
+    test("an invalid state redirects to a generic app completion error", async () => {
       const res = await buildInstallApp({ appUrl }).handle(
         new Request(
           "https://api.scarn.io/integrations/github/callback?installation_id=42&state=bogus",
@@ -225,18 +226,22 @@ describe("GitHub App install round-trip (intent: create)", () => {
       expect(res.status).toBe(302);
       const location = new URL(res.headers.get("location") ?? "");
       expect(location.origin).toBe(appUrl);
-      expect(location.pathname).toBe("/");
-      expect(location.searchParams.get("error")).toBeTruthy();
+      expect(location.pathname).toBe("/connected");
+      expect(location.searchParams.get("status")).toBe("error");
+      expect(location.searchParams.get("service")).toBe("github");
+      expect(location.searchParams.get("backTo")).toBe("/dashboard");
+      expect(location.searchParams.has("error")).toBe(false);
     });
 
-    test("missing params redirect to the app root", async () => {
+    test("missing params redirect to completion without leaking input", async () => {
       const res = await buildInstallApp({ appUrl }).handle(
         new Request("https://api.scarn.io/integrations/github/callback"),
       );
 
-      expect(res.headers.get("location")).toBe(
-        "https://app.scarn.io/?error=missing_params",
-      );
+      const location = new URL(res.headers.get("location") ?? "");
+      expect(location.origin + location.pathname).toBe("https://app.scarn.io/connected");
+      expect(location.searchParams.get("status")).toBe("error");
+      expect(location.searchParams.get("backTo")).toBe("/dashboard");
     });
 
     test("a signed-out browser is sent to the app's /login", async () => {
@@ -250,5 +255,61 @@ describe("GitHub App install round-trip (intent: create)", () => {
       expect(res.status).toBe(302);
       expect(res.headers.get("location")).toBe("https://app.scarn.io/login");
     });
+  });
+
+  test("completion URLs use the app origin and only a local Connections backlink", () => {
+    const context = createAppContext({ appUrl: "https://app.scarn.io" });
+    const request = new Request("https://api.scarn.io/callback?token=secret");
+    const location = connectionCompletionUrl(context, request, {
+      service: "github", status: "ok",
+      backTo: "/owner/project/settings/connections?token=secret#secret",
+    });
+    expect(location.origin + location.pathname).toBe("https://app.scarn.io/connected");
+    expect(location.searchParams.get("backTo")).toBe("/owner/project/settings/connections?service=github");
+    expect(location.toString()).not.toContain("secret");
+    for (const backTo of ["https://evil.example", "//evil.example", "/\\evil.example", "/\nevil.example", "/other?token=secret"]) {
+      expect(connectionCompletionUrl(context, request, {
+        service: "slack", status: "error", backTo,
+      }).searchParams.get("backTo")).toBe("/dashboard");
+    }
+  });
+
+  test("project outcomes include success, truthful no-repository warning, and generic failure", async () => {
+    const context = createAppContext({
+      appUrl: "https://app.scarn.io",
+      projectRepo: {
+        load: () => Promise.resolve(null),
+        loadAccess: notImplemented,
+        loadForUpdate: notImplemented,
+        loadMany: notImplemented,
+        listByUser: notImplemented,
+        loadByOrgAndSlug: notImplemented,
+        listSlugsByOrg: notImplemented,
+        create: notImplemented,
+        save: notImplemented,
+      },
+      orgRepo: {
+        load: notImplemented,
+        loadPersonalOrgByOwnerUsername: notImplemented,
+        findByProjectId: () => Promise.resolve(null),
+        loadOwnerUserIdsByOrgId: notImplemented,
+        createPersonalOrg: notImplemented,
+      },
+    });
+    for (const [params, status, reason] of [
+      [{ integration: "connected" }, "ok", null],
+      [{ integration: "no_repositories" }, "error", "no_repositories"],
+      [{ error: "sensitive-provider-error" }, "error", null],
+    ] as const) {
+      const response = await redirectToProject(
+        new Request("https://api.scarn.io/callback"), context, createUuidV7(), params,
+      );
+      const location = new URL(response.headers.get("location") ?? "");
+      expect(location.pathname).toBe("/connected");
+      expect(location.searchParams.get("status")).toBe(status);
+      expect(location.searchParams.get("reason")).toBe(reason);
+      expect(location.searchParams.get("backTo")).toBe("/dashboard");
+      expect(location.toString()).not.toContain("sensitive-provider-error");
+    }
   });
 });

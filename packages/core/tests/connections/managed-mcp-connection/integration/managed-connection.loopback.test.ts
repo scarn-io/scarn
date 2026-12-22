@@ -328,9 +328,11 @@ describe("managed connection loopback completion", () => {
 
     const { location } = await harness.callback(callbackUrl, owner.authHeaders);
 
-    expect(location.pathname).toBe("/");
+    expect(location.pathname).toBe("/connected");
     expect([...location.searchParams.entries()]).toEqual([
-      ["error", "invalid_callback"],
+      ["service", "mcp"],
+      ["status", "error"],
+      ["backTo", "/dashboard"],
     ]);
     await expectUntouched(connectionId);
   });

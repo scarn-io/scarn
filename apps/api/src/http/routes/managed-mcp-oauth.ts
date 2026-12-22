@@ -12,7 +12,7 @@ import {
 import { cimdClientIdentity } from "@scarn/core/connections/managed-mcp-connection/infra/cimd-client-registry";
 import { apiErrorResponseSchema } from "../../contracts";
 import { responseSchemas } from "../response-schemas";
-import { appRedirectUrl } from "./app-redirect";
+import { appRedirectUrl, connectionCompletionUrl } from "./app-redirect";
 import { resolveProjectSettingsPath } from "./github-install-flow";
 
 const getSession = async (
@@ -51,7 +51,7 @@ const redirect = (
  *   session inline (redirecting a signed-out browser to `/login` with no
  *   query string) and is exempt from the `Origin` check: `state` and the
  *   browser-session binding protect it. It always redirects, to the project's
- *   settings page with `?connection=<id>` or a safe `error` code. The query
+ *   connection receipt page with a public outcome only. The query
  *   string is never logged.
  */
 export const createManagedMcpOAuthRoutes = (appContext: AppContext) =>
@@ -102,18 +102,41 @@ export const createManagedMcpOAuthRoutes = (appContext: AppContext) =>
           },
           appContext,
         );
-        if (outcome.status === "candidate_stored") {
-          return redirect(
-            appContext,
-            request,
-            await resolveProjectSettingsPath(appContext, outcome.projectId),
-            { connection: outcome.connectionId },
-          );
-        }
+        const connection =
+          outcome.projectId && outcome.connectionId
+            ? await appContext.managedConnectionRepo.findById(
+                outcome.projectId,
+                outcome.connectionId,
+              )
+            : null;
+        const preset = connection?.preset;
+        const service = connection
+          ? preset &&
+            appContext.managedConnectionPresets.resolve(preset).status !==
+              "unknown"
+            ? preset
+            : `custom-${connection.id}`
+          : "mcp";
         const path =
           outcome.projectId === null
             ? "/"
             : await resolveProjectSettingsPath(appContext, outcome.projectId);
-        return redirect(appContext, request, path, { error: outcome.error });
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: connectionCompletionUrl(appContext, request, {
+              service,
+              status:
+                outcome.status === "candidate_stored" ? "pending" : "error",
+              backTo: path === "/" ? "/dashboard" : `${path}/connections`,
+              ...(outcome.status === "failed" &&
+              outcome.error === "access_denied"
+                ? { reason: "cancelled" as const }
+                : {}),
+            }).toString(),
+            "cache-control": "no-store",
+            "referrer-policy": "no-referrer",
+          },
+        });
       },
     );

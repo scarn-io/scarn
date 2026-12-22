@@ -229,7 +229,9 @@ describe("managed connection dynamic client registration", () => {
       started.owner.authHeaders,
     );
 
-    expect(location.searchParams.get("error")).toBe("client_configuration");
+    expect(location.pathname).toBe("/connected");
+    expect(location.searchParams.get("status")).toBe("error");
+    expect(location.searchParams.has("error")).toBe(false);
     const [attempt] = await getDb()
       .select({ failureCode: managedOAuthAttempts.failureCode })
       .from(managedOAuthAttempts)

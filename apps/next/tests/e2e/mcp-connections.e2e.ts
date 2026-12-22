@@ -33,7 +33,8 @@ test.fixme("an admin connects Notion, confirms the candidate, then disconnects",
     gitUrl: `https://github.com/example/mcp-connections-e2e-${crypto.randomUUID()}`,
     description: "Connects a project to the fake Notion provider.",
   });
-  await projectPage.projectNav.goToSettings();
+  const settingsPage = await projectPage.projectNav.goToSettings();
+  await settingsPage.goToConnections();
 
   await page
     .getByRole("region", { name: "Notion connector" })
@@ -45,7 +46,7 @@ test.fixme("an admin connects Notion, confirms the candidate, then disconnects",
     .getByRole("button", { name: "Continue to Notion" })
     .click();
 
-  await page.waitForURL(/\/settings\?connection=[0-9a-f-]{36}$/u);
+  await page.waitForURL(/\/settings\/connections\?connection=[0-9a-f-]{36}$/u);
   const confirmCard = page.getByRole("region", {
     name: "Confirm Notion connection",
   });
@@ -56,7 +57,7 @@ test.fixme("an admin connects Notion, confirms the candidate, then disconnects",
   await confirmCard.getByRole("button", { name: "Confirm" }).click();
 
   await expect(confirmCard).toBeHidden();
-  await expect(page).toHaveURL(/\/settings$/u);
+  await expect(page).toHaveURL(/\/settings\/connections$/u);
   await expect(notionCard(page)).toContainText("Connected");
   await expect(notionCard(page)).toContainText(
     "Connected as Fake User in Fake Workspace",
@@ -89,45 +90,41 @@ test("an admin sees the connector catalog and Notion's connect dialog", async ({
     gitUrl: `https://github.com/example/mcp-connector-catalog-e2e-${crypto.randomUUID()}`,
     description: "Lists the connector catalog in project settings.",
   });
-  await projectPage.projectNav.goToSettings();
+  const settingsPage = await projectPage.projectNav.goToSettings();
+  await settingsPage.goToConnections();
 
-  const datadog = page.getByRole("region", { name: "Datadog connector" });
-  await expect(datadog).toContainText("Personal or service access token");
+  await page.getByRole("link", { name: "Add connection" }).click();
+  const picker = page.getByRole("dialog", { name: "Add connection to project" });
+  const datadog = picker.getByRole("button", { name: /Datadog Tools/u });
   await expect(datadog).not.toContainText("Coming soon");
-  await datadog.getByRole("button", { name: "Connect Datadog" }).click();
+  await datadog.click();
   const datadogDialog = page.getByRole("dialog", { name: "Connect Datadog" });
+  await datadogDialog.getByRole("button", { name: "Personal or service access token", exact: true }).click();
   await expect(
     datadogDialog.getByRole("combobox", { name: "Datadog site" }),
   ).toHaveText("US1");
-  await expect(
-    datadogDialog.getByRole("radio", {
-      name: /Personal or service access token/u,
-    }),
-  ).toBeChecked();
+  await expect(datadogDialog).toContainText("Access token");
   await expect(
     datadogDialog.getByLabel("Access token secret name"),
   ).toHaveValue("DD_ACCESS_TOKEN");
   await expect(
     datadogDialog.getByRole("button", { name: "Save connection" }),
   ).toBeDisabled();
-  await datadogDialog.getByRole("button", { name: "Cancel" }).click();
+  await datadogDialog.getByRole("button", { name: "Back", exact: true }).click();
 
-  const playwright = page.getByRole("region", { name: "Playwright connector" });
-  await expect(playwright).toContainText("Set on each machine");
-  await expect(playwright.getByRole("button")).toHaveCount(0);
+  const playwright = picker.getByRole("button", { name: /Playwright Tools/u });
+  await expect(playwright).toContainText("Not available on this server");
+  await expect(playwright).toBeDisabled();
 
-  await page
-    .getByRole("region", { name: "Notion connector" })
-    .getByRole("button", { name: "Connect Notion" })
-    .click();
+  await picker.getByRole("button", { name: /Notion Tools/u }).click();
   const notionDialog = page.getByRole("dialog", { name: "Connect Notion" });
   await expect(notionDialog).toContainText(SHARED_AUTHORITY_DISCLOSURE);
   await expect(
-    notionDialog.getByRole("button", { name: "Continue to Notion" }),
+    notionDialog.getByRole("button", { name: "Connect", exact: true }),
   ).toBeEnabled();
 });
 
-test("a member without secrets:write sees the connections panel read-only", async ({
+test("a member without settings:write sees Connections read-only", async ({
   browser,
   page,
 }) => {
@@ -139,10 +136,9 @@ test("a member without secrets:write sees the connections panel read-only", asyn
     description: "A writer sees the connections panel without actions.",
   });
   const settingsPage = await projectPage.projectNav.goToSettings();
+  await settingsPage.goToConnections();
   await expect(
-    page
-      .getByRole("region", { name: "Notion connector" })
-      .getByRole("button", { name: "Connect Notion" }),
+    page.getByRole("link", { name: "Add connection" }),
   ).toBeVisible();
   const inviteUrl = await (
     await (
@@ -153,21 +149,19 @@ test("a member without secrets:write sees the connections panel read-only", asyn
   const writer = await createSecondUserContext(browser);
   const invitePage = await goToPage(writer.page, InvitePage, inviteUrl);
   const writerProject = await invitePage.accept();
-  await writerProject.goToSettings();
+  const writerSettings = await writerProject.goToSettings();
+  await writerSettings.goToConnections();
 
   await expect(
-    writer.page.getByText("This project has no connections yet."),
+    writer.page.getByText("Nothing connected yet. A project member with settings access can add a connection."),
   ).toBeVisible();
   await expect(
-    writer.page.getByText(
-      "Only project admins can add, reconnect or disconnect connections.",
-    ),
-  ).toBeVisible();
-  const writerNotion = writer.page.getByRole("region", {
-    name: "Notion connector",
-  });
+    writer.page.getByRole("link", { name: "Add connection" }),
+  ).toHaveCount(0);
+  await writer.page.goto(`${writer.page.url()}?service=notion`);
+  const writerNotion = writer.page.getByRole("dialog", { name: "Notion" });
   await expect(writerNotion).toBeVisible();
-  await expect(writerNotion.getByRole("button")).toHaveCount(0);
+  await expect(writerNotion.getByRole("button", { name: /Connect|Disconnect|Reconnect/u })).toHaveCount(0);
 
   await writer.context.close();
 });

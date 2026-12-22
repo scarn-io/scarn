@@ -60,7 +60,7 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
 
 const { cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
-const { ProjectSlackIntegrationCard } =
+const { SlackIntegrationDetails } =
   await import("./project-slack-integration-card");
 const { ProjectRouteProvider } =
   await import("@/components/project-route-context");
@@ -123,11 +123,11 @@ const renderCard = (
       isMember
       permissions={permissions}
     >
-      <ProjectSlackIntegrationCard
+      <SlackIntegrationDetails
         projectId={PROJECT_ID}
         initialIntegration={integration}
         disabled={false}
-        onRemove={() => {}}
+        canEdit={permissions.includes("integrations:write")}
       />
     </ProjectRouteProvider>,
   );
@@ -137,7 +137,7 @@ const stepDone = (view: ReturnType<typeof renderCard>, index: number) =>
 
 const field = (element: HTMLElement) => element as HTMLInputElement;
 
-describe("ProjectSlackIntegrationCard", () => {
+describe("SlackIntegrationDetails", () => {
   beforeEach(() => {
     apiState.detail = { data: null, error: null };
     apiState.patchResults = [];

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cleanup, render } from "@testing-library/react";
 import { installDom } from "@/tests/support/install-dom";
 import {
-  ProjectIntegrationCard,
+  ProjectIntegrationDetails,
   type ProjectIntegrationView,
 } from "./project-integration-card";
 
@@ -11,11 +11,7 @@ const SETTINGS_URL =
 const APPROVE = /Contents: read and write/;
 
 const props = {
-  isSyncing: false,
-  disabled: false,
   importSchedules: [],
-  onSync: () => {},
-  onRemove: () => {},
 };
 
 const githubApp = (
@@ -36,7 +32,7 @@ const githubApp = (
   createdAt: "2026-01-01",
 });
 
-describe("ProjectIntegrationCard repo access", () => {
+describe("ProjectIntegrationDetails repo access", () => {
   beforeEach(() => {
     installDom();
   });
@@ -44,7 +40,10 @@ describe("ProjectIntegrationCard repo access", () => {
 
   const repoAccessText = (repoAccess: Parameters<typeof githubApp>[0]) => {
     const view = render(
-      <ProjectIntegrationCard {...props} integration={githubApp(repoAccess)} />,
+      <ProjectIntegrationDetails
+        {...props}
+        integration={githubApp(repoAccess)}
+      />,
     );
     return view.getByRole("region", { name: "Repo access" }).textContent;
   };
@@ -69,7 +68,7 @@ describe("ProjectIntegrationCard repo access", () => {
 
   test("is shown only on GitHub App integrations", () => {
     const view = render(
-      <ProjectIntegrationCard
+      <ProjectIntegrationDetails
         {...props}
         integration={{
           id: "integration-id",
@@ -89,7 +88,7 @@ describe("ProjectIntegrationCard repo access", () => {
   });
 });
 
-describe("ProjectIntegrationCard contents approval", () => {
+describe("ProjectIntegrationDetails contents approval", () => {
   beforeEach(() => {
     installDom();
   });
@@ -97,7 +96,7 @@ describe("ProjectIntegrationCard contents approval", () => {
 
   test("asks the owner to approve Contents and links to the installation's settings", () => {
     const view = render(
-      <ProjectIntegrationCard
+      <ProjectIntegrationDetails
         {...props}
         integration={githubApp({
           contents: "none",
@@ -114,7 +113,7 @@ describe("ProjectIntegrationCard contents approval", () => {
 
   test("still asks when only read is granted", () => {
     const view = render(
-      <ProjectIntegrationCard
+      <ProjectIntegrationDetails
         {...props}
         integration={githubApp({
           contents: "read",
@@ -131,7 +130,10 @@ describe("ProjectIntegrationCard contents approval", () => {
       null,
     ]) {
       const view = render(
-        <ProjectIntegrationCard {...props} integration={githubApp(repoAccess)} />,
+        <ProjectIntegrationDetails
+          {...props}
+          integration={githubApp(repoAccess)}
+        />,
       );
       expect(view.queryByText(APPROVE)).toBeNull();
       view.unmount();

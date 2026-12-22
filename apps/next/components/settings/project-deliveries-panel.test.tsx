@@ -132,7 +132,7 @@ describe("project deliveries", () => {
     expect(view.getByText("github · workflow_run · completed")).toBeTruthy();
     expect(
       view.getByRole("link", { name: "Settings" }).getAttribute("href"),
-    ).toBe("/owner/repo/settings");
+    ).toBe("/owner/repo/settings/connections");
     expect(
       view.getByRole("link", { name: "Task →" }).getAttribute("href"),
     ).toBe("/owner/repo/runs/tasks/task-id");

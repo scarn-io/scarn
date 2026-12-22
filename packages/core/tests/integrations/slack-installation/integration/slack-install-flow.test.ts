@@ -69,8 +69,13 @@ describe("Slack install flow", () => {
         code: "round-trip-code",
         state: state ?? "",
       });
-      expect(landed.pathname).toBe("/settings/integrations");
-      expect(landed.searchParams.get("slack")).toBe("connected");
+      expect(landed.pathname).toBe("/connected");
+      expect(landed.searchParams.get("service")).toBe("slack");
+      expect(landed.searchParams.get("status")).toBe("ok");
+      const back = new URL(landed.searchParams.get("backTo") ?? "", landed.origin);
+      expect(back.origin).toBe(landed.origin);
+      expect(back.pathname).toMatch(/^\/[^/]+\/[^/]+\/settings\/connections$/);
+      expect(back.search).toBe("?service=slack");
 
       const [row, ...others] = await installationRows(h.slack.teamId);
       expect(others).toEqual([]);
@@ -99,9 +104,7 @@ describe("Slack install flow", () => {
           firstMentionAccepted: false,
         },
       });
-      expect(landed.searchParams.get("integrationId")).toBe(
-        listed[0]?.id ?? "",
-      );
+      expect(landed.searchParams.has("integrationId")).toBe(false);
       expect(h.analytics.callsFor("slack_app_installed")).toEqual([
         {
           distinctId: owner.userId,
@@ -163,9 +166,9 @@ describe("Slack install flow", () => {
         code: "tampered",
         state: "e30.bm90LWEtc2lnbmF0dXJl",
       });
-      expect(tampered.searchParams.get("slack_error")).toBe(
-        "signature_mismatch",
-      );
+      expect(tampered.searchParams.get("status")).toBe("error");
+      expect(tampered.searchParams.get("backTo")).toBe("/dashboard");
+      expect(tampered.searchParams.has("slack_error")).toBe(false);
 
       const { state } = await h.startInstall(owner, projectId);
       h.slack.oauthCodes.add("not-yours");
@@ -173,20 +176,21 @@ describe("Slack install flow", () => {
         code: "not-yours",
         state: state ?? "",
       });
-      expect(wrongUser.searchParams.get("slack_error")).toBe("actor_mismatch");
+      expect(wrongUser.searchParams.get("status")).toBe("error");
+      expect(wrongUser.searchParams.get("backTo")).toBe("/dashboard");
 
       h.slack.oauthCodes.add("first-use");
       expect(
         (
           await h.callback(owner, { code: "first-use", state: state ?? "" })
-        ).searchParams.get("slack"),
-      ).toBe("connected");
+        ).searchParams.get("status"),
+      ).toBe("ok");
       h.slack.oauthCodes.add("second-use");
       const replayed = await h.callback(owner, {
         code: "second-use",
         state: state ?? "",
       });
-      expect(replayed.searchParams.get("slack_error")).toBe("replayed");
+      expect(replayed.searchParams.get("status")).toBe("error");
       expect(h.slack.callsTo("oauth.v2.access")).toHaveLength(1);
       expect(h.slack.oauthCodes.has("second-use")).toBe(true);
       expect(h.slack.oauthCodes.has("tampered")).toBe(true);
@@ -204,7 +208,7 @@ describe("Slack install flow", () => {
       code: "too-late",
       state: state ?? "",
     });
-    expect(expired.searchParams.get("slack_error")).toBe("expired");
+    expect(expired.searchParams.get("status")).toBe("error");
     expect(await installationRows(h.slack.teamId)).toEqual([]);
   });
 
@@ -221,9 +225,9 @@ describe("Slack install flow", () => {
         state: state ?? "",
       });
 
-      expect(landed.pathname).toBe("/settings/integrations");
-      expect(landed.searchParams.get("slack")).toBe("cancelled");
-      expect(landed.searchParams.get("message")).toBe("Cancelled");
+      expect(landed.pathname).toBe("/connected");
+      expect(landed.searchParams.get("status")).toBe("error");
+      expect(landed.searchParams.get("reason")).toBe("cancelled");
       expect(h.slack.callsTo("oauth.v2.access")).toEqual([]);
       expect(await installationRows(h.slack.teamId)).toEqual([]);
       expect(await slackRowsFor(projectId)).toEqual([]);
@@ -263,7 +267,9 @@ describe("Slack install flow", () => {
         state: state ?? "",
       });
       expect(landed.origin).toBe("http://localhost:1111");
-      expect(landed.searchParams.get("slack")).toBe("connected");
+      expect(landed.pathname).toBe("/connected");
+      expect(landed.searchParams.get("status")).toBe("ok");
+      expect(landed.searchParams.get("backTo")).toMatch(/\/settings\/connections\?service=slack$/);
     },
   );
 

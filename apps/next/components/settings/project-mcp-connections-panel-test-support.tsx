@@ -3,22 +3,13 @@ import { JSDOM } from "jsdom";
 import type {
   ManagedConnectionCandidateContract,
   ManagedConnectionContract,
-  ManagedConnectionPresetContract,
-  ProjectConnectorContract,
 } from "@scarn/api/frontend-contracts";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
-import {
-  ACME_CONNECTOR,
-  ACME_PRESET,
-  NOTION_CONNECTOR,
-  NOTION_PRESET,
-} from "./project-mcp-connections-panel-fixtures";
-
 /**
- * Shared harness for the `ProjectMcpConnectionsPanel` tests. DOM globals go
+ * Shared harness for project connection tests. DOM globals go
  * in before React DOM loads (hence the dynamic imports below). The browser
  * API client, `next/navigation` and the full-page redirect are replaced by
- * stubs that record what the panel did.
+ * stubs that record connection requests and navigation.
  */
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/tester/demo/settings?connection=x",
@@ -239,10 +230,6 @@ void mock.module("./full-page-redirect", () => ({
 
 export const { cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
-const { ProjectMcpConnectionsPanel } =
-  await import("./project-mcp-connections-panel");
-const { ProjectRouteProvider } =
-  await import("@/components/project-route-context");
 
 const ACCOUNT = {
   userName: "Ada Lovelace",
@@ -336,49 +323,6 @@ export const problem = (status: number, code: string, detail: string) => ({
   status,
   value: { status, code, detail },
 });
-
-const ADMIN = ["secrets:read", "secrets:write"];
-
-/** Renders the panel with no, one or several connections and the given preset and connector catalogs. */
-export const renderPanel = (
-  connections: ManagedConnectionContract | ManagedConnectionContract[] | null,
-  {
-    permissions = ADMIN,
-    callbackError = null,
-    presets = [NOTION_PRESET, ACME_PRESET],
-    connectors = [NOTION_CONNECTOR, ACME_CONNECTOR],
-  }: {
-    permissions?: string[];
-    presets?: ManagedConnectionPresetContract[];
-    connectors?: ProjectConnectorContract[];
-    callbackError?: Parameters<
-      typeof ProjectMcpConnectionsPanel
-    >[0]["callbackError"];
-  } = {},
-) =>
-  render(
-    <ProjectRouteProvider
-      username="tester"
-      projectSlug="demo"
-      projectId={PROJECT_ID}
-      isMember
-      permissions={permissions}
-    >
-      <ProjectMcpConnectionsPanel
-        projectId={PROJECT_ID}
-        initialConnections={
-          connections === null
-            ? []
-            : Array.isArray(connections)
-              ? connections
-              : [connections]
-        }
-        presets={presets}
-        connectors={connectors}
-        callbackError={callbackError}
-      />
-    </ProjectRouteProvider>,
-  );
 
 export const dialog = (view: ReturnType<typeof render>) =>
   within(view.getByRole("dialog"));

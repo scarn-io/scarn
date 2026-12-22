@@ -261,3 +261,7 @@ export type {
   UsageMeterContract,
   UsageLimitsContract,
 } from "@scarn/core/billing/usage-meter/contracts/usage-meter-contracts";
+export type {
+  IssueTrackerProjectIntegrationContract,
+  SlackProjectIntegrationContract,
+} from "@scarn/core/integrations/project-integration/contracts/project-integration-contracts";

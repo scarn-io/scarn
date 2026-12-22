@@ -205,7 +205,9 @@ describe("managed connection disconnect", () => {
     const { location } = await landing;
 
     expect(response.connection.state).toBe("disconnected");
-    expect(location.searchParams.get("error")).toBe("stale_generation");
+    expect(location.pathname).toBe("/connected");
+    expect(location.searchParams.get("status")).toBe("error");
+    expect(location.searchParams.has("error")).toBe(false);
     expect(fake.callsTo("token")).toHaveLength(2);
     for (const grant of await grantRowsOf(connectionId)) {
       expect(grant.credentialsCiphertext).toBeNull();
