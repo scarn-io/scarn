@@ -1586,6 +1586,8 @@ export const taskRuns = appSchema.table(
     claimedByMachineId: text("claimed_by_machine_id"),
     claimToken: text("claim_token"),
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    /** Project store calls made under the current claim; reset on each claim. */
+    storeCallCount: integer("store_call_count").notNull().default(0),
     lastHeartbeatAt: timestamp("last_heartbeat_at", { withTimezone: true }),
     leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
     executionDeadlineAt: timestamp("execution_deadline_at", {
@@ -3434,5 +3436,45 @@ export const machineProjects = appSchema.table(
       foreignColumns: [machines.userId, machines.machineId],
     }).onDelete("cascade"),
     index("machine_projects_project_id_idx").on(table.projectId),
+  ],
+);
+
+/**
+ * A project's store: `(project, namespace, key) → JSON value`. `value_json`
+ * belongs to the user and Scarn never reads its structure; `size_bytes` is
+ * its serialized size. `version` goes up on every write. An entry whose
+ * `expires_at` has passed reads as missing until the sweep deletes it. See
+ * `docs/adr/0036-project-store.md`.
+ */
+export const projectStoreEntries = appSchema.table(
+  "project_store_entries",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    namespace: text("namespace").notNull(),
+    key: text("key").notNull(),
+    valueJson: jsonb("value_json").notNull(),
+    version: integer("version").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    updatedByUserId: uuid("updated_by_user_id"),
+    updatedByTaskRunId: uuid("updated_by_task_run_id").references(
+      () => taskRuns.id,
+      { onDelete: "set null" },
+    ),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (table) => [
+    uniqueIndex("project_store_entries_project_namespace_key_unique").on(
+      table.projectId,
+      table.namespace,
+      table.key,
+    ),
+    index("project_store_entries_expires_at_idx")
+      .on(table.expiresAt)
+      .where(sql`${table.expiresAt} IS NOT NULL`),
   ],
 );

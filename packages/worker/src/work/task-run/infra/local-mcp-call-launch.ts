@@ -17,7 +17,7 @@ import type { McpCallLaunch } from "../contracts/launched-runtime-handles";
 import type { LaunchedRuntime } from "../contracts/launched-runtime";
 import type { LaunchedRuntimeOrchestrator } from "../contracts/process-project-work-types";
 import type { TaskKind } from "../contracts/task-run-contracts";
-import { hasProjectWorkItemGrant } from "../application/code-step-work-item-grants";
+import { grantsServeStepBridge } from "../application/code-step-work-item-grants";
 import {
   applyStepMcpEnv,
   planStepMcpServers,
@@ -121,7 +121,8 @@ export function launchMcpCallingKind(
 
 /**
  * Whether a launch's code step talks to a step bridge on the worker host: it
- * declares MCP servers or holds a `project` work-item grant (ADR 0018). Its
+ * declares MCP servers or holds a `project` work-item or store grant (ADR
+ * 0018, ADR 0036). Its
  * container then needs {@link prepareMcpBridgeDevcontainer}.
  */
 export function launchServesStepBridge(
@@ -134,7 +135,7 @@ export function launchServesStepBridge(
   if (input.startAgent || kind !== "code") return false;
   return (
     declaresMcpServers(input.opencodeMcpJson) ||
-    hasProjectWorkItemGrant(input.currentExecutionInfo.grants)
+    grantsServeStepBridge(input.currentExecutionInfo.grants)
   );
 }
 

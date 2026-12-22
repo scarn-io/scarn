@@ -60,3 +60,21 @@ export function apiErrorMeta(
     ? (meta as Record<string, unknown>)
     : undefined;
 }
+
+/** The `failures` a refused store write lists (or its Eden wrapper), if any. */
+export function apiErrorFailures(
+  // eslint-disable-next-line local/no-unknown-parameter-type
+  error: unknown,
+): { key: string; code: string }[] {
+  const failures = (
+    parseProblemDetails(error) as Record<string, unknown> | null
+  )?.["failures"];
+  if (!Array.isArray(failures)) return [];
+  return (failures as (Record<string, unknown> | null)[]).flatMap((failure) => {
+    if (failure === null || typeof failure !== "object") return [];
+    const { key, code } = failure;
+    return typeof key === "string" && typeof code === "string"
+      ? [{ key, code }]
+      : [];
+  });
+}

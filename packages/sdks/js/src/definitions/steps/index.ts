@@ -68,6 +68,38 @@ export {
   WorkItemsUnavailableError,
   type WorkItemsUnavailableReason,
 } from "./work-items-errors";
+export {
+  createCodeStepStoreClient,
+  type CodeStepStoreClientOptions,
+  type StoreApplyResult,
+  type StoreApplyWrites,
+  type StoreBridgeFetch,
+  type StoreClient,
+  type StoreDeleteOptions,
+  type StoreEntry,
+  type StoreListedEntry,
+  type StoreListOptions,
+  type StoreListPage,
+  type StoreNamespaceClient,
+  type StoreNamespaces,
+  type StoreReader,
+  type StoreSetOptions,
+  type StoreValue,
+  type StoreWriter,
+} from "./code-step-store-client";
+export {
+  createFakeStore,
+  type FakeStore,
+  type FakeStoreEntry,
+  type FakeStoreOptions,
+} from "./fake-store";
+export { StoreError } from "./store-errors";
+export type { StoreFeature } from "./store-features";
+export type {
+  StoreDeleteWrite,
+  StoreSetWrite,
+  StoreWriteFailure,
+} from "../../contracts/step-bridge";
 export type {
   CreatedWorkItem,
   UpsertedWorkItem,

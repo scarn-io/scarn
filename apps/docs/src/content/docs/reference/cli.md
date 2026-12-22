@@ -1164,6 +1164,104 @@ scarn work-items answer acme/app#7 0196a000-0000-7000-8000-0000000000f1 --body "
 
 ---
 
+## `scarn store`
+
+Read and write the project's key–value store: the data code steps keep between runs with [`ctx.store`](/scarn/guides/steps/#keep-data-between-runs). Values are JSON. Every subcommand prints text by default; `--json` prints the API response as one JSON document and nothing else on stdout. Every subcommand accepts `--project <owner/slug>` (defaults to `project` in `.scarn/scarn.jsonc`) and `--base-url <url>`. Reading needs the `store:read` project permission and writing `store:write`.
+
+A namespace is 1–100 characters of `a-z`, `0-9`, `.`, `_`, `:` or `-`. A key is 1–200 characters of printable text and may contain `/`.
+
+### `scarn store list [namespace]`
+
+Without a namespace, list the store's namespaces. With one, list its entries in key order, one page at a time, and print the command for the next page. Text output ends with a usage line: entries and bytes, the plan's entry limit and the organization's storage limit, or "(no limit)".
+
+```bash
+scarn store list
+scarn store list closed-digest
+scarn store list closed-digest --prefix done: --all
+```
+
+| Flag            | Default | Description                                                    |
+| --------------- | ------- | -------------------------------------------------------------- |
+| `--prefix <p>`  | —       | Only keys starting with this. Needs a namespace                |
+| `--after <key>` | —       | Start after this key: the previous page's last key             |
+| `--limit <n>`   | `100`   | Entries per page, 1–100                                        |
+| `--all`         | `false` | Follow every page instead of stopping after one                |
+| `--json`        | `false` | Print the namespaces, or `{ items, nextAfter }`; no usage line |
+
+### `scarn store get <namespace> <key>`
+
+Print an entry's value as pretty JSON. A missing or expired key fails with `store_entry_not_found`.
+
+```bash
+scarn store get closed-digest last-sent
+```
+
+| Flag     | Default | Description                                                               |
+| -------- | ------- | ------------------------------------------------------------------------- |
+| `--json` | `false` | Print the whole entry: value, version, size, expiry and who last wrote it |
+
+### `scarn store set <namespace> <key> [value]`
+
+Set an entry to a JSON value. Give the value as an argument, or omit it (or pass `-`) to read it from stdin. A string value needs its JSON quotes. Prints the new version and size.
+
+```bash
+scarn store set closed-digest last-sent '"2026-12-01T00:00:00Z"'
+scarn store set closed-digest settings -
+scarn store set closed-digest lock '{"by":"me"}' --if-version 0 --ttl 3600
+```
+
+| Flag               | Default | Description                                                                      |
+| ------------------ | ------- | -------------------------------------------------------------------------------- |
+| `--if-version <n>` | —       | Write only if the entry is at this version; `0` means only if the key is missing |
+| `--ttl <seconds>`  | —       | Expire the entry after this many seconds, 60 to 7,776,000 (90 days)              |
+| `--json`           | `false` | Print the written entry                                                          |
+
+### `scarn store rm <namespace> <key>`
+
+Delete an entry. Deleting a missing key succeeds and says nothing was deleted.
+
+```bash
+scarn store rm closed-digest last-sent
+```
+
+| Flag               | Default | Description                                                                       |
+| ------------------ | ------- | --------------------------------------------------------------------------------- |
+| `--if-version <n>` | —       | Delete only if the entry is at this version; `0` means only if the key is missing |
+| `--json`           | `false` | Print the API response                                                            |
+
+### `scarn store apply <namespace> [file]`
+
+Apply several sets and deletes to one namespace, all or nothing. The document comes from the file, or from stdin when the file is omitted or `-`. Each write takes its own `ifVersion`, and each set its own `ttlSeconds`. A key may not be in both `set` and `delete`, and one document holds at most 100 writes. If any write is refused, nothing is written and the error lists each failing key with its code.
+
+```json
+{
+  "set": { "done:123": { "value": { "finishedAt": "2026-12-01T00:00:00Z" } } },
+  "delete": { "pending:123": { "ifVersion": 4 } }
+}
+```
+
+```bash
+scarn store apply closed-digest writes.json
+```
+
+| Flag     | Default | Description                                      |
+| -------- | ------- | ------------------------------------------------ |
+| `--json` | `false` | Print `{ written, deleted, delta }` from the API |
+
+### `scarn store usage`
+
+Show the project's store entries against the plan's entry limit, and its bytes against the organization's storage limit, which artifacts, logs and sessions share. Each shows "(no limit)" when the plan has none.
+
+```bash
+scarn store usage
+```
+
+| Flag     | Default | Description                                                         |
+| -------- | ------- | ------------------------------------------------------------------- |
+| `--json` | `false` | Print `{ entries, bytes, limits: { maxEntries, maxStorageBytes } }` |
+
+---
+
 ## `scarn work [project]`
 
 Start this machine's background worker if it isn't running, add the project in the current checkout to it,
@@ -1530,6 +1628,9 @@ unless noted above.
 | `connection_completion_failed`   | Scarn couldn't finish the sign-in, e.g. access wasn't granted or the attempt expired                                                                                   |
 | `connection_client_required`     | The server lets Scarn register no client of its own: add `oauth.clientId` to your MCP config                                                                           |
 | `connection_key_invalid`         | `connections set-key` named an unknown service, method, field or option choice, or a field was missing; `add-key` had a placeholder without a field or an unused field |
+| `store_entry_not_found`          | `store get` named a key that is missing or expired                                                                                                                     |
+| `store_write_refused`            | The server refused a `store` write: a version conflict, a limit or the secret check. The message lists each failing key                                                |
+| `store_request_failed`           | The server rejected another `store` request; its message is on stderr                                                                                                  |
 | `unknown`                        | Anything not classified above                                                                                                                                          |
 
 These are the CLI's own failures. A Task run the worker aborts has its own error code on the server: a run

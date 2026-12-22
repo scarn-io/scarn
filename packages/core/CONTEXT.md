@@ -290,6 +290,14 @@ _Avoid_: access level, permission set
 What a step declares it will do with work items, such as `Features.workItems.update({ scope: "project", keyPrefix: "acme:" })`; stored as the step's grants. A feature never adds a power: a step's work-item call is allowed only when the claiming user has the project permission, checked on every call, and the step declares a matching feature. Removing a member's role stops their worker's writes on its next call. A Task starts with its step's grants; they can grow during the Task only by a person approving a grant request, and the growth stays on that Task. See `docs/adr/0018-user-built-issue-import.md` and `docs/adr/0019-tasks-gain-grants-by-approval.md`.
 _Avoid_: permission (that's the user's), sync grant, import grant
 
+**Store namespace**:
+A named group of **Store entries** in one project, such as `closed-digest`: 1–100 characters of `[a-z0-9._:-]`. It is the unit a code step's store grant names (`Features.store.read({ namespace })` or `Features.store.write({ namespace })`), and every call also needs the claiming user's `store:read` or `store:write`. Every namespace belongs to a project; there are no per-user namespaces. See `docs/adr/0036-project-store.md`.
+_Avoid_: bucket, table, collection, scope (that's a step grant's)
+
+**Store entry**:
+One `(project, namespace, key) → JSON value` in a project's store, with a `version` that increases on every write, who last wrote it and an optional expiry. Scarn never reads the value's structure. A write is an explicit `ctx.store` call (or an API or CLI call) that commits immediately; it is never signalled through a step's return value and never rolled back with the run's outcome. `ifVersion` makes a write conditional, and `apply` writes several entries all or nothing. Not for secrets. See `docs/adr/0036-project-store.md`.
+_Avoid_: record, row, document, state (in prose), checkpoint, cursor (a **Source cursor** is derived, never stored)
+
 ### Machines
 
 **Machine**:

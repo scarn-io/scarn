@@ -78,6 +78,7 @@ describe("saved agent sessions in storage usage", () => {
         artifactBytes: 0,
         logBytes: 0,
         sessionBytes: 3000,
+        storeBytes: 0,
       });
     },
   );
@@ -159,7 +160,9 @@ describe("saved agent sessions in storage usage", () => {
         .select({ key: taskRuns.sessionObjectKey })
         .from(taskRuns)
         .where(eq(taskRuns.id, other.runIds[0] ?? createUuidV7()));
-      expect(otherRun?.key).toBe(`tasks/${String(other.runIds[0])}/session.json`);
+      expect(otherRun?.key).toBe(
+        `tasks/${String(other.runIds[0])}/session.json`,
+      );
     },
   );
 });

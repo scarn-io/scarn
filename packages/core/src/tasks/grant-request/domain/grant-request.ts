@@ -99,7 +99,7 @@ export const approvalRefusals = (
     request.requested.some((asked) => covers(asked, grant))
       ? []
       : [
-          `${grant.action} on ${grant.scope}${"keyPrefix" in grant && grant.keyPrefix ? ` (key prefix ${grant.keyPrefix})` : ""} isn't covered by a requested grant`,
+          `${grant.action} on ${grant.resource === "store" ? `store namespace ${grant.namespace}` : grant.scope}${"keyPrefix" in grant && grant.keyPrefix ? ` (key prefix ${grant.keyPrefix})` : ""} isn't covered by a requested grant`,
         ],
   );
 

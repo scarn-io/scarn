@@ -34,6 +34,7 @@ const WRITE_PERMISSIONS: readonly ProjectPermission[] = [
   "code:write",
   "comments:write",
   "executions:write",
+  "store:write",
   "work-item-platform-comment:write",
   "work-items:write",
 ].sort();

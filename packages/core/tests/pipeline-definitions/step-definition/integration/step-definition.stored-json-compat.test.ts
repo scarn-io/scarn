@@ -22,6 +22,7 @@ import v1McpToolFixture from "../fixtures/v1-mcp-tool.json";
 import v1RetryGrantsConcurrencyFixture from "../fixtures/v1-retry-grants-concurrency.json";
 import v2RetryGrantsConcurrencyFixture from "../fixtures/v2-retry-grants-concurrency.json";
 import v2CodePackageFixture from "../fixtures/v2-code-package.json";
+import v2CodeStoreGrantsFixture from "../fixtures/v2-code-store-grants.json";
 
 type StoredRow = {
   schemaVersion: number;
@@ -121,6 +122,7 @@ describe("step definition stored json compatibility", () => {
     ["concurrency-groups", v1ConcurrencyGroupsFixture],
     ["v2 retry-grants-concurrency", v2RetryGrantsConcurrencyFixture],
     ["v2 code-package", v2CodePackageFixture],
+    ["v2 code-store-grants", v2CodeStoreGrantsFixture],
   ] as const) {
     concurrentTest(`reads the ${name} fixture through the repo`, () =>
       withProject(async (projectId) => {

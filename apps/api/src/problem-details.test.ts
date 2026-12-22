@@ -4,7 +4,12 @@ import {
   CoreValidationError,
   PersistenceError,
   ResourceNotFoundError,
+  UsageLimitExceededError,
 } from "@scarn/core";
+import {
+  StoreProjectFullError,
+  StoreWritesRefusedError,
+} from "@scarn/core/store/store-entry/domain/store-entry";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { managedConnectionNotReady } from "@scarn/core/connections/managed-mcp-connection/application/acquire-managed-access-token";
 import { ConcurrencyGroupFullError } from "@scarn/core/tasks/task/application/task-group";
@@ -53,6 +58,55 @@ describe("createProblemDetails", () => {
     expect(problem.status).toBe(422);
     expect(problem.code).toBe("artifact_unavailable");
     expect(problem.meta).toEqual({ markers });
+  });
+
+  test("lists a refused store batch's keys as failures", () => {
+    const problem = createProblemDetails({
+      error: new StoreWritesRefusedError([
+        { key: "a", code: "STORE_VERSION_CONFLICT" },
+        { key: "b", code: "STORE_VALUE_TOO_LARGE" },
+      ]),
+      request,
+    });
+
+    expect(problem.status).toBe(422);
+    expect(problem.code).toBe("STORE_WRITES_REFUSED");
+    expect(problem.failures).toEqual([
+      { key: "a", code: "STORE_VERSION_CONFLICT" },
+      { key: "b", code: "STORE_VALUE_TOO_LARGE" },
+    ]);
+  });
+
+  test("passes a full store's current and limit through", () => {
+    const problem = createProblemDetails({
+      error: new StoreProjectFullError(10, 10),
+      request,
+    });
+
+    expect(problem.status).toBe(409);
+    expect(problem.meta).toEqual({ current: 10, limit: 10 });
+    expect(problem.failures).toBeUndefined();
+  });
+
+  test("passes a usage refusal's current and limit through without the org", () => {
+    const problem = createProblemDetails({
+      error: new UsageLimitExceededError("storage", {
+        orgId: "org-1",
+        period: "2032-05",
+        current: 90,
+        limit: 100,
+      }),
+      request,
+    });
+
+    expect(problem.status).toBe(402);
+    expect(problem.code).toBe("USAGE_LIMIT_EXCEEDED_STORAGE");
+    expect(problem.meta).toEqual({
+      kind: "storage",
+      period: "2032-05",
+      current: 90,
+      limit: 100,
+    });
   });
 
   test("omits meta from non-validation errors", () => {

@@ -4,7 +4,10 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { usageMeters } from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import { type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { PlanId } from "@scarn/core/billing/plan/contracts/plan-contracts";
+import {
+  planIdSchema,
+  type PlanId,
+} from "@scarn/core/billing/plan/contracts/plan-contracts";
 import type { OrgRetainedBytes } from "../application/storage-usage-reader";
 import type {
   UsageMeterIncrement,
@@ -68,6 +71,20 @@ export class DrizzleUsageMeterRepo implements UsageMeterRepo {
     const [row] = rows;
 
     return row ? this.toEntity(row) : null;
+  }
+
+  async loadPlanId(
+    orgId: UuidV7,
+    period: string,
+    dbExecutor?: DbExecutor,
+  ): Promise<PlanId | null> {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .select({ planId: usageMeters.planId })
+      .from(usageMeters)
+      .where(and(eq(usageMeters.orgId, orgId), eq(usageMeters.period, period)))
+      .limit(1);
+    return row ? planIdSchema.parse(row.planId) : null;
   }
 
   async loadOrStart(

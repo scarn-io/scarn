@@ -10,6 +10,7 @@ import CableOutlinedIcon from "@mui/icons-material/CableOutlined";
 import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import CallReceivedOutlinedIcon from "@mui/icons-material/CallReceivedOutlined";
+import DataObjectOutlinedIcon from "@mui/icons-material/DataObjectOutlined";
 import { useCompactSidebar } from "@/components/sidebar-nav";
 
 const NAV_SECTIONS = [
@@ -32,6 +33,7 @@ const NAV_SECTIONS = [
     heading: "Activity",
     items: [
       { path: "/storage", label: "Storage", icon: Inventory2OutlinedIcon },
+      { path: "/store", label: "Store", icon: DataObjectOutlinedIcon },
       {
         path: "/deliveries",
         label: "Deliveries",

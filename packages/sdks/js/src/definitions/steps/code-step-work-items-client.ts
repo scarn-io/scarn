@@ -40,7 +40,7 @@ import {
   type WorkItemSource,
   type WorkItemUpsertItem,
 } from "../../contracts/step-bridge";
-import type { Grant } from "./step-features";
+import type { Grant, WorkItemGrant } from "./step-features";
 import {
   WorkItemsInvalidError,
   WorkItemsRefusedError,
@@ -62,7 +62,10 @@ export type WorkItemsLatestSourceUpdate = (
   source: WorkItemSource,
 ) => Promise<string | null>;
 
-type HasProjectGrant<TGrants extends Grant, TAction extends Grant["action"]> = [
+type HasProjectGrant<
+  TGrants extends Grant,
+  TAction extends WorkItemGrant["action"],
+> = [
   Extract<TGrants, { action: TAction; scope: "project" }>,
 ] extends [never]
   ? false
@@ -121,10 +124,13 @@ function parseArgs<T>(
 
 const hasProjectGrant = (
   grants: readonly Grant[],
-  actions: readonly Grant["action"][],
+  actions: readonly WorkItemGrant["action"][],
 ): boolean =>
   grants.some(
-    (grant) => grant.scope === "project" && actions.includes(grant.action),
+    (grant) =>
+      grant.resource === "workItem" &&
+      grant.scope === "project" &&
+      actions.includes(grant.action),
   );
 
 /** True when `grants` give a code step any `context.workItems` method. */

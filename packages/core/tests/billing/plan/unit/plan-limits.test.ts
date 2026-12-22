@@ -73,6 +73,26 @@ describe("plan limits", () => {
     expect(limits.allowsBytes(0, GIB / 4 + 1)).toBe(false);
   });
 
+  concurrentTest(
+    "allowsStoreEntries is true while the entries fit the project cap",
+    () => {
+      const limits = PlanLimits.for("free");
+
+      expect(limits.maxStoreEntriesPerProject).toBe(10_000);
+      expect(limits.allowsStoreEntries(0, 10_000)).toBe(true);
+      expect(limits.allowsStoreEntries(9_999, 1)).toBe(true);
+      expect(limits.allowsStoreEntries(10_000, 0)).toBe(true);
+      expect(limits.allowsStoreEntries(10_000, 1)).toBe(false);
+      expect(limits.allowsStoreEntries(9_990, 11)).toBe(false);
+    },
+  );
+
+  concurrentTest("allowsStoreEntries has no cap on the unlimited plan", () => {
+    expect(
+      PlanLimits.for("unlimited").allowsStoreEntries(1_000_000, 1_000_000),
+    ).toBe(true);
+  });
+
   concurrentTest("throws CoreValidationError for an unknown plan id", () => {
     expect(() => PlanLimits.for("enterprise" as PlanId)).toThrow(
       CoreValidationError,
@@ -97,6 +117,7 @@ describe("unlimited plan limits", () => {
       maxReadsPerMonth: null,
       maxStorageBytes: null,
       maxSignalTokensPerMonth: null,
+      maxStoreEntriesPerProject: null,
     });
   });
 

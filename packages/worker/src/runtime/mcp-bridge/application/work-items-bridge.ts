@@ -1,7 +1,6 @@
 import type {
   CreatedWorkItem,
   StepBridgeCreateRequest,
-  StepBridgeErrorResponse,
   StepBridgeSourceCursorRequest,
   StepBridgeSourceCursorResponse,
   StepBridgeUpsertRequest,
@@ -12,7 +11,7 @@ import type {
   TaskRunWorkItemsApi,
   TaskRunWorkItemsApiResponse,
 } from "../../../work/task-run/contracts/process-project-work-types";
-import { formatCallDuration } from "../../../work/task-run/application/mcp-tool-step-observability";
+import { relayToApi, type StepBridgeRelayResult } from "./step-bridge-relay";
 
 /**
  * Answers a code step's `context.workItems` calls for one run (ADR 0018):
@@ -32,11 +31,7 @@ import { formatCallDuration } from "../../../work/task-run/application/mcp-tool-
 
 const LOG_SCOPE = "step";
 
-export type WorkItemsBridgeResult = {
-  status: number;
-  /** The API's 200 body as is, or a `StepBridgeErrorResponse`. */
-  body: object;
-};
+export type WorkItemsBridgeResult = StepBridgeRelayResult;
 
 export type WorkItemsBridgeOptions = {
   taskRunId: string;
@@ -122,66 +117,18 @@ export class WorkItemsBridge {
     call: () => Promise<TaskRunWorkItemsApiResponse>,
     describe: (body: object) => string,
   ): Promise<WorkItemsBridgeResult> {
-    const startedAt = this.now();
-    const elapsed = () => formatCallDuration(this.now() - startedAt);
-    let response: TaskRunWorkItemsApiResponse;
-    try {
-      response = await call();
-    } catch {
-      this.log(`work-items: ${label} failed in ${elapsed()} (API unreachable)`);
-      return {
-        status: 502,
-        body: errorBody("The worker couldn't reach the Scarn API"),
-      };
-    }
-    if (response.status >= 200 && response.status < 300) {
-      const body = response.body as object;
-      this.log(`work-items: ${label} ${describe(body)} in ${elapsed()}`);
-      return { status: 200, body };
-    }
-    const error = apiError(response);
-    this.log(
-      `work-items: ${label} failed in ${elapsed()} (HTTP ${String(response.status)}${error.code ? ` ${error.code}` : ""})`,
-    );
-    return { status: response.status, body: error };
+    return await relayToApi({
+      label: `work-items: ${label}`,
+      call,
+      describe,
+      log: (message) => {
+        this.log(message);
+      },
+      now: this.now,
+    });
   }
 
   private log(message: string): void {
     this.logger?.log(LOG_SCOPE, message, { taskRunId: this.taskRunId });
   }
-}
-
-function errorBody(error: string): StepBridgeErrorResponse {
-  return { error };
-}
-
-/** The API's problem body as a bridge error: its `detail` (or `title`), `code` and `meta`. */
-function apiError(
-  response: TaskRunWorkItemsApiResponse,
-): StepBridgeErrorResponse {
-  const problem =
-    typeof response.body === "object" && response.body !== null
-      ? (response.body as Record<string, unknown>)
-      : {};
-  const message =
-    stringField(problem, "detail") ??
-    stringField(problem, "title") ??
-    `The Scarn API answered HTTP ${String(response.status)}`;
-  const code = stringField(problem, "code");
-  const meta = problem["meta"];
-  return {
-    error: message,
-    ...(code === undefined ? {} : { code }),
-    ...(typeof meta === "object" && meta !== null && !Array.isArray(meta)
-      ? { meta: meta as Record<string, unknown> }
-      : {}),
-  };
-}
-
-function stringField(
-  record: Record<string, unknown>,
-  key: string,
-): string | undefined {
-  const value = record[key];
-  return typeof value === "string" && value.length > 0 ? value : undefined;
 }

@@ -17,7 +17,9 @@ export function findGrant<A extends GrantAction>(
 ): Extract<Grant, { action: A }> | undefined {
   return grants.find(
     (grant): grant is Extract<Grant, { action: A }> =>
-      grant.action === action && grant.scope === scope,
+      grant.resource === "workItem" &&
+      grant.action === action &&
+      grant.scope === scope,
   );
 }
 

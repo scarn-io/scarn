@@ -1,3 +1,4 @@
+import { PlanLimits } from "@scarn/core/billing/plan/domain/plan-limits";
 import { defaultPlanId } from "@scarn/core/billing/plan/application/default-plan-id";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { UsageLimitExceededError } from "@scarn/core/lib/errors";
@@ -8,12 +9,12 @@ import { currentBillingPeriod } from "../domain/billing-period";
 import type { UsageMeterRepo } from "./usage-meter-repo";
 
 /**
- * Which metered operation a pre-flight guard is checking. Storage headroom is
- * folded into the "write" check (an archive write also consumes storage), so the
- * guard surface stays "write" | "read"; the {@link UsageLimitExceededError} it
- * returns still distinguishes a "storage" overflow via its `kind`.
+ * Which metered operation a pre-flight guard is checking. "write" checks the
+ * monthly write cap and, given `addBytes`, storage headroom (an archive write
+ * also consumes storage). "storage" checks only storage headroom, for writes
+ * that are not metered as writes (the project store).
  */
-export type UsageGuardKind = "write" | "read";
+export type UsageGuardKind = "write" | "read" | "storage";
 
 export type EnsureUsageAllowedDeps = {
   usageMeterRepo: UsageMeterRepo;
@@ -60,13 +61,18 @@ export const ensureUsageAllowed = async (
     return Result.ok(undefined);
   }
 
-  if (!meter.canRecordWrite()) {
+  if (kind === "write" && !meter.canRecordWrite()) {
     return Result.err(new UsageLimitExceededError("write", { orgId, period }));
   }
 
   if (opts.addBytes != null && !meter.canStore(opts.addBytes)) {
     return Result.err(
-      new UsageLimitExceededError("storage", { orgId, period }),
+      new UsageLimitExceededError("storage", {
+        orgId,
+        period,
+        current: meter.storageBytes,
+        limit: PlanLimits.for(meter.planId).maxStorageBytes,
+      }),
     );
   }
 

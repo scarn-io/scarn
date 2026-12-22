@@ -5,6 +5,7 @@ import { DrizzleWorkItemRepo } from "@scarn/core/work-items/work-item/infra/driz
 import { DrizzleWorkItemTitleReader } from "@scarn/core/work-items/work-item/infra/drizzle-work-item-title-reader";
 import { DrizzleChildWorkItemReader } from "@scarn/core/work-items/work-item/infra/drizzle-child-work-item-reader";
 import { DrizzleWorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/infra/drizzle-work-item-comment-repo";
+import { DrizzleStoreEntryRepo } from "@scarn/core/store/store-entry/infra/drizzle-store-entry-repo";
 import { DrizzleWorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/infra/drizzle-work-item-block-repo";
 import { DrizzleGithubRelationshipPendingRefRepo } from "@scarn/core/integrations/github-ingest/infra/drizzle-github-relationship-pending-ref-repo";
 import { DrizzleProjectRepo } from "@scarn/core/projects/project/infra/drizzle-project-repo";
@@ -120,6 +121,7 @@ import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/
 import type { WorkItemTitleReader } from "@scarn/core/work-items/work-item/application/work-item-title-reader";
 import type { ChildWorkItemReader } from "@scarn/core/work-items/work-item/application/child-work-item-reader";
 import type { WorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-repo";
+import type { StoreEntryRepo } from "@scarn/core/store/store-entry/application/store-entry-repo";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import type { WorkItemEventsPort } from "@scarn/core/work-items/work-item/application/work-item-events-port";
 import { AutomationRunner } from "@scarn/core/pipeline-definitions/automation/application/automation-runner";
@@ -293,6 +295,7 @@ export type CreateAppContextOverrides = {
   workItemTitleReader?: WorkItemTitleReader;
   childWorkItemReader?: ChildWorkItemReader;
   workItemCommentRepo?: WorkItemCommentRepo;
+  storeEntryRepo?: StoreEntryRepo;
   workItemBlockRepo?: WorkItemBlockRepo;
   githubRelationshipPendingRefRepo?: GithubRelationshipPendingRefRepo;
   stepDefinitionRepo?: StepDefinitionRepo;
@@ -469,6 +472,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.childWorkItemReader ?? new DrizzleChildWorkItemReader();
   const workItemCommentRepo =
     overrides?.workItemCommentRepo ?? new DrizzleWorkItemCommentRepo();
+  const storeEntryRepo =
+    overrides?.storeEntryRepo ?? new DrizzleStoreEntryRepo(logger);
   const workItemBlockRepo =
     overrides?.workItemBlockRepo ?? new DrizzleWorkItemBlockRepo();
   const githubRelationshipPendingRefRepo =
@@ -985,6 +990,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     workItemTitleReader,
     childWorkItemReader,
     workItemCommentRepo,
+    storeEntryRepo,
     workItemBlockRepo,
     workItemEvents,
     githubRelationshipPendingRefRepo,

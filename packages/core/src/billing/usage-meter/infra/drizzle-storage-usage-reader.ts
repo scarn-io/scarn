@@ -1,7 +1,12 @@
 import { and, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { projects, taskArtifacts, taskRuns } from "@scarn/core/lib/db/schema";
+import {
+  projects,
+  projectStoreEntries,
+  taskArtifacts,
+  taskRuns,
+} from "@scarn/core/lib/db/schema";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type {
   OrgRetainedBytes,
@@ -18,6 +23,13 @@ const MS_PER_DAY = 24 * 60 * 60 * 1_000;
  */
 const retainedSession = (cutoff: Date) =>
   and(isNotNull(taskRuns.sessionObjectKey), gt(taskRuns.completedAt, cutoff));
+
+/** A project store entry not yet expired at `now`. */
+const liveStoreEntry = (now: Date) =>
+  or(
+    isNull(projectStoreEntries.expiresAt),
+    gt(projectStoreEntries.expiresAt, now),
+  );
 
 export class DrizzleStorageUsageReader implements StorageUsageReader {
   async sumRetainedBytesByOrg(
@@ -92,13 +104,28 @@ export class DrizzleStorageUsageReader implements StorageUsageReader {
       .where(and(isNotNull(projects.orgId), inOrg, retainedSession(cutoff)))
       .groupBy(projects.orgId);
 
+    const storeRows = await db
+      .select({
+        orgId: projects.orgId,
+        bytes: sql<string>`coalesce(sum(${projectStoreEntries.sizeBytes}), 0)`,
+      })
+      .from(projectStoreEntries)
+      .innerJoin(projects, eq(projectStoreEntries.projectId, projects.id))
+      .where(and(isNotNull(projects.orgId), inOrg, liveStoreEntry(now)))
+      .groupBy(projects.orgId);
+
     // Merge the per-org sums: an org may appear in any subset of the lists.
     // Union the org ids and add the byte totals, defaulting a missing side to
     // 0. `isNotNull(projects.orgId)` in every WHERE clause guarantees every
     // grouped row carries a non-null org id, so no runtime null guard is
     // needed here.
     const totalBytesByOrgId = new Map<string, number>();
-    for (const row of [...logRows, ...artifactRows, ...sessionRows]) {
+    for (const row of [
+      ...logRows,
+      ...artifactRows,
+      ...sessionRows,
+      ...storeRows,
+    ]) {
       const previous = totalBytesByOrgId.get(row.orgId) ?? 0;
       totalBytesByOrgId.set(row.orgId, previous + Number(row.bytes));
     }
@@ -165,10 +192,19 @@ export class DrizzleStorageUsageReader implements StorageUsageReader {
       .innerJoin(projects, eq(taskRuns.projectId, projects.id))
       .where(and(eq(projects.orgId, orgId), retainedSession(cutoff)));
 
+    const [storeRow] = await db
+      .select({
+        bytes: sql<string>`coalesce(sum(${projectStoreEntries.sizeBytes}), 0)`,
+      })
+      .from(projectStoreEntries)
+      .innerJoin(projects, eq(projectStoreEntries.projectId, projects.id))
+      .where(and(eq(projects.orgId, orgId), liveStoreEntry(now)));
+
     return {
       artifactBytes: Number(artifactRow?.bytes ?? 0),
       logBytes: Number(logRow?.bytes ?? 0),
       sessionBytes: Number(sessionRow?.bytes ?? 0),
+      storeBytes: Number(storeRow?.bytes ?? 0),
     };
   }
 }

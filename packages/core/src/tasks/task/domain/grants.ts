@@ -133,13 +133,31 @@ export const repoWriteGrantSchema = z.object({
   scope: z.literal("self"),
 });
 
+/**
+ * A **store grant** (ADR 0036): a code step may `read`, or `write` (which
+ * implies `read`), one namespace of its project's store. It has no scope:
+ * it always covers the Task's project, with or without a work item.
+ */
+export const storeGrantSchema = z.object({
+  resource: z.literal("store"),
+  action: z.enum(["read", "write"]),
+  namespace: z
+    .string()
+    .min(1)
+    .max(100)
+    .regex(/^[a-z0-9._:-]+$/),
+});
+
 export const grantSchema = z.discriminatedUnion("resource", [
   workItemGrantSchema,
   pipelineDraftCreateGrantSchema,
   repoWriteGrantSchema,
+  storeGrantSchema,
 ]);
 
 export type Grant = z.infer<typeof grantSchema>;
+/** A grant on a namespace of the project's store. */
+export type StoreResourceGrant = z.infer<typeof storeGrantSchema>;
 /** A grant on work items. */
 export type WorkItemGrant = z.infer<typeof workItemGrantSchema>;
 /** The `pipelineDraft:create` grant on `project`. */
@@ -185,9 +203,35 @@ export const withRepoWrite = (
 ): Grant[] =>
   repoWrite ? mergeGrants(grants, [REPO_WRITE_GRANT]) : [...grants];
 
-/** A grant's `(resource, action, scope, keyPrefix)`. */
+/** Whether `grant` is on the project's store. */
+export const isStoreResourceGrant = (
+  grant: Grant,
+): grant is StoreResourceGrant => grant.resource === "store";
+
+/**
+ * The store grants among `grants`, as `{ action, namespace }`, at most one
+ * per namespace: `write` wins over `read`, since it implies it.
+ */
+export const storeGrantsOf = (
+  grants: readonly Grant[],
+): { action: "read" | "write"; namespace: string }[] => {
+  const byNamespace = new Map<string, "read" | "write">();
+  for (const grant of grants) {
+    if (!isStoreResourceGrant(grant)) continue;
+    if (byNamespace.get(grant.namespace) === "write") continue;
+    byNamespace.set(grant.namespace, grant.action);
+  }
+  return [...byNamespace].map(([namespace, action]) => ({ action, namespace }));
+};
+
+/**
+ * A grant's `(resource, action, scope, keyPrefix)`; a store grant's
+ * `(resource, action, namespace)`.
+ */
 export const grantKey = (grant: Grant) =>
-  `${grant.resource}:${grant.action}:${grant.scope}:${"keyPrefix" in grant ? (grant.keyPrefix ?? "") : ""}`;
+  grant.resource === "store"
+    ? `store:${grant.action}:${grant.namespace}`
+    : `${grant.resource}:${grant.action}:${grant.scope}:${"keyPrefix" in grant ? (grant.keyPrefix ?? "") : ""}`;
 
 /** At most one grant per `(resource, action, scope, keyPrefix)`. */
 export const grantsSchema = z
@@ -287,6 +331,13 @@ export const grantKindRefusals = (
         "A step may not list write on repo; a Task holds it when its step's repo mode is readWrite",
       ];
     }
+    if (grant.resource === "store") {
+      return kind === "code"
+        ? []
+        : [
+            `Only a 'code' step may hold ${grant.action} on store; a '${kind}' step may not`,
+          ];
+    }
     if (kind === "code") {
       return grant.scope === "project"
         ? []
@@ -327,8 +378,13 @@ export const requestedGrantRefusals = (
 const readSelf: Grant = { resource: "workItem", action: "read", scope: "self" };
 
 /** The grants in `grants` scoped to the Task's own work item or its children. */
-export const workItemScopedGrants = (grants: readonly Grant[]): Grant[] =>
-  grants.filter((grant) => isWorkItemGrant(grant) && grant.scope !== "project");
+export const workItemScopedGrants = (
+  grants: readonly Grant[],
+): WorkItemGrant[] =>
+  grants.filter(
+    (grant): grant is WorkItemGrant =>
+      isWorkItemGrant(grant) && grant.scope !== "project",
+  );
 
 /**
  * A Task's grants, from its step's grants and what it is about:
@@ -344,7 +400,12 @@ export const taskGrants = (
 ): Grant[] => {
   if (subject.workItemId === null) {
     return stepGrants
-      .filter((grant) => grant.scope === "project" || grant.resource === "repo")
+      .filter(
+        (grant) =>
+          grant.resource === "repo" ||
+          grant.resource === "store" ||
+          grant.scope === "project",
+      )
       .map((grant) => ({ ...grant }));
   }
   const grants = stepGrants.map((grant) => ({ ...grant }));

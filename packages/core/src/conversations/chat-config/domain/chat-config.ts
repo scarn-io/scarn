@@ -291,6 +291,11 @@ export const chatStartsWithRepoWrite = (
  */
 export const chatGrantRefusals = (grants: readonly Grant[]): string[] =>
   grants.flatMap((grant) => {
+    if (grant.resource === "store") {
+      return [
+        `A chat may not hold ${grant.action} on store, which only code steps use`,
+      ];
+    }
     if (grant.scope !== "project") {
       return [
         `A chat may only hold grants on project, not ${grant.action} on ${grant.scope}`,

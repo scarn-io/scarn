@@ -7,6 +7,7 @@ import {
   type GrantAction,
   type GrantScope,
 } from "./current-execution";
+import type { WorkItemGrant } from "@scarn/sdk";
 
 /** Test support: the labels `create` and `label` grants allow by default. */
 export const TEST_GRANT_LABELS = ["bug", "triage", "ui"];
@@ -16,7 +17,7 @@ export function grant(
   action: GrantAction,
   scope: GrantScope,
   labels: string[] = TEST_GRANT_LABELS,
-): Grant {
+): WorkItemGrant {
   if (action === "create") {
     if (scope === "self") {
       throw new Error("No create grant covers self");

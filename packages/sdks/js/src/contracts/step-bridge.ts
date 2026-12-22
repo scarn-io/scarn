@@ -1,6 +1,7 @@
 /**
- * Work-item routes of the per-run step bridge, shared by the SDK and the
- * worker. A code step's `context.workItems` posts to the same bridge as
+ * Work-item and store routes of the per-run step bridge, shared by the SDK
+ * and the worker (store routes: see "Store" below). A code step's
+ * `context.workItems` posts to the same bridge as
  * `context.mcp` (`mcp-bridge.ts`: same base URL and bearer token env vars);
  * the worker forwards each call to the API's code-step work-item routes with
  * the run's claim token, which never enters the container.
@@ -168,13 +169,128 @@ export type StepBridgeSourceCursorResponse = z.infer<
   typeof stepBridgeSourceCursorResponseSchema
 >;
 
+// ─── Store ────────────────────────────────────────────────────────────────────
+//
+// | Bridge route         | API route                                  |
+// | -------------------- | ------------------------------------------ |
+// | `POST /store/get`    | `POST /task-runs/:taskRunId/store-get`     |
+// | `POST /store/list`   | `POST /task-runs/:taskRunId/store-list`    |
+// | `POST /store/apply`  | `POST /task-runs/:taskRunId/store-apply`   |
+//
+// A request body is the API body without `claimToken`, and a 200 body is the
+// API's response unchanged. `context.store.set` and `delete` are `/store/apply`
+// with one write. A refusal is relayed with the API's status and `code`; a
+// refused `apply` also carries `failures`, and a usage refusal
+// (`STORE_PROJECT_FULL`, `USAGE_LIMIT_EXCEEDED_STORAGE`) `meta.current` and
+// `meta.limit` (`STORE_RUN_CALL_LIMIT`: `meta.limit`).
+
+export const STEP_BRIDGE_STORE_METHOD = "POST";
+export const STEP_BRIDGE_STORE_GET_PATH = "/store/get";
+export const STEP_BRIDGE_STORE_LIST_PATH = "/store/list";
+export const STEP_BRIDGE_STORE_APPLY_PATH = "/store/apply";
+
+const storeNamespaceSchema = z.string().min(1).max(100);
+const storeKeySchema = z.string().min(1);
+const storeIfVersionSchema = z.number().int().min(0).optional();
+
+export const stepBridgeStoreGetRequestSchema = z.object({
+  namespace: storeNamespaceSchema,
+  key: storeKeySchema,
+});
+export type StepBridgeStoreGetRequest = z.infer<
+  typeof stepBridgeStoreGetRequestSchema
+>;
+
+export const stepBridgeStoreListRequestSchema = z.object({
+  namespace: storeNamespaceSchema,
+  prefix: z.string().max(200).optional(),
+  after: z.string().max(200).optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+});
+export type StepBridgeStoreListRequest = z.infer<
+  typeof stepBridgeStoreListRequestSchema
+>;
+
+/** One set in an `apply`: the new value, with its own `ifVersion` and `ttlSeconds`. */
+export const storeSetWriteSchema = z.object({
+  value: z.json(),
+  /** `0`: only if the key doesn't exist; any other number: only if still at it. */
+  ifVersion: storeIfVersionSchema,
+  ttlSeconds: z.number().optional(),
+});
+export type StoreSetWrite = z.input<typeof storeSetWriteSchema>;
+
+export const storeDeleteWriteSchema = z.object({
+  ifVersion: storeIfVersionSchema,
+});
+export type StoreDeleteWrite = z.input<typeof storeDeleteWriteSchema>;
+
+/** Sets and deletes of one namespace, written all or nothing. */
+export const stepBridgeStoreApplyRequestSchema = z.object({
+  namespace: storeNamespaceSchema,
+  set: z.record(z.string(), storeSetWriteSchema).optional(),
+  delete: z.record(z.string(), storeDeleteWriteSchema).optional(),
+});
+export type StepBridgeStoreApplyRequest = z.infer<
+  typeof stepBridgeStoreApplyRequestSchema
+>;
+
 /**
- * The body of every non-200 work-item bridge response. `code` is the API's
- * error code when the bridge relays an API error; `meta` its meta.
+ * An entry as the bridge returns it. The API's entry carries more fields
+ * (`namespace`, `sizeBytes`, who wrote it); they are ignored here.
+ */
+export const stepBridgeStoreEntrySchema = z.object({
+  key: z.string(),
+  value: z.json(),
+  /** Goes up by one on every write; pass it back as `ifVersion`. */
+  version: z.number().int(),
+  expiresAt: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type StepBridgeStoreEntry = z.infer<typeof stepBridgeStoreEntrySchema>;
+
+/** `entry` is null for a missing or expired key. */
+export const stepBridgeStoreGetResponseSchema = z.object({
+  entry: stepBridgeStoreEntrySchema.nullable(),
+});
+export type StepBridgeStoreGetResponse = z.infer<
+  typeof stepBridgeStoreGetResponseSchema
+>;
+
+/** Live entries in key order; `nextAfter` is null on the last page. */
+export const stepBridgeStoreListResponseSchema = z.object({
+  items: z.array(stepBridgeStoreEntrySchema),
+  nextAfter: z.string().nullable(),
+});
+export type StepBridgeStoreListResponse = z.infer<
+  typeof stepBridgeStoreListResponseSchema
+>;
+
+/** The entries the sets left, in key order, and the keys deleted. */
+export const stepBridgeStoreApplyResponseSchema = z.object({
+  written: z.array(stepBridgeStoreEntrySchema),
+  deleted: z.array(z.string()),
+});
+export type StepBridgeStoreApplyResponse = z.infer<
+  typeof stepBridgeStoreApplyResponseSchema
+>;
+
+/** One refused write of a store `apply`: its key and why. */
+export const storeWriteFailureSchema = z.object({
+  key: z.string(),
+  code: z.string(),
+});
+export type StoreWriteFailure = z.infer<typeof storeWriteFailureSchema>;
+
+/**
+ * The body of every non-200 bridge response. `code` is the API's error code
+ * when the bridge relays an API error, `meta` its meta, and `failures` a
+ * refused store `apply`'s failing writes, as in the API's problem body.
  */
 export const stepBridgeErrorResponseSchema = z.object({
   error: z.string(),
   code: z.string().optional(),
+  failures: z.array(storeWriteFailureSchema).optional(),
   meta: z.record(z.string(), z.unknown()).optional(),
 });
 export type StepBridgeErrorResponse = z.infer<

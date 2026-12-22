@@ -1643,6 +1643,161 @@ await importFn(
 expect(workItems.items().map((item) => item.platformKey)).toEqual(["acme:42"]);
 ```
 
+### Keep data between runs
+
+Each project has a small key–value store, grouped into namespaces. A code step uses it to remember things between runs: a "last checked" time, which items it has already handled, small settings or caches. Values are any JSON; Scarn never reads their structure, so parse what you read, for example with zod.
+
+Declare each namespace the step uses with `Features.store.read({ namespace })` or `Features.store.write({ namespace })`. `write` implies `read`. Only code steps take store features; `defineStep` rejects them on agent steps. As with work items, every call is also checked against the project role of the user whose worker runs the step: reading needs `store:read` (the `read` role has it) and writing needs `store:write` (the `write` and `admin` roles have it).
+
+```typescript
+import { codeStep, Features, z } from "@scarn/sdk/definitions/steps";
+import { formatDigest } from "./format-digest";
+import { github, slack } from "./mcps";
+
+export const closedDigest = codeStep({
+  key: "closed-digest",
+  name: "Post issues closed since the last digest",
+  mcps: { github, slack },
+  features: [Features.store.write({ namespace: "closed-digest" })],
+  fn: async (_input, ctx) => {
+    const entry = await ctx.store.get("last-sent");
+    const since = entry
+      ? z.string().datetime().parse(entry.value)
+      : new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const now = new Date().toISOString();
+
+    const closed = await ctx.mcp.github.search_issues({
+      query: `repo:acme/app is:issue is:closed closed:>${since}`,
+    });
+    await ctx.mcp.slack.post_message({
+      channel: "#eng",
+      text: formatDigest(closed),
+    });
+
+    await ctx.store.set("last-sent", now, { ifVersion: entry?.version ?? 0 });
+    return { posted: closed.items.length };
+  },
+});
+```
+
+`ctx.store` is typed from the step's features: a namespace with only `read` has no write methods.
+
+| Method                                         | Needs   | Does                                                                                                                                  |
+| ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `get(key)`                                     | `read`  | The live entry, `{ value, version, expiresAt, updatedAt }`, or `null` when the key is missing or expired                              |
+| `list({ prefix?, after?, limit? })`            | `read`  | One page of entries in key order, `{ items, nextAfter }`; each item also has its `key`. Pass `nextAfter` as `after` for the next page |
+| `set(key, value, { ifVersion?, ttlSeconds? })` | `write` | Writes one key and returns its entry with the new version                                                                             |
+| `delete(key, { ifVersion? })`                  | `write` | Deletes one key. Deleting a missing key succeeds                                                                                      |
+| `apply({ set?, delete? })`                     | `write` | Writes several keys of one namespace, all or nothing. Returns `{ written, deleted }`                                                  |
+| `ns(name)`                                     | —       | The same methods for one of the step's namespaces                                                                                     |
+
+With one namespace, its methods are on `ctx.store` itself. With several, pick one with `ns`: `ctx.store.ns("closed-digest").get("last-sent")`. `ns` only accepts namespaces the step declares.
+
+#### Record progress last
+
+Every write commits when the call returns. Nothing ties it to the run's outcome: a write is kept even if the step later throws or the run fails, and there is no rollback. A step's return value is its output and never writes to the store; the only writes are your `ctx.store` calls.
+
+So order the writes yourself. The example above writes `last-sent` last, after the digest is posted. If anything before that fails, `last-sent` is unchanged and the next run covers the same window again. Writing it first would skip that window for good when the post fails.
+
+The other way round, a step that does its work and then fails before its write repeats that work on the next run. If the work isn't safe to repeat, claim each item before doing it (`ifVersion: 0`) or record a per-item key as each one finishes.
+
+#### Conditional writes with `ifVersion`
+
+Every write bumps the entry's `version`. `ifVersion` makes a write conditional:
+
+- `ifVersion: 0` writes only if the key doesn't exist. Use it to claim something: of two runs that race, one wins.
+- Any other number writes only if the entry is still at that version, so you don't overwrite a write you haven't seen.
+
+A mismatch writes nothing and throws a `StoreError` with code `STORE_VERSION_CONFLICT`. Catch it to skip or retry, or let the run fail:
+
+```typescript
+import { StoreError } from "@scarn/sdk/definitions/steps";
+
+try {
+  await ctx.store.set(`claim:${issue.id}`, { at: now }, { ifVersion: 0 });
+} catch (error) {
+  if (error instanceof StoreError && error.code === "STORE_VERSION_CONFLICT") {
+    return { skipped: issue.id };
+  }
+  throw error;
+}
+```
+
+#### Keys that change together: `apply`
+
+Use `apply` when several keys must change together, such as moving an item from one state to another, or writing data and an index of it. Its writes commit in one transaction, or none do. Each write takes its own `ifVersion`, and each set its own `ttlSeconds`:
+
+```typescript
+await ctx.store.apply({
+  set: {
+    "done:123": { value: { finishedAt: now } },
+    "last-sent": { value: now, ifVersion: entry.version },
+  },
+  delete: { "pending:123": { ifVersion: 4 } },
+});
+```
+
+- One call writes to one namespace, and holds at most 100 writes. A key can't be in both `set` and `delete` (`STORE_DUPLICATE_KEY`).
+- If any write is refused, nothing is written, and the `StoreError` lists each failing key in `err.failures`, as `{ key, code }`. `err.code` is that code when every failure shares one, and `STORE_WRITES_REFUSED` otherwise.
+- `apply` covers store keys only. Pairing a store write with an MCP call or a work-item change still relies on write order.
+
+#### Expiry
+
+`set` and `apply` take `ttlSeconds`, from 60 seconds to 90 days. An expired entry reads as missing straight away (`get` returns `null`, `list` leaves it out, and `ifVersion: 0` treats it as missing), and a sweep deletes it later. Without `ttlSeconds` an entry is kept until something deletes it.
+
+#### Limits
+
+Some limits keep requests and rows a sane size. They apply everywhere, self-hosted included:
+
+| Limit                            | Value  | Error                   |
+| -------------------------------- | ------ | ----------------------- |
+| Value size (its JSON, in UTF-8)  | 64 KiB | `STORE_VALUE_TOO_LARGE` |
+| Writes in one `apply`            | 100    | `STORE_TOO_MANY_WRITES` |
+| Store calls per Task run attempt | 1,000  | `STORE_RUN_CALL_LIMIT`  |
+| Entries in one `list` page       | 100    | —                       |
+
+Every `get`, `list`, `set`, `delete` and `apply` counts toward the per-run limit; a retry of the run starts again from zero.
+
+Others depend on your plan:
+
+- **Entries per project:** 10,000 on the free plan, no limit on `unlimited`. A write that would add keys past it fails with `STORE_PROJECT_FULL`.
+- **Storage:** a value's bytes count toward the organization's storage, which artifacts, logs and sessions share. There is no separate store cap. A write that grows storage past the plan's limit fails with `USAGE_LIMIT_EXCEEDED_STORAGE` (HTTP 402 from the API). Deletes, smaller values and expired entries give bytes back.
+
+These refusals set `err.current` and `err.limit` (entries, or bytes for storage), so the step can report how close it was. Store calls don't count toward the monthly read and write limits.
+
+#### Not for secrets
+
+The store isn't a secret store. Values are shown in the UI and CLI to anyone with `store:read`, and aren't masked in logs. Keep credentials on [connections](/scarn/connections/) or in [project secrets](/scarn/guides/secrets/).
+
+A write is refused with `STORE_VALUE_LOOKS_LIKE_SECRET` when a string in the value starts with a well-known credential prefix, such as `ghp_`, `sk-` or `AKIA`. That only catches a few common mistakes: a credential without one of those prefixes is stored like any other string.
+
+#### Testing with a fake store
+
+Outside a run, every `ctx.store` call throws `StoreError` with code `STORE_UNAVAILABLE`. To unit test `fn`, pass `createFakeStore(features, { entries?, now? })` as `store`. It takes the step's own features, so it has the same namespaces and methods, and it follows the real store's rules: versions, `ifVersion` conflicts, all-or-nothing `apply`, TTLs, value size and the secret check. `entries` seeds what the project already holds, `now` sets its clock, and `.entries()` returns the live entries:
+
+```typescript
+import { createFakeStore, failStep } from "@scarn/sdk/definitions/steps";
+
+const store = createFakeStore(features, {
+  entries: [
+    {
+      namespace: "closed-digest",
+      key: "last-sent",
+      value: "2026-12-01T00:00:00Z",
+    },
+  ],
+});
+await digestFn(
+  {},
+  { artifactsDir: "/tmp/artifacts", fail: failStep, mcp, store },
+);
+expect(store.entries().map((entry) => entry.version)).toEqual([2]);
+```
+
+#### Managing the store by hand
+
+People can read and change the store too. **Settings → Store** on the project lists namespaces and entries, with each value's version, size, expiry and who wrote it last, and lets you edit a value's JSON or delete it. It also shows the project's entries and bytes against the plan's limits. From a terminal, use [`scarn store`](/scarn/reference/cli/#scarn-store): `list`, `get`, `set`, `rm`, `apply` and `usage`.
+
 ### Failing with a named error
 
 A code step fails with `Scarn.StepFailed` when `fn` throws. To fail with a name a pipeline can [`retry` or `catch`](/scarn/guides/pipelines/#errors-retries-and-timeouts), declare it in `errors` and throw a `StepError`, or call `context.fail`:

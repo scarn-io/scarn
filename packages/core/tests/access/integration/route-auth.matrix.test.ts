@@ -648,6 +648,19 @@ const matrix: readonly MatrixEntry[] = [
     body: () => ({ max: 1, waiting: 0 }),
   }),
   route("DELETE", "/api/projects/:projectId/concurrency-groups/:key", 403),
+  route("GET", "/api/projects/:projectId/store", 403, {
+    query: () => ({ namespace: "matrix" }),
+  }),
+  route("GET", "/api/projects/:projectId/store/namespaces", 403),
+  route("GET", "/api/projects/:projectId/store/usage", 403),
+  route("GET", "/api/projects/:projectId/store/:namespace/:key", 403),
+  route("PUT", "/api/projects/:projectId/store/:namespace/:key", 403, {
+    body: () => ({ value: 1 }),
+  }),
+  route("DELETE", "/api/projects/:projectId/store/:namespace/:key", 403),
+  route("POST", "/api/projects/:projectId/store/:namespace/writes", 403, {
+    body: () => ({ set: { matrix: { value: 1 } } }),
+  }),
 
   // Managed MCP connections hide the project from non-members (404); an
   // attempt's completion is gated by its completion secret.
@@ -834,6 +847,12 @@ const exempt: Readonly<Record<string, string>> = {
     "the run's claim token is the credential; the agent holds no session",
   "POST /api/task-runs/:taskRunId/work-item-source-cursor":
     "the run's claim token is the credential; the agent holds no session",
+  "POST /api/task-runs/:taskRunId/store-get":
+    "the run's claim token is the credential; the code step holds no session",
+  "POST /api/task-runs/:taskRunId/store-list":
+    "the run's claim token is the credential; the code step holds no session",
+  "POST /api/task-runs/:taskRunId/store-apply":
+    "the run's claim token is the credential; the code step holds no session",
   "POST /api/task-runs/:taskRunId/pipeline-drafts":
     "the run's claim token is the credential; the agent holds no session",
   "POST /api/task-runs/:taskRunId/git-credentials":
@@ -996,6 +1015,7 @@ const createFixture = async (): Promise<Fixture> => {
       conversationId: conversation.id,
       userId: owner.userId,
       key: "matrix",
+      namespace: "matrix",
       ruleKey: "matrix",
       name: "matrix",
       token: `matrix-${crypto.randomUUID()}`,

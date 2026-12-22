@@ -1,0 +1,470 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d836dba3-1d59-412d-8d50-b769033fa4d4",
+  "prevIds": [
+    "5ec0052b-13cf-46a8-91f2-2d3204374395"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_store_entries"
+      ],
+      "writes": [
+        "s|tbl|app.project_store_entries",
+        "n|tbl|app.project_store_entries",
+        "e|tbl|app.project_store_entries",
+        "n|rel|app.project_store_entries",
+        "n|type|app.project_store_entries",
+        "n|rel|app.project_store_entries_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "store_call_count"
+      ],
+      "writes": [
+        "s|col|app.task_runs.store_call_count",
+        "n|col|app.task_runs.store_call_count",
+        "e|col|app.task_runs.store_call_count"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_store_entries",
+        "project_store_entries_project_namespace_key_unique"
+      ],
+      "writes": [
+        "s|idx|app.project_store_entries_project_namespace_key_unique",
+        "n|idx|app.project_store_entries_project_namespace_key_unique",
+        "e|idx|app.project_store_entries_project_namespace_key_unique",
+        "n|rel|app.project_store_entries_project_namespace_key_unique"
+      ],
+      "reads": [
+        "n|tbl|app.project_store_entries",
+        "n|sch|app",
+        "n|col|app.project_store_entries.project_id",
+        "n|col|app.project_store_entries.namespace",
+        "n|col|app.project_store_entries.key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_store_entries",
+        "project_store_entries_expires_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_store_entries_expires_at_idx",
+        "n|idx|app.project_store_entries_expires_at_idx",
+        "e|idx|app.project_store_entries_expires_at_idx",
+        "n|rel|app.project_store_entries_expires_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_store_entries",
+        "n|sch|app",
+        "n|col|app.project_store_entries.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_store_entries"
+      ],
+      "writes": [
+        "s|fk|app.project_store_entries.project_store_entries_project_id_projects_id_fkey",
+        "n|fk|app.project_store_entries.project_store_entries_project_id_projects_id_fkey",
+        "e|fk|app.project_store_entries.project_store_entries_project_id_projects_id_fkey",
+        "n|con|app.project_store_entries.project_store_entries_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.project_store_entries",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.project_store_entries.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_store_entries"
+      ],
+      "writes": [
+        "s|fk|app.project_store_entries.project_store_entries_updated_by_task_run_id_task_runs_id_fkey",
+        "n|fk|app.project_store_entries.project_store_entries_updated_by_task_run_id_task_runs_id_fkey",
+        "e|fk|app.project_store_entries.project_store_entries_updated_by_task_run_id_task_runs_id_fkey",
+        "n|con|app.project_store_entries.project_store_entries_updated_by_task_run_id_task_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.project_store_entries",
+        "n|sch|app",
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.project_store_entries.updated_by_task_run_id",
+        "n|col|app.task_runs.id",
+        "e|uniqueness|app.task_runs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "project_store_entries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "namespace",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "value_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "size_bytes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "updated_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "updated_by_task_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "store_call_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "project_store_entries_project_namespace_key_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "namespace",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "project_store_entries_expires_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"expires_at\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "project_store_entries_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "project_store_entries_updated_by_task_run_id_task_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by_task_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "task_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "project_store_entries_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

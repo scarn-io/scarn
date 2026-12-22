@@ -4,7 +4,12 @@ import type {
   ResolvedEnvironmentRefInput,
 } from "@scarn/sdk/environment";
 import type { RepoConfig } from "@scarn/sdk/repo-config";
-import type { StepBridgeUpsertRequest } from "@scarn/sdk/contracts/step-bridge";
+import type {
+  StepBridgeStoreApplyRequest,
+  StepBridgeStoreGetRequest,
+  StepBridgeStoreListRequest,
+  StepBridgeUpsertRequest,
+} from "@scarn/sdk/contracts/step-bridge";
 import type { WorkItemChange } from "@scarn/sdk/contracts/work-item-changes";
 import type { LaunchedRuntime } from "./launched-runtime";
 import type { YieldTaskRunInput } from "./yield-task-run-input";
@@ -208,6 +213,25 @@ export type TaskRunWorkItemsApi = {
   }): Promise<TaskRunWorkItemsApiResponse>;
 };
 
+type TaskRunClaimRef = { taskRunId: string; claimToken: string };
+
+/**
+ * A code step's store routes, called by its step bridge with the run's claim
+ * token. Like {@link TaskRunWorkItemsApi}, each resolves with any HTTP answer
+ * and rejects only when the API couldn't be reached.
+ */
+export type TaskRunStoreApi = {
+  getTaskRunStoreEntry(
+    input: TaskRunClaimRef & StepBridgeStoreGetRequest,
+  ): Promise<TaskRunWorkItemsApiResponse>;
+  listTaskRunStoreEntries(
+    input: TaskRunClaimRef & StepBridgeStoreListRequest,
+  ): Promise<TaskRunWorkItemsApiResponse>;
+  applyTaskRunStoreWrites(
+    input: TaskRunClaimRef & StepBridgeStoreApplyRequest,
+  ): Promise<TaskRunWorkItemsApiResponse>;
+};
+
 export type TaskRunWorkerClient = TaskRunArtifactClient & {
   userId: UuidV7;
   /**
@@ -216,6 +240,11 @@ export type TaskRunWorkerClient = TaskRunArtifactClient & {
    * with 502.
    */
   workItems?: TaskRunWorkItemsApi | undefined;
+  /**
+   * A code step's store routes for its step bridge. Absent on clients with
+   * no API behind them; a step's `context.store` calls then fail with 502.
+   */
+  store?: TaskRunStoreApi | undefined;
   /**
    * The Scarn base URL this client talks to. The agent's live work item reads
    * go there too; absent on clients with no API behind them, which leaves the

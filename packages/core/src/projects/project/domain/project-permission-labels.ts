@@ -18,6 +18,7 @@ export const RESOURCE_LABELS: Readonly<Record<string, string>> = {
   integrations: "integrations",
   members: "members and invites",
   code: "repository code",
+  store: "project store",
 };
 
 export const ACTION_LABELS: Readonly<Record<string, string>> = {

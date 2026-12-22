@@ -43,6 +43,7 @@ import {
   type ExpiredTaskRun,
   type SavedSessionScope,
   type SavedTaskRunSession,
+  type StoreCallCountOutcome,
   type TaskRunArtifacts,
   type TaskRunClaim,
   type TaskRunOutline,
@@ -694,6 +695,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         claimedByUserId: claim.claimedByUserId,
         claimToken: claim.claimToken,
         claimedAt: claim.claimedAt,
+        storeCallCount: 0,
         lastHeartbeatAt: claim.claimedAt,
         leaseExpiresAt: claim.leaseExpiresAt,
         executionDeadlineAt: claim.executionDeadlineAt ?? null,
@@ -773,6 +775,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         claimed_by_machine_id = ${machineId ?? null},
         claim_token = gen_random_uuid()::text,
         claimed_at = ${boundNow},
+        store_call_count = 0,
         last_heartbeat_at = ${boundNow},
         lease_expires_at = ${boundNow} + make_interval(
           secs => coalesce(candidate.heartbeat_seconds, ${leaseDurationSeconds})
@@ -851,6 +854,43 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     return row?.baseCommit
       ? { baseCommit: row.baseCommit, baseBranch: row.baseBranch }
       : null;
+  }
+
+  async countStoreCall(
+    taskRunId: UuidV7,
+    claimToken: string,
+    limit: number,
+    now: Date,
+    dbExecutor?: DbExecutor,
+  ): Promise<StoreCallCountOutcome> {
+    const db = dbExecutor ?? getDb();
+    const boundNow = sql`${now.toISOString()}::timestamptz`;
+    const holdsClaim = sql`${taskRuns.status} = 'running'
+      and ${taskRuns.claimToken} = ${claimToken}
+      and (${taskRuns.leaseExpiresAt} is null or ${taskRuns.leaseExpiresAt} > ${boundNow})`;
+    const result = await db.execute<{
+      held: boolean;
+      counted: number | null;
+    }>(sql`
+      with counted as (
+        update ${taskRuns}
+        set store_call_count = ${taskRuns.storeCallCount} + 1
+        where ${taskRuns.id} = ${taskRunId}
+          and ${holdsClaim}
+          and ${taskRuns.storeCallCount} < ${limit}
+        returning ${taskRuns.storeCallCount} as count
+      )
+      select
+        coalesce(bool_or(${holdsClaim}), false) as held,
+        (select count from counted) as counted
+      from ${taskRuns}
+      where ${taskRuns.id} = ${taskRunId}
+    `);
+    const [row] = result.rows;
+    if (row?.counted != null) {
+      return { ok: true, count: row.counted };
+    }
+    return { ok: false, reason: row?.held ? "limitReached" : "claimNotHeld" };
   }
 
   async pinEnvironmentVersion(
@@ -1000,6 +1040,9 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
           claimedByUserId: sql.raw(`excluded.${taskRuns.claimedByUserId.name}`),
           claimToken: sql.raw(`excluded.${taskRuns.claimToken.name}`),
           claimedAt: sql.raw(`excluded.${taskRuns.claimedAt.name}`),
+          storeCallCount: sql.raw(
+            `case when excluded.${taskRuns.claimToken.name} is not null and task_runs.${taskRuns.claimToken.name} is distinct from excluded.${taskRuns.claimToken.name} then 0 else task_runs.${taskRuns.storeCallCount.name} end`,
+          ),
           lastHeartbeatAt: sql.raw(`excluded.${taskRuns.lastHeartbeatAt.name}`),
           leaseExpiresAt: sql.raw(`excluded.${taskRuns.leaseExpiresAt.name}`),
           executionDeadlineAt: sql.raw(

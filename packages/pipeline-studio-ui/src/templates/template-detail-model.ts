@@ -248,6 +248,9 @@ export function describeGrants(grants: readonly Grant[]): string {
   if (grants.length === 0) return "None";
   return grants
     .map((grant) => {
+      if (grant.resource === "store") {
+        return `${grant.action} store ${grant.namespace}`;
+      }
       const prefix =
         "keyPrefix" in grant && grant.keyPrefix
           ? ` (keys ${grant.keyPrefix}*)`

@@ -287,13 +287,14 @@ describe("prune-scheduled-tasks endpoint", () => {
 
       const again = await prune();
       expect(again.error).toBeNull();
-      expect(again.data).toEqual({
+      expect(again.data).toMatchObject({
         deleted: 0,
         batches: 0,
         outbox: OUTBOX_PRUNED,
         slack: { events: 0, nonces: 0, batches: 0 },
         pipelineRuns: { deleted: 0, batches: 0 },
       });
+      expect(again.data?.storeEntries).toBeDefined();
       const afterSecond = await existingTaskIds(
         kept.map((entry) => entry.task.id),
       );

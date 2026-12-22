@@ -15,6 +15,9 @@ import type {
   PostApiTaskRunsByTaskRunIdLogsData,
   PostApiTaskRunsByTaskRunIdManagedLaunchData,
   PostApiTaskRunsByTaskRunIdSessionUploadUrlData,
+  PostApiTaskRunsByTaskRunIdStoreApplyData,
+  PostApiTaskRunsByTaskRunIdStoreGetData,
+  PostApiTaskRunsByTaskRunIdStoreListData,
   PostApiTaskRunsByTaskRunIdWorkItemCreatesData,
   PostApiTaskRunsByTaskRunIdWorkItemUpsertsData,
   PostApiTaskRunsByTaskRunIdWorkItemSourceCursorData,
@@ -175,6 +178,27 @@ const buildTaskPlaneClient = (taskRuns: TaskRuns) => {
     }: TaskRunRef &
       PostApiTaskRunsByTaskRunIdWorkItemSourceCursorData["body"]) =>
       taskRuns.latestTaskRunSourceUpdate({ path: { taskRunId }, body }),
+    /** A code step's store `get`. Not unwrapped: the step bridge relays the API's answer. */
+    getTaskRunStoreEntry: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdStoreGetData["body"]) =>
+      taskRuns.getTaskRunStoreEntry({ path: { taskRunId }, body }),
+    /** A code step's store `list`. Not unwrapped: the step bridge relays the API's answer. */
+    listTaskRunStoreEntries: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdStoreListData["body"]) =>
+      taskRuns.listTaskRunStoreEntries({ path: { taskRunId }, body }),
+    /**
+     * A code step's store `apply`. Not unwrapped: the step bridge relays the
+     * API's status, `code`, `failures` and `meta`.
+     */
+    applyTaskRunStoreWrites: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdStoreApplyData["body"]) =>
+      taskRuns.applyTaskRunStoreWrites({ path: { taskRunId }, body }),
     completeTaskRun: async ({
       taskRunId,
       ...body

@@ -183,6 +183,9 @@ export class S3ObjectStore implements ObjectStore {
       new S3Client({
         region: config.region,
         forcePathStyle: config.forcePathStyle,
+        // Otherwise presigned PUT URLs carry the CRC32 of an empty body, which
+        // S3-compatible stores that verify it (RustFS) reject as BadDigest.
+        requestChecksumCalculation: "WHEN_REQUIRED",
         ...(config.endpoint !== undefined ? { endpoint: config.endpoint } : {}),
         credentials: {
           accessKeyId: config.accessKeyId,

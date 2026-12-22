@@ -1,0 +1,16 @@
+[
+  { "name": "timestamp string", "value": "2026-12-01T09:00:00.000Z" },
+  { "name": "number", "value": 42 },
+  { "name": "boolean", "value": true },
+  { "name": "null", "value": null },
+  { "name": "array", "value": ["123", "456", { "id": 7 }] },
+  {
+    "name": "nested object",
+    "value": {
+      "cursor": "abc",
+      "seen": { "123": true, "456": false },
+      "counts": [1, 2.5, -3],
+      "meta": { "note": null }
+    }
+  }
+]

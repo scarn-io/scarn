@@ -136,6 +136,11 @@ export type ExpiredTaskRun = {
 /** How many runs `listSummariesByTaskId` returns by default. */
 export const TASK_RUN_SUMMARY_LIMIT = 50;
 
+/** A counted store call's new total, or why it wasn't counted. */
+export type StoreCallCountOutcome =
+  | { ok: true; count: number }
+  | { ok: false; reason: "limitReached" | "claimNotHeld" };
+
 export type TaskRunRepo = {
   load(id: UuidV7, dbExecutor?: DbExecutor): Promise<TaskRunEntity | null>;
   /**
@@ -286,6 +291,19 @@ export type TaskRunRepo = {
     pin: { baseCommit: string; baseBranch: string | null; now: Date },
     dbExecutor?: DbExecutor,
   ): Promise<{ baseCommit: string; baseBranch: string | null } | null>;
+  /**
+   * Counts one project store call against the run's current claim, in one
+   * statement that also checks the claim is held (running, `claimToken`
+   * matches, lease not lapsed) and the count is under `limit`. The count
+   * resets to 0 whenever the run is claimed again.
+   */
+  countStoreCall(
+    taskRunId: UuidV7,
+    claimToken: string,
+    limit: number,
+    now: Date,
+    dbExecutor?: DbExecutor,
+  ): Promise<StoreCallCountOutcome>;
   /**
    * Sets the run's `environmentVersionId` to `versionId` only where it is
    * still `replacing` (null by default, so the first write wins). Returns the

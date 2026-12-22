@@ -28,6 +28,7 @@ export function buildCodeStepDeps(input: {
   openMcpBridgeSession?: ProcessProjectWorkDeps["openMcpBridgeSession"];
   grants?: TaskRunWorkerContext["task"]["grants"];
   workItems?: TaskRunWorkerClient["workItems"];
+  store?: TaskRunWorkerClient["store"];
 }): {
   deps: ProcessProjectWorkDeps;
   tracker: ReturnType<typeof createRunTracker>;
@@ -47,6 +48,7 @@ export function buildCodeStepDeps(input: {
 
   const workerClient = createWorkerClient();
   workerClient.workItems = input.workItems;
+  workerClient.store = input.store;
   workerClient.getTaskRunWorkerContext = vi.fn(() => {
     const context = createCodeStepWorkerContext(
       input.entrypointJson,

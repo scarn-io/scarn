@@ -17,6 +17,10 @@ import { createSdkMcpConnectionPool } from "../../../work/task-run/infra/sdk-mcp
 import { HOST_GATEWAY_RUN_ARGS } from "../../runtime-service/infra/devcontainer-mount-injection";
 import { McpBridge } from "../application/mcp-bridge";
 import {
+  StoreBridge,
+  type StoreBridgeOptions,
+} from "../application/store-bridge";
+import {
   WorkItemsBridge,
   type WorkItemsBridgeOptions,
 } from "../application/work-items-bridge";
@@ -26,7 +30,7 @@ import { McpBridgeServer } from "./mcp-bridge-server";
 /**
  * One step bridge per code step run (ADR 0016, ADR 0018): its own server,
  * port, 32-byte bearer token and MCP connection pool, plus the work-item
- * routes that relay to the API with the run's claim token. The run's `signal` aborting stops the
+ * and store routes that relay to the API with the run's claim token. The run's `signal` aborting stops the
  * session: in-flight calls are aborted, the pool is closed and the server
  * stops (decision 7).
  *
@@ -72,6 +76,12 @@ export type OpenMcpBridgeSessionInput = {
   workItems?:
     | Pick<WorkItemsBridgeOptions, "taskRunId" | "claimToken" | "api">
     | undefined;
+  /**
+   * Where the `/store/*` routes send a code step's store calls (the run, its
+   * claim token and the API); without it they answer 502.
+   */
+  store?:
+    Pick<StoreBridgeOptions, "taskRunId" | "claimToken" | "api"> | undefined;
   /** Defaults to {@link resolveMcpBridgeBindAddress} over `process.env`. */
   bindAddress?: string | undefined;
   /** Defaults to {@link createSdkMcpConnectionPool}. */
@@ -97,7 +107,16 @@ export async function openMcpBridgeSession(
   const workItems = input.workItems
     ? new WorkItemsBridge({ ...input.workItems, logger: input.logger })
     : undefined;
-  const server = new McpBridgeServer({ bridge, workItems, token, bindAddress });
+  const store = input.store
+    ? new StoreBridge({ ...input.store, logger: input.logger })
+    : undefined;
+  const server = new McpBridgeServer({
+    bridge,
+    workItems,
+    store,
+    token,
+    bindAddress,
+  });
 
   let stopping: Promise<void> | null = null;
   const stop = (): Promise<void> => {

@@ -58,7 +58,16 @@ function commonOptions(body: BodyView): Record<string, Expr | undefined> {
 function basePrompt(body: BodyView): string {
   const prompt = body.prompt ?? "";
   if (body.grants.length === 0) return prompt;
-  const suffix = body.grants.map((grant) => workItemPrompt(grant)).join("\n\n");
+  const suffix = body.grants
+    .map((grant) =>
+      grant.resource === "store"
+        ? fail(
+            body.key,
+            `grant store:${grant.action} is for code steps only, so it can't be rendered on this step.`,
+          )
+        : workItemPrompt(grant),
+    )
+    .join("\n\n");
   if (prompt === suffix) return "";
   if (prompt.endsWith(`\n\n${suffix}`)) {
     return prompt.slice(0, prompt.length - suffix.length - 2);

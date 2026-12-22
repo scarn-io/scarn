@@ -191,6 +191,12 @@ export type {
   ProjectArtifactBundleDetailContract,
 } from "@scarn/core/tasks/task-artifact/contracts/task-artifact-contracts";
 export type {
+  StoreEntryContract,
+  StoreEntryPageContract,
+  StoreNamespaceSummaryContract,
+  StoreUsageContract,
+} from "@scarn/core/store/store-entry/contracts/store-entry-contracts";
+export type {
   ArtifactShareContract,
   ArtifactPreviewContract,
   ProjectArtifactShareContract,

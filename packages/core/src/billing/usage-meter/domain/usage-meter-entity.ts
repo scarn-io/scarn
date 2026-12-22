@@ -207,6 +207,8 @@ export class UsageMeter {
       throw new UsageLimitExceededError("storage", {
         orgId: this.orgId,
         period: this.period,
+        current: this.storageBytes,
+        limit: this.limits.maxStorageBytes,
       });
     }
 

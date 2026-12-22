@@ -14,6 +14,10 @@ export const apiErrorResponseSchema = z.object({
   instance: z.string().optional(),
   code: z.string().optional(),
   errors: z.array(problemDetailsErrorItemSchema).optional(),
+  /** Each refused write of a store batch, with why; nothing was written. */
+  failures: z
+    .array(z.object({ key: z.string(), code: z.string() }))
+    .optional(),
   meta: z.record(z.string(), z.unknown()).optional(),
 });
 

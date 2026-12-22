@@ -26,6 +26,16 @@ export type UsageMeterRepo = {
   ): Promise<UsageMeter | null>;
 
   /**
+   * The plan of the org's meter for `period`, or `null` when there is no row
+   * yet. Never locks the row.
+   */
+  loadPlanId(
+    orgId: UuidV7,
+    period: string,
+    dbExecutor?: DbExecutor,
+  ): Promise<PlanId | null>;
+
+  /**
    * Loads the existing meter or returns a zeroed `UsageMeter.startPeriod(...)`.
    * The fresh meter is NOT persisted — persistence happens on the next
    * {@link UsageMeterRepo.save} after a `record*` mutation.

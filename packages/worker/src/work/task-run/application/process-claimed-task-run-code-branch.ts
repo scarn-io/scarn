@@ -4,8 +4,8 @@
  * for a managed runtime the worker-supplied one). No agent exists
  * for such a step, so there is no agent session to attach or report.
  *
- * A step that declares MCP servers or holds a `project` work-item grant gets
- * a step bridge session for the run (ADR 0016, ADR 0018): its URL and token reach only the runner's env and the log
+ * A step that declares MCP servers or holds a `project` work-item or store
+ * grant gets a step bridge session for the run (ADR 0016, ADR 0018, ADR 0036): its URL and token reach only the runner's env and the log
  * masker, and the session stops when the step ends or the run aborts. The
  * caller opens it with {@link openCodeStepMcpBridge} before the launch gates,
  * so the step's health checks warm the pool `fn` then calls through, hands it
@@ -17,7 +17,10 @@ import {
   openMcpBridgeSession,
   type McpBridgeSession,
 } from "../../../runtime/mcp-bridge/infra";
-import { hasProjectWorkItemGrant } from "./code-step-work-item-grants";
+import {
+  hasProjectWorkItemGrant,
+  hasStoreGrant,
+} from "./code-step-work-item-grants";
 import { executeCodeStep } from "./execute-code-step";
 import type { McpToolCallPlacement } from "./mcp-tool-caller";
 import type { RunHandle } from "./run-registry";
@@ -32,9 +35,10 @@ import type {
 /**
  * Opens the run's step bridge session when the code step declares MCP
  * servers (`environment.mcpCalls`, set only for a code step) or holds a
- * `project` work-item grant (ADR 0018), registering its token with the log
- * masker; `null` otherwise. Its `/work-items/*` routes send the step's calls
- * to the API with `claimToken`, which stays on the worker. The caller must
+ * `project` work-item grant (ADR 0018) or a store grant (ADR 0036),
+ * registering its token with the log masker; `null` otherwise. Its
+ * `/work-items/*` and `/store/*` routes send the step's calls to the API
+ * with `claimToken`, which stays on the worker. The caller must
  * stop the session on every path.
  */
 export async function openCodeStepMcpBridge(input: {
@@ -48,11 +52,13 @@ export async function openCodeStepMcpBridge(input: {
 }): Promise<McpBridgeSession | null> {
   const { environment, workerContext } = input;
   const mcpCalls = environment.mcpCalls;
+  const codeStep = workerContext.task.kind === "code";
   const workItemGrants =
-    workerContext.task.kind === "code" &&
-    hasProjectWorkItemGrant(workerContext.task.grants);
-  if (!mcpCalls && !workItemGrants) return null;
+    codeStep && hasProjectWorkItemGrant(workerContext.task.grants);
+  const storeGrants = codeStep && hasStoreGrant(workerContext.task.grants);
+  if (!mcpCalls && !workItemGrants && !storeGrants) return null;
   const workItemsApi = input.deps.workerClient.workItems;
+  const storeApi = input.deps.workerClient.store;
   const bridge = await (
     input.deps.openMcpBridgeSession ?? openMcpBridgeSession
   )({
@@ -68,6 +74,14 @@ export async function openCodeStepMcpBridge(input: {
             taskRunId: workerContext.task.id,
             claimToken: input.claimToken,
             api: workItemsApi,
+          }
+        : undefined,
+    store:
+      storeGrants && storeApi
+        ? {
+            taskRunId: workerContext.task.id,
+            claimToken: input.claimToken,
+            api: storeApi,
           }
         : undefined,
   });

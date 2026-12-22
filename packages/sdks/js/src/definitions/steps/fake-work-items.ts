@@ -66,6 +66,7 @@ function grantFor(
 ): WritableGrant | undefined {
   let best: WritableGrant | undefined;
   for (const grant of grants) {
+    if (grant.resource !== "workItem") continue;
     if (grant.action !== action || grant.scope !== "project") continue;
     const prefix = grant.keyPrefix ?? "";
     if (!platformKey.startsWith(prefix)) continue;

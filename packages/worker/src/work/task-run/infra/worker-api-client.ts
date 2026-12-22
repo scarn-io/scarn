@@ -326,6 +326,14 @@ export async function createTaskPlaneWorkerClient(
           planeClient.latestTaskRunSourceUpdate(input),
         ),
     },
+    store: {
+      getTaskRunStoreEntry: (input) =>
+        relayWorkItemsAnswer(() => planeClient.getTaskRunStoreEntry(input)),
+      listTaskRunStoreEntries: (input) =>
+        relayWorkItemsAnswer(() => planeClient.listTaskRunStoreEntries(input)),
+      applyTaskRunStoreWrites: (input) =>
+        relayWorkItemsAnswer(() => planeClient.applyTaskRunStoreWrites(input)),
+    },
     issueTaskRunGitCredential: async (input) => {
       const result = await planeClient.issueTaskRunGitCredential(input);
       if (result.error === undefined) {

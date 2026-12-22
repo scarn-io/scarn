@@ -22,6 +22,7 @@ export type OrgRetainedBytesBreakdown = {
   artifactBytes: number;
   logBytes: number;
   sessionBytes: number;
+  storeBytes: number;
 };
 
 /**
@@ -43,7 +44,8 @@ export type StorageUsageReader = {
    * its `createdAt` is inside the `retentionDays` window (artifacts have no
    * legacy-null aging column — `createdAt` is always set). Rows aged past the
    * window are treated as lifecycle-deleted and excluded, mirroring the S3
-   * expiration rules. Rows whose project has no owning org are excluded (see
+   * expiration rules. Project store entries count their `size_bytes` while
+   * unexpired at `now`. Rows whose project has no owning org are excluded (see
    * impl note).
    *
    * Returns one entry per org that has any retained bytes; orgs with zero

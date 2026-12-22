@@ -259,6 +259,14 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
     reason: "shape comes from the source system's form, not ours",
   },
   {
+    table: "project_store_entries",
+    columns: ["value_json"],
+    status: "tolerant",
+    reader: "store/store-entry/contracts/store-entry-value-stored.ts",
+    fixtures: "store/store-entry/fixtures",
+    reason: "user-owned opaque value",
+  },
+  {
     table: "user_notifications",
     columns: ["payload_json"],
     status: "tolerant",

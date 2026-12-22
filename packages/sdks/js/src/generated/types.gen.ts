@@ -86,6 +86,10 @@ export type GetApiProjectsResolveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -104,6 +108,10 @@ export type GetApiProjectsResolveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -124,6 +132,10 @@ export type GetApiProjectsResolveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -143,6 +155,10 @@ export type GetApiProjectsResolveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -161,6 +177,10 @@ export type GetApiProjectsResolveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -236,6 +256,10 @@ export type GetApiProjectsByProjectIdWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -254,6 +278,10 @@ export type GetApiProjectsByProjectIdWorkItemsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -274,6 +302,10 @@ export type GetApiProjectsByProjectIdWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -293,6 +325,10 @@ export type GetApiProjectsByProjectIdWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -311,6 +347,10 @@ export type GetApiProjectsByProjectIdWorkItemsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -407,6 +447,10 @@ export type GetApiProjectsByProjectIdWorkItemFieldOptionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -425,6 +469,10 @@ export type GetApiProjectsByProjectIdWorkItemFieldOptionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -445,6 +493,10 @@ export type GetApiProjectsByProjectIdWorkItemFieldOptionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -464,6 +516,10 @@ export type GetApiProjectsByProjectIdWorkItemFieldOptionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -482,6 +538,10 @@ export type GetApiProjectsByProjectIdWorkItemFieldOptionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -529,6 +589,10 @@ export type GetApiProjectsByProjectIdWorkItemLabelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -547,6 +611,10 @@ export type GetApiProjectsByProjectIdWorkItemLabelsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -567,6 +635,10 @@ export type GetApiProjectsByProjectIdWorkItemLabelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -586,6 +658,10 @@ export type GetApiProjectsByProjectIdWorkItemLabelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -604,6 +680,10 @@ export type GetApiProjectsByProjectIdWorkItemLabelsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -649,6 +729,10 @@ export type GetApiProjectsByProjectIdWorkItemStatusesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -667,6 +751,10 @@ export type GetApiProjectsByProjectIdWorkItemStatusesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -687,6 +775,10 @@ export type GetApiProjectsByProjectIdWorkItemStatusesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -706,6 +798,10 @@ export type GetApiProjectsByProjectIdWorkItemStatusesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -724,6 +820,10 @@ export type GetApiProjectsByProjectIdWorkItemStatusesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -771,6 +871,10 @@ export type GetApiProjectsByProjectIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -789,6 +893,10 @@ export type GetApiProjectsByProjectIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -809,6 +917,10 @@ export type GetApiProjectsByProjectIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -828,6 +940,10 @@ export type GetApiProjectsByProjectIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -846,6 +962,10 @@ export type GetApiProjectsByProjectIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -906,6 +1026,10 @@ export type GetApiProjectsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -924,6 +1048,10 @@ export type GetApiProjectsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1038,6 +1166,10 @@ export type PostApiProjectsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1056,6 +1188,10 @@ export type PostApiProjectsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1076,6 +1212,10 @@ export type PostApiProjectsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1094,6 +1234,10 @@ export type PostApiProjectsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1114,6 +1258,10 @@ export type PostApiProjectsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1133,6 +1281,10 @@ export type PostApiProjectsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1151,6 +1303,10 @@ export type PostApiProjectsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1214,6 +1370,10 @@ export type GetApiProjectsByProjectIdMembersErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1232,6 +1392,10 @@ export type GetApiProjectsByProjectIdMembersErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1252,6 +1416,10 @@ export type GetApiProjectsByProjectIdMembersErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1271,6 +1439,10 @@ export type GetApiProjectsByProjectIdMembersErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1289,6 +1461,10 @@ export type GetApiProjectsByProjectIdMembersErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1341,6 +1517,10 @@ export type PutApiProjectsByProjectIdMembersByUserIdRoleErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1359,6 +1539,10 @@ export type PutApiProjectsByProjectIdMembersByUserIdRoleErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1379,6 +1563,10 @@ export type PutApiProjectsByProjectIdMembersByUserIdRoleErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1397,6 +1585,10 @@ export type PutApiProjectsByProjectIdMembersByUserIdRoleErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1417,6 +1609,10 @@ export type PutApiProjectsByProjectIdMembersByUserIdRoleErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1435,6 +1631,10 @@ export type PutApiProjectsByProjectIdMembersByUserIdRoleErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1484,6 +1684,10 @@ export type GetApiProjectsByProjectIdChatDefaultsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1502,6 +1706,10 @@ export type GetApiProjectsByProjectIdChatDefaultsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1522,6 +1730,10 @@ export type GetApiProjectsByProjectIdChatDefaultsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1541,6 +1753,10 @@ export type GetApiProjectsByProjectIdChatDefaultsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1559,6 +1775,10 @@ export type GetApiProjectsByProjectIdChatDefaultsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1641,6 +1861,10 @@ export type GetApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'repo';
                     action: 'write';
                     scope: 'self';
+                } | {
+                    resource: 'store';
+                    action: 'read' | 'write';
+                    namespace: string;
                 }>;
             };
         } | null;
@@ -1712,6 +1936,10 @@ export type GetApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'repo';
                     action: 'write';
                     scope: 'self';
+                } | {
+                    resource: 'store';
+                    action: 'read' | 'write';
+                    namespace: string;
                 }>;
                 designer: boolean;
             };
@@ -1794,6 +2022,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsData = {
                     resource: 'repo';
                     action: 'write';
                     scope: 'self';
+                } | {
+                    resource: 'store';
+                    action: 'read' | 'write';
+                    namespace: string;
                 }>;
             };
         } | null;
@@ -1821,6 +2053,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1839,6 +2075,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1859,6 +2099,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1878,6 +2122,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -1896,6 +2144,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -1978,6 +2230,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'repo';
                     action: 'write';
                     scope: 'self';
+                } | {
+                    resource: 'store';
+                    action: 'read' | 'write';
+                    namespace: string;
                 }>;
             };
         } | null;
@@ -2049,6 +2305,10 @@ export type PatchApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'repo';
                     action: 'write';
                     scope: 'self';
+                } | {
+                    resource: 'store';
+                    action: 'read' | 'write';
+                    namespace: string;
                 }>;
                 designer: boolean;
             };
@@ -2086,6 +2346,10 @@ export type GetApiStepDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -2104,6 +2368,10 @@ export type GetApiStepDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -2124,6 +2392,10 @@ export type GetApiStepDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -2142,6 +2414,10 @@ export type GetApiStepDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -2288,6 +2564,10 @@ export type GetApiStepDefinitionsResponses = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -2600,6 +2880,10 @@ export type PostApiStepDefinitionsData = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         maxTurns?: number | null;
         concurrency?: {
@@ -2792,6 +3076,10 @@ export type PostApiStepDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -2810,6 +3098,10 @@ export type PostApiStepDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -2830,6 +3122,10 @@ export type PostApiStepDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -2848,6 +3144,10 @@ export type PostApiStepDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -2868,6 +3168,10 @@ export type PostApiStepDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -2887,6 +3191,10 @@ export type PostApiStepDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -2905,6 +3213,10 @@ export type PostApiStepDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -3051,6 +3363,10 @@ export type PostApiStepDefinitionsResponses = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -3363,6 +3679,10 @@ export type PutApiStepDefinitionsData = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         maxTurns?: number | null;
         concurrency?: {
@@ -3557,6 +3877,10 @@ export type PutApiStepDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -3575,6 +3899,10 @@ export type PutApiStepDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -3595,6 +3923,10 @@ export type PutApiStepDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -3613,6 +3945,10 @@ export type PutApiStepDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -3633,6 +3969,10 @@ export type PutApiStepDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -3651,6 +3991,10 @@ export type PutApiStepDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -3797,6 +4141,10 @@ export type PutApiStepDefinitionsResponses = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4007,6 +4355,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -4025,6 +4377,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -4045,6 +4401,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -4064,6 +4424,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -4082,6 +4446,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -4228,6 +4596,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4433,6 +4805,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -4451,6 +4827,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -4471,6 +4851,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -4489,6 +4873,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -4509,6 +4897,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -4527,6 +4919,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -4673,6 +5069,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4896,6 +5296,10 @@ export type PostApiTasksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -4914,6 +5318,10 @@ export type PostApiTasksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -4934,6 +5342,10 @@ export type PostApiTasksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -4952,6 +5364,10 @@ export type PostApiTasksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -4972,6 +5388,10 @@ export type PostApiTasksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -4991,6 +5411,10 @@ export type PostApiTasksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5009,6 +5433,10 @@ export type PostApiTasksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5083,6 +5511,10 @@ export type PostApiTasksResponses = {
                 resource: 'repo';
                 action: 'write';
                 scope: 'self';
+            } | {
+                resource: 'store';
+                action: 'read' | 'write';
+                namespace: string;
             }>;
             maxTurns: number | null;
             heartbeatSeconds: number | null;
@@ -5157,6 +5589,10 @@ export type PostApiTasksByTaskIdCancelErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5175,6 +5611,10 @@ export type PostApiTasksByTaskIdCancelErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5195,6 +5635,10 @@ export type PostApiTasksByTaskIdCancelErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5214,6 +5658,10 @@ export type PostApiTasksByTaskIdCancelErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5232,6 +5680,10 @@ export type PostApiTasksByTaskIdCancelErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5279,6 +5731,10 @@ export type PostApiTasksByTaskIdRetryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5297,6 +5753,10 @@ export type PostApiTasksByTaskIdRetryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5317,6 +5777,10 @@ export type PostApiTasksByTaskIdRetryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5335,6 +5799,10 @@ export type PostApiTasksByTaskIdRetryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5355,6 +5823,10 @@ export type PostApiTasksByTaskIdRetryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5373,6 +5845,10 @@ export type PostApiTasksByTaskIdRetryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5419,6 +5895,10 @@ export type PostApiTasksByTaskIdFinishErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5437,6 +5917,10 @@ export type PostApiTasksByTaskIdFinishErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5457,6 +5941,10 @@ export type PostApiTasksByTaskIdFinishErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5476,6 +5964,10 @@ export type PostApiTasksByTaskIdFinishErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5494,6 +5986,10 @@ export type PostApiTasksByTaskIdFinishErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5602,6 +6098,10 @@ export type GetApiTasksByTaskIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5620,6 +6120,10 @@ export type GetApiTasksByTaskIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5640,6 +6144,10 @@ export type GetApiTasksByTaskIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5659,6 +6167,10 @@ export type GetApiTasksByTaskIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5677,6 +6189,10 @@ export type GetApiTasksByTaskIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5750,6 +6266,10 @@ export type GetApiTasksByTaskIdResponses = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         maxTurns: number | null;
         heartbeatSeconds: number | null;
@@ -5862,6 +6382,10 @@ export type GetApiTasksByTaskIdRunsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5880,6 +6404,10 @@ export type GetApiTasksByTaskIdRunsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -5900,6 +6428,10 @@ export type GetApiTasksByTaskIdRunsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5919,6 +6451,10 @@ export type GetApiTasksByTaskIdRunsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -5937,6 +6473,10 @@ export type GetApiTasksByTaskIdRunsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6004,6 +6544,10 @@ export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6022,6 +6566,10 @@ export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6042,6 +6590,10 @@ export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6061,6 +6613,10 @@ export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6079,6 +6635,10 @@ export type GetApiProjectsByProjectIdTasksByTaskIdConcurrencyGroupsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6148,6 +6708,10 @@ export type GetApiProjectsByProjectIdTasksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6166,6 +6730,10 @@ export type GetApiProjectsByProjectIdTasksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6186,6 +6754,10 @@ export type GetApiProjectsByProjectIdTasksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6205,6 +6777,10 @@ export type GetApiProjectsByProjectIdTasksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6223,6 +6799,10 @@ export type GetApiProjectsByProjectIdTasksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6368,6 +6948,10 @@ export type PostApiTaskRunsClaimsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6386,6 +6970,10 @@ export type PostApiTaskRunsClaimsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6406,6 +6994,10 @@ export type PostApiTaskRunsClaimsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6425,6 +7017,10 @@ export type PostApiTaskRunsClaimsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6443,6 +7039,10 @@ export type PostApiTaskRunsClaimsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6528,6 +7128,10 @@ export type PutApiTaskRunsByTaskRunIdHeartbeatErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6546,6 +7150,10 @@ export type PutApiTaskRunsByTaskRunIdHeartbeatErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6566,6 +7174,10 @@ export type PutApiTaskRunsByTaskRunIdHeartbeatErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6584,6 +7196,10 @@ export type PutApiTaskRunsByTaskRunIdHeartbeatErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6604,6 +7220,10 @@ export type PutApiTaskRunsByTaskRunIdHeartbeatErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6622,6 +7242,10 @@ export type PutApiTaskRunsByTaskRunIdHeartbeatErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6679,6 +7303,10 @@ export type PostApiTaskRunsByTaskRunIdBaseCommitErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6697,6 +7325,10 @@ export type PostApiTaskRunsByTaskRunIdBaseCommitErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6717,6 +7349,10 @@ export type PostApiTaskRunsByTaskRunIdBaseCommitErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6735,6 +7371,10 @@ export type PostApiTaskRunsByTaskRunIdBaseCommitErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6755,6 +7395,10 @@ export type PostApiTaskRunsByTaskRunIdBaseCommitErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6774,6 +7418,10 @@ export type PostApiTaskRunsByTaskRunIdBaseCommitErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6792,6 +7440,10 @@ export type PostApiTaskRunsByTaskRunIdBaseCommitErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6840,6 +7492,10 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6858,6 +7514,10 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6878,6 +7538,10 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6896,6 +7560,10 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -6916,6 +7584,10 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -6934,6 +7606,10 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -7069,6 +7745,10 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                 resource: 'repo';
                 action: 'write';
                 scope: 'self';
+            } | {
+                resource: 'store';
+                action: 'read' | 'write';
+                namespace: string;
             }>;
         };
         repo: {
@@ -7389,6 +8069,10 @@ export type PostApiTaskRunsByTaskRunIdCompletionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7407,6 +8091,10 @@ export type PostApiTaskRunsByTaskRunIdCompletionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -7427,6 +8115,10 @@ export type PostApiTaskRunsByTaskRunIdCompletionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7445,6 +8137,10 @@ export type PostApiTaskRunsByTaskRunIdCompletionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -7465,6 +8161,10 @@ export type PostApiTaskRunsByTaskRunIdCompletionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7483,6 +8183,10 @@ export type PostApiTaskRunsByTaskRunIdCompletionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -7594,6 +8298,10 @@ export type PostApiTaskRunsByTaskRunIdYieldsData = {
                 resource: 'repo';
                 action: 'write';
                 scope: 'self';
+            } | {
+                resource: 'store';
+                action: 'read' | 'write';
+                namespace: string;
             }>;
         };
         workItemChanges?: Array<{
@@ -7645,6 +8353,10 @@ export type PostApiTaskRunsByTaskRunIdYieldsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7663,6 +8375,10 @@ export type PostApiTaskRunsByTaskRunIdYieldsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -7683,6 +8399,10 @@ export type PostApiTaskRunsByTaskRunIdYieldsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7701,6 +8421,10 @@ export type PostApiTaskRunsByTaskRunIdYieldsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -7721,6 +8445,10 @@ export type PostApiTaskRunsByTaskRunIdYieldsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7739,6 +8467,10 @@ export type PostApiTaskRunsByTaskRunIdYieldsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -7813,6 +8545,10 @@ export type PutApiTaskRunsByTaskRunIdRunningErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7831,6 +8567,10 @@ export type PutApiTaskRunsByTaskRunIdRunningErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -7851,6 +8591,10 @@ export type PutApiTaskRunsByTaskRunIdRunningErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7870,6 +8614,10 @@ export type PutApiTaskRunsByTaskRunIdRunningErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7888,6 +8636,10 @@ export type PutApiTaskRunsByTaskRunIdRunningErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -7965,6 +8717,10 @@ export type GetApiTaskRunsByTaskRunIdLogsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -7983,6 +8739,10 @@ export type GetApiTaskRunsByTaskRunIdLogsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8003,6 +8763,10 @@ export type GetApiTaskRunsByTaskRunIdLogsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8022,6 +8786,10 @@ export type GetApiTaskRunsByTaskRunIdLogsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8040,6 +8808,10 @@ export type GetApiTaskRunsByTaskRunIdLogsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8102,6 +8874,10 @@ export type PostApiTaskRunsByTaskRunIdLogsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8120,6 +8896,10 @@ export type PostApiTaskRunsByTaskRunIdLogsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8140,6 +8920,10 @@ export type PostApiTaskRunsByTaskRunIdLogsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8158,6 +8942,10 @@ export type PostApiTaskRunsByTaskRunIdLogsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8178,6 +8966,10 @@ export type PostApiTaskRunsByTaskRunIdLogsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8196,6 +8988,10 @@ export type PostApiTaskRunsByTaskRunIdLogsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8216,6 +9012,10 @@ export type PostApiTaskRunsByTaskRunIdLogsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8234,6 +9034,10 @@ export type PostApiTaskRunsByTaskRunIdLogsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8279,6 +9083,10 @@ export type GetApiTaskRunsByTaskRunIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8297,6 +9105,10 @@ export type GetApiTaskRunsByTaskRunIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8317,6 +9129,10 @@ export type GetApiTaskRunsByTaskRunIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8336,6 +9152,10 @@ export type GetApiTaskRunsByTaskRunIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8354,6 +9174,10 @@ export type GetApiTaskRunsByTaskRunIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8428,6 +9252,10 @@ export type GetApiTaskRunsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8446,6 +9274,10 @@ export type GetApiTaskRunsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8466,6 +9298,10 @@ export type GetApiTaskRunsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8484,6 +9320,10 @@ export type GetApiTaskRunsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8558,6 +9398,10 @@ export type GetApiTaskRunsByTaskRunIdLogsArchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8576,6 +9420,10 @@ export type GetApiTaskRunsByTaskRunIdLogsArchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8596,6 +9444,10 @@ export type GetApiTaskRunsByTaskRunIdLogsArchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8614,6 +9466,10 @@ export type GetApiTaskRunsByTaskRunIdLogsArchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8634,6 +9490,10 @@ export type GetApiTaskRunsByTaskRunIdLogsArchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8652,6 +9512,10 @@ export type GetApiTaskRunsByTaskRunIdLogsArchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8701,6 +9565,10 @@ export type PostApiTaskRunsByTaskRunIdSessionUploadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8719,6 +9587,10 @@ export type PostApiTaskRunsByTaskRunIdSessionUploadUrlErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8739,6 +9611,10 @@ export type PostApiTaskRunsByTaskRunIdSessionUploadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8757,6 +9633,10 @@ export type PostApiTaskRunsByTaskRunIdSessionUploadUrlErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8777,6 +9657,10 @@ export type PostApiTaskRunsByTaskRunIdSessionUploadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8796,6 +9680,10 @@ export type PostApiTaskRunsByTaskRunIdSessionUploadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8814,6 +9702,10 @@ export type PostApiTaskRunsByTaskRunIdSessionUploadUrlErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8866,6 +9758,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemReadsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8884,6 +9780,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemReadsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8904,6 +9804,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemReadsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8922,6 +9826,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemReadsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -8942,6 +9850,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemReadsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -8960,6 +9872,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemReadsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9065,6 +9981,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemCreatesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9083,6 +10003,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemCreatesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9103,6 +10027,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemCreatesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9121,6 +10049,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemCreatesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9141,6 +10073,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemCreatesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9159,6 +10095,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemCreatesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9229,6 +10169,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemUpsertsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9247,6 +10191,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemUpsertsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9267,6 +10215,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemUpsertsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9285,6 +10237,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemUpsertsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9305,6 +10261,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemUpsertsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9324,6 +10284,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemUpsertsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9342,6 +10306,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemUpsertsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9401,6 +10369,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemSourceCursorErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9419,6 +10391,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemSourceCursorErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9439,6 +10415,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemSourceCursorErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9457,6 +10437,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemSourceCursorErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9477,6 +10461,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemSourceCursorErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9495,6 +10483,10 @@ export type PostApiTaskRunsByTaskRunIdWorkItemSourceCursorErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9543,6 +10535,10 @@ export type PostApiTaskRunsByTaskRunIdTaskReadsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9561,6 +10557,10 @@ export type PostApiTaskRunsByTaskRunIdTaskReadsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9581,6 +10581,10 @@ export type PostApiTaskRunsByTaskRunIdTaskReadsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9599,6 +10603,10 @@ export type PostApiTaskRunsByTaskRunIdTaskReadsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9619,6 +10627,10 @@ export type PostApiTaskRunsByTaskRunIdTaskReadsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9637,6 +10649,10 @@ export type PostApiTaskRunsByTaskRunIdTaskReadsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9721,6 +10737,10 @@ export type PostApiTaskRunsByTaskRunIdTaskLogReadsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9739,6 +10759,10 @@ export type PostApiTaskRunsByTaskRunIdTaskLogReadsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9759,6 +10783,10 @@ export type PostApiTaskRunsByTaskRunIdTaskLogReadsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9777,6 +10805,10 @@ export type PostApiTaskRunsByTaskRunIdTaskLogReadsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9797,6 +10829,10 @@ export type PostApiTaskRunsByTaskRunIdTaskLogReadsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9815,6 +10851,10 @@ export type PostApiTaskRunsByTaskRunIdTaskLogReadsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9888,6 +10928,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactUploadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9906,6 +10950,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactUploadUrlErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9926,6 +10974,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactUploadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9944,6 +10996,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactUploadUrlErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -9964,6 +11020,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactUploadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -9983,6 +11043,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactUploadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10001,6 +11065,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactUploadUrlErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10049,6 +11117,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10067,6 +11139,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10087,6 +11163,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10106,6 +11186,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10124,6 +11208,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10187,6 +11275,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10205,6 +11297,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10225,6 +11321,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10243,6 +11343,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10263,6 +11367,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10281,6 +11389,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10336,6 +11448,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10354,6 +11470,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10374,6 +11494,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10393,6 +11517,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10411,6 +11539,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10475,6 +11607,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10493,6 +11629,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10513,6 +11653,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10531,6 +11675,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10551,6 +11699,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10569,6 +11721,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10634,6 +11790,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdFinalizeErrors = 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10652,6 +11812,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdFinalizeErrors = 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10672,6 +11836,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdFinalizeErrors = 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10690,6 +11858,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdFinalizeErrors = 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10710,6 +11882,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdFinalizeErrors = 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10728,6 +11904,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdFinalizeErrors = 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10787,6 +11967,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10805,6 +11989,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10825,6 +12013,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10844,6 +12036,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10862,6 +12058,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactBundlesByBundleIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10921,6 +12121,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsByArtifactIdDownloadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10939,6 +12143,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsByArtifactIdDownloadUrlErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10959,6 +12167,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsByArtifactIdDownloadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -10977,6 +12189,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsByArtifactIdDownloadUrlErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -10997,6 +12213,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsByArtifactIdDownloadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11016,6 +12236,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsByArtifactIdDownloadUrlErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11034,6 +12258,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactsByArtifactIdDownloadUrlErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11082,6 +12310,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11100,6 +12332,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11120,6 +12356,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11139,6 +12379,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11157,6 +12401,10 @@ export type GetApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11218,6 +12466,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11236,6 +12488,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11256,6 +12512,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11274,6 +12534,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11294,6 +12558,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11312,6 +12580,10 @@ export type PostApiTaskRunsByTaskRunIdArtifactFailuresErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11410,6 +12682,10 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsData = {
                 resource: 'repo';
                 action: 'write';
                 scope: 'self';
+            } | {
+                resource: 'store';
+                action: 'read' | 'write';
+                namespace: string;
             }>;
             maxTurns: number | null;
             grantRequests: boolean;
@@ -11469,6 +12745,10 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11487,6 +12767,10 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11507,6 +12791,10 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11525,6 +12813,10 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11545,6 +12837,10 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11563,6 +12859,10 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11639,6 +12939,10 @@ export type PostApiTaskRunsByTaskRunIdGitCredentialsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11657,6 +12961,10 @@ export type PostApiTaskRunsByTaskRunIdGitCredentialsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11677,6 +12985,10 @@ export type PostApiTaskRunsByTaskRunIdGitCredentialsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11695,6 +13007,10 @@ export type PostApiTaskRunsByTaskRunIdGitCredentialsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11715,6 +13031,10 @@ export type PostApiTaskRunsByTaskRunIdGitCredentialsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11733,6 +13053,10 @@ export type PostApiTaskRunsByTaskRunIdGitCredentialsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11753,6 +13077,10 @@ export type PostApiTaskRunsByTaskRunIdGitCredentialsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11771,6 +13099,10 @@ export type PostApiTaskRunsByTaskRunIdGitCredentialsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11825,6 +13157,10 @@ export type PostApiPipelineDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11843,6 +13179,10 @@ export type PostApiPipelineDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11863,6 +13203,10 @@ export type PostApiPipelineDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11881,6 +13225,10 @@ export type PostApiPipelineDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -11901,6 +13249,10 @@ export type PostApiPipelineDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11920,6 +13272,10 @@ export type PostApiPipelineDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -11938,6 +13294,10 @@ export type PostApiPipelineDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12008,6 +13368,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12026,6 +13390,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12046,6 +13414,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12065,6 +13437,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12083,6 +13459,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12143,6 +13523,10 @@ export type PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12161,6 +13545,10 @@ export type PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12181,6 +13569,10 @@ export type PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12199,6 +13591,10 @@ export type PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12219,6 +13615,10 @@ export type PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12238,6 +13638,10 @@ export type PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12256,6 +13660,10 @@ export type PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12355,6 +13763,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionActi
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12373,6 +13785,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionActi
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12393,6 +13809,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionActi
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12411,6 +13831,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionActi
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12431,6 +13855,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionActi
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12449,6 +13877,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionActi
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12519,6 +13951,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdArchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12537,6 +13973,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdArchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12557,6 +13997,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdArchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12575,6 +14019,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdArchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12595,6 +14043,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdArchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12613,6 +14065,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdArchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12683,6 +14139,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdUnarchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12701,6 +14161,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdUnarchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12721,6 +14185,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdUnarchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12739,6 +14207,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdUnarchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12759,6 +14231,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdUnarchiveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12777,6 +14253,10 @@ export type PutApiPipelineDefinitionsByPipelineDefinitionIdUnarchiveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12847,6 +14327,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12865,6 +14349,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12885,6 +14373,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12903,6 +14395,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -12923,6 +14419,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -12941,6 +14441,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13012,6 +14516,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13030,6 +14538,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionErro
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13050,6 +14562,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13069,6 +14585,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13087,6 +14607,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionErro
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13150,6 +14674,10 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13168,6 +14696,10 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13188,6 +14720,10 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13206,6 +14742,10 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13283,6 +14823,10 @@ export type GetApiProjectsByProjectIdAutomationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13301,6 +14845,10 @@ export type GetApiProjectsByProjectIdAutomationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13321,6 +14869,10 @@ export type GetApiProjectsByProjectIdAutomationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13339,6 +14891,10 @@ export type GetApiProjectsByProjectIdAutomationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13359,6 +14915,10 @@ export type GetApiProjectsByProjectIdAutomationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13377,6 +14937,10 @@ export type GetApiProjectsByProjectIdAutomationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13475,6 +15039,10 @@ export type GetApiWorkItemsByWorkItemIdAutomationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13493,6 +15061,10 @@ export type GetApiWorkItemsByWorkItemIdAutomationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13513,6 +15085,10 @@ export type GetApiWorkItemsByWorkItemIdAutomationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13531,6 +15107,10 @@ export type GetApiWorkItemsByWorkItemIdAutomationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13551,6 +15131,10 @@ export type GetApiWorkItemsByWorkItemIdAutomationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13569,6 +15153,10 @@ export type GetApiWorkItemsByWorkItemIdAutomationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13648,6 +15236,10 @@ export type PutApiProjectsByProjectIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13666,6 +15258,10 @@ export type PutApiProjectsByProjectIdAutomationsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13686,6 +15282,10 @@ export type PutApiProjectsByProjectIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13704,6 +15304,10 @@ export type PutApiProjectsByProjectIdAutomationsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13724,6 +15328,10 @@ export type PutApiProjectsByProjectIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13743,6 +15351,10 @@ export type PutApiProjectsByProjectIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13761,6 +15373,10 @@ export type PutApiProjectsByProjectIdAutomationsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13838,6 +15454,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyEnableErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13856,6 +15476,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyEnableErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13876,6 +15500,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyEnableErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13894,6 +15522,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyEnableErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -13914,6 +15546,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyEnableErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -13932,6 +15568,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyEnableErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14001,6 +15641,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyDisableErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14019,6 +15663,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyDisableErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14039,6 +15687,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyDisableErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14057,6 +15709,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyDisableErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14077,6 +15733,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyDisableErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14095,6 +15755,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeyDisableErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14164,6 +15828,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeySchedulesByRuleKeyRunsErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14182,6 +15850,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeySchedulesByRuleKeyRunsErro
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14202,6 +15874,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeySchedulesByRuleKeyRunsErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14220,6 +15896,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeySchedulesByRuleKeyRunsErro
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14240,6 +15920,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeySchedulesByRuleKeyRunsErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14259,6 +15943,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeySchedulesByRuleKeyRunsErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14277,6 +15965,10 @@ export type PostApiProjectsByProjectIdAutomationsByKeySchedulesByRuleKeyRunsErro
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14325,6 +16017,10 @@ export type DeleteApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14343,6 +16039,10 @@ export type DeleteApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14363,6 +16063,10 @@ export type DeleteApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14381,6 +16085,10 @@ export type DeleteApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14401,6 +16109,10 @@ export type DeleteApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14419,6 +16131,10 @@ export type DeleteApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14465,6 +16181,10 @@ export type PostApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14483,6 +16203,10 @@ export type PostApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14503,6 +16227,10 @@ export type PostApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14521,6 +16249,10 @@ export type PostApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14541,6 +16273,10 @@ export type PostApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14559,6 +16295,10 @@ export type PostApiWorkItemsByWorkItemIdAutomationsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14631,6 +16371,10 @@ export type GetApiProjectsByProjectIdLibraryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14649,6 +16393,10 @@ export type GetApiProjectsByProjectIdLibraryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14669,6 +16417,10 @@ export type GetApiProjectsByProjectIdLibraryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14688,6 +16440,10 @@ export type GetApiProjectsByProjectIdLibraryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14706,6 +16462,10 @@ export type GetApiProjectsByProjectIdLibraryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14804,6 +16564,10 @@ export type GetApiProjectsByProjectIdLibraryResponses = {
                     resource: 'repo';
                     action: 'write';
                     scope: 'self';
+                } | {
+                    resource: 'store';
+                    action: 'read' | 'write';
+                    namespace: string;
                 }>;
                 maxTurns: number | null;
                 grantRequests: boolean;
@@ -14870,6 +16634,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14888,6 +16656,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -14908,6 +16680,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14927,6 +16703,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -14945,6 +16725,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15044,6 +16828,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsData = {
                 resource: 'repo';
                 action: 'write';
                 scope: 'self';
+            } | {
+                resource: 'store';
+                action: 'read' | 'write';
+                namespace: string;
             }>;
             maxTurns: number | null;
             grantRequests: boolean;
@@ -15107,6 +16895,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15125,6 +16917,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15145,6 +16941,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15163,6 +16963,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15183,6 +16987,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15202,6 +17010,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15220,6 +17032,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15294,6 +17110,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15312,6 +17132,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15332,6 +17156,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15350,6 +17178,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15370,6 +17202,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15389,6 +17225,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15407,6 +17247,10 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdSaveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15516,6 +17360,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestError
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15534,6 +17382,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestError
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15554,6 +17406,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestError
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15573,6 +17429,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestError
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15591,6 +17451,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestError
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15687,6 +17551,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestRespo
                         resource: 'repo';
                         action: 'write';
                         scope: 'self';
+                    } | {
+                        resource: 'store';
+                        action: 'read' | 'write';
+                        namespace: string;
                     }>;
                     maxTurns: number | null;
                     grantRequests: boolean;
@@ -15777,6 +17645,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberErr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15795,6 +17667,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberErr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15815,6 +17691,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberErr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15834,6 +17714,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberErr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -15852,6 +17736,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberErr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -15947,6 +17835,10 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberRes
                     resource: 'repo';
                     action: 'write';
                     scope: 'self';
+                } | {
+                    resource: 'store';
+                    action: 'read' | 'write';
+                    namespace: string;
                 }>;
                 maxTurns: number | null;
                 grantRequests: boolean;
@@ -16038,6 +17930,10 @@ export type PostApiProjectsByProjectIdBuilderConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16056,6 +17952,10 @@ export type PostApiProjectsByProjectIdBuilderConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16076,6 +17976,10 @@ export type PostApiProjectsByProjectIdBuilderConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16094,6 +17998,10 @@ export type PostApiProjectsByProjectIdBuilderConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16114,6 +18022,10 @@ export type PostApiProjectsByProjectIdBuilderConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16133,6 +18045,10 @@ export type PostApiProjectsByProjectIdBuilderConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16151,6 +18067,10 @@ export type PostApiProjectsByProjectIdBuilderConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16263,6 +18183,10 @@ export type PostApiProjectsByProjectIdSetupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16281,6 +18205,10 @@ export type PostApiProjectsByProjectIdSetupsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16301,6 +18229,10 @@ export type PostApiProjectsByProjectIdSetupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16319,6 +18251,10 @@ export type PostApiProjectsByProjectIdSetupsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16339,6 +18275,10 @@ export type PostApiProjectsByProjectIdSetupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16357,6 +18297,10 @@ export type PostApiProjectsByProjectIdSetupsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16377,6 +18321,10 @@ export type PostApiProjectsByProjectIdSetupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16395,6 +18343,10 @@ export type PostApiProjectsByProjectIdSetupsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16501,6 +18453,10 @@ export type DeleteApiProjectsByProjectIdSetupsBySetupIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16519,6 +18475,10 @@ export type DeleteApiProjectsByProjectIdSetupsBySetupIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16539,6 +18499,10 @@ export type DeleteApiProjectsByProjectIdSetupsBySetupIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16557,6 +18521,10 @@ export type DeleteApiProjectsByProjectIdSetupsBySetupIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16577,6 +18545,10 @@ export type DeleteApiProjectsByProjectIdSetupsBySetupIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16595,6 +18567,10 @@ export type DeleteApiProjectsByProjectIdSetupsBySetupIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16615,6 +18591,10 @@ export type DeleteApiProjectsByProjectIdSetupsBySetupIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16633,6 +18613,10 @@ export type DeleteApiProjectsByProjectIdSetupsBySetupIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16725,6 +18709,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16743,6 +18731,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16763,6 +18755,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16782,6 +18778,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16800,6 +18800,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16886,6 +18890,10 @@ export type GetApiProjectsByProjectIdSetupsByKeyByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16904,6 +18912,10 @@ export type GetApiProjectsByProjectIdSetupsByKeyByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -16924,6 +18936,10 @@ export type GetApiProjectsByProjectIdSetupsByKeyByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16943,6 +18959,10 @@ export type GetApiProjectsByProjectIdSetupsByKeyByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -16961,6 +18981,10 @@ export type GetApiProjectsByProjectIdSetupsByKeyByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17047,6 +19071,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdCodeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17065,6 +19093,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdCodeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17085,6 +19117,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdCodeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17103,6 +19139,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdCodeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17123,6 +19163,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdCodeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17141,6 +19185,10 @@ export type GetApiProjectsByProjectIdSetupsBySetupIdCodeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17192,6 +19240,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdReconfigureErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17210,6 +19262,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdReconfigureErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17230,6 +19286,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdReconfigureErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17248,6 +19308,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdReconfigureErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17268,6 +19332,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdReconfigureErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17286,6 +19354,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdReconfigureErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17306,6 +19378,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdReconfigureErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17324,6 +19400,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdReconfigureErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17434,6 +19514,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdUpgradeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17452,6 +19536,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdUpgradeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17472,6 +19560,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdUpgradeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17490,6 +19582,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdUpgradeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17510,6 +19606,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdUpgradeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17528,6 +19628,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdUpgradeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17548,6 +19652,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdUpgradeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17566,6 +19674,10 @@ export type PostApiProjectsByProjectIdSetupsBySetupIdUpgradeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17681,6 +19793,10 @@ export type GetApiPipelineExecutionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17699,6 +19815,10 @@ export type GetApiPipelineExecutionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17719,6 +19839,10 @@ export type GetApiPipelineExecutionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17737,6 +19861,10 @@ export type GetApiPipelineExecutionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17852,6 +19980,10 @@ export type PostApiPipelineExecutionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17870,6 +20002,10 @@ export type PostApiPipelineExecutionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17890,6 +20026,10 @@ export type PostApiPipelineExecutionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17908,6 +20048,10 @@ export type PostApiPipelineExecutionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -17928,6 +20072,10 @@ export type PostApiPipelineExecutionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17947,6 +20095,10 @@ export type PostApiPipelineExecutionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -17965,6 +20117,10 @@ export type PostApiPipelineExecutionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18163,6 +20319,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunEr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18181,6 +20341,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunEr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18201,6 +20365,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunEr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18219,6 +20387,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunEr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18239,6 +20411,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunEr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18257,6 +20433,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunEr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18469,6 +20649,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteEr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18487,6 +20671,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteEr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18507,6 +20695,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteEr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18525,6 +20717,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteEr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18545,6 +20741,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteEr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18563,6 +20763,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteEr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18793,6 +20997,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdA
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18811,6 +21019,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdA
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18831,6 +21043,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdA
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18849,6 +21065,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdA
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18869,6 +21089,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdA
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18887,6 +21111,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdQuestionsByQuestionIdA
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18935,6 +21163,10 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18953,6 +21185,10 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -18973,6 +21209,10 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -18991,6 +21231,10 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19011,6 +21255,10 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19029,6 +21277,10 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19236,6 +21488,10 @@ export type GetApiProjectsByProjectIdRunsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19254,6 +21510,10 @@ export type GetApiProjectsByProjectIdRunsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19274,6 +21534,10 @@ export type GetApiProjectsByProjectIdRunsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19293,6 +21557,10 @@ export type GetApiProjectsByProjectIdRunsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19311,6 +21579,10 @@ export type GetApiProjectsByProjectIdRunsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19465,6 +21737,10 @@ export type GetApiProjectsByProjectIdRunsByTypeByIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19483,6 +21759,10 @@ export type GetApiProjectsByProjectIdRunsByTypeByIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19503,6 +21783,10 @@ export type GetApiProjectsByProjectIdRunsByTypeByIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19522,6 +21806,10 @@ export type GetApiProjectsByProjectIdRunsByTypeByIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19540,6 +21828,10 @@ export type GetApiProjectsByProjectIdRunsByTypeByIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19657,6 +21949,10 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsLiveCountsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19675,6 +21971,10 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsLiveCountsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19695,6 +21995,10 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsLiveCountsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19714,6 +22018,10 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsLiveCountsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19732,6 +22040,10 @@ export type GetApiProjectsByProjectIdPipelineDefinitionsLiveCountsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19803,6 +22115,10 @@ export type PostApiProjectsByProjectIdWorkSignalTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19821,6 +22137,10 @@ export type PostApiProjectsByProjectIdWorkSignalTokenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19841,6 +22161,10 @@ export type PostApiProjectsByProjectIdWorkSignalTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19859,6 +22183,10 @@ export type PostApiProjectsByProjectIdWorkSignalTokenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19879,6 +22207,10 @@ export type PostApiProjectsByProjectIdWorkSignalTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19897,6 +22229,10 @@ export type PostApiProjectsByProjectIdWorkSignalTokenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19944,6 +22280,10 @@ export type GetApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -19962,6 +22302,10 @@ export type GetApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -19982,6 +22326,10 @@ export type GetApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20001,6 +22349,10 @@ export type GetApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20019,6 +22371,10 @@ export type GetApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20068,6 +22424,10 @@ export type PostApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20086,6 +22446,10 @@ export type PostApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20106,6 +22470,10 @@ export type PostApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20124,6 +22492,10 @@ export type PostApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20144,6 +22516,10 @@ export type PostApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20162,6 +22538,10 @@ export type PostApiTaskRunsByTaskRunIdLogFeedTokenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20209,6 +22589,10 @@ export type PutApiPipelineExecutionsBatchCancelErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20227,6 +22611,10 @@ export type PutApiPipelineExecutionsBatchCancelErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20247,6 +22635,10 @@ export type PutApiPipelineExecutionsBatchCancelErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20266,6 +22658,10 @@ export type PutApiPipelineExecutionsBatchCancelErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20284,6 +22680,10 @@ export type PutApiPipelineExecutionsBatchCancelErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20334,6 +22734,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdMessage
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20352,6 +22756,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdMessage
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20372,6 +22780,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdMessage
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20390,6 +22802,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdMessage
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20410,6 +22826,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdMessage
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20428,6 +22848,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdMessage
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20489,6 +22913,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisio
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20507,6 +22935,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisio
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20527,6 +22959,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisio
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20545,6 +22981,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisio
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20565,6 +23005,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisio
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20583,6 +23027,10 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdDecisio
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20631,6 +23079,10 @@ export type GetApiPipelineExecutionsCountErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20649,6 +23101,10 @@ export type GetApiPipelineExecutionsCountErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20669,6 +23125,10 @@ export type GetApiPipelineExecutionsCountErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20687,6 +23147,10 @@ export type GetApiPipelineExecutionsCountErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20732,6 +23196,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20750,6 +23218,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -20770,6 +23242,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20789,6 +23265,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -20807,6 +23287,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21005,6 +23489,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdThreadEr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21023,6 +23511,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdThreadEr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21043,6 +23535,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdThreadEr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21062,6 +23558,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdThreadEr
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21080,6 +23580,10 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdThreadEr
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21133,6 +23637,10 @@ export type GetApiWorkItemsByWorkItemIdQuestionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21151,6 +23659,10 @@ export type GetApiWorkItemsByWorkItemIdQuestionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21171,6 +23683,10 @@ export type GetApiWorkItemsByWorkItemIdQuestionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21190,6 +23706,10 @@ export type GetApiWorkItemsByWorkItemIdQuestionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21208,6 +23728,10 @@ export type GetApiWorkItemsByWorkItemIdQuestionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21265,6 +23789,10 @@ export type GetApiWorkItemsByWorkItemIdDecisionWaitsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21283,6 +23811,10 @@ export type GetApiWorkItemsByWorkItemIdDecisionWaitsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21303,6 +23835,10 @@ export type GetApiWorkItemsByWorkItemIdDecisionWaitsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21322,6 +23858,10 @@ export type GetApiWorkItemsByWorkItemIdDecisionWaitsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21340,6 +23880,10 @@ export type GetApiWorkItemsByWorkItemIdDecisionWaitsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21394,6 +23938,10 @@ export type DeleteApiConversationsByConversationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21412,6 +23960,10 @@ export type DeleteApiConversationsByConversationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21432,6 +23984,10 @@ export type DeleteApiConversationsByConversationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21450,6 +24006,10 @@ export type DeleteApiConversationsByConversationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21470,6 +24030,10 @@ export type DeleteApiConversationsByConversationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21488,6 +24052,10 @@ export type DeleteApiConversationsByConversationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21531,6 +24099,10 @@ export type GetApiConversationsByConversationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21549,6 +24121,10 @@ export type GetApiConversationsByConversationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21569,6 +24145,10 @@ export type GetApiConversationsByConversationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21587,6 +24167,10 @@ export type GetApiConversationsByConversationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21607,6 +24191,10 @@ export type GetApiConversationsByConversationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21625,6 +24213,10 @@ export type GetApiConversationsByConversationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21733,6 +24325,10 @@ export type GetApiWorkItemsByWorkItemIdConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21751,6 +24347,10 @@ export type GetApiWorkItemsByWorkItemIdConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21771,6 +24371,10 @@ export type GetApiWorkItemsByWorkItemIdConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21789,6 +24393,10 @@ export type GetApiWorkItemsByWorkItemIdConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21809,6 +24417,10 @@ export type GetApiWorkItemsByWorkItemIdConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21827,6 +24439,10 @@ export type GetApiWorkItemsByWorkItemIdConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21894,6 +24510,10 @@ export type GetApiProjectsByProjectIdConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21912,6 +24532,10 @@ export type GetApiProjectsByProjectIdConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21932,6 +24556,10 @@ export type GetApiProjectsByProjectIdConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21950,6 +24578,10 @@ export type GetApiProjectsByProjectIdConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -21970,6 +24602,10 @@ export type GetApiProjectsByProjectIdConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -21988,6 +24624,10 @@ export type GetApiProjectsByProjectIdConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22058,6 +24698,10 @@ export type PostApiProjectsByProjectIdConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22076,6 +24720,10 @@ export type PostApiProjectsByProjectIdConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22096,6 +24744,10 @@ export type PostApiProjectsByProjectIdConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22114,6 +24766,10 @@ export type PostApiProjectsByProjectIdConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22134,6 +24790,10 @@ export type PostApiProjectsByProjectIdConversationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22152,6 +24812,10 @@ export type PostApiProjectsByProjectIdConversationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22262,6 +24926,10 @@ export type PostApiConversationsByConversationIdMessagesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22280,6 +24948,10 @@ export type PostApiConversationsByConversationIdMessagesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22300,6 +24972,10 @@ export type PostApiConversationsByConversationIdMessagesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22318,6 +24994,10 @@ export type PostApiConversationsByConversationIdMessagesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22338,6 +25018,10 @@ export type PostApiConversationsByConversationIdMessagesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22356,6 +25040,10 @@ export type PostApiConversationsByConversationIdMessagesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22466,6 +25154,10 @@ export type PostApiConversationsByConversationIdRetryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22484,6 +25176,10 @@ export type PostApiConversationsByConversationIdRetryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22504,6 +25200,10 @@ export type PostApiConversationsByConversationIdRetryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22522,6 +25222,10 @@ export type PostApiConversationsByConversationIdRetryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22542,6 +25246,10 @@ export type PostApiConversationsByConversationIdRetryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22560,6 +25268,10 @@ export type PostApiConversationsByConversationIdRetryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22668,6 +25380,10 @@ export type DeleteApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22686,6 +25402,10 @@ export type DeleteApiWorkItemsByWorkItemIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22706,6 +25426,10 @@ export type DeleteApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22725,6 +25449,10 @@ export type DeleteApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22743,6 +25471,10 @@ export type DeleteApiWorkItemsByWorkItemIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22786,6 +25518,10 @@ export type GetApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22804,6 +25540,10 @@ export type GetApiWorkItemsByWorkItemIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22824,6 +25564,10 @@ export type GetApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22843,6 +25587,10 @@ export type GetApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22861,6 +25609,10 @@ export type GetApiWorkItemsByWorkItemIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22939,6 +25691,10 @@ export type PatchApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22957,6 +25713,10 @@ export type PatchApiWorkItemsByWorkItemIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -22977,6 +25737,10 @@ export type PatchApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -22995,6 +25759,10 @@ export type PatchApiWorkItemsByWorkItemIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23015,6 +25783,10 @@ export type PatchApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23034,6 +25806,10 @@ export type PatchApiWorkItemsByWorkItemIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23052,6 +25828,10 @@ export type PatchApiWorkItemsByWorkItemIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23125,6 +25905,10 @@ export type GetApiWorkItemsByWorkItemIdChildrenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23143,6 +25927,10 @@ export type GetApiWorkItemsByWorkItemIdChildrenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23163,6 +25951,10 @@ export type GetApiWorkItemsByWorkItemIdChildrenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23182,6 +25974,10 @@ export type GetApiWorkItemsByWorkItemIdChildrenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23200,6 +25996,10 @@ export type GetApiWorkItemsByWorkItemIdChildrenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23295,6 +26095,10 @@ export type GetApiWorkItemsByWorkItemIdActivityErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23313,6 +26117,10 @@ export type GetApiWorkItemsByWorkItemIdActivityErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23333,6 +26141,10 @@ export type GetApiWorkItemsByWorkItemIdActivityErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23352,6 +26164,10 @@ export type GetApiWorkItemsByWorkItemIdActivityErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23370,6 +26186,10 @@ export type GetApiWorkItemsByWorkItemIdActivityErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23433,6 +26253,10 @@ export type PostApiWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23451,6 +26275,10 @@ export type PostApiWorkItemsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23471,6 +26299,10 @@ export type PostApiWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23489,6 +26321,10 @@ export type PostApiWorkItemsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23509,6 +26345,10 @@ export type PostApiWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23528,6 +26368,10 @@ export type PostApiWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23546,6 +26390,10 @@ export type PostApiWorkItemsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23632,6 +26480,10 @@ export type PutApiWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23650,6 +26502,10 @@ export type PutApiWorkItemsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23670,6 +26526,10 @@ export type PutApiWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23688,6 +26548,10 @@ export type PutApiWorkItemsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23708,6 +26572,10 @@ export type PutApiWorkItemsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23726,6 +26594,10 @@ export type PutApiWorkItemsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23799,6 +26671,10 @@ export type DeleteApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23817,6 +26693,10 @@ export type DeleteApiWorkItemsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23837,6 +26717,10 @@ export type DeleteApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23856,6 +26740,10 @@ export type DeleteApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23874,6 +26762,10 @@ export type DeleteApiWorkItemsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23930,6 +26822,10 @@ export type PostApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23948,6 +26844,10 @@ export type PostApiWorkItemsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -23968,6 +26868,10 @@ export type PostApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -23986,6 +26890,10 @@ export type PostApiWorkItemsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24006,6 +26914,10 @@ export type PostApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24025,6 +26937,10 @@ export type PostApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24043,6 +26959,10 @@ export type PostApiWorkItemsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24129,6 +27049,10 @@ export type PutApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24147,6 +27071,10 @@ export type PutApiWorkItemsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24167,6 +27095,10 @@ export type PutApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24185,6 +27117,10 @@ export type PutApiWorkItemsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24205,6 +27141,10 @@ export type PutApiWorkItemsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24223,6 +27163,10 @@ export type PutApiWorkItemsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24299,6 +27243,10 @@ export type PatchApiWorkItemsByWorkItemIdLabelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24317,6 +27265,10 @@ export type PatchApiWorkItemsByWorkItemIdLabelsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24337,6 +27289,10 @@ export type PatchApiWorkItemsByWorkItemIdLabelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24355,6 +27311,10 @@ export type PatchApiWorkItemsByWorkItemIdLabelsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24375,6 +27335,10 @@ export type PatchApiWorkItemsByWorkItemIdLabelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24394,6 +27358,10 @@ export type PatchApiWorkItemsByWorkItemIdLabelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24412,6 +27380,10 @@ export type PatchApiWorkItemsByWorkItemIdLabelsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24487,6 +27459,10 @@ export type PatchApiWorkItemsByWorkItemIdParentErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24505,6 +27481,10 @@ export type PatchApiWorkItemsByWorkItemIdParentErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24525,6 +27505,10 @@ export type PatchApiWorkItemsByWorkItemIdParentErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24543,6 +27527,10 @@ export type PatchApiWorkItemsByWorkItemIdParentErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24563,6 +27551,10 @@ export type PatchApiWorkItemsByWorkItemIdParentErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24581,6 +27573,10 @@ export type PatchApiWorkItemsByWorkItemIdParentErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24660,6 +27656,10 @@ export type PutApiWorkItemsByWorkItemIdStateErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24678,6 +27678,10 @@ export type PutApiWorkItemsByWorkItemIdStateErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24698,6 +27702,10 @@ export type PutApiWorkItemsByWorkItemIdStateErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24716,6 +27724,10 @@ export type PutApiWorkItemsByWorkItemIdStateErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24736,6 +27748,10 @@ export type PutApiWorkItemsByWorkItemIdStateErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24755,6 +27771,10 @@ export type PutApiWorkItemsByWorkItemIdStateErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24773,6 +27793,10 @@ export type PutApiWorkItemsByWorkItemIdStateErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24846,6 +27870,10 @@ export type GetApiWorkItemCommentsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24864,6 +27892,10 @@ export type GetApiWorkItemCommentsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24884,6 +27916,10 @@ export type GetApiWorkItemCommentsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24902,6 +27938,10 @@ export type GetApiWorkItemCommentsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -24922,6 +27962,10 @@ export type GetApiWorkItemCommentsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -24940,6 +27984,10 @@ export type GetApiWorkItemCommentsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25004,6 +28052,10 @@ export type PostApiWorkItemCommentsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25022,6 +28074,10 @@ export type PostApiWorkItemCommentsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25042,6 +28098,10 @@ export type PostApiWorkItemCommentsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25060,6 +28120,10 @@ export type PostApiWorkItemCommentsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25080,6 +28144,10 @@ export type PostApiWorkItemCommentsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25098,6 +28166,10 @@ export type PostApiWorkItemCommentsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25160,6 +28232,10 @@ export type DeleteApiWorkItemCommentsByCommentIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25178,6 +28254,10 @@ export type DeleteApiWorkItemCommentsByCommentIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25198,6 +28278,10 @@ export type DeleteApiWorkItemCommentsByCommentIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25216,6 +28300,10 @@ export type DeleteApiWorkItemCommentsByCommentIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25236,6 +28324,10 @@ export type DeleteApiWorkItemCommentsByCommentIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25254,6 +28346,10 @@ export type DeleteApiWorkItemCommentsByCommentIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25299,6 +28395,10 @@ export type PatchApiWorkItemCommentsByCommentIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25317,6 +28417,10 @@ export type PatchApiWorkItemCommentsByCommentIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25337,6 +28441,10 @@ export type PatchApiWorkItemCommentsByCommentIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25355,6 +28463,10 @@ export type PatchApiWorkItemCommentsByCommentIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25375,6 +28487,10 @@ export type PatchApiWorkItemCommentsByCommentIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25393,6 +28509,10 @@ export type PatchApiWorkItemCommentsByCommentIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25457,6 +28577,10 @@ export type PostApiWorkItemCommentsByCommentIdPinErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25475,6 +28599,10 @@ export type PostApiWorkItemCommentsByCommentIdPinErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25495,6 +28623,10 @@ export type PostApiWorkItemCommentsByCommentIdPinErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25513,6 +28645,10 @@ export type PostApiWorkItemCommentsByCommentIdPinErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25533,6 +28669,10 @@ export type PostApiWorkItemCommentsByCommentIdPinErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25551,6 +28691,10 @@ export type PostApiWorkItemCommentsByCommentIdPinErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25613,6 +28757,10 @@ export type GetApiWorkItemCommentDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25631,6 +28779,10 @@ export type GetApiWorkItemCommentDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25651,6 +28803,10 @@ export type GetApiWorkItemCommentDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25670,6 +28826,10 @@ export type GetApiWorkItemCommentDraftsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25688,6 +28848,10 @@ export type GetApiWorkItemCommentDraftsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25811,6 +28975,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdApproveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25829,6 +28997,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdApproveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25849,6 +29021,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdApproveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25867,6 +29043,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdApproveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25887,6 +29067,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdApproveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25905,6 +29089,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdApproveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -25925,6 +29113,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdApproveErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -25943,6 +29135,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdApproveErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26005,6 +29201,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdRejectErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26023,6 +29223,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdRejectErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26043,6 +29247,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdRejectErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26061,6 +29269,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdRejectErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26081,6 +29293,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdRejectErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26099,6 +29315,10 @@ export type PostApiWorkItemCommentDraftsByNotificationIdRejectErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26162,6 +29382,10 @@ export type GetApiWorkItemBlocksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26180,6 +29404,10 @@ export type GetApiWorkItemBlocksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26200,6 +29428,10 @@ export type GetApiWorkItemBlocksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26218,6 +29450,10 @@ export type GetApiWorkItemBlocksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26238,6 +29474,10 @@ export type GetApiWorkItemBlocksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26256,6 +29496,10 @@ export type GetApiWorkItemBlocksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26317,6 +29561,10 @@ export type PostApiWorkItemBlocksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26335,6 +29583,10 @@ export type PostApiWorkItemBlocksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26355,6 +29607,10 @@ export type PostApiWorkItemBlocksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26373,6 +29629,10 @@ export type PostApiWorkItemBlocksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26393,6 +29653,10 @@ export type PostApiWorkItemBlocksErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26411,6 +29675,10 @@ export type PostApiWorkItemBlocksErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26461,6 +29729,10 @@ export type DeleteApiWorkItemBlocksByBlockIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26479,6 +29751,10 @@ export type DeleteApiWorkItemBlocksByBlockIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26499,6 +29775,10 @@ export type DeleteApiWorkItemBlocksByBlockIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26517,6 +29797,10 @@ export type DeleteApiWorkItemBlocksByBlockIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26537,6 +29821,10 @@ export type DeleteApiWorkItemBlocksByBlockIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26555,6 +29843,10 @@ export type DeleteApiWorkItemBlocksByBlockIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26625,6 +29917,10 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionData = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         note?: string;
     };
@@ -26651,6 +29947,10 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26669,6 +29969,10 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26689,6 +29993,10 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26707,6 +30015,10 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26727,6 +30039,10 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26745,6 +30061,10 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26853,6 +30173,10 @@ export type GetApiTasksByTaskIdGrantRequestsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26871,6 +30195,10 @@ export type GetApiTasksByTaskIdGrantRequestsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26891,6 +30219,10 @@ export type GetApiTasksByTaskIdGrantRequestsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26910,6 +30242,10 @@ export type GetApiTasksByTaskIdGrantRequestsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -26928,6 +30264,10 @@ export type GetApiTasksByTaskIdGrantRequestsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -26996,6 +30336,10 @@ export type GetApiTasksByTaskIdGrantRequestsResponses = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }>;
         status: 'pending' | 'decided' | 'unanswered' | 'withdrawn';
         approved: Array<{
@@ -27048,6 +30392,10 @@ export type GetApiTasksByTaskIdGrantRequestsResponses = {
             resource: 'repo';
             action: 'write';
             scope: 'self';
+        } | {
+            resource: 'store';
+            action: 'read' | 'write';
+            namespace: string;
         }> | null;
         note: string | null;
         decidedByUserId: string | null;
@@ -27083,6 +30431,10 @@ export type GetApiProjectsByProjectIdArtifactsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27101,6 +30453,10 @@ export type GetApiProjectsByProjectIdArtifactsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27121,6 +30477,10 @@ export type GetApiProjectsByProjectIdArtifactsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27139,6 +30499,10 @@ export type GetApiProjectsByProjectIdArtifactsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27215,6 +30579,10 @@ export type DeleteApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27233,6 +30601,10 @@ export type DeleteApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27253,6 +30625,10 @@ export type DeleteApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27272,6 +30648,10 @@ export type DeleteApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27290,6 +30670,10 @@ export type DeleteApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27334,6 +30718,10 @@ export type GetApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27352,6 +30740,10 @@ export type GetApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27372,6 +30764,10 @@ export type GetApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27391,6 +30787,10 @@ export type GetApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27409,6 +30809,10 @@ export type GetApiProjectsByProjectIdArtifactsByArtifactIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27468,6 +30872,10 @@ export type DeleteApiProjectsByProjectIdArtifactsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27486,6 +30894,10 @@ export type DeleteApiProjectsByProjectIdArtifactsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27506,6 +30918,10 @@ export type DeleteApiProjectsByProjectIdArtifactsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27525,6 +30941,10 @@ export type DeleteApiProjectsByProjectIdArtifactsBatchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27543,6 +30963,10 @@ export type DeleteApiProjectsByProjectIdArtifactsBatchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27587,6 +31011,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27605,6 +31033,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27625,6 +31057,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27644,6 +31080,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27662,6 +31102,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27734,6 +31178,10 @@ export type GetApiProjectsByProjectIdArtifactSharesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27752,6 +31200,10 @@ export type GetApiProjectsByProjectIdArtifactSharesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27772,6 +31224,10 @@ export type GetApiProjectsByProjectIdArtifactSharesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27790,6 +31246,10 @@ export type GetApiProjectsByProjectIdArtifactSharesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27847,6 +31307,10 @@ export type DeleteApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27865,6 +31329,10 @@ export type DeleteApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27885,6 +31353,10 @@ export type DeleteApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27904,6 +31376,10 @@ export type DeleteApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27922,6 +31398,10 @@ export type DeleteApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -27978,6 +31458,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -27996,6 +31480,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28016,6 +31504,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28035,6 +31527,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28053,6 +31549,10 @@ export type GetApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28109,6 +31609,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28127,6 +31631,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28147,6 +31655,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28165,6 +31677,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28185,6 +31701,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28203,6 +31723,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdShareErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28259,6 +31783,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdPreviewErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28277,6 +31805,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdPreviewErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28297,6 +31829,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdPreviewErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28315,6 +31851,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdPreviewErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28335,6 +31875,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdPreviewErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28354,6 +31898,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdPreviewErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28372,6 +31920,10 @@ export type PostApiProjectsByProjectIdArtifactBundlesByBundleIdPreviewErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28421,6 +31973,10 @@ export type GetApiProjectsByProjectIdNotificationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28439,6 +31995,10 @@ export type GetApiProjectsByProjectIdNotificationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28459,6 +32019,10 @@ export type GetApiProjectsByProjectIdNotificationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28478,6 +32042,10 @@ export type GetApiProjectsByProjectIdNotificationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28496,6 +32064,10 @@ export type GetApiProjectsByProjectIdNotificationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28560,6 +32132,10 @@ export type GetApiProjectsByProjectIdNotificationsByNotificationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28578,6 +32154,10 @@ export type GetApiProjectsByProjectIdNotificationsByNotificationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28598,6 +32178,10 @@ export type GetApiProjectsByProjectIdNotificationsByNotificationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28617,6 +32201,10 @@ export type GetApiProjectsByProjectIdNotificationsByNotificationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28635,6 +32223,10 @@ export type GetApiProjectsByProjectIdNotificationsByNotificationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28710,6 +32302,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdDismissErrors
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28728,6 +32324,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdDismissErrors
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28748,6 +32348,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdDismissErrors
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28767,6 +32371,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdDismissErrors
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28785,6 +32393,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdDismissErrors
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28829,6 +32441,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdRespondErrors
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28847,6 +32463,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdRespondErrors
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28867,6 +32487,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdRespondErrors
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28886,6 +32510,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdRespondErrors
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28904,6 +32532,10 @@ export type PostApiProjectsByProjectIdNotificationsByNotificationIdRespondErrors
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -28967,6 +32599,10 @@ export type GetApiProjectsByProjectIdInboxWaitsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -28985,6 +32621,10 @@ export type GetApiProjectsByProjectIdInboxWaitsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29005,6 +32645,10 @@ export type GetApiProjectsByProjectIdInboxWaitsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29024,6 +32668,10 @@ export type GetApiProjectsByProjectIdInboxWaitsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29042,6 +32690,10 @@ export type GetApiProjectsByProjectIdInboxWaitsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29143,6 +32795,10 @@ export type GetApiProjectsByProjectIdInboxSummaryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29161,6 +32817,10 @@ export type GetApiProjectsByProjectIdInboxSummaryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29181,6 +32841,10 @@ export type GetApiProjectsByProjectIdInboxSummaryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29200,6 +32864,10 @@ export type GetApiProjectsByProjectIdInboxSummaryErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29218,6 +32886,10 @@ export type GetApiProjectsByProjectIdInboxSummaryErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29274,6 +32946,10 @@ export type GetApiProjectsByProjectIdDeliveriesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29292,6 +32968,10 @@ export type GetApiProjectsByProjectIdDeliveriesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29312,6 +32992,10 @@ export type GetApiProjectsByProjectIdDeliveriesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29331,6 +33015,10 @@ export type GetApiProjectsByProjectIdDeliveriesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29349,6 +33037,10 @@ export type GetApiProjectsByProjectIdDeliveriesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29413,6 +33105,10 @@ export type GetApiProjectsByProjectIdIntegrationsReadinessErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29431,6 +33127,10 @@ export type GetApiProjectsByProjectIdIntegrationsReadinessErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29451,6 +33151,10 @@ export type GetApiProjectsByProjectIdIntegrationsReadinessErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29470,6 +33174,10 @@ export type GetApiProjectsByProjectIdIntegrationsReadinessErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29488,6 +33196,10 @@ export type GetApiProjectsByProjectIdIntegrationsReadinessErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29569,6 +33281,10 @@ export type GetApiProjectsByProjectIdIntegrationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29587,6 +33303,10 @@ export type GetApiProjectsByProjectIdIntegrationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29607,6 +33327,10 @@ export type GetApiProjectsByProjectIdIntegrationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29626,6 +33350,10 @@ export type GetApiProjectsByProjectIdIntegrationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29644,6 +33372,10 @@ export type GetApiProjectsByProjectIdIntegrationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29791,6 +33523,10 @@ export type PostApiProjectsByProjectIdIntegrationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29809,6 +33545,10 @@ export type PostApiProjectsByProjectIdIntegrationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29829,6 +33569,10 @@ export type PostApiProjectsByProjectIdIntegrationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29847,6 +33591,10 @@ export type PostApiProjectsByProjectIdIntegrationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -29867,6 +33615,10 @@ export type PostApiProjectsByProjectIdIntegrationsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -29885,6 +33637,10 @@ export type PostApiProjectsByProjectIdIntegrationsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30019,6 +33775,10 @@ export type PostApiProjectsByProjectIdIntegrationsByIntegrationIdSyncErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30037,6 +33797,10 @@ export type PostApiProjectsByProjectIdIntegrationsByIntegrationIdSyncErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30057,6 +33821,10 @@ export type PostApiProjectsByProjectIdIntegrationsByIntegrationIdSyncErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30075,6 +33843,10 @@ export type PostApiProjectsByProjectIdIntegrationsByIntegrationIdSyncErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30095,6 +33867,10 @@ export type PostApiProjectsByProjectIdIntegrationsByIntegrationIdSyncErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30114,6 +33890,10 @@ export type PostApiProjectsByProjectIdIntegrationsByIntegrationIdSyncErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30132,6 +33912,10 @@ export type PostApiProjectsByProjectIdIntegrationsByIntegrationIdSyncErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30187,6 +33971,10 @@ export type DeleteApiProjectsByProjectIdIntegrationsByIntegrationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30205,6 +33993,10 @@ export type DeleteApiProjectsByProjectIdIntegrationsByIntegrationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30225,6 +34017,10 @@ export type DeleteApiProjectsByProjectIdIntegrationsByIntegrationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30244,6 +34040,10 @@ export type DeleteApiProjectsByProjectIdIntegrationsByIntegrationIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30262,6 +34062,10 @@ export type DeleteApiProjectsByProjectIdIntegrationsByIntegrationIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30326,6 +34130,10 @@ export type GetApiIntegrationsGithubReposErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30345,6 +34153,10 @@ export type GetApiIntegrationsGithubReposErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30363,6 +34175,10 @@ export type GetApiIntegrationsGithubReposErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30413,6 +34229,10 @@ export type PostApiIntegrationsGithubInstallationsByInstallationIdRefreshErrors 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30431,6 +34251,10 @@ export type PostApiIntegrationsGithubInstallationsByInstallationIdRefreshErrors 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30451,6 +34275,10 @@ export type PostApiIntegrationsGithubInstallationsByInstallationIdRefreshErrors 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30469,6 +34297,10 @@ export type PostApiIntegrationsGithubInstallationsByInstallationIdRefreshErrors 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30535,6 +34367,10 @@ export type GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30553,6 +34389,10 @@ export type GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30573,6 +34413,10 @@ export type GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30591,6 +34435,10 @@ export type GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30611,6 +34459,10 @@ export type GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30629,6 +34481,10 @@ export type GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30683,6 +34539,10 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30701,6 +34561,10 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30721,6 +34585,10 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30740,6 +34608,10 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30758,6 +34630,10 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30839,6 +34715,10 @@ export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30857,6 +34737,10 @@ export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30877,6 +34761,10 @@ export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30895,6 +34783,10 @@ export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -30915,6 +34807,10 @@ export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -30933,6 +34829,10 @@ export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31020,6 +34920,10 @@ export type PostApiProjectsRepoCheckErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31039,6 +34943,10 @@ export type PostApiProjectsRepoCheckErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31057,6 +34965,10 @@ export type PostApiProjectsRepoCheckErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31159,6 +35071,10 @@ export type PostApiProjectsIssueTrackerCheckErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31177,6 +35093,10 @@ export type PostApiProjectsIssueTrackerCheckErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31197,6 +35117,10 @@ export type PostApiProjectsIssueTrackerCheckErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31215,6 +35139,10 @@ export type PostApiProjectsIssueTrackerCheckErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31235,6 +35163,10 @@ export type PostApiProjectsIssueTrackerCheckErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31254,6 +35186,10 @@ export type PostApiProjectsIssueTrackerCheckErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31272,6 +35208,10 @@ export type PostApiProjectsIssueTrackerCheckErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31323,6 +35263,10 @@ export type GetApiProjectInvitesByTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31342,6 +35286,10 @@ export type GetApiProjectInvitesByTokenErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31360,6 +35308,10 @@ export type GetApiProjectInvitesByTokenErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31414,6 +35366,10 @@ export type GetApiProjectsByProjectIdInvitesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31432,6 +35388,10 @@ export type GetApiProjectsByProjectIdInvitesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31452,6 +35412,10 @@ export type GetApiProjectsByProjectIdInvitesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31470,6 +35434,10 @@ export type GetApiProjectsByProjectIdInvitesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31530,6 +35498,10 @@ export type PostApiProjectsByProjectIdInvitesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31548,6 +35520,10 @@ export type PostApiProjectsByProjectIdInvitesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31568,6 +35544,10 @@ export type PostApiProjectsByProjectIdInvitesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31586,6 +35566,10 @@ export type PostApiProjectsByProjectIdInvitesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31606,6 +35590,10 @@ export type PostApiProjectsByProjectIdInvitesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31624,6 +35612,10 @@ export type PostApiProjectsByProjectIdInvitesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31684,6 +35676,10 @@ export type PostApiProjectsByProjectIdInvitesByInviteIdRevokeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31702,6 +35698,10 @@ export type PostApiProjectsByProjectIdInvitesByInviteIdRevokeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31722,6 +35722,10 @@ export type PostApiProjectsByProjectIdInvitesByInviteIdRevokeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31741,6 +35745,10 @@ export type PostApiProjectsByProjectIdInvitesByInviteIdRevokeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31759,6 +35767,10 @@ export type PostApiProjectsByProjectIdInvitesByInviteIdRevokeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31815,6 +35827,10 @@ export type PostApiProjectInvitesByTokenAcceptErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31833,6 +35849,10 @@ export type PostApiProjectInvitesByTokenAcceptErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31853,6 +35873,10 @@ export type PostApiProjectInvitesByTokenAcceptErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31871,6 +35895,10 @@ export type PostApiProjectInvitesByTokenAcceptErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31891,6 +35919,10 @@ export type PostApiProjectInvitesByTokenAcceptErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31910,6 +35942,10 @@ export type PostApiProjectInvitesByTokenAcceptErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -31928,6 +35964,10 @@ export type PostApiProjectInvitesByTokenAcceptErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -31984,6 +36024,10 @@ export type GetApiOrgsByOrgIdUsageErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32002,6 +36046,10 @@ export type GetApiOrgsByOrgIdUsageErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32022,6 +36070,10 @@ export type GetApiOrgsByOrgIdUsageErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32041,6 +36093,10 @@ export type GetApiOrgsByOrgIdUsageErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32059,6 +36115,10 @@ export type GetApiOrgsByOrgIdUsageErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32084,12 +36144,14 @@ export type GetApiOrgsByOrgIdUsageResponses = {
             artifactBytes: number;
             logBytes: number;
             sessionBytes: number;
+            storeBytes: number;
         };
         limits: {
             maxWritesPerMonth: number | null;
             maxReadsPerMonth: number | null;
             maxStorageBytes: number | null;
             maxSignalTokensPerMonth: number | null;
+            maxStoreEntriesPerProject: number | null;
         };
         resetsAt: string;
         createdAt: string;
@@ -32124,6 +36186,10 @@ export type GetApiUsernameAvailableErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32142,6 +36208,10 @@ export type GetApiUsernameAvailableErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32162,6 +36232,10 @@ export type GetApiUsernameAvailableErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32180,6 +36254,10 @@ export type GetApiUsernameAvailableErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32226,6 +36304,10 @@ export type PostApiUsernameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32244,6 +36326,10 @@ export type PostApiUsernameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32264,6 +36350,10 @@ export type PostApiUsernameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32283,6 +36373,10 @@ export type PostApiUsernameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32301,6 +36395,10 @@ export type PostApiUsernameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32354,6 +36452,10 @@ export type GetApiProjectsByProjectIdSetupStatusErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32372,6 +36474,10 @@ export type GetApiProjectsByProjectIdSetupStatusErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32392,6 +36498,10 @@ export type GetApiProjectsByProjectIdSetupStatusErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32411,6 +36521,10 @@ export type GetApiProjectsByProjectIdSetupStatusErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32429,6 +36543,10 @@ export type GetApiProjectsByProjectIdSetupStatusErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32489,6 +36607,10 @@ export type GetApiMeMachinesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32507,6 +36629,10 @@ export type GetApiMeMachinesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32527,6 +36653,10 @@ export type GetApiMeMachinesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32545,6 +36675,10 @@ export type GetApiMeMachinesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32598,6 +36732,10 @@ export type DeleteApiMeMachinesByMachineIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32616,6 +36754,10 @@ export type DeleteApiMeMachinesByMachineIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32636,6 +36778,10 @@ export type DeleteApiMeMachinesByMachineIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32655,6 +36801,10 @@ export type DeleteApiMeMachinesByMachineIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32673,6 +36823,10 @@ export type DeleteApiMeMachinesByMachineIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32718,6 +36872,10 @@ export type GetApiMeSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32736,6 +36894,10 @@ export type GetApiMeSecretsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32756,6 +36918,10 @@ export type GetApiMeSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32774,6 +36940,10 @@ export type GetApiMeSecretsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32886,6 +37056,10 @@ export type PostApiMeSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32904,6 +37078,10 @@ export type PostApiMeSecretsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -32924,6 +37102,10 @@ export type PostApiMeSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32943,6 +37125,10 @@ export type PostApiMeSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -32961,6 +37147,10 @@ export type PostApiMeSecretsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33053,6 +37243,10 @@ export type DeleteApiMeSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33071,6 +37265,10 @@ export type DeleteApiMeSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33091,6 +37289,10 @@ export type DeleteApiMeSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33110,6 +37312,10 @@ export type DeleteApiMeSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33128,6 +37334,10 @@ export type DeleteApiMeSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33175,6 +37385,10 @@ export type PatchApiMeSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33193,6 +37407,10 @@ export type PatchApiMeSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33213,6 +37431,10 @@ export type PatchApiMeSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33231,6 +37453,10 @@ export type PatchApiMeSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33251,6 +37477,10 @@ export type PatchApiMeSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33269,6 +37499,10 @@ export type PatchApiMeSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33361,6 +37595,10 @@ export type GetApiProjectsByProjectIdSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33379,6 +37617,10 @@ export type GetApiProjectsByProjectIdSecretsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33399,6 +37641,10 @@ export type GetApiProjectsByProjectIdSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33418,6 +37664,10 @@ export type GetApiProjectsByProjectIdSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33436,6 +37686,10 @@ export type GetApiProjectsByProjectIdSecretsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33494,6 +37748,10 @@ export type PostApiProjectsByProjectIdSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33512,6 +37770,10 @@ export type PostApiProjectsByProjectIdSecretsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33532,6 +37794,10 @@ export type PostApiProjectsByProjectIdSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33550,6 +37816,10 @@ export type PostApiProjectsByProjectIdSecretsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33570,6 +37840,10 @@ export type PostApiProjectsByProjectIdSecretsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33588,6 +37862,10 @@ export type PostApiProjectsByProjectIdSecretsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33644,6 +37922,10 @@ export type DeleteApiProjectsByProjectIdSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33662,6 +37944,10 @@ export type DeleteApiProjectsByProjectIdSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33682,6 +37968,10 @@ export type DeleteApiProjectsByProjectIdSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33701,6 +37991,10 @@ export type DeleteApiProjectsByProjectIdSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33719,6 +38013,10 @@ export type DeleteApiProjectsByProjectIdSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33768,6 +38066,10 @@ export type PatchApiProjectsByProjectIdSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33786,6 +38088,10 @@ export type PatchApiProjectsByProjectIdSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33806,6 +38112,10 @@ export type PatchApiProjectsByProjectIdSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33824,6 +38134,10 @@ export type PatchApiProjectsByProjectIdSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33844,6 +38158,10 @@ export type PatchApiProjectsByProjectIdSecretsBySecretIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33862,6 +38180,10 @@ export type PatchApiProjectsByProjectIdSecretsBySecretIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33917,6 +38239,10 @@ export type GetApiProjectsByProjectIdEnvironmentsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33935,6 +38261,10 @@ export type GetApiProjectsByProjectIdEnvironmentsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -33955,6 +38285,10 @@ export type GetApiProjectsByProjectIdEnvironmentsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33974,6 +38308,10 @@ export type GetApiProjectsByProjectIdEnvironmentsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -33992,6 +38330,10 @@ export type GetApiProjectsByProjectIdEnvironmentsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34047,6 +38389,10 @@ export type DeleteApiProjectsByProjectIdEnvironmentsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34065,6 +38411,10 @@ export type DeleteApiProjectsByProjectIdEnvironmentsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34085,6 +38435,10 @@ export type DeleteApiProjectsByProjectIdEnvironmentsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34103,6 +38457,10 @@ export type DeleteApiProjectsByProjectIdEnvironmentsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34123,6 +38481,10 @@ export type DeleteApiProjectsByProjectIdEnvironmentsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34141,6 +38503,10 @@ export type DeleteApiProjectsByProjectIdEnvironmentsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34189,6 +38555,10 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34207,6 +38577,10 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34227,6 +38601,10 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34246,6 +38624,10 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34264,6 +38646,10 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34399,6 +38785,10 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34417,6 +38807,10 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34437,6 +38831,10 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34456,6 +38854,10 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34474,6 +38876,10 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34577,6 +38983,10 @@ export type GetApiProjectsByProjectIdConcurrencyGroupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34595,6 +39005,10 @@ export type GetApiProjectsByProjectIdConcurrencyGroupsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34615,6 +39029,10 @@ export type GetApiProjectsByProjectIdConcurrencyGroupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34634,6 +39052,10 @@ export type GetApiProjectsByProjectIdConcurrencyGroupsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34652,6 +39074,10 @@ export type GetApiProjectsByProjectIdConcurrencyGroupsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34714,6 +39140,10 @@ export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34732,6 +39162,10 @@ export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34752,6 +39186,10 @@ export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34770,6 +39208,10 @@ export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34790,6 +39232,10 @@ export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34808,6 +39254,10 @@ export type DeleteApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34859,6 +39309,10 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34877,6 +39331,10 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34897,6 +39355,10 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34915,6 +39377,10 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34935,6 +39401,10 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -34953,6 +39423,10 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -34989,6 +39463,1838 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses = {
 
 export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponse = PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses[keyof PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses];
 
+export type GetApiProjectsByProjectIdStoreData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query: {
+        namespace: string;
+        prefix?: string;
+        after?: string;
+        limit?: number;
+    };
+    url: '/api/projects/{projectId}/store';
+};
+
+export type GetApiProjectsByProjectIdStoreErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdStoreError = GetApiProjectsByProjectIdStoreErrors[keyof GetApiProjectsByProjectIdStoreErrors];
+
+export type GetApiProjectsByProjectIdStoreResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        items: Array<{
+            namespace: string;
+            key: string;
+            value: unknown;
+            version: number;
+            sizeBytes: number;
+            expiresAt: string | null;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+        }>;
+        nextAfter: string | null;
+    };
+};
+
+export type GetApiProjectsByProjectIdStoreResponse = GetApiProjectsByProjectIdStoreResponses[keyof GetApiProjectsByProjectIdStoreResponses];
+
+export type GetApiProjectsByProjectIdStoreNamespacesData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/store/namespaces';
+};
+
+export type GetApiProjectsByProjectIdStoreNamespacesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdStoreNamespacesError = GetApiProjectsByProjectIdStoreNamespacesErrors[keyof GetApiProjectsByProjectIdStoreNamespacesErrors];
+
+export type GetApiProjectsByProjectIdStoreNamespacesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: Array<{
+        namespace: string;
+        entries: number;
+        bytes: number;
+    }>;
+};
+
+export type GetApiProjectsByProjectIdStoreNamespacesResponse = GetApiProjectsByProjectIdStoreNamespacesResponses[keyof GetApiProjectsByProjectIdStoreNamespacesResponses];
+
+export type GetApiProjectsByProjectIdStoreUsageData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/store/usage';
+};
+
+export type GetApiProjectsByProjectIdStoreUsageErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdStoreUsageError = GetApiProjectsByProjectIdStoreUsageErrors[keyof GetApiProjectsByProjectIdStoreUsageErrors];
+
+export type GetApiProjectsByProjectIdStoreUsageResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        entries: number;
+        bytes: number;
+        limits: {
+            maxEntries: number | null;
+            maxStorageBytes: number | null;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdStoreUsageResponse = GetApiProjectsByProjectIdStoreUsageResponses[keyof GetApiProjectsByProjectIdStoreUsageResponses];
+
+export type DeleteApiProjectsByProjectIdStoreByNamespaceByKeyData = {
+    body?: never;
+    path: {
+        projectId: string;
+        namespace: string;
+        key: string;
+    };
+    query?: {
+        ifVersion?: number;
+    };
+    url: '/api/projects/{projectId}/store/{namespace}/{key}';
+};
+
+export type DeleteApiProjectsByProjectIdStoreByNamespaceByKeyErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type DeleteApiProjectsByProjectIdStoreByNamespaceByKeyError = DeleteApiProjectsByProjectIdStoreByNamespaceByKeyErrors[keyof DeleteApiProjectsByProjectIdStoreByNamespaceByKeyErrors];
+
+export type DeleteApiProjectsByProjectIdStoreByNamespaceByKeyResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        written: Array<{
+            namespace: string;
+            key: string;
+            value: unknown;
+            version: number;
+            sizeBytes: number;
+            expiresAt: string | null;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+        }>;
+        deleted: Array<string>;
+        delta: {
+            entries: number;
+            bytes: number;
+        };
+    };
+};
+
+export type DeleteApiProjectsByProjectIdStoreByNamespaceByKeyResponse = DeleteApiProjectsByProjectIdStoreByNamespaceByKeyResponses[keyof DeleteApiProjectsByProjectIdStoreByNamespaceByKeyResponses];
+
+export type GetApiProjectsByProjectIdStoreByNamespaceByKeyData = {
+    body?: never;
+    path: {
+        projectId: string;
+        namespace: string;
+        key: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/store/{namespace}/{key}';
+};
+
+export type GetApiProjectsByProjectIdStoreByNamespaceByKeyErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdStoreByNamespaceByKeyError = GetApiProjectsByProjectIdStoreByNamespaceByKeyErrors[keyof GetApiProjectsByProjectIdStoreByNamespaceByKeyErrors];
+
+export type GetApiProjectsByProjectIdStoreByNamespaceByKeyResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        namespace: string;
+        key: string;
+        value: unknown;
+        version: number;
+        sizeBytes: number;
+        expiresAt: string | null;
+        updatedAt: string;
+        updatedByUserId: string | null;
+        updatedByTaskRunId: string | null;
+    };
+};
+
+export type GetApiProjectsByProjectIdStoreByNamespaceByKeyResponse = GetApiProjectsByProjectIdStoreByNamespaceByKeyResponses[keyof GetApiProjectsByProjectIdStoreByNamespaceByKeyResponses];
+
+export type PutApiProjectsByProjectIdStoreByNamespaceByKeyData = {
+    body: {
+        value: unknown;
+        ifVersion?: number;
+        ttlSeconds?: number;
+    };
+    path: {
+        projectId: string;
+        namespace: string;
+        key: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/store/{namespace}/{key}';
+};
+
+export type PutApiProjectsByProjectIdStoreByNamespaceByKeyErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 402
+     */
+    402: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PutApiProjectsByProjectIdStoreByNamespaceByKeyError = PutApiProjectsByProjectIdStoreByNamespaceByKeyErrors[keyof PutApiProjectsByProjectIdStoreByNamespaceByKeyErrors];
+
+export type PutApiProjectsByProjectIdStoreByNamespaceByKeyResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        namespace: string;
+        key: string;
+        value: unknown;
+        version: number;
+        sizeBytes: number;
+        expiresAt: string | null;
+        updatedAt: string;
+        updatedByUserId: string | null;
+        updatedByTaskRunId: string | null;
+    };
+};
+
+export type PutApiProjectsByProjectIdStoreByNamespaceByKeyResponse = PutApiProjectsByProjectIdStoreByNamespaceByKeyResponses[keyof PutApiProjectsByProjectIdStoreByNamespaceByKeyResponses];
+
+export type PostApiProjectsByProjectIdStoreByNamespaceWritesData = {
+    body: {
+        set?: {
+            [key: string]: {
+                value: unknown;
+                ifVersion?: number;
+                ttlSeconds?: number;
+            };
+        };
+        delete?: {
+            [key: string]: {
+                ifVersion?: number;
+            };
+        };
+    };
+    path: {
+        projectId: string;
+        namespace: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/store/{namespace}/writes';
+};
+
+export type PostApiProjectsByProjectIdStoreByNamespaceWritesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 402
+     */
+    402: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdStoreByNamespaceWritesError = PostApiProjectsByProjectIdStoreByNamespaceWritesErrors[keyof PostApiProjectsByProjectIdStoreByNamespaceWritesErrors];
+
+export type PostApiProjectsByProjectIdStoreByNamespaceWritesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        written: Array<{
+            namespace: string;
+            key: string;
+            value: unknown;
+            version: number;
+            sizeBytes: number;
+            expiresAt: string | null;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+        }>;
+        deleted: Array<string>;
+        delta: {
+            entries: number;
+            bytes: number;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdStoreByNamespaceWritesResponse = PostApiProjectsByProjectIdStoreByNamespaceWritesResponses[keyof PostApiProjectsByProjectIdStoreByNamespaceWritesResponses];
+
+export type PostApiTaskRunsByTaskRunIdStoreGetData = {
+    body: {
+        claimToken: string;
+        namespace: string;
+        key: string;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/store-get';
+};
+
+export type PostApiTaskRunsByTaskRunIdStoreGetErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdStoreGetError = PostApiTaskRunsByTaskRunIdStoreGetErrors[keyof PostApiTaskRunsByTaskRunIdStoreGetErrors];
+
+export type PostApiTaskRunsByTaskRunIdStoreGetResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        entry: {
+            namespace: string;
+            key: string;
+            value: unknown;
+            version: number;
+            sizeBytes: number;
+            expiresAt: string | null;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+        } | null;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdStoreGetResponse = PostApiTaskRunsByTaskRunIdStoreGetResponses[keyof PostApiTaskRunsByTaskRunIdStoreGetResponses];
+
+export type PostApiTaskRunsByTaskRunIdStoreListData = {
+    body: {
+        claimToken: string;
+        namespace: string;
+        prefix?: string;
+        after?: string;
+        limit?: number;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/store-list';
+};
+
+export type PostApiTaskRunsByTaskRunIdStoreListErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdStoreListError = PostApiTaskRunsByTaskRunIdStoreListErrors[keyof PostApiTaskRunsByTaskRunIdStoreListErrors];
+
+export type PostApiTaskRunsByTaskRunIdStoreListResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        items: Array<{
+            namespace: string;
+            key: string;
+            value: unknown;
+            version: number;
+            sizeBytes: number;
+            expiresAt: string | null;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+        }>;
+        nextAfter: string | null;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdStoreListResponse = PostApiTaskRunsByTaskRunIdStoreListResponses[keyof PostApiTaskRunsByTaskRunIdStoreListResponses];
+
+export type PostApiTaskRunsByTaskRunIdStoreApplyData = {
+    body: {
+        claimToken: string;
+        namespace: string;
+        set?: {
+            [key: string]: {
+                value: unknown;
+                ifVersion?: number;
+                ttlSeconds?: number;
+            };
+        };
+        delete?: {
+            [key: string]: {
+                ifVersion?: number;
+            };
+        };
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/store-apply';
+};
+
+export type PostApiTaskRunsByTaskRunIdStoreApplyErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 402
+     */
+    402: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdStoreApplyError = PostApiTaskRunsByTaskRunIdStoreApplyErrors[keyof PostApiTaskRunsByTaskRunIdStoreApplyErrors];
+
+export type PostApiTaskRunsByTaskRunIdStoreApplyResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        written: Array<{
+            namespace: string;
+            key: string;
+            value: unknown;
+            version: number;
+            sizeBytes: number;
+            expiresAt: string | null;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+        }>;
+        deleted: Array<string>;
+        delta: {
+            entries: number;
+            bytes: number;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdStoreApplyResponse = PostApiTaskRunsByTaskRunIdStoreApplyResponses[keyof PostApiTaskRunsByTaskRunIdStoreApplyResponses];
+
 export type PostApiTaskRunsByTaskRunIdEnvironmentData = {
     body: {
         claimToken: string;
@@ -35017,6 +41323,10 @@ export type PostApiTaskRunsByTaskRunIdEnvironmentErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35035,6 +41345,10 @@ export type PostApiTaskRunsByTaskRunIdEnvironmentErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35055,6 +41369,10 @@ export type PostApiTaskRunsByTaskRunIdEnvironmentErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35073,6 +41391,10 @@ export type PostApiTaskRunsByTaskRunIdEnvironmentErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35093,6 +41415,10 @@ export type PostApiTaskRunsByTaskRunIdEnvironmentErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35112,6 +41438,10 @@ export type PostApiTaskRunsByTaskRunIdEnvironmentErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35130,6 +41460,10 @@ export type PostApiTaskRunsByTaskRunIdEnvironmentErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35194,6 +41528,10 @@ export type PostApiTaskRunsByTaskRunIdManagedLaunchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35212,6 +41550,10 @@ export type PostApiTaskRunsByTaskRunIdManagedLaunchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35232,6 +41574,10 @@ export type PostApiTaskRunsByTaskRunIdManagedLaunchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35250,6 +41596,10 @@ export type PostApiTaskRunsByTaskRunIdManagedLaunchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35270,6 +41620,10 @@ export type PostApiTaskRunsByTaskRunIdManagedLaunchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35289,6 +41643,10 @@ export type PostApiTaskRunsByTaskRunIdManagedLaunchErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35307,6 +41665,10 @@ export type PostApiTaskRunsByTaskRunIdManagedLaunchErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35369,6 +41731,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35387,6 +41753,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35407,6 +41777,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35426,6 +41800,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35444,6 +41822,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35551,6 +41933,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35569,6 +41955,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35589,6 +41979,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35607,6 +42001,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35627,6 +42025,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35646,6 +42048,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35664,6 +42070,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35710,6 +42120,10 @@ export type GetApiProjectsByProjectIdMcpConnectionPresetsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35728,6 +42142,10 @@ export type GetApiProjectsByProjectIdMcpConnectionPresetsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35748,6 +42166,10 @@ export type GetApiProjectsByProjectIdMcpConnectionPresetsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35767,6 +42189,10 @@ export type GetApiProjectsByProjectIdMcpConnectionPresetsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35785,6 +42211,10 @@ export type GetApiProjectsByProjectIdMcpConnectionPresetsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35834,6 +42264,10 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35852,6 +42286,10 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35872,6 +42310,10 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35890,6 +42332,10 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -35910,6 +42356,10 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -35928,6 +42378,10 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36034,6 +42488,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36052,6 +42510,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36072,6 +42534,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36091,6 +42557,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36109,6 +42579,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36211,6 +42685,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdUsageErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36229,6 +42707,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdUsageErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36249,6 +42731,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdUsageErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36268,6 +42754,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdUsageErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36286,6 +42776,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdUsageErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36342,6 +42836,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36360,6 +42858,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36380,6 +42882,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36398,6 +42904,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36418,6 +42928,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36436,6 +42950,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36456,6 +42974,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36474,6 +42996,10 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36533,6 +43059,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectError
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36551,6 +43081,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectError
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36571,6 +43105,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectError
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36589,6 +43127,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectError
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36609,6 +43151,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectError
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36628,6 +43174,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectError
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36646,6 +43196,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectError
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36697,6 +43251,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36715,6 +43273,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36735,6 +43297,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36753,6 +43319,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36773,6 +43343,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36791,6 +43365,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36895,6 +43473,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36913,6 +43495,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36933,6 +43519,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36951,6 +43541,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -36971,6 +43565,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -36989,6 +43587,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37090,6 +43692,10 @@ export type GetApiProjectsByProjectIdConnectorsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37108,6 +43714,10 @@ export type GetApiProjectsByProjectIdConnectorsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37128,6 +43738,10 @@ export type GetApiProjectsByProjectIdConnectorsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37147,6 +43761,10 @@ export type GetApiProjectsByProjectIdConnectorsErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37165,6 +43783,10 @@ export type GetApiProjectsByProjectIdConnectorsErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37253,6 +43875,10 @@ export type GetApiProjectsByProjectIdSecretUsagesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37271,6 +43897,10 @@ export type GetApiProjectsByProjectIdSecretUsagesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37291,6 +43921,10 @@ export type GetApiProjectsByProjectIdSecretUsagesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37310,6 +43944,10 @@ export type GetApiProjectsByProjectIdSecretUsagesErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37328,6 +43966,10 @@ export type GetApiProjectsByProjectIdSecretUsagesErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37393,6 +44035,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionErrors 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37411,6 +44057,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionErrors 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37431,6 +44081,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionErrors 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37449,6 +44103,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionErrors 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37469,6 +44127,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionErrors 
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37487,6 +44149,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionErrors 
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37608,6 +44274,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37626,6 +44296,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliErro
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37646,6 +44320,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37664,6 +44342,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliErro
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37684,6 +44366,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliErro
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37702,6 +44388,10 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliErro
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37824,6 +44514,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37842,6 +44536,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37862,6 +44560,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37880,6 +44582,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -37900,6 +44606,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -37918,6 +44628,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38040,6 +44754,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38058,6 +44776,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38078,6 +44800,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38096,6 +44822,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38116,6 +44846,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38134,6 +44868,10 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38250,6 +44988,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsProbeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38268,6 +45010,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsProbeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38288,6 +45034,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsProbeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38306,6 +45056,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsProbeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38326,6 +45080,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsProbeErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38344,6 +45102,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsProbeErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38419,6 +45181,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsLoopbackErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38437,6 +45203,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsLoopbackErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38457,6 +45227,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsLoopbackErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38475,6 +45249,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsLoopbackErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38495,6 +45273,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsLoopbackErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38514,6 +45296,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsLoopbackErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38532,6 +45318,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsLoopbackErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38584,6 +45374,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectLoopb
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38602,6 +45396,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectLoopb
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38622,6 +45420,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectLoopb
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38640,6 +45442,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectLoopb
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38660,6 +45466,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectLoopb
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38679,6 +45489,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectLoopb
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38697,6 +45511,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdReconnectLoopb
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38752,6 +45570,10 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38770,6 +45592,10 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38790,6 +45616,10 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38808,6 +45638,10 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38828,6 +45662,10 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteErrors = {
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38846,6 +45684,10 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteErrors = {
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38952,6 +45794,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -38970,6 +45816,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -38990,6 +45840,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -39008,6 +45862,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -39028,6 +45886,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -39046,6 +45908,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -39150,6 +46016,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -39168,6 +46038,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -39188,6 +46062,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -39206,6 +46084,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;
@@ -39226,6 +46108,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             message: string;
             summary?: string;
         }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
         meta?: {
             [key: string]: unknown;
         };
@@ -39244,6 +46130,10 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             path: string;
             message: string;
             summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
         }>;
         meta?: {
             [key: string]: unknown;

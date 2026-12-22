@@ -15,6 +15,7 @@ const TOP_LEVEL_COMMANDS = [
   "runs",
   "runtime",
   "pipelines",
+  "store",
   "task-runs",
   "tasks",
   "telemetry",

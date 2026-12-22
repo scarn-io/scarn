@@ -40,6 +40,7 @@ const NOTE_MAX_LENGTH = 2000;
 export function grantText(grant: Grant, repoName: string | null): string {
   switch (grant.resource) {
     case "workItem":
+    case "store":
       return grantSentence(grant);
     case "pipelineDraft":
       return "Save pipeline drafts in its chat's builder session.";

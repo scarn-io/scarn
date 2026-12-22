@@ -9,6 +9,7 @@ import type {
   GrantAction,
   GrantScope,
   WorkItemFeature,
+  WorkItemGrant,
 } from "./step-features";
 
 const WORK_ITEM_TOOLS: Record<GrantAction, string> = {
@@ -76,7 +77,7 @@ const actionHeading: Record<GrantAction, string> = {
  * The prompt section an agent step appends for `grant`: what it may do, the
  * tool to use, and any key prefix or labels it is limited to.
  */
-export function workItemPrompt(grant: Grant): string {
+export function workItemPrompt(grant: WorkItemGrant): string {
   const heading =
     grant.action === "create"
       ? `## Work Items: ${createHeading[grant.scope]}`
@@ -120,7 +121,7 @@ const SENTENCE_CREATE_SCOPE_TEXT: Record<CreateGrantScope, string> = {
 const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
-const grantAction = (grant: Grant): string => {
+const grantAction = (grant: WorkItemGrant): string => {
   if (grant.action === "update" && grant.scope === "project") {
     return PROJECT_UPDATE_TEXT;
   }
@@ -138,6 +139,11 @@ const grantAction = (grant: Grant): string => {
  * your work item, with the labels `bug`." Names its key prefix and labels.
  */
 export function grantSentence(grant: Grant): string {
+  if (grant.resource === "store") {
+    return grant.action === "write"
+      ? `Read and write the project store's \`${grant.namespace}\` namespace.`
+      : `Read the project store's \`${grant.namespace}\` namespace.`;
+  }
   const limits = [
     ...("keyPrefix" in grant && grant.keyPrefix !== undefined
       ? [`only items whose \`platformKey\` starts with \`${grant.keyPrefix}\``]
@@ -151,7 +157,7 @@ export function grantSentence(grant: Grant): string {
   return `${capitalize(grantAction(grant))}${limits.map((limit) => `, ${limit}`).join("")}.`;
 }
 
-function workItemFeature<TGrant extends Grant>(
+function workItemFeature<TGrant extends WorkItemGrant>(
   grant: TGrant,
 ): WorkItemFeature<TGrant> {
   return { _grant: grant, _promptAddition: workItemPrompt(grant) };

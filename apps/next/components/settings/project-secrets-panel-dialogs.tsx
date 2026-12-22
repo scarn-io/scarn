@@ -60,6 +60,7 @@ export function SecretFormDialog({
   title,
   submitLabel,
   submitColor = "primary",
+  maxWidth = "xs",
   canSubmit,
   isSaving,
   errorMessage,
@@ -68,19 +69,21 @@ export function SecretFormDialog({
   children,
 }: DialogStateProps & {
   title: string;
-  submitLabel: string;
+  /** `null` shows only a "Close" button, for a read-only dialog. */
+  submitLabel: string | null;
   submitColor?: "primary" | "error";
+  maxWidth?: "xs" | "sm" | "md";
   canSubmit: boolean;
   onSubmit: () => void;
   children: ReactNode;
 }) {
   return (
-    <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open onClose={onClose} maxWidth={maxWidth} fullWidth>
       <form
         aria-label={title}
         onSubmit={(event) => {
           event.preventDefault();
-          if (canSubmit) onSubmit();
+          if (canSubmit && submitLabel !== null) onSubmit();
         }}
       >
         <DialogTitle>{title}</DialogTitle>
@@ -93,16 +96,20 @@ export function SecretFormDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button
-            type="submit"
-            variant="contained"
-            color={submitColor}
-            loading={isSaving}
-            disabled={!canSubmit}
-          >
-            {submitLabel}
+          <Button onClick={onClose}>
+            {submitLabel === null ? "Close" : "Cancel"}
           </Button>
+          {submitLabel === null ? null : (
+            <Button
+              type="submit"
+              variant="contained"
+              color={submitColor}
+              loading={isSaving}
+              disabled={!canSubmit}
+            >
+              {submitLabel}
+            </Button>
+          )}
         </DialogActions>
       </form>
     </Dialog>

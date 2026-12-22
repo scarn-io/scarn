@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 2,
+  "kind": "code",
+  "prompt": null,
+  "entrypointJson": { "sourceFile": "steps/digest.ts" },
+  "toolCallJson": null,
+  "inputSchemaJson": { "type": "object" },
+  "resultSchemaJson": { "type": "object" },
+  "errorsJson": [],
+  "retryJson": [],
+  "grantsJson": [
+    { "resource": "store", "action": "write", "namespace": "digest" },
+    { "resource": "store", "action": "read", "namespace": "github.sync" },
+    { "resource": "workItem", "action": "read", "scope": "project" }
+  ],
+  "concurrencyJson": null
+}

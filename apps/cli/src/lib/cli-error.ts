@@ -71,6 +71,9 @@ export const CLI_ERROR_CODES = [
   "connection_completion_failed",
   "connection_client_required",
   "connection_key_invalid",
+  "store_entry_not_found",
+  "store_write_refused",
+  "store_request_failed",
 ] as const;
 
 export type CliErrorCode = (typeof CLI_ERROR_CODES)[number];

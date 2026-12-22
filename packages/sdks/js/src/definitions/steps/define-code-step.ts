@@ -35,6 +35,12 @@ import {
   type WorkItemsClient,
 } from "./code-step-work-items-client";
 import {
+  createCodeStepStoreClient,
+  grantsHaveStoreClient,
+  type HasStoreClient,
+  type StoreClient,
+} from "./code-step-store-client";
+import {
   assertBaseBranchFitsEnvironment,
   compileRepo,
   type RepoField,
@@ -67,7 +73,8 @@ export type CodeStepFail<TErrors extends string = never> = (
  * What a code step's `fn` gets besides its input. `mcp` is present only when
  * the step declares `mcps`: one client per server key. `workItems` is present
  * only when its features grant `read`, `create` or `update` on `project`, with
- * the methods those grants allow.
+ * the methods those grants allow. `store` is present only when its features
+ * include `Features.store.*`: reads with `read`, writes too with `write`.
  */
 export type CodeStepContext<
   TMcps extends CodeStepMcps = Record<never, never>,
@@ -90,6 +97,9 @@ export type CodeStepContext<
 } & ([keyof TMcps] extends [never] ? unknown : { mcp: McpClients<TMcps> }) &
   (HasWorkItemsClient<TGrants> extends true
     ? { workItems: WorkItemsClient<TGrants> }
+    : unknown) &
+  (HasStoreClient<TGrants> extends true
+    ? { store: StoreClient<TGrants> }
     : unknown);
 
 export type CodeStepFn<
@@ -142,6 +152,10 @@ export type DefineCodeStepInput<
    *
    * With `Features.workItems.*` grants on `project`, the context also carries
    * `workItems`. In a unit test, pass `createFakeWorkItems(features)`.
+   *
+   * With `Features.store.*` grants, the context also carries `store`, whose
+   * writes commit when they return. In a unit test, pass
+   * `createFakeStore(features)`.
    */
   fn: CodeStepFn<
     TInput["_output"],
@@ -241,14 +255,17 @@ function entrypointFn(
   if (grantsHaveWorkItemsClient(grants)) {
     extras["workItems"] = createCodeStepWorkItemsClient(grants);
   }
+  if (grantsHaveStoreClient(grants)) {
+    extras["store"] = createCodeStepStoreClient(grants);
+  }
   if (Object.keys(extras).length === 0) return run;
   return (input, context) => run(input, { ...context, ...extras });
 }
 
-/** Throws for a work item grant a code step may not hold. */
+/** Throws for a work item grant a code step may not hold. Store grants all fit. */
 function assertCodeStepGrants(stepKey: string, grants: readonly Grant[]): void {
   for (const grant of grants) {
-    if (grant.scope === "project") continue;
+    if (grant.resource === "store" || grant.scope === "project") continue;
     throw new Error(
       `Step "${stepKey}": a code step may only use Features.workItems.read, create and update with scope "project", not ${grant.action} on "${grant.scope}". It has no agent tools to use other grants with.`,
     );

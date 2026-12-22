@@ -139,8 +139,12 @@ type GrantInput = {
 function isHeld(held: readonly Grant[], grant: Grant): boolean {
   const existing = held.find(
     (candidate) =>
+      candidate.resource === grant.resource &&
       candidate.action === grant.action &&
-      candidate.scope === grant.scope &&
+      ("scope" in candidate ? candidate.scope : undefined) ===
+        ("scope" in grant ? grant.scope : undefined) &&
+      ("namespace" in candidate ? candidate.namespace : undefined) ===
+        ("namespace" in grant ? grant.namespace : undefined) &&
       ("keyPrefix" in candidate ? candidate.keyPrefix : undefined) ===
         ("keyPrefix" in grant ? grant.keyPrefix : undefined),
   );

@@ -20,6 +20,7 @@ const freshPeriodRepo = (orgId: UuidV7, writes: number) => {
   const requestedPlans: PlanId[] = [];
   const repo: UsageMeterRepo = {
     loadForPeriod: () => Promise.resolve(null),
+    loadPlanId: () => Promise.resolve(null),
     loadOrStart: (_orgId, _period, planId) => {
       requestedPlans.push(planId);
       return Promise.resolve(
@@ -112,4 +113,106 @@ describe("ensureUsageAllowed default plan", () => {
       }
     },
   );
+});
+
+const FREE_STORAGE_CAP = PLAN_LIMITS_CONFIG.free.maxStorageBytes;
+
+/** A repo whose meter is on `planId` with the given counts. */
+const meterRepo = (
+  orgId: UuidV7,
+  planId: PlanId,
+  counts: { writes: number; storageBytes: number },
+): UsageMeterRepo => ({
+  loadForPeriod: () => Promise.resolve(null),
+  loadPlanId: () => Promise.resolve(planId),
+  loadOrStart: () =>
+    Promise.resolve(
+      UsageMeter.rehydrate({
+        orgId,
+        period: PERIOD,
+        planId,
+        reads: 0,
+        signalTokens: 0,
+        ...counts,
+      }),
+    ),
+  save: (meter) => Promise.resolve(meter),
+  addUsage: () => Promise.reject(new Error("Unexpected addUsage")),
+  reconcileStorageForPeriod: () => Promise.resolve(0),
+});
+
+describe("ensureUsageAllowed storage kind", () => {
+  const timeProvider = fixedTimeProvider(NOW);
+
+  serialTest("ignores the monthly write cap", async () => {
+    const orgId = createUuidV7();
+    const result = await ensureUsageAllowed(
+      orgId,
+      "storage",
+      { addBytes: 10 },
+      {
+        usageMeterRepo: meterRepo(orgId, "free", {
+          writes: FREE_WRITE_CAP,
+          storageBytes: 0,
+        }),
+        timeProvider,
+      },
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  serialTest(
+    "allows growth up to the storage cap and refuses past it with current and limit",
+    async () => {
+      const orgId = createUuidV7();
+      const deps = {
+        usageMeterRepo: meterRepo(orgId, "free", {
+          writes: 0,
+          storageBytes: FREE_STORAGE_CAP - 10,
+        }),
+        timeProvider,
+      };
+
+      const fits = await ensureUsageAllowed(
+        orgId,
+        "storage",
+        { addBytes: 10 },
+        deps,
+      );
+      expect(fits.ok).toBe(true);
+
+      const over = await ensureUsageAllowed(
+        orgId,
+        "storage",
+        { addBytes: 11 },
+        deps,
+      );
+      expect(over.ok).toBe(false);
+      if (!over.ok) {
+        expect(over.error).toBeInstanceOf(UsageLimitExceededError);
+        expect(over.error.kind).toBe("storage");
+        expect(over.error.meta).toMatchObject({
+          current: FREE_STORAGE_CAP - 10,
+          limit: FREE_STORAGE_CAP,
+        });
+      }
+    },
+  );
+
+  serialTest("has no cap on the unlimited plan", async () => {
+    const orgId = createUuidV7();
+    const result = await ensureUsageAllowed(
+      orgId,
+      "storage",
+      { addBytes: 1024 ** 4 },
+      {
+        usageMeterRepo: meterRepo(orgId, "unlimited", {
+          writes: 0,
+          storageBytes: 1024 ** 4,
+        }),
+        timeProvider,
+      },
+    );
+    expect(result.ok).toBe(true);
+  });
 });

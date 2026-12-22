@@ -27,6 +27,7 @@ export const PROJECT_ACTIONS = {
   inspect: "inspect work items in",
   mcp: "list MCP connection tools in",
   connections: "manage MCP connections in",
+  store: "use the store of",
 } as const;
 
 export type ProjectAction =

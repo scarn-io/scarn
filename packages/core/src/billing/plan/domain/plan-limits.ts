@@ -11,6 +11,7 @@ export type PlanLimitsProps = {
   maxReadsPerMonth: PlanCap;
   maxStorageBytes: PlanCap;
   maxSignalTokensPerMonth: PlanCap;
+  maxStoreEntriesPerProject: PlanCap;
 };
 
 const GIB = 1024 ** 3;
@@ -27,12 +28,14 @@ export const PLAN_LIMITS_CONFIG = Object.freeze({
     maxReadsPerMonth: 3000,
     maxStorageBytes: GIB / 4,
     maxSignalTokensPerMonth: 7_500,
+    maxStoreEntriesPerProject: 10_000,
   }),
   unlimited: Object.freeze({
     maxWritesPerMonth: null,
     maxReadsPerMonth: null,
     maxStorageBytes: null,
     maxSignalTokensPerMonth: null,
+    maxStoreEntriesPerProject: null,
   }),
 }) satisfies Readonly<Record<PlanId, PlanLimitsProps>>;
 
@@ -51,12 +54,14 @@ export class PlanLimits {
   public readonly maxReadsPerMonth: PlanCap;
   public readonly maxStorageBytes: PlanCap;
   public readonly maxSignalTokensPerMonth: PlanCap;
+  public readonly maxStoreEntriesPerProject: PlanCap;
 
   private constructor(props: PlanLimitsProps) {
     this.maxWritesPerMonth = props.maxWritesPerMonth;
     this.maxReadsPerMonth = props.maxReadsPerMonth;
     this.maxStorageBytes = props.maxStorageBytes;
     this.maxSignalTokensPerMonth = props.maxSignalTokensPerMonth;
+    this.maxStoreEntriesPerProject = props.maxStoreEntriesPerProject;
   }
 
   static for(planId: PlanId): PlanLimits {
@@ -89,6 +94,13 @@ export class PlanLimits {
     return isUnder(currentSignalTokens, this.maxSignalTokensPerMonth);
   }
 
+  allowsStoreEntries(currentEntries: number, addEntries: number): boolean {
+    return (
+      this.maxStoreEntriesPerProject === null ||
+      currentEntries + addEntries <= this.maxStoreEntriesPerProject
+    );
+  }
+
   reachedWrites(writes: number): boolean {
     return hasReached(writes, this.maxWritesPerMonth);
   }
@@ -111,6 +123,7 @@ export class PlanLimits {
       maxReadsPerMonth: this.maxReadsPerMonth,
       maxStorageBytes: this.maxStorageBytes,
       maxSignalTokensPerMonth: this.maxSignalTokensPerMonth,
+      maxStoreEntriesPerProject: this.maxStoreEntriesPerProject,
     };
   }
 }

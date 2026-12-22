@@ -16,13 +16,15 @@ export const usageLimitsSchema = z.object({
   maxReadsPerMonth: usageCapSchema,
   maxStorageBytes: usageCapSchema,
   maxSignalTokensPerMonth: usageCapSchema,
+  maxStoreEntriesPerProject: usageCapSchema,
 });
 
 /**
  * Live split of `storageBytes` by source (artifacts, archived task logs and
  * saved agent sessions), computed at read time from the same source-of-truth
- * tables the reconciliation job sums (`StorageUsageReader`).
- * `artifactBytes + logBytes + sessionBytes`
+ * tables the reconciliation job sums (`StorageUsageReader`), plus the
+ * project store's unexpired entries.
+ * `artifactBytes + logBytes + sessionBytes + storeBytes`
  * should equal `storageBytes` in the common case, but this is NOT guaranteed
  * byte-for-byte: `storageBytes` is a persisted running counter updated inside
  * each write/delete request, while this breakdown is recomputed live on every
@@ -34,6 +36,7 @@ export const usageStorageBreakdownSchema = z.object({
   artifactBytes: usageCountSchema,
   logBytes: usageCountSchema,
   sessionBytes: usageCountSchema,
+  storeBytes: usageCountSchema,
 });
 
 export const usageMeterSchema = z.object({

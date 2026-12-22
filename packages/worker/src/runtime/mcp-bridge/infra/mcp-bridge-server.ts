@@ -13,38 +13,47 @@ import {
   type McpBridgeErrorResponse,
 } from "@scarn/sdk/contracts/mcp-bridge";
 import {
+  STEP_BRIDGE_STORE_APPLY_PATH,
+  STEP_BRIDGE_STORE_GET_PATH,
+  STEP_BRIDGE_STORE_LIST_PATH,
+  STEP_BRIDGE_STORE_METHOD,
   STEP_BRIDGE_WORK_ITEMS_CREATE_PATH,
   STEP_BRIDGE_WORK_ITEMS_METHOD,
   STEP_BRIDGE_WORK_ITEMS_SOURCE_CURSOR_PATH,
   STEP_BRIDGE_WORK_ITEMS_UPSERT_PATH,
   stepBridgeCreateRequestSchema,
   stepBridgeSourceCursorRequestSchema,
+  stepBridgeStoreApplyRequestSchema,
+  stepBridgeStoreGetRequestSchema,
+  stepBridgeStoreListRequestSchema,
   stepBridgeUpsertRequestSchema,
 } from "@scarn/sdk/contracts/step-bridge";
 import type { z } from "zod";
 import type { McpBridge } from "../application/mcp-bridge";
-import type {
-  WorkItemsBridge,
-  WorkItemsBridgeResult,
-} from "../application/work-items-bridge";
+import type { StepBridgeRelayResult } from "../application/step-bridge-relay";
+import type { StoreBridge } from "../application/store-bridge";
+import type { WorkItemsBridge } from "../application/work-items-bridge";
 
 /**
  * The HTTP face of one step bridge session (ADR 0016, ADR 0018). It serves
  * `POST /mcp/call` with a JSON `{ server, tool, args, timeoutMs? }` body, and
- * the `POST /work-items/*` routes of `@scarn/sdk/contracts/step-bridge`.
+ * the `POST /work-items/*` and `POST /store/*` routes of
+ * `@scarn/sdk/contracts/step-bridge`.
  *
  *   - 401 for a missing or wrong `Authorization: Bearer` token (compared in
  *     constant time, never logged), checked before anything else;
  *   - 404 for any other method or path, and for a server the step didn't
  *     declare;
  *   - 413 for a body over {@link MAX_MCP_BRIDGE_REQUEST_BYTES} (an MCP call)
- *     or {@link MAX_WORK_ITEMS_BRIDGE_REQUEST_BYTES} (a work-item call);
+ *     or {@link MAX_WORK_ITEMS_BRIDGE_REQUEST_BYTES} (a work-item or store
+ *     call);
  *   - 400 for a body that isn't JSON or doesn't match the request schema;
  *   - 503 when the call was aborted (the run is ending or the bridge stopped);
  *   - 200 with the call's outcome.
  *
- * A work-item call otherwise answers what {@link WorkItemsBridge} relays from
- * the API, or 502 when the session has no work-item bridge. Every non-200
+ * A work-item or store call otherwise answers what {@link WorkItemsBridge} or
+ * {@link StoreBridge} relays from the API, or 502 when the session has none.
+ * Every non-200
  * carries `{ error }`. A client that disconnects mid-MCP-call aborts its call.
  */
 
@@ -52,34 +61,52 @@ export const MAX_MCP_BRIDGE_REQUEST_BYTES = 1024 * 1024;
 /** The API's own cap on a `work-item-upserts` body. */
 export const MAX_WORK_ITEMS_BRIDGE_REQUEST_BYTES = 5 * 1024 * 1024;
 
-type WorkItemsBridgeBody = WorkItemsBridgeResult["body"];
-/** Parses a route's raw body and forwards it, or answers 400. */
-type WorkItemsRoute = (
-  workItems: WorkItemsBridge,
+type StepBridgeBody = StepBridgeRelayResult["body"];
+/** The relays a session may hold, one per family of bridge routes. */
+type StepBridgeTargets = {
+  workItems: WorkItemsBridge | undefined;
+  store: StoreBridge | undefined;
+};
+/** Parses a route's raw body and forwards it, or answers 400 or 502. */
+type StepBridgeRoute = (
+  targets: StepBridgeTargets,
   body: string,
-) => Promise<WorkItemsBridgeResult>;
+) => Promise<StepBridgeRelayResult>;
 
-function workItemsRoute<T>(
-  schema: z.ZodType<T>,
+function bridgeRoute<TTarget, TRequest>(
+  pick: (targets: StepBridgeTargets) => TTarget | undefined,
+  missing: string,
+  schema: z.ZodType<TRequest>,
   invalid: string,
   forward: (
-    workItems: WorkItemsBridge,
-    request: T,
-  ) => Promise<WorkItemsBridgeResult>,
-): WorkItemsRoute {
-  return async (workItems, body) => {
+    target: TTarget,
+    request: TRequest,
+  ) => Promise<StepBridgeRelayResult>,
+): StepBridgeRoute {
+  return async (targets, body) => {
+    const target = pick(targets);
+    if (target === undefined) {
+      return { status: 502, body: { error: missing } };
+    }
     const parsed = schema.safeParse(parseJson(body));
     if (!parsed.success) {
       return { status: 400, body: { error: invalid } };
     }
-    return await forward(workItems, parsed.data);
+    return await forward(target, parsed.data);
   };
 }
 
-const workItemsRoutes = new Map<string, WorkItemsRoute>([
+const NO_WORK_ITEMS = "This worker has no Scarn API to send work items to";
+const NO_STORE = "This worker has no Scarn API to send store calls to";
+const workItemsOf = (targets: StepBridgeTargets) => targets.workItems;
+const storeOf = (targets: StepBridgeTargets) => targets.store;
+
+const stepBridgeRoutes = new Map<string, StepBridgeRoute>([
   [
     STEP_BRIDGE_WORK_ITEMS_UPSERT_PATH,
-    workItemsRoute(
+    bridgeRoute(
+      workItemsOf,
+      NO_WORK_ITEMS,
       stepBridgeUpsertRequestSchema,
       "Request body is not a valid work-item upsert",
       (workItems, request) => workItems.upsert(request),
@@ -87,7 +114,9 @@ const workItemsRoutes = new Map<string, WorkItemsRoute>([
   ],
   [
     STEP_BRIDGE_WORK_ITEMS_CREATE_PATH,
-    workItemsRoute(
+    bridgeRoute(
+      workItemsOf,
+      NO_WORK_ITEMS,
       stepBridgeCreateRequestSchema,
       "Request body is not a valid work-item create",
       (workItems, request) => workItems.create(request),
@@ -95,10 +124,42 @@ const workItemsRoutes = new Map<string, WorkItemsRoute>([
   ],
   [
     STEP_BRIDGE_WORK_ITEMS_SOURCE_CURSOR_PATH,
-    workItemsRoute(
+    bridgeRoute(
+      workItemsOf,
+      NO_WORK_ITEMS,
       stepBridgeSourceCursorRequestSchema,
       "Request body is not a valid work-item source cursor request",
       (workItems, request) => workItems.sourceCursor(request),
+    ),
+  ],
+  [
+    STEP_BRIDGE_STORE_GET_PATH,
+    bridgeRoute(
+      storeOf,
+      NO_STORE,
+      stepBridgeStoreGetRequestSchema,
+      "Request body is not a valid store get",
+      (store, request) => store.get(request),
+    ),
+  ],
+  [
+    STEP_BRIDGE_STORE_LIST_PATH,
+    bridgeRoute(
+      storeOf,
+      NO_STORE,
+      stepBridgeStoreListRequestSchema,
+      "Request body is not a valid store list",
+      (store, request) => store.list(request),
+    ),
+  ],
+  [
+    STEP_BRIDGE_STORE_APPLY_PATH,
+    bridgeRoute(
+      storeOf,
+      NO_STORE,
+      stepBridgeStoreApplyRequestSchema,
+      "Request body is not a valid store apply",
+      (store, request) => store.apply(request),
     ),
   ],
 ]);
@@ -107,13 +168,15 @@ export type McpBridgeServerOptions = {
   bridge: McpBridge;
   /** Answers the `/work-items/*` routes; without it they answer 502. */
   workItems?: WorkItemsBridge | undefined;
+  /** Answers the `/store/*` routes; without it they answer 502. */
+  store?: StoreBridge | undefined;
   token: string;
   bindAddress: string;
 };
 
 export class McpBridgeServer {
   private readonly bridge: McpBridge;
-  private readonly workItems: WorkItemsBridge | undefined;
+  private readonly targets: StepBridgeTargets;
   private readonly expectedAuthorization: Buffer;
   private readonly bindAddress: string;
   private readonly sockets = new Set<Socket>();
@@ -123,7 +186,7 @@ export class McpBridgeServer {
 
   constructor(options: McpBridgeServerOptions) {
     this.bridge = options.bridge;
-    this.workItems = options.workItems;
+    this.targets = { workItems: options.workItems, store: options.store };
     this.expectedAuthorization = Buffer.from(`Bearer ${options.token}`);
     this.bindAddress = options.bindAddress;
     this.server.on("connection", (socket) => {
@@ -178,11 +241,12 @@ export class McpBridgeServer {
         return;
       }
       const route =
-        req.method === STEP_BRIDGE_WORK_ITEMS_METHOD
-          ? workItemsRoutes.get(req.url ?? "")
+        req.method === STEP_BRIDGE_WORK_ITEMS_METHOD ||
+        req.method === STEP_BRIDGE_STORE_METHOD
+          ? stepBridgeRoutes.get(req.url ?? "")
           : undefined;
       if (route) {
-        await this.handleWorkItems(req, res, route);
+        await this.handleStepBridgeRoute(req, res, route);
         return;
       }
       respondError(res, 404, "Not found");
@@ -231,10 +295,10 @@ export class McpBridgeServer {
     }
   }
 
-  private async handleWorkItems(
+  private async handleStepBridgeRoute(
     req: IncomingMessage,
     res: ServerResponse,
-    route: WorkItemsRoute,
+    route: StepBridgeRoute,
   ): Promise<void> {
     const body = await readBody(req, MAX_WORK_ITEMS_BRIDGE_REQUEST_BYTES);
     if (body === null) {
@@ -245,15 +309,7 @@ export class McpBridgeServer {
       );
       return;
     }
-    if (!this.workItems) {
-      respondError(
-        res,
-        502,
-        "This worker has no Scarn API to send work items to",
-      );
-      return;
-    }
-    const result = await route(this.workItems, body);
+    const result = await route(this.targets, body);
     respondJson(res, result.status, result.body);
   }
 
@@ -315,7 +371,7 @@ function respondError(res: ServerResponse, status: number, error: string) {
 function respondJson(
   res: ServerResponse,
   status: number,
-  body: McpBridgeCallResponse | McpBridgeErrorResponse | WorkItemsBridgeBody,
+  body: McpBridgeCallResponse | McpBridgeErrorResponse | StepBridgeBody,
 ): void {
   if (res.headersSent || res.destroyed) {
     return;

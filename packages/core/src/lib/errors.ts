@@ -127,7 +127,12 @@ export class UsageLimitExceededError extends CoreError {
 
   constructor(
     kind: UsageLimitKind,
-    meta?: { orgId?: string | undefined; period?: string | undefined },
+    meta?: {
+      orgId?: string | undefined;
+      period?: string | undefined;
+      current?: number | undefined;
+      limit?: number | null | undefined;
+    },
   ) {
     super({
       code: `USAGE_LIMIT_EXCEEDED_${kind.toUpperCase()}`,
@@ -137,6 +142,8 @@ export class UsageLimitExceededError extends CoreError {
         kind,
         ...(meta?.orgId !== undefined ? { orgId: meta.orgId } : {}),
         ...(meta?.period !== undefined ? { period: meta.period } : {}),
+        ...(meta?.current !== undefined ? { current: meta.current } : {}),
+        ...(meta?.limit !== undefined ? { limit: meta.limit } : {}),
       },
     });
     this.kind = kind;

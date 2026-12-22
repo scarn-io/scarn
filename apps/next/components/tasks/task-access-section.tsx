@@ -40,7 +40,11 @@ export function grantOrigins(
 ): GrantOrigin[][] {
   const decided = requests.filter((request) => request.status === "decided");
   return grants.map((grant) => {
-    if (grant.action === "read" && grant.scope === "self") {
+    if (
+      grant.resource === "workItem" &&
+      grant.action === "read" &&
+      grant.scope === "self"
+    ) {
       return [{ kind: "always" }];
     }
     const key = grantKey(grant);

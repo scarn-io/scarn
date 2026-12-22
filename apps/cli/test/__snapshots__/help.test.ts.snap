@@ -25,6 +25,7 @@ Commands:
                                them
   scarn runtime <command>      Inspect or clean up local runtime artifacts
   scarn pipelines <command>    Manage pipeline definitions
+  scarn store <command>        Read and write the project's key–value store
   scarn task-runs <command>    Read a Task run
   scarn tasks <command>        List Tasks, read one with its runs, retry or
                                cancel one, and answer its access request
@@ -393,6 +394,38 @@ Commands:
   scarn pipelines show <pipeline>           Show a published pipeline document:
                                             its steps and edges, or the document
                                             itself with --json
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn store --help 1`] = `
+"scarn store <command>
+
+Read and write the project's key–value store
+
+Commands:
+  scarn store list [namespace]              List the store's namespaces, or one
+                                            namespace's entries, then its usage
+  scarn store get <namespace> <key>         Print an entry's value as JSON;
+                                            --json prints the whole entry
+  scarn store set <namespace> <key>         Set an entry to a JSON value, given
+  [value]                                   as an argument or on stdin when
+                                            omitted or -
+  scarn store rm <namespace> <key>          Delete an entry; deleting a missing
+                                            key succeeds
+  scarn store apply <namespace> [file]      Apply a { set, delete } JSON
+                                            document to a namespace, all or
+                                            nothing; reads stdin when the file
+                                            is omitted or -
+  scarn store usage                         Show the store's entries and bytes
+                                            against the plan's limits
 
 Options:
       --help                 Show help                                 [boolean]

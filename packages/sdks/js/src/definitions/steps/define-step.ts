@@ -4,6 +4,7 @@ import type {
   AnyStepFeature,
   FeatureResultExtensions,
   Grant,
+  StoreGrant,
 } from "./step-features";
 import { hasGrantRequests } from "./step-features";
 import {
@@ -360,7 +361,8 @@ function assertStepMcpInput(config: {
 
 /**
  * The grants a step's features carry, at most one per resource, action, scope
- * and `keyPrefix`.
+ * and `keyPrefix`. Store grants are kept one per namespace: a `write`
+ * covers a `read` of the same namespace, which is dropped.
  */
 export function collectGrants(
   stepKey: string,
@@ -368,9 +370,22 @@ export function collectGrants(
 ): Grant[] {
   const grants: Grant[] = [];
   const seen = new Set<string>();
+  const storeGrants = new Map<string, StoreGrant>();
   for (const feature of features) {
     const grant = feature._grant;
     if (!grant) continue;
+    if (grant.resource === "store") {
+      const held = storeGrants.get(grant.namespace);
+      if (held?.action === grant.action) {
+        throw new Error(
+          `Step "${stepKey}": more than one Features.store.${grant.action}({ namespace: ${JSON.stringify(grant.namespace)} }). Attach each store grant once.`,
+        );
+      }
+      if (held?.action !== "write") {
+        storeGrants.set(grant.namespace, { ...grant });
+      }
+      continue;
+    }
     const keyPrefix = "keyPrefix" in grant ? grant.keyPrefix : undefined;
     const key = `${grant.resource}:${grant.action}:${grant.scope}:${keyPrefix ?? ""}`;
     if (seen.has(key)) {
@@ -389,7 +404,7 @@ export function collectGrants(
         : { ...grant },
     );
   }
-  return grants;
+  return [...grants, ...storeGrants.values()];
 }
 
 export function defineStep<
@@ -418,9 +433,18 @@ export function defineStep<
 > {
   const features = (config.features ?? []) as AnyStepFeature[];
   const grants = collectGrants(config.key, features);
+  const storeGrant = grants.find((grant) => grant.resource === "store");
+  if (storeGrant !== undefined) {
+    throw new Error(
+      `Step "${config.key}": Features.store.${storeGrant.action}({ namespace: ${JSON.stringify(storeGrant.namespace)} }) is for code steps only. An agent step has no context.store; use it in codeStep().`,
+    );
+  }
   if (
     grants.some(
-      (grant) => grant.action === "update" && grant.scope === "project",
+      (grant) =>
+        grant.resource === "workItem" &&
+        grant.action === "update" &&
+        grant.scope === "project",
     )
   ) {
     throw new Error(

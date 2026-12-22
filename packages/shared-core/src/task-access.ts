@@ -16,7 +16,11 @@ import type { TaskGrantRequest } from "./lib/task-api-types";
  * item grant, `write:repo` for the repo grant.
  */
 export const grantSelector = (grant: RequestedGrant): string =>
-  grant.resource === "repo" ? "write:repo" : `${grant.action}:${grant.scope}`;
+  grant.resource === "repo"
+    ? "write:repo"
+    : grant.resource === "store"
+      ? `${grant.action}:store:${grant.namespace}`
+      : `${grant.action}:${grant.scope}`;
 
 const labelsOf = (grant: RequestedGrant): readonly string[] | undefined =>
   "labels" in grant ? grant.labels : undefined;

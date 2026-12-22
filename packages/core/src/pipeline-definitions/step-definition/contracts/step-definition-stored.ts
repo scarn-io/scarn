@@ -98,13 +98,21 @@ export const retryV1ToV2 = <Entry extends { maxAttempts: number }>(
 ): Entry[] =>
   retry.map((entry) => ({ ...entry, maxAttempts: entry.maxAttempts + 1 }));
 
-export const storedGrantV1 = z.object({
-  resource: z.string(),
-  action: z.string(),
-  scope: z.string(),
-  labels: z.array(z.string()).optional(),
-  keyPrefix: z.string().optional(),
-});
+/** A store grant (`resource: "store"`) names a `namespace` and has no `scope`. */
+export const storedGrantV1 = z.union([
+  z.object({
+    resource: z.string(),
+    action: z.string(),
+    scope: z.string(),
+    labels: z.array(z.string()).optional(),
+    keyPrefix: z.string().optional(),
+  }),
+  z.object({
+    resource: z.literal("store"),
+    action: z.string(),
+    namespace: z.string(),
+  }),
+]);
 
 export const storedGrantsV1 = z.array(storedGrantV1);
 

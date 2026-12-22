@@ -19,6 +19,7 @@ import { mcpCommand } from "./commands/mcp";
 import { reportBugCommand } from "./commands/report-bug";
 import { runsCommand } from "./commands/runs";
 import { runtimeCommand } from "./commands/runtime";
+import { storeCommand } from "./commands/store";
 import { pipelinesCommand } from "./commands/pipelines";
 import { taskRunsCommand } from "./commands/task-runs";
 import { tasksCommand } from "./commands/tasks";
@@ -109,6 +110,7 @@ export function createCli(
     .command(runsCommand)
     .command(runtimeCommand)
     .command(pipelinesCommand)
+    .command(storeCommand)
     .command(taskRunsCommand)
     .command(tasksCommand)
     .command(telemetryCommand)
