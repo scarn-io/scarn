@@ -24,6 +24,15 @@ void mock.module("next/navigation", () => ({
     },
   }),
 }));
+void mock.module("./shallow-url", () => ({
+  shallowPush: (href: string) => {
+    navigationState.search = href.split("?")[1] ?? "";
+  },
+  shallowReplace: (href: string) => {
+    replaces.push(href);
+    navigationState.search = href.split("?")[1] ?? "";
+  },
+}));
 
 const { ProjectRouteProvider } =
   await import("@/components/project-route-context");

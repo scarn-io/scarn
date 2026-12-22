@@ -22,7 +22,10 @@ const replace = mock((href: string) => {
 void mock.module("next/navigation", () => ({
   usePathname: () => path,
   useSearchParams: () => new URLSearchParams(query),
-  useRouter: () => ({ push, replace }),
+}));
+void mock.module("./shallow-url", () => ({
+  shallowPush: push,
+  shallowReplace: replace,
 }));
 const { ConnectionsList, connectionHref, readConnectionStep } =
   await import("./connections-list");
@@ -240,7 +243,6 @@ describe("connections shell", () => {
     fireEvent.click(view.getByRole("button", { name: "Close" }));
     expect(replace).toHaveBeenCalledWith(
       `${path}?unrelated=keep&connectionFilter=tools`,
-      { scroll: false },
     );
     expect(push).not.toHaveBeenCalled();
     view.rerender(<ConnectionsList {...input()} {...slots} canWrite />);
@@ -286,6 +288,29 @@ describe("connections shell", () => {
       methodId: "github",
       from: "manage",
     });
+  });
+
+  test("typing a search and opening a service stay client-side, without a server navigation", () => {
+    query = "service=add";
+    const props = {
+      ...input({ integrations: [integration()] }),
+      ...slots,
+      canWrite: true,
+    };
+    const view = render(<ConnectionsList {...props} />);
+    fireEvent.change(view.getByRole("textbox"), { target: { value: "g" } });
+    expect(replace).toHaveBeenLastCalledWith(
+      `${path}?service=add&connectionSearch=g`,
+    );
+    query = "";
+    view.rerender(<ConnectionsList {...props} />);
+    const row = view.getByRole("link", { name: /GitHub/ });
+    const notPrevented = fireEvent.click(row);
+    expect(notPrevented).toBe(false);
+    expect(push).toHaveBeenLastCalledWith(`${path}?service=github`);
+    push.mockClear();
+    expect(fireEvent.click(row, { metaKey: true })).toBe(true);
+    expect(push).not.toHaveBeenCalled();
   });
 
   test("picker navigation pushes and URL-backed search/filter preserve each other", () => {

@@ -31,6 +31,14 @@ void mock.module("next/navigation", () => ({
     },
   }),
 }));
+void mock.module("./shallow-url", () => ({
+  shallowPush: (href: string) => {
+    state.search = href.split("?")[1] ?? "";
+  },
+  shallowReplace: (href: string) => {
+    state.search = href.split("?")[1] ?? "";
+  },
+}));
 void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
   getBrowserScarnApiClient: () => ({
     api: {

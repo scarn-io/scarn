@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { MouseEvent } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Alert,
   Box,
@@ -26,6 +26,7 @@ import {
 } from "./connection-dialog";
 import { KindBadge, ServiceIcon, StateDot } from "./dialog-chrome";
 import type { ConnectionFilter } from "./pick-step";
+import { shallowPush, shallowReplace } from "./shallow-url";
 
 const STATUS_TEXT = {
   on: "Active",
@@ -83,13 +84,27 @@ export function connectionHref(
   return `${pathname}${query ? `?${query}` : ""}`;
 }
 
+/** Plain clicks open the dialog in place; modified clicks keep normal link behaviour. */
+function openInPlace(event: MouseEvent<HTMLAnchorElement>) {
+  if (
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  event.preventDefault();
+  shallowPush(event.currentTarget.getAttribute("href") ?? "");
+}
+
 function ConnectionRow({ row, href }: { row: ServiceRow; href: string }) {
   const status = rowStatus(row);
   return (
     <ButtonBase
-      component={Link}
+      component="a"
       href={href}
-      scroll={false}
+      onClick={openInPlace}
       sx={{
         width: "100%",
         justifyContent: "flex-start",
@@ -164,7 +179,6 @@ export function ConnectionsList({
   const services = buildAllServices(input);
   const connected = buildConnectedRows(input);
   const pathname = usePathname();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const current = readConnectionStep(params);
@@ -177,18 +191,16 @@ export function ConnectionsList({
     const next = new URLSearchParams(params);
     if (value && value !== "all") next.set(key, value);
     else next.delete(key);
-    router.replace(`${pathname}${next.size ? `?${next.toString()}` : ""}`, {
-      scroll: false,
-    });
+    shallowReplace(`${pathname}${next.size ? `?${next.toString()}` : ""}`);
   };
   return (
     <Stack spacing={2}>
       {canWrite ? (
         <Stack direction="row" justifyContent="flex-end">
           <Button
-            component={Link}
+            component="a"
             href={href({ step: "pick" })}
-            scroll={false}
+            onClick={openInPlace}
             variant="contained"
             startIcon={<AddIcon />}
           >
@@ -238,10 +250,10 @@ export function ConnectionsList({
             updateFilter("connectionFilter", value);
           }}
           onNavigate={(step) => {
-            router.push(href(step), { scroll: false });
+            shallowPush(href(step));
           }}
           onClose={() => {
-            router.replace(href(null), { scroll: false });
+            shallowReplace(href(null));
           }}
           renderConnect={renderConnect}
           renderCapabilityDetails={renderCapabilityDetails}

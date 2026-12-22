@@ -26,6 +26,10 @@ void mock.module("next/navigation", () => ({
     replace: (href: string) => { query = href.split("?")[1] ?? ""; },
   }),
 }));
+void mock.module("./shallow-url", () => ({
+  shallowPush: (href: string) => { query = href.split("?")[1] ?? ""; },
+  shallowReplace: (href: string) => { query = href.split("?")[1] ?? ""; },
+}));
 void mock.module("@/components/project-route-context", () => ({
   useHasProjectPermission: () => writable,
 }));
