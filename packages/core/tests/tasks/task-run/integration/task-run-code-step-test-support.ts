@@ -104,6 +104,7 @@ export const startClaimedScheduledRun = async (
     claimedByUserId: UuidV7;
     grants: Grant[];
     kind?: "code" | "agent";
+    stepDefinitionId?: UuidV7;
   },
 ): Promise<Claim & { taskId: UuidV7 }> => {
   const kind = input.kind ?? "code";
@@ -116,6 +117,9 @@ export const startClaimedScheduledRun = async (
         : { prompt: "Import." }),
       status: "running",
       grants: input.grants,
+      ...(input.stepDefinitionId === undefined
+        ? {}
+        : { stepDefinitionId: input.stepDefinitionId }),
       createdAt: CODE_STEP_NOW,
       workItemId: null,
       startedByScheduleId: await seedSchedule(appContext, input.projectId),

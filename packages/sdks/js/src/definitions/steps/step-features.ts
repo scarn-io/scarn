@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ZodObject, ZodRawShape } from "zod";
+import { files as filesFeatures } from "./files-features";
 import { store as storeFeatures } from "./store-features";
 import { workItems as workItemFeatures } from "./work-item-features";
 
@@ -80,7 +81,8 @@ export type Grant =
       labels: string[];
       keyPrefix?: string;
     }
-  | StoreGrant;
+  | StoreGrant
+  | FilesGrant;
 
 /**
  * A code step may `read`, or `write` (which implies `read`), one namespace
@@ -92,8 +94,18 @@ export type StoreGrant = {
   namespace: string;
 };
 
-/** A grant on work items: every `Grant` but a store grant. */
-export type WorkItemGrant = Exclude<Grant, StoreGrant>;
+/**
+ * A step may `read`, `write` or `delete` under one folder of its project's
+ * Files (`/` or a folder path outside `/runs`): a code step through
+ * `context.files`, an agent step through the Scarn files tools. `write` implies `read` and only creates new files unless
+ * `overwrite` is set; `delete` implies `write` with `overwrite`.
+ */
+export type FilesGrant =
+  | { resource: "files"; action: "read" | "delete"; path: string }
+  | { resource: "files"; action: "write"; path: string; overwrite?: boolean };
+
+/** A grant on work items: every `Grant` but a store or files grant. */
+export type WorkItemGrant = Exclude<Grant, StoreGrant | FilesGrant>;
 
 // ─── Core types ───────────────────────────────────────────────────────────────
 
@@ -122,17 +134,19 @@ export type WorkItemFeature<TGrant extends Grant = WorkItemGrant> = StepFeature<
 
 /**
  * The grants a code step may hold: `read`, `create` and `update` on
- * `project`, used through `context.workItems`, and store grants, used
- * through `context.store`.
+ * `project`, used through `context.workItems`, store grants, used through
+ * `context.store`, and files grants, used through `context.files`.
  */
 export type CodeStepGrant =
   | { resource: "workItem"; action: "read"; scope: "project" }
   | Extract<Grant, { action: "create" | "update"; scope: "project" }>
-  | StoreGrant;
+  | StoreGrant
+  | FilesGrant;
 
 /**
  * A feature a code step may attach: one with no grant, a work item feature
- * for `read`, `create` or `update` on `project`, or a store feature. Not
+ * for `read`, `create` or `update` on `project`, a store or a files
+ * feature. Not
  * `grantRequests()`: a code step has no agent to ask.
  */
 export type CodeStepFeature = (
@@ -348,6 +362,7 @@ export const Features = {
   feedbackRequests: (): NotificationsFeature => feedbackRequestsFeature,
   workItems: workItemFeatures,
   store: storeFeatures,
+  files: filesFeatures,
   /**
    * Lets the step's Tasks ask a person for work item grants the step doesn't
    * give them. The runtime prompt tells the agent how; this adds no prompt

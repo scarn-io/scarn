@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
+import type { SaveOutputsRule } from "@scarn/core/files/project-file/domain/save-outputs";
 import type { Grant } from "@scarn/core/tasks/task/domain/grants";
 import type { RetryPolicyEntry } from "@scarn/core/tasks/task/domain/retry-decision";
 import type {
@@ -14,8 +15,9 @@ import type {
  * `schema_version`. The version covers all nine columns together:
  * `entrypoint_json`, `tool_call_json`, `input_schema_json`,
  * `result_schema_json`, `errors_json`, `retry_json`, `grants_json`,
- * `concurrency_json` and `concurrency_groups_json` (named group keys; a
- * missing one reads as none).
+ * `concurrency_json`, `concurrency_groups_json` (named group keys; a
+ * missing one reads as none) and `save_outputs_json` (added within v2: an
+ * optional field, a missing one reads as none).
  *
  * Structural only: the write-side rules (`StepDefinitionEntity.create`, the
  * step-definition contracts, `grantsSchema`) are not re-applied, so
@@ -98,7 +100,11 @@ export const retryV1ToV2 = <Entry extends { maxAttempts: number }>(
 ): Entry[] =>
   retry.map((entry) => ({ ...entry, maxAttempts: entry.maxAttempts + 1 }));
 
-/** A store grant (`resource: "store"`) names a `namespace` and has no `scope`. */
+/**
+ * A store grant (`resource: "store"`) names a `namespace` and has no
+ * `scope`; a files grant (`resource: "files"`, added within v1: widening the
+ * union is not breaking) names a folder `path` and has no `scope`.
+ */
 export const storedGrantV1 = z.union([
   z.object({
     resource: z.string(),
@@ -111,6 +117,12 @@ export const storedGrantV1 = z.union([
     resource: z.literal("store"),
     action: z.string(),
     namespace: z.string(),
+  }),
+  z.object({
+    resource: z.literal("files"),
+    action: z.string(),
+    path: z.string(),
+    overwrite: z.boolean().optional(),
   }),
 ]);
 
@@ -136,6 +148,10 @@ const storedStepDefinitionV1Schema = z.object({
   grantsJson: storedGrantsV1,
   concurrencyJson: storedStepConcurrencyV1.nullable(),
   concurrencyGroupsJson: z.array(z.string()).optional().default([]),
+  saveOutputsJson: z
+    .array(z.object({ from: z.string(), to: z.string() }))
+    .optional()
+    .default([]),
 });
 
 /** A step definition's JSON columns, read into the current domain shapes. */
@@ -149,6 +165,7 @@ export type StoredStepDefinitionDocument = {
   grantsJson: Grant[];
   concurrencyJson: StepConcurrency | null;
   concurrencyGroupsJson: string[];
+  saveOutputsJson: SaveOutputsRule[];
 };
 
 /** v2: v1 with `retry_json`'s `maxAttempts` counting every attempt. */
@@ -167,6 +184,7 @@ export type StoredStepDefinitionColumns = {
   grantsJson: unknown;
   concurrencyJson: unknown;
   concurrencyGroupsJson?: unknown;
+  saveOutputsJson?: unknown;
 };
 
 /**

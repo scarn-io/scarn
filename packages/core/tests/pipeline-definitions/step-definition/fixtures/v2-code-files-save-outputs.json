@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "kind": "code",
+  "prompt": null,
+  "entrypointJson": { "sourceFile": "steps/report.ts" },
+  "toolCallJson": null,
+  "inputSchemaJson": { "type": "object" },
+  "resultSchemaJson": { "type": "object" },
+  "errorsJson": [],
+  "retryJson": [],
+  "grantsJson": [
+    {
+      "resource": "files",
+      "action": "write",
+      "path": "/reports/weekly",
+      "overwrite": true
+    }
+  ],
+  "concurrencyJson": null,
+  "saveOutputsJson": [
+    { "from": "report/**", "to": "/reports/weekly" },
+    { "from": "summary.md", "to": "/reports/weekly/latest" }
+  ]
+}

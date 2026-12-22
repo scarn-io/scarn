@@ -9,6 +9,7 @@ import {
   createScarnRequestAccessTool,
 } from "./tools/scarn-request-access";
 import { createTaskReadTools } from "./tools/task-read-tools";
+import { createFilesTools } from "./tools/files-tools";
 import { createPipelineDraftTools } from "./tools/scarn-save-pipeline-draft";
 import { tryLoadCurrentExecutionInfo } from "./tools/_shared/current-execution";
 import { resolveWorktree } from "./tools/_shared/resolve-worktree";
@@ -17,8 +18,8 @@ import { SCARN_RPC_DEFINITION, describeRegisteredTools } from "./scarn-rpc";
 /**
  * The Scarn OpenCode plugin: registers Scarn's tools (the work item tools,
  * `scarn-finish-task` (only for a Task that takes turns),
- * `scarn-request-access`, `scarn-save-pipeline-draft` and the Task read
- * tools only as the run's
+ * `scarn-request-access`, `scarn-save-pipeline-draft`, the Task read tools
+ * and the `scarn-files-*` tools only as the run's
  * execution info at setup permits), and exposes a
  * `scarn.listTools` RPC so the worker can enumerate registered tool ids and
  * input schemas (v2 has no server route for that).
@@ -52,6 +53,12 @@ const ScarnOpencodePlugin: Plugin.Plugin = {
         editor.add(tool);
       }
       for (const tool of createTaskReadTools(
+        ctx.location.directory,
+        executionInfo,
+      )) {
+        editor.add(tool);
+      }
+      for (const tool of createFilesTools(
         ctx.location.directory,
         executionInfo,
       )) {

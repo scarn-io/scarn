@@ -92,6 +92,7 @@ describe("DrizzleTaskRunRepo loadWorkItemAccess", () => {
           "grants",
           "id",
           "kind",
+          "pipelineRunId",
           "projectId",
           "workItemId",
         ].sort(),

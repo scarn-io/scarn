@@ -696,6 +696,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         claimToken: claim.claimToken,
         claimedAt: claim.claimedAt,
         storeCallCount: 0,
+        filesCallCount: 0,
         lastHeartbeatAt: claim.claimedAt,
         leaseExpiresAt: claim.leaseExpiresAt,
         executionDeadlineAt: claim.executionDeadlineAt ?? null,
@@ -776,6 +777,7 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         claim_token = gen_random_uuid()::text,
         claimed_at = ${boundNow},
         store_call_count = 0,
+        files_call_count = 0,
         last_heartbeat_at = ${boundNow},
         lease_expires_at = ${boundNow} + make_interval(
           secs => coalesce(candidate.heartbeat_seconds, ${leaseDurationSeconds})
@@ -863,6 +865,41 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     now: Date,
     dbExecutor?: DbExecutor,
   ): Promise<StoreCallCountOutcome> {
+    return await this.countClaimedCall(
+      taskRuns.storeCallCount,
+      taskRunId,
+      claimToken,
+      limit,
+      now,
+      dbExecutor,
+    );
+  }
+
+  async countFilesCall(
+    taskRunId: UuidV7,
+    claimToken: string,
+    limit: number,
+    now: Date,
+    dbExecutor?: DbExecutor,
+  ): Promise<StoreCallCountOutcome> {
+    return await this.countClaimedCall(
+      taskRuns.filesCallCount,
+      taskRunId,
+      claimToken,
+      limit,
+      now,
+      dbExecutor,
+    );
+  }
+
+  private async countClaimedCall(
+    counter: (typeof taskRuns)["storeCallCount" | "filesCallCount"],
+    taskRunId: UuidV7,
+    claimToken: string,
+    limit: number,
+    now: Date,
+    dbExecutor?: DbExecutor,
+  ): Promise<StoreCallCountOutcome> {
     const db = dbExecutor ?? getDb();
     const boundNow = sql`${now.toISOString()}::timestamptz`;
     const holdsClaim = sql`${taskRuns.status} = 'running'
@@ -874,11 +911,11 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     }>(sql`
       with counted as (
         update ${taskRuns}
-        set store_call_count = ${taskRuns.storeCallCount} + 1
+        set ${sql.identifier(counter.name)} = ${counter} + 1
         where ${taskRuns.id} = ${taskRunId}
           and ${holdsClaim}
-          and ${taskRuns.storeCallCount} < ${limit}
-        returning ${taskRuns.storeCallCount} as count
+          and ${counter} < ${limit}
+        returning ${counter} as count
       )
       select
         coalesce(bool_or(${holdsClaim}), false) as held,
@@ -1042,6 +1079,9 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
           claimedAt: sql.raw(`excluded.${taskRuns.claimedAt.name}`),
           storeCallCount: sql.raw(
             `case when excluded.${taskRuns.claimToken.name} is not null and task_runs.${taskRuns.claimToken.name} is distinct from excluded.${taskRuns.claimToken.name} then 0 else task_runs.${taskRuns.storeCallCount.name} end`,
+          ),
+          filesCallCount: sql.raw(
+            `case when excluded.${taskRuns.claimToken.name} is not null and task_runs.${taskRuns.claimToken.name} is distinct from excluded.${taskRuns.claimToken.name} then 0 else task_runs.${taskRuns.filesCallCount.name} end`,
           ),
           lastHeartbeatAt: sql.raw(`excluded.${taskRuns.lastHeartbeatAt.name}`),
           leaseExpiresAt: sql.raw(`excluded.${taskRuns.leaseExpiresAt.name}`),

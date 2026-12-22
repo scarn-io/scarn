@@ -28,6 +28,7 @@ export const PROJECT_ACTIONS = {
   mcp: "list MCP connection tools in",
   connections: "manage MCP connections in",
   store: "use the store of",
+  files: "use the files of",
 } as const;
 
 export type ProjectAction =

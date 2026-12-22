@@ -68,7 +68,9 @@ describe("deleteRunStorage", () => {
       getPresignedGetUrl: () => Promise.resolve(null),
       getPresignedPutUrl: () => Promise.resolve(null),
       deleteObject: () => Promise.resolve(),
+      headObject: () => Promise.resolve(null),
       deletePrefix: () => Promise.reject(new Error("simulated S3 outage")),
+      copyObject: () => Promise.resolve(null),
     };
     const logger = {
       warn: (_fields: object, message: string) => {

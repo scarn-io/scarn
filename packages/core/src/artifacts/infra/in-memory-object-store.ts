@@ -3,6 +3,7 @@ import type {
   GetObjectResult,
   GetObjectStreamResult,
   ObjectByteRange,
+  ObjectHead,
   ObjectStore,
   PutObjectInput,
 } from "@scarn/core/artifacts/object-store";
@@ -89,6 +90,18 @@ export class InMemoryObjectStore implements ObjectStore {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
+  async headObject(key: string): Promise<ObjectHead | null> {
+    const stored = this.objects.get(key);
+    if (!stored) {
+      return null;
+    }
+    return {
+      sizeBytes: stored.body.byteLength,
+      contentType: stored.contentType,
+    };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
   async getPresignedGetUrl(): Promise<string | null> {
     return null;
   }
@@ -96,6 +109,27 @@ export class InMemoryObjectStore implements ObjectStore {
   // eslint-disable-next-line @typescript-eslint/require-await
   async getPresignedPutUrl(): Promise<string | null> {
     return null;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async copyObject(
+    sourceKey: string,
+    destKey: string,
+  ): Promise<ObjectHead | null> {
+    const stored = this.objects.get(sourceKey);
+    if (!stored) {
+      return null;
+    }
+    const body =
+      stored.contentEncoding === "gzip"
+        ? gunzipSync(stored.body)
+        : stored.body.slice();
+    this.objects.set(destKey, {
+      body,
+      contentType: stored.contentType,
+      contentEncoding: undefined,
+    });
+    return { sizeBytes: body.byteLength, contentType: stored.contentType };
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await

@@ -1,6 +1,7 @@
 /**
- * Work-item and store routes of the per-run step bridge, shared by the SDK
- * and the worker (store routes: see "Store" below). A code step's
+ * Work-item, store and files routes of the per-run step bridge, shared by
+ * the SDK and the worker (store and files routes: see "Store" and "Files"
+ * below). A code step's
  * `context.workItems` posts to the same bridge as
  * `context.mcp` (`mcp-bridge.ts`: same base URL and bearer token env vars);
  * the worker forwards each call to the API's code-step work-item routes with
@@ -23,6 +24,7 @@
  * 422 for a validation failure). 502 means the worker couldn't reach the API.
  */
 import { z } from "zod";
+import { artifactKindSchema } from "./artifacts";
 import { MCP_BRIDGE_TOKEN_ENV, MCP_BRIDGE_URL_ENV } from "./mcp-bridge";
 
 /** The bridge's base URL, as seen from inside the step's container. */
@@ -273,6 +275,169 @@ export const stepBridgeStoreApplyResponseSchema = z.object({
 });
 export type StepBridgeStoreApplyResponse = z.infer<
   typeof stepBridgeStoreApplyResponseSchema
+>;
+
+// ─── Files ────────────────────────────────────────────────────────────────────
+//
+// | Bridge route          | API route                                              |
+// | --------------------- | ------------------------------------------------------ |
+// | `POST /files/list`    | `POST /task-runs/:taskRunId/files-list`                |
+// | `POST /files/stat`    | `POST /task-runs/:taskRunId/files-stat`                |
+// | `POST /files/read`    | `-download-url`, then a GET of the presigned URL       |
+// | `POST /files/write`   | `-uploads`, a PUT of the presigned URL, then `-record` |
+// | `POST /files/move`    | `POST /task-runs/:taskRunId/files-moves`               |
+// | `POST /files/delete`  | `POST /task-runs/:taskRunId/files-deletes`             |
+//
+// `list`, `stat`, `move` and `delete` take and return JSON like the store
+// routes. `read` takes `{ path }` as JSON and answers with the file's raw
+// bytes, with its `content-type` and `content-length`. `write` takes the
+// raw bytes as the body, with a real `content-length` (no chunked bodies:
+// the presigned PUT needs the size), the path URI-encoded in
+// `STEP_BRIDGE_FILES_PATH_HEADER`, an optional `ifRevision` in
+// `STEP_BRIDGE_FILES_IF_REVISION_HEADER` and an optional `content-type`
+// (absent: the server infers it from the extension); it answers with the
+// written file. A refusal is relayed with the API's status,
+// `code` and `meta` (`meta.current`/`meta.limit` for usage refusals).
+
+export const STEP_BRIDGE_FILES_METHOD = "POST";
+export const STEP_BRIDGE_FILES_LIST_PATH = "/files/list";
+export const STEP_BRIDGE_FILES_STAT_PATH = "/files/stat";
+export const STEP_BRIDGE_FILES_READ_PATH = "/files/read";
+export const STEP_BRIDGE_FILES_WRITE_PATH = "/files/write";
+export const STEP_BRIDGE_FILES_MOVE_PATH = "/files/move";
+export const STEP_BRIDGE_FILES_DELETE_PATH = "/files/delete";
+/** The written file's path, URI-encoded (`encodeURIComponent`). */
+export const STEP_BRIDGE_FILES_PATH_HEADER = "x-scarn-file-path";
+/** The `ifRevision` of a write, as a decimal integer; absent for any revision. */
+export const STEP_BRIDGE_FILES_IF_REVISION_HEADER = "x-scarn-file-if-revision";
+
+const filesPathSchema = z.string().min(1).max(512);
+const filesIfRevisionSchema = z.number().int().min(0).optional();
+
+export const filesListSortSchema = z.enum(["name", "modified"]);
+export type FilesListSort = z.infer<typeof filesListSortSchema>;
+
+/** Where a list page ends; pass a page's `nextAfter` back unchanged. */
+export const filesListCursorSchema = z.object({
+  type: z.enum(["folder", "file"]),
+  name: z.string(),
+  updatedAt: z.string(),
+});
+export type FilesListCursor = z.infer<typeof filesListCursorSchema>;
+
+export const stepBridgeFilesListRequestSchema = z.object({
+  folder: filesPathSchema,
+  after: filesListCursorSchema.optional(),
+  limit: z.number().int().min(1).max(200).optional(),
+  sort: filesListSortSchema.optional(),
+  q: z.string().max(512).optional(),
+  kind: artifactKindSchema.optional(),
+});
+export type StepBridgeFilesListRequest = z.infer<
+  typeof stepBridgeFilesListRequestSchema
+>;
+
+export const stepBridgeFilesPathRequestSchema = z.object({
+  path: filesPathSchema,
+});
+export type StepBridgeFilesPathRequest = z.infer<
+  typeof stepBridgeFilesPathRequestSchema
+>;
+
+export const stepBridgeFilesMoveRequestSchema = z.object({
+  from: filesPathSchema,
+  to: filesPathSchema,
+});
+export type StepBridgeFilesMoveRequest = z.infer<
+  typeof stepBridgeFilesMoveRequestSchema
+>;
+
+/** `ifRevision` only with a single path. */
+export const stepBridgeFilesDeleteRequestSchema = z.object({
+  paths: z.array(filesPathSchema).min(1).max(200),
+  ifRevision: filesIfRevisionSchema,
+});
+export type StepBridgeFilesDeleteRequest = z.infer<
+  typeof stepBridgeFilesDeleteRequestSchema
+>;
+
+/** A project file as the bridge returns it (the API's file, unchanged). */
+export const stepBridgeProjectFileSchema = z.object({
+  id: z.string(),
+  path: z.string(),
+  name: z.string(),
+  /** Goes up by one on every write; pass it back as `ifRevision`. */
+  revision: z.number().int(),
+  sizeBytes: z.number().int(),
+  contentType: z.string(),
+  kind: artifactKindSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  updatedByUserId: z.string().nullable(),
+  updatedByTaskRunId: z.string().nullable(),
+});
+export type StepBridgeProjectFile = z.infer<typeof stepBridgeProjectFileSchema>;
+
+export const stepBridgeProjectFolderSchema = z.object({
+  type: z.literal("folder"),
+  name: z.string(),
+  path: z.string(),
+  updatedAt: z.string(),
+  fileCount: z.number().int(),
+  sizeBytes: z.number().int(),
+});
+export type StepBridgeProjectFolder = z.infer<
+  typeof stepBridgeProjectFolderSchema
+>;
+
+export const stepBridgeFilesListEntrySchema = z.discriminatedUnion("type", [
+  stepBridgeProjectFolderSchema,
+  stepBridgeProjectFileSchema.extend({ type: z.literal("file") }),
+]);
+export type StepBridgeFilesListEntry = z.infer<
+  typeof stepBridgeFilesListEntrySchema
+>;
+
+/** Subfolders first, then files; `nextAfter` is null on the last page. */
+export const stepBridgeFilesListResponseSchema = z.object({
+  items: z.array(stepBridgeFilesListEntrySchema),
+  nextAfter: filesListCursorSchema.nullable(),
+});
+export type StepBridgeFilesListResponse = z.infer<
+  typeof stepBridgeFilesListResponseSchema
+>;
+
+export const stepBridgeFilesMoveResponseSchema = z.object({
+  moved: z.array(
+    z.object({ id: z.string(), from: z.string(), to: z.string() }),
+  ),
+});
+export type StepBridgeFilesMoveResponse = z.infer<
+  typeof stepBridgeFilesMoveResponseSchema
+>;
+
+/** The paths that held a file and no longer do, and the bytes they held. */
+export const stepBridgeFilesDeleteResponseSchema = z.object({
+  deleted: z.array(z.string()),
+  bytesFreed: z.number().int(),
+});
+export type StepBridgeFilesDeleteResponse = z.infer<
+  typeof stepBridgeFilesDeleteResponseSchema
+>;
+
+/**
+ * The body of a refused files call: the API's problem body (`code`,
+ * `message`, `meta`), or `stepBridgeErrorResponseSchema` (`error`) for the
+ * bridge's own refusals.
+ */
+export const stepBridgeFilesErrorResponseSchema = z.object({
+  error: z.string().optional(),
+  message: z.string().optional(),
+  code: z.string().optional(),
+  meta: z.record(z.string(), z.unknown()).optional(),
+});
+export type StepBridgeFilesErrorResponse = z.infer<
+  typeof stepBridgeFilesErrorResponseSchema
 >;
 
 /** One refused write of a store `apply`: its key and why. */

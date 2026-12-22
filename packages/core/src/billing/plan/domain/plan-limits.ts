@@ -12,6 +12,7 @@ export type PlanLimitsProps = {
   maxStorageBytes: PlanCap;
   maxSignalTokensPerMonth: PlanCap;
   maxStoreEntriesPerProject: PlanCap;
+  maxProjectFilesPerProject: PlanCap;
 };
 
 const GIB = 1024 ** 3;
@@ -29,6 +30,7 @@ export const PLAN_LIMITS_CONFIG = Object.freeze({
     maxStorageBytes: GIB / 4,
     maxSignalTokensPerMonth: 7_500,
     maxStoreEntriesPerProject: 10_000,
+    maxProjectFilesPerProject: 5_000,
   }),
   unlimited: Object.freeze({
     maxWritesPerMonth: null,
@@ -36,6 +38,7 @@ export const PLAN_LIMITS_CONFIG = Object.freeze({
     maxStorageBytes: null,
     maxSignalTokensPerMonth: null,
     maxStoreEntriesPerProject: null,
+    maxProjectFilesPerProject: null,
   }),
 }) satisfies Readonly<Record<PlanId, PlanLimitsProps>>;
 
@@ -55,6 +58,7 @@ export class PlanLimits {
   public readonly maxStorageBytes: PlanCap;
   public readonly maxSignalTokensPerMonth: PlanCap;
   public readonly maxStoreEntriesPerProject: PlanCap;
+  public readonly maxProjectFilesPerProject: PlanCap;
 
   private constructor(props: PlanLimitsProps) {
     this.maxWritesPerMonth = props.maxWritesPerMonth;
@@ -62,6 +66,7 @@ export class PlanLimits {
     this.maxStorageBytes = props.maxStorageBytes;
     this.maxSignalTokensPerMonth = props.maxSignalTokensPerMonth;
     this.maxStoreEntriesPerProject = props.maxStoreEntriesPerProject;
+    this.maxProjectFilesPerProject = props.maxProjectFilesPerProject;
   }
 
   static for(planId: PlanId): PlanLimits {
@@ -101,6 +106,13 @@ export class PlanLimits {
     );
   }
 
+  allowsProjectFiles(currentFiles: number, addFiles: number): boolean {
+    return (
+      this.maxProjectFilesPerProject === null ||
+      currentFiles + addFiles <= this.maxProjectFilesPerProject
+    );
+  }
+
   reachedWrites(writes: number): boolean {
     return hasReached(writes, this.maxWritesPerMonth);
   }
@@ -124,6 +136,7 @@ export class PlanLimits {
       maxStorageBytes: this.maxStorageBytes,
       maxSignalTokensPerMonth: this.maxSignalTokensPerMonth,
       maxStoreEntriesPerProject: this.maxStoreEntriesPerProject,
+      maxProjectFilesPerProject: this.maxProjectFilesPerProject,
     };
   }
 }

@@ -27,7 +27,7 @@ import {
 import type { EnvRecord, PromptEnvContext } from "./env";
 import type { CodeStepFeature, FeatureGrants, Grant } from "./step-features";
 import { hasGrantRequests } from "./step-features";
-import { collectGrants } from "./define-step";
+import { collectGrants, saveOutputsField } from "./define-step";
 import {
   createCodeStepWorkItemsClient,
   grantsHaveWorkItemsClient,
@@ -40,6 +40,12 @@ import {
   type HasStoreClient,
   type StoreClient,
 } from "./code-step-store-client";
+import {
+  createCodeStepFilesClient,
+  grantsHaveFilesClient,
+  type FilesClient,
+  type HasFilesClient,
+} from "./code-step-files-client";
 import {
   assertBaseBranchFitsEnvironment,
   compileRepo,
@@ -75,6 +81,8 @@ export type CodeStepFail<TErrors extends string = never> = (
  * only when its features grant `read`, `create` or `update` on `project`, with
  * the methods those grants allow. `store` is present only when its features
  * include `Features.store.*`: reads with `read`, writes too with `write`.
+ * `files` is present only when they include `Features.files.*`: reads with
+ * any, `write` with `write` or `delete`, `delete` and `move` with `delete`.
  */
 export type CodeStepContext<
   TMcps extends CodeStepMcps = Record<never, never>,
@@ -100,6 +108,9 @@ export type CodeStepContext<
     : unknown) &
   (HasStoreClient<TGrants> extends true
     ? { store: StoreClient<TGrants> }
+    : unknown) &
+  (HasFilesClient<TGrants> extends true
+    ? { files: FilesClient<TGrants> }
     : unknown);
 
 export type CodeStepFn<
@@ -156,6 +167,10 @@ export type DefineCodeStepInput<
    * With `Features.store.*` grants, the context also carries `store`, whose
    * writes commit when they return. In a unit test, pass
    * `createFakeStore(features)`.
+   *
+   * With `Features.files.*` grants, the context also carries `files`, whose
+   * writes commit when they return. In a unit test, pass
+   * `createFakeFiles(features)`.
    */
   fn: CodeStepFn<
     TInput["_output"],
@@ -258,14 +273,23 @@ function entrypointFn(
   if (grantsHaveStoreClient(grants)) {
     extras["store"] = createCodeStepStoreClient(grants);
   }
+  if (grantsHaveFilesClient(grants)) {
+    extras["files"] = createCodeStepFilesClient(grants);
+  }
   if (Object.keys(extras).length === 0) return run;
   return (input, context) => run(input, { ...context, ...extras });
 }
 
-/** Throws for a work item grant a code step may not hold. Store grants all fit. */
+/** Throws for a work item grant a code step may not hold. Store and files grants all fit. */
 function assertCodeStepGrants(stepKey: string, grants: readonly Grant[]): void {
   for (const grant of grants) {
-    if (grant.resource === "store" || grant.scope === "project") continue;
+    if (
+      grant.resource === "store" ||
+      grant.resource === "files" ||
+      grant.scope === "project"
+    ) {
+      continue;
+    }
     throw new Error(
       `Step "${stepKey}": a code step may only use Features.workItems.read, create and update with scope "project", not ${grant.action} on "${grant.scope}". It has no agent tools to use other grants with.`,
     );
@@ -379,6 +403,7 @@ export function codeStep<
     ...concurrency.fields,
     ...compileStepLogs(config.key, config.logs),
     ...(grants.length > 0 ? { grants } : {}),
+    ...saveOutputsField(config.key, features, grants),
     entrypoint: { fn: entrypointFn(config.fn, config.mcps, grants) },
   };
 

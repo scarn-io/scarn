@@ -10,6 +10,13 @@ import type {
   PostApiTaskRunsByTaskRunIdBaseCommitData,
   PostApiTaskRunsByTaskRunIdCompletionsData,
   PostApiTaskRunsByTaskRunIdEnvironmentData,
+  PostApiTaskRunsByTaskRunIdFilesDeletesData,
+  PostApiTaskRunsByTaskRunIdFilesDownloadUrlData,
+  PostApiTaskRunsByTaskRunIdFilesListData,
+  PostApiTaskRunsByTaskRunIdFilesMovesData,
+  PostApiTaskRunsByTaskRunIdFilesStatData,
+  PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordData,
+  PostApiTaskRunsByTaskRunIdFilesUploadsData,
   PostApiTaskRunsByTaskRunIdGitCredentialsData,
   PostApiTaskRunsByTaskRunIdLogFeedTokenData,
   PostApiTaskRunsByTaskRunIdLogsData,
@@ -199,6 +206,51 @@ const buildTaskPlaneClient = (taskRuns: TaskRuns) => {
       ...body
     }: TaskRunRef & PostApiTaskRunsByTaskRunIdStoreApplyData["body"]) =>
       taskRuns.applyTaskRunStoreWrites({ path: { taskRunId }, body }),
+    /** A code step's files `list`. Not unwrapped: the step bridge relays the API's answer. */
+    listTaskRunFiles: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdFilesListData["body"]) =>
+      taskRuns.listTaskRunFiles({ path: { taskRunId }, body }),
+    /** A code step's files `stat`. Not unwrapped: the step bridge relays the API's answer. */
+    getTaskRunFile: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdFilesStatData["body"]) =>
+      taskRuns.getTaskRunFile({ path: { taskRunId }, body }),
+    /** A file's presigned GET for a code step's `read`. Not unwrapped. */
+    getTaskRunFileDownloadUrl: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdFilesDownloadUrlData["body"]) =>
+      taskRuns.getTaskRunFileDownloadUrl({ path: { taskRunId }, body }),
+    /** Starts a code step's `write` (a presigned PUT). Not unwrapped. */
+    createTaskRunFileUpload: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdFilesUploadsData["body"]) =>
+      taskRuns.createTaskRunFileUpload({ path: { taskRunId }, body }),
+    /** Finishes a code step's `write` once its bytes are PUT. Not unwrapped. */
+    recordTaskRunFileUpload: ({
+      taskRunId,
+      uploadId,
+      ...body
+    }: TaskRunRef & {
+      uploadId: string;
+    } & PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordData["body"]) =>
+      taskRuns.recordTaskRunFileUpload({ path: { taskRunId, uploadId }, body }),
+    /** A code step's files `move`. Not unwrapped. */
+    moveTaskRunFiles: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdFilesMovesData["body"]) =>
+      taskRuns.moveTaskRunFiles({ path: { taskRunId }, body }),
+    /** A code step's files `delete`. Not unwrapped. */
+    deleteTaskRunFiles: ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & PostApiTaskRunsByTaskRunIdFilesDeletesData["body"]) =>
+      taskRuns.deleteTaskRunFiles({ path: { taskRunId }, body }),
     completeTaskRun: async ({
       taskRunId,
       ...body

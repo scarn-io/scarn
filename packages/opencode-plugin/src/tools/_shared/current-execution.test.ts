@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { loadCurrentExecutionInfo, type Grant } from "./current-execution";
+import {
+  loadCurrentExecutionInfo,
+  type FilesGrant,
+  type Grant,
+} from "./current-execution";
 import { workItemTestWorkspace } from "./work-item-test-workspace";
 
 // eslint-disable-next-line local/no-unknown-parameter-type -- tests feed it junk on purpose
@@ -92,6 +96,58 @@ describe("loadCurrentExecutionInfo repoWrite", () => {
     const info = await loadCurrentExecutionInfo(await workItemTestWorkspace());
 
     expect(info.repoWrite).toBe(false);
+  });
+});
+
+describe("loadCurrentExecutionInfo filesGrants", () => {
+  test.concurrent(
+    "reads files grants apart from the work item grants",
+    async () => {
+      const read: Grant = {
+        resource: "workItem",
+        action: "read",
+        scope: "self",
+      };
+      const filesGrants: FilesGrant[] = [
+        { resource: "files", action: "read", path: "/inputs" },
+        {
+          resource: "files",
+          action: "write",
+          path: "/reports",
+          overwrite: true,
+        },
+        { resource: "files", action: "write", path: "/drafts" },
+        { resource: "files", action: "delete", path: "/" },
+      ];
+      const info = await loadCurrentExecutionInfo(
+        await workItemTestWorkspace({ grants: [read, ...filesGrants] }),
+      );
+
+      expect(info.filesGrants).toEqual(filesGrants);
+      expect(info.grants).toEqual([read]);
+    },
+  );
+
+  test.concurrent("drops entries that aren't files grants", async () => {
+    const info = await loadCurrentExecutionInfo(
+      await workItemTestWorkspace({
+        grants: [
+          { resource: "files", action: "read", path: "/runs/x" },
+          { resource: "files", action: "read", path: "reports" },
+          { resource: "files", action: "create", path: "/reports" },
+          { resource: "files", action: "read" },
+          { resource: "store", action: "read", namespace: "digest" },
+        ],
+      }),
+    );
+
+    expect(info.filesGrants).toEqual([]);
+  });
+
+  test.concurrent("treats missing grants as none", async () => {
+    const info = await loadCurrentExecutionInfo(await workItemTestWorkspace());
+
+    expect(info.filesGrants).toEqual([]);
   });
 });
 

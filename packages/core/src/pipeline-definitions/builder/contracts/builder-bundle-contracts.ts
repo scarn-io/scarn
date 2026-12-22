@@ -6,6 +6,7 @@ import {
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { repoConfigInputSchema } from "@scarn/core/common/contracts/repo-config";
 import { grantsSchema } from "@scarn/core/tasks/task/domain/grants";
+import { saveOutputsRulesSchema } from "@scarn/core/files/project-file/domain/save-outputs";
 import { stepRetryEntrySchema } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 import { versionStatusValues } from "../domain/version-status";
 
@@ -30,6 +31,7 @@ export const builderStepDefinitionSchema = z.object({
   grants: grantsSchema,
   maxTurns: z.number().int().positive().nullable(),
   grantRequests: z.boolean(),
+  saveOutputs: saveOutputsRulesSchema.optional(),
   status: z.literal("active"),
   repo: repoConfigInputSchema.optional(),
 });

@@ -1,6 +1,6 @@
 import { Stack, Typography } from "@mui/material";
-import { ProjectArtifactsPanel } from "@/components/settings/project-artifacts-panel";
 import { ProjectArtifactSharesPanel } from "@/components/settings/project-artifact-shares-panel";
+import { RunOutputsLink } from "@/components/settings/run-outputs-link";
 import {
   loadSettingsProject,
   SettingsPage,
@@ -10,33 +10,23 @@ import {
 export default async function ProjectStorageSettingsPage({
   params,
 }: SettingsPageProps) {
+  const routeParams = await params;
   const { project, requestHeaders, scarnApiClient } =
-    await loadSettingsProject(await params);
+    await loadSettingsProject(routeParams);
   const projectId = project.id;
-  const [artifactsResponse, artifactSharesResponse] = await Promise.all([
-    scarnApiClient.api
-      .projects({ projectId })
-      .artifacts.get({ headers: requestHeaders }),
-    scarnApiClient.api
-      .projects({ projectId })
-      ["artifact-shares"].get({ headers: requestHeaders }),
-  ]);
+  const artifactSharesResponse = await scarnApiClient.api
+    .projects({ projectId })
+    ["artifact-shares"].get({ headers: requestHeaders });
 
   return (
     <SettingsPage
       title="Storage"
-      description="Files your runs produced and the public links to them."
+      description="Where your runs' files live and the public links to them."
     >
       <Stack spacing={2} component="section">
-        <Typography variant="h6">Artifacts</Typography>
-        <Typography variant="body2" color="text.secondary">
-          Files your pipeline steps produced (traces, screenshots, logs) across
-          this project. Delete artifacts you no longer need to free up storage.
-        </Typography>
-        <ProjectArtifactsPanel
-          projectId={projectId}
-          initialArtifacts={artifactsResponse.data?.artifacts ?? []}
-          initialHasMore={artifactsResponse.data?.hasMore ?? false}
+        <Typography variant="h6">Run outputs</Typography>
+        <RunOutputsLink
+          filesHref={`/${routeParams.username}/${routeParams.projectSlug}/settings/files`}
         />
       </Stack>
       <Stack spacing={2} component="section">

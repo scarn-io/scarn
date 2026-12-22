@@ -1,18 +1,28 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ConfigurationError } from "@scarn/core/lib/errors";
+import {
+  abortableStream,
+  parseS3ContentRange,
+  rangeHeaderValue,
+  singleChunkStream,
+  untilAborted,
+} from "./s3-object-stream";
 import type {
   GetObjectResult,
   GetObjectStreamResult,
   ObjectByteRange,
+  ObjectHead,
   ObjectStore,
   PutObjectInput,
 } from "@scarn/core/artifacts/object-store";
@@ -79,97 +89,7 @@ const toUint8Array = (body: PutObjectInput["body"]): Uint8Array =>
 
 const GZIP_ENCODING = "gzip";
 
-/**
- * Rejects with the signal's reason once it aborts. The SDK only honours its
- * `abortSignal` until response headers arrive, so streaming the body is
- * raced against it separately.
- */
-const untilAborted = <T>(
-  work: Promise<T>,
-  signal: AbortSignal | undefined,
-): Promise<T> => {
-  if (!signal) return work;
-  if (signal.aborted) return Promise.reject(signal.reason as Error);
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => {
-      reject(signal.reason as Error);
-    };
-    signal.addEventListener("abort", onAbort, { once: true });
-    work.then(resolve, reject).finally(() => {
-      signal.removeEventListener("abort", onAbort);
-    });
-  });
-};
-
-/**
- * Errors (and cancels) `stream` once `signal` aborts, so a client that goes
- * away mid-download stops the S3 read too.
- */
-const abortableStream = (
-  stream: ReadableStream<Uint8Array>,
-  signal: AbortSignal | undefined,
-): ReadableStream<Uint8Array> => {
-  if (!signal) return stream;
-  const reader = stream.getReader();
-  let onAbort: (() => void) | null = null;
-  const detach = () => {
-    if (onAbort) signal.removeEventListener("abort", onAbort);
-  };
-  return new ReadableStream<Uint8Array>({
-    start(controller) {
-      onAbort = () => {
-        controller.error(signal.reason);
-        void reader.cancel(signal.reason);
-      };
-      if (signal.aborted) onAbort();
-      else signal.addEventListener("abort", onAbort, { once: true });
-    },
-    async pull(controller) {
-      try {
-        const chunk = await reader.read();
-        if (chunk.done) {
-          detach();
-          controller.close();
-        } else {
-          controller.enqueue(chunk.value);
-        }
-      } catch (error) {
-        detach();
-        controller.error(error);
-      }
-    },
-    async cancel(reason) {
-      detach();
-      await reader.cancel(reason);
-    },
-  });
-};
-
-const CONTENT_RANGE_PATTERN = /^bytes (\d+)-(\d+)\/(\d+)$/;
-
-/** Parses S3's `Content-Range: bytes <start>-<end>/<total>`. */
-export const parseS3ContentRange = (
-  header: string | undefined,
-): { start: number; end: number; total: number } | null => {
-  const match = header ? CONTENT_RANGE_PATTERN.exec(header) : null;
-  if (!match) return null;
-  return {
-    start: Number(match[1]),
-    end: Number(match[2]),
-    total: Number(match[3]),
-  };
-};
-
-const rangeHeaderValue = (range: ObjectByteRange): string =>
-  `bytes=${String(range.start)}-${range.end === undefined ? "" : String(range.end)}`;
-
-const singleChunkStream = (body: Uint8Array): ReadableStream<Uint8Array> =>
-  new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(body);
-      controller.close();
-    },
-  });
+export { parseS3ContentRange };
 
 export class S3ObjectStore implements ObjectStore {
   private readonly client: S3Client;
@@ -315,6 +235,23 @@ export class S3ObjectStore implements ObjectStore {
     }
   }
 
+  async headObject(key: string): Promise<ObjectHead | null> {
+    try {
+      const response = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      return {
+        sizeBytes: response.ContentLength ?? 0,
+        contentType: response.ContentType,
+      };
+    } catch (error) {
+      if (isNotFound(error)) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   async getPresignedGetUrl(
     key: string,
     expiresInSeconds: number,
@@ -340,6 +277,50 @@ export class S3ObjectStore implements ObjectStore {
       }),
       { expiresIn: expiresInSeconds },
     );
+  }
+
+  /**
+   * A server-side `CopyObject` (S3 copies up to 5 GiB in one call); a
+   * gzip-encoded source is read, decompressed and written back raw instead.
+   */
+  async copyObject(
+    sourceKey: string,
+    destKey: string,
+  ): Promise<ObjectHead | null> {
+    let source;
+    try {
+      source = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: sourceKey }),
+      );
+    } catch (error) {
+      if (isNotFound(error)) {
+        return null;
+      }
+      throw error;
+    }
+    if (source.ContentEncoding === GZIP_ENCODING) {
+      const object = await this.getObject(sourceKey);
+      if (!object) {
+        return null;
+      }
+      const { sizeBytes } = await this.putObject({
+        key: destKey,
+        body: object.body,
+        contentType: object.contentType,
+      });
+      return { sizeBytes, contentType: object.contentType };
+    }
+    await this.client.send(
+      new CopyObjectCommand({
+        Bucket: this.bucket,
+        Key: destKey,
+        CopySource: `${this.bucket}/${encodeURIComponent(sourceKey).replaceAll("%2F", "/")}`,
+      }),
+    );
+    return {
+      sizeBytes: source.ContentLength ?? 0,
+      contentType: source.ContentType,
+    };
   }
 
   async deleteObject(key: string): Promise<void> {
@@ -443,6 +424,10 @@ export class LazyS3ObjectStore implements ObjectStore {
     return await this.getDelegate().getObjectStream(key, options);
   }
 
+  async headObject(key: string): Promise<ObjectHead | null> {
+    return await this.getDelegate().headObject(key);
+  }
+
   async getPresignedGetUrl(
     key: string,
     expiresInSeconds: number,
@@ -464,6 +449,13 @@ export class LazyS3ObjectStore implements ObjectStore {
 
   async deleteObject(key: string): Promise<void> {
     return this.getDelegate().deleteObject(key);
+  }
+
+  async copyObject(
+    sourceKey: string,
+    destKey: string,
+  ): Promise<ObjectHead | null> {
+    return await this.getDelegate().copyObject(sourceKey, destKey);
   }
 
   async deletePrefix(prefix: string): Promise<{ deletedCount: number }> {

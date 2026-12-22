@@ -140,6 +140,38 @@ describe("a grant request decision in the worker context", () => {
   );
 
   concurrentTest(
+    "an approved files grant reaches the continuation's Project files section",
+    async () => {
+      const writeReports: Grant = {
+        resource: "files",
+        action: "write",
+        path: "/reports",
+        overwrite: true,
+      };
+      const { workItemId, taskId, requestId } = await requested([writeReports]);
+      await unwrapAsync(
+        apiClient.api["task-grant-requests"]({
+          grantRequestId: requestId,
+        }).decision.post(
+          { approved: [writeReports] },
+          { headers: requireSetup().headers },
+        ),
+      );
+
+      const context = await continuationContext(workItemId, taskId);
+
+      expect(context.task.grants).toContainEqual(writeReports);
+      expect(context.restoreSession?.message ?? "").toContain(
+        "Granted:\n\nProject files: Read, write and replace project files under `/reports`.",
+      );
+      expect(context.agentPrompt.promptText).toContain(
+        "## Project files\n\nYou may use the project's Files under these folders, each with everything below it:\n- Read, write and replace project files under `/reports`.",
+      );
+      expect(context.agentPrompt.promptText).toContain("`ifRevision`");
+    },
+  );
+
+  concurrentTest(
     "the first run's prompt points the agent at scarn-request-access",
     async () => {
       const workItemId = await seedItem();

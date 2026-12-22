@@ -11,6 +11,7 @@ import { artifactsCommand } from "./commands/artifacts";
 import { authCommand } from "./commands/auth";
 import { automationsCommand } from "./commands/automations";
 import { connectionsCommand } from "./commands/connections";
+import { filesCommand } from "./commands/files";
 import { helloCommand } from "./commands/hello";
 import { inboxCommand } from "./commands/inbox";
 import { initCommand } from "./commands/init";
@@ -101,6 +102,7 @@ export function createCli(
     .command(authCommand)
     .command(automationsCommand)
     .command(connectionsCommand)
+    .command(filesCommand)
     .command(helloCommand)
     .command(inboxCommand)
     .command(initCommand)

@@ -94,7 +94,9 @@ const presigningStore = (): {
         return Promise.resolve(`https://store.test/${key}`);
       },
       deleteObject: () => Promise.resolve(),
+      headObject: () => Promise.resolve(null),
       deletePrefix: () => Promise.resolve({ deletedCount: 0 }),
+      copyObject: () => Promise.resolve(null),
     },
   };
 };

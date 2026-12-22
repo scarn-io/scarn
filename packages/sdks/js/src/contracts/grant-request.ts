@@ -3,12 +3,13 @@
  * The opencode plugin's `scarn-request-access` tool writes it; the worker
  * sends it as the yield's `grantRequest` and deletes it. `grantSchema` mirrors
  * the server's write rules for one work item grant; a request may also name
- * the repo grant (`write` on `repo`).
+ * the repo grant (`write` on `repo`) or a files grant.
  */
 import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import type { Grant } from "../definitions/steps/step-features";
+import { isProjectFolderPath } from "../definitions/steps/files-limits";
+import type { FilesGrant, Grant } from "../definitions/steps/step-features";
 
 export const GRANT_REQUEST_RELATIVE_PATH = ".scarn/grant-request.json";
 
@@ -86,11 +87,39 @@ export const repoWriteGrantSchema = z.object({
   scope: z.literal("self"),
 }) satisfies z.ZodType<RepoWriteGrant>;
 
-/** A grant an agent may ask for: a work item grant or the repo grant. */
+const filesResource = z.literal("files");
+
+const filesPath = z.string().refine(isProjectFolderPath, {
+  message:
+    "A files grant's path must be '/' or a folder path such as /reports, outside /runs",
+});
+
+/** One files grant, as the server accepts it. */
+export const filesGrantSchema = z.discriminatedUnion("action", [
+  z.object({
+    resource: filesResource,
+    action: z.literal("read"),
+    path: filesPath,
+  }),
+  z.object({
+    resource: filesResource,
+    action: z.literal("write"),
+    path: filesPath,
+    overwrite: z.boolean().optional(),
+  }),
+  z.object({
+    resource: filesResource,
+    action: z.literal("delete"),
+    path: filesPath,
+  }),
+]) satisfies z.ZodType<FilesGrant>;
+
+/** A grant an agent may ask for: a work item grant, a files grant or the repo grant. */
 export type RequestedGrant = Grant | RepoWriteGrant;
 
 export const requestedGrantSchema = z.union([
   grantSchema,
+  filesGrantSchema,
   repoWriteGrantSchema,
 ]) satisfies z.ZodType<RequestedGrant>;
 

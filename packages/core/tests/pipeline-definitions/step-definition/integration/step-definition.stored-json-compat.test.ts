@@ -23,6 +23,8 @@ import v1RetryGrantsConcurrencyFixture from "../fixtures/v1-retry-grants-concurr
 import v2RetryGrantsConcurrencyFixture from "../fixtures/v2-retry-grants-concurrency.json";
 import v2CodePackageFixture from "../fixtures/v2-code-package.json";
 import v2CodeStoreGrantsFixture from "../fixtures/v2-code-store-grants.json";
+import v2CodeFilesGrantsFixture from "../fixtures/v2-code-files-grants.json";
+import v2CodeFilesSaveOutputsFixture from "../fixtures/v2-code-files-save-outputs.json";
 
 type StoredRow = {
   schemaVersion: number;
@@ -37,6 +39,7 @@ type StoredRow = {
   grantsJson: unknown;
   concurrencyJson: unknown;
   concurrencyGroupsJson?: unknown;
+  saveOutputsJson?: unknown;
 };
 
 const recordingLogger = () => {
@@ -86,6 +89,7 @@ const insertRow = async (
       grantsJson: row.grantsJson,
       concurrencyJson: row.concurrencyJson,
       concurrencyGroupsJson: row.concurrencyGroupsJson,
+      saveOutputsJson: row.saveOutputsJson,
       schemaVersion: row.schemaVersion,
       taskExecutionConfigId: null,
       status: "active",
@@ -123,6 +127,8 @@ describe("step definition stored json compatibility", () => {
     ["v2 retry-grants-concurrency", v2RetryGrantsConcurrencyFixture],
     ["v2 code-package", v2CodePackageFixture],
     ["v2 code-store-grants", v2CodeStoreGrantsFixture],
+    ["v2 code-files-grants", v2CodeFilesGrantsFixture],
+    ["v2 code-files-save-outputs", v2CodeFilesSaveOutputsFixture],
   ] as const) {
     concurrentTest(`reads the ${name} fixture through the repo`, () =>
       withProject(async (projectId) => {
@@ -163,6 +169,9 @@ describe("step definition stored json compatibility", () => {
             "concurrencyGroupsJson" in fixture
               ? fixture.concurrencyGroupsJson
               : [],
+          );
+          expect(stepDefinition?.saveOutputs).toEqual(
+            "saveOutputsJson" in fixture ? fixture.saveOutputsJson : [],
           );
         }
       }),

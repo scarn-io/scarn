@@ -23,9 +23,23 @@ export function hasStoreGrant(
   return (grants ?? []).some((grant) => grant.resource === "store");
 }
 
-/** Whether a code step's grants alone need the step bridge: work items or the store. */
+/**
+ * Whether a code step has a `Features.files` grant; its `context.files`
+ * calls then need the step bridge (ADR 0037).
+ */
+export function hasFilesGrant(
+  grants: readonly { resource: string }[] | undefined,
+): boolean {
+  return (grants ?? []).some((grant) => grant.resource === "files");
+}
+
+/** Whether a code step's grants alone need the step bridge: work items, the store or Files. */
 export function grantsServeStepBridge(
   grants: readonly { resource: string; scope?: string }[] | undefined,
 ): boolean {
-  return hasProjectWorkItemGrant(grants) || hasStoreGrant(grants);
+  return (
+    hasProjectWorkItemGrant(grants) ||
+    hasStoreGrant(grants) ||
+    hasFilesGrant(grants)
+  );
 }

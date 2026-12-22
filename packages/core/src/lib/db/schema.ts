@@ -808,6 +808,9 @@ export const stepDefinitions = appSchema.table(
     logArchive: logArchiveEnum("log_archive").notNull().default("always"),
     // Whether a Task of this step may ask a person for more grants.
     grantRequests: boolean("grant_requests").notNull().default(false),
+    // The step's `saveOutputs` rules (`{ from, to }[]`): outputs a succeeded
+    // run copies into the project's Files.
+    saveOutputsJson: jsonb("save_outputs_json").notNull().default([]),
     // Version of the row's JSON columns; see `step-definition-stored.ts`.
     schemaVersion: integer("schema_version").notNull(),
     taskExecutionConfigId: uuid("task_execution_config_id").references(
@@ -1588,6 +1591,8 @@ export const taskRuns = appSchema.table(
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
     /** Project store calls made under the current claim; reset on each claim. */
     storeCallCount: integer("store_call_count").notNull().default(0),
+    /** Project Files calls made under the current claim; reset on each claim. */
+    filesCallCount: integer("files_call_count").notNull().default(0),
     lastHeartbeatAt: timestamp("last_heartbeat_at", { withTimezone: true }),
     leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
     executionDeadlineAt: timestamp("execution_deadline_at", {
@@ -2019,6 +2024,11 @@ export const taskArtifacts = appSchema.table(
     index("task_artifacts_project_deleted_idx").on(
       table.projectId,
       table.deletedAt,
+    ),
+    // Trigram index for `/runs` search: `relative_store_path ILIKE '%q%'`.
+    index("task_artifacts_relative_store_path_trgm_idx").using(
+      "gin",
+      table.relativeStorePath.op("gin_trgm_ops"),
     ),
   ],
 );
@@ -3476,5 +3486,120 @@ export const projectStoreEntries = appSchema.table(
     index("project_store_entries_expires_at_idx")
       .on(table.expiresAt)
       .where(sql`${table.expiresAt} IS NOT NULL`),
+    index("project_store_entries_updated_by_task_run_id_idx").on(
+      table.updatedByTaskRunId,
+    ),
+  ],
+);
+
+/**
+ * A project's Files area: `(project, path) → bytes` in object storage under
+ * `object_key`. The id survives moves; `revision` goes up on every write.
+ * Folders are derived from paths. See `docs/adr/0037-project-files.md`.
+ */
+export const projectFiles = appSchema.table(
+  "project_files",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    path: text("path").notNull(),
+    revision: integer("revision").notNull(),
+    objectKey: text("object_key").notNull(),
+    sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    contentType: text("content_type").notNull(),
+    kind: text("kind").notNull(),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+    updatedByUserId: uuid("updated_by_user_id"),
+    updatedByTaskRunId: uuid("updated_by_task_run_id").references(
+      () => taskRuns.id,
+      { onDelete: "set null" },
+    ),
+  },
+  (table) => [
+    uniqueIndex("project_files_project_path_unique").on(
+      table.projectId,
+      table.path,
+    ),
+    // `text_pattern_ops` lets a folder's `path LIKE '/folder/%'` use the
+    // index whatever the database collation.
+    index("project_files_project_path_prefix_idx").on(
+      table.projectId,
+      table.path.op("text_pattern_ops"),
+    ),
+    // Trigram index for Files search: `path ILIKE '%q%'`.
+    index("project_files_path_trgm_idx").using(
+      "gin",
+      table.path.op("gin_trgm_ops"),
+    ),
+    index("project_files_updated_by_task_run_id_idx").on(
+      table.updatedByTaskRunId,
+    ),
+  ],
+);
+
+const tsvector = customType<{ data: string; driverData: string }>({
+  dataType: () => "tsvector",
+});
+
+/**
+ * The indexed text of a project file, for Files content search: the first
+ * part of a text file's content at `revision`, and its `simple` full-text
+ * vector. Keyed by file id, so a move keeps it and a delete cascades. Rows
+ * are written after commit by the `project-file.content-index` outbox
+ * topic; a file that isn't text, or is too large, has no row.
+ */
+export const projectFileContents = appSchema.table(
+  "project_file_contents",
+  {
+    fileId: uuid("file_id")
+      .primaryKey()
+      .references(() => projectFiles.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    revision: integer("revision").notNull(),
+    content: text("content").notNull(),
+    search: tsvector("search")
+      .generatedAlwaysAs(sql`to_tsvector('simple'::regconfig, content)`)
+      .notNull(),
+    indexedAt: timestamp("indexed_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("project_file_contents_project_id_idx").on(table.projectId),
+    index("project_file_contents_search_idx").using("gin", table.search),
+  ],
+);
+
+/**
+ * Presigned file uploads not yet recorded. Recording checks the key against
+ * this row; the sweep deletes the objects of rows past `expires_at`.
+ * `file_id` is the file the upload will replace or create. The declared
+ * size, content type and `if_revision` are what the upload was checked
+ * against; recording checks them again.
+ */
+export const projectFileUploads = appSchema.table(
+  "project_file_uploads",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    fileId: uuid("file_id"),
+    path: text("path").notNull(),
+    objectKey: text("object_key").notNull(),
+    contentType: text("content_type"),
+    sizeBytes: bigint("size_bytes", { mode: "number" }).notNull().default(0),
+    ifRevision: integer("if_revision"),
+    createdByUserId: uuid("created_by_user_id"),
+    createdByTaskRunId: uuid("created_by_task_run_id"),
+    createdAt: createdAtColumn(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("project_file_uploads_project_id_idx").on(table.projectId),
+    index("project_file_uploads_expires_at_idx").on(table.expiresAt),
   ],
 );

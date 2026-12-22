@@ -12,8 +12,8 @@ const formatResetDate = (isoDate: string): string =>
 
 /**
  * Non-interactive sub-breakdown of the Storage bar's current value, split by
- * source (artifacts, archived task logs, saved agent sessions and project
- * store entries). This is a live snapshot (see `usageStorageBreakdownSchema`), not a persisted counter, so it
+ * source (artifacts, archived task logs, saved agent sessions, project
+ * store entries and project files). This is a live snapshot (see `usageStorageBreakdownSchema`), not a persisted counter, so it
  * is rendered as plain text rather than its own progress bar — there is no
  * separate "limit" for either source to bar against.
  */
@@ -22,11 +22,13 @@ function StorageBreakdown({
   logBytes,
   sessionBytes,
   storeBytes,
+  filesBytes,
 }: {
   artifactBytes: number;
   logBytes: number;
   sessionBytes: number;
   storeBytes: number;
+  filesBytes: number;
 }) {
   return (
     <Stack
@@ -47,6 +49,9 @@ function StorageBreakdown({
       </Typography>
       <Typography variant="caption" color="text.secondary">
         Store: {formatBytes(storeBytes)}
+      </Typography>
+      <Typography variant="caption" color="text.secondary">
+        Files: {formatBytes(filesBytes)}
       </Typography>
     </Stack>
   );
@@ -105,11 +110,12 @@ export function OrganizationUsagePanel({
           logBytes={usage.storageBreakdown.logBytes}
           sessionBytes={usage.storageBreakdown.sessionBytes}
           storeBytes={usage.storageBreakdown.storeBytes}
+          filesBytes={usage.storageBreakdown.filesBytes}
         />
         <Typography variant="body2" color="text.secondary">
           Storage does not reset each period — it reflects data your
-          organization currently retains and only decreases when artifacts or
-          store entries are deleted, or logs expire.
+          organization currently retains and only decreases when artifacts,
+          store entries or files are deleted, or logs expire.
         </Typography>
       </Stack>
     </Stack>

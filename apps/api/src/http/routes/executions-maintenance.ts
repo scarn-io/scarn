@@ -9,6 +9,7 @@ import { prunePipelineRuns } from "@scarn/core/pipeline-executions/pipeline-run-
 import { pruneSlackInstallStateNonces } from "@scarn/core/integrations/slack-events/application/prune-slack-events";
 import { pruneInboundEvents } from "@scarn/core/integrations/inbound-events/application/prune-inbound-events";
 import { pruneExpiredStoreEntries } from "@scarn/core/store/store-entry/application/prune-expired-store-entries";
+import { pruneAbandonedFileUploads } from "@scarn/core/files/project-file/application/prune-abandoned-file-uploads";
 import { createServiceAuthenticated } from "./service-authenticated";
 import { stdErrors } from "./task-run-route-helpers";
 import { responseSchemas } from "../response-schemas";
@@ -48,6 +49,10 @@ const pruneScheduledTasksResultSchema = z.object({
     bytesFreed: z.number().int().nonnegative(),
     batches: z.number().int().nonnegative(),
   }),
+  fileUploads: z.object({
+    deleted: z.number().int().nonnegative(),
+    failed: z.number().int().nonnegative(),
+  }),
 });
 
 const settledValue = <T>(settled: PromiseSettledResult<T>): T => {
@@ -82,7 +87,7 @@ const pruneInboxAndSlackNonces = async (appContext: AppContext) => {
 };
 
 const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
-  const [tasks, outbox, slack, pipelineRuns, storeEntries] =
+  const [tasks, outbox, slack, pipelineRuns, storeEntries, fileUploads] =
     await Promise.allSettled([
       pruneScheduledTasks({
         taskRepo: appContext.taskRepo,
@@ -115,6 +120,12 @@ const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
         usageMeterRepo: appContext.usageMeterRepo,
         timeProvider: appContext.timeProvider,
       }),
+      pruneAbandonedFileUploads({
+        projectFileUploadRepo: appContext.projectFileUploadRepo,
+        objectStore: appContext.objectStore,
+        timeProvider: appContext.timeProvider,
+        logger: appContext.logger,
+      }),
     ]);
   const settled: { name: string; result: PromiseSettledResult<unknown> }[] = [
     { name: "Scheduled-Task", result: tasks },
@@ -122,6 +133,7 @@ const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
     { name: "Slack events", result: slack },
     { name: "Pipeline run", result: pipelineRuns },
     { name: "Store entries", result: storeEntries },
+    { name: "File uploads", result: fileUploads },
   ];
   const failures = settled.flatMap(({ name, result }) =>
     result.status === "rejected"
@@ -140,6 +152,7 @@ const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
     slack: settledValue(slack),
     pipelineRuns: settledValue(pipelineRuns),
     storeEntries: settledValue(storeEntries),
+    fileUploads: settledValue(fileUploads),
   };
 };
 
@@ -168,7 +181,8 @@ const pruneScheduledTasksAndOutbox = async (appContext: AppContext) => {
 // events past 30 days (`prune-inbound-events.ts`), independently of expired
 // Slack install-state nonces, and pipeline runs that ended over 30 days ago
 // with their step Tasks (`prune-pipeline-runs.ts`), and expired project store
-// entries (`prune-expired-store-entries.ts`). The prunes run independently: all always run,
+// entries (`prune-expired-store-entries.ts`), and file uploads never recorded
+// (`prune-abandoned-file-uploads.ts`). The prunes run independently: all always run,
 // and if any fails the call fails (with the others' failures logged) so the
 // scheduler sees it and retries; all are idempotent.
 export const createExecutionsMaintenanceRoutes = (appContext: AppContext) =>

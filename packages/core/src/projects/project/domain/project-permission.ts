@@ -22,6 +22,7 @@ export const PROJECT_RESOURCES = [
   "members",
   "code",
   "store",
+  "files",
 ] as const;
 export const PROJECT_ACTIONS = ["read", "write"] as const;
 

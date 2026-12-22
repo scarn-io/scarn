@@ -251,15 +251,13 @@ describe("sweep-deleted-storage endpoint", () => {
     "records a failed sweep and retries it after a backoff",
     async () => {
       const run = await scheduleRun();
-      const failingStore: ObjectStore = {
-        putObject: () => Promise.resolve({ sizeBytes: 0 }),
-        getObject: () => Promise.resolve(null),
-        getObjectStream: () => Promise.resolve(null),
-        getPresignedGetUrl: () => Promise.resolve(null),
-        getPresignedPutUrl: () => Promise.resolve(null),
-        deleteObject: () => Promise.resolve(),
-        deletePrefix: () => Promise.reject(new Error("simulated S3 outage")),
-      };
+      const failingStore: ObjectStore = Object.assign(
+        new InMemoryObjectStore(),
+        {
+          deletePrefix: () => Promise.reject(new Error("simulated S3 outage")),
+          copyObject: () => Promise.resolve(null),
+        },
+      );
 
       const first = await sweep(
         createClient({ now: at(HOUR_MS), objectStore: failingStore }),
@@ -357,6 +355,8 @@ describe("sweep-deleted-storage endpoint", () => {
         deleteObject: async (key) => {
           await store.deleteObject(key);
         },
+        headObject: () => Promise.resolve(null),
+        copyObject: () => Promise.resolve(null),
         deletePrefix: async (prefix) => {
           deletedPrefixes.push(prefix);
           await new Promise<void>((resolve) => {

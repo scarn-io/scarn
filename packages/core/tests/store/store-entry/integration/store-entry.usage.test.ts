@@ -300,6 +300,7 @@ describe("store entries: usage metering", () => {
       logBytes: 0,
       sessionBytes: 0,
       storeBytes: 8,
+      filesBytes: 0,
     });
 
     await reconcileStorageUsage({

@@ -29,6 +29,7 @@ import {
   versionProvenanceSchema,
 } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 import { logArchiveValues } from "@scarn/core/tasks/task/domain/log-archive";
+import { saveOutputsRulesSchema } from "@scarn/core/files/project-file/domain/save-outputs";
 import { takenOverFromSchema } from "@scarn/core/pipeline-definitions/setup/contracts/setup-contracts";
 import {
   stepDefinitionKindValues,
@@ -135,6 +136,8 @@ export const stepDefinitionSchema = z.object({
   logs: stepLogsSchema,
   /** Whether a Task of this step may ask a person for more grants. */
   grantRequests: z.boolean(),
+  /** Outputs a succeeded run copies into the project's Files (`Features.files.saveOutputs`). */
+  saveOutputs: saveOutputsRulesSchema,
   opencodeMcpJson: openCodeMcpServersSchema.nullable(),
   healthChecksJson: healthChecksSchema.nullable(),
   repo: repoConfigSchema,
@@ -278,6 +281,12 @@ const stepDefinitionInputObjectSchema = z.object({
   logs: stepLogsSchema.optional(),
   /** Whether a Task of this step may ask a person for more grants; omitted means `false`. */
   grantRequests: z.boolean().optional(),
+  /**
+   * Outputs a succeeded run copies into the project's Files: each `{ from,
+   * to }` copies the run's outputs matching the glob `from` into the folder
+   * `to`, which a files write grant must cover. Omitted means none.
+   */
+  saveOutputs: saveOutputsRulesSchema.optional(),
   opencodeMcpJson: taskExecutionConfigMcpServersSchema.nullable().optional(),
   healthChecksJson: healthChecksSchema.nullable().optional(),
   repo: repoConfigInputSchema.optional(),

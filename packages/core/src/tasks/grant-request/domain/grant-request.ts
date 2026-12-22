@@ -70,6 +70,11 @@ export const newGrantRequest = (props: {
 const sameGrant = (left: Grant, right: Grant) =>
   grantKey(left) === grantKey(right);
 
+const overwrites = (grant: Grant): boolean =>
+  grant.resource === "files" &&
+  grant.action === "write" &&
+  grant.overwrite === true;
+
 const labelsOf = (grant: Grant): readonly string[] | undefined =>
   "labels" in grant ? grant.labels : undefined;
 
@@ -82,12 +87,26 @@ const covers = (requested: Grant, approved: Grant): boolean => {
   if (!sameGrant(requested, approved)) {
     return false;
   }
+  if (overwrites(approved) && !overwrites(requested)) {
+    return false;
+  }
   const asked = labelsOf(requested);
   const given = labelsOf(approved);
   if (asked === undefined) {
     return true;
   }
   return given !== undefined && given.every((label) => asked.includes(label));
+};
+
+const grantTarget = (grant: Grant): string => {
+  switch (grant.resource) {
+    case "store":
+      return `store namespace ${grant.namespace}`;
+    case "files":
+      return `files under ${grant.path}${grant.action === "write" && grant.overwrite === true ? " (with overwrite)" : ""}`;
+    default:
+      return grant.scope;
+  }
 };
 
 /** Why `approved` isn't part of `request`, one message per grant; empty when it is. */
@@ -99,7 +118,7 @@ export const approvalRefusals = (
     request.requested.some((asked) => covers(asked, grant))
       ? []
       : [
-          `${grant.action} on ${grant.resource === "store" ? `store namespace ${grant.namespace}` : grant.scope}${"keyPrefix" in grant && grant.keyPrefix ? ` (key prefix ${grant.keyPrefix})` : ""} isn't covered by a requested grant`,
+          `${grant.action} on ${grantTarget(grant)}${"keyPrefix" in grant && grant.keyPrefix ? ` (key prefix ${grant.keyPrefix})` : ""} isn't covered by a requested grant`,
         ],
   );
 

@@ -661,6 +661,39 @@ const matrix: readonly MatrixEntry[] = [
   route("POST", "/api/projects/:projectId/store/:namespace/writes", 403, {
     body: () => ({ set: { matrix: { value: 1 } } }),
   }),
+  route("GET", "/api/projects/:projectId/files", 403),
+  route("GET", "/api/projects/:projectId/files/item", 403, {
+    query: () => ({ path: "/matrix.txt" }),
+  }),
+  route("GET", "/api/projects/:projectId/files/download-url", 403, {
+    query: () => ({ path: "/matrix.txt" }),
+  }),
+  route("POST", "/api/projects/:projectId/files/uploads", 403, {
+    body: () => ({ path: "/matrix.txt", sizeBytes: 1 }),
+  }),
+  route(
+    "POST",
+    "/api/projects/:projectId/files/uploads/:uploadId/record",
+    404,
+    { body: () => ({ sizeBytes: 1 }) },
+  ),
+  route("POST", "/api/projects/:projectId/files/moves", 403, {
+    body: () => ({ from: "/matrix.txt", to: "/moved.txt" }),
+  }),
+  route("POST", "/api/projects/:projectId/files/deletes", 403, {
+    body: () => ({ paths: ["/matrix.txt"] }),
+  }),
+  route("POST", "/api/projects/:projectId/files/saves", 403, {
+    body: () => ({
+      artifactId: "01900000-0000-7000-8000-000000000000",
+      destination: "/saved.txt",
+    }),
+  }),
+  route("GET", "/api/projects/:projectId/files/usage", 403),
+  route("GET", "/api/projects/:projectId/run-outputs", 403),
+  route("GET", "/api/projects/:projectId/files/search", 403, {
+    query: () => ({ q: "report" }),
+  }),
 
   // Managed MCP connections hide the project from non-members (404); an
   // attempt's completion is gated by its completion secret.
@@ -719,18 +752,13 @@ const matrix: readonly MatrixEntry[] = [
       }),
     },
   ),
-  route(
-    "PUT",
-    "/api/projects/:projectId/custom-key-connections/:name",
-    404,
-    {
-      body: () => ({
-        url: "https://mcp.example.com/mcp",
-        headers: { Authorization: "Bearer {token}" },
-        fields: { token: { project: "ACME_TOKEN" } },
-      }),
-    },
-  ),
+  route("PUT", "/api/projects/:projectId/custom-key-connections/:name", 404, {
+    body: () => ({
+      url: "https://mcp.example.com/mcp",
+      headers: { Authorization: "Bearer {token}" },
+      fields: { token: { project: "ACME_TOKEN" } },
+    }),
+  }),
   route(
     "PUT",
     "/api/projects/:projectId/custom-key-connections/:name/cli",
@@ -853,6 +881,22 @@ const exempt: Readonly<Record<string, string>> = {
     "the run's claim token is the credential; the code step holds no session",
   "POST /api/task-runs/:taskRunId/store-apply":
     "the run's claim token is the credential; the code step holds no session",
+  "POST /api/task-runs/:taskRunId/files-list":
+    "the run's claim token is the credential; the step holds no session",
+  "POST /api/task-runs/:taskRunId/files-stat":
+    "the run's claim token is the credential; the step holds no session",
+  "POST /api/task-runs/:taskRunId/files-download-url":
+    "the run's claim token is the credential; the step holds no session",
+  "POST /api/task-runs/:taskRunId/files-uploads":
+    "the run's claim token is the credential; the step holds no session",
+  "POST /api/task-runs/:taskRunId/files-uploads/:uploadId/record":
+    "the run's claim token is the credential; the step holds no session",
+  "POST /api/task-runs/:taskRunId/files-moves":
+    "the run's claim token is the credential; the step holds no session",
+  "POST /api/task-runs/:taskRunId/files-deletes":
+    "the run's claim token is the credential; the step holds no session",
+  "POST /api/task-runs/:taskRunId/files-run-output-download-url":
+    "the run's claim token is the credential; the step holds no session",
   "POST /api/task-runs/:taskRunId/pipeline-drafts":
     "the run's claim token is the credential; the agent holds no session",
   "POST /api/task-runs/:taskRunId/git-credentials":

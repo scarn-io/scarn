@@ -13,14 +13,17 @@ import type { TaskGrantRequest } from "./lib/task-api-types";
 
 /**
  * How the CLI names a grant, as `--only` takes it: `action:scope` for a work
- * item grant, `write:repo` for the repo grant.
+ * item grant, `write:repo` for the repo grant, `action:store:namespace` and
+ * `action:files:path` for store and files grants.
  */
 export const grantSelector = (grant: RequestedGrant): string =>
   grant.resource === "repo"
     ? "write:repo"
     : grant.resource === "store"
       ? `${grant.action}:store:${grant.namespace}`
-      : `${grant.action}:${grant.scope}`;
+      : grant.resource === "files"
+        ? `${grant.action}:files:${grant.path}`
+        : `${grant.action}:${grant.scope}`;
 
 const labelsOf = (grant: RequestedGrant): readonly string[] | undefined =>
   "labels" in grant ? grant.labels : undefined;

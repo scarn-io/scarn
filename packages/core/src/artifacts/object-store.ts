@@ -40,6 +40,11 @@ export type GetObjectStreamResult = {
   contentRange: { start: number; end: number; total: number } | null;
 };
 
+export type ObjectHead = {
+  sizeBytes: number;
+  contentType: string | undefined;
+};
+
 export interface ObjectStore {
   /**
    * Write (or overwrite) an object. Returns the stored byte size (post-
@@ -70,6 +75,11 @@ export interface ObjectStore {
     options?: { range?: ObjectByteRange | undefined; signal?: AbortSignal },
   ): Promise<GetObjectStreamResult | null>;
   /**
+   * The stored object's size in bytes and content type, without reading its
+   * body, or null when the key does not exist.
+   */
+  headObject(key: string): Promise<ObjectHead | null>;
+  /**
    * Mint a short-lived presigned GET URL for an object so a browser can read
    * it directly without proxying bytes through the API. Adapters that cannot
    * presign (e.g. the in-memory test store) may return null, signalling the
@@ -91,6 +101,14 @@ export interface ObjectStore {
     expiresInSeconds: number,
     contentType?: string,
   ): Promise<string | null>;
+  /**
+   * Copy an object to `destKey` inside the store, without passing its bytes
+   * through the caller. The copy is always stored raw: a gzip-encoded source
+   * (`compress: true`) is decompressed, so the copy reads back as the
+   * original bytes from presigned URLs too. Returns the copy's size and
+   * content type, or null when `sourceKey` does not exist.
+   */
+  copyObject(sourceKey: string, destKey: string): Promise<ObjectHead | null>;
   /**
    * Delete an object. Idempotent: deleting an already-absent key must not
    * throw (mirrors S3's own delete-is-idempotent semantics).

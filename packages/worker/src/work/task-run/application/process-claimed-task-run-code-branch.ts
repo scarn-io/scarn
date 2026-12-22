@@ -18,6 +18,7 @@ import {
   type McpBridgeSession,
 } from "../../../runtime/mcp-bridge/infra";
 import {
+  hasFilesGrant,
   hasProjectWorkItemGrant,
   hasStoreGrant,
 } from "./code-step-work-item-grants";
@@ -35,9 +36,10 @@ import type {
 /**
  * Opens the run's step bridge session when the code step declares MCP
  * servers (`environment.mcpCalls`, set only for a code step) or holds a
- * `project` work-item grant (ADR 0018) or a store grant (ADR 0036),
- * registering its token with the log masker; `null` otherwise. Its
- * `/work-items/*` and `/store/*` routes send the step's calls to the API
+ * `project` work-item grant (ADR 0018), a store grant (ADR 0036) or a
+ * files grant (ADR 0037), registering its token with the log masker; `null`
+ * otherwise. Its `/work-items/*`, `/store/*` and `/files/*` routes send the
+ * step's calls to the API
  * with `claimToken`, which stays on the worker. The caller must
  * stop the session on every path.
  */
@@ -56,9 +58,13 @@ export async function openCodeStepMcpBridge(input: {
   const workItemGrants =
     codeStep && hasProjectWorkItemGrant(workerContext.task.grants);
   const storeGrants = codeStep && hasStoreGrant(workerContext.task.grants);
-  if (!mcpCalls && !workItemGrants && !storeGrants) return null;
+  const filesGrants = codeStep && hasFilesGrant(workerContext.task.grants);
+  if (!mcpCalls && !workItemGrants && !storeGrants && !filesGrants) {
+    return null;
+  }
   const workItemsApi = input.deps.workerClient.workItems;
   const storeApi = input.deps.workerClient.store;
+  const filesApi = input.deps.workerClient.files;
   const bridge = await (
     input.deps.openMcpBridgeSession ?? openMcpBridgeSession
   )({
@@ -82,6 +88,14 @@ export async function openCodeStepMcpBridge(input: {
             taskRunId: workerContext.task.id,
             claimToken: input.claimToken,
             api: storeApi,
+          }
+        : undefined,
+    files:
+      filesGrants && filesApi
+        ? {
+            taskRunId: workerContext.task.id,
+            claimToken: input.claimToken,
+            api: filesApi,
           }
         : undefined,
   });

@@ -298,6 +298,14 @@ _Avoid_: bucket, table, collection, scope (that's a step grant's)
 One `(project, namespace, key) → JSON value` in a project's store, with a `version` that increases on every write, who last wrote it and an optional expiry. Scarn never reads the value's structure. A write is an explicit `ctx.store` call (or an API or CLI call) that commits immediately; it is never signalled through a step's return value and never rolled back with the run's outcome. `ifVersion` makes a write conditional, and `apply` writes several entries all or nothing. Not for secrets. See `docs/adr/0036-project-store.md`.
 _Avoid_: record, row, document, state (in prose), checkpoint, cursor (a **Source cursor** is derived, never stored)
 
+**Project file**:
+One `(project, path) → bytes` in a project's Files, such as `/reports/weekly/latest.html`, kept until someone deletes it. It has a stable id that survives moves and renames, a `revision` that increases on every write, its last modified time (`updatedAt`, changed by writes, not moves) and who last wrote it. Folders come from paths: there are no empty folders, and `/runs` is reserved. A code step's grant names a folder prefix (`Features.files.read({ path })`, `Features.files.write({ path, overwrite? })`, `Features.files.delete({ path })`), and every call also needs the claiming user's `files:read` or `files:write`. A write commits immediately and is never rolled back with the run's outcome; `ifRevision` makes it conditional. A write replaces the file: there are no versions. Not for secrets. The **Store** holds small JSON values; Files holds documents and binary files. See `docs/adr/0037-project-files.md`.
+_Avoid_: artifact (that's a run's output), document, blob, attachment, upload (that's how bytes arrive)
+
+**Run output**:
+A Task run's artifact as shown in Files under `/runs/<pipeline name>/<run>/<step key>/…`, or `/runs/Other/<task name>/<run>/…` for Tasks outside a pipeline run. It is a read-only view: the artifact keeps its own keys, bundle and 30-day expiry, and `/runs` folder names are display names, not stored paths. Every step may read its own pipeline run's outputs without a grant. See `docs/adr/0037-project-files.md`.
+_Avoid_: project file (that's kept until deleted), run file, output file
+
 ### Machines
 
 **Machine**:

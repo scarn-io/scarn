@@ -79,6 +79,7 @@ describe("saved agent sessions in storage usage", () => {
         logBytes: 0,
         sessionBytes: 3000,
         storeBytes: 0,
+        filesBytes: 0,
       });
     },
   );

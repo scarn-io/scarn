@@ -32,6 +32,7 @@ const step = {
   maxTurns: null,
   concurrency: null,
   concurrencyGroups: [],
+  saveOutputs: [],
   logs: { archive: "always" },
   opencodeMcpJson: null,
   healthChecksJson: null,

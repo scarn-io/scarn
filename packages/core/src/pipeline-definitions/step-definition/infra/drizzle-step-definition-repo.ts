@@ -31,8 +31,7 @@ import {
   type StepDefinitionEntityProps,
 } from "../domain/step-definition-entity";
 
-const toStepDefinitionRow = (stepDefinition: StepDefinitionEntity) => ({
-  id: stepDefinition.id,
+const toStepDefinitionColumns = (stepDefinition: StepDefinitionEntity) => ({
   projectId: stepDefinition.projectId,
   key: stepDefinition.key,
   name: stepDefinition.name,
@@ -52,6 +51,7 @@ const toStepDefinitionRow = (stepDefinition: StepDefinitionEntity) => ({
   concurrencyGroupsJson: [...stepDefinition.concurrencyGroups],
   logArchive: stepDefinition.logArchive,
   grantRequests: stepDefinition.grantRequests,
+  saveOutputsJson: [...stepDefinition.saveOutputs],
   schemaVersion: CURRENT_STEP_DEFINITION_SCHEMA_VERSION,
   taskExecutionConfigId: stepDefinition.taskExecutionConfigId,
   status: stepDefinition.status,
@@ -63,8 +63,13 @@ const toStepDefinitionRow = (stepDefinition: StepDefinitionEntity) => ({
   gitCommit: stepDefinition.gitCommit,
   gitBranch: stepDefinition.gitBranch,
   setupId: stepDefinition.setupId,
-  createdAt: stepDefinition.createdAt ?? new Date(),
   updatedAt: stepDefinition.updatedAt ?? new Date(),
+});
+
+const toStepDefinitionRow = (stepDefinition: StepDefinitionEntity) => ({
+  id: stepDefinition.id,
+  ...toStepDefinitionColumns(stepDefinition),
+  createdAt: stepDefinition.createdAt ?? new Date(),
 });
 
 type StepDefinitionRow = typeof stepDefinitions.$inferSelect;
@@ -105,6 +110,7 @@ export const readStepDefinitionRow = (
         concurrencyGroups: document.concurrencyGroupsJson,
         logArchive: row.logArchive,
         grantRequests: row.grantRequests,
+        saveOutputs: document.saveOutputsJson,
         taskExecutionConfigId:
           row.taskExecutionConfigId === null
             ? null
@@ -389,39 +395,7 @@ export class DrizzleStepDefinitionRepo implements StepDefinitionRepo {
         .values(toStepDefinitionRow(stepDefinition))
         .onConflictDoUpdate({
           target: stepDefinitions.id,
-          set: {
-            projectId: stepDefinition.projectId,
-            key: stepDefinition.key,
-            name: stepDefinition.name,
-            description: stepDefinition.description,
-            prompt: stepDefinition.prompt,
-            version: stepDefinition.version,
-            kind: stepDefinition.kind,
-            entrypointJson: stepDefinition.entrypointJson,
-            toolCallJson: stepDefinition.toolCallJson,
-            inputSchemaJson: stepDefinition.inputSchemaJson,
-            resultSchemaJson: stepDefinition.resultSchemaJson,
-            errorsJson: [...stepDefinition.errors],
-            retryJson: [...stepDefinition.retry],
-            grantsJson: [...stepDefinition.grants],
-            maxTurns: stepDefinition.maxTurns,
-            concurrencyJson: stepDefinition.concurrency,
-            concurrencyGroupsJson: [...stepDefinition.concurrencyGroups],
-            logArchive: stepDefinition.logArchive,
-            grantRequests: stepDefinition.grantRequests,
-            schemaVersion: CURRENT_STEP_DEFINITION_SCHEMA_VERSION,
-            taskExecutionConfigId: stepDefinition.taskExecutionConfigId,
-            status: stepDefinition.status,
-            builderSessionId: stepDefinition.builderSessionId,
-            savedByTaskRunId: stepDefinition.savedByTaskRunId,
-            baseVersion: stepDefinition.baseVersion,
-            origin: stepDefinition.origin,
-            createdByUserId: stepDefinition.createdByUserId,
-            gitCommit: stepDefinition.gitCommit,
-            gitBranch: stepDefinition.gitBranch,
-            setupId: stepDefinition.setupId,
-            updatedAt: stepDefinition.updatedAt ?? new Date(),
-          },
+          set: toStepDefinitionColumns(stepDefinition),
         });
 
       const savedStepDefinition = await this.load(stepDefinition.id, tx);

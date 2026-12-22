@@ -62,7 +62,10 @@ import {
 } from "./task-run-worker-context-designer-catalog";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
-import { holdsRepoWrite } from "@scarn/core/tasks/task/domain/grants";
+import {
+  holdsRepoWrite,
+  type Grant,
+} from "@scarn/core/tasks/task/domain/grants";
 import {
   buildGrantsAddedPromptLines,
   buildRequestAccessPromptLines,
@@ -74,6 +77,7 @@ import {
   type StepSteering,
 } from "./task-run-worker-context-steering";
 import {
+  buildFilesPromptLines,
   STEP_FINDINGS_PROMPT_LINES,
   TASK_READ_PROMPT_LINE,
   workItemPromptLine,
@@ -101,6 +105,7 @@ function buildPromptText(input: {
   isConversationStep: boolean;
   grantsAdded: string[];
   grantRequests: boolean;
+  grants: readonly Grant[];
 }): string {
   if (input.chat && input.continuation) {
     return buildChatPromptText({
@@ -130,6 +135,7 @@ function buildPromptText(input: {
     ...(input.workItemId === null
       ? []
       : [workItemPromptLine(input.workItemId)]),
+    ...buildFilesPromptLines(input.grants),
     ...buildRequestAccessPromptLines(input.grantRequests),
     TASK_READ_PROMPT_LINE,
     "",
@@ -176,26 +182,26 @@ export const getTaskRunWorkerContext = async (
     ...catalogDeps
   }: DesignerCatalogDeps &
     AppCoverageDeps & {
-    userAuthz: UserAuthorizationService;
-    projectRepo: ProjectRepo;
-    taskRepo: Pick<TaskRepo, "loadRunFacts" | "listLiveByConversationId">;
-    taskRunRepo: TaskRunRepo;
-    taskExecutionConfigRepo: TaskExecutionConfigRepo;
-    environmentRepo: Pick<
-      EnvironmentRepo,
-      "findVersionById" | "findLiveWithLatestVersionByName"
-    >;
-    workItemRepo: WorkItemRepo;
-    stepDefinitionRepo: Pick<StepDefinitionRepo, "load">;
-    taskRunStepKeyReader: TaskRunStepKeyReader;
-    taskRunHistoryReader: TaskRunHistoryReader;
-    timeProvider: TimeProvider;
-    objectStore?: ObjectStore | null | undefined;
-    conversationRepo: ConversationRepo;
-    usernameReader: UsernameReader;
-    orgRepo: OrgRepo;
-    grantRequestRepo: Pick<GrantRequestRepo, "listByTaskId">;
-  },
+      userAuthz: UserAuthorizationService;
+      projectRepo: ProjectRepo;
+      taskRepo: Pick<TaskRepo, "loadRunFacts" | "listLiveByConversationId">;
+      taskRunRepo: TaskRunRepo;
+      taskExecutionConfigRepo: TaskExecutionConfigRepo;
+      environmentRepo: Pick<
+        EnvironmentRepo,
+        "findVersionById" | "findLiveWithLatestVersionByName"
+      >;
+      workItemRepo: WorkItemRepo;
+      stepDefinitionRepo: Pick<StepDefinitionRepo, "load">;
+      taskRunStepKeyReader: TaskRunStepKeyReader;
+      taskRunHistoryReader: TaskRunHistoryReader;
+      timeProvider: TimeProvider;
+      objectStore?: ObjectStore | null | undefined;
+      conversationRepo: ConversationRepo;
+      usernameReader: UsernameReader;
+      orgRepo: OrgRepo;
+      grantRequestRepo: Pick<GrantRequestRepo, "listByTaskId">;
+    },
 ): Promise<
   Result<
     TaskRunWorkerContextContract,
@@ -396,6 +402,7 @@ export const getTaskRunWorkerContext = async (
         isConversationStep: task.resultSchemaJson === null,
         grantsAdded: grantDecisions.decided,
         grantRequests,
+        grants,
       }),
       instructionsPlaceholder: STEP_INSTRUCTIONS_PLACEHOLDER,
     },

@@ -15,6 +15,10 @@ import type { McpToolCallPlacement } from "../../../work/task-run/application/mc
 import type { ProjectWorkLogger } from "../../../work/task-run/contracts/process-project-work-types";
 import { createSdkMcpConnectionPool } from "../../../work/task-run/infra/sdk-mcp-connection-pool";
 import { HOST_GATEWAY_RUN_ARGS } from "../../runtime-service/infra/devcontainer-mount-injection";
+import {
+  FilesBridge,
+  type FilesBridgeOptions,
+} from "../application/files-bridge";
 import { McpBridge } from "../application/mcp-bridge";
 import {
   StoreBridge,
@@ -29,9 +33,9 @@ import { McpBridgeServer } from "./mcp-bridge-server";
 
 /**
  * One step bridge per code step run (ADR 0016, ADR 0018): its own server,
- * port, 32-byte bearer token and MCP connection pool, plus the work-item
- * and store routes that relay to the API with the run's claim token. The run's `signal` aborting stops the
- * session: in-flight calls are aborted, the pool is closed and the server
+ * port, 32-byte bearer token and MCP connection pool, plus the work-item,
+ * store and files routes that relay to the API with the run's claim token.
+ * The run's `signal` aborting stops the session: in-flight calls are aborted, the pool is closed and the server
  * stops (decision 7).
  *
  * A container-placed step reaches the bridge at `host.docker.internal`
@@ -82,6 +86,17 @@ export type OpenMcpBridgeSessionInput = {
    */
   store?:
     Pick<StoreBridgeOptions, "taskRunId" | "claimToken" | "api"> | undefined;
+  /**
+   * Where the `/files/*` routes send a code step's Files calls (the run, its
+   * claim token and the API, and optionally how to reach object storage);
+   * without it they answer 502.
+   */
+  files?:
+    | Pick<
+        FilesBridgeOptions,
+        "taskRunId" | "claimToken" | "api" | "fetchObject"
+      >
+    | undefined;
   /** Defaults to {@link resolveMcpBridgeBindAddress} over `process.env`. */
   bindAddress?: string | undefined;
   /** Defaults to {@link createSdkMcpConnectionPool}. */
@@ -110,10 +125,14 @@ export async function openMcpBridgeSession(
   const store = input.store
     ? new StoreBridge({ ...input.store, logger: input.logger })
     : undefined;
+  const files = input.files
+    ? new FilesBridge({ ...input.files, logger: input.logger })
+    : undefined;
   const server = new McpBridgeServer({
     bridge,
     workItems,
     store,
+    files,
     token,
     bindAddress,
   });

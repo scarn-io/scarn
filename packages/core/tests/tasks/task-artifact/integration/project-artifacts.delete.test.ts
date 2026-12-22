@@ -136,7 +136,9 @@ const trackingObjectStore = (): {
         deletedKeys.push(key);
         return Promise.resolve();
       },
+      headObject: () => Promise.resolve(null),
       deletePrefix: () => Promise.resolve({ deletedCount: 0 }),
+      copyObject: () => Promise.resolve(null),
     },
   };
 };
@@ -151,7 +153,9 @@ const rejectingObjectStore = (): ObjectStore => ({
   getPresignedPutUrl: (key: string) =>
     Promise.resolve(`https://store.test/put/${key}`),
   deleteObject: () => Promise.reject(new Error("simulated S3 outage")),
+  headObject: () => Promise.resolve(null),
   deletePrefix: () => Promise.resolve({ deletedCount: 0 }),
+  copyObject: () => Promise.resolve(null),
 });
 
 describe("DELETE /projects/:projectId/artifacts", () => {

@@ -45,8 +45,8 @@ export type TaskRunSummary = {
 
 /**
  * What a run's work-item calls are checked against: the run's claim, with
- * `status` having the liveness clocks applied, and its Task's kind, grants
- * and work item.
+ * `status` having the liveness clocks applied, and its Task's kind, grants,
+ * work item and pipeline run.
  */
 export type TaskRunWorkItemAccess = {
   run: Pick<
@@ -60,7 +60,13 @@ export type TaskRunWorkItemAccess = {
   >;
   task: Pick<
     TaskEntity,
-    "id" | "projectId" | "workItemId" | "conversationId" | "kind" | "grants"
+    | "id"
+    | "projectId"
+    | "workItemId"
+    | "conversationId"
+    | "pipelineRunId"
+    | "kind"
+    | "grants"
   >;
 };
 
@@ -136,7 +142,7 @@ export type ExpiredTaskRun = {
 /** How many runs `listSummariesByTaskId` returns by default. */
 export const TASK_RUN_SUMMARY_LIMIT = 50;
 
-/** A counted store call's new total, or why it wasn't counted. */
+/** A counted store or Files call's new total, or why it wasn't counted. */
 export type StoreCallCountOutcome =
   | { ok: true; count: number }
   | { ok: false; reason: "limitReached" | "claimNotHeld" };
@@ -298,6 +304,17 @@ export type TaskRunRepo = {
    * resets to 0 whenever the run is claimed again.
    */
   countStoreCall(
+    taskRunId: UuidV7,
+    claimToken: string,
+    limit: number,
+    now: Date,
+    dbExecutor?: DbExecutor,
+  ): Promise<StoreCallCountOutcome>;
+  /**
+   * `countStoreCall` for project Files calls, against the run's own
+   * `filesCallCount`, which also resets whenever the run is claimed again.
+   */
+  countFilesCall(
     taskRunId: UuidV7,
     claimToken: string,
     limit: number,

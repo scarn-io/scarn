@@ -33,7 +33,7 @@ The agent is automatically given the step's input as default context — the ful
 | -------------- | -------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `key`          | `string`                                                                         | Yes      | Unique identifier for this step within the project                                                                                                                      |
 | `name`         | `string`                                                                         | Yes      | Human-readable display name                                                                                                                                             |
-| `version`      | `number`                                                                         | No       | Deprecated and ignored: the server numbers step versions. Push warns when it is set.                                                                                                                                          |
+| `version`      | `number`                                                                         | No       | Deprecated and ignored: the server numbers step versions. Push warns when it is set.                                                                                    |
 | `description`  | `string`                                                                         | No       | Brief description shown in the UI                                                                                                                                       |
 | `agentPrompt`  | `string \| ((context) => string)`                                                | Yes      | AI prompt given to the worker agent when executing this step                                                                                                            |
 | `input`        | `ZodType`                                                                        | No       | Zod schema for the args a pipeline passes when it calls the step                                                                                                        |
@@ -1073,14 +1073,14 @@ Adds an optional `$scarn_notifications_v1` array to the result, plus prompt text
 
 Each notification item has:
 
-| Field               | Type                                                                                | Required | Description                                                                 |
-| ------------------- | ----------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------- |
-| `kind`              | `"feedback_request" \| "status_update" \| "blocked" \| "result_ready" \| "warning"` | Yes      | The kind of notification                                                    |
-| `title`             | `string`                                                                            | Yes      | Short, human-readable title                                                 |
-| `body`              | `string`                                                                            | Yes      | Notification details                                                        |
-| `priority`          | `"low" \| "normal" \| "high" \| "urgent"`                                           | Yes      | How important the notification is                                           |
-| `suggestedChannels` | `("in_app" \| "work_item_platform_comment")[]`                                      | No       | In-app is always delivered; a comment draft waits for approval              |
-| `payload`           | `Record<string, unknown>`                                                           | No       | Kind-specific data. For `feedback_request`: `{ category, urgency }`         |
+| Field               | Type                                                                                | Required | Description                                                         |
+| ------------------- | ----------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------- |
+| `kind`              | `"feedback_request" \| "status_update" \| "blocked" \| "result_ready" \| "warning"` | Yes      | The kind of notification                                            |
+| `title`             | `string`                                                                            | Yes      | Short, human-readable title                                         |
+| `body`              | `string`                                                                            | Yes      | Notification details                                                |
+| `priority`          | `"low" \| "normal" \| "high" \| "urgent"`                                           | Yes      | How important the notification is                                   |
+| `suggestedChannels` | `("in_app" \| "work_item_platform_comment")[]`                                      | No       | In-app is always delivered; a comment draft waits for approval      |
+| `payload`           | `Record<string, unknown>`                                                           | No       | Kind-specific data. For `feedback_request`: `{ category, urgency }` |
 
 ### `Features.feedbackRequests()`
 
@@ -1441,7 +1441,7 @@ The worker resolves the step with `@scarn/sdk/code-step-lookup` from the SDK ins
 
 During a run the worker writes a temporary `.code-step-runner-<uuid>.mjs` next to `sourceFile` and removes it afterwards.
 
-`fn(input, { artifactsDir, fail })` also gets the absolute path of the step's artifacts folder. Write files there and return `Artifact.path("<relative path>")` in a `z.artifact` field to declare them (see [Returning a file from a code step](#returning-a-file-from-a-code-step)). `fail` fails the step with a named error (see [Failing with a named error](#failing-with-a-named-error)). A step that declares `mcps` also gets `mcp` (see [Calling MCP tools from a code step](#calling-mcp-tools-from-a-code-step)), and one with work item features on `project` gets `workItems` (see [Writing work items from a code step](#writing-work-items-from-a-code-step)).
+`fn(input, { artifactsDir, fail })` also gets the absolute path of the step's artifacts folder. Write files there and return `Artifact.path("<relative path>")` in a `z.artifact` field to declare them (see [Returning a file from a code step](#returning-a-file-from-a-code-step)). `fail` fails the step with a named error (see [Failing with a named error](#failing-with-a-named-error)). A step that declares `mcps` also gets `mcp` (see [Calling MCP tools from a code step](#calling-mcp-tools-from-a-code-step)), and one with work item features on `project` gets `workItems` (see [Writing work items from a code step](#writing-work-items-from-a-code-step)). Store features add `store` (see [Keep data between runs](#keep-data-between-runs)) and files features add `files` (see [Keep files between runs](#keep-files-between-runs)).
 
 See [`codeStep(options)`](/scarn/reference/sdk/#codestepoptions) for the full option table, including `errors`.
 
@@ -1797,6 +1797,165 @@ expect(store.entries().map((entry) => entry.version)).toEqual([2]);
 #### Managing the store by hand
 
 People can read and change the store too. **Settings → Store** on the project lists namespaces and entries, with each value's version, size, expiry and who wrote it last, and lets you edit a value's JSON or delete it. It also shows the project's entries and bytes against the plan's limits. From a terminal, use [`scarn store`](/scarn/reference/cli/#scarn-store): `list`, `get`, `set`, `rm`, `apply` and `usage`.
+
+### Keep files between runs
+
+The store holds small JSON values. For whole files, such as a weekly HTML report, a CSV export or a screenshot to compare against next time, a step uses the project's [Files](/scarn/guides/files/), the same folders people browse in the UI. A file written there is kept until someone deletes it, unlike run outputs under `/runs`, which expire.
+
+#### Grants cover a folder
+
+Declare each folder the step uses with a files feature. A grant covers the folder and everything below it: `/reports` covers `/reports/2026/weekly.html`, but not `/reports-old/a.html`. `path: "/"` covers the whole project, outside `/runs`.
+
+| Feature                                           | Gives                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------ |
+| `Features.files.read({ path })`                   | `list`, `stat`, `read`, `readText` and `readJson`            |
+| `Features.files.write({ path })`                  | The reads, plus `write` of new files only                    |
+| `Features.files.write({ path, overwrite: true })` | The reads, plus `write` that may also replace a file         |
+| `Features.files.delete({ path })`                 | Everything above, with `overwrite`, plus `delete` and `move` |
+
+An agent step takes the same features and uses the folders through Scarn tools instead of `context.files`: see [Files in agent steps](#files-in-agent-steps). Every call is also checked against the project role of the user whose worker runs the step: reading needs `files:read` and writing, moving or deleting `files:write`.
+
+```typescript
+import { codeStep, Features } from "@scarn/sdk/definitions/steps";
+import { renderReport } from "./render-report";
+import { github } from "./mcps";
+
+export const weeklyReport = codeStep({
+  key: "weekly-report",
+  name: "Write the weekly report",
+  mcps: { github },
+  features: [Features.files.write({ path: "/reports/weekly" })],
+  fn: async (_input, ctx) => {
+    const day = new Date().toISOString().slice(0, 10);
+    const closed = await ctx.mcp.github.search_issues({
+      query: "repo:acme/app is:issue is:closed",
+    });
+    const file = await ctx.files.write(
+      `/reports/weekly/${day}.html`,
+      renderReport(closed),
+    );
+    return { path: file.path, revision: file.revision };
+  },
+});
+```
+
+`ctx.files` is typed from the step's features: with only `read` it has no `write`, and only `delete` adds `delete` and `move`.
+
+| Method                                               | Needs    | Does                                                                                                                                                |
+| ---------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list(folder, { after?, limit?, sort?, q?, kind? })` | `read`   | One page of a folder, subfolders first, as `{ items, nextAfter }`. Pass `nextAfter` as `after` for the next page                                    |
+| `stat(path)`                                         | `read`   | The file, `{ path, revision, sizeBytes, contentType, updatedAt, … }`, or `null` when there is none                                                  |
+| `read(path)`                                         | `read`   | The file's bytes, as a `Uint8Array`                                                                                                                 |
+| `readText(path)`                                     | `read`   | The file decoded as UTF-8                                                                                                                           |
+| `readJson(path, schema?)`                            | `read`   | The file parsed as JSON, and checked against a zod `schema` when given                                                                              |
+| `write(path, data, { contentType?, ifRevision? })`   | `write`  | Writes a string (as UTF-8), `Uint8Array`, `ArrayBuffer` or `Blob`, and returns the file with its new revision. The type defaults from the extension |
+| `delete(paths, { ifRevision? })`                     | `delete` | Deletes one path or a list. Paths without a file are skipped. Returns `{ deleted, bytesFreed }`                                                     |
+| `move(from, to)`                                     | `delete` | Moves or renames a file, or a folder with everything in it, all or nothing. Needs `delete` on `from` and `write` on `to`                            |
+
+#### Create-only by default
+
+A `write` grant without `overwrite` only creates files. Writing to a path that already holds one writes nothing and throws a `FilesError` with code `FILES_ALREADY_EXISTS`. That keeps a step from silently replacing a file a person, or an earlier run, put there. `move` never replaces a file either, whatever the grants.
+
+Add `overwrite: true` when replacing is the point, such as a `latest.html` that always shows the newest report. A `delete` grant implies it.
+
+#### Name files by date instead of overwriting
+
+Often you don't need `overwrite` at all. Put the date, or the run's start time, in the file name, as the example above does with `/reports/weekly/2026-12-20.html`. Every run adds a file, earlier ones stay to compare against, and `list("/reports/weekly", { sort: "modified" })` finds the newest. There are no versions: an overwritten file's old contents are gone.
+
+If two runs could land on the same name, such as a retry on the same day, catch `FILES_ALREADY_EXISTS` and skip or pick another name.
+
+#### Conditional writes with `ifRevision`
+
+Every write bumps the file's `revision`. `ifRevision` makes a write conditional, as `ifVersion` does for the store:
+
+- `ifRevision: 0` writes only if no file is there.
+- Any other number writes only if the file is still at that revision, so you don't replace a change you haven't seen. This needs a grant that may overwrite.
+
+A mismatch writes nothing and throws a `FilesError` with code `FILES_REVISION_CONFLICT`. `delete` takes `ifRevision` too, with a single path.
+
+```typescript
+import { FilesError } from "@scarn/sdk/definitions/steps";
+
+const current = await ctx.files.stat("/reports/latest.html");
+try {
+  await ctx.files.write("/reports/latest.html", html, {
+    ifRevision: current?.revision ?? 0,
+  });
+} catch (error) {
+  if (error instanceof FilesError && error.code === "FILES_REVISION_CONFLICT") {
+    return { skipped: "someone else changed latest.html" };
+  }
+  throw error;
+}
+```
+
+#### Save outputs when the step succeeds
+
+A step that already writes its results as [outputs](#returning-a-file-from-a-code-step) can keep them in Files without calling `ctx.files` at all. `Features.files.saveOutputs({ from, to })` copies the outputs matching the glob `from` into the folder `to` once the run succeeds:
+
+```typescript
+features: [
+  Features.files.write({ path: "/reports/weekly", overwrite: true }),
+  Features.files.saveOutputs({ from: "report/**", to: "/reports/weekly" }),
+],
+```
+
+- `from` is relative to the step's outputs. `*` matches within one folder and `**` any number of folders. Bundle files count as outputs too.
+- Each output keeps its path below the part of `from` before the first wildcard: with `report/**`, `report/assets/app.css` is saved as `/reports/weekly/assets/app.css`. A `from` with no wildcard, such as `out/summary.md`, saves that one file into `to`.
+- The step needs a `Features.files.write` (or `delete`) grant covering `to`; without one, defining the step throws. Existing files are replaced only when that grant has `overwrite: true`.
+- It works on code and agent steps, and only for a run that succeeds. No matching output saves nothing.
+- The save is all or nothing. If it fails, for example because a file exists and the grant can't overwrite it, or the project is out of storage, nothing is saved and the run fails with `Scarn.FilesSaveFailed`. The underlying code, such as `FILES_ALREADY_EXISTS`, is in the error's cause. `retry` and `catch` can name it like any other [built-in error](/scarn/guides/pipelines/#errors-retries-and-timeouts).
+
+#### Writes are kept
+
+As with the store, every write, move and delete commits when the call returns, and is kept even if the step later throws or the run fails. Write the files a later step depends on last, or name them so a retry can find and skip them.
+
+#### Limits and errors
+
+| Limit                            | Value                                           | Error                                                |
+| -------------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
+| File size                        | 100 MiB                                         | `FILES_FILE_TOO_LARGE`                               |
+| Files calls per Task run attempt | 2,000                                           | `FILES_RUN_CALL_LIMIT`                               |
+| Files in one `move`              | 10,000                                          | `FILES_MOVE_TOO_LARGE`                               |
+| Files per project, storage       | See [Files limits](/scarn/guides/files/#limits) | `FILES_PROJECT_FULL`, `USAGE_LIMIT_EXCEEDED_STORAGE` |
+
+Every refusal throws `FilesError`, a [`StepError`](#failing-with-a-named-error) named `Scarn.StepFailed`, and changes nothing. `err.code` tells refusals apart: besides the codes above, `FILES_ALREADY_EXISTS`, `FILES_REVISION_CONFLICT`, `FILES_NOT_FOUND` (from `read`), `FILES_GRANT_MISSING` (no grant covers the path), `FILES_INVALID_PATH` and `FILES_RESERVED_PATH` (anything under `/runs`). Usage refusals also set `err.current` and `err.limit`.
+
+#### Files in agent steps
+
+An agent step with files features gets Scarn tools for the folders they name, and its prompt lists the folders and the tools:
+
+| Tool                   | Registered with     | Does                                                                                                                                           |
+| ---------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scarn-files-list`     | Any files feature   | Lists a folder, up to 5 levels deep, with sizes, revisions and last modified                                                                   |
+| `scarn-files-read`     | Any files feature   | Returns a text file's lines (capped at 50,000 characters) and its revision; a binary file returns only its details                             |
+| `scarn-files-download` | Any files feature   | Copies a file into the agent's worktree, by default to `.scarn/files/<path>`; never outside the worktree, never over a local file unless asked |
+| `scarn-files-write`    | `write` or `delete` | Writes text, or a file from the worktree; creates only, unless it passes the `ifRevision` it read and a grant allows replacing                 |
+| `scarn-files-move`     | `delete`            | Moves a file or folder                                                                                                                         |
+| `scarn-files-delete`   | `delete`            | Deletes files, optionally only at an `ifRevision`                                                                                              |
+
+The API checks every call against the step's grants, as for a code step, and an agent's writes are kept at once too.
+
+#### Testing with fake files
+
+Outside a run, every `ctx.files` call throws `FilesError` with code `FILES_UNAVAILABLE`. To unit test `fn`, pass `createFakeFiles(features, { files?, now? })` as `files`. It takes the step's own features, so it has the same methods, and it checks the same grants, create-only writes, revisions, paths and size limit as the real Files. `files` seeds what the project already holds, `.files()` returns every stored file and `.text(path)` one file's text:
+
+```typescript
+import { createFakeFiles, failStep } from "@scarn/sdk/definitions/steps";
+
+const files = createFakeFiles(features, {
+  files: [
+    { path: "/reports/weekly/2026-12-13.html", data: "<h1>Last week</h1>" },
+  ],
+});
+await weeklyFn(
+  {},
+  { artifactsDir: "/tmp/artifacts", fail: failStep, mcp, files },
+);
+expect(files.files().map((file) => file.path)).toContain(
+  "/reports/weekly/2026-12-20.html",
+);
+```
 
 ### Failing with a named error
 

@@ -90,3 +90,41 @@ export type StepDefinitionToolCall = {
     output: StoredJsonSchema | null;
   };
 };
+
+/**
+ * An `mcp_tool` step calls one tool with no LLM: it needs a tool call naming
+ * a server and a tool, and a result schema, and has no prompt or entrypoint.
+ * The one-server rule needs the step's MCP servers, which live on its
+ * execution config: see `assertToolCallFitsMcpServers`.
+ */
+export const assertMcpToolStepShape = (props: {
+  toolCallJson?: StepDefinitionToolCall | null | undefined;
+  prompt?: string | null | undefined;
+  resultSchemaJson: unknown;
+}) => {
+  const toolCall = props.toolCallJson;
+  if (!toolCall) {
+    throw new CoreValidationError(
+      "Step definition of kind 'mcp_tool' requires toolCallJson",
+      "STEP_DEFINITION_TOOL_CALL_REQUIRED",
+    );
+  }
+  if (!toolCall.server.trim() || !toolCall.tool.trim()) {
+    throw new CoreValidationError(
+      "Step definition toolCallJson must name a server and a tool",
+      "STEP_DEFINITION_TOOL_CALL_INVALID",
+    );
+  }
+  if (props.prompt?.trim()) {
+    throw new CoreValidationError(
+      "Step definition of kind 'mcp_tool' must not have a prompt",
+      "STEP_DEFINITION_PROMPT_NOT_ALLOWED",
+    );
+  }
+  if (props.resultSchemaJson === null) {
+    throw new CoreValidationError(
+      "Step definition of kind 'mcp_tool' requires a result schema",
+      "STEP_DEFINITION_RESULT_SCHEMA_REQUIRED",
+    );
+  }
+};

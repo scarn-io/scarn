@@ -126,7 +126,9 @@ const fakeObjectStore = (
       getObjectStream: () => Promise.resolve(null),
       putObject: () => Promise.resolve({ sizeBytes: 0 }),
       deleteObject: () => Promise.resolve(),
+      headObject: () => Promise.resolve(null),
       deletePrefix: () => Promise.resolve({ deletedCount: 0 }),
+      copyObject: () => Promise.resolve(null),
     },
   };
 };

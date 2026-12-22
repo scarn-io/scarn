@@ -280,6 +280,7 @@ const context = (
   overrides: Partial<RequestAccessContext> = {},
 ): RequestAccessContext => ({
   grants: [],
+  filesGrants: [],
   repoWrite: false,
   conversationId: null,
   ...overrides,

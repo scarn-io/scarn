@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { filesGrantSchema } from "./files-grant";
 
 /** Labels on a work item: at most 50, each trimmed, non-empty and at most 200 chars. */
 export const labelsSchema = z.array(z.string().trim().min(1).max(200)).max(50);
@@ -153,11 +154,14 @@ export const grantSchema = z.discriminatedUnion("resource", [
   pipelineDraftCreateGrantSchema,
   repoWriteGrantSchema,
   storeGrantSchema,
+  filesGrantSchema,
 ]);
 
 export type Grant = z.infer<typeof grantSchema>;
 /** A grant on a namespace of the project's store. */
 export type StoreResourceGrant = z.infer<typeof storeGrantSchema>;
+/** A grant on a folder of the project's Files. */
+export type FilesResourceGrant = z.infer<typeof filesGrantSchema>;
 /** A grant on work items. */
 export type WorkItemGrant = z.infer<typeof workItemGrantSchema>;
 /** The `pipelineDraft:create` grant on `project`. */
@@ -224,14 +228,42 @@ export const storeGrantsOf = (
   return [...byNamespace].map(([namespace, action]) => ({ action, namespace }));
 };
 
+/** Whether `grant` is on a folder of the project's Files. */
+export const isFilesResourceGrant = (
+  grant: Grant,
+): grant is FilesResourceGrant => grant.resource === "files";
+
+/** The files grants among `grants`, as `{ action, path, overwrite? }`. */
+export const filesGrantsOf = (
+  grants: readonly Grant[],
+): {
+  action: "read" | "write" | "delete";
+  path: string;
+  overwrite?: boolean;
+}[] =>
+  grants.filter(isFilesResourceGrant).map((grant) => ({
+    action: grant.action,
+    path: grant.path,
+    ...(grant.action === "write" && grant.overwrite !== undefined
+      ? { overwrite: grant.overwrite }
+      : {}),
+  }));
+
+const overwriteOf = (grant: Grant): boolean =>
+  grant.resource === "files" &&
+  grant.action === "write" &&
+  grant.overwrite === true;
+
 /**
  * A grant's `(resource, action, scope, keyPrefix)`; a store grant's
- * `(resource, action, namespace)`.
+ * `(resource, action, namespace)`; a files grant's `(resource, action, path)`.
  */
 export const grantKey = (grant: Grant) =>
   grant.resource === "store"
     ? `store:${grant.action}:${grant.namespace}`
-    : `${grant.resource}:${grant.action}:${grant.scope}:${"keyPrefix" in grant ? (grant.keyPrefix ?? "") : ""}`;
+    : grant.resource === "files"
+      ? `files:${grant.action}:${grant.path}`
+      : `${grant.resource}:${grant.action}:${grant.scope}:${"keyPrefix" in grant ? (grant.keyPrefix ?? "") : ""}`;
 
 /** At most one grant per `(resource, action, scope, keyPrefix)`. */
 export const grantsSchema = z
@@ -267,6 +299,8 @@ export const mergeGrants = (
     const existing = merged.get(key);
     if (existing === undefined) {
       merged.set(key, { ...grant });
+    } else if (overwriteOf(grant) && !overwriteOf(existing)) {
+      merged.set(key, { ...existing, overwrite: true } as Grant);
     } else if ("labels" in existing && existing.labels !== undefined) {
       const labels = unionLabels(
         existing.labels,
@@ -298,7 +332,10 @@ export const grantsNotHeld = (
   const heldByKey = new Map(held.map((grant) => [grantKey(grant), grant]));
   return requested.flatMap((grant): Grant[] => {
     const existing = heldByKey.get(grantKey(grant));
-    if (existing === undefined) {
+    if (
+      existing === undefined ||
+      (overwriteOf(grant) && !overwriteOf(existing))
+    ) {
       return [{ ...grant }];
     }
     const heldLabels = "labels" in existing ? existing.labels : undefined;
@@ -316,8 +353,10 @@ export const grantsNotHeld = (
 
 /**
  * Why `grants` don't fit a step of `kind`, one message per grant; empty when
- * they do. A `code` step may hold only `read`, `create` and `update` on
- * `project`; other steps may not hold `update` on `project`, which only code
+ * they do. Store grants are for `code` steps only; files grants for `code`
+ * and agent steps (`agent`, stored as `user_defined` on a step definition).
+ * A `code` step may hold only `read`, `create` and `update` on `project`;
+ * other steps may not hold `update` on `project`, which only code
  * steps use. No step lists the repo grant: a Task holds it when its step's
  * repo is `readWrite`.
  */
@@ -336,6 +375,13 @@ export const grantKindRefusals = (
         ? []
         : [
             `Only a 'code' step may hold ${grant.action} on store; a '${kind}' step may not`,
+          ];
+    }
+    if (grant.resource === "files") {
+      return kind === "code" || kind === "agent" || kind === "user_defined"
+        ? []
+        : [
+            `Only a 'code' or 'agent' step may hold ${grant.action} on files; a '${kind}' step may not`,
           ];
     }
     if (kind === "code") {
@@ -391,8 +437,9 @@ export const workItemScopedGrants = (
  *
  * - On a work item: the step's grants plus `read` on `self`, which every such
  *   Task has.
- * - With no work item (a scheduled Task, a chat): only the `project` grants
- *   and the repo grant, since there is no work item `self` or `children`.
+ * - With no work item (a scheduled Task, a chat): only the `project`, repo,
+ *   store and files grants, since there is no work item `self` or
+ *   `children`.
  */
 export const taskGrants = (
   stepGrants: readonly Grant[],
@@ -404,6 +451,7 @@ export const taskGrants = (
         (grant) =>
           grant.resource === "repo" ||
           grant.resource === "store" ||
+          grant.resource === "files" ||
           grant.scope === "project",
       )
       .map((grant) => ({ ...grant }));

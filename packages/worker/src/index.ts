@@ -243,6 +243,11 @@ export type {
 } from "./artifacts/artifact-store/domain/artifact-store";
 export { DefaultOpencodeStepRunner } from "./work/task-run/infra/opencode-step-runner";
 export {
+  mcpBridgeStepEnv,
+  openMcpBridgeSession,
+} from "./runtime/mcp-bridge/infra";
+export type { TaskRunFilesApi } from "./work/task-run/contracts/task-run-files-api";
+export {
   processProjectWork,
   runProjectWork,
 } from "./work/task-run/application/run-project-work";

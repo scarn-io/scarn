@@ -142,7 +142,7 @@ describe("renderCustomSetup", () => {
     }, 30_000);
   }
 
-  test("renders MCP servers, env vars, schemas and work item grants", async () => {
+  test("renders MCP servers, env vars, schemas, work item and files grants", async () => {
     const step = defineStep({
       key: "rt-triage",
       name: "Triage",
@@ -176,6 +176,12 @@ describe("renderCustomSetup", () => {
       features: [
         Features.workItems.comment({ scope: "self" }),
         Features.workItems.label({ scope: "self", labels: ["triaged", "bug"] }),
+        Features.files.read({ path: "/inputs" }),
+        Features.files.write({ path: "/reports", overwrite: true }),
+        Features.files.saveOutputs({
+          from: "report/**",
+          to: "/reports/weekly",
+        }),
       ],
       mcps: {
         browser: defineMcp({

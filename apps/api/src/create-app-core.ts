@@ -52,7 +52,10 @@ import { createSecretRoutes } from "./http/routes/secrets";
 import { createProjectSecretRoutes } from "./http/routes/project-secrets";
 import { createEnvironmentRoutes } from "./http/routes/environments";
 import { createConcurrencyGroupRoutes } from "./http/routes/concurrency-groups";
+import { createProjectFilesRoutes } from "./http/routes/project-files";
+import { createProjectFilesSearchRoutes } from "./http/routes/project-files-search";
 import { createProjectStoreRoutes } from "./http/routes/project-store";
+import { createTaskRunFilesRoutes } from "./http/routes/task-run-files";
 import { createTaskRunStoreRoutes } from "./http/routes/task-run-store";
 import { createManagedMcpOAuthRoutes } from "./http/routes/managed-mcp-oauth";
 import { createManagedMcpConnectionRoutes } from "./http/routes/managed-mcp-connections";
@@ -158,7 +161,10 @@ const createSecretAndConnectionRoutes = (appContext: CoreAppContext) =>
     .use(
       new Elysia()
         .use(createProjectStoreRoutes(appContext))
-        .use(createTaskRunStoreRoutes(appContext)),
+        .use(createTaskRunStoreRoutes(appContext))
+        .use(createProjectFilesRoutes(appContext))
+        .use(createProjectFilesSearchRoutes(appContext))
+        .use(createTaskRunFilesRoutes(appContext)),
     )
     .use(createTaskRunEnvironmentRoutes(appContext))
     .use(createTaskRunManagedLaunchRoutes(appContext))

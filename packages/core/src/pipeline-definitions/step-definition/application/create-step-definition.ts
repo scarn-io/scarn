@@ -84,6 +84,7 @@ export const createStepDefinition = async (
       concurrencyGroups: parsedInput.concurrencyGroups,
       logArchive: parsedInput.logs?.archive,
       grantRequests: parsedInput.grantRequests,
+      saveOutputs: parsedInput.saveOutputs,
       createdByUserId: userAuthz ? versionAuthorId(userAuthz.actorId) : null,
       taskExecutionConfigId: config?.id ?? null,
       status: parsedInput.status,

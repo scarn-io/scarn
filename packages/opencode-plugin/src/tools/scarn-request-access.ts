@@ -3,16 +3,19 @@ import path from "node:path";
 import type { Info as ToolInfo } from "@opencode/plugin/promise/tool";
 import {
   buildGrantRequestPath,
+  filesGrantSchema,
   grantRequestSchema,
   grantSchema,
   repoWriteGrantSchema,
   type GrantRequest,
   type RequestedGrant,
 } from "@scarn/sdk/contracts/grant-request";
+import { filesGrantsCover } from "@scarn/sdk/definitions/steps/files-limits";
 import { grantSentence } from "@scarn/sdk/definitions/steps/work-item-features";
 import {
   loadCurrentExecutionInfo,
   type CurrentExecutionInfo,
+  type FilesGrant,
   type Grant,
   type GrantAction,
   type GrantScope,
@@ -63,23 +66,30 @@ const REPO_WRITE_SENTENCE = "Push to the project's repo.";
 
 const REPO_WRITE_LINE = `- \`write\` on \`repo\` (\`resource: "repo"\`, scope \`self\`): ${REPO_WRITE_SENTENCE} Ask for it when you need to push and can't.`;
 
+const FILES_LINES: readonly string[] = [
+  '- `read`, `write` or `delete` on a folder of the project\'s Files (`resource: "files"`, a `path` such as `/reports` or `/`, no `scope`): the folder and everything below it, outside `/runs`. `read` lists and reads files. `write` also creates new files; add `overwrite: true` to replace existing ones too. `delete` also moves, replaces and deletes files.',
+];
+
 /** What the run knows about itself that decides what it may ask for. */
 export type RequestAccessContext = Pick<
   CurrentExecutionInfo,
-  "grants" | "repoWrite" | "conversationId"
+  "grants" | "filesGrants" | "repoWrite" | "conversationId"
 >;
 
 /**
  * What the agent may ask for: a chat only the repo grant, its work item
  * access coming from its chat config; any other Task the work item grants
- * in `REQUESTABLE` too. The repo grant only while it isn't held.
+ * in `REQUESTABLE` and files grants too. The repo grant only while it isn't
+ * held.
  */
 export function requestableGrants(context: RequestAccessContext): {
   workItems: boolean;
+  files: boolean;
   repo: boolean;
 } {
   return {
     workItems: context.conversationId === null,
+    files: context.conversationId === null,
     repo: !context.repoWrite,
   };
 }
@@ -87,7 +97,7 @@ export function requestableGrants(context: RequestAccessContext): {
 /** Whether the agent has anything left to ask for. */
 export function canRequestAccess(context: RequestAccessContext): boolean {
   const offered = requestableGrants(context);
-  return offered.workItems || offered.repo;
+  return offered.workItems || offered.files || offered.repo;
 }
 
 const TASK_INTRO =
@@ -103,6 +113,7 @@ export function requestAccessDescription(
   const offered = requestableGrants(context);
   const held = [
     ...context.grants.map(grantSentence),
+    ...context.filesGrants.map(grantSentence),
     ...(context.repoWrite ? [REPO_WRITE_SENTENCE] : []),
   ];
   return [
@@ -117,6 +128,7 @@ export function requestAccessDescription(
           'Work item grants take `resource: "workItem"`, the default. `create` on `project` may also take a `keyPrefix`.',
         ]
       : []),
+    ...(offered.files ? FILES_LINES : []),
     "",
     "You already hold:",
     ...(held.length === 0
@@ -133,7 +145,51 @@ type GrantInput = {
   scope?: unknown;
   labels?: unknown;
   keyPrefix?: unknown;
+  path?: unknown;
+  overwrite?: unknown;
 };
+
+/** Whether `held` already cover all `grant` allows on its folder. */
+function filesGrantHeld(
+  held: readonly FilesGrant[],
+  grant: FilesGrant,
+): boolean {
+  if (grant.action === "delete") {
+    return filesGrantsCover(held, "delete", grant.path);
+  }
+  if (grant.action === "write") {
+    return filesGrantsCover(
+      held,
+      grant.overwrite === true ? "overwrite" : "write",
+      grant.path,
+    );
+  }
+  return filesGrantsCover(held, "read", grant.path);
+}
+
+function parseRequestedFilesGrant(
+  entry: GrantInput,
+  index: number,
+  context: RequestAccessContext,
+): FilesGrant | string {
+  if (!requestableGrants(context).files) {
+    return invalidInputMessage(
+      "A chat may only ask for write on repo; it can't use project files.",
+    );
+  }
+  const parsed = filesGrantSchema.safeParse(entry);
+  if (!parsed.success) {
+    return notAskable(
+      index,
+      parsed.error.issues.map((issue) => issue.message).join("; "),
+    );
+  }
+  const grant = parsed.data;
+  if (filesGrantHeld(context.filesGrants, grant)) {
+    return `You already hold this: ${grantSentence(grant)} Ask only for what you don't have.`;
+  }
+  return grant;
+}
 
 /** Whether `held` already covers all of `grant`, so the server would drop it. */
 function isHeld(held: readonly Grant[], grant: Grant): boolean {
@@ -183,8 +239,14 @@ function parseRequestedGrant(
       ? `You already hold this: ${REPO_WRITE_SENTENCE} Ask only for what you don't have.`
       : parsed.data;
   }
+  if (entry.resource === "files") {
+    return parseRequestedFilesGrant(entry, index, context);
+  }
   if (entry.resource !== undefined && entry.resource !== "workItem") {
-    return notAskable(index, '`resource` must be "workItem" or "repo".');
+    return notAskable(
+      index,
+      '`resource` must be "workItem", "files" or "repo".',
+    );
   }
   if (!requestableGrants(context).workItems) {
     return invalidInputMessage(
@@ -277,7 +339,10 @@ export function createScarnRequestAccessTool(
           items: {
             type: "object",
             properties: {
-              resource: { type: "string", enum: ["workItem", "repo"] },
+              resource: {
+                type: "string",
+                enum: ["workItem", "files", "repo"],
+              },
               action: {
                 type: "string",
                 enum: [
@@ -289,13 +354,24 @@ export function createScarnRequestAccessTool(
                   "close",
                   "create",
                   "write",
+                  "delete",
                 ],
               },
               scope: { type: "string", enum: ["self", "children", "project"] },
               labels: { type: "array", items: { type: "string" } },
               keyPrefix: { type: "string" },
+              path: {
+                type: "string",
+                description:
+                  "For a files grant: the folder, such as /reports or /.",
+              },
+              overwrite: {
+                type: "boolean",
+                description:
+                  "For a files write grant: also replace existing files.",
+              },
             },
-            required: ["action", "scope"],
+            required: ["action"],
           },
         },
       },

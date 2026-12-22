@@ -61,5 +61,8 @@ export const stepDefinitionToUpsertBody = (
     grant.resource === "repo" ? [] : [{ ...grant }],
   ),
   grantRequests: step.grantRequests,
+  ...(step.saveOutputs.length === 0
+    ? {}
+    : { saveOutputs: step.saveOutputs.map((rule) => ({ ...rule })) }),
   status: step.status,
 });

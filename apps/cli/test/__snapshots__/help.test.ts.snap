@@ -9,6 +9,8 @@ Commands:
   scarn automations <command>  List, enable, disable, run, attach and detach
                                automations
   scarn connections <command>  Manage the project's managed MCP connections
+  scarn files <command>        Browse, read and write the project's files and
+                               run outputs
   scarn hello [name]           Print a friendly greeting
   scarn inbox                  Show what waits on you: questions, decisions,
                                Tasks, comment drafts and notifications
@@ -158,6 +160,40 @@ Commands:
                                          names it reads and each option's choice
                                          and where it came from. Never prints a
                                          key.
+
+Options:
+      --help                 Show help                                 [boolean]
+      --version              Show version number                       [boolean]
+      --envFile, --env-file  Path to an env file to load (defaults to .env)
+                                                                        [string]
+  -v, --verbose              Show full diagnostic logs alongside the UI
+                                                      [boolean] [default: false]
+"
+`;
+
+exports[`scarn --help scarn files --help 1`] = `
+"scarn files <command>
+
+Browse, read and write the project's files and run outputs
+
+Commands:
+  scarn files ls [folder]         List a folder (default /); /runs/... browses
+                                  run outputs by name, in UTC
+  scarn files get <path>          Download a file, or a run output under /runs,
+                                  to --out or ./<file name>
+  scarn files find <query>        Find files and run outputs whose path contains
+                                  <query>, ignoring case, and text files whose
+                                  content holds its words
+  scarn files put <local> <path>  Upload a local file to a path; refuses to
+                                  replace a file without --overwrite
+  scarn files save <id> <path>    Copy a run output (artifact, or bundle with
+                                  --bundle) into Files; refuses to replace a
+                                  file without --overwrite
+  scarn files mv <from> <to>      Move or rename a file or folder, with
+                                  everything under it; never replaces a file
+  scarn files rm <paths..>        Delete files; paths without a file are skipped
+  scarn files usage               Show the project's files and bytes against the
+                                  plan's limits
 
 Options:
       --help                 Show help                                 [boolean]

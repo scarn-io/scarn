@@ -71,6 +71,31 @@ describe("buildGrantRequestDecisionText", () => {
     );
   });
 
+  concurrentTest("files grants are named whether granted or not", () => {
+    const readInputs: Grant = {
+      resource: "files",
+      action: "read",
+      path: "/inputs",
+    };
+    const writeReports: Grant = {
+      resource: "files",
+      action: "write",
+      path: "/reports",
+    };
+    expect(
+      buildGrantRequestDecisionText(
+        decided([readInputs, writeReports], [readInputs]),
+        "alex",
+      ),
+    ).toBe(
+      [
+        "alex answered your access request.",
+        "Granted:\n\nProject files: Read project files under `/inputs`.",
+        "Not granted: Read project files and create new ones under `/reports`.",
+      ].join("\n\n"),
+    );
+  });
+
   concurrentTest("denying shows no Granted section", () => {
     expect(
       buildGrantRequestDecisionText(

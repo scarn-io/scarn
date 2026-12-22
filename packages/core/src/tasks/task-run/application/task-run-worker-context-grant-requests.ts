@@ -9,6 +9,7 @@ import type { GrantRequest } from "@scarn/core/tasks/grant-request/domain/grant-
 import {
   grantsNotHeld,
   holdsRepoWrite,
+  isFilesResourceGrant,
   isWorkItemGrant,
 } from "@scarn/core/tasks/task/domain/grants";
 import type { TaskRunEntity } from "../domain/task-run-entity";
@@ -42,12 +43,17 @@ export const buildGrantRequestDecisionText = (
   }
   const allApproved = request.approved ?? [];
   const allDenied = grantsNotHeld(allApproved, request.requested);
+  const approvedFiles = allApproved.filter(isFilesResourceGrant);
   const approved = [
     ...allApproved.filter(isWorkItemGrant).map(workItemPrompt),
+    ...(approvedFiles.length === 0
+      ? []
+      : [["Project files:", ...approvedFiles.map(grantSentence)].join(" ")]),
     ...(holdsRepoWrite(allApproved) ? [REPO_WRITE_GRANTED_TEXT] : []),
   ];
   const denied = [
     ...allDenied.filter(isWorkItemGrant).map(grantSentence),
+    ...allDenied.filter(isFilesResourceGrant).map(grantSentence),
     ...(holdsRepoWrite(allDenied) ? [REPO_WRITE_DENIED_TEXT] : []),
   ];
   return [

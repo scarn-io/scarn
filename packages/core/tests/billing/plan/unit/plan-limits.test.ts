@@ -93,6 +93,26 @@ describe("plan limits", () => {
     ).toBe(true);
   });
 
+  concurrentTest(
+    "allowsProjectFiles is true while the files fit the project cap",
+    () => {
+      const limits = PlanLimits.for("free");
+
+      expect(limits.maxProjectFilesPerProject).toBe(5_000);
+      expect(limits.allowsProjectFiles(0, 5_000)).toBe(true);
+      expect(limits.allowsProjectFiles(4_999, 1)).toBe(true);
+      expect(limits.allowsProjectFiles(5_000, 0)).toBe(true);
+      expect(limits.allowsProjectFiles(5_000, 1)).toBe(false);
+      expect(limits.allowsProjectFiles(4_990, 11)).toBe(false);
+    },
+  );
+
+  concurrentTest("allowsProjectFiles has no cap on the unlimited plan", () => {
+    expect(
+      PlanLimits.for("unlimited").allowsProjectFiles(1_000_000, 1_000_000),
+    ).toBe(true);
+  });
+
   concurrentTest("throws CoreValidationError for an unknown plan id", () => {
     expect(() => PlanLimits.for("enterprise" as PlanId)).toThrow(
       CoreValidationError,
@@ -118,6 +138,7 @@ describe("unlimited plan limits", () => {
       maxStorageBytes: null,
       maxSignalTokensPerMonth: null,
       maxStoreEntriesPerProject: null,
+      maxProjectFilesPerProject: null,
     });
   });
 

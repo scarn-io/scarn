@@ -18,11 +18,6 @@ export function basename(relativeStorePath: string): string {
  * surfaced separately: an "Expired" chip and dimmed row (keyed off
  * `storeRef === null`) in the list, and a distinct download-time error
  * message from the hook (see `use-task-run-artifacts.ts`).
- *
- * Typed against a `Pick` of `ArtifactContract` (rather than the full
- * contract) so it also accepts `ProjectArtifactContract` — a strict superset
- * that adds `nodeKey` — without a cast, for reuse by
- * `project-artifacts-panel.tsx`.
  */
 export function formatArtifactMeta(
   artifact: Pick<ArtifactContract, "sizeBytes" | "contentType">,

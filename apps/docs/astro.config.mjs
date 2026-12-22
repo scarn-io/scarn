@@ -207,7 +207,10 @@ export default defineConfig({
             },
             { label: "Set up chats", slug: "how-to/chats" },
             { label: "Ask @scarn in Slack", slug: "how-to/slack" },
-            { label: "Start automations from GitHub", slug: "how-to/github-events" },
+            {
+              label: "Start automations from GitHub",
+              slug: "how-to/github-events",
+            },
             {
               label: "Run a pipeline on any work item",
               slug: "how-to/run-on-a-work-item",
@@ -236,6 +239,7 @@ export default defineConfig({
               label: "Shareable HTML bundles",
               slug: "guides/artifact-bundles",
             },
+            { label: "Files", slug: "guides/files" },
             { label: "Environments", slug: "guides/environments" },
             { label: "Project secrets", slug: "guides/secrets" },
             { label: "Building Pipelines", slug: "guides/pipelines" },

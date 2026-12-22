@@ -24,7 +24,9 @@ const trackingObjectStore = () => {
       deletedKeys.push(key);
       return Promise.resolve();
     },
+    headObject: () => Promise.resolve(null),
     deletePrefix: () => Promise.resolve({ deletedCount: 0 }),
+    copyObject: () => Promise.resolve(null),
   };
   return { store, deletedKeys };
 };

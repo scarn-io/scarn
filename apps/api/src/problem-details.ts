@@ -24,6 +24,17 @@ import {
   StoreRunCallLimitError,
   StoreWritesRefusedError,
 } from "@scarn/core/store/store-entry/domain/store-entry";
+import {
+  FilesAlreadyExistsError,
+  FilesFileTooLargeError,
+  FilesMoveTooLargeError,
+  FilesNotFoundError,
+  FilesProjectFullError,
+  FilesRevisionConflictError,
+  FilesRunCallLimitError,
+  FilesSizeMismatchError,
+  FilesUploadNotFoundError,
+} from "@scarn/core/files/project-file/domain/project-file";
 import { ConcurrencyGroupInUseError } from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-in-use-error";
 import { ConcurrencyGroupScopeChangedError } from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-scope-changed-error";
 import { EnvironmentInUseError } from "@scarn/core/pipeline-definitions/environment/domain/environment-in-use-error";
@@ -256,7 +267,7 @@ function describeProblem(error: unknown): Problem {
 
 /** Only client-facing validation errors, store refusals (`{ current,
  * limit }` for a full project or a usage cap, `{ limit }` for a run's call
- * limit), concurrency group drops (`meta.group`
+ * limit), Files refusals (path, revisions, sizes, limits), concurrency group drops (`meta.group`
  * `{ kind, name, scope }` naming the full group, `meta.heldBy` its holders'
  * Task IDs, plus `meta.stepKey` / `meta.scheduleId` for a step / schedule
  * group), scope changes and in-use deletes, builder bundle conflicts
@@ -297,11 +308,28 @@ function getPublicErrorMeta(error: unknown): ApiErrorResponse["meta"] {
     error instanceof ManagedRelayError ||
     error instanceof ManagedLoopbackCompletionFailedError ||
     error instanceof StoreProjectFullError ||
-    error instanceof StoreRunCallLimitError
+    error instanceof StoreRunCallLimitError ||
+    isFilesRefusal(error)
     ? error.meta
     : error instanceof UsageLimitExceededError
       ? getUsageLimitMeta(error)
       : undefined;
+}
+
+/** Files refusals' meta holds only the caller's own paths, revisions and limits. */
+// eslint-disable-next-line local/no-unknown-parameter-type
+function isFilesRefusal(error: unknown): error is CoreError {
+  return (
+    error instanceof FilesAlreadyExistsError ||
+    error instanceof FilesRevisionConflictError ||
+    error instanceof FilesNotFoundError ||
+    error instanceof FilesUploadNotFoundError ||
+    error instanceof FilesFileTooLargeError ||
+    error instanceof FilesProjectFullError ||
+    error instanceof FilesMoveTooLargeError ||
+    error instanceof FilesRunCallLimitError ||
+    error instanceof FilesSizeMismatchError
+  );
 }
 
 /** A usage refusal's kind, period and `{ current, limit }`, without the org's ID. */

@@ -2,6 +2,7 @@ import { and, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
+  projectFiles,
   projects,
   projectStoreEntries,
   taskArtifacts,
@@ -114,6 +115,16 @@ export class DrizzleStorageUsageReader implements StorageUsageReader {
       .where(and(isNotNull(projects.orgId), inOrg, liveStoreEntry(now)))
       .groupBy(projects.orgId);
 
+    const fileRows = await db
+      .select({
+        orgId: projects.orgId,
+        bytes: sql<string>`coalesce(sum(${projectFiles.sizeBytes}), 0)`,
+      })
+      .from(projectFiles)
+      .innerJoin(projects, eq(projectFiles.projectId, projects.id))
+      .where(and(isNotNull(projects.orgId), inOrg))
+      .groupBy(projects.orgId);
+
     // Merge the per-org sums: an org may appear in any subset of the lists.
     // Union the org ids and add the byte totals, defaulting a missing side to
     // 0. `isNotNull(projects.orgId)` in every WHERE clause guarantees every
@@ -125,6 +136,7 @@ export class DrizzleStorageUsageReader implements StorageUsageReader {
       ...artifactRows,
       ...sessionRows,
       ...storeRows,
+      ...fileRows,
     ]) {
       const previous = totalBytesByOrgId.get(row.orgId) ?? 0;
       totalBytesByOrgId.set(row.orgId, previous + Number(row.bytes));
@@ -200,11 +212,20 @@ export class DrizzleStorageUsageReader implements StorageUsageReader {
       .innerJoin(projects, eq(projectStoreEntries.projectId, projects.id))
       .where(and(eq(projects.orgId, orgId), liveStoreEntry(now)));
 
+    const [fileRow] = await db
+      .select({
+        bytes: sql<string>`coalesce(sum(${projectFiles.sizeBytes}), 0)`,
+      })
+      .from(projectFiles)
+      .innerJoin(projects, eq(projectFiles.projectId, projects.id))
+      .where(eq(projects.orgId, orgId));
+
     return {
       artifactBytes: Number(artifactRow?.bytes ?? 0),
       logBytes: Number(logRow?.bytes ?? 0),
       sessionBytes: Number(sessionRow?.bytes ?? 0),
       storeBytes: Number(storeRow?.bytes ?? 0),
+      filesBytes: Number(fileRow?.bytes ?? 0),
     };
   }
 }

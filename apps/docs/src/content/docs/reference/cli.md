@@ -1262,6 +1262,98 @@ scarn store usage
 
 ---
 
+## `scarn files`
+
+Browse, read and write the project's files, and browse the outputs Task runs wrote under the read-only `/runs`. Every subcommand prints text by default; `--json` prints the API response as one JSON document. Every subcommand accepts `--project <owner/slug>` (defaults to `project` in `.scarn/scarn.jsonc`) and `--base-url <url>`. Reading needs the `files:read` project permission and writing `files:write`. Paths start with `/`; a missing leading `/` is added. See [Files](/scarn/guides/files/) for folders, run outputs and limits.
+
+### `scarn files ls [folder]`
+
+List a folder (default `/`), folders first, following every page up to 2,000 entries. Under `/runs`, name each level by the name `ls` shows (pipeline, run, step; or `Other`, Task, Task run), or by its id or a run's short id. Run names are in UTC, like `2026-12-20 14:05 · 3f9a`, so quote them.
+
+```bash
+scarn files ls /reports -l
+scarn files ls "/runs/nightly/2026-12-20 14:05 · 3f9a/e2e" --sort modified
+```
+
+| Flag                      | Default | Description                                                                 |
+| ------------------------- | ------- | --------------------------------------------------------------------------- |
+| `-l`, `--long`            | `false` | Show size, last modified (UTC) and who wrote each file (a user or Task run) |
+| `--sort <name\|modified>` | `name`  | Sort by name, or by last modified, newest first                             |
+| `--json`                  | `false` | Print `{ items, truncated }`                                                |
+
+### `scarn files get <path>`
+
+Download a file, or a run output under `/runs`, to `--out` or `./<file name>`. An existing local file is never overwritten.
+
+```bash
+scarn files get /reports/weekly.md --out weekly.md
+```
+
+### `scarn files find <query>`
+
+Find files and run outputs whose path contains `<query>` (at least 2 characters), ignoring case; `%` and `_` match themselves. Text files whose content holds every word of `<query>` (each as a word prefix) are found too. Prints each hit's full path: files whose path matches first, by path, then files that matched on their content, by path, each followed by an indented line with the text around the match, then run outputs, newest first, under `/runs` with run names in UTC as `ls` shows them. Run outputs match on their path inside their run, not on pipeline, step or Task names, nor on their content. Expired outputs are marked `(expired)`. Follows every page up to 2,000 hits.
+
+```bash
+scarn files find weekly
+scarn files find "quarterly revenue" --scope files
+scarn files find trace.zip --scope runs
+```
+
+| Flag                         | Default | Description                                                  |
+| ---------------------------- | ------- | ------------------------------------------------------------ |
+| `--scope <all\|files\|runs>` | `all`   | Search Files, `/runs`, or both                               |
+| `--json`                     | `false` | Print `{ items, truncated }`, each hit as the API returns it |
+
+### `scarn files put <local> <path>`
+
+Upload a local file. A path ending in `/` keeps the local file's name. Without `--overwrite`, an existing file at the path is left alone and the command fails with `file_exists`; with it, the file is replaced only if nobody changed it since the command read its revision.
+
+```bash
+scarn files put ./weekly.md /reports/
+scarn files put ./weekly.md /reports/weekly.md --overwrite
+```
+
+### `scarn files save <id> <path>`
+
+Save to Files: copy a run output into the project's Files so it outlives its 30-day retention. `<id>` is the artifact's id (`scarn artifacts list <taskRunId>` and `scarn files ls --json` under `/runs` show it), or a bundle's with `--bundle`. A path ending in `/` keeps the artifact's file name; a bundle's files are copied under the folder `<path>`, keeping their paths. Without `--overwrite`, nothing replaces an existing file and the command fails with `file_exists`. A bundle is saved all or nothing. An expired output fails with `FILES_SOURCE_EXPIRED`. The copy records you and the source Task run.
+
+```bash
+scarn files save 0196a000-0000-7000-8000-0000000000dd /reports/
+scarn files save 0196a000-0000-7000-8000-0000000000ee /sites/latest --bundle --overwrite
+```
+
+| Flag          | Default | Description                                          |
+| ------------- | ------- | ---------------------------------------------------- |
+| `--bundle`    | `false` | The id is a bundle's; copy all its files as a folder |
+| `--overwrite` | `false` | Replace files already at the destination             |
+| `--json`      | `false` | Print `{ files }`, the files written                 |
+
+### `scarn files mv <from> <to>`
+
+Move or rename a file or folder with everything under it. It never replaces a file.
+
+```bash
+scarn files mv /reports /archive/reports
+```
+
+### `scarn files rm <paths..>`
+
+Delete files after a confirmation prompt; paths without a file are skipped. Not on a TTY, pass `--yes`.
+
+```bash
+scarn files rm /reports/old.md /reports/older.md --yes
+```
+
+### `scarn files usage`
+
+Show the project's files against the plan's file cap, its bytes against the organization's storage limit, and the largest file allowed.
+
+```bash
+scarn files usage
+```
+
+---
+
 ## `scarn work [project]`
 
 Start this machine's background worker if it isn't running, add the project in the current checkout to it,
@@ -1631,6 +1723,10 @@ unless noted above.
 | `store_entry_not_found`          | `store get` named a key that is missing or expired                                                                                                                     |
 | `store_write_refused`            | The server refused a `store` write: a version conflict, a limit or the secret check. The message lists each failing key                                                |
 | `store_request_failed`           | The server rejected another `store` request; its message is on stderr                                                                                                  |
+| `file_not_found`                 | A `files` path, or a `/runs` name, matched nothing                                                                                                                     |
+| `file_exists`                    | `files put` or `files save` found a file at the path; pass `--overwrite` to replace it                                                                                 |
+| `file_write_refused`             | The server refused a `files` write: a revision conflict, an invalid or read-only path, or a limit                                                                      |
+| `files_request_failed`           | The server rejected another `files` request; its message is on stderr                                                                                                  |
 | `unknown`                        | Anything not classified above                                                                                                                                          |
 
 These are the CLI's own failures. A Task run the worker aborts has its own error code on the server: a run

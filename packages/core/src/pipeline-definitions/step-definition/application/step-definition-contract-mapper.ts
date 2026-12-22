@@ -59,6 +59,7 @@ export const stepDefinitionEntityToContract = (
     concurrencyGroups: [...stepDefinition.concurrencyGroups],
     logs: { archive: stepDefinition.logArchive },
     grantRequests: stepDefinition.grantRequests,
+    saveOutputs: stepDefinition.saveOutputs.map((rule) => ({ ...rule })),
     opencodeMcpJson: inline.opencodeMcpJson,
     healthChecksJson: inline.healthChecksJson,
     repo: inline.repo,

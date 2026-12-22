@@ -9,10 +9,15 @@ import {
   MCP_BRIDGE_CALL_METHOD,
   MCP_BRIDGE_CALL_PATH,
   mcpBridgeCallRequestSchema,
-  type McpBridgeCallResponse,
-  type McpBridgeErrorResponse,
 } from "@scarn/sdk/contracts/mcp-bridge";
 import {
+  STEP_BRIDGE_FILES_DELETE_PATH,
+  STEP_BRIDGE_FILES_LIST_PATH,
+  STEP_BRIDGE_FILES_METHOD,
+  STEP_BRIDGE_FILES_MOVE_PATH,
+  STEP_BRIDGE_FILES_READ_PATH,
+  STEP_BRIDGE_FILES_STAT_PATH,
+  STEP_BRIDGE_FILES_WRITE_PATH,
   STEP_BRIDGE_STORE_APPLY_PATH,
   STEP_BRIDGE_STORE_GET_PATH,
   STEP_BRIDGE_STORE_LIST_PATH,
@@ -22,6 +27,10 @@ import {
   STEP_BRIDGE_WORK_ITEMS_SOURCE_CURSOR_PATH,
   STEP_BRIDGE_WORK_ITEMS_UPSERT_PATH,
   stepBridgeCreateRequestSchema,
+  stepBridgeFilesDeleteRequestSchema,
+  stepBridgeFilesListRequestSchema,
+  stepBridgeFilesMoveRequestSchema,
+  stepBridgeFilesPathRequestSchema,
   stepBridgeSourceCursorRequestSchema,
   stepBridgeStoreApplyRequestSchema,
   stepBridgeStoreGetRequestSchema,
@@ -29,30 +38,44 @@ import {
   stepBridgeUpsertRequestSchema,
 } from "@scarn/sdk/contracts/step-bridge";
 import type { z } from "zod";
+import type { FilesBridge } from "../application/files-bridge";
 import type { McpBridge } from "../application/mcp-bridge";
 import type { StepBridgeRelayResult } from "../application/step-bridge-relay";
 import type { StoreBridge } from "../application/store-bridge";
 import type { WorkItemsBridge } from "../application/work-items-bridge";
+import {
+  handleFilesRead,
+  handleFilesWrite,
+  NO_FILES,
+} from "./files-bridge-routes";
+import {
+  parseJson,
+  readBody,
+  respondError,
+  respondJson,
+} from "./step-bridge-http";
 
 /**
  * The HTTP face of one step bridge session (ADR 0016, ADR 0018). It serves
  * `POST /mcp/call` with a JSON `{ server, tool, args, timeoutMs? }` body, and
- * the `POST /work-items/*` and `POST /store/*` routes of
- * `@scarn/sdk/contracts/step-bridge`.
+ * the `POST /work-items/*`, `POST /store/*` and `POST /files/*` routes of
+ * `@scarn/sdk/contracts/step-bridge` (`/files/read` and `/files/write`,
+ * which carry bytes, in `files-bridge-routes.ts`).
  *
  *   - 401 for a missing or wrong `Authorization: Bearer` token (compared in
  *     constant time, never logged), checked before anything else;
  *   - 404 for any other method or path, and for a server the step didn't
  *     declare;
  *   - 413 for a body over {@link MAX_MCP_BRIDGE_REQUEST_BYTES} (an MCP call)
- *     or {@link MAX_WORK_ITEMS_BRIDGE_REQUEST_BYTES} (a work-item or store
- *     call);
+ *     or {@link MAX_WORK_ITEMS_BRIDGE_REQUEST_BYTES} (a work-item, store or
+ *     JSON files call);
  *   - 400 for a body that isn't JSON or doesn't match the request schema;
  *   - 503 when the call was aborted (the run is ending or the bridge stopped);
  *   - 200 with the call's outcome.
  *
- * A work-item or store call otherwise answers what {@link WorkItemsBridge} or
- * {@link StoreBridge} relays from the API, or 502 when the session has none.
+ * A work-item, store or files call otherwise answers what
+ * {@link WorkItemsBridge}, {@link StoreBridge} or {@link FilesBridge} relays
+ * from the API, or 502 when the session has none.
  * Every non-200
  * carries `{ error }`. A client that disconnects mid-MCP-call aborts its call.
  */
@@ -61,11 +84,11 @@ export const MAX_MCP_BRIDGE_REQUEST_BYTES = 1024 * 1024;
 /** The API's own cap on a `work-item-upserts` body. */
 export const MAX_WORK_ITEMS_BRIDGE_REQUEST_BYTES = 5 * 1024 * 1024;
 
-type StepBridgeBody = StepBridgeRelayResult["body"];
 /** The relays a session may hold, one per family of bridge routes. */
 type StepBridgeTargets = {
   workItems: WorkItemsBridge | undefined;
   store: StoreBridge | undefined;
+  files: FilesBridge | undefined;
 };
 /** Parses a route's raw body and forwards it, or answers 400 or 502. */
 type StepBridgeRoute = (
@@ -100,6 +123,7 @@ const NO_WORK_ITEMS = "This worker has no Scarn API to send work items to";
 const NO_STORE = "This worker has no Scarn API to send store calls to";
 const workItemsOf = (targets: StepBridgeTargets) => targets.workItems;
 const storeOf = (targets: StepBridgeTargets) => targets.store;
+const filesOf = (targets: StepBridgeTargets) => targets.files;
 
 const stepBridgeRoutes = new Map<string, StepBridgeRoute>([
   [
@@ -162,6 +186,46 @@ const stepBridgeRoutes = new Map<string, StepBridgeRoute>([
       (store, request) => store.apply(request),
     ),
   ],
+  [
+    STEP_BRIDGE_FILES_LIST_PATH,
+    bridgeRoute(
+      filesOf,
+      NO_FILES,
+      stepBridgeFilesListRequestSchema,
+      "Request body is not a valid files list",
+      (files, request) => files.list(request),
+    ),
+  ],
+  [
+    STEP_BRIDGE_FILES_STAT_PATH,
+    bridgeRoute(
+      filesOf,
+      NO_FILES,
+      stepBridgeFilesPathRequestSchema,
+      "Request body is not a valid files stat",
+      (files, request) => files.stat(request),
+    ),
+  ],
+  [
+    STEP_BRIDGE_FILES_MOVE_PATH,
+    bridgeRoute(
+      filesOf,
+      NO_FILES,
+      stepBridgeFilesMoveRequestSchema,
+      "Request body is not a valid files move",
+      (files, request) => files.move(request),
+    ),
+  ],
+  [
+    STEP_BRIDGE_FILES_DELETE_PATH,
+    bridgeRoute(
+      filesOf,
+      NO_FILES,
+      stepBridgeFilesDeleteRequestSchema,
+      "Request body is not a valid files delete",
+      (files, request) => files.delete(request),
+    ),
+  ],
 ]);
 
 export type McpBridgeServerOptions = {
@@ -170,6 +234,8 @@ export type McpBridgeServerOptions = {
   workItems?: WorkItemsBridge | undefined;
   /** Answers the `/store/*` routes; without it they answer 502. */
   store?: StoreBridge | undefined;
+  /** Answers the `/files/*` routes; without it they answer 502. */
+  files?: FilesBridge | undefined;
   token: string;
   bindAddress: string;
 };
@@ -186,7 +252,11 @@ export class McpBridgeServer {
 
   constructor(options: McpBridgeServerOptions) {
     this.bridge = options.bridge;
-    this.targets = { workItems: options.workItems, store: options.store };
+    this.targets = {
+      workItems: options.workItems,
+      store: options.store,
+      files: options.files,
+    };
     this.expectedAuthorization = Buffer.from(`Bearer ${options.token}`);
     this.bindAddress = options.bindAddress;
     this.server.on("connection", (socket) => {
@@ -240,9 +310,20 @@ export class McpBridgeServer {
         await this.handleMcpCall(req, res);
         return;
       }
+      if (req.method === STEP_BRIDGE_FILES_METHOD) {
+        if (req.url === STEP_BRIDGE_FILES_WRITE_PATH) {
+          await handleFilesWrite(req, res, this.targets.files);
+          return;
+        }
+        if (req.url === STEP_BRIDGE_FILES_READ_PATH) {
+          await handleFilesRead(req, res, this.targets.files);
+          return;
+        }
+      }
       const route =
         req.method === STEP_BRIDGE_WORK_ITEMS_METHOD ||
-        req.method === STEP_BRIDGE_STORE_METHOD
+        req.method === STEP_BRIDGE_STORE_METHOD ||
+        req.method === STEP_BRIDGE_FILES_METHOD
           ? stepBridgeRoutes.get(req.url ?? "")
           : undefined;
       if (route) {
@@ -323,63 +404,4 @@ export class McpBridgeServer {
       timingSafeEqual(actual, this.expectedAuthorization)
     );
   }
-}
-
-const INVALID_JSON = Symbol("invalid-json");
-
-function parseJson(body: string): unknown {
-  try {
-    return JSON.parse(body) as unknown;
-  } catch {
-    return INVALID_JSON;
-  }
-}
-
-/**
- * Reads the body, or returns `null` once it exceeds the limit. An oversized
- * body is still drained (not stored) so the 413 reaches the client.
- */
-async function readBody(
-  req: IncomingMessage,
-  maxBytes: number,
-): Promise<string | null> {
-  const declared = Number(req.headers["content-length"] ?? 0);
-  if (declared > maxBytes) {
-    req.resume();
-    return null;
-  }
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    const buffer = chunk as Buffer;
-    size += buffer.length;
-    if (size <= maxBytes) {
-      chunks.push(buffer);
-    }
-  }
-  if (size > maxBytes) {
-    return null;
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-function respondError(res: ServerResponse, status: number, error: string) {
-  const body: McpBridgeErrorResponse = { error };
-  respondJson(res, status, body);
-}
-
-function respondJson(
-  res: ServerResponse,
-  status: number,
-  body: McpBridgeCallResponse | McpBridgeErrorResponse | StepBridgeBody,
-): void {
-  if (res.headersSent || res.destroyed) {
-    return;
-  }
-  const json = JSON.stringify(body);
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": Buffer.byteLength(json),
-  });
-  res.end(json);
 }

@@ -1,6 +1,7 @@
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
-import type { Grant, GrantAction, GrantScope } from "@scarn/sdk";
+import type { FilesGrant, Grant, GrantAction, GrantScope } from "@scarn/sdk";
+import { isProjectFolderPath } from "@scarn/sdk/definitions/steps/files-limits";
 
 export const CURRENT_EXECUTION_INFO_RELATIVE_PATH =
   ".scarn/current-execution/execution.json";
@@ -16,6 +17,11 @@ export type CurrentExecutionInfo = {
   workItemId: string | null;
   /** What the run's Task may do to work items; `[]` when none were given. */
   grants: Grant[];
+  /**
+   * The Task's files grants, the folders of the project's Files its agent
+   * may use; kept apart from `grants`, which are work item ones.
+   */
+  filesGrants: FilesGrant[];
   /**
    * Whether the Task holds `pipelineDraft:create` on `project`, so its agent
    * may save builder drafts; kept apart from `grants`, which are work item ones.
@@ -34,7 +40,7 @@ export type CurrentExecutionInfo = {
   conversationId: string | null;
 };
 
-export type { Grant, GrantAction, GrantScope };
+export type { FilesGrant, Grant, GrantAction, GrantScope };
 
 export type CurrentExecutionApi = { baseUrl: string; claimToken: string };
 
@@ -113,6 +119,46 @@ function parseGrants(record: Record<string, unknown>): Grant[] {
   }
   return value.flatMap((entry) => {
     const grant = parseGrant(entry);
+    return grant === null ? [] : [grant];
+  });
+}
+
+// eslint-disable-next-line local/no-unknown-parameter-type -- a parser
+function parseFilesGrant(value: unknown): FilesGrant | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const {
+    resource,
+    action,
+    path: folder,
+    overwrite,
+  } = value as Record<string, unknown>;
+  if (
+    resource !== "files" ||
+    typeof folder !== "string" ||
+    !isProjectFolderPath(folder)
+  ) {
+    return null;
+  }
+  if (action === "read" || action === "delete") {
+    return { resource, action, path: folder };
+  }
+  if (action !== "write") {
+    return null;
+  }
+  return overwrite === true
+    ? { resource, action, path: folder, overwrite }
+    : { resource, action, path: folder };
+}
+
+function parseFilesGrants(record: Record<string, unknown>): FilesGrant[] {
+  const value = record["grants"];
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((entry) => {
+    const grant = parseFilesGrant(entry);
     return grant === null ? [] : [grant];
   });
 }
@@ -243,6 +289,7 @@ export async function loadCurrentExecutionInfo(
         ? workItemId
         : null,
     grants: parseGrants(parsedRecord),
+    filesGrants: parseFilesGrants(parsedRecord),
     pipelineDraftCreate: parseHoldsGrant(parsedRecord, {
       resource: "pipelineDraft",
       action: "create",

@@ -182,6 +182,7 @@ describe("outbox enqueue", () => {
       "event-owner.wakeup",
       "conversation-turn.wakeup",
       "group-slot.wakeup",
+      "project-file.content-index",
     ]);
   });
 });

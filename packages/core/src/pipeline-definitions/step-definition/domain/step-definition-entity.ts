@@ -14,6 +14,7 @@ import {
   type VersionProvenanceProps,
 } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import type { RetryPolicyEntry } from "@scarn/core/tasks/task/domain/retry-decision";
+import type { SaveOutputsRule } from "@scarn/core/files/project-file/domain/save-outputs";
 import {
   grantKindRefusals,
   grantsSchema,
@@ -30,8 +31,10 @@ import {
   type StepConcurrency,
 } from "./step-concurrency";
 import { assertRetryPolicy, assertUniqueErrorNames } from "./step-error-rules";
+import { validatedSaveOutputs } from "./step-save-outputs";
 import {
   assertCodeEntrypoint,
+  assertMcpToolStepShape,
   type StepDefinitionEntrypoint,
   type StepDefinitionToolCall,
 } from "./step-definition-shapes";
@@ -117,6 +120,12 @@ export type StepDefinitionEntityProps = BuilderDraftProps &
      * means `false`.
      */
     grantRequests?: boolean | undefined;
+    /**
+     * Outputs a succeeded run copies into the project's Files
+     * (`Features.files.saveOutputs`); omitted means none. Each `to` needs a
+     * files write grant covering it.
+     */
+    saveOutputs?: readonly SaveOutputsRule[] | undefined;
     /** `null` runs on the repo's own config (D3). */
     taskExecutionConfigId: UuidV7 | null;
     status: StepDefinitionStatus;
@@ -135,40 +144,6 @@ export type CreateStepDefinitionEntityProps = Omit<
   "id"
 > & {
   id?: UuidV7 | undefined;
-};
-
-/**
- * An `mcp_tool` step calls one tool with no LLM: it needs a tool call naming
- * a server and a tool, and a result schema, and has no prompt or entrypoint.
- * The one-server rule needs the step's MCP servers, which live on its
- * execution config: see `assertToolCallFitsMcpServers`.
- */
-const assertMcpToolStepShape = (props: StepDefinitionEntityProps) => {
-  const toolCall = props.toolCallJson;
-  if (!toolCall) {
-    throw new CoreValidationError(
-      "Step definition of kind 'mcp_tool' requires toolCallJson",
-      "STEP_DEFINITION_TOOL_CALL_REQUIRED",
-    );
-  }
-  if (!toolCall.server.trim() || !toolCall.tool.trim()) {
-    throw new CoreValidationError(
-      "Step definition toolCallJson must name a server and a tool",
-      "STEP_DEFINITION_TOOL_CALL_INVALID",
-    );
-  }
-  if (props.prompt?.trim()) {
-    throw new CoreValidationError(
-      "Step definition of kind 'mcp_tool' must not have a prompt",
-      "STEP_DEFINITION_PROMPT_NOT_ALLOWED",
-    );
-  }
-  if (props.resultSchemaJson === null) {
-    throw new CoreValidationError(
-      "Step definition of kind 'mcp_tool' requires a result schema",
-      "STEP_DEFINITION_RESULT_SCHEMA_REQUIRED",
-    );
-  }
 };
 
 export class StepDefinitionEntity {
@@ -192,6 +167,7 @@ export class StepDefinitionEntity {
   public readonly concurrencyGroups: readonly string[];
   public readonly logArchive: LogArchive;
   public readonly grantRequests: boolean;
+  public readonly saveOutputs: readonly SaveOutputsRule[];
   public readonly taskExecutionConfigId: UuidV7 | null;
   public readonly status: StepDefinitionStatus;
   public readonly builderSessionId: UuidV7 | null;
@@ -226,6 +202,7 @@ export class StepDefinitionEntity {
     this.concurrencyGroups = props.concurrencyGroups ?? [];
     this.logArchive = props.logArchive ?? DEFAULT_LOG_ARCHIVE;
     this.grantRequests = props.grantRequests ?? false;
+    this.saveOutputs = props.saveOutputs ?? [];
     this.taskExecutionConfigId =
       props.taskExecutionConfigId === null
         ? null
@@ -362,6 +339,10 @@ export class StepDefinitionEntity {
         "STEP_GRANT_REQUESTS_NEED_TURNS",
       );
     }
+    const saveOutputs = validatedSaveOutputs(
+      props.saveOutputs ?? [],
+      parsedGrants.data,
+    );
     const { concurrency, concurrencyGroups } = validatedStepConcurrency(
       props.concurrency ?? null,
       props.concurrencyGroups ?? [],
@@ -397,6 +378,7 @@ export class StepDefinitionEntity {
       concurrency,
       concurrencyGroups,
       logArchive,
+      saveOutputs,
     };
   }
 
@@ -468,6 +450,7 @@ export class StepDefinitionEntity {
       concurrencyGroups: this.concurrencyGroups,
       logArchive: this.logArchive,
       grantRequests: this.grantRequests,
+      saveOutputs: this.saveOutputs,
       taskExecutionConfigId: this.taskExecutionConfigId,
       status: this.status,
       builderSessionId: this.builderSessionId,

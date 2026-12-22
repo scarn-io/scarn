@@ -15,12 +15,13 @@ const usage: UsageMeterContract = {
   writes: 10,
   reads: 20,
   signalTokens: 7500,
-  storageBytes: 7 * 1024,
+  storageBytes: 15 * 1024,
   storageBreakdown: {
     artifactBytes: 1024,
     logBytes: 2 * 1024,
     sessionBytes: 4 * 1024,
     storeBytes: 3 * 1024,
+    filesBytes: 5 * 1024,
   },
   limits: {
     maxWritesPerMonth: 1000,
@@ -28,6 +29,7 @@ const usage: UsageMeterContract = {
     maxStorageBytes: 1024 ** 3 / 4,
     maxSignalTokensPerMonth: 30_000,
     maxStoreEntriesPerProject: 10_000,
+    maxProjectFilesPerProject: 5_000,
   },
   resetsAt: "2026-12-01T00:00:00.000Z",
   createdAt: "2026-11-01T00:00:00.000Z",
@@ -43,13 +45,14 @@ describe("OrganizationUsagePanel", () => {
     cleanup();
   });
 
-  test("breaks storage down into artifacts, logs, sessions and store", () => {
+  test("breaks storage down into artifacts, logs, sessions, store and files", () => {
     const view = render(<OrganizationUsagePanel usage={usage} />);
 
     expect(view.getByText("Artifacts: 1.0 KiB")).toBeTruthy();
     expect(view.getByText("Logs: 2.0 KiB")).toBeTruthy();
     expect(view.getByText("Sessions: 4.0 KiB")).toBeTruthy();
     expect(view.getByText("Store: 3.0 KiB")).toBeTruthy();
+    expect(view.getByText("Files: 5.0 KiB")).toBeTruthy();
   });
 
   test("shows push sessions against the monthly limit", () => {
@@ -79,6 +82,7 @@ describe("OrganizationUsagePanel", () => {
             maxStorageBytes: null,
             maxSignalTokensPerMonth: null,
             maxStoreEntriesPerProject: null,
+            maxProjectFilesPerProject: null,
           },
         }}
       />,
@@ -87,7 +91,7 @@ describe("OrganizationUsagePanel", () => {
     expect(
       view.getByText(`${(5000).toLocaleString()} (no limit)`),
     ).toBeTruthy();
-    expect(view.getByText("7.0 KiB (no limit)")).toBeTruthy();
+    expect(view.getByText("15.0 KiB (no limit)")).toBeTruthy();
     expect(view.queryAllByRole("progressbar")).toHaveLength(0);
   });
 });

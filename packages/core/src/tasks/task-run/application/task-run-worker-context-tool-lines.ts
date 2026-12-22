@@ -1,8 +1,14 @@
 /**
  * Prompt lines telling a run about the Scarn tools it has: its work item's
  * tools, a findings step's completion tools, and the Task read tools every
- * run gets (decision 12 of `docs/plans/explicit-chats.md`).
+ * run gets (decision 12 of `docs/plans/explicit-chats.md`), and the files
+ * tools its files grants allow.
  */
+import { filesPrompt } from "@scarn/sdk/definitions/steps/files-features";
+import {
+  isFilesResourceGrant,
+  type Grant,
+} from "@scarn/core/tasks/task/domain/grants";
 
 /** Only for a Task on a work item; a chat (no work item) gets no such line. */
 export function workItemPromptLine(workItemId: string): string {
@@ -21,3 +27,12 @@ export const STEP_FINDINGS_PROMPT_LINES: readonly string[] = [
 /** For every run, chat or step. */
 export const TASK_READ_PROMPT_LINE =
   "To read another Task in this project by its id, use `scarn-get-task` (its status, runs and messages) and `scarn-get-task-transcript` (writes each run's agent transcript to a file you can search and read).";
+
+/**
+ * The "Project files" section for a Task's files grants, ending with a blank
+ * line; empty when it holds none.
+ */
+export function buildFilesPromptLines(grants: readonly Grant[]): string[] {
+  const section = filesPrompt(grants.filter(isFilesResourceGrant));
+  return section === null ? [] : [section, ""];
+}

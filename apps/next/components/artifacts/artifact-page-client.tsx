@@ -15,6 +15,14 @@ import DownloadIcon from "@mui/icons-material/Download";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import type { ProjectArtifactDetailContract } from "@scarn/api/frontend-contracts";
 import { PageHeader } from "@/components/page-header";
+import {
+  SAVE_EXPIRED,
+  SAVE_NO_PERMISSION,
+  SaveToFilesAction,
+  SaveToFilesAlerts,
+  SaveToFilesDialogs,
+} from "@/components/settings/files/save-to-files";
+import { useSaveToFiles } from "@/components/settings/files/use-save-to-files";
 import { projectSubPath } from "@/app/(protected)/projects/_lib/project-routing";
 import {
   basename,
@@ -25,6 +33,7 @@ import {
   DELETED_MESSAGE,
   EXPIRED_MESSAGE,
 } from "./artifact-media-preview";
+import { previewTypeOf } from "./artifact-preview-type";
 import {
   triggerDownload,
   useArtifactDownloadUrl,
@@ -77,25 +86,36 @@ function MetaRow({
 
 /**
  * The artifact page body: the file name, the run and step that produced it,
- * an inline preview for videos and images, and a download button. Expired and
+ * an inline preview for videos and images, a download button, and Save to
+ * Files (with `files:write`) to keep a copy past retention. Expired and
  * deleted files say so instead of offering a preview.
  */
 export function ArtifactPageClient({
   artifact,
   project,
+  canSaveToFiles = false,
 }: {
   artifact: ProjectArtifactDetailContract;
   project: ArtifactPageProject;
+  canSaveToFiles?: boolean;
 }) {
   const isAvailable = artifact.status === "available";
-  const hasPreview = artifact.kind === "video" || artifact.kind === "image";
+  const name = basename(artifact.relativeStorePath);
+  const hasPreview =
+    previewTypeOf({
+      kind: artifact.kind,
+      name,
+      contentType: artifact.contentType,
+      sizeBytes: artifact.sizeBytes,
+    }) !== "none";
   const { state, fetchUrl } = useArtifactDownloadUrl(artifact, {
     auto: isAvailable && hasPreview,
   });
   const [downloading, setDownloading] = useState(false);
-  const name = basename(artifact.relativeStorePath);
   const href = runHref(project, artifact);
   const isExpired = artifact.status === "expired" || state.status === "expired";
+  const saves = useSaveToFiles(artifact.projectId);
+  const saveSource = { kind: "artifact" as const, id: artifact.id, name };
 
   const handleDownload = () => {
     setDownloading(true);
@@ -115,18 +135,37 @@ export function ArtifactPageClient({
         title={name}
         actions={
           isAvailable && !isExpired ? (
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<DownloadIcon />}
-              onClick={handleDownload}
-              disabled={downloading}
-            >
-              Download
-            </Button>
+            <Stack direction="row" spacing={1}>
+              <SaveToFilesAction
+                source={saveSource}
+                variant="button"
+                disabledReason={canSaveToFiles ? null : SAVE_NO_PERMISSION}
+                onSave={() => {
+                  saves.open(saveSource);
+                }}
+              />
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<DownloadIcon />}
+                onClick={handleDownload}
+                disabled={downloading}
+              >
+                Download
+              </Button>
+            </Stack>
+          ) : artifact.status === "expired" ? (
+            <SaveToFilesAction
+              source={saveSource}
+              variant="button"
+              disabledReason={SAVE_EXPIRED}
+              onSave={() => undefined}
+            />
           ) : null
         }
       />
+      <SaveToFilesAlerts saves={saves} />
+      <SaveToFilesDialogs saves={saves} />
       {artifact.status === "deleted" ? (
         <Alert severity="info">{DELETED_MESSAGE}</Alert>
       ) : isExpired ? (
@@ -179,7 +218,13 @@ export function ArtifactPageClient({
         </Stack>
       </Paper>
       {isAvailable && !isExpired && (hasPreview || state.status === "error") ? (
-        <ArtifactMediaPreview kind={artifact.kind} name={name} state={state} />
+        <ArtifactMediaPreview
+          kind={artifact.kind}
+          name={name}
+          state={state}
+          contentType={artifact.contentType}
+          sizeBytes={artifact.sizeBytes}
+        />
       ) : null}
     </Stack>
   );

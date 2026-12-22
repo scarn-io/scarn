@@ -74,6 +74,10 @@ export const CLI_ERROR_CODES = [
   "store_entry_not_found",
   "store_write_refused",
   "store_request_failed",
+  "file_not_found",
+  "file_exists",
+  "file_write_refused",
+  "files_request_failed",
 ] as const;
 
 export type CliErrorCode = (typeof CLI_ERROR_CODES)[number];

@@ -20,8 +20,8 @@ export type ProjectArtifactSharesData = {
 };
 
 /**
- * Owns the Settings "Active share links" list's revoke mutation. Like
- * {@link useProjectArtifacts}, it does not fetch: `page.tsx` performs the one
+ * Owns the Settings "Active share links" list's revoke mutation. It does not
+ * fetch: `page.tsx` performs the one
  * list fetch and seeds it via `initialShares`/`initialHasMore`. A revoked
  * link is removed from local state once the API confirms it.
  */

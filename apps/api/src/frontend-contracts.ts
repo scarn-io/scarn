@@ -197,6 +197,21 @@ export type {
   StoreUsageContract,
 } from "@scarn/core/store/store-entry/contracts/store-entry-contracts";
 export type {
+  FileUploadContract,
+  MovedProjectFilesContract,
+  DeletedProjectFilesContract,
+  ProjectFileContract,
+  ProjectFileDownloadUrlContract,
+  ProjectFilesUsageContract,
+  ProjectFolderEntryContract,
+} from "@scarn/core/files/project-file/contracts/project-file-contracts";
+export type { RunOutputsEntryContract } from "@scarn/core/files/run-outputs/contracts/run-outputs-contracts";
+export type { FilesSearchHitContract } from "@scarn/core/files/search/contracts/files-search-contracts";
+export type {
+  ProjectFolderPageResponse,
+  RunOutputsPageResponse,
+} from "./http/routes/files-route-helpers";
+export type {
   ArtifactShareContract,
   ArtifactPreviewContract,
   ProjectArtifactShareContract,

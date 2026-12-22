@@ -78,6 +78,10 @@ import {
   completeIntoWaitingTurn,
   keptSession,
 } from "./complete-into-waiting-turn";
+import {
+  saveOutputsOnSuccess,
+  type SaveOutputsOnSuccessDeps,
+} from "./save-outputs-on-success";
 
 /** Dependencies needed to flush a completed step's log feed to the durable archive. */
 export type FinalizeLogDeps = {
@@ -140,7 +144,8 @@ export type CompleteClaimedTaskRunDeps = FinalizeLogDeps &
   ResolveTaskArtifactsDeps &
   OnRunEndedDeps &
   SettleWorkItemChangesDeps &
-  AssertManagedAuthorityForSealDeps & {
+  AssertManagedAuthorityForSealDeps &
+  SaveOutputsOnSuccessDeps & {
     userAuthz: UserAuthorizationService;
     notifications: CreateUserNotificationsDeps;
     analytics: AnalyticsPort;
@@ -169,6 +174,12 @@ export type CompleteClaimedTaskRunDeps = FinalizeLogDeps &
  * archived (`settleWorkItemChanges`); when the archive isn't
  * written or a change is refused, the run fails with that named error
  * instead, applies nothing, and goes through the Task's retry policy.
+ *
+ * A succeeded run first saves its outputs into the project's Files by its
+ * step's `saveOutputs` rules (`saveOutputsOnSuccess`), in the same
+ * transaction; when that fails, the run fails with `Scarn.FilesSaveFailed`
+ * instead, saves nothing and applies no work item changes. Files it saved
+ * stay when a work item change is refused afterwards.
  *
  * A succeeded run of a Task with no result schema stores
  * `{ conversationId, summary }`; `onRunEnded` posts the summary and settles
@@ -241,10 +252,23 @@ export const completeClaimedTaskRun = async (
       if (tookTurn) {
         return Result.ok(taskRunEntityToContract(tookTurn));
       }
+      const savesOutputsRefusal =
+        !isTimedOut &&
+        authorityLoss === null &&
+        parsedInput.status === "succeeded"
+          ? await saveOutputsOnSuccess(
+              task,
+              lockedTask,
+              endedTaskSessions,
+              deps,
+              tx,
+            )
+          : null;
       const changes = parsedInput.workItemChanges ?? [];
       const settlesChanges =
         !isTimedOut &&
         authorityLoss === null &&
+        savesOutputsRefusal === null &&
         parsedInput.status === "succeeded" &&
         (changes.length > 0 || lockedTask.heldWorkItemChanges.length > 0);
       const archivesLog = runLogArchiveRule(task, lockedTask, deps);
@@ -275,7 +299,7 @@ export const completeClaimedTaskRun = async (
         headCommit: chatHeadCommit(lockedTask, parsedInput),
         sessionRestored: parsedInput.sessionRestored,
       };
-      const failure = authorityLoss ?? refusal;
+      const failure = authorityLoss ?? savesOutputsRefusal ?? refusal;
       const completed = isTimedOut
         ? task.failWith("timeout", buildTimedOutTaskRunError(task, now), now)
         : failure

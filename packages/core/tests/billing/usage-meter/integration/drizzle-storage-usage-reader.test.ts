@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, test } from "bun:test";
 import { getDb } from "@/lib/db";
 import {
+  projectFiles,
   projects,
   taskArtifacts,
   taskRuns,
@@ -57,7 +58,7 @@ describe("DrizzleStorageUsageReader.sumRetainedBytesByOrg", () => {
     logArchiveSizeBytes?: number;
     /** Defaults to `NOW` (i.e. inside the retention window). */
     artifactCreatedAt?: Date;
-  }): Promise<{ orgId: UuidV7 }> => {
+  }): Promise<{ orgId: UuidV7; projectId: UuidV7 }> => {
     const db = getDb();
     const orgId = createUuidV7();
     const projectId = createUuidV7();
@@ -99,7 +100,7 @@ describe("DrizzleStorageUsageReader.sumRetainedBytesByOrg", () => {
       createdAt: opts.artifactCreatedAt ?? NOW,
     });
 
-    return { orgId };
+    return { orgId, projectId };
   };
 
   test.concurrent(
@@ -166,6 +167,43 @@ describe("DrizzleStorageUsageReader.sumRetainedBytesByOrg", () => {
       const row = rows.find((r) => r.orgId === orgId);
 
       expect(row?.bytes).toBe(2048);
+    },
+  );
+
+  test.concurrent(
+    "counts project file bytes in the retained total and the breakdown",
+    async () => {
+      const { orgId, projectId } = await seedProjectWithArtifact({
+        artifactSizeBytes: 1024,
+      });
+      await getDb()
+        .insert(projectFiles)
+        .values(
+          [
+            { path: "/notes.md", sizeBytes: 300 },
+            { path: "/runs/r1/out.json", sizeBytes: 200 },
+          ].map((file) => ({
+            id: createUuidV7(),
+            projectId,
+            path: file.path,
+            revision: 1,
+            objectKey: `files/${projectId}/${createUuidV7()}`,
+            sizeBytes: file.sizeBytes,
+            contentType: "text/plain",
+            kind: "text",
+          })),
+        );
+
+      const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
+      const breakdown = await reader.getRetainedBytesBreakdownForOrg(
+        orgId,
+        NOW,
+        RETENTION_DAYS,
+      );
+
+      expect(rows.find((r) => r.orgId === orgId)?.bytes).toBe(1024 + 500);
+      expect(breakdown.filesBytes).toBe(500);
+      expect(breakdown.artifactBytes).toBe(1024);
     },
   );
 

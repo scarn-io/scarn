@@ -36,6 +36,7 @@ describe("ProjectSettingsNav", () => {
       ["Members", "/owner/repo/settings/members"],
       ["Connections", "/owner/repo/settings/connections"],
       ["Secrets", "/owner/repo/settings/secrets"],
+      ["Files", "/owner/repo/settings/files"],
       ["Storage", "/owner/repo/settings/storage"],
       ["Store", "/owner/repo/settings/store"],
       ["Deliveries", "/owner/repo/settings/deliveries"],
@@ -56,6 +57,7 @@ describe("ProjectSettingsNav", () => {
     ["/connections", "Connections"],
     ["/connections/notion", "Connections"],
     ["/secrets", "Secrets"],
+    ["/files", "Files"],
     ["/storage", "Storage"],
     ["/store", "Store"],
     ["/deliveries", "Deliveries"],
@@ -78,8 +80,8 @@ describe("ProjectSettingsNav", () => {
     expect(
       view.container.querySelectorAll('a[href$="/deliveries"]').length,
     ).toBe(0);
-    expect(view.container.querySelectorAll("nav a").length).toBe(6);
-    expect(view.container.querySelectorAll('[role="tab"]').length).toBe(6);
+    expect(view.container.querySelectorAll("nav a").length).toBe(7);
+    expect(view.container.querySelectorAll('[role="tab"]').length).toBe(7);
   });
 
   test("registers compact sidebar while mounted and unregisters on unmount", () => {

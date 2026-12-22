@@ -89,6 +89,9 @@ export const libraryBuildToBundle = (
         grants: body.grants,
         maxTurns: body.maxTurns,
         grantRequests: body.grantRequests,
+        ...(body.saveOutputs === undefined || body.saveOutputs.length === 0
+          ? {}
+          : { saveOutputs: body.saveOutputs }),
         status: body.status,
         ...(body.repo === undefined ? {} : { repo: body.repo }),
         base: null,

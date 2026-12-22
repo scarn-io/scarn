@@ -1865,6 +1865,19 @@ export type GetApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'store';
                     action: 'read' | 'write';
                     namespace: string;
+                } | {
+                    resource: 'files';
+                    action: 'read';
+                    path: string;
+                } | {
+                    resource: 'files';
+                    action: 'write';
+                    path: string;
+                    overwrite?: boolean;
+                } | {
+                    resource: 'files';
+                    action: 'delete';
+                    path: string;
                 }>;
             };
         } | null;
@@ -1940,6 +1953,19 @@ export type GetApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'store';
                     action: 'read' | 'write';
                     namespace: string;
+                } | {
+                    resource: 'files';
+                    action: 'read';
+                    path: string;
+                } | {
+                    resource: 'files';
+                    action: 'write';
+                    path: string;
+                    overwrite?: boolean;
+                } | {
+                    resource: 'files';
+                    action: 'delete';
+                    path: string;
                 }>;
                 designer: boolean;
             };
@@ -2026,6 +2052,19 @@ export type PatchApiProjectsByProjectIdChatDefaultsData = {
                     resource: 'store';
                     action: 'read' | 'write';
                     namespace: string;
+                } | {
+                    resource: 'files';
+                    action: 'read';
+                    path: string;
+                } | {
+                    resource: 'files';
+                    action: 'write';
+                    path: string;
+                    overwrite?: boolean;
+                } | {
+                    resource: 'files';
+                    action: 'delete';
+                    path: string;
                 }>;
             };
         } | null;
@@ -2234,6 +2273,19 @@ export type PatchApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'store';
                     action: 'read' | 'write';
                     namespace: string;
+                } | {
+                    resource: 'files';
+                    action: 'read';
+                    path: string;
+                } | {
+                    resource: 'files';
+                    action: 'write';
+                    path: string;
+                    overwrite?: boolean;
+                } | {
+                    resource: 'files';
+                    action: 'delete';
+                    path: string;
                 }>;
             };
         } | null;
@@ -2309,6 +2361,19 @@ export type PatchApiProjectsByProjectIdChatDefaultsResponses = {
                     resource: 'store';
                     action: 'read' | 'write';
                     namespace: string;
+                } | {
+                    resource: 'files';
+                    action: 'read';
+                    path: string;
+                } | {
+                    resource: 'files';
+                    action: 'write';
+                    path: string;
+                    overwrite?: boolean;
+                } | {
+                    resource: 'files';
+                    action: 'delete';
+                    path: string;
                 }>;
                 designer: boolean;
             };
@@ -2568,6 +2633,19 @@ export type GetApiStepDefinitionsResponses = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -2580,6 +2658,10 @@ export type GetApiStepDefinitionsResponses = {
             archive: 'always' | 'on-failure';
         };
         grantRequests: boolean;
+        saveOutputs: Array<{
+            from: string;
+            to: string;
+        }>;
         opencodeMcpJson: {
             [key: string]: {
                 type: 'local';
@@ -2884,6 +2966,19 @@ export type PostApiStepDefinitionsData = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         maxTurns?: number | null;
         concurrency?: {
@@ -2896,6 +2991,10 @@ export type PostApiStepDefinitionsData = {
             archive: 'always' | 'on-failure';
         };
         grantRequests?: boolean;
+        saveOutputs?: Array<{
+            from: string;
+            to: string;
+        }>;
         opencodeMcpJson?: {
             [key: string]: {
                 type: 'local';
@@ -3367,6 +3466,19 @@ export type PostApiStepDefinitionsResponses = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -3379,6 +3491,10 @@ export type PostApiStepDefinitionsResponses = {
             archive: 'always' | 'on-failure';
         };
         grantRequests: boolean;
+        saveOutputs: Array<{
+            from: string;
+            to: string;
+        }>;
         opencodeMcpJson: {
             [key: string]: {
                 type: 'local';
@@ -3683,6 +3799,19 @@ export type PutApiStepDefinitionsData = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         maxTurns?: number | null;
         concurrency?: {
@@ -3695,6 +3824,10 @@ export type PutApiStepDefinitionsData = {
             archive: 'always' | 'on-failure';
         };
         grantRequests?: boolean;
+        saveOutputs?: Array<{
+            from: string;
+            to: string;
+        }>;
         opencodeMcpJson?: {
             [key: string]: {
                 type: 'local';
@@ -4145,6 +4278,19 @@ export type PutApiStepDefinitionsResponses = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4157,6 +4303,10 @@ export type PutApiStepDefinitionsResponses = {
             archive: 'always' | 'on-failure';
         };
         grantRequests: boolean;
+        saveOutputs: Array<{
+            from: string;
+            to: string;
+        }>;
         opencodeMcpJson: {
             [key: string]: {
                 type: 'local';
@@ -4600,6 +4750,19 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -4612,6 +4775,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
             archive: 'always' | 'on-failure';
         };
         grantRequests: boolean;
+        saveOutputs: Array<{
+            from: string;
+            to: string;
+        }>;
         opencodeMcpJson: {
             [key: string]: {
                 type: 'local';
@@ -5073,6 +5240,19 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         maxTurns: number | null;
         concurrency: {
@@ -5085,6 +5265,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
             archive: 'always' | 'on-failure';
         };
         grantRequests: boolean;
+        saveOutputs: Array<{
+            from: string;
+            to: string;
+        }>;
         opencodeMcpJson: {
             [key: string]: {
                 type: 'local';
@@ -5515,6 +5699,19 @@ export type PostApiTasksResponses = {
                 resource: 'store';
                 action: 'read' | 'write';
                 namespace: string;
+            } | {
+                resource: 'files';
+                action: 'read';
+                path: string;
+            } | {
+                resource: 'files';
+                action: 'write';
+                path: string;
+                overwrite?: boolean;
+            } | {
+                resource: 'files';
+                action: 'delete';
+                path: string;
             }>;
             maxTurns: number | null;
             heartbeatSeconds: number | null;
@@ -6270,6 +6467,19 @@ export type GetApiTasksByTaskIdResponses = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         maxTurns: number | null;
         heartbeatSeconds: number | null;
@@ -7749,6 +7959,19 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                 resource: 'store';
                 action: 'read' | 'write';
                 namespace: string;
+            } | {
+                resource: 'files';
+                action: 'read';
+                path: string;
+            } | {
+                resource: 'files';
+                action: 'write';
+                path: string;
+                overwrite?: boolean;
+            } | {
+                resource: 'files';
+                action: 'delete';
+                path: string;
             }>;
         };
         repo: {
@@ -8302,6 +8525,19 @@ export type PostApiTaskRunsByTaskRunIdYieldsData = {
                 resource: 'store';
                 action: 'read' | 'write';
                 namespace: string;
+            } | {
+                resource: 'files';
+                action: 'read';
+                path: string;
+            } | {
+                resource: 'files';
+                action: 'write';
+                path: string;
+                overwrite?: boolean;
+            } | {
+                resource: 'files';
+                action: 'delete';
+                path: string;
             }>;
         };
         workItemChanges?: Array<{
@@ -12686,9 +12922,26 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsData = {
                 resource: 'store';
                 action: 'read' | 'write';
                 namespace: string;
+            } | {
+                resource: 'files';
+                action: 'read';
+                path: string;
+            } | {
+                resource: 'files';
+                action: 'write';
+                path: string;
+                overwrite?: boolean;
+            } | {
+                resource: 'files';
+                action: 'delete';
+                path: string;
             }>;
             maxTurns: number | null;
             grantRequests: boolean;
+            saveOutputs?: Array<{
+                from: string;
+                to: string;
+            }>;
             status: 'active';
             repo?: {
                 mode: 'readOnly';
@@ -16568,9 +16821,26 @@ export type GetApiProjectsByProjectIdLibraryResponses = {
                     resource: 'store';
                     action: 'read' | 'write';
                     namespace: string;
+                } | {
+                    resource: 'files';
+                    action: 'read';
+                    path: string;
+                } | {
+                    resource: 'files';
+                    action: 'write';
+                    path: string;
+                    overwrite?: boolean;
+                } | {
+                    resource: 'files';
+                    action: 'delete';
+                    path: string;
                 }>;
                 maxTurns: number | null;
                 grantRequests: boolean;
+                saveOutputs?: Array<{
+                    from: string;
+                    to: string;
+                }>;
                 status: 'active';
                 repo?: {
                     mode: 'readOnly';
@@ -16832,9 +17102,26 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsData = {
                 resource: 'store';
                 action: 'read' | 'write';
                 namespace: string;
+            } | {
+                resource: 'files';
+                action: 'read';
+                path: string;
+            } | {
+                resource: 'files';
+                action: 'write';
+                path: string;
+                overwrite?: boolean;
+            } | {
+                resource: 'files';
+                action: 'delete';
+                path: string;
             }>;
             maxTurns: number | null;
             grantRequests: boolean;
+            saveOutputs?: Array<{
+                from: string;
+                to: string;
+            }>;
             status: 'active';
             repo?: {
                 mode: 'readOnly';
@@ -17555,9 +17842,26 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestRespo
                         resource: 'store';
                         action: 'read' | 'write';
                         namespace: string;
+                    } | {
+                        resource: 'files';
+                        action: 'read';
+                        path: string;
+                    } | {
+                        resource: 'files';
+                        action: 'write';
+                        path: string;
+                        overwrite?: boolean;
+                    } | {
+                        resource: 'files';
+                        action: 'delete';
+                        path: string;
                     }>;
                     maxTurns: number | null;
                     grantRequests: boolean;
+                    saveOutputs?: Array<{
+                        from: string;
+                        to: string;
+                    }>;
                     status: 'active';
                     repo?: {
                         mode: 'readOnly';
@@ -17839,9 +18143,26 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberRes
                     resource: 'store';
                     action: 'read' | 'write';
                     namespace: string;
+                } | {
+                    resource: 'files';
+                    action: 'read';
+                    path: string;
+                } | {
+                    resource: 'files';
+                    action: 'write';
+                    path: string;
+                    overwrite?: boolean;
+                } | {
+                    resource: 'files';
+                    action: 'delete';
+                    path: string;
                 }>;
                 maxTurns: number | null;
                 grantRequests: boolean;
+                saveOutputs?: Array<{
+                    from: string;
+                    to: string;
+                }>;
                 status: 'active';
                 repo?: {
                     mode: 'readOnly';
@@ -29921,6 +30242,19 @@ export type PostApiTaskGrantRequestsByGrantRequestIdDecisionData = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         note?: string;
     };
@@ -30340,6 +30674,19 @@ export type GetApiTasksByTaskIdGrantRequestsResponses = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }>;
         status: 'pending' | 'decided' | 'unanswered' | 'withdrawn';
         approved: Array<{
@@ -30396,6 +30743,19 @@ export type GetApiTasksByTaskIdGrantRequestsResponses = {
             resource: 'store';
             action: 'read' | 'write';
             namespace: string;
+        } | {
+            resource: 'files';
+            action: 'read';
+            path: string;
+        } | {
+            resource: 'files';
+            action: 'write';
+            path: string;
+            overwrite?: boolean;
+        } | {
+            resource: 'files';
+            action: 'delete';
+            path: string;
         }> | null;
         note: string | null;
         decidedByUserId: string | null;
@@ -36145,6 +36505,7 @@ export type GetApiOrgsByOrgIdUsageResponses = {
             logBytes: number;
             sessionBytes: number;
             storeBytes: number;
+            filesBytes: number;
         };
         limits: {
             maxWritesPerMonth: number | null;
@@ -36152,6 +36513,7 @@ export type GetApiOrgsByOrgIdUsageResponses = {
             maxStorageBytes: number | null;
             maxSignalTokensPerMonth: number | null;
             maxStoreEntriesPerProject: number | null;
+            maxProjectFilesPerProject: number | null;
         };
         resetsAt: string;
         createdAt: string;
@@ -41294,6 +41656,3742 @@ export type PostApiTaskRunsByTaskRunIdStoreApplyResponses = {
 };
 
 export type PostApiTaskRunsByTaskRunIdStoreApplyResponse = PostApiTaskRunsByTaskRunIdStoreApplyResponses[keyof PostApiTaskRunsByTaskRunIdStoreApplyResponses];
+
+export type GetApiProjectsByProjectIdFilesData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: {
+        folder?: string;
+        after?: string;
+        limit?: number;
+        sort?: 'name' | 'modified';
+        q?: string;
+        kind?: 'generic' | 'playwright-trace' | 'video' | 'image';
+    };
+    url: '/api/projects/{projectId}/files';
+};
+
+export type GetApiProjectsByProjectIdFilesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesError = GetApiProjectsByProjectIdFilesErrors[keyof GetApiProjectsByProjectIdFilesErrors];
+
+export type GetApiProjectsByProjectIdFilesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        folder: string;
+        items: Array<{
+            type: 'folder';
+            name: string;
+            path: string;
+            updatedAt: string;
+            fileCount: number;
+            sizeBytes: number;
+        } | {
+            id: string;
+            path: string;
+            name: string;
+            revision: number;
+            sizeBytes: number;
+            contentType: string;
+            kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+            createdAt: string;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+            type: 'file';
+        }>;
+        nextAfter: string | null;
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesResponse = GetApiProjectsByProjectIdFilesResponses[keyof GetApiProjectsByProjectIdFilesResponses];
+
+export type GetApiProjectsByProjectIdFilesItemData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: {
+        path?: string;
+        id?: string;
+    };
+    url: '/api/projects/{projectId}/files/item';
+};
+
+export type GetApiProjectsByProjectIdFilesItemErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesItemError = GetApiProjectsByProjectIdFilesItemErrors[keyof GetApiProjectsByProjectIdFilesItemErrors];
+
+export type GetApiProjectsByProjectIdFilesItemResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        path: string;
+        name: string;
+        revision: number;
+        sizeBytes: number;
+        contentType: string;
+        kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+        createdAt: string;
+        updatedAt: string;
+        updatedByUserId: string | null;
+        updatedByTaskRunId: string | null;
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesItemResponse = GetApiProjectsByProjectIdFilesItemResponses[keyof GetApiProjectsByProjectIdFilesItemResponses];
+
+export type GetApiProjectsByProjectIdFilesDownloadUrlData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: {
+        path?: string;
+        id?: string;
+    };
+    url: '/api/projects/{projectId}/files/download-url';
+};
+
+export type GetApiProjectsByProjectIdFilesDownloadUrlErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesDownloadUrlError = GetApiProjectsByProjectIdFilesDownloadUrlErrors[keyof GetApiProjectsByProjectIdFilesDownloadUrlErrors];
+
+export type GetApiProjectsByProjectIdFilesDownloadUrlResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        file: {
+            id: string;
+            path: string;
+            name: string;
+            revision: number;
+            sizeBytes: number;
+            contentType: string;
+            kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+            createdAt: string;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+        };
+        url: string | null;
+        expiresInSeconds: number;
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesDownloadUrlResponse = GetApiProjectsByProjectIdFilesDownloadUrlResponses[keyof GetApiProjectsByProjectIdFilesDownloadUrlResponses];
+
+export type PostApiProjectsByProjectIdFilesUploadsData = {
+    body: {
+        path: string;
+        contentType?: string;
+        sizeBytes: number;
+        ifRevision?: number;
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/files/uploads';
+};
+
+export type PostApiProjectsByProjectIdFilesUploadsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 402
+     */
+    402: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 413
+     */
+    413: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesUploadsError = PostApiProjectsByProjectIdFilesUploadsErrors[keyof PostApiProjectsByProjectIdFilesUploadsErrors];
+
+export type PostApiProjectsByProjectIdFilesUploadsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        uploadId: string;
+        uploadUrl: string;
+        expiresInSeconds: number;
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesUploadsResponse = PostApiProjectsByProjectIdFilesUploadsResponses[keyof PostApiProjectsByProjectIdFilesUploadsResponses];
+
+export type PostApiProjectsByProjectIdFilesUploadsByUploadIdRecordData = {
+    body: {
+        sizeBytes: number;
+    };
+    path: {
+        projectId: string;
+        uploadId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/files/uploads/{uploadId}/record';
+};
+
+export type PostApiProjectsByProjectIdFilesUploadsByUploadIdRecordErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 402
+     */
+    402: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesUploadsByUploadIdRecordError = PostApiProjectsByProjectIdFilesUploadsByUploadIdRecordErrors[keyof PostApiProjectsByProjectIdFilesUploadsByUploadIdRecordErrors];
+
+export type PostApiProjectsByProjectIdFilesUploadsByUploadIdRecordResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        path: string;
+        name: string;
+        revision: number;
+        sizeBytes: number;
+        contentType: string;
+        kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+        createdAt: string;
+        updatedAt: string;
+        updatedByUserId: string | null;
+        updatedByTaskRunId: string | null;
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesUploadsByUploadIdRecordResponse = PostApiProjectsByProjectIdFilesUploadsByUploadIdRecordResponses[keyof PostApiProjectsByProjectIdFilesUploadsByUploadIdRecordResponses];
+
+export type PostApiProjectsByProjectIdFilesMovesData = {
+    body: {
+        from: string;
+        to: string;
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/files/moves';
+};
+
+export type PostApiProjectsByProjectIdFilesMovesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesMovesError = PostApiProjectsByProjectIdFilesMovesErrors[keyof PostApiProjectsByProjectIdFilesMovesErrors];
+
+export type PostApiProjectsByProjectIdFilesMovesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        moved: Array<{
+            id: string;
+            from: string;
+            to: string;
+        }>;
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesMovesResponse = PostApiProjectsByProjectIdFilesMovesResponses[keyof PostApiProjectsByProjectIdFilesMovesResponses];
+
+export type PostApiProjectsByProjectIdFilesDeletesData = {
+    body: {
+        paths: Array<string>;
+        ifRevision?: number;
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/files/deletes';
+};
+
+export type PostApiProjectsByProjectIdFilesDeletesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesDeletesError = PostApiProjectsByProjectIdFilesDeletesErrors[keyof PostApiProjectsByProjectIdFilesDeletesErrors];
+
+export type PostApiProjectsByProjectIdFilesDeletesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        deleted: Array<string>;
+        bytesFreed: number;
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesDeletesResponse = PostApiProjectsByProjectIdFilesDeletesResponses[keyof PostApiProjectsByProjectIdFilesDeletesResponses];
+
+export type PostApiProjectsByProjectIdFilesSavesData = {
+    body: {
+        artifactId?: string;
+        bundleId?: string;
+        destination: string;
+        ifRevision?: number;
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/files/saves';
+};
+
+export type PostApiProjectsByProjectIdFilesSavesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 402
+     */
+    402: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 410
+     */
+    410: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 413
+     */
+    413: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesSavesError = PostApiProjectsByProjectIdFilesSavesErrors[keyof PostApiProjectsByProjectIdFilesSavesErrors];
+
+export type PostApiProjectsByProjectIdFilesSavesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        files: Array<{
+            id: string;
+            path: string;
+            name: string;
+            revision: number;
+            sizeBytes: number;
+            contentType: string;
+            kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+            createdAt: string;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+        }>;
+    };
+};
+
+export type PostApiProjectsByProjectIdFilesSavesResponse = PostApiProjectsByProjectIdFilesSavesResponses[keyof PostApiProjectsByProjectIdFilesSavesResponses];
+
+export type GetApiProjectsByProjectIdFilesUsageData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/files/usage';
+};
+
+export type GetApiProjectsByProjectIdFilesUsageErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesUsageError = GetApiProjectsByProjectIdFilesUsageErrors[keyof GetApiProjectsByProjectIdFilesUsageErrors];
+
+export type GetApiProjectsByProjectIdFilesUsageResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        files: number;
+        bytes: number;
+        limits: {
+            maxFiles: number | null;
+            maxFileSizeBytes: number;
+            maxStorageBytes: number | null;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesUsageResponse = GetApiProjectsByProjectIdFilesUsageResponses[keyof GetApiProjectsByProjectIdFilesUsageResponses];
+
+export type GetApiProjectsByProjectIdRunOutputsData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: {
+        pipelineGraphId?: string | 'other';
+        pipelineRunId?: string;
+        nodeKey?: string;
+        taskId?: string;
+        taskRunId?: string;
+        folder?: string;
+        after?: string;
+        limit?: number;
+        sort?: 'name' | 'modified';
+    };
+    url: '/api/projects/{projectId}/run-outputs';
+};
+
+export type GetApiProjectsByProjectIdRunOutputsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdRunOutputsError = GetApiProjectsByProjectIdRunOutputsErrors[keyof GetApiProjectsByProjectIdRunOutputsErrors];
+
+export type GetApiProjectsByProjectIdRunOutputsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        items: Array<{
+            type: 'pipeline';
+            name: string;
+            updatedAt: string;
+            outputCount: number;
+            pipelineGraphId: string;
+            key: string;
+        } | {
+            type: 'other';
+            name: string;
+            updatedAt: string;
+            outputCount: number;
+        } | {
+            type: 'pipelineRun';
+            name: string;
+            updatedAt: string;
+            outputCount: number;
+            pipelineRunId: string;
+            startedAt: string;
+            shortId: string;
+        } | {
+            type: 'step';
+            name: string;
+            updatedAt: string;
+            outputCount: number;
+            nodeKey: string;
+        } | {
+            type: 'task';
+            name: string;
+            updatedAt: string;
+            outputCount: number;
+            taskId: string;
+        } | {
+            type: 'taskRun';
+            name: string;
+            updatedAt: string;
+            outputCount: number;
+            taskRunId: string;
+            startedAt: string;
+            shortId: string;
+        } | {
+            type: 'folder';
+            name: string;
+            updatedAt: string;
+            outputCount: number;
+            path: string;
+        } | {
+            type: 'output';
+            name: string;
+            path: string;
+            artifactId: string;
+            taskRunId: string;
+            relativeStorePath: string;
+            sizeBytes: number | null;
+            contentType: string | null;
+            kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+            createdAt: string;
+            updatedAt: string;
+            expiresAt: string;
+            expired: boolean;
+            bundle: {
+                id: string;
+                name: string;
+            } | null;
+        }>;
+        nextAfter: string | null;
+    };
+};
+
+export type GetApiProjectsByProjectIdRunOutputsResponse = GetApiProjectsByProjectIdRunOutputsResponses[keyof GetApiProjectsByProjectIdRunOutputsResponses];
+
+export type GetApiProjectsByProjectIdFilesSearchData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query: {
+        q: string;
+        scope?: 'all' | 'files' | 'runs';
+        after?: string;
+        limit?: number;
+    };
+    url: '/api/projects/{projectId}/files/search';
+};
+
+export type GetApiProjectsByProjectIdFilesSearchErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesSearchError = GetApiProjectsByProjectIdFilesSearchErrors[keyof GetApiProjectsByProjectIdFilesSearchErrors];
+
+export type GetApiProjectsByProjectIdFilesSearchResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        items: Array<{
+            id: string;
+            path: string;
+            name: string;
+            revision: number;
+            sizeBytes: number;
+            contentType: string;
+            kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+            createdAt: string;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+            area: 'files';
+            type: 'file';
+            match: {
+                in: 'path';
+            } | {
+                in: 'content';
+                snippet: string;
+            };
+        } | {
+            type: 'output';
+            name: string;
+            path: string;
+            artifactId: string;
+            taskRunId: string;
+            relativeStorePath: string;
+            sizeBytes: number | null;
+            contentType: string | null;
+            kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+            createdAt: string;
+            updatedAt: string;
+            expiresAt: string;
+            expired: boolean;
+            bundle: {
+                id: string;
+                name: string;
+            } | null;
+            area: 'runs';
+            runsPath: string;
+            place: {
+                kind: 'step';
+                pipelineName: string;
+                runStartedAt: string;
+                runShortId: string;
+                nodeKey: string;
+            } | {
+                kind: 'other';
+                taskName: string;
+                runStartedAt: string;
+                runShortId: string;
+            };
+            location: {
+                pipelineGraphId: string | 'other';
+                pipelineRunId?: string;
+                nodeKey?: string;
+                taskId?: string;
+                taskRunId?: string;
+                folder: string;
+            };
+            match: {
+                in: 'path';
+            };
+        }>;
+        nextAfter: string | null;
+    };
+};
+
+export type GetApiProjectsByProjectIdFilesSearchResponse = GetApiProjectsByProjectIdFilesSearchResponses[keyof GetApiProjectsByProjectIdFilesSearchResponses];
+
+export type PostApiTaskRunsByTaskRunIdFilesListData = {
+    body: {
+        claimToken: string;
+        folder?: string;
+        after?: string;
+        limit?: number;
+        sort?: 'name' | 'modified';
+        q?: string;
+        kind?: 'generic' | 'playwright-trace' | 'video' | 'image';
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/files-list';
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesListErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesListError = PostApiTaskRunsByTaskRunIdFilesListErrors[keyof PostApiTaskRunsByTaskRunIdFilesListErrors];
+
+export type PostApiTaskRunsByTaskRunIdFilesListResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        folder: string;
+        items: Array<{
+            type: 'folder';
+            name: string;
+            path: string;
+            updatedAt: string;
+            fileCount: number;
+            sizeBytes: number;
+        } | {
+            id: string;
+            path: string;
+            name: string;
+            revision: number;
+            sizeBytes: number;
+            contentType: string;
+            kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+            createdAt: string;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+            type: 'file';
+        }>;
+        nextAfter: string | null;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesListResponse = PostApiTaskRunsByTaskRunIdFilesListResponses[keyof PostApiTaskRunsByTaskRunIdFilesListResponses];
+
+export type PostApiTaskRunsByTaskRunIdFilesStatData = {
+    body: {
+        claimToken: string;
+        path?: string;
+        id?: string;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/files-stat';
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesStatErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesStatError = PostApiTaskRunsByTaskRunIdFilesStatErrors[keyof PostApiTaskRunsByTaskRunIdFilesStatErrors];
+
+export type PostApiTaskRunsByTaskRunIdFilesStatResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        path: string;
+        name: string;
+        revision: number;
+        sizeBytes: number;
+        contentType: string;
+        kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+        createdAt: string;
+        updatedAt: string;
+        updatedByUserId: string | null;
+        updatedByTaskRunId: string | null;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesStatResponse = PostApiTaskRunsByTaskRunIdFilesStatResponses[keyof PostApiTaskRunsByTaskRunIdFilesStatResponses];
+
+export type PostApiTaskRunsByTaskRunIdFilesDownloadUrlData = {
+    body: {
+        claimToken: string;
+        path?: string;
+        id?: string;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/files-download-url';
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesDownloadUrlErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesDownloadUrlError = PostApiTaskRunsByTaskRunIdFilesDownloadUrlErrors[keyof PostApiTaskRunsByTaskRunIdFilesDownloadUrlErrors];
+
+export type PostApiTaskRunsByTaskRunIdFilesDownloadUrlResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        file: {
+            id: string;
+            path: string;
+            name: string;
+            revision: number;
+            sizeBytes: number;
+            contentType: string;
+            kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+            createdAt: string;
+            updatedAt: string;
+            updatedByUserId: string | null;
+            updatedByTaskRunId: string | null;
+        };
+        url: string | null;
+        expiresInSeconds: number;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesDownloadUrlResponse = PostApiTaskRunsByTaskRunIdFilesDownloadUrlResponses[keyof PostApiTaskRunsByTaskRunIdFilesDownloadUrlResponses];
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsData = {
+    body: {
+        path: string;
+        contentType?: string;
+        sizeBytes: number;
+        ifRevision?: number;
+        claimToken: string;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/files-uploads';
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 402
+     */
+    402: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 413
+     */
+    413: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsError = PostApiTaskRunsByTaskRunIdFilesUploadsErrors[keyof PostApiTaskRunsByTaskRunIdFilesUploadsErrors];
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        uploadId: string;
+        uploadUrl: string;
+        expiresInSeconds: number;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsResponse = PostApiTaskRunsByTaskRunIdFilesUploadsResponses[keyof PostApiTaskRunsByTaskRunIdFilesUploadsResponses];
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordData = {
+    body: {
+        sizeBytes: number;
+        claimToken: string;
+    };
+    path: {
+        taskRunId: string;
+        uploadId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/files-uploads/{uploadId}/record';
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 402
+     */
+    402: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordError = PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordErrors[keyof PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordErrors];
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        path: string;
+        name: string;
+        revision: number;
+        sizeBytes: number;
+        contentType: string;
+        kind: 'generic' | 'playwright-trace' | 'video' | 'image';
+        createdAt: string;
+        updatedAt: string;
+        updatedByUserId: string | null;
+        updatedByTaskRunId: string | null;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordResponse = PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordResponses[keyof PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordResponses];
+
+export type PostApiTaskRunsByTaskRunIdFilesMovesData = {
+    body: {
+        from: string;
+        to: string;
+        claimToken: string;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/files-moves';
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesMovesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesMovesError = PostApiTaskRunsByTaskRunIdFilesMovesErrors[keyof PostApiTaskRunsByTaskRunIdFilesMovesErrors];
+
+export type PostApiTaskRunsByTaskRunIdFilesMovesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        moved: Array<{
+            id: string;
+            from: string;
+            to: string;
+        }>;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesMovesResponse = PostApiTaskRunsByTaskRunIdFilesMovesResponses[keyof PostApiTaskRunsByTaskRunIdFilesMovesResponses];
+
+export type PostApiTaskRunsByTaskRunIdFilesDeletesData = {
+    body: {
+        paths: Array<string>;
+        ifRevision?: number;
+        claimToken: string;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/files-deletes';
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesDeletesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesDeletesError = PostApiTaskRunsByTaskRunIdFilesDeletesErrors[keyof PostApiTaskRunsByTaskRunIdFilesDeletesErrors];
+
+export type PostApiTaskRunsByTaskRunIdFilesDeletesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        deleted: Array<string>;
+        bytesFreed: number;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesDeletesResponse = PostApiTaskRunsByTaskRunIdFilesDeletesResponses[keyof PostApiTaskRunsByTaskRunIdFilesDeletesResponses];
+
+export type PostApiTaskRunsByTaskRunIdFilesRunOutputDownloadUrlData = {
+    body: {
+        claimToken: string;
+        artifactId: string;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/files-run-output-download-url';
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesRunOutputDownloadUrlErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 410
+     */
+    410: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesRunOutputDownloadUrlError = PostApiTaskRunsByTaskRunIdFilesRunOutputDownloadUrlErrors[keyof PostApiTaskRunsByTaskRunIdFilesRunOutputDownloadUrlErrors];
+
+export type PostApiTaskRunsByTaskRunIdFilesRunOutputDownloadUrlResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        artifactId: string;
+        taskRunId: string;
+        relativeStorePath: string;
+        sizeBytes: number;
+        contentType: string | null;
+        url: string | null;
+        expiresInSeconds: number;
+    };
+};
+
+export type PostApiTaskRunsByTaskRunIdFilesRunOutputDownloadUrlResponse = PostApiTaskRunsByTaskRunIdFilesRunOutputDownloadUrlResponses[keyof PostApiTaskRunsByTaskRunIdFilesRunOutputDownloadUrlResponses];
 
 export type PostApiTaskRunsByTaskRunIdEnvironmentData = {
     body: {

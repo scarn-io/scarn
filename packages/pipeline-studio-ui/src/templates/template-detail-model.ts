@@ -251,6 +251,9 @@ export function describeGrants(grants: readonly Grant[]): string {
       if (grant.resource === "store") {
         return `${grant.action} store ${grant.namespace}`;
       }
+      if (grant.resource === "files") {
+        return `${grant.action} files ${grant.path}${grant.action === "write" && grant.overwrite === true ? " (overwrite)" : ""}`;
+      }
       const prefix =
         "keyPrefix" in grant && grant.keyPrefix
           ? ` (keys ${grant.keyPrefix}*)`

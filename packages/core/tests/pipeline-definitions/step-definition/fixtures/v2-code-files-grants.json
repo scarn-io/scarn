@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "kind": "code",
+  "prompt": null,
+  "entrypointJson": { "sourceFile": "steps/report.ts" },
+  "toolCallJson": null,
+  "inputSchemaJson": { "type": "object" },
+  "resultSchemaJson": { "type": "object" },
+  "errorsJson": [],
+  "retryJson": [],
+  "grantsJson": [
+    { "resource": "files", "action": "read", "path": "/" },
+    {
+      "resource": "files",
+      "action": "write",
+      "path": "/reports/weekly",
+      "overwrite": true
+    },
+    { "resource": "files", "action": "write", "path": "/inbox" },
+    { "resource": "files", "action": "delete", "path": "/scratch" },
+    { "resource": "store", "action": "read", "namespace": "digest" }
+  ],
+  "concurrencyJson": null
+}

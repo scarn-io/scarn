@@ -212,8 +212,8 @@ async function expectSection(page: Page, content: string) {
       break;
     case "Active share links":
       await expect(
-        main.getByText("No artifacts", { exact: true }),
-      ).toBeVisible();
+        main.locator('a[href$="/settings/files?path=/runs"]'),
+      ).toHaveText("Files");
       await expect(
         main.getByText("No active share links.", { exact: true }),
       ).toBeVisible();

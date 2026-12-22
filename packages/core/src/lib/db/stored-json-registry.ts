@@ -131,6 +131,7 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
       "grants_json",
       "concurrency_json",
       "concurrency_groups_json",
+      "save_outputs_json",
     ],
     status: "versioned",
     reader:

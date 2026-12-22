@@ -15,6 +15,7 @@ export const TASK_ERROR_NAMES = {
   logArchiveFailed: "Scarn.LogArchiveFailed",
   workItemChangesInvalid: "Scarn.WorkItemChangesInvalid",
   workItemNotNative: "Scarn.WorkItemNotNative",
+  filesSaveFailed: "Scarn.FilesSaveFailed",
 } as const;
 
 export type NamedError = {

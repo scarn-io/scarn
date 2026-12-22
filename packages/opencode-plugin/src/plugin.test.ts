@@ -22,6 +22,16 @@ import { SCARN_GET_TASK_TOOL } from "./tools/scarn-get-task";
 import { SCARN_SAVE_PIPELINE_DRAFT_TOOL } from "./tools/scarn-save-pipeline-draft";
 import { SCARN_GET_TASK_TRANSCRIPT_TOOL } from "./tools/scarn-get-task-transcript";
 import {
+  SCARN_FILES_DOWNLOAD_TOOL,
+  SCARN_FILES_LIST_TOOL,
+  SCARN_FILES_READ_TOOL,
+} from "./tools/scarn-files-read-tools";
+import {
+  SCARN_FILES_DELETE_TOOL,
+  SCARN_FILES_MOVE_TOOL,
+  SCARN_FILES_WRITE_TOOL,
+} from "./tools/scarn-files-write-tools";
+import {
   SCARN_BLOCK_WORK_ITEM_TOOL,
   SCARN_CLOSE_WORK_ITEM_TOOL,
   SCARN_COMMENT_ON_WORK_ITEM_TOOL,
@@ -170,6 +180,49 @@ describe("ScarnOpencodePlugin", () => {
     expect(await registeredToolNames(directory)).toEqual(
       [...RUN_TOOLS, ...ALL_WORK_ITEM_TOOLS].sort(),
     );
+  });
+
+  test("setup registers the scarn-files tools its files grants allow", async () => {
+    const files = (action: string, overwrite?: boolean) => ({
+      resource: "files",
+      action,
+      path: "/reports",
+      ...(overwrite === undefined ? {} : { overwrite }),
+    });
+    const readTools = [
+      SCARN_FILES_DOWNLOAD_TOOL,
+      SCARN_FILES_LIST_TOOL,
+      SCARN_FILES_READ_TOOL,
+    ];
+
+    expect(
+      await registeredToolNames(
+        await workItemTestWorkspace({ grants: [files("read")] }),
+      ),
+    ).toEqual([...RUN_TOOLS, ...readTools].sort());
+    expect(
+      await registeredToolNames(
+        await workItemTestWorkspace({ grants: [files("write", true)] }),
+      ),
+    ).toEqual([...RUN_TOOLS, ...readTools, SCARN_FILES_WRITE_TOOL].sort());
+    expect(
+      await registeredToolNames(
+        await workItemTestWorkspace({ grants: [files("delete")] }),
+      ),
+    ).toEqual(
+      [
+        ...RUN_TOOLS,
+        ...readTools,
+        SCARN_FILES_WRITE_TOOL,
+        SCARN_FILES_MOVE_TOOL,
+        SCARN_FILES_DELETE_TOOL,
+      ].sort(),
+    );
+    expect(
+      await registeredToolNames(
+        await workItemTestWorkspace({ grants: [files("delete")], api: null }),
+      ),
+    ).toEqual(OFFLINE_RUN_TOOLS.sort());
   });
 
   test("setup registers scarn-request-access only when the Task allows grant requests", async () => {

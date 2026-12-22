@@ -144,6 +144,16 @@ export function grantSentence(grant: Grant): string {
       ? `Read and write the project store's \`${grant.namespace}\` namespace.`
       : `Read the project store's \`${grant.namespace}\` namespace.`;
   }
+  if (grant.resource === "files") {
+    const folder = `\`${grant.path}\``;
+    return grant.action === "delete"
+      ? `Read, write, replace, move and delete project files under ${folder}.`
+      : grant.action === "write"
+        ? grant.overwrite === true
+          ? `Read, write and replace project files under ${folder}.`
+          : `Read project files and create new ones under ${folder}.`
+        : `Read project files under ${folder}.`;
+  }
   const limits = [
     ...("keyPrefix" in grant && grant.keyPrefix !== undefined
       ? [`only items whose \`platformKey\` starts with \`${grant.keyPrefix}\``]

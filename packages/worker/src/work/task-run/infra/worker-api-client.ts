@@ -334,6 +334,24 @@ export async function createTaskPlaneWorkerClient(
       applyTaskRunStoreWrites: (input) =>
         relayWorkItemsAnswer(() => planeClient.applyTaskRunStoreWrites(input)),
     },
+    files: {
+      listTaskRunFiles: (input) =>
+        relayWorkItemsAnswer(() => planeClient.listTaskRunFiles(input)),
+      getTaskRunFile: (input) =>
+        relayWorkItemsAnswer(() => planeClient.getTaskRunFile(input)),
+      getTaskRunFileDownloadUrl: (input) =>
+        relayWorkItemsAnswer(() =>
+          planeClient.getTaskRunFileDownloadUrl(input),
+        ),
+      createTaskRunFileUpload: (input) =>
+        relayWorkItemsAnswer(() => planeClient.createTaskRunFileUpload(input)),
+      recordTaskRunFileUpload: (input) =>
+        relayWorkItemsAnswer(() => planeClient.recordTaskRunFileUpload(input)),
+      moveTaskRunFiles: (input) =>
+        relayWorkItemsAnswer(() => planeClient.moveTaskRunFiles(input)),
+      deleteTaskRunFiles: (input) =>
+        relayWorkItemsAnswer(() => planeClient.deleteTaskRunFiles(input)),
+    },
     issueTaskRunGitCredential: async (input) => {
       const result = await planeClient.issueTaskRunGitCredential(input);
       if (result.error === undefined) {

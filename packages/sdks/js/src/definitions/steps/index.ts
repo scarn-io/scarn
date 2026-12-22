@@ -95,6 +95,41 @@ export {
 } from "./fake-store";
 export { StoreError } from "./store-errors";
 export type { StoreFeature } from "./store-features";
+export {
+  createCodeStepFilesClient,
+  type CodeStepFilesClientOptions,
+  type FilesBridgeFetch,
+  type FilesClient,
+  type FilesDeleteOptions,
+  type FilesDeleter,
+  type FilesDeleteResult,
+  type FilesListEntry,
+  type FilesListOptions,
+  type FilesListPage,
+  type FilesMoveResult,
+  type FilesReader,
+  type FilesWriteData,
+  type FilesWriteOptions,
+  type FilesWriter,
+  type ProjectFile,
+  type ProjectFolder,
+} from "./code-step-files-client";
+export {
+  createFakeFiles,
+  type FakeFile,
+  type FakeFiles,
+  type FakeFilesOptions,
+} from "./fake-files";
+export { FilesError } from "./files-errors";
+export type {
+  FilesFeature,
+  SaveOutputsFeature,
+  SaveOutputsRule,
+} from "./files-features";
+export type {
+  FilesListCursor,
+  FilesListSort,
+} from "../../contracts/step-bridge";
 export type {
   StoreDeleteWrite,
   StoreSetWrite,

@@ -28,7 +28,9 @@ const presigningStore: ObjectStore = {
   getPresignedPutUrl: (key: string) =>
     Promise.resolve(`https://store.test/put/${key}`),
   deleteObject: () => Promise.resolve(),
+  headObject: () => Promise.resolve(null),
   deletePrefix: () => Promise.resolve({ deletedCount: 0 }),
+  copyObject: () => Promise.resolve(null),
 };
 
 describe("pipeline execution steering: a steer continues the visit's conversation", () => {

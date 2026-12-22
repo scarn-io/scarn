@@ -6,6 +6,15 @@ import { DrizzleWorkItemTitleReader } from "@scarn/core/work-items/work-item/inf
 import { DrizzleChildWorkItemReader } from "@scarn/core/work-items/work-item/infra/drizzle-child-work-item-reader";
 import { DrizzleWorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/infra/drizzle-work-item-comment-repo";
 import { DrizzleStoreEntryRepo } from "@scarn/core/store/store-entry/infra/drizzle-store-entry-repo";
+import { DrizzleProjectFileRepo } from "@scarn/core/files/project-file/infra/drizzle-project-file-repo";
+import { DrizzleProjectFileUploadRepo } from "@scarn/core/files/project-file/infra/drizzle-project-file-upload-repo";
+import { DrizzleFilesSearchRepo } from "@scarn/core/files/search/infra/drizzle-files-search-repo";
+import { DrizzleFileContentIndexRepo } from "@scarn/core/files/search/infra/drizzle-file-content-index-repo";
+import { createFileContentIndexOutboxHandler } from "@scarn/core/files/search/infra/file-content-index-outbox-handler";
+import { RequestFileContentIndexOnFileWritten } from "@scarn/core/files/search/application/index-file-content";
+import type { FileContentIndexRepo } from "@scarn/core/files/search/application/file-content-index-repo";
+import { PROJECT_FILE_WRITTEN_DOMAIN_EVENT_TYPE } from "@scarn/core/files/project-file/domain/project-file-written.domain-event";
+import { DrizzleRunOutputsRepo } from "@scarn/core/files/run-outputs/infra/drizzle-run-outputs-repo";
 import { DrizzleWorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/infra/drizzle-work-item-block-repo";
 import { DrizzleGithubRelationshipPendingRefRepo } from "@scarn/core/integrations/github-ingest/infra/drizzle-github-relationship-pending-ref-repo";
 import { DrizzleProjectRepo } from "@scarn/core/projects/project/infra/drizzle-project-repo";
@@ -122,6 +131,10 @@ import type { WorkItemTitleReader } from "@scarn/core/work-items/work-item/appli
 import type { ChildWorkItemReader } from "@scarn/core/work-items/work-item/application/child-work-item-reader";
 import type { WorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-repo";
 import type { StoreEntryRepo } from "@scarn/core/store/store-entry/application/store-entry-repo";
+import type { ProjectFileRepo } from "@scarn/core/files/project-file/application/project-file-repo";
+import type { ProjectFileUploadRepo } from "@scarn/core/files/project-file/application/project-file-upload-repo";
+import type { FilesSearchRepo } from "@scarn/core/files/search/application/files-search-repo";
+import type { RunOutputsRepo } from "@scarn/core/files/run-outputs/application/run-outputs-repo";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import type { WorkItemEventsPort } from "@scarn/core/work-items/work-item/application/work-item-events-port";
 import { AutomationRunner } from "@scarn/core/pipeline-definitions/automation/application/automation-runner";
@@ -296,6 +309,11 @@ export type CreateAppContextOverrides = {
   childWorkItemReader?: ChildWorkItemReader;
   workItemCommentRepo?: WorkItemCommentRepo;
   storeEntryRepo?: StoreEntryRepo;
+  projectFileRepo?: ProjectFileRepo;
+  projectFileUploadRepo?: ProjectFileUploadRepo;
+  runOutputsRepo?: RunOutputsRepo;
+  filesSearchRepo?: FilesSearchRepo;
+  fileContentIndexRepo?: FileContentIndexRepo;
   workItemBlockRepo?: WorkItemBlockRepo;
   githubRelationshipPendingRefRepo?: GithubRelationshipPendingRefRepo;
   stepDefinitionRepo?: StepDefinitionRepo;
@@ -474,6 +492,16 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.workItemCommentRepo ?? new DrizzleWorkItemCommentRepo();
   const storeEntryRepo =
     overrides?.storeEntryRepo ?? new DrizzleStoreEntryRepo(logger);
+  const projectFileRepo =
+    overrides?.projectFileRepo ?? new DrizzleProjectFileRepo();
+  const projectFileUploadRepo =
+    overrides?.projectFileUploadRepo ?? new DrizzleProjectFileUploadRepo();
+  const runOutputsRepo =
+    overrides?.runOutputsRepo ?? new DrizzleRunOutputsRepo();
+  const filesSearchRepo =
+    overrides?.filesSearchRepo ?? new DrizzleFilesSearchRepo();
+  const fileContentIndexRepo =
+    overrides?.fileContentIndexRepo ?? new DrizzleFileContentIndexRepo();
   const workItemBlockRepo =
     overrides?.workItemBlockRepo ?? new DrizzleWorkItemBlockRepo();
   const githubRelationshipPendingRefRepo =
@@ -982,6 +1010,24 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     }),
   );
 
+  if (!overrides?.outboxHandlerRegistry) {
+    outbox.registry.register(
+      createFileContentIndexOutboxHandler({
+        projectFileRepo,
+        fileContentIndexRepo,
+        objectStore,
+        timeProvider,
+      }),
+    );
+    domainEventDispatcher.register(
+      PROJECT_FILE_WRITTEN_DOMAIN_EVENT_TYPE,
+      new RequestFileContentIndexOnFileWritten({
+        outbox,
+        fileContentIndexRepo,
+      }),
+    );
+  }
+
   const context = {
     logger,
     analytics,
@@ -991,6 +1037,11 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     childWorkItemReader,
     workItemCommentRepo,
     storeEntryRepo,
+    projectFileRepo,
+    projectFileUploadRepo,
+    runOutputsRepo,
+    filesSearchRepo,
+    fileContentIndexRepo,
     workItemBlockRepo,
     workItemEvents,
     githubRelationshipPendingRefRepo,

@@ -54,11 +54,15 @@ function commonOptions(body: BodyView): Record<string, Expr | undefined> {
   };
 }
 
-/** The prompt without the grants' sections, which `Features.workItems.*` adds back. */
+/**
+ * The prompt without the grants' sections, which `Features.workItems.*` adds
+ * back. Files grants add no section: the run's prompt describes them.
+ */
 function basePrompt(body: BodyView): string {
   const prompt = body.prompt ?? "";
-  if (body.grants.length === 0) return prompt;
-  const suffix = body.grants
+  const grants = body.grants.filter((grant) => grant.resource !== "files");
+  if (grants.length === 0) return prompt;
+  const suffix = grants
     .map((grant) =>
       grant.resource === "store"
         ? fail(
@@ -80,6 +84,9 @@ function basePrompt(body: BodyView): string {
 
 function grantExpr(key: string, grant: BodyView["grants"][number]): Expr {
   const { resource, action, ...options } = grant;
+  if (resource === "files") {
+    return call(member(sdk("Features"), "files", action), json(options));
+  }
   if (!(action in Features.workItems)) {
     fail(key, `grant ${resource}:${action} has no Features builder.`);
   }
@@ -154,6 +161,9 @@ function agentStepExpr(body: BodyView): Expr {
   const servers = Object.entries(body.opencodeMcpJson ?? {});
   const features = [
     ...body.grants.map((grant) => grantExpr(body.key, grant)),
+    ...(body.saveOutputs ?? []).map((rule) =>
+      call(member(sdk("Features"), "files", "saveOutputs"), json(rule)),
+    ),
     ...(body.grantRequests
       ? [call(member(sdk("Features"), "grantRequests"))]
       : []),

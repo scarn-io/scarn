@@ -1,4 +1,5 @@
 import type { TaskRunArtifactClient } from "./task-run-artifact-client";
+import type { TaskRunFilesApi } from "./task-run-files-api";
 import type {
   ResolvedEnvironment,
   ResolvedEnvironmentRefInput,
@@ -180,6 +181,7 @@ export type TaskLogLine = {
 };
 
 export type { WorkSignalToken } from "./socket-token-types";
+export type { TaskRunFilesApi } from "./task-run-files-api";
 
 /** An API answer the step bridge relays as is: its status and parsed body. */
 export type TaskRunWorkItemsApiResponse = { status: number; body: unknown };
@@ -245,6 +247,11 @@ export type TaskRunWorkerClient = TaskRunArtifactClient & {
    * no API behind them; a step's `context.store` calls then fail with 502.
    */
   store?: TaskRunStoreApi | undefined;
+  /**
+   * A code step's Files routes for its step bridge. Absent on clients with
+   * no API behind them; a step's `context.files` calls then fail with 502.
+   */
+  files?: TaskRunFilesApi | undefined;
   /**
    * The Scarn base URL this client talks to. The agent's live work item reads
    * go there too; absent on clients with no API behind them, which leaves the

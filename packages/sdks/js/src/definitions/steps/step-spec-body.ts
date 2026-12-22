@@ -53,6 +53,9 @@ export function stepSpecToUpsertBody(
       : {}),
     grants: (spec.grants ?? []).map((grant) => ({ ...grant })),
     grantRequests: spec.grantRequests === true,
+    ...(spec.saveOutputs !== undefined && spec.saveOutputs.length > 0
+      ? { saveOutputs: spec.saveOutputs.map((rule) => ({ ...rule })) }
+      : {}),
     status: spec.status,
     ...(spec.toolCall !== undefined
       ? { toolCallJson: structuredClone(spec.toolCall) }

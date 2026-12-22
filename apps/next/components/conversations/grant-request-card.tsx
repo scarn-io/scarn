@@ -42,6 +42,14 @@ export function grantText(grant: Grant, repoName: string | null): string {
     case "workItem":
     case "store":
       return grantSentence(grant);
+    case "files":
+      return grant.action === "read"
+        ? `Read project files under \`${grant.path}\`.`
+        : grant.action === "delete"
+          ? `Write, overwrite and delete project files under \`${grant.path}\`.`
+          : grant.overwrite === true
+            ? `Write and overwrite project files under \`${grant.path}\`.`
+            : `Create project files under \`${grant.path}\`.`;
     case "pipelineDraft":
       return "Save pipeline drafts in its chat's builder session.";
     case "repo":

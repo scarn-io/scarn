@@ -1,0 +1,1367 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "eb5e2e93-bfa7-4605-b230-63e567754779",
+  "prevIds": [
+    "d836dba3-1d59-412d-8d50-b769033fa4d4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_file_contents"
+      ],
+      "writes": [
+        "s|tbl|app.project_file_contents",
+        "n|tbl|app.project_file_contents",
+        "e|tbl|app.project_file_contents",
+        "n|rel|app.project_file_contents",
+        "n|type|app.project_file_contents",
+        "n|rel|app.project_file_contents_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_file_uploads"
+      ],
+      "writes": [
+        "s|tbl|app.project_file_uploads",
+        "n|tbl|app.project_file_uploads",
+        "e|tbl|app.project_file_uploads",
+        "n|rel|app.project_file_uploads",
+        "n|type|app.project_file_uploads",
+        "n|rel|app.project_file_uploads_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_files"
+      ],
+      "writes": [
+        "s|tbl|app.project_files",
+        "n|tbl|app.project_files",
+        "e|tbl|app.project_files",
+        "n|rel|app.project_files",
+        "n|type|app.project_files",
+        "n|rel|app.project_files_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "step_definitions",
+        "save_outputs_json"
+      ],
+      "writes": [
+        "s|col|app.step_definitions.save_outputs_json",
+        "n|col|app.step_definitions.save_outputs_json",
+        "e|col|app.step_definitions.save_outputs_json"
+      ],
+      "reads": [
+        "n|tbl|app.step_definitions",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "files_call_count"
+      ],
+      "writes": [
+        "s|col|app.task_runs.files_call_count",
+        "n|col|app.task_runs.files_call_count",
+        "e|col|app.task_runs.files_call_count"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_file_contents",
+        "project_file_contents_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_file_contents_project_id_idx",
+        "n|idx|app.project_file_contents_project_id_idx",
+        "e|idx|app.project_file_contents_project_id_idx",
+        "n|rel|app.project_file_contents_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_file_contents",
+        "n|sch|app",
+        "n|col|app.project_file_contents.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_file_contents",
+        "project_file_contents_search_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_file_contents_search_idx",
+        "n|idx|app.project_file_contents_search_idx",
+        "e|idx|app.project_file_contents_search_idx",
+        "n|rel|app.project_file_contents_search_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_file_contents",
+        "n|sch|app",
+        "n|col|app.project_file_contents.search"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_file_uploads",
+        "project_file_uploads_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_file_uploads_project_id_idx",
+        "n|idx|app.project_file_uploads_project_id_idx",
+        "e|idx|app.project_file_uploads_project_id_idx",
+        "n|rel|app.project_file_uploads_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_file_uploads",
+        "n|sch|app",
+        "n|col|app.project_file_uploads.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_file_uploads",
+        "project_file_uploads_expires_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_file_uploads_expires_at_idx",
+        "n|idx|app.project_file_uploads_expires_at_idx",
+        "e|idx|app.project_file_uploads_expires_at_idx",
+        "n|rel|app.project_file_uploads_expires_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_file_uploads",
+        "n|sch|app",
+        "n|col|app.project_file_uploads.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_files",
+        "project_files_project_path_unique"
+      ],
+      "writes": [
+        "s|idx|app.project_files_project_path_unique",
+        "n|idx|app.project_files_project_path_unique",
+        "e|idx|app.project_files_project_path_unique",
+        "n|rel|app.project_files_project_path_unique"
+      ],
+      "reads": [
+        "n|tbl|app.project_files",
+        "n|sch|app",
+        "n|col|app.project_files.project_id",
+        "n|col|app.project_files.path"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_files",
+        "project_files_project_path_prefix_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_files_project_path_prefix_idx",
+        "n|idx|app.project_files_project_path_prefix_idx",
+        "e|idx|app.project_files_project_path_prefix_idx",
+        "n|rel|app.project_files_project_path_prefix_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_files",
+        "n|sch|app",
+        "n|col|app.project_files.project_id",
+        "n|col|app.project_files.path"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_files",
+        "project_files_path_trgm_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_files_path_trgm_idx",
+        "n|idx|app.project_files_path_trgm_idx",
+        "e|idx|app.project_files_path_trgm_idx",
+        "n|rel|app.project_files_path_trgm_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_files",
+        "n|sch|app",
+        "n|col|app.project_files.path"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_files",
+        "project_files_updated_by_task_run_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_files_updated_by_task_run_id_idx",
+        "n|idx|app.project_files_updated_by_task_run_id_idx",
+        "e|idx|app.project_files_updated_by_task_run_id_idx",
+        "n|rel|app.project_files_updated_by_task_run_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_files",
+        "n|sch|app",
+        "n|col|app.project_files.updated_by_task_run_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_store_entries",
+        "project_store_entries_updated_by_task_run_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.project_store_entries_updated_by_task_run_id_idx",
+        "n|idx|app.project_store_entries_updated_by_task_run_id_idx",
+        "e|idx|app.project_store_entries_updated_by_task_run_id_idx",
+        "n|rel|app.project_store_entries_updated_by_task_run_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.project_store_entries",
+        "n|sch|app",
+        "n|col|app.project_store_entries.updated_by_task_run_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "task_artifacts",
+        "task_artifacts_relative_store_path_trgm_idx"
+      ],
+      "writes": [
+        "s|idx|app.task_artifacts_relative_store_path_trgm_idx",
+        "n|idx|app.task_artifacts_relative_store_path_trgm_idx",
+        "e|idx|app.task_artifacts_relative_store_path_trgm_idx",
+        "n|rel|app.task_artifacts_relative_store_path_trgm_idx"
+      ],
+      "reads": [
+        "n|tbl|app.task_artifacts",
+        "n|sch|app",
+        "n|col|app.task_artifacts.relative_store_path"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_file_contents"
+      ],
+      "writes": [
+        "s|fk|app.project_file_contents.project_file_contents_file_id_project_files_id_fkey",
+        "n|fk|app.project_file_contents.project_file_contents_file_id_project_files_id_fkey",
+        "e|fk|app.project_file_contents.project_file_contents_file_id_project_files_id_fkey",
+        "n|con|app.project_file_contents.project_file_contents_file_id_project_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.project_file_contents",
+        "n|sch|app",
+        "n|tbl|app.project_files",
+        "n|sch|app",
+        "n|col|app.project_file_contents.file_id",
+        "n|col|app.project_files.id",
+        "e|uniqueness|app.project_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_file_contents"
+      ],
+      "writes": [
+        "s|fk|app.project_file_contents.project_file_contents_project_id_projects_id_fkey",
+        "n|fk|app.project_file_contents.project_file_contents_project_id_projects_id_fkey",
+        "e|fk|app.project_file_contents.project_file_contents_project_id_projects_id_fkey",
+        "n|con|app.project_file_contents.project_file_contents_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.project_file_contents",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.project_file_contents.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_file_uploads"
+      ],
+      "writes": [
+        "s|fk|app.project_file_uploads.project_file_uploads_project_id_projects_id_fkey",
+        "n|fk|app.project_file_uploads.project_file_uploads_project_id_projects_id_fkey",
+        "e|fk|app.project_file_uploads.project_file_uploads_project_id_projects_id_fkey",
+        "n|con|app.project_file_uploads.project_file_uploads_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.project_file_uploads",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.project_file_uploads.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_files"
+      ],
+      "writes": [
+        "s|fk|app.project_files.project_files_project_id_projects_id_fkey",
+        "n|fk|app.project_files.project_files_project_id_projects_id_fkey",
+        "e|fk|app.project_files.project_files_project_id_projects_id_fkey",
+        "n|con|app.project_files.project_files_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.project_files",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.project_files.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_files"
+      ],
+      "writes": [
+        "s|fk|app.project_files.project_files_updated_by_task_run_id_task_runs_id_fkey",
+        "n|fk|app.project_files.project_files_updated_by_task_run_id_task_runs_id_fkey",
+        "e|fk|app.project_files.project_files_updated_by_task_run_id_task_runs_id_fkey",
+        "n|con|app.project_files.project_files_updated_by_task_run_id_task_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.project_files",
+        "n|sch|app",
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.project_files.updated_by_task_run_id",
+        "n|col|app.task_runs.id",
+        "e|uniqueness|app.task_runs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "project_file_contents",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "project_file_uploads",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "project_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "content",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "search",
+        "type": "tsvector",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": {
+          "as": "to_tsvector('simple'::regconfig, content)",
+          "type": "stored"
+        },
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "indexed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "path",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "object_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "content_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "size_bytes",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "if_revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "created_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "created_by_task_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "path",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "object_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "size_bytes",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "content_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "updated_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "updated_by_task_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "step_definitions",
+        "name": "save_outputs_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "files_call_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "project_file_contents_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "project_file_contents_search_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "search",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "project_file_uploads_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "project_file_uploads_expires_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "project_files_project_path_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "path",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "project_files_project_path_prefix_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "path",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": {
+              "name": "text_pattern_ops",
+              "default": false
+            }
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "project_files_path_trgm_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "path",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": {
+              "name": "gin_trgm_ops",
+              "default": false
+            }
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "project_files_updated_by_task_run_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "updated_by_task_run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_store_entries",
+        "name": "project_store_entries_updated_by_task_run_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "updated_by_task_run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_artifacts",
+        "name": "task_artifacts_relative_store_path_trgm_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "relative_store_path",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": {
+              "name": "gin_trgm_ops",
+              "default": false
+            }
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "project_file_contents_file_id_project_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "file_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "project_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "project_file_contents_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "project_file_uploads_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "project_files_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "project_files_updated_by_task_run_id_task_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by_task_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "task_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_contents",
+        "name": "project_file_contents_pkey",
+        "columns": [
+          "file_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_file_uploads",
+        "name": "project_file_uploads_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_files",
+        "name": "project_files_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

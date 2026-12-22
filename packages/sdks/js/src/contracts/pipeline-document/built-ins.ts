@@ -18,6 +18,7 @@ export const BUILT_IN_ERRORS = [
   "Scarn.LogArchiveFailed",
   "Scarn.WorkItemChangesInvalid",
   "Scarn.WorkItemNotNative",
+  "Scarn.FilesSaveFailed",
   "Scarn.McpToolError",
   "Scarn.McpUnavailable",
   "Scarn.McpOutputInvalid",

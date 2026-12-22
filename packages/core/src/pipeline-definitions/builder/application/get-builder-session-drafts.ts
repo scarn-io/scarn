@@ -57,7 +57,6 @@ const picksByDraft = async (
   return byDraft;
 };
 
-
 export type GetBuilderSessionDraftsDeps = {
   taskRepo: Pick<TaskRepo, "findLatestByConversationId">;
   builderDraftRepo: Pick<
@@ -85,7 +84,9 @@ type ReadDeps = GetBuilderSessionDraftsDeps & {
 const providerOf = (drafter: BuilderDrafter): string | null => {
   const fromModel = drafter.defaultModel?.split("/")[0];
   if (fromModel) return fromModel;
-  return drafter.providerIds.length === 1 ? (drafter.providerIds[0] ?? null) : null;
+  return drafter.providerIds.length === 1
+    ? (drafter.providerIds[0] ?? null)
+    : null;
 };
 
 /** A step version as a bundle step, the shape `POST …/drafts` takes. */
@@ -120,6 +121,9 @@ const bundleStep = async (
     grants: [...step.grants],
     maxTurns: step.maxTurns,
     grantRequests: step.grantRequests,
+    ...(step.saveOutputs.length === 0
+      ? {}
+      : { saveOutputs: step.saveOutputs.map((rule) => ({ ...rule })) }),
     status: "active",
     ...(repo.success ? { repo: repo.data } : {}),
     base,

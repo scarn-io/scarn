@@ -113,6 +113,7 @@ export type BodyView = {
   concurrencyGroups: string[];
   grants: (Grant & Record<string, unknown>)[];
   grantRequests: boolean;
+  saveOutputs?: { from: string; to: string }[];
   toolCallJson?: ToolCallWire;
 };
 

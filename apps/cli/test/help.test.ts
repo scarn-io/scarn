@@ -6,6 +6,7 @@ const TOP_LEVEL_COMMANDS = [
   "auth",
   "automations",
   "connections",
+  "files",
   "hello",
   "inbox",
   "init",

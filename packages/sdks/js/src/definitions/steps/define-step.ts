@@ -3,10 +3,12 @@ import { schemaToJson } from "./json-schema";
 import type {
   AnyStepFeature,
   FeatureResultExtensions,
+  FilesGrant,
   Grant,
   StoreGrant,
 } from "./step-features";
 import { hasGrantRequests } from "./step-features";
+import { collectSaveOutputs, type SaveOutputsRule } from "./files-features";
 import {
   createPromptTemplateContext,
   type PromptTemplateContext,
@@ -274,6 +276,11 @@ export type StepDefinitionSpec = {
    */
   grantRequests?: true;
   /**
+   * The step's `Features.files.saveOutputs` rules: outputs a succeeded run
+   * copies into the project's Files. Omitted means none.
+   */
+  saveOutputs?: readonly SaveOutputsRule[];
+  /**
    * `kind === "code"` only: the live function of a spec produced by
    * `codeStep()`: the step's `fn`, wrapped to add `mcp` to its context when
    * the step declares `mcps`. The runner supplies `artifactsDir` and `fail`.
@@ -362,8 +369,19 @@ function assertStepMcpInput(config: {
 /**
  * The grants a step's features carry, at most one per resource, action, scope
  * and `keyPrefix`. Store grants are kept one per namespace: a `write`
- * covers a `read` of the same namespace, which is dropped.
+ * covers a `read` of the same namespace, which is dropped. Files grants are
+ * kept one per action and path.
  */
+/** The spec's `saveOutputs` field, omitted when the step has none. */
+export function saveOutputsField(
+  stepKey: string,
+  features: readonly AnyStepFeature[],
+  grants: readonly Grant[],
+): { saveOutputs?: SaveOutputsRule[] } {
+  const saveOutputs = collectSaveOutputs(stepKey, features, grants);
+  return saveOutputs.length > 0 ? { saveOutputs } : {};
+}
+
 export function collectGrants(
   stepKey: string,
   features: readonly AnyStepFeature[],
@@ -371,9 +389,20 @@ export function collectGrants(
   const grants: Grant[] = [];
   const seen = new Set<string>();
   const storeGrants = new Map<string, StoreGrant>();
+  const filesGrants = new Map<string, FilesGrant>();
   for (const feature of features) {
     const grant = feature._grant;
     if (!grant) continue;
+    if (grant.resource === "files") {
+      const key = `${grant.action}:${grant.path}`;
+      if (filesGrants.has(key)) {
+        throw new Error(
+          `Step "${stepKey}": more than one Features.files.${grant.action}({ path: ${JSON.stringify(grant.path)} }). Attach each files grant once.`,
+        );
+      }
+      filesGrants.set(key, { ...grant });
+      continue;
+    }
     if (grant.resource === "store") {
       const held = storeGrants.get(grant.namespace);
       if (held?.action === grant.action) {
@@ -404,7 +433,7 @@ export function collectGrants(
         : { ...grant },
     );
   }
-  return [...grants, ...storeGrants.values()];
+  return [...grants, ...storeGrants.values(), ...filesGrants.values()];
 }
 
 export function defineStep<
@@ -528,6 +557,7 @@ export function defineStep<
     ...concurrency.fields,
     ...(grants.length > 0 ? { grants } : {}),
     ...(hasGrantRequests(features) ? { grantRequests: true as const } : {}),
+    ...saveOutputsField(config.key, features, grants),
   };
   return toStepHandle(spec, {
     environmentHandle: isEnvironmentHandle(config.environment)

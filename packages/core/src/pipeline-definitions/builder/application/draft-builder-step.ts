@@ -63,11 +63,10 @@ export type BuilderDraftTarget = {
 /** A bundle with every item's `base`, as `saveBuilderDraftsBodySchema` parses it. */
 export type BuilderBundle = {
   steps: readonly BuilderBundleStep[];
-  pipeline?: { base: number | null; document: AnyJsonObject } | null | undefined;
+  pipeline?:
+    { base: number | null; document: AnyJsonObject } | null | undefined;
   automation?:
-    | { base: number | null; document: AnyJsonObject }
-    | null
-    | undefined;
+    { base: number | null; document: AnyJsonObject } | null | undefined;
 };
 
 export type DraftedStep = SaveBuilderDraftsResult["steps"][number];
@@ -135,6 +134,7 @@ export const draftStep = async (
     concurrencyGroups: input.concurrencyGroups,
     logArchive: input.logs?.archive,
     grantRequests: input.grantRequests,
+    saveOutputs: input.saveOutputs,
     taskExecutionConfigId: config?.id ?? null,
     status: "draft",
     builderSessionId: target.sessionId,
@@ -158,7 +158,8 @@ export const draftStep = async (
       key: entity.key,
       id: entity.id,
       version: entity.version,
-      status: entity.status === "active" ? ("active" as const) : ("draft" as const),
+      status:
+        entity.status === "active" ? ("active" as const) : ("draft" as const),
       base,
       saved: false,
     },

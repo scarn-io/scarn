@@ -5,6 +5,7 @@ import {
   projectArtifactDetailSchema,
   type UuidV7,
 } from "@scarn/api/frontend-contracts";
+import { getServerSession } from "@/app/_lib/auth";
 import {
   getScarnApiClient,
   getScarnApiRequestHeaders,
@@ -37,12 +38,13 @@ export default async function ArtifactPage({
 
   const client = await getScarnApiClient();
   const headers = await getScarnApiRequestHeaders();
-  const [artifactResult, projectResult] = await Promise.all([
+  const [artifactResult, projectResult, session] = await Promise.all([
     client.api
       .projects({ projectId })
       .artifacts({ artifactId })
       .get({ headers }),
     client.api.projects({ projectId }).get({ headers }),
+    getServerSession(),
   ]);
 
   const artifact = projectArtifactDetailSchema.safeParse(artifactResult.data);
@@ -51,6 +53,10 @@ export default async function ArtifactPage({
   }
 
   const project = projectResult.data;
+  const canSaveToFiles =
+    project.memberships
+      .find((membership) => membership.userId === session?.user.id)
+      ?.permissions.includes("files:write") ?? false;
 
   return (
     <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
@@ -65,6 +71,7 @@ export default async function ArtifactPage({
       >
         <ArtifactPageClient
           artifact={artifact.data}
+          canSaveToFiles={canSaveToFiles}
           project={{
             name: project.name,
             ownerUsername: project.ownerUsername,

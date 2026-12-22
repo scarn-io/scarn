@@ -23,6 +23,7 @@ export type OrgRetainedBytesBreakdown = {
   logBytes: number;
   sessionBytes: number;
   storeBytes: number;
+  filesBytes: number;
 };
 
 /**
@@ -45,8 +46,8 @@ export type StorageUsageReader = {
    * legacy-null aging column — `createdAt` is always set). Rows aged past the
    * window are treated as lifecycle-deleted and excluded, mirroring the S3
    * expiration rules. Project store entries count their `size_bytes` while
-   * unexpired at `now`. Rows whose project has no owning org are excluded (see
-   * impl note).
+   * unexpired at `now`; project files always count their `size_bytes`. Rows
+   * whose project has no owning org are excluded (see impl note).
    *
    * Returns one entry per org that has any retained bytes; orgs with zero
    * retained bytes are omitted (the caller does not need a zero row to floor an

@@ -125,6 +125,7 @@ export const upsertStepDefinition = async (
       concurrencyGroups: parsedInput.concurrencyGroups,
       logArchive: parsedInput.logs?.archive,
       grantRequests: parsedInput.grantRequests,
+      saveOutputs: parsedInput.saveOutputs,
       taskExecutionConfigId: config?.id ?? null,
       status: parsedInput.status,
       origin: input.origin,
