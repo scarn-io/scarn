@@ -91,6 +91,12 @@ describe("resolveHealthCheckRuntime", () => {
         runtime: { kind: "devcontainer" },
       }),
     ).toBe("project devcontainer");
+    expect(
+      describeHealthCheckRuntime({
+        kind: "inline",
+        runtime: { kind: "image", ref: "ghcr.io/acme/agent:1" },
+      }),
+    ).toBe("image ghcr.io/acme/agent:1");
   });
 });
 

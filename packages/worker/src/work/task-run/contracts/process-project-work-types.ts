@@ -305,6 +305,11 @@ export type TaskRunWorkerClient = TaskRunArtifactClient & {
       managedAuthority: ManagedAuthorityStatus;
     }
   >;
+  /** Records when the run's runtime became ready under the claim (first call wins). */
+  markTaskRunRuntimeReady(input: {
+    taskRunId: UuidV7;
+    claimToken: string;
+  }): Promise<unknown>;
   /**
    * Fetches the named project secrets for a claimed run (one call per run).
    * Absent on clients with no API behind them; a run that needs a secret

@@ -124,19 +124,26 @@ defineStep({
 ```
 
 ```typescript
-type RuntimeSpec = DevcontainerRuntimeSpec | HostRuntimeSpec | ManagedRuntimeSpec;
+type RuntimeSpec =
+  | DevcontainerRuntimeSpec
+  | HostRuntimeSpec
+  | ManagedRuntimeSpec
+  | ImageRuntimeSpec;
 
 Runtime.devcontainer(opts?: {
   config?: string; // full repo-relative path to devcontainer.json or .devcontainer.json
 }): DevcontainerRuntimeSpec;
 
 Runtime.host(): HostRuntimeSpec;
+
+Runtime.image(ref: string): ImageRuntimeSpec; // { kind: "image", ref }
 ```
 
-| Constructor              | Behaviour                                                                                                                                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Runtime.devcontainer()` | Clones the repository and runs the step in its devcontainer. Without `config`, the worker uses `.devcontainer/devcontainer.json`, then `devcontainer.json`. |
-| `Runtime.host()`         | Clones and checks out the repository, then runs the agent on the worker host without a container. Takes no options.                                         |
+| Constructor              | Behaviour                                                                                                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Runtime.devcontainer()` | Clones the repository and runs the step in its devcontainer. Without `config`, the worker uses `.devcontainer/devcontainer.json`, then `devcontainer.json`.                                                            |
+| `Runtime.host()`         | Clones and checks out the repository, then runs the agent on the worker host without a container. Takes no options.                                                                                                    |
+| `Runtime.image(ref)`     | Clones the repository into a container started from the OCI image `ref` (`[registry/]name[:tag][@digest]`), used as built. Throws on an invalid `ref`. See [Use any image](/scarn/guides/environments/#use-any-image). |
 
 `config` rules, enforced by `Runtime.devcontainer` (which throws), by definition validation at push, by the server (`422`), and by the worker:
 
@@ -144,7 +151,7 @@ Runtime.host(): HostRuntimeSpec;
 - Repo-relative: no leading `/`, no drive letter, no backslashes, no `..` segment. A leading `./` is stripped. At most 255 characters.
 - There is no fallback search for an explicit path. If it is missing on the branch the step is based on, the step fails with `Devcontainer config not found: <path> (branch "<branch>")`. The work branch of the nearest earlier step that produced one can change the config a later step finds (see [Base branch](/scarn/guides/workers/#base-branch)).
 
-`codeStep()` accepts a name, a handle or inline `environment`, but `Runtime.host()` is a type error there. A handle whose runtime is host throws when the step is defined, and a name that resolves to host is rejected at launch: code steps require a container runtime. The container a code step's `config` selects must provide a JavaScript runtime for the runner script.
+`codeStep()` accepts a name, a handle or inline `environment`, but `Runtime.host()` and `Runtime.image()` are type errors there. A handle whose runtime is host or an image throws when the step is defined, and a name that resolves to one is rejected at launch: code steps require a devcontainer or managed runtime. The container a code step's `config` selects must provide a JavaScript runtime for the runner script.
 
 #### `Runtime.managed`
 

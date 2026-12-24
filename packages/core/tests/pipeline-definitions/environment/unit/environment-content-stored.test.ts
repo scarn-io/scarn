@@ -8,6 +8,7 @@ import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { Logger } from "@scarn/observability/logging";
 import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
+import v2ImageFixture from "../fixtures/v2-image.json";
 import v2Fixture from "../fixtures/v2.json";
 
 const v1ContentWithoutConnectors: Partial<typeof v1Fixture.contentJson> = {
@@ -65,6 +66,16 @@ describe("environment content stored read", () => {
     const { logger, warnings } = recordingLogger();
     const version = environmentVersionFromRow(versionRow(v2Fixture), logger);
     expect<object>(version.content).toEqual(v2Fixture.contentJson);
+    expect(warnings).toEqual([]);
+  });
+
+  concurrentTest("reads the v2 image runtime fixture as stored", () => {
+    const { logger, warnings } = recordingLogger();
+    const version = environmentVersionFromRow(
+      versionRow(v2ImageFixture),
+      logger,
+    );
+    expect<object>(version.content).toEqual(v2ImageFixture.contentJson);
     expect(warnings).toEqual([]);
   });
 

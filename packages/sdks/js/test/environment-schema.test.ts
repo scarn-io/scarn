@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import {
   environmentContentSchema,
   environmentNameSchema,
+  environmentRefReadSchema,
   environmentRefSchema,
+  environmentRuntimeReadSchema,
+  environmentRuntimeSchema,
+  resolvedEnvironmentRefSchema,
   storedEnvironmentContentSchema,
 } from "../src/environment";
 
@@ -45,6 +49,57 @@ describe("environment branch", () => {
     expect(storedEnvironmentContentSchema.parse({ branch: "develop" })).toEqual(
       {},
     );
+  });
+});
+
+describe("image runtime", () => {
+  const runtime = { kind: "image", ref: "ghcr.io/acme/tools:1" } as const;
+
+  test.each([
+    ["a runtime", () => environmentRuntimeSchema.safeParse(runtime)],
+    [
+      "named environment content",
+      () => environmentContentSchema.safeParse({ runtime }),
+    ],
+    [
+      "an inline environment",
+      () => environmentRefSchema.safeParse({ kind: "inline", runtime }),
+    ],
+  ])("%s accepts an image runtime on write", (_label, parse) => {
+    expect(parse().success).toBe(true);
+  });
+
+  test("a write rejects an invalid ref", () => {
+    expect(
+      environmentContentSchema.safeParse({
+        runtime: { kind: "image", ref: "Bad Ref" },
+      }).success,
+    ).toBe(false);
+  });
+
+  test("reads accept an image runtime", () => {
+    expect(environmentRuntimeReadSchema.parse(runtime)).toEqual(runtime);
+    expect(
+      environmentRefReadSchema.parse({ kind: "inline", runtime }),
+    ).toEqual({ kind: "inline", runtime });
+    expect(
+      resolvedEnvironmentRefSchema.parse({ kind: "inline", runtime }),
+    ).toEqual({ kind: "inline", runtime });
+    expect(storedEnvironmentContentSchema.parse({ runtime })).toEqual({
+      runtime,
+    });
+  });
+
+  test("a read still checks the ref", () => {
+    expect(
+      environmentRuntimeReadSchema.safeParse({ kind: "image", ref: "Bad Ref" })
+        .success,
+    ).toBe(false);
+  });
+
+  test("stored content reads any ref string", () => {
+    const stored = { runtime: { kind: "image", ref: "Bad Ref" } } as const;
+    expect(storedEnvironmentContentSchema.parse(stored)).toEqual(stored);
   });
 });
 

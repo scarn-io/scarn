@@ -9,6 +9,7 @@ import {
   CONFLICTING_FRONTEND_JS,
   FRONTEND_ENVIRONMENT_JS,
   HANDLE_STEPS_JS,
+  IMAGE_ENVIRONMENT_JS,
   makeMockFetch,
   type CapturedRequest,
   viaGlobalFetch,
@@ -102,6 +103,19 @@ describe("pushFromDirectory environments", () => {
         (r) => r.method === "GET" && r.url.endsWith("/environments"),
       ),
     ).toBe(false);
+  });
+
+  test("uploads an image environment with its ref", async () => {
+    const { result, error, requests } = await run({
+      "environments.js": IMAGE_ENVIRONMENT_JS,
+    });
+    expect(error).toBeUndefined();
+    expect(result?.publishedEnvironments).toEqual(["ci"]);
+    expect(
+      requests.find((r) => r.url.endsWith("/environments/ci"))?.body,
+    ).toEqual({
+      content: { runtime: { kind: "image", ref: "ghcr.io/acme/ci:1" } },
+    });
   });
 
   test("reports environments matching their latest version as unchanged", async () => {

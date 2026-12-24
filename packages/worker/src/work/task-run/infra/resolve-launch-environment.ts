@@ -88,6 +88,14 @@ export async function resolveLaunchEnvironment(
       `Code step "${input.stepKey ?? ""}" cannot use the host runtime.`,
     );
   }
+  if (
+    resolvedEnvironment.runtime.kind === "image" &&
+    input.taskKind === "code"
+  ) {
+    throw new Error(
+      `Code step "${input.stepKey ?? ""}" cannot use the image runtime.`,
+    );
+  }
   const envPlan = await input.resolveEnvironmentEnv?.(resolvedEnvironment);
   const { resolveMcpServers } = launchPlan(input);
   if (!resolveMcpServers) envPlan?.resolveMcpEnv?.([]);

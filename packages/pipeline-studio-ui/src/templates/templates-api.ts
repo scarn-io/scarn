@@ -74,7 +74,8 @@ export type TemplateStepPreview = {
         runtime?:
           | { kind: "host" }
           | { kind: "devcontainer"; config?: string }
-          | { kind: "managed"; id: string };
+          | { kind: "managed"; id: string }
+          | { kind: "image"; ref: string };
         envJson?: EnvVarSpec[] | null;
       }
     | { kind: "named"; name: string };

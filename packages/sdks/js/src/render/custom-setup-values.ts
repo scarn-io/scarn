@@ -85,6 +85,11 @@ export function runtimeExpr(
       return call(member(sdk("Runtime"), "host"));
     case "managed":
       return call(member(sdk("Runtime"), "managed", String(runtime.id)));
+    case "image":
+      if (runtime.ref !== undefined) {
+        return call(member(sdk("Runtime"), "image"), json(runtime.ref));
+      }
+      return json(runtime);
     default:
       return json(runtime);
   }

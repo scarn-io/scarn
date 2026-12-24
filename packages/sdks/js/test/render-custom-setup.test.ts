@@ -248,6 +248,24 @@ describe("renderCustomSetup", () => {
     });
   }, 30_000);
 
+  test("renders an image runtime as Runtime.image(ref)", async () => {
+    const step = defineStep({
+      key: "rt-image",
+      name: "Image",
+      environment: { runtime: Runtime.image("ghcr.io/acme/agent:1") },
+      agentPrompt: "Do it.",
+    });
+    const { files } = await roundTrip({
+      baseKey: BASE_KEY,
+      steps: [storedBody(step)],
+      pipeline: null,
+      automation: null,
+    });
+    expect(files.map((file) => file.contents).join("\n")).toContain(
+      'Runtime.image("ghcr.io/acme/agent:1")',
+    );
+  }, 30_000);
+
   const agentBody = (): StepSpecUpsertBody =>
     stepSpecToUpsertBody(
       defineStep({ key: "rt-a", name: "A", agentPrompt: "Do it." }),

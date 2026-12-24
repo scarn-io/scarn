@@ -27,9 +27,11 @@ import { noopReporter } from "../contracts/work-reporter";
 import { containerMayPush } from "../contracts/repo-context-launch-input";
 import {
   cleanupEnvironment,
+  containerProgressHandler,
   devcontainerHostEnv,
   inspectContainerHealthStatus,
   prepareLaunchDevcontainer,
+  withImageRuntimeErrors,
 } from "./local-project-runtime-environment-helpers";
 import { MANAGED_RUNTIME_INSTALL_ARTIFACT_PATHS } from "../../../runtime/runtime-service/domain/managed-runtimes";
 import type { ResolvedManagedRuntime } from "../../../runtime/runtime-service/domain/managed-runtimes";
@@ -280,44 +282,42 @@ export class DefaultLocalProjectRuntimeEnvironmentOrchestrator implements LocalP
           type: "task:runtime-container-starting",
           taskRunId,
         });
-        const devcontainerResult = await deps.devcontainerLauncher.launch({
-          sessionId: input.sessionId,
-          projectId: input.projectId,
-          requestedByUserId: input.requestedByUserId,
-          workspacePath,
-          devcontainerConfigPath,
-          ...devcontainerHostEnv(setupEnv, deps.gitCacheDir),
-          onProgress: ({ kind, phase, level }) => {
-            // Presentation: rolling live window in the terminal.
-            reporter.event({
-              type: "task:runtime-container-progress",
+        const { containerId } = await withImageRuntimeErrors(
+          resolvedEnvironment.runtime,
+          deps.devcontainerLauncher.launch({
+            sessionId: input.sessionId,
+            projectId: input.projectId,
+            requestedByUserId: input.requestedByUserId,
+            workspacePath,
+            devcontainerConfigPath,
+            ...devcontainerHostEnv(setupEnv, deps.gitCacheDir),
+            onProgress: containerProgressHandler({
+              reporter,
               taskRunId,
-              kind,
-              phase,
-              level,
-            });
-            // Durable feed: ship each line to the server as it appears, at the
-            // CLI's own severity so errors survive the ship-level filter.
-            input.onDevcontainerLogLine?.(phase, level);
-          },
-        });
-        devcontainerId = devcontainerResult.containerId;
+              onLogLine: input.onDevcontainerLogLine,
+            }),
+          }),
+        );
+        devcontainerId = containerId;
 
         // Step 4b/5/6: With the container running, seed the agent HOME, build
         // the OpenCode context, and start OpenCode inside the devcontainer.
         // Skipped for steps that do not start an agent.
         agent = agentPlan
-          ? await startAgentInContainer({
-              deps: deps,
-              plan: agentPlan,
-              sessionId: input.sessionId,
-              containerId: devcontainerId,
-              workspacePath,
-              agentWorkspaceFolder,
-              fakeAiProviderOverride,
-              reporter,
-              taskRunId,
-            })
+          ? await withImageRuntimeErrors(
+              resolvedEnvironment.runtime,
+              startAgentInContainer({
+                deps: deps,
+                plan: agentPlan,
+                sessionId: input.sessionId,
+                containerId,
+                workspacePath,
+                agentWorkspaceFolder,
+                fakeAiProviderOverride,
+                reporter,
+                taskRunId,
+              }),
+            )
           : null;
         mcpCallLaunch = callPlan?.place({
           kind: "container",

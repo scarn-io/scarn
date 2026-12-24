@@ -63,7 +63,8 @@ _Avoid_: run number, continuation (a later turn is a turn, not a continuation)
 
 **Environment**:
 The runtime and variables a Task run uses. A step can name a shared environment or define one inline; omitted settings use their defaults. It has no branch (see **Base branch**).
-_Avoid_: instance, profile
+It is the machine; access is the step's: the step's `repo` and `mcps` decide what it may read, write and call, and the worker decides how the run is isolated. See `docs/adr/0038-environments-are-machines.md`.
+_Avoid_: instance, profile, sandbox
 
 **Named environment**:
 An environment stored in Scarn under a name and defined in code with `defineEnvironment`, so steps using it pick up pushed changes without being published again.
@@ -93,8 +94,12 @@ _Avoid_: environment swap
 What a person chooses about a new Task's environment: today only an **Environment override**. It used to also add extra connectors, which were removed; a step mounts a connector's handle from `@scarn/sdk/connectors` in its `mcps` instead.
 
 **Runtime**:
-Where a Task run executes: a repo devcontainer, a managed runtime or the worker's host. Every runtime runs against a fresh clone of the repo.
+Where a Task run executes: a repo devcontainer, a managed runtime, an OCI image or the worker's host. Every runtime runs against a fresh clone of the repo.
 _Avoid_: execution mode
+
+**Image runtime**:
+A runtime that is an OCI image, written `Runtime.image(ref)` and stored as `{ kind: "image", ref }`. The worker runs it like a managed runtime, from a generated devcontainer config, and uses the image as built: no setup commands, its default user, and a POSIX `sh` required. Private registries use the worker machine's own `docker login`. Code steps can't use it yet. See `docs/adr/0038-environments-are-machines.md`.
+_Avoid_: container runtime, custom image, sandbox
 
 **Project secret**:
 A named value saved in a project's settings that an environment refers to by name. A worker's own `.scarn/.env` value for that name wins; Scarn's saved value is used otherwise. Proposed in `docs/adr/0034-secret-values-never-reach-workers.md`: Scarn stops sending saved values to workers, and a project secret only authenticates a **Key connection**.

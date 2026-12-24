@@ -114,6 +114,27 @@ describe("assertStepKindFitsRuntime", () => {
     }, "STEP_DEFINITION_CODE_RUNTIME_KIND_NOT_ALLOWED");
   });
 
+  concurrentTest("rejects a 'code' step on an image runtime", () => {
+    expectCoreValidationCode(() => {
+      assertStepKindFitsRuntime("code", {
+        kind: "image",
+        ref: "ghcr.io/acme/agent:1",
+      });
+    }, "STEP_DEFINITION_CODE_RUNTIME_KIND_NOT_ALLOWED");
+  });
+
+  concurrentTest.each(["user_defined", "built_in", "mcp_tool"] as const)(
+    "allows a '%s' step on an image runtime",
+    (kind) => {
+      expect(() => {
+        assertStepKindFitsRuntime(kind, {
+          kind: "image",
+          ref: "ghcr.io/acme/agent:1",
+        });
+      }).not.toThrow();
+    },
+  );
+
   concurrentTest("accepts a 'code' step on a workspace runtime", () => {
     expect(() => {
       assertStepKindFitsRuntime("code", { kind: "managed", id: "bun1" });

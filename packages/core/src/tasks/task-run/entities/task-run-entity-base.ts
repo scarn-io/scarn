@@ -3,6 +3,7 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
 import { effectiveTaskRunStatus } from "./effective-task-run-status";
 import type { TaskEntrypoint } from "./task-entrypoint";
+import type { TaskRunYield, TaskToolCall } from "./task-run-value-types";
 import type {
   AnyJsonObject,
   AnyJsonValue,
@@ -12,6 +13,7 @@ export {
   type TaskEntrypoint,
   taskEntrypointIsComplete,
 } from "./task-entrypoint";
+export type { TaskRunYield, TaskToolCall } from "./task-run-value-types";
 
 // `pending` mirrors `taskStatusEnum`'s own schema-level addition
 // (see schema.ts) — added here purely so this TS union stays a superset of
@@ -55,37 +57,6 @@ export type TaskRunCompletion = {
   /** Object-storage key of the agent session the worker saved at the end. */
   sessionObjectKey?: string | null | undefined;
   sessionSizeBytes?: number | null | undefined;
-};
-
-/**
- * What a worker reports when its agent ends its turn with a yield. `message`
- * is the turn's final text; it is posted to the conversation, not stored on
- * the Task.
- */
-export type TaskRunYield = {
-  message: string;
-  workBranch?: string | null | undefined;
-  createdFromBranch?: string | null | undefined;
-  headCommit?: string | null | undefined;
-  sessionObjectKey?: string | null | undefined;
-  /** Size in bytes of the exported session, as the worker uploaded it. */
-  sessionSizeBytes?: number | null | undefined;
-  sessionRestored?: boolean | null | undefined;
-};
-
-/**
- * A `kind: "mcp_tool"` task's tool call, copied from its step definition:
- * the server key in the step's MCP config, the tool's name on it, the args
- * template rendered against the task's input, and the tool's JSON Schemas.
- */
-export type TaskToolCall = {
-  server: string;
-  tool: string;
-  argsTemplate: AnyJsonValue;
-  toolSchemas: {
-    input: AnyJsonObject | boolean;
-    output: AnyJsonObject | boolean | null;
-  };
 };
 
 /**
@@ -137,6 +108,10 @@ export type TaskRunEntityBaseProps = {
   claimedByUserId?: string | null | undefined;
   claimToken?: string | null | undefined;
   claimedAt?: Date | string | null | undefined;
+  /** When the worker's runtime was ready under the current claim. */
+  runtimeReadyAt?: Date | string | null | undefined;
+  /** Milliseconds from claim to the first runtime-ready report; kept after release. */
+  runtimeStartMs?: number | null | undefined;
   lastHeartbeatAt?: Date | string | null | undefined;
   leaseExpiresAt?: Date | string | null | undefined;
   executionTimeoutSeconds?: number | null | undefined;
@@ -252,6 +227,8 @@ export abstract class TaskRunEntityBase {
   public readonly claimedByUserId: UuidV7 | null;
   public readonly claimToken: string | null;
   public readonly claimedAt: Date | null | undefined;
+  public readonly runtimeReadyAt: Date | null | undefined;
+  public readonly runtimeStartMs: number | null;
   public readonly lastHeartbeatAt: Date | null | undefined;
   public readonly leaseExpiresAt: Date | null | undefined;
   public readonly executionTimeoutSeconds: number | null;
@@ -304,6 +281,8 @@ export abstract class TaskRunEntityBase {
       props.claimedByUserId == null ? null : parseUuidV7(props.claimedByUserId);
     this.claimToken = props.claimToken?.trim() || null;
     this.claimedAt = normalizeDate(props.claimedAt);
+    this.runtimeReadyAt = normalizeDate(props.runtimeReadyAt);
+    this.runtimeStartMs = props.runtimeStartMs ?? null;
     this.lastHeartbeatAt = normalizeDate(props.lastHeartbeatAt);
     this.leaseExpiresAt = normalizeDate(props.leaseExpiresAt);
     this.executionTimeoutSeconds = props.executionTimeoutSeconds ?? null;
@@ -375,6 +354,24 @@ export abstract class TaskRunEntityBase {
       ...this.baseJSON(),
       status: "running",
       startedAt: this.startedAt ?? now,
+      updatedAt: now,
+    });
+  }
+
+  /**
+   * Records when the worker's runtime became ready under the current claim.
+   * Only the first report counts, so retries and later turns keep it.
+   */
+  markRuntimeReady(now: Date): this {
+    if (this.runtimeReadyAt) {
+      return this;
+    }
+    return this.withBaseProps({
+      ...this.baseJSON(),
+      runtimeReadyAt: now,
+      runtimeStartMs: this.claimedAt
+        ? Math.max(0, now.getTime() - this.claimedAt.getTime())
+        : null,
       updatedAt: now,
     });
   }
@@ -521,6 +518,8 @@ export abstract class TaskRunEntityBase {
       claimedByUserId: this.claimedByUserId,
       claimToken: this.claimToken,
       claimedAt: this.claimedAt,
+      runtimeReadyAt: this.runtimeReadyAt,
+      runtimeStartMs: this.runtimeStartMs,
       lastHeartbeatAt: this.lastHeartbeatAt,
       leaseExpiresAt: this.leaseExpiresAt,
       executionTimeoutSeconds: this.executionTimeoutSeconds,

@@ -116,6 +116,19 @@ describe("stepNeedsProjectDevcontainer", () => {
     ).toBe(false);
   });
 
+  test("an image step does not need the project devcontainer", () => {
+    expect(
+      stepNeedsProjectDevcontainer(
+        stepRuntimeTargetSchema.parse({
+          environment: {
+            kind: "inline",
+            runtime: { kind: "image", ref: "ghcr.io/acme/agent:1" },
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+
   test("reads the execution target off a step definition response", () => {
     const parsed = stepRuntimeTargetSchema.parse({
       id: "019ed1c9-3333-7170-a08a-1ff912085f7b",

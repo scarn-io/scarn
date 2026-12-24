@@ -29,10 +29,14 @@ export const review = defineEnvironment({
   runtime: Runtime.managed.bun1(),
   vars: {
     BASE_URL: "https://staging.example.com",
-    SERVICE_TOKEN: Env.secret("SERVICE_TOKEN"),
+    SERVICE_TOKEN: Env.inherit({ secret: true }),
   },
 });
 ```
+
+`Env.inherit({ secret: true })` reads `SERVICE_TOKEN` from the worker machine
+(`.scarn/.env`, then its environment) and masks it in logs. Scarn stores only
+the name.
 
 `defineEnvironment` takes `name`, and optionally `description`, `runtime` and
 `vars`. It returns an **environment handle**. Pass
@@ -120,6 +124,54 @@ Change inline settings by pushing the step definition again. See
 [Project secrets](/scarn/guides/secrets/) for credentials saved in Scarn, and
 [Secrets](/scarn/guides/steps/#secrets) for worker credentials.
 
+## Use any image
+
+`Runtime.image(ref)` runs the step in a container started from an image you
+name, such as a public toolchain image or one your team builds:
+
+```typescript
+export const webAppBrowser = defineEnvironment({
+  name: "web-app-browser",
+  description: "Playwright's image, for reproducing bugs in a browser.",
+  runtime: Runtime.image("mcr.microsoft.com/playwright:v1.57.0-noble"),
+  vars: {
+    PLAYWRIGHT_HEADLESS: "1",
+    LOCAL_DEV_API_KEY: Env.inherit({ secret: true }),
+  },
+});
+```
+
+The worker clones your repository into the container and runs the agent there,
+as with a [managed runtime](/scarn/guides/steps/#managed-runtimes-for-agent-steps).
+
+- **The reference.** `ref` must be an OCI image reference,
+  `[registry/]name[:tag][@digest]`. An invalid one throws when you define the
+  environment or step, and the server rejects it. A digest
+  (`…@sha256:…`) is optional, and recommended when you want the same image on
+  every run.
+- **Used as built.** Scarn runs no setup commands and uses the image's default
+  user. If you need setup commands, a different user or your project's
+  toolchain, use [`Runtime.devcontainer()`](/scarn/how-to/devcontainer/).
+- **It needs `sh`.** The image must have a POSIX shell at `/bin/sh`.
+  Distroless images fail at start with an error naming the image.
+- **Private registries.** The worker pulls with its own Docker credentials:
+  run `docker login <host>` on each worker machine. Scarn never stores
+  registry credentials. A pull that fails (image not found, access denied,
+  platform mismatch) fails the run with an error naming the image and the fix.
+- **First run pulls.** The first run on each worker machine pulls the image,
+  and the pull counts toward start time. Prefer small images, or pull them on
+  the worker ahead of time.
+- **Agent and MCP tool steps only.** A code step can't use an image: the
+  worker installs its dependencies with a known JavaScript runtime. Inline,
+  `Runtime.image()` is a type error on a code step; a handle throws when the
+  step is defined; a name is rejected when you publish and when the run
+  starts. Use `Runtime.managed.bun1()` or `Runtime.devcontainer()` there.
+- **Worker version.** Workers need Scarn CLI 0.8.37 or later. An older worker
+  that claims an image run is told to upgrade the Scarn CLI.
+
+Pass secrets with `Env.inherit({ secret: true })`: each worker machine supplies
+the value from `.scarn/.env` or its environment.
+
 ## Connectors
 
 Environments no longer take `connectors`. To give a step a service from the
@@ -180,7 +232,7 @@ can read the step's input, and the author set them on purpose. The step's own
 The environment must fit the step:
 
 - it exists and isn't deleted
-- a code step can't get a host runtime
+- a code step can't get a host or image runtime
 - every `{{env.X}}` in the step's `repo.baseBranch` is a non-secret variable
   it declares
 
@@ -216,11 +268,11 @@ export const production = defineEnvironment({
 
 `POST /api/tasks` refuses a selection with a `422`. No Task is created.
 
-| Code                                | When                                                                                                                       | `meta`                |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `ENVIRONMENT_OVERRIDE_INLINE`       | The step has an inline environment, which can't be replaced                                                                | `name`                |
-| `ENVIRONMENT_NOT_FOUND`             | The named environment doesn't exist                                                                                        | `name`                |
-| `ENVIRONMENT_OVERRIDE_INCOMPATIBLE` | The environment doesn't fit the step. `reason` is `code_step_host_runtime` or `base_branch_env`                            | `name`, `reason`      |
+| Code                                | When                                                                                                                       | `meta`           |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `ENVIRONMENT_OVERRIDE_INLINE`       | The step has an inline environment, which can't be replaced                                                                | `name`           |
+| `ENVIRONMENT_NOT_FOUND`             | The named environment doesn't exist                                                                                        | `name`           |
+| `ENVIRONMENT_OVERRIDE_INCOMPATIBLE` | The environment doesn't fit the step. `reason` is `code_step_host_runtime`, `code_step_image_runtime` or `base_branch_env` | `name`, `reason` |
 
 ## Defaults
 
@@ -239,8 +291,9 @@ fails the run, rather than falling back.
 
 An explicit `Runtime.devcontainer()` requires one of those canonical configs.
 An explicit config path must exist and be valid; missing, malformed, or failing
-explicit configs never fall back. Code steps cannot resolve to host, including
-through a named environment. `repo` defaults to `Repo.readWrite()` for every
+explicit configs never fall back. `Runtime.image(ref)` never falls back
+either. Code steps cannot resolve to host or an image, including through a
+named environment. `repo` defaults to `Repo.readWrite()` for every
 runtime; use `Repo.readOnly()` when the worker should not commit or push.
 
 ## Branches
@@ -273,10 +326,10 @@ gated MCP server's status. It never fetches secret values.
 These codes stop a run before the agent gets its prompt. The run's failure
 message names the variables or servers involved, never values.
 
-| Code                           | What happened                                                                                                                                                                                                                                                                   | How to fix it                                                                                                                                                                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SCARN_ENVIRONMENT_NOT_FOUND`  | The step names an environment that isn't in Scarn, for example because it was deleted after the step was published                                                                                                                                                              | Define the environment with `defineEnvironment` and run `scarn pipelines push`, or point the step at another environment and push again                                                                                                        |
-| `SCARN_ENVIRONMENT_UNRESOLVED` | A required `worker` variable is not set on the worker, or a `secret` variable's name is in neither `.scarn/.env` nor the project's secrets, or the request to Scarn for secrets failed, or a `{{env.X}}` in the step's `baseBranch` names a variable that isn't declared or set | Set the `worker` variable in `.scarn/.env` or the worker's environment, or mark it `optional`. Save the secret in [project settings](/scarn/guides/secrets/#save-a-secret) or set it in `.scarn/.env`. If Scarn was unreachable, retry the run |
-| `SCARN_REPO_BRANCH_INVALID`    | The step's `baseBranch` rendered empty or to an invalid branch name, or names a secret variable, or `WorkBranch.base()` would commit onto a base the step didn't name                                                                                                           | Fix the template or the variable it reads. For `WorkBranch.base()`, set an explicit `baseBranch` such as `"main"`. See [Base branch](/scarn/guides/workers/#base-branch)                                                                       |
-| `SCARN_ENVIRONMENT_INVALID`    | The environment has an invalid field, such as `connectors`, which environments no longer take | Fix the field the message names. To replace `connectors`, mount each connector's handle in the step's `mcps`; see [Connectors](#connectors). Inline environments and environment handles report this when you define or publish the step; names when you publish and when the run starts |
-| `SCARN_CONNECTOR_UNAVAILABLE`  | A step `mcps` server, connector or not, didn't report `connected` within 60 seconds of startup                                                                                                                                                                                        | Read each server's status and error in the message. Check its variables hold valid credentials, that its command or URL works from the runtime, and that it doesn't need interactive auth. Run `scarn work --dry-run` to see the status        |
+| Code                           | What happened                                                                                                                                                                                                                                                                   | How to fix it                                                                                                                                                                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SCARN_ENVIRONMENT_NOT_FOUND`  | The step names an environment that isn't in Scarn, for example because it was deleted after the step was published                                                                                                                                                              | Define the environment with `defineEnvironment` and run `scarn pipelines push`, or point the step at another environment and push again                                                                                                                                                  |
+| `SCARN_ENVIRONMENT_UNRESOLVED` | A required `worker` variable is not set on the worker, or a `secret` variable's name is in neither `.scarn/.env` nor the project's secrets, or the request to Scarn for secrets failed, or a `{{env.X}}` in the step's `baseBranch` names a variable that isn't declared or set | Set the `worker` variable in `.scarn/.env` or the worker's environment, or mark it `optional`. Save the secret in [project settings](/scarn/guides/secrets/#save-a-secret) or set it in `.scarn/.env`. If Scarn was unreachable, retry the run                                           |
+| `SCARN_REPO_BRANCH_INVALID`    | The step's `baseBranch` rendered empty or to an invalid branch name, or names a secret variable, or `WorkBranch.base()` would commit onto a base the step didn't name                                                                                                           | Fix the template or the variable it reads. For `WorkBranch.base()`, set an explicit `baseBranch` such as `"main"`. See [Base branch](/scarn/guides/workers/#base-branch)                                                                                                                 |
+| `SCARN_ENVIRONMENT_INVALID`    | The environment has an invalid field, such as `connectors`, which environments no longer take                                                                                                                                                                                   | Fix the field the message names. To replace `connectors`, mount each connector's handle in the step's `mcps`; see [Connectors](#connectors). Inline environments and environment handles report this when you define or publish the step; names when you publish and when the run starts |
+| `SCARN_CONNECTOR_UNAVAILABLE`  | A step `mcps` server, connector or not, didn't report `connected` within 60 seconds of startup                                                                                                                                                                                  | Read each server's status and error in the message. Check its variables hold valid credentials, that its command or URL works from the runtime, and that it doesn't need interactive auth. Run `scarn work --dry-run` to see the status                                                  |

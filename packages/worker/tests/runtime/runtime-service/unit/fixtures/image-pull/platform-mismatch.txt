@@ -1,0 +1,21 @@
+{"type":"text","level":3,"timestamp":1798062154930,"text":"@devcontainers/cli 0.86.0. Node.js v25.2.1. darwin 27.3.0 arm64."}
+{"type":"text","level":2,"timestamp":1798062155074,"text":"github.com/docker/buildx v0.37.0 ac30b249211430b85fb8f37b6e7154b5c47ba0b6\r\n"}
+{"type":"text","level":2,"timestamp":1798062155074,"text":"\u001b[1m\u001b[31m\u001b[39m\u001b[22m\r\n"}
+{"type":"text","level":2,"timestamp":1798062155095,"text":"29.8.0\r\n"}
+{"type":"text","level":2,"timestamp":1798062155095,"text":"\u001b[1m\u001b[31m\u001b[39m\u001b[22m\r\n"}
+{"type":"text","level":3,"timestamp":1798062156165,"text":"Error fetching image details: No manifest found for docker.io/amd64/alpine:3.20."}
+{"type":"raw","level":2,"timestamp":1798062156919,"text":"Error response from daemon: no matching manifest for linux/arm64/v8 in the manifest list entries: no match for platform in manifest: not found\n"}
+{"type":"text","level":4,"timestamp":1798062156922,"text":"Retrying (Attempt 0) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull amd64/alpine:3.20\u001b[39m\u001b[22m\r\n'"}
+{"type":"raw","level":2,"timestamp":1798062158637,"text":"Error response from daemon: no matching manifest for linux/arm64/v8 in the manifest list entries: no match for platform in manifest: not found\n"}
+{"type":"text","level":4,"timestamp":1798062158641,"text":"Retrying (Attempt 1) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull amd64/alpine:3.20\u001b[39m\u001b[22m\r\n'"}
+{"type":"raw","level":2,"timestamp":1798062160188,"text":"Error response from daemon: no matching manifest for linux/arm64/v8 in the manifest list entries: no match for platform in manifest: not found\n"}
+{"type":"text","level":4,"timestamp":1798062160191,"text":"Retrying (Attempt 2) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull amd64/alpine:3.20\u001b[39m\u001b[22m\r\n'"}
+{"type":"raw","level":2,"timestamp":1798062161757,"text":"Error response from daemon: no matching manifest for linux/arm64/v8 in the manifest list entries: no match for platform in manifest: not found\n"}
+{"type":"text","level":4,"timestamp":1798062161758,"text":"Retrying (Attempt 3) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull amd64/alpine:3.20\u001b[39m\u001b[22m\r\n'"}
+{"type":"raw","level":2,"timestamp":1798062163322,"text":"Error response from daemon: no matching manifest for linux/arm64/v8 in the manifest list entries: no match for platform in manifest: not found\n"}
+{"type":"text","level":4,"timestamp":1798062163326,"text":"Retrying (Attempt 4) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull amd64/alpine:3.20\u001b[39m\u001b[22m\r\n'"}
+{"type":"text","level":5,"timestamp":1798062164327,"text":"Command failed: docker inspect --type image amd64/alpine:3.20"}
+{"type":"text","level":5,"timestamp":1798062164327,"text":"[]\n"}
+{"type":"text","level":5,"timestamp":1798062164327,"text":"\u001b[1m\u001b[31mError response from daemon: No such image: amd64/alpine:3.20\u001b[39m\u001b[22m\r\n\u001b[1m\u001b[31m\u001b[39m\u001b[22m\r\n"}
+{"type":"text","level":5,"timestamp":1798062164327,"text":"Command failed: docker pull amd64/alpine:3.20"}
+{"outcome":"error","message":"Command failed: docker pull amd64/alpine:3.20","description":"An error occurred setting up the container."}

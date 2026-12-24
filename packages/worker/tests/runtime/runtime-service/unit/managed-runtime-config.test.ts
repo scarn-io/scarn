@@ -13,8 +13,12 @@ import { PIPELINE_BUILDER_DIR } from "@scarn/sdk/push";
 import { patchDevcontainerEnv } from "../../../../src/work/task-run/infra/local-project-runtime-environment-helpers";
 import { PIPELINE_BUILDER_LOCKFILES } from "../../../../src/runtime/runtime-service/domain/pipeline-builder-lockfiles";
 import {
+  imageRuntimeConfigPath,
   managedRuntimeConfigPath,
+  renderGeneratedDevcontainerConfig,
+  renderImageRuntimeConfig,
   renderManagedRuntimeConfig,
+  writeImageRuntimeConfig,
   writeManagedRuntimeConfig,
 } from "../../../../src/runtime/runtime-service/infra/managed-runtime-config";
 
@@ -101,6 +105,84 @@ describe("managedRuntimeConfigPath", () => {
       );
     },
   );
+});
+
+describe("renderImageRuntimeConfig", () => {
+  test("renders the image as built: no remoteUser, no setup command", () => {
+    expect(
+      renderImageRuntimeConfig(
+        "ghcr.io/acme/agent:1.2@sha256:" + "a".repeat(64),
+      ),
+    ).toMatchSnapshot();
+  });
+
+  test("renders no // for a registry-with-port ref", () => {
+    expect(
+      renderImageRuntimeConfig("localhost:5000/team/agent:latest"),
+    ).not.toContain("//");
+  });
+});
+
+describe("renderGeneratedDevcontainerConfig", () => {
+  test("refuses a config containing //", () => {
+    expect(() =>
+      renderGeneratedDevcontainerConfig({
+        name: "x",
+        image: "img",
+        onCreateCommand: "curl https://example.com",
+      }),
+    ).toThrow('rendered a config containing "//"');
+  });
+});
+
+describe("imageRuntimeConfigPath", () => {
+  test("the same ref always gives the same path", () => {
+    expect(imageRuntimeConfigPath("node:24")).toBe(
+      imageRuntimeConfigPath("node:24"),
+    );
+  });
+
+  test("different refs give different paths", () => {
+    expect(imageRuntimeConfigPath("node:24")).not.toBe(
+      imageRuntimeConfigPath("node:22"),
+    );
+  });
+
+  test("lives under the managed directory, keyed by a 12-char sha256 prefix", () => {
+    expect(imageRuntimeConfigPath("node:24")).toMatch(
+      /^\.scarn\/managed-devcontainers\/image-[0-9a-f]{12}\/devcontainer\.json$/,
+    );
+  });
+});
+
+describe("writeImageRuntimeConfig", () => {
+  let workspacePath: string;
+
+  beforeEach(async () => {
+    workspacePath = await mkdtemp(path.join(os.tmpdir(), "image-config-"));
+  });
+
+  afterEach(async () => {
+    await rm(workspacePath, { recursive: true, force: true });
+  });
+
+  test("writes the config into the clone and the env patcher can extend it", async () => {
+    const relativePath = await writeImageRuntimeConfig({
+      workspacePath,
+      ref: "node:24",
+    });
+
+    expect(relativePath).toBe(imageRuntimeConfigPath("node:24"));
+    await patchDevcontainerEnv(workspacePath, relativePath, { API_KEY: "k" });
+    const patched = JSON.parse(
+      await readFile(path.join(workspacePath, relativePath), "utf8"),
+    ) as Record<string, unknown>;
+    expect(patched).toEqual({
+      name: "scarn-image",
+      image: "node:24",
+      containerEnv: { API_KEY: "k" },
+    });
+  });
 });
 
 describe("writeManagedRuntimeConfig", () => {

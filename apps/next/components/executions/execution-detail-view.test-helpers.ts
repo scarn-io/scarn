@@ -192,6 +192,8 @@ export function buildTask({
     inputJson: null,
     claimedBy: null,
     claimedAt: null,
+    runtimeReadyAt: null,
+    runtimeStartMs: null,
     lastHeartbeatAt: null,
     leaseExpiresAt: null,
     executionTimeoutSeconds: null,

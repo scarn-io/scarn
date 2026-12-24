@@ -4,6 +4,7 @@ import {
   environmentNameSchema,
 } from "../../environment";
 import { devcontainerConfigPathSchema } from "../../devcontainer-config-path";
+import { ociImageRefSchema } from "../../oci-image-ref";
 import {
   MANAGED_RUNTIME_IDS,
   type ManagedRuntimeId,
@@ -18,7 +19,7 @@ import { isEnvironmentHandle } from "../../push/code-step-lookup";
  * compilation that turns it into a named or inline environment reference.
  */
 
-/** Where a step runs. Build one with `Runtime.devcontainer()`, `Runtime.host()` or `Runtime.managed.<id>()`. */
+/** Where a step runs. Build one with `Runtime.devcontainer()`, `Runtime.host()`, `Runtime.image(ref)` or `Runtime.managed.<id>()`. */
 export type DevcontainerRuntimeSpec = {
   readonly kind: "devcontainer";
   readonly config?: string;
@@ -37,8 +38,20 @@ export type ManagedRuntimeSpec<
   readonly id: TId;
 };
 
+/**
+ * A container started from a prebuilt OCI image, e.g. `ghcr.io/acme/ci:1`.
+ * Build one with `Runtime.image(ref)`. Not supported for `codeStep`.
+ */
+export type ImageRuntimeSpec = {
+  readonly kind: "image";
+  readonly ref: string;
+};
+
 export type RuntimeSpec =
-  DevcontainerRuntimeSpec | HostRuntimeSpec | ManagedRuntimeSpec;
+  | DevcontainerRuntimeSpec
+  | HostRuntimeSpec
+  | ManagedRuntimeSpec
+  | ImageRuntimeSpec;
 
 /**
  * A named environment, by name or by `defineEnvironment` handle, or an inline
@@ -83,7 +96,8 @@ export type InlineCodeStepEnvironment<
 > = {
   /**
    * Defaults to `Runtime.managed.bun1()`. `Runtime.devcontainer()` opts into the
-   * project's own container. `Runtime.host()` is not supported.
+   * project's own container. `Runtime.host()` and `Runtime.image()` are not
+   * supported.
    */
   runtime?: DevcontainerRuntimeSpec | ManagedRuntimeSpec;
   vars?: EnvFn<TInput, TEnv> | TEnv;
@@ -139,6 +153,22 @@ export const Runtime = {
    */
   host(): HostRuntimeSpec {
     return { kind: "host" };
+  },
+
+  /**
+   * Runs the step in a container started from a prebuilt OCI image, e.g.
+   * `Runtime.image("ghcr.io/acme/ci:1")`. The worker pulls the image; whether
+   * it exists is checked at run time. Throws when `ref` is not an OCI image
+   * reference. Not supported for `codeStep`.
+   */
+  image(ref: string): ImageRuntimeSpec {
+    const parsed = ociImageRefSchema.safeParse(ref);
+    if (!parsed.success) {
+      throw new Error(
+        `Runtime.image "${ref}": ${parsed.error.issues.map((issue) => issue.message).join("; ")}`,
+      );
+    }
+    return { kind: "image", ref: parsed.data };
   },
 } as const;
 

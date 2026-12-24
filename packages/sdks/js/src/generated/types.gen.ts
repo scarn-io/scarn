@@ -2545,6 +2545,9 @@ export type GetApiStepDefinitionsResponses = {
                 id: 'bun1' | 'node24';
             } | {
                 kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
             };
             envJson?: Array<{
                 name: string;
@@ -2878,6 +2881,9 @@ export type PostApiStepDefinitionsData = {
                 id: 'bun1' | 'node24';
             } | {
                 kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
             };
             envJson?: Array<{
                 name: string;
@@ -3378,6 +3384,9 @@ export type PostApiStepDefinitionsResponses = {
                 id: 'bun1' | 'node24';
             } | {
                 kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
             };
             envJson?: Array<{
                 name: string;
@@ -3711,6 +3720,9 @@ export type PutApiStepDefinitionsData = {
                 id: 'bun1' | 'node24';
             } | {
                 kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
             };
             envJson?: Array<{
                 name: string;
@@ -4190,6 +4202,9 @@ export type PutApiStepDefinitionsResponses = {
                 id: 'bun1' | 'node24';
             } | {
                 kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
             };
             envJson?: Array<{
                 name: string;
@@ -4662,6 +4677,9 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
                 id: 'bun1' | 'node24';
             } | {
                 kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
             };
             envJson?: Array<{
                 name: string;
@@ -5152,6 +5170,9 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
                 id: 'bun1' | 'node24';
             } | {
                 kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
             };
             envJson?: Array<{
                 name: string;
@@ -5742,6 +5763,8 @@ export type PostApiTasksResponses = {
             inputJson: unknown | null;
             claimedBy: string | null;
             claimedAt: string | null;
+            runtimeReadyAt: string | null;
+            runtimeStartMs: number | null;
             lastHeartbeatAt: string | null;
             leaseExpiresAt: string | null;
             executionTimeoutSeconds: number | null;
@@ -7285,6 +7308,8 @@ export type PostApiTaskRunsClaimsResponses = {
             inputJson: unknown | null;
             claimedBy: string | null;
             claimedAt: string | null;
+            runtimeReadyAt: string | null;
+            runtimeStartMs: number | null;
             lastHeartbeatAt: string | null;
             leaseExpiresAt: string | null;
             executionTimeoutSeconds: number | null;
@@ -7989,6 +8014,9 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                     id: 'bun1' | 'node24';
                 } | {
                     kind: 'host';
+                } | {
+                    kind: 'image';
+                    ref: string;
                 };
                 envJson?: Array<{
                     name: string;
@@ -8024,6 +8052,9 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                         id: 'bun1' | 'node24';
                     } | {
                         kind: 'host';
+                    } | {
+                        kind: 'image';
+                        ref: string;
                     };
                     vars?: Array<{
                         name: string;
@@ -8441,6 +8472,8 @@ export type PostApiTaskRunsByTaskRunIdCompletionsResponses = {
         inputJson: unknown | null;
         claimedBy: string | null;
         claimedAt: string | null;
+        runtimeReadyAt: string | null;
+        runtimeStartMs: number | null;
         lastHeartbeatAt: string | null;
         leaseExpiresAt: string | null;
         executionTimeoutSeconds: number | null;
@@ -8738,6 +8771,8 @@ export type PostApiTaskRunsByTaskRunIdYieldsResponses = {
         inputJson: unknown | null;
         claimedBy: string | null;
         claimedAt: string | null;
+        runtimeReadyAt: string | null;
+        runtimeStartMs: number | null;
         lastHeartbeatAt: string | null;
         leaseExpiresAt: string | null;
         executionTimeoutSeconds: number | null;
@@ -8907,6 +8942,8 @@ export type PutApiTaskRunsByTaskRunIdRunningResponses = {
         inputJson: unknown | null;
         claimedBy: string | null;
         claimedAt: string | null;
+        runtimeReadyAt: string | null;
+        runtimeStartMs: number | null;
         lastHeartbeatAt: string | null;
         leaseExpiresAt: string | null;
         executionTimeoutSeconds: number | null;
@@ -9445,6 +9482,8 @@ export type GetApiTaskRunsByTaskRunIdResponses = {
         inputJson: unknown | null;
         claimedBy: string | null;
         claimedAt: string | null;
+        runtimeReadyAt: string | null;
+        runtimeStartMs: number | null;
         lastHeartbeatAt: string | null;
         leaseExpiresAt: string | null;
         executionTimeoutSeconds: number | null;
@@ -9591,6 +9630,8 @@ export type GetApiTaskRunsResponses = {
         inputJson: unknown | null;
         claimedBy: string | null;
         claimedAt: string | null;
+        runtimeReadyAt: string | null;
+        runtimeStartMs: number | null;
         lastHeartbeatAt: string | null;
         leaseExpiresAt: string | null;
         executionTimeoutSeconds: number | null;
@@ -13377,6 +13418,203 @@ export type PostApiTaskRunsByTaskRunIdGitCredentialsResponses = {
 };
 
 export type PostApiTaskRunsByTaskRunIdGitCredentialsResponse = PostApiTaskRunsByTaskRunIdGitCredentialsResponses[keyof PostApiTaskRunsByTaskRunIdGitCredentialsResponses];
+
+export type PutApiTaskRunsByTaskRunIdRuntimeReadyData = {
+    body: {
+        claimToken: string;
+        leaseDurationSeconds?: number;
+    };
+    path: {
+        taskRunId: string;
+    };
+    query?: never;
+    url: '/api/task-runs/{taskRunId}/runtime-ready';
+};
+
+export type PutApiTaskRunsByTaskRunIdRuntimeReadyErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PutApiTaskRunsByTaskRunIdRuntimeReadyError = PutApiTaskRunsByTaskRunIdRuntimeReadyErrors[keyof PutApiTaskRunsByTaskRunIdRuntimeReadyErrors];
+
+export type PutApiTaskRunsByTaskRunIdRuntimeReadyResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        taskId: string;
+        turn: number;
+        attempt: number;
+        projectId: string;
+        workItemId: string | null;
+        taskExecutionConfigId: string | null;
+        name: string | null;
+        kind: 'agent' | 'code' | 'mcp_tool';
+        previousTaskRunId: string | null;
+        baseBranch: string | null;
+        baseCommit: string | null;
+        heartbeatSeconds: number | null;
+        status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'timeout' | 'abandoned' | 'cancelled' | 'skipped' | 'yielded';
+        inputJson: unknown | null;
+        claimedBy: string | null;
+        claimedAt: string | null;
+        runtimeReadyAt: string | null;
+        runtimeStartMs: number | null;
+        lastHeartbeatAt: string | null;
+        leaseExpiresAt: string | null;
+        executionTimeoutSeconds: number | null;
+        executionDeadlineAt: string | null;
+        startedAt: string | null;
+        completedAt: string | null;
+        resultJson: unknown | null;
+        errorJson: unknown | null;
+        workBranch: string | null;
+        createdFromBranch: string | null;
+        sessionRestored: boolean | null;
+        createdAt: string;
+        updatedAt: string;
+    };
+};
+
+export type PutApiTaskRunsByTaskRunIdRuntimeReadyResponse = PutApiTaskRunsByTaskRunIdRuntimeReadyResponses[keyof PutApiTaskRunsByTaskRunIdRuntimeReadyResponses];
 
 export type PostApiPipelineDefinitionsData = {
     body: {
@@ -38725,6 +38963,206 @@ export type GetApiProjectsByProjectIdEnvironmentsResponses = {
 
 export type GetApiProjectsByProjectIdEnvironmentsResponse = GetApiProjectsByProjectIdEnvironmentsResponses[keyof GetApiProjectsByProjectIdEnvironmentsResponses];
 
+export type GetApiProjectsByProjectIdEnvironmentOverviewData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/environment-overview';
+};
+
+export type GetApiProjectsByProjectIdEnvironmentOverviewErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdEnvironmentOverviewError = GetApiProjectsByProjectIdEnvironmentOverviewErrors[keyof GetApiProjectsByProjectIdEnvironmentOverviewErrors];
+
+export type GetApiProjectsByProjectIdEnvironmentOverviewResponses = {
+    /**
+     * Response for status 200
+     */
+    200: Array<{
+        id: string;
+        projectId: string;
+        name: string;
+        description: string | null;
+        latestVersion: number;
+        updatedBy: {
+            userId: string;
+            username: string | null;
+        };
+        updatedAt: string;
+        content: {
+            runtime?: {
+                kind: 'devcontainer';
+                config?: string;
+            } | {
+                kind: 'managed';
+                id: 'bun1' | 'node24';
+            } | {
+                kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
+            };
+            vars?: Array<{
+                name: string;
+                source: 'value';
+                value: string;
+                secret: boolean;
+                applies: 'agent' | 'setup' | 'both';
+            } | {
+                name: string;
+                source: 'inherit';
+                from: string;
+                secret: boolean;
+                optional: boolean;
+                default?: string;
+                mcp?: string;
+                applies: 'agent' | 'setup' | 'both';
+            } | {
+                name: string;
+                source: 'secret';
+                secretName: string;
+                applies: 'agent' | 'setup' | 'both';
+            }>;
+            description?: string;
+        };
+        assignedTo: Array<{
+            stepKey: string;
+            stepKind: 'built_in' | 'user_defined' | 'code' | 'mcp_tool';
+            pipelines: Array<{
+                id: string;
+                name: string;
+            }>;
+        }>;
+        chatDefaults: boolean;
+        stats: {
+            runningNow: number;
+            runs7d: number;
+            p50StartMs: number | null;
+            startSamples: number;
+        };
+    }>;
+};
+
+export type GetApiProjectsByProjectIdEnvironmentOverviewResponse = GetApiProjectsByProjectIdEnvironmentOverviewResponses[keyof GetApiProjectsByProjectIdEnvironmentOverviewResponses];
+
 export type DeleteApiProjectsByProjectIdEnvironmentsByNameData = {
     body?: never;
     path: {
@@ -39051,6 +39489,9 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameResponses = {
                     id: 'bun1' | 'node24';
                 } | {
                     kind: 'host';
+                } | {
+                    kind: 'image';
+                    ref: string;
                 };
                 vars?: Array<{
                     name: string;
@@ -39098,6 +39539,9 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameData = {
                 id: 'bun1' | 'node24';
             } | {
                 kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
             };
             vars?: Array<{
                 name: string;
@@ -39281,6 +39725,9 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameResponses = {
                     id: 'bun1' | 'node24';
                 } | {
                     kind: 'host';
+                } | {
+                    kind: 'image';
+                    ref: string;
                 };
                 vars?: Array<{
                     name: string;

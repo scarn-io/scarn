@@ -58,6 +58,21 @@ describe("Runtime constructors", () => {
     Runtime.host({ config: ".devcontainer/devcontainer.json" });
   });
 
+  test.each([
+    "ubuntu",
+    "ghcr.io/acme/ci:1",
+    "localhost:5000/tools/agent@sha256:0123456789abcdef0123456789abcdef",
+  ])("image(%j) keeps the ref", (ref) => {
+    expect(Runtime.image(ref)).toEqual({ kind: "image", ref });
+  });
+
+  test.each(["", "Bad Ref", "ghcr.io/Acme/ci:1", "ubuntu:"])(
+    "image rejects %j at definition time",
+    (ref) => {
+      expect(() => Runtime.image(ref)).toThrow(`Runtime.image "${ref}"`);
+    },
+  );
+
   test("managed has one factory per registry identifier", () => {
     expect(Object.keys(Runtime.managed)).toEqual([...MANAGED_RUNTIME_IDS]);
     expect(Runtime.managed.bun1()).toEqual({ kind: "managed", id: "bun1" });
@@ -235,6 +250,18 @@ describe("defineStep — runtime", () => {
     });
   });
 
+  test("Runtime.image() emits image and passes validation", () => {
+    const spec = defineStep({
+      ...base,
+      environment: { runtime: Runtime.image("ghcr.io/acme/agent:1") },
+    });
+    expect(inlineEnvironment(spec.environment)?.runtime).toEqual({
+      kind: "image",
+      ref: "ghcr.io/acme/agent:1",
+    });
+    expect(validateDefinitionSpecs([spec])).toEqual([]);
+  });
+
   test("Runtime.devcontainer({ config }) on an agent step emits devcontainer and the path", () => {
     const spec = defineStep({
       ...base,
@@ -293,6 +320,17 @@ describe("codeStep — runtime", () => {
     expect(issues).toHaveLength(1);
     expect(issues[0]?.check).toBe("runtime");
     expect(issues[0]?.message).toContain("codeStep");
+  });
+
+  test("Runtime.image() is a type error and fails validation", () => {
+    const spec = codeStep({
+      ...base,
+      // @ts-expect-error code steps need a container the worker builds
+      environment: { runtime: Runtime.image("ghcr.io/acme/ci:1") },
+    });
+    const issues = validateDefinitionSpecs([spec]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.message).toContain("image runtime is not supported");
   });
 
   test("Runtime.devcontainer({ config }) on a code step emits devcontainer and the path", () => {

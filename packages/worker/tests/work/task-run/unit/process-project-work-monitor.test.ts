@@ -27,6 +27,7 @@ function createWorkerClient(input: {
   return {
     userId: parseUuidV7("01966a2c-9494-7db5-aa46-0f8f5cbbe004"),
     claimTaskRuns: vi.fn(),
+    markTaskRunRuntimeReady: vi.fn(() => Promise.resolve({})),
     heartbeatTaskRun: vi.fn().mockResolvedValue({ status: "running" }),
     reportTaskRunBaseCommit: vi.fn(),
     failTaskRun: input.failTaskRun ?? vi.fn(() => Promise.resolve(undefined)),

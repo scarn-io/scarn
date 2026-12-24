@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import type { EnvironmentContentInput } from "@/common/contracts/environment";
-import { concurrentTest } from "tests/utils";
+import { concurrentTest, unwrapAsync } from "tests/utils";
 import {
   createEnvironmentsTestClient,
   createEnvironmentsTestProject,
@@ -84,7 +84,30 @@ describe("environment publication validation", () => {
       }),
       "runtime 'host' has no container",
     ],
+    [
+      "an image runtime whose ref isn't an OCI image reference",
+      environmentContent({ runtime: { kind: "image", ref: "Not An Image" } }),
+      "OCI image reference",
+    ],
   ];
+
+  concurrentTest("an image runtime publishes and reads back", async () => {
+    const name = uniqueEnvironmentName();
+    const runtime = { kind: "image", ref: "ghcr.io/acme/agent:1" } as const;
+
+    const published = await unwrapAsync(
+      put(name, environmentContent({ runtime })),
+    );
+    const read = await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .environments({ name })
+        .get({ headers: owner.authHeaders }),
+    );
+
+    expect(published.version.content.runtime).toEqual(runtime);
+    expect(read.version.content.runtime).toEqual(runtime);
+  });
 
   for (const [label, content, mentions] of invalidContents) {
     concurrentTest(`content with ${label} is rejected`, async () => {

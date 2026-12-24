@@ -20,7 +20,7 @@ const incompatible = (name: string, reason: string, detail: string) =>
 /**
  * Decision 4: whether the named environment `name` (one version's
  * `content`) can replace a step's environment. A `code` step can't run on a
- * `host` runtime, and every `{{env.X}}` in the step's `repo.baseBranch`
+ * `host` or `image` runtime, and every `{{env.X}}` in the step's `repo.baseBranch`
  * must be a non-secret var of the environment. Returns the first problem as a
  * 422 `ENVIRONMENT_OVERRIDE_INCOMPATIBLE`, or `null` when it fits. Checked
  * when the Task is created and again at startup against the pinned version.
@@ -41,6 +41,13 @@ export const environmentFitsStep = ({
       name,
       "code_step_host_runtime",
       "a code step can't run on a host runtime",
+    );
+  }
+  if (stepKind === "code" && content.runtime?.kind === "image") {
+    return incompatible(
+      name,
+      "code_step_image_runtime",
+      "a code step can't run on an image runtime",
     );
   }
   const baseBranch = stepConfig?.git?.baseBranch ?? null;

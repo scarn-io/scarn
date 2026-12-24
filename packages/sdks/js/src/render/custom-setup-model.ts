@@ -60,7 +60,7 @@ export type EnvironmentWire =
   | { kind: "named"; name: string }
   | {
       kind: "inline";
-      runtime?: { kind: string; config?: string; id?: string };
+      runtime?: { kind: string; config?: string; id?: string; ref?: string };
       envJson: EnvVarWire[] | null;
     };
 

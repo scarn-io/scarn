@@ -119,6 +119,20 @@ describe("StepDetailDialog", () => {
     expectNoEditing(view);
   });
 
+  test("shows an image runtime with its reference", () => {
+    const view = renderDetail(
+      makeStep({
+        environment: {
+          kind: "inline",
+          runtime: { kind: "image", ref: "ghcr.io/acme/agent:1" },
+          envJson: null,
+        },
+      }),
+    );
+
+    expect(view.getByText("Image: ghcr.io/acme/agent:1")).toBeTruthy();
+  });
+
   test("shows a code step's entrypoint, runtime and MCP servers", () => {
     const view = renderDetail(codeStep);
 

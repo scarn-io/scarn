@@ -96,6 +96,7 @@ function createWorkerClient(
     userId,
     claimTaskRuns,
     heartbeatTaskRun,
+    markTaskRunRuntimeReady: vi.fn(() => Promise.resolve({})),
     reportTaskRunBaseCommit: vi.fn(),
     failTaskRun,
     completeTaskRun,

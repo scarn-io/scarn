@@ -4,6 +4,7 @@ import {
   storedEnvironmentContentSchema,
 } from "@scarn/core/common/contracts/environment";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
+import { stepDefinitionKindValues } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
 import { z } from "zod";
 
 export const publishEnvironmentVersionInputSchema = z.object({
@@ -89,6 +90,59 @@ export const publishEnvironmentVersionResultSchema =
 
 export type PublishEnvironmentVersionResult = z.output<
   typeof publishEnvironmentVersionResultSchema
+>;
+
+export const listEnvironmentOverviewInputSchema = z.object({
+  projectId: uuidV7Schema,
+});
+
+export type ListEnvironmentOverviewInput = z.input<
+  typeof listEnvironmentOverviewInputSchema
+>;
+
+export const environmentAssignedStepSchema = z.object({
+  stepKey: z.string(),
+  stepKind: z.enum(stepDefinitionKindValues),
+  /** The active pipelines whose current version contains the step. */
+  pipelines: z.array(z.object({ id: uuidV7Schema, name: z.string() })),
+});
+
+export type EnvironmentAssignedStepContract = z.output<
+  typeof environmentAssignedStepSchema
+>;
+
+export const environmentRunStatsSchema = z.object({
+  /** Runs on the environment whose status is `running`, however old. */
+  runningNow: z.number().int(),
+  /** Runs created in the last 7 days. */
+  runs7d: z.number().int(),
+  /**
+   * Median start time over the last 7 days, in milliseconds; `null` with
+   * fewer than 5 samples. Start time is the run's `runtime_start_ms`, stored
+   * when its runtime is first reported ready.
+   */
+  p50StartMs: z.number().nullable(),
+  /** Runs in the last 7 days that reported a start time. */
+  startSamples: z.number().int(),
+});
+
+export type EnvironmentRunStatsContract = z.output<
+  typeof environmentRunStatsSchema
+>;
+
+/** A live named environment with its latest content, where it's used and how its runs went. */
+export const environmentOverviewSchema = environmentSchema.extend({
+  /** The latest version's content. */
+  content: storedEnvironmentContentSchema,
+  /** Active step definitions whose environment names this one, by key. */
+  assignedTo: z.array(environmentAssignedStepSchema),
+  /** Whether the project's chat defaults name this environment. */
+  chatDefaults: z.boolean(),
+  stats: environmentRunStatsSchema,
+});
+
+export type EnvironmentOverviewContract = z.output<
+  typeof environmentOverviewSchema
 >;
 
 export const deleteEnvironmentResultSchema = z.object({

@@ -122,6 +122,8 @@ export function describeHealthCheckRuntime(
       return selected.config === undefined
         ? "project devcontainer"
         : `devcontainer ${selected.config}`;
+    case "image":
+      return `image ${selected.ref}`;
   }
 }
 

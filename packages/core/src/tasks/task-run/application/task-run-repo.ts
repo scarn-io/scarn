@@ -298,6 +298,17 @@ export type TaskRunRepo = {
     dbExecutor?: DbExecutor,
   ): Promise<{ baseCommit: string; baseBranch: string | null } | null>;
   /**
+   * Sets the run's `runtimeReadyAt` to `now`, and `runtimeStartMs` to the
+   * time since the claim, only where `runtimeReadyAt` is still null, while `claimToken` holds the running, unexpired claim. Returns the run
+   * afterwards; null when the claim doesn't hold.
+   */
+  markRuntimeReady(
+    taskRunId: UuidV7,
+    claimToken: string,
+    now: Date,
+    dbExecutor?: DbExecutor,
+  ): Promise<TaskRunEntity | null>;
+  /**
    * Counts one project store call against the run's current claim, in one
    * statement that also checks the claim is held (running, `claimToken`
    * matches, lease not lapsed) and the count is under `limit`. The count

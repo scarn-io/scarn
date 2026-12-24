@@ -65,6 +65,9 @@ export const taskRunSchema = z.object({
   inputJson: anyJsonValueSchema.nullable(),
   claimedBy: z.string().trim().min(1).nullable(),
   claimedAt: z.iso.datetime().nullable(),
+  /** When the worker's runtime was ready under the current claim. */
+  runtimeReadyAt: z.iso.datetime().nullable(),
+  runtimeStartMs: z.number().int().nullable(),
   lastHeartbeatAt: z.iso.datetime().nullable(),
   leaseExpiresAt: z.iso.datetime().nullable(),
   executionTimeoutSeconds: z.number().int().positive().nullable(),

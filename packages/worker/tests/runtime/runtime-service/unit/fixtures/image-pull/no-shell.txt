@@ -1,0 +1,10 @@
+{"type":"text","level":3,"timestamp":1798062164396,"text":"@devcontainers/cli 0.86.0. Node.js v25.2.1. darwin 27.3.0 arm64."}
+{"type":"text","level":2,"timestamp":1798062164446,"text":"github.com/docker/buildx v0.37.0 ac30b249211430b85fb8f37b6e7154b5c47ba0b6\r\n"}
+{"type":"text","level":2,"timestamp":1798062164446,"text":"\u001b[1m\u001b[31m\u001b[39m\u001b[22m\r\n"}
+{"type":"text","level":2,"timestamp":1798062164467,"text":"29.8.0\r\n"}
+{"type":"text","level":2,"timestamp":1798062164467,"text":"\u001b[1m\u001b[31m\u001b[39m\u001b[22m\r\n"}
+{"type":"text","level":3,"timestamp":1798062165037,"text":"Error fetching image details: No manifest found for gcr.io/distroless/static:nonroot."}
+{"type":"raw","level":2,"timestamp":1798062165474,"text":"nonroot: Pulling from distroless/static\n"}
+{"type":"raw","level":2,"timestamp":1798062166662,"text":"gcr.io/distroless/static:nonroot\n"}
+{"type":"raw","level":3,"timestamp":1798062166952,"text":"docker: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"/bin/sh\": stat /bin/sh: no such file or directory\n\nRun 'docker run --help' for more information\n"}
+{"outcome":"error","message":"Command failed: docker run --sig-proxy=false -a STDOUT -a STDERR --mount type=bind,source=/tmp/ws/nosh,target=/workspaces/nosh,consistency=cached -l devcontainer.local_folder=/tmp/ws/nosh -l devcontainer.config_file=/tmp/ws/nosh/.dc/devcontainer.json --entrypoint /bin/sh -l devcontainer.metadata=[] gcr.io/distroless/static:nonroot -c echo Container started\ntrap \"exit 0\" 15\n\nexec \"$@\"\nwhile sleep 1 & wait $!; do :; done -","description":"An error occurred setting up the container.","containerId":"1de4d69e804b15af5965d17880a0abf91dac6ec67a8b57fc3096777d42a56334"}

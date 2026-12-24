@@ -92,7 +92,7 @@ describe("ProjectSidebarNav", () => {
   const hrefs = (view: ReturnType<typeof renderNav>) =>
     view.getAllByRole("link").map((link) => link.getAttribute("href"));
 
-  test("lists New task, Inbox, Work Items, Runs and Pipelines for a member, without Overview", () => {
+  test("lists New task, Inbox, Work Items, Runs, Pipelines and Environments for a member, without Overview", () => {
     const view = renderNav();
 
     expect(hrefs(view)).toEqual([
@@ -101,6 +101,7 @@ describe("ProjectSidebarNav", () => {
       "/alice/project-1/work-items",
       "/alice/project-1/runs",
       "/alice/project-1/pipelines",
+      "/alice/project-1/environments",
     ]);
     expect(view.queryByRole("link", { name: "Overview" })).toBeNull();
     expect(view.queryByRole("link", { name: "Settings" })).toBeNull();
@@ -115,6 +116,7 @@ describe("ProjectSidebarNav", () => {
       "/alice/project-1/work-items",
       "/alice/project-1/runs",
       "/alice/project-1/pipelines",
+      "/alice/project-1/environments",
     ]);
   });
 

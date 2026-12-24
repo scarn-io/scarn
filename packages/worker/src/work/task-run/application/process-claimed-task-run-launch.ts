@@ -37,7 +37,7 @@ const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
  */
 export function agentReachableBaseUrl(
   baseUrl: string,
-  runtimeKind: "host" | "devcontainer" | "managed" | null,
+  runtimeKind: "host" | "devcontainer" | "managed" | "image" | null,
 ): string {
   if (runtimeKind === "host") return baseUrl;
   const url = new URL(baseUrl);

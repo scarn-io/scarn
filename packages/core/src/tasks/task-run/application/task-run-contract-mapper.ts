@@ -24,6 +24,8 @@ export const taskRunEntityToContract = (
   inputJson: task.inputJson,
   claimedBy: task.claimedBy,
   claimedAt: task.claimedAt?.toISOString() ?? null,
+  runtimeReadyAt: task.runtimeReadyAt?.toISOString() ?? null,
+  runtimeStartMs: task.runtimeStartMs,
   lastHeartbeatAt: task.lastHeartbeatAt?.toISOString() ?? null,
   leaseExpiresAt: task.leaseExpiresAt?.toISOString() ?? null,
   executionTimeoutSeconds: task.executionTimeoutSeconds,

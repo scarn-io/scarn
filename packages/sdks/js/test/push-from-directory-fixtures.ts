@@ -37,6 +37,19 @@ export const frontend = defineEnvironment({
 export const frontendAgain = frontend;
 `;
 
+/** An image environment and an agent step that uses it. */
+export const IMAGE_ENVIRONMENT_JS = `
+import { defineEnvironment, Runtime } from ${ENVIRONMENTS_ENTRY};
+import { defineStep } from ${STEPS_ENTRY};
+export const ci = defineEnvironment({
+  name: "ci",
+  runtime: Runtime.image("ghcr.io/acme/ci:1"),
+});
+export const lint = defineStep({
+  key: "lint", name: "Lint", environment: ci, agentPrompt: "Lint it",
+});
+`;
+
 /**
  * Steps using the exported `frontend`, an environment no file exports, and a
  * string name.

@@ -3,7 +3,11 @@ import type { Logger } from "@scarn/observability/logging";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { machineProjects, machines } from "@scarn/core/lib/db/schema";
+import {
+  machineProjects,
+  machines,
+  taskRuns,
+} from "@scarn/core/lib/db/schema";
 import {
   readRowsSkippingUnreadable,
   type StoredReadResult,
@@ -149,6 +153,22 @@ export class DrizzleMachineRepo implements MachineRepo {
       })
       .returning({ machineId: machineProjects.machineId });
     return written.length > 0;
+  }
+
+  async findClaimingCliVersion(taskRunId: UuidV7, dbExecutor?: DbExecutor) {
+    const [row] = await (dbExecutor ?? getDb())
+      .select({ cliVersion: machines.cliVersion })
+      .from(taskRuns)
+      .innerJoin(
+        machines,
+        and(
+          eq(machines.userId, taskRuns.claimedByUserId),
+          eq(machines.machineId, taskRuns.claimedByMachineId),
+        ),
+      )
+      .where(eq(taskRuns.id, taskRunId))
+      .limit(1);
+    return row?.cliVersion ?? null;
   }
 
   async listByUser(userId: UuidV7, dbExecutor?: DbExecutor) {

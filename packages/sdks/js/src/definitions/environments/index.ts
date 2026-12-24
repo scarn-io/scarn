@@ -12,6 +12,7 @@ export {
   Runtime,
   type DevcontainerRuntimeSpec,
   type HostRuntimeSpec,
+  type ImageRuntimeSpec,
   type ManagedRuntimeSpec,
   type RuntimeSpec,
 } from "../steps/runtime";

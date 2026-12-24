@@ -8,11 +8,13 @@ import {
   environmentNameSchema,
 } from "@scarn/core/common/contracts/environment";
 import { listEnvironments } from "@scarn/core/pipeline-definitions/environment/application/list-environments";
+import { listEnvironmentOverview } from "@scarn/core/pipeline-definitions/environment/application/list-environment-overview";
 import { getEnvironment } from "@scarn/core/pipeline-definitions/environment/application/get-environment";
 import { publishEnvironmentVersion } from "@scarn/core/pipeline-definitions/environment/application/publish-environment-version";
 import { deleteEnvironment } from "@scarn/core/pipeline-definitions/environment/application/delete-environment";
 import {
   deleteEnvironmentResultSchema,
+  environmentOverviewSchema,
   environmentSchema,
   environmentWithVersionSchema,
   publishEnvironmentVersionResultSchema,
@@ -61,6 +63,28 @@ export const createEnvironmentRoutes = (appContext: AppContext) =>
           userAuthz: auth.userAuthz,
           environmentRepo: appContext.environmentRepo,
           usernameReader: appContext.usernameReader,
+        }),
+    )
+    .get(
+      "/projects/:projectId/environment-overview",
+      {
+        params: projectParamsSchema,
+        response: responseSchemas({
+          200: z.array(environmentOverviewSchema),
+          404: apiErrorResponseSchema,
+          ...stdErrors,
+        }),
+        detail: {
+          operationId: "listEnvironmentOverview",
+          tags: ["Environments"],
+        },
+      },
+      async ({ params, auth }) =>
+        await listEnvironmentOverview(projectParamsSchema.parse(params), {
+          userAuthz: auth.userAuthz,
+          environmentRepo: appContext.environmentRepo,
+          usernameReader: appContext.usernameReader,
+          timeProvider: appContext.timeProvider,
         }),
     )
     .get(

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 5,
+  "environmentJson": {
+    "kind": "inline",
+    "runtime": {
+      "kind": "image",
+      "ref": "ghcr.io/acme/python-tools:3.12"
+    },
+    "vars": [
+      {
+        "name": "DD_API_KEY",
+        "source": "inherit",
+        "from": "DD_API_KEY",
+        "secret": true,
+        "optional": false,
+        "applies": "agent"
+      }
+    ]
+  },
+  "gitJson": {
+    "mode": "readOnly",
+    "gitCredentials": "none",
+    "baseBranch": null
+  },
+  "mcpJson": null,
+  "healthChecksJson": null
+}

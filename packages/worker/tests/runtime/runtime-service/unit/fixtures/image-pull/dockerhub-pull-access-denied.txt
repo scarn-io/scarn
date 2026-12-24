@@ -1,0 +1,21 @@
+{"type":"text","level":3,"timestamp":1798062145233,"text":"@devcontainers/cli 0.86.0. Node.js v25.2.1. darwin 27.3.0 arm64."}
+{"type":"text","level":2,"timestamp":1798062145284,"text":"github.com/docker/buildx v0.37.0 ac30b249211430b85fb8f37b6e7154b5c47ba0b6\r\n"}
+{"type":"text","level":2,"timestamp":1798062145284,"text":"\u001b[1m\u001b[31m\u001b[39m\u001b[22m\r\n"}
+{"type":"text","level":2,"timestamp":1798062145304,"text":"29.8.0\r\n"}
+{"type":"text","level":2,"timestamp":1798062145304,"text":"\u001b[1m\u001b[31m\u001b[39m\u001b[22m\r\n"}
+{"type":"text","level":3,"timestamp":1798062147252,"text":"Error fetching image details: No manifest found for docker.io/scarnnonexistent123/nope:1."}
+{"type":"raw","level":2,"timestamp":1798062147813,"text":"Error response from daemon: pull access denied for scarnnonexistent123/nope, repository does not exist or may require 'docker login'\n"}
+{"type":"text","level":4,"timestamp":1798062147817,"text":"Retrying (Attempt 0) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull scarnnonexistent123/nope:1\u001b[39m\u001b[22m\r\n'"}
+{"type":"raw","level":2,"timestamp":1798062149363,"text":"Error response from daemon: pull access denied for scarnnonexistent123/nope, repository does not exist or may require 'docker login'\n"}
+{"type":"text","level":4,"timestamp":1798062149367,"text":"Retrying (Attempt 1) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull scarnnonexistent123/nope:1\u001b[39m\u001b[22m\r\n'"}
+{"type":"raw","level":2,"timestamp":1798062150888,"text":"Error response from daemon: pull access denied for scarnnonexistent123/nope, repository does not exist or may require 'docker login'\n"}
+{"type":"text","level":4,"timestamp":1798062150891,"text":"Retrying (Attempt 2) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull scarnnonexistent123/nope:1\u001b[39m\u001b[22m\r\n'"}
+{"type":"raw","level":2,"timestamp":1798062152349,"text":"Error response from daemon: pull access denied for scarnnonexistent123/nope, repository does not exist or may require 'docker login'\n"}
+{"type":"text","level":4,"timestamp":1798062152352,"text":"Retrying (Attempt 3) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull scarnnonexistent123/nope:1\u001b[39m\u001b[22m\r\n'"}
+{"type":"raw","level":2,"timestamp":1798062153835,"text":"Error response from daemon: pull access denied for scarnnonexistent123/nope, repository does not exist or may require 'docker login'\n"}
+{"type":"text","level":4,"timestamp":1798062153836,"text":"Retrying (Attempt 4) with error \n\t\t\t  '\u001b[1m\u001b[31mCommand failed: docker pull scarnnonexistent123/nope:1\u001b[39m\u001b[22m\r\n'"}
+{"type":"text","level":5,"timestamp":1798062154837,"text":"Command failed: docker inspect --type image scarnnonexistent123/nope:1"}
+{"type":"text","level":5,"timestamp":1798062154837,"text":"[]\n"}
+{"type":"text","level":5,"timestamp":1798062154837,"text":"\u001b[1m\u001b[31mError response from daemon: No such image: scarnnonexistent123/nope:1\u001b[39m\u001b[22m\r\n\u001b[1m\u001b[31m\u001b[39m\u001b[22m\r\n"}
+{"type":"text","level":5,"timestamp":1798062154837,"text":"Command failed: docker pull scarnnonexistent123/nope:1"}
+{"outcome":"error","message":"Command failed: docker pull scarnnonexistent123/nope:1","description":"An error occurred setting up the container."}

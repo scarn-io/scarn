@@ -6,12 +6,17 @@ import {
   type EnvVarSpec,
 } from "./env-vars";
 import { managedRuntimeIdSchema } from "./managed-runtimes";
+import { ociImageRefSchema } from "./oci-image-ref";
 
 export const environmentNameSchema = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*$/, "must match /^[a-z0-9][a-z0-9-]*$/");
 
-export const environmentRuntimeSchema = z.discriminatedUnion("kind", [
+/**
+ * A runtime as read back or handed over (a stored inline environment, a
+ * resolved environment sent to the worker): every kind, `image` included.
+ */
+export const environmentRuntimeReadSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("devcontainer"),
     config: devcontainerConfigPathSchema.optional(),
@@ -21,7 +26,11 @@ export const environmentRuntimeSchema = z.discriminatedUnion("kind", [
     id: managedRuntimeIdSchema,
   }),
   z.strictObject({ kind: z.literal("host") }),
+  z.strictObject({ kind: z.literal("image"), ref: ociImageRefSchema }),
 ]);
+
+/** A runtime as written. Same rules as a read. */
+export const environmentRuntimeSchema = environmentRuntimeReadSchema;
 
 /** Why an environment written with `connectors` is rejected, and what replaces it. */
 export const ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE =
@@ -153,6 +162,7 @@ export const environmentRefSchema = z
 
 /** Resolution accepts persisted/public read refs without reapplying env-var write rules. */
 const inlineEnvironmentRefReadSchema = inlineEnvironmentRefSchema.extend({
+  runtime: environmentRuntimeReadSchema.optional(),
   envJson: storedEnvVarsSchema.nullish(),
 });
 
@@ -180,6 +190,7 @@ export const storedEnvironmentRuntimeSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("managed"), id: managedRuntimeIdSchema }),
   z.object({ kind: z.literal("host") }),
+  z.object({ kind: z.literal("image"), ref: z.string() }),
 ]);
 
 export const storedEnvironmentFieldsSchema = z.object({
@@ -209,7 +220,7 @@ export const resolvedEnvironmentRefSchema = z
     // still sends `connectors`, which is dropped.
     z.object({
       kind: z.literal("inline"),
-      runtime: environmentRuntimeSchema.optional(),
+      runtime: environmentRuntimeReadSchema.optional(),
       envJson: storedEnvVarsSchema.nullish(),
     }),
     z.strictObject({
@@ -242,7 +253,8 @@ export type ResolvedEnvironment = {
   runtime:
     | { kind: "devcontainer"; config: string }
     | { kind: "managed"; id: z.infer<typeof managedRuntimeIdSchema> }
-    | { kind: "host" };
+    | { kind: "host" }
+    | { kind: "image"; ref: string };
   envVars: EnvVarSpec[];
 };
 

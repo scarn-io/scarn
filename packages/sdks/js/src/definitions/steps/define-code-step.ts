@@ -364,6 +364,11 @@ export function codeStep<
       `Step "${config.key}" environment "${environmentHandle.name}": a code step needs a container, but the environment's runtime is Runtime.host(). Use Runtime.managed.bun1() or Runtime.devcontainer().`,
     );
   }
+  if (environmentHandle?.content.runtime?.kind === "image") {
+    throw new Error(
+      `Step "${config.key}" environment "${environmentHandle.name}": a code step needs a container the worker builds, but the environment's runtime is Runtime.image(). Use Runtime.managed.bun1() or Runtime.devcontainer().`,
+    );
+  }
   const environment = compileEnvironment(config.environment, {
     stepKey: config.key,
     defaultRuntime: Runtime.managed[DEFAULT_CODE_STEP_RUNTIME_ID](),

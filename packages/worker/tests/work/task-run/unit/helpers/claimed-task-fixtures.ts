@@ -175,6 +175,7 @@ export function createWorkerClient(
   return {
     userId: requestedByUserId,
     claimTaskRuns: vi.fn(),
+    markTaskRunRuntimeReady: vi.fn(() => Promise.resolve({})),
     heartbeatTaskRun: vi.fn(() =>
       Promise.resolve({
         status: "running" as const,

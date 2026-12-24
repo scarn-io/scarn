@@ -149,6 +149,25 @@ describe("validateDefinitionSpecs — runtime", () => {
     expect(issues[0]?.message).toContain("codeStep");
   });
 
+  test.concurrent("rejects a code step on an image runtime", () => {
+    const issues = validate([
+      stepSpecWithOverrides("image-code", {
+        kind: "code",
+        environment: {
+          kind: "inline",
+          envJson: null,
+          runtime: { kind: "image", ref: "ghcr.io/acme/agent:1" },
+        },
+      }),
+    ]);
+    const codeIssue = issues.find((issue) =>
+      issue.message.includes("image runtime is not supported for codeStep"),
+    );
+    expect(codeIssue?.check).toBe("runtime");
+    expect(codeIssue?.severity).toBe("error");
+    expect(codeIssue?.message).toContain('Step "image-code"');
+  });
+
   test.concurrent(
     "accepts code steps on repository-default and devcontainer runtimes",
     () => {

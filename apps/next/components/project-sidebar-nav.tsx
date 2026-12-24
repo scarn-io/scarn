@@ -10,6 +10,7 @@ import AddIcon from "@mui/icons-material/Add";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
+import DnsOutlinedIcon from "@mui/icons-material/DnsOutlined";
 import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
 import MoveToInboxOutlinedIcon from "@mui/icons-material/MoveToInboxOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
@@ -25,6 +26,7 @@ const NAV_ROUTES = [
   "work-items",
   "runs",
   "pipelines",
+  "environments",
 ] as const;
 type NavRoute = (typeof NAV_ROUTES)[number];
 /**
@@ -44,6 +46,7 @@ const NAV_LABELS: Record<NavRoute, string> = {
   "work-items": "Work Items",
   runs: "Runs",
   pipelines: "Pipelines & Automations",
+  environments: "Environments",
 };
 const NAV_ICONS: Record<NavRoute, React.ReactElement> = {
   tour: <DashboardOutlinedIcon fontSize="small" />,
@@ -51,6 +54,7 @@ const NAV_ICONS: Record<NavRoute, React.ReactElement> = {
   "work-items": <InboxOutlinedIcon fontSize="small" />,
   runs: <PlayCircleOutlineIcon fontSize="small" />,
   pipelines: <AccountTreeOutlinedIcon fontSize="small" />,
+  environments: <DnsOutlinedIcon fontSize="small" />,
 };
 
 export function ProjectSidebarNav({

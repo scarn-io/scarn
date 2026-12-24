@@ -13,6 +13,7 @@ import { concurrentTest } from "tests/utils";
 import v3Fixture from "../fixtures/v3.json";
 import v4ConnectorsFixture from "../fixtures/v4-connectors.json";
 import v4Fixture from "../fixtures/v4.json";
+import v5ImageFixture from "../fixtures/v5-image.json";
 import v5Fixture from "../fixtures/v5.json";
 
 const v4EnvironmentWithoutConnectors: Partial<
@@ -49,6 +50,18 @@ describe("task execution config stored v5 (no inline connectors)", () => {
         git: v5Fixture.gitJson,
         mcp: v5Fixture.mcpJson,
         healthChecks: v5Fixture.healthChecksJson,
+      },
+    });
+  });
+
+  concurrentTest("reads the v5 image runtime fixture as stored", () => {
+    expect<object>(readStoredTaskExecutionConfig(5, v5ImageFixture)).toEqual({
+      success: true,
+      content: {
+        environment: v5ImageFixture.environmentJson,
+        git: v5ImageFixture.gitJson,
+        mcp: v5ImageFixture.mcpJson,
+        healthChecks: v5ImageFixture.healthChecksJson,
       },
     });
   });

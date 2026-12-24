@@ -6,6 +6,7 @@ import { createUuidV7, type UuidV7 } from "../../../common/contracts/uuid-v7";
 import { planClaimedStepEnv } from "./plan-step-env-with-secrets";
 import { runnerStepEnv } from "./resolve-step-env";
 import { requestProjectSecrets } from "./request-project-secrets";
+import { reportRuntimeReady } from "./report-runtime-ready";
 import { taskKindUsesAgent } from "./task-kind-runtime";
 import { runAgentStepBranch } from "./process-claimed-task-run-agent-branch";
 import {
@@ -258,9 +259,7 @@ export async function startProcessClaimedTaskRun(
       },
       preserveRuntimeOnFailure: input.preserveRuntimeOnFailure,
     });
-    cleanup = async () => {
-      await environment.cleanup();
-    };
+    cleanup = () => environment.cleanup();
     throwIfAborted();
     // Register the provider token(s) injected into the container (Path B) with
     // the log masker BEFORE attaching the in-container log tail below — that
@@ -340,6 +339,7 @@ export async function startProcessClaimedTaskRun(
       aiImage: environment.aiImage,
       networkName: environment.networkName,
     });
+    void reportRuntimeReady({ client, claim: input.claim, logger });
     logger.log("step", "Marked local runtime session as running", {
       localRuntimeSessionId,
       taskRunId: input.claim.task.id,

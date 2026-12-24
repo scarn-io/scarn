@@ -3,7 +3,12 @@ import type { ResolvedEnvironment } from "@scarn/sdk/environment";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { DevcontainerLauncher } from "../../../runtime/runtime-service/application/devcontainer-launcher";
+import type {
+  DevcontainerLauncher,
+  DevcontainerLaunchProgress,
+  DevcontainerLaunchProgressLevel,
+} from "../../../runtime/runtime-service/application/devcontainer-launcher";
+import type { WorkReporter } from "../contracts/work-reporter";
 import type { WorkspaceManager } from "../../../runtime/runtime-service/application/workspace-manager";
 import {
   parseDevcontainerConfigContent,
@@ -14,7 +19,11 @@ import {
   resolveManagedRuntime,
   type ResolvedManagedRuntime,
 } from "../../../runtime/runtime-service/domain/managed-runtimes";
-import { writeManagedRuntimeConfig } from "../../../runtime/runtime-service/infra/managed-runtime-config";
+import {
+  writeImageRuntimeConfig,
+  writeManagedRuntimeConfig,
+} from "../../../runtime/runtime-service/infra/managed-runtime-config";
+import { toImageRuntimeError } from "../../../runtime/runtime-service/infra/image-runtime-errors";
 import type { ProjectWorkLogger } from "../contracts/process-project-work-types";
 import { prepareMcpBridgeDevcontainer } from "./local-mcp-call-launch";
 
@@ -67,6 +76,15 @@ export async function selectLaunchRuntimeConfig(input: {
       managedRuntime: null,
     };
   }
+  if (input.runtime.kind === "image") {
+    return {
+      devcontainerConfigPath: await writeImageRuntimeConfig({
+        workspacePath: input.workspacePath,
+        ref: input.runtime.ref,
+      }),
+      managedRuntime: null,
+    };
+  }
   if (input.runtime.kind !== "managed")
     throw new Error("Host runtime has no container config");
   const managedRuntime = resolveManagedRuntime(input.runtime.id);
@@ -78,6 +96,47 @@ export async function selectLaunchRuntimeConfig(input: {
   return {
     devcontainerConfigPath,
     managedRuntime,
+  };
+}
+
+/**
+ * Awaits a container launch phase, rethrowing an image runtime's Docker failure
+ * (pull denied, image not found, wrong platform, no `sh`) as an error that
+ * names the image and the fix.
+ */
+export async function withImageRuntimeErrors<T>(
+  runtime: ResolvedEnvironment["runtime"],
+  phase: Promise<T>,
+): Promise<T> {
+  try {
+    return await phase;
+  } catch (error) {
+    if (runtime.kind !== "image") throw error;
+    throw toImageRuntimeError(error, runtime.ref);
+  }
+}
+
+/**
+ * The devcontainer CLI's progress sink: each line goes to the reporter (the
+ * terminal's rolling live window) and to the durable feed, shipped as it
+ * appears at the CLI's own severity so errors survive the ship-level filter.
+ */
+export function containerProgressHandler(input: {
+  reporter: WorkReporter;
+  taskRunId: string;
+  onLogLine?:
+    | ((line: string, level: DevcontainerLaunchProgressLevel) => void)
+    | undefined;
+}): (progress: DevcontainerLaunchProgress) => void {
+  return ({ kind, phase, level }) => {
+    input.reporter.event({
+      type: "task:runtime-container-progress",
+      taskRunId: input.taskRunId,
+      kind,
+      phase,
+      level,
+    });
+    input.onLogLine?.(phase, level);
   };
 }
 
@@ -118,6 +177,9 @@ export async function prepareLaunchDevcontainer(input: {
       "runtime",
       `managed runtime ${managedRuntime.id} (${managedRuntime.definition.image})`,
     );
+  }
+  if (input.runtime.kind === "image") {
+    input.logger?.log("runtime", `image runtime ${input.runtime.ref}`);
   }
   const devcontainerWorkspaceFolder = await resolveDevcontainerWorkspaceFolder({
     workspacePath,

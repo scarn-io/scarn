@@ -2,6 +2,7 @@ import { z } from "zod";
 import { envVarsSchema, storedEnvVarsSchema } from "./env-vars";
 import {
   environmentNameSchema,
+  environmentRuntimeReadSchema,
   environmentRuntimeSchema,
   rejectRemovedEnvironmentFields,
 } from "@scarn/sdk/environment";
@@ -11,6 +12,7 @@ export {
   environmentContentSchema,
   environmentFieldsSchema,
   environmentNameSchema,
+  environmentRuntimeReadSchema,
   environmentRuntimeSchema,
   findHostSetupVar,
   hostSetupVarMessage,
@@ -50,6 +52,7 @@ export const environmentRefReadSchema = z
   .discriminatedUnion("kind", [
     namedEnvironmentRefSchema,
     inlineEnvironmentRefSchema.extend({
+      runtime: environmentRuntimeReadSchema.optional(),
       envJson: storedEnvVarsSchema.nullish(),
     }),
   ])

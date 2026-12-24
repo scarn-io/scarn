@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { ManagedRuntimeId } from "@scarn/sdk/managed-runtimes";
@@ -23,34 +24,40 @@ export function managedRuntimeConfigPath(id: ManagedRuntimeId): string {
   return path.posix.join(MANAGED_DEVCONTAINERS_DIR, id, "devcontainer.json");
 }
 
+/** Workspace-relative POSIX path of the config for image `ref`. */
+export function imageRuntimeConfigPath(ref: string): string {
+  const hash = createHash("sha256").update(ref).digest("hex").slice(0, 12);
+  return path.posix.join(
+    MANAGED_DEVCONTAINERS_DIR,
+    `image-${hash}`,
+    "devcontainer.json",
+  );
+}
+
 /**
- * The config as JSON text: `image`, `remoteUser` and, when
- * `installPipelineBuilder` is set (a code step), an `onCreateCommand` that
- * installs the pipeline-builder dependencies. An agent step only needs the
- * clone, so its config carries no install. No cache volume.
+ * A generated config as JSON text: `name`, `image`, and the optional
+ * `remoteUser` and `onCreateCommand`. No cache volume, mounts or env; the
+ * launch patchers add those like for a repo-owned config.
  *
  * `patchDevcontainerEnv` strips `//...` with a regex before `JSON.parse`, so a
  * `//` inside any string (a URL in a command, say) would corrupt the config
  * downstream. Rendering refuses to produce one.
  */
-export function renderManagedRuntimeConfig(input: {
-  id: ManagedRuntimeId;
-  lockfilePresence: ReadonlySet<PipelineBuilderLockfileName>;
-  installPipelineBuilder: boolean;
+export function renderGeneratedDevcontainerConfig(input: {
+  name: string;
+  image: string;
+  remoteUser?: string | undefined;
+  onCreateCommand?: string | undefined;
 }): string {
-  const definition = MANAGED_RUNTIMES[input.id];
   const rendered = JSON.stringify(
     {
-      name: `scarn-managed-${input.id}`,
-      image: definition.image,
-      remoteUser: definition.remoteUser,
-      ...(input.installPipelineBuilder
-        ? {
-            onCreateCommand: buildPipelineBuilderInstallCommand({
-              present: input.lockfilePresence,
-              definition,
-            }),
-          }
+      name: input.name,
+      image: input.image,
+      ...(input.remoteUser !== undefined
+        ? { remoteUser: input.remoteUser }
+        : {}),
+      ...(input.onCreateCommand !== undefined
+        ? { onCreateCommand: input.onCreateCommand }
         : {}),
     },
     null,
@@ -58,10 +65,48 @@ export function renderManagedRuntimeConfig(input: {
   );
   if (rendered.includes("//")) {
     throw new Error(
-      `Managed runtime "${input.id}" rendered a config containing "//", which the devcontainer patcher would strip as a comment.`,
+      `Runtime config "${input.name}" rendered a config containing "//", which the devcontainer patcher would strip as a comment.`,
     );
   }
   return `${rendered}\n`;
+}
+
+/**
+ * The managed runtime's config: its `image`, `remoteUser` and, when
+ * `installPipelineBuilder` is set (a code step), an `onCreateCommand` that
+ * installs the pipeline-builder dependencies. An agent step only needs the
+ * clone, so its config carries no install.
+ */
+export function renderManagedRuntimeConfig(input: {
+  id: ManagedRuntimeId;
+  lockfilePresence: ReadonlySet<PipelineBuilderLockfileName>;
+  installPipelineBuilder: boolean;
+}): string {
+  const definition = MANAGED_RUNTIMES[input.id];
+  return renderGeneratedDevcontainerConfig({
+    name: `scarn-managed-${input.id}`,
+    image: definition.image,
+    remoteUser: definition.remoteUser,
+    ...(input.installPipelineBuilder
+      ? {
+          onCreateCommand: buildPipelineBuilderInstallCommand({
+            present: input.lockfilePresence,
+            definition,
+          }),
+        }
+      : {}),
+  });
+}
+
+/**
+ * An image runtime's config: the image as built, so no `remoteUser` (the
+ * image's default user) and no setup command.
+ */
+export function renderImageRuntimeConfig(ref: string): string {
+  return renderGeneratedDevcontainerConfig({
+    name: "scarn-image",
+    image: ref,
+  });
 }
 
 async function readLockfilePresence(
@@ -99,7 +144,30 @@ export async function writeManagedRuntimeConfig(input: {
       : new Set(),
     installPipelineBuilder: input.installPipelineBuilder,
   });
-  const absolutePath = path.join(input.workspacePath, relativePath);
+  return writeGeneratedConfig(input.workspacePath, relativePath, content);
+}
+
+/**
+ * Write the config for image `ref` into the clone. Returns the
+ * workspace-relative config path; the same ref always maps to the same path.
+ */
+export async function writeImageRuntimeConfig(input: {
+  workspacePath: string;
+  ref: string;
+}): Promise<string> {
+  return writeGeneratedConfig(
+    input.workspacePath,
+    imageRuntimeConfigPath(input.ref),
+    renderImageRuntimeConfig(input.ref),
+  );
+}
+
+async function writeGeneratedConfig(
+  workspacePath: string,
+  relativePath: string,
+  content: string,
+): Promise<string> {
+  const absolutePath = path.join(workspacePath, relativePath);
   await mkdir(path.dirname(absolutePath), { recursive: true });
   await writeFile(absolutePath, content, "utf8");
   return relativePath;

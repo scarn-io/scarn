@@ -1,0 +1,141 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "453a9418-e872-42aa-8689-559558167e4c",
+  "prevIds": [
+    "eb5e2e93-bfa7-4605-b230-63e567754779"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "runtime_ready_at"
+      ],
+      "writes": [
+        "s|col|app.task_runs.runtime_ready_at",
+        "n|col|app.task_runs.runtime_ready_at",
+        "e|col|app.task_runs.runtime_ready_at"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "task_runs",
+        "runtime_start_ms"
+      ],
+      "writes": [
+        "s|col|app.task_runs.runtime_start_ms",
+        "n|col|app.task_runs.runtime_start_ms",
+        "e|col|app.task_runs.runtime_start_ms"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "task_runs",
+        "task_runs_project_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.task_runs_project_created_at_idx",
+        "n|idx|app.task_runs_project_created_at_idx",
+        "e|idx|app.task_runs_project_created_at_idx",
+        "n|rel|app.task_runs_project_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.task_runs.project_id",
+        "n|col|app.task_runs.created_at",
+        "n|col|app.task_runs.environment_version_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "runtime_ready_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "runtime_start_ms",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "task_runs",
+        "name": "task_runs_project_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "environment_version_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

@@ -88,6 +88,7 @@ function environmentLabel(
   const runtime = environment.runtime;
   if (!runtime) return "Repository default";
   if (runtime.kind === "managed") return `Managed: ${runtime.id}`;
+  if (runtime.kind === "image") return `Image: ${runtime.ref}`;
   return runtime.kind === "host" ? "Host" : "Repository default";
 }
 

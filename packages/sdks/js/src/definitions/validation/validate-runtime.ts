@@ -51,6 +51,13 @@ export function checkRuntime(
         message: `Step "${step.key}": code steps need a container, so Runtime.host() is not supported for codeStep. Use Runtime.managed.<id>() or Runtime.devcontainer(), or drop the runtime.`,
       });
     }
+    if (step.kind === "code" && runtime.kind === "image") {
+      issues.push({
+        check: "runtime",
+        severity: "error",
+        message: `Step "${step.key}": code steps need a container the worker builds, so an image runtime is not supported for codeStep. Use Runtime.managed.<id>() or Runtime.devcontainer(), or drop the runtime.`,
+      });
+    }
     const result = environmentRuntimeSchema.safeParse(runtime);
     if (result.success) continue;
     for (const issue of result.error.issues) {

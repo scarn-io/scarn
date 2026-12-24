@@ -25,6 +25,11 @@ import { removedConnectorsWarning } from "@scarn/core/common/contracts/removed-e
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import { EnvironmentEntity } from "../domain/environment-entity";
 import { EnvironmentVersionEntity } from "../domain/environment-version-entity";
+import {
+  findChatDefaultsEnvironmentName,
+  listRunStats,
+  listStepAssignments,
+} from "./drizzle-environment-overview-queries";
 
 const environmentFromRow = (
   row: typeof environments.$inferSelect,
@@ -327,4 +332,8 @@ export class DrizzleEnvironmentRepo implements EnvironmentRepo {
       );
     return rows.map(() => PROJECT_CHAT_CONFIG_SOURCE);
   }
+
+  listStepAssignments = listStepAssignments;
+  findChatDefaultsEnvironmentName = findChatDefaultsEnvironmentName;
+  listRunStats = listRunStats;
 }

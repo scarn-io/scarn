@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import {
   environments,
   environmentVersions,
+  machines,
   taskRuns,
   tasks,
 } from "@/lib/db/schema";
@@ -73,7 +74,11 @@ describe("task worker context: named environment version", () => {
     return { workItemId, taskId: parseUuidV7(started.task.id), taskRunId };
   };
 
-  const claim = async (workItemId: UuidV7, taskRunId: string) => {
+  const claim = async (
+    workItemId: UuidV7,
+    taskRunId: string,
+    machineId?: string,
+  ) => {
     const claims = await unwrapAsync(
       apiClient.api["task-runs"].claims.post(
         {
@@ -82,6 +87,7 @@ describe("task worker context: named environment version", () => {
           workerId: `environment-${crypto.randomUUID()}`,
           batchSize: 1,
           leaseDurationSeconds: 30,
+          ...(machineId === undefined ? {} : { machineId }),
         },
         { headers: owner.authHeaders },
       ),
@@ -309,4 +315,112 @@ describe("task worker context: named environment version", () => {
       ]);
     },
   );
+
+  describe("an image runtime on an old worker", () => {
+    const IMAGE = "oven/bun:1.4.4-debian";
+
+    const startImageRun = async () => {
+      const name = uniqueEnvironmentName();
+      await publish(name, V1);
+      await getDb()
+        .update(environmentVersions)
+        .set({
+          contentJson: { ...V1, runtime: { kind: "image", ref: IMAGE } },
+        })
+        .where(eq(environmentVersions.id, await versionIdOf(name, 1)));
+      return await startTask(await stepUsing(name));
+    };
+
+    const machineOn = async (cliVersion: string | null) => {
+      const machineId = `machine-${crypto.randomUUID().slice(0, 8)}`;
+      await getDb()
+        .insert(machines)
+        .values({
+          userId: owner.userId,
+          machineId,
+          name: "laptop",
+          cliVersion,
+          providersJson: { ids: [], defaultModel: null },
+          schemaVersion: 1,
+        });
+      return machineId;
+    };
+
+    const workerContextOf = async (taskRunId: string, claimToken: string) =>
+      await apiClient.api["task-runs"]({ taskRunId })["worker-context"].post(
+        { claimToken },
+        { headers: owner.authHeaders },
+      );
+
+    concurrentTest(
+      "a worker on a CLI release before image runtimes is told to upgrade",
+      async () => {
+        const { workItemId, taskRunId } = await startImageRun();
+        const claimToken = await claim(
+          workItemId,
+          taskRunId,
+          await machineOn("0.8.36"),
+        );
+
+        const response = await workerContextOf(taskRunId, claimToken);
+        expect(response.status).toBe(422);
+        expect(response.error?.value).toMatchObject({
+          code: "CLI_UPGRADE_REQUIRED",
+        });
+        expect(JSON.stringify(response.error?.value)).toContain(
+          "Upgrade the Scarn CLI to 0.8.37 or later",
+        );
+      },
+    );
+
+    concurrentTest.each([
+      ["a current release", "0.8.37"],
+      ["a dev build", "0.0.0+dev.20261223120000.a1b2c3"],
+      ["an unreported version", null],
+    ])("a worker on %s gets the image runtime", async (_label, cliVersion) => {
+      const { workItemId, taskRunId } = await startImageRun();
+      const claimToken = await claim(
+        workItemId,
+        taskRunId,
+        await machineOn(cliVersion),
+      );
+
+      const response = await workerContextOf(taskRunId, claimToken);
+      expect(response.error).toBeNull();
+      expect(response.data?.runtime.environment).toMatchObject({
+        content: { runtime: { kind: "image", ref: IMAGE } },
+      });
+    });
+
+    concurrentTest(
+      "a worker that claims without a machine gets the image runtime",
+      async () => {
+        const { workItemId, taskRunId } = await startImageRun();
+        const response = await workerContextOf(
+          taskRunId,
+          await claim(workItemId, taskRunId),
+        );
+        expect(response.error).toBeNull();
+      },
+    );
+
+    concurrentTest(
+      "an old worker still gets a non-image environment",
+      async () => {
+        const name = uniqueEnvironmentName();
+        await publish(name, V1);
+        const { workItemId, taskRunId } = await startTask(
+          await stepUsing(name),
+        );
+        const claimToken = await claim(
+          workItemId,
+          taskRunId,
+          await machineOn("0.8.0"),
+        );
+        expect(await environmentOf(taskRunId, claimToken)).toMatchObject({
+          content: V1,
+        });
+      },
+    );
+  });
 });

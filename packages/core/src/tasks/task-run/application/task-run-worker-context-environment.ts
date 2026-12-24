@@ -7,6 +7,11 @@ import type { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import { environmentFitsStep } from "@scarn/core/tasks/task/domain/environment-fits-step";
 import type { TaskKind, TaskRunEntity } from "../domain/task-run-entity";
+import type { MachineRepo } from "@scarn/core/machines/machine/application/machine-repo";
+import {
+  imageRuntimeRef,
+  imageRuntimeWorkerMisfit,
+} from "../domain/image-runtime-cli-version";
 import type { TaskRunRepo } from "./task-run-repo";
 
 type EnvironmentDeps = {
@@ -99,5 +104,35 @@ export const runEnvironmentFitsStep = ({
     content: environment.content,
     stepKind,
     stepConfig,
+  });
+};
+
+export type RunEnvironmentWorkerDeps = {
+  environmentRepo: EnvironmentDeps["environmentRepo"];
+  machineRepo: Pick<MachineRepo, "findClaimingCliVersion">;
+};
+
+/**
+ * Whether `run` can start with its resolved environment: it must still fit
+ * the step (`runEnvironmentFitsStep`), and an image runtime needs a claiming
+ * worker on a CLI release that supports it (`imageRuntimeWorkerMisfit`; the
+ * claiming machine's version is only read for an image runtime). Returns the
+ * first problem as a 422, or `null` when the run can start.
+ */
+export const runEnvironmentFitsRun = async (
+  run: Pick<TaskRunEntity, "id" | "kind">,
+  environment: ResolvedEnvironmentRef,
+  stepConfig: TaskExecutionConfigEntity | null,
+  deps: Pick<RunEnvironmentWorkerDeps, "machineRepo">,
+): Promise<CoreValidationError | null> => {
+  const misfit = runEnvironmentFitsStep({
+    environment,
+    stepKind: run.kind,
+    stepConfig,
+  });
+  if (misfit !== null || imageRuntimeRef(environment) === null) return misfit;
+  return imageRuntimeWorkerMisfit({
+    environment,
+    cliVersion: await deps.machineRepo.findClaimingCliVersion(run.id),
   });
 };

@@ -4,7 +4,8 @@ import type { StepDefinitionKind } from "./step-definition-entity";
 
 /**
  * The step-kind rule that spans the step definition and its runtime: a `code`
- * step runs in a container. An `mcp_tool` step fits every runtime: its MCP
+ * step runs in a container the worker builds, so neither `host` nor `image`
+ * fits it. An `mcp_tool` step fits every runtime: its MCP
  * client runs in the worker, and only the server process lives in the
  * runtime. `null` means the runtime is not known here (the
  * repo default or a named environment); the worker checks it after resolution.
@@ -15,9 +16,12 @@ export const assertStepKindFitsRuntime = (
   kind: StepDefinitionKind,
   runtime: StoredRuntimeConfig | null,
 ): void => {
-  if (kind === "code" && runtime?.kind === "host") {
+  if (
+    kind === "code" &&
+    (runtime?.kind === "host" || runtime?.kind === "image")
+  ) {
     throw new CoreValidationError(
-      "Step definition of kind 'code' cannot use environment runtime 'host'",
+      `Step definition of kind 'code' cannot use environment runtime '${runtime.kind}'`,
       "STEP_DEFINITION_CODE_RUNTIME_KIND_NOT_ALLOWED",
     );
   }

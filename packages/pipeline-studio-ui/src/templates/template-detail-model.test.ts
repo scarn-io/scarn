@@ -113,6 +113,10 @@ describe("runtime and repository labels", () => {
       "Managed container (bun1)",
     ],
     [{ kind: "inline", runtime: { kind: "host" } }, "Host"],
+    [
+      { kind: "inline", runtime: { kind: "image", ref: "ghcr.io/acme/agent:1" } },
+      "Image: ghcr.io/acme/agent:1",
+    ],
     [{ kind: "named", name: "shared" }, "Named environment (shared)"],
   ] as const)("formats %s runtime with its details", (environment, label) => {
     expect(formatRuntime(environment)).toBe(label);

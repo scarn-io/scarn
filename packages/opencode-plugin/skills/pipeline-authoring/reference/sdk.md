@@ -129,6 +129,13 @@ The read-only database is at ${env.READONLY_DB_URL}.
     `devcontainer.json`; there is no fallback if it is missing).
     `Runtime.host()` runs with no repo and no Docker; use it for classification,
     scoring, and any investigation that only needs MCP tools.
+    `Runtime.image("mcr.microsoft.com/playwright:v1.57.0-noble")` clones the
+    repo into a prebuilt OCI image (`[registry/]name[:tag][@digest]`; invalid
+    refs throw), used as built: no setup commands, its default user. It needs
+    `/bin/sh` (distroless fails). Private registries use `docker login <host>`
+    on each worker machine. The first run on a machine pulls it. Agent and MCP
+    tool steps only; a code step uses `Runtime.managed.bun1()` or
+    `Runtime.devcontainer()`. Need setup commands? Use a devcontainer.
   - `vars`: `({ input }) => ({ NAME: value })`, the env vars injected into the
     step. A plain string is a value, `Env.inherit()` reads the worker's own
     variable of that name, and `Env.value({ value, secret: true })` marks a
@@ -211,7 +218,13 @@ import { defineEnvironment, Env, Runtime } from "@scarn/sdk/definitions/environm
 export const frontend = defineEnvironment({
   name: "frontend", // [a-z0-9][a-z0-9-]*, unique in the project
   runtime: Runtime.devcontainer({ config: ".devcontainer/frontend/devcontainer.json" }),
-  vars: { NODE_ENV: "development", NPM_TOKEN: Env.secret("NPM_TOKEN") },
+  vars: { NODE_ENV: "development", NPM_TOKEN: Env.inherit({ secret: true }) },
+});
+
+export const webAppBrowser = defineEnvironment({
+  name: "web-app-browser",
+  runtime: Runtime.image("mcr.microsoft.com/playwright:v1.57.0-noble"),
+  vars: { LOCAL_DEV_API_KEY: Env.inherit({ secret: true }) },
 });
 ```
 
@@ -411,8 +424,12 @@ server's variables (its `env`, `optionalEnv`, and every `{env:VAR}` in its
 definition) are read from the worker — `.scarn/.env` at the repository root,
 then the worker's own environment — always masked in logs, and never put in
 the prompt. A required one that is missing fails the step before launch.
+A secret in an environment's `vars` is `Env.inherit({ secret: true })`: the
+worker supplies it the same way. Don't use the deprecated `Env.secret(name)`
+in new code.
 
-Whenever you introduce a `{env:VAR}` reference (or a `defineMcp` `env` name)
+Whenever you introduce a `{env:VAR}` reference, `defineMcp` `env` name or
+`Env.inherit({ secret: true })` var
 that is new to this directory:
 
 1. Ask the user only for the **name** of the variable (or propose a sensible

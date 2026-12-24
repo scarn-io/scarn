@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "contentJson": {
+    "description": "Python data tools",
+    "runtime": {
+      "kind": "image",
+      "ref": "ghcr.io/acme/python-tools:3.12@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "vars": [
+      {
+        "name": "LOG_LEVEL",
+        "source": "value",
+        "value": "debug",
+        "secret": false,
+        "applies": "both"
+      },
+      {
+        "name": "DD_API_KEY",
+        "source": "inherit",
+        "from": "DD_API_KEY",
+        "secret": true,
+        "optional": false,
+        "applies": "agent"
+      }
+    ]
+  }
+}

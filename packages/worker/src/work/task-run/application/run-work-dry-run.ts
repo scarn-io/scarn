@@ -60,7 +60,7 @@ export type WorkDryRunScope =
       stepDefinitionId: string;
       stepDefinitionKey: string;
       stepDefinitionName: string;
-      runtimeKind: "host" | "devcontainer" | "managed" | null;
+      runtimeKind: "host" | "devcontainer" | "managed" | "image" | null;
       devcontainerConfigPath: string | null;
       environmentSource?: ResolvedEnvironment["source"];
       environmentName?: string;

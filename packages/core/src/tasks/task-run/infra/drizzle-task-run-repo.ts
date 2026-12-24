@@ -239,6 +239,8 @@ const readWrittenTaskRunRow = (
       claimedByUserId: row.claimedByUserId,
       claimToken: row.claimToken,
       claimedAt: row.claimedAt,
+      runtimeReadyAt: row.runtimeReadyAt,
+      runtimeStartMs: row.runtimeStartMs,
       lastHeartbeatAt: row.lastHeartbeatAt,
       leaseExpiresAt: row.leaseExpiresAt,
       executionDeadlineAt: row.executionDeadlineAt,
@@ -294,6 +296,8 @@ const toTaskRow = (task: TaskRunEntity) => ({
   claimedByUserId: task.claimedByUserId,
   claimToken: task.claimToken,
   claimedAt: task.claimedAt,
+  runtimeReadyAt: task.runtimeReadyAt,
+  runtimeStartMs: task.runtimeStartMs,
   lastHeartbeatAt: task.lastHeartbeatAt,
   leaseExpiresAt: task.leaseExpiresAt,
   executionDeadlineAt: task.executionDeadlineAt,
@@ -695,6 +699,8 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         claimedByUserId: claim.claimedByUserId,
         claimToken: claim.claimToken,
         claimedAt: claim.claimedAt,
+        runtimeReadyAt: null,
+        runtimeStartMs: null,
         storeCallCount: 0,
         filesCallCount: 0,
         lastHeartbeatAt: claim.claimedAt,
@@ -776,6 +782,8 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
         claimed_by_machine_id = ${machineId ?? null},
         claim_token = gen_random_uuid()::text,
         claimed_at = ${boundNow},
+        runtime_ready_at = null,
+        runtime_start_ms = null,
         store_call_count = 0,
         files_call_count = 0,
         last_heartbeat_at = ${boundNow},
@@ -856,6 +864,32 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
     return row?.baseCommit
       ? { baseCommit: row.baseCommit, baseBranch: row.baseBranch }
       : null;
+  }
+
+  async markRuntimeReady(
+    taskRunId: TaskRunRowProps["id"],
+    claimToken: string,
+    now: Date,
+    dbExecutor?: DbExecutor,
+  ) {
+    const db = dbExecutor ?? getDb();
+    const [row] = await db
+      .update(taskRuns)
+      .set({
+        runtimeReadyAt: sql`coalesce(${taskRuns.runtimeReadyAt}, ${now.toISOString()}::timestamptz)`,
+        runtimeStartMs: sql`case when ${taskRuns.runtimeReadyAt} is null then greatest(0, round(extract(epoch from (${now.toISOString()}::timestamptz - ${taskRuns.claimedAt})) * 1000))::int else ${taskRuns.runtimeStartMs} end`,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(taskRuns.id, taskRunId),
+          eq(taskRuns.status, "running"),
+          eq(taskRuns.claimToken, claimToken),
+          gt(taskRuns.leaseExpiresAt, now),
+        ),
+      )
+      .returning({ id: taskRuns.id });
+    return row ? this.load(parseUuidV7(row.id), db) : null;
   }
 
   async countStoreCall(
@@ -1077,6 +1111,8 @@ export class DrizzleTaskRunRepo implements TaskRunRepo {
           claimedByUserId: sql.raw(`excluded.${taskRuns.claimedByUserId.name}`),
           claimToken: sql.raw(`excluded.${taskRuns.claimToken.name}`),
           claimedAt: sql.raw(`excluded.${taskRuns.claimedAt.name}`),
+          runtimeReadyAt: sql.raw(`excluded.${taskRuns.runtimeReadyAt.name}`),
+          runtimeStartMs: sql.raw(`excluded.${taskRuns.runtimeStartMs.name}`),
           storeCallCount: sql.raw(
             `case when excluded.${taskRuns.claimToken.name} is not null and task_runs.${taskRuns.claimToken.name} is distinct from excluded.${taskRuns.claimToken.name} then 0 else task_runs.${taskRuns.storeCallCount.name} end`,
           ),

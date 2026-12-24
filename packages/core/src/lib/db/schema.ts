@@ -1589,6 +1589,17 @@ export const taskRuns = appSchema.table(
     claimedByMachineId: text("claimed_by_machine_id"),
     claimToken: text("claim_token"),
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    /**
+     * When the worker reported its runtime ready under the current claim;
+     * the first report wins and each claim resets it.
+     */
+    runtimeReadyAt: timestamp("runtime_ready_at", { withTimezone: true }),
+    /**
+     * Milliseconds from claim to the first runtime-ready report under the
+     * current claim. Kept after the claim is released so finished runs still
+     * count toward start-time stats; each claim resets it.
+     */
+    runtimeStartMs: integer("runtime_start_ms"),
     /** Project store calls made under the current claim; reset on each claim. */
     storeCallCount: integer("store_call_count").notNull().default(0),
     /** Project Files calls made under the current claim; reset on each claim. */
@@ -1625,6 +1636,13 @@ export const taskRuns = appSchema.table(
     index("task_runs_project_running_created_at_idx")
       .on(table.projectId, table.createdAt, table.id)
       .where(sql`${table.status} = 'running'`),
+    // The Environments page's 7-day run stats, by environment version.
+    // Drizzle has no `INCLUDE`, so the version is the last key column.
+    index("task_runs_project_created_at_idx").on(
+      table.projectId,
+      table.createdAt,
+      table.environmentVersionId,
+    ),
     uniqueIndex("task_runs_task_id_turn_attempt_unique").on(
       table.taskId,
       table.turn,

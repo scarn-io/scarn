@@ -278,5 +278,6 @@ export function formatRuntime(
   if (runtime.kind === "devcontainer") {
     return runtime.config ? `Devcontainer (${runtime.config})` : "Devcontainer";
   }
+  if (runtime.kind === "image") return `Image: ${runtime.ref}`;
   return `Managed container (${runtime.id})`;
 }

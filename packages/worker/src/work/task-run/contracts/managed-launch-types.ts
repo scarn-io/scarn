@@ -47,7 +47,7 @@ export type ManagedLaunchRegistration = ManagedLaunchServerUrls & {
  */
 export type RegisterManagedLaunch = (
   input: ManagedLaunchServerUrls & {
-    runtimeKind: "host" | "devcontainer" | "managed";
+    runtimeKind: "host" | "devcontainer" | "managed" | "image";
   },
 ) => Promise<ManagedLaunchResult>;
 

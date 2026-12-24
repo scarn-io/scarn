@@ -105,6 +105,14 @@ const buildTaskPlaneClient = (taskRuns: TaskRuns) => {
       ...body
     }: TaskRunRef & { claimToken: string; leaseDurationSeconds: number }) =>
       unwrap(await taskRuns.heartbeatTaskRun({ path: { taskRunId }, body })),
+    /** Records when the runtime became ready under the claim (first call wins). */
+    markTaskRunRuntimeReady: async ({
+      taskRunId,
+      ...body
+    }: TaskRunRef & { claimToken: string }) =>
+      unwrap(
+        await taskRuns.markTaskRunRuntimeReady({ path: { taskRunId }, body }),
+      ),
     getTaskRun: async ({ taskRunId }: TaskRunRef) =>
       unwrap(await taskRuns.getTaskRun({ path: { taskRunId } })),
     /** Not unwrapped: callers read `error.status` (e.g. a 402 read quota). */

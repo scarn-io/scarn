@@ -110,10 +110,20 @@ describe("defineEnvironment", () => {
     ["devcontainer without config", Runtime.devcontainer()],
     ["managed", Runtime.managed.bun1()],
     ["host", Runtime.host()],
+    ["image", Runtime.image("ghcr.io/acme/agent:1")],
   ])("accepts a %s runtime", (_label, runtime) => {
-    expect(defineEnvironment({ name: "env", runtime }).content).toEqual({
-      runtime,
+    const content = defineEnvironment({ name: "env", runtime }).content;
+    expect(content).toEqual({ runtime });
+    expect(environmentContentSchema.parse(content)).toEqual(content);
+  });
+
+  test("an image environment keeps setup vars, since it is a container", () => {
+    const env = defineEnvironment({
+      name: "img",
+      runtime: Runtime.image("ghcr.io/acme/agent:1"),
+      vars: { FLAG: Env.value({ value: "1", applies: "setup" }) },
     });
+    expect(env.content.vars?.[0]?.applies).toBe("setup");
   });
 
   test("an environment with only a name compiles to empty content", () => {
@@ -302,6 +312,29 @@ describe("steps given an environment handle", () => {
     ).toThrow(
       'Step "c" environment "host": a code step needs a container, but the environment\'s runtime is Runtime.host()',
     );
+  });
+
+  test("codeStep rejects a handle whose runtime is image", () => {
+    const image = defineEnvironment({
+      name: "image",
+      runtime: Runtime.image("ghcr.io/acme/agent:1"),
+    });
+    expect(() =>
+      codeStep({ key: "c", name: "C", fn: () => ({}), environment: image }),
+    ).toThrow(
+      'Step "c" environment "image": a code step needs a container the worker builds, but the environment\'s runtime is Runtime.image()',
+    );
+  });
+
+  test("defineStep accepts an image handle", () => {
+    const image = defineEnvironment({
+      name: "image",
+      runtime: Runtime.image("ghcr.io/acme/agent:1"),
+    });
+    expect(
+      defineStep({ key: "s", name: "S", environment: image, agentPrompt: "go" })
+        .environment,
+    ).toEqual({ kind: "named", name: "image" });
   });
 
   test("defineStep accepts a host handle", () => {

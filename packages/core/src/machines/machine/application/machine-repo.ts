@@ -28,6 +28,15 @@ export interface MachineRepo {
     poll: { userId: UuidV7; machineId: string; projectId: UuidV7; now: Date },
     dbExecutor?: DbExecutor,
   ): Promise<boolean>;
+  /**
+   * The CLI version last reported by the machine holding the task run's
+   * claim, or null when the claim names no machine or the machine never
+   * reported a version.
+   */
+  findClaimingCliVersion(
+    taskRunId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<string | null>;
   /** The user's machines, oldest first. */
   listByUser(userId: UuidV7, dbExecutor?: DbExecutor): Promise<Machine[]>;
   /** Every member's machines linked to the project, oldest first. */

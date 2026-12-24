@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, test } from "bun:test";
 import {
@@ -7,6 +7,7 @@ import {
   EnvironmentInvalid,
 } from "@scarn/sdk/environment";
 import { GitCliRepoContext } from "../../../../src/work/task-run/infra/git-cli-repo-context";
+import { imageRuntimeConfigPath } from "../../../../src/runtime/runtime-service/infra/managed-runtime-config";
 import { planStepEnv } from "../../../../src/work/task-run/application/resolve-step-env";
 import {
   buildLaunchInput,
@@ -211,6 +212,46 @@ describe("post-checkout environment resolution", () => {
     expect(deps.devcontainerLauncher.launchInputs).toEqual([]);
     expect(deps.opencodeBootstrap.startInputs).toEqual([]);
     expect(deps.workspaceManager.removeCalls).toEqual([workspacePath]);
+  });
+
+  test("rejects a code step on an image runtime before starting any runtime", async () => {
+    const { orchestrator, input, deps } = setup();
+    const error = await rejectionOf(
+      orchestrator.launch({
+        ...input,
+        taskKind: "code",
+        stepKey: "image-step",
+        environment: {
+          kind: "inline",
+          runtime: { kind: "image", ref: "ghcr.io/acme/agent:1" },
+        },
+      }),
+    );
+    expect((error as Error).message).toContain(
+      'Code step "image-step" cannot use the image runtime',
+    );
+    expect(deps.devcontainerLauncher.launchInputs).toEqual([]);
+    expect(deps.opencodeBootstrap.startInputs).toEqual([]);
+  });
+
+  test("launches an agent step on an image runtime in a container from a generated config", async () => {
+    const { orchestrator, input, deps } = setup();
+    const ref = "ghcr.io/acme/agent:1";
+    const launched = await orchestrator.launch({
+      ...input,
+      taskKind: "agent",
+      stepKey: "image-step",
+      environment: { kind: "inline", runtime: { kind: "image", ref } },
+    });
+    const configPath = imageRuntimeConfigPath(ref);
+    expect(launched.devcontainerConfigPath).toBe(configPath);
+    expect(
+      deps.devcontainerLauncher.launchInputs.map(
+        (l) => l.devcontainerConfigPath,
+      ),
+    ).toEqual([configPath]);
+    const config = await readFile(path.join(workspacePath, configPath), "utf8");
+    expect(JSON.parse(config)).toEqual({ name: "scarn-image", image: ref });
   });
 
   test("takes a named environment from the run's context, not a committed environment file", async () => {

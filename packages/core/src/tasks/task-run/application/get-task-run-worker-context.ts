@@ -8,7 +8,6 @@ import type { UserAuthorizationService } from "@scarn/core/access/authorization/
 import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
 import { inlineConfigFieldsFromTaskExecutionConfig } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-contract-mapper";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
-import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environment/application/environment-repo";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
 import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
 import {
@@ -42,7 +41,8 @@ import {
 import { assertClaimOwnership } from "./task-run-claim-helpers";
 import {
   resolveRunEnvironment,
-  runEnvironmentFitsStep,
+  runEnvironmentFitsRun,
+  type RunEnvironmentWorkerDeps,
 } from "./task-run-worker-context-environment";
 import type { TaskRunHistoryReader } from "./task-run-history-reader";
 import type { TaskRunRepo } from "./task-run-repo";
@@ -179,18 +179,16 @@ export const getTaskRunWorkerContext = async (
     usernameReader,
     orgRepo,
     grantRequestRepo,
+    machineRepo,
     ...catalogDeps
   }: DesignerCatalogDeps &
-    AppCoverageDeps & {
+    AppCoverageDeps &
+    RunEnvironmentWorkerDeps & {
       userAuthz: UserAuthorizationService;
       projectRepo: ProjectRepo;
       taskRepo: Pick<TaskRepo, "loadRunFacts" | "listLiveByConversationId">;
       taskRunRepo: TaskRunRepo;
       taskExecutionConfigRepo: TaskExecutionConfigRepo;
-      environmentRepo: Pick<
-        EnvironmentRepo,
-        "findVersionById" | "findLiveWithLatestVersionByName"
-      >;
       workItemRepo: WorkItemRepo;
       stepDefinitionRepo: Pick<StepDefinitionRepo, "load">;
       taskRunStepKeyReader: TaskRunStepKeyReader;
@@ -335,11 +333,14 @@ export const getTaskRunWorkerContext = async (
     environmentRepo,
     taskRunRepo,
   });
-  const misfit = runEnvironmentFitsStep({
+  const misfit = await runEnvironmentFitsRun(
+    task,
     environment,
-    stepKind: task.kind,
-    stepConfig: taskExecutionConfig,
-  });
+    taskExecutionConfig,
+    {
+      machineRepo,
+    },
+  );
   if (misfit !== null) return Result.err(misfit);
 
   const runtimeConfigContract = {

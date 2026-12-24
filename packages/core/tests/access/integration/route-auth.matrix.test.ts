@@ -323,6 +323,9 @@ const matrix: readonly MatrixEntry[] = [
     }),
   }),
   route("PUT", "/api/task-runs/:taskRunId/heartbeat", 403, { body: claim }),
+  route("PUT", "/api/task-runs/:taskRunId/runtime-ready", 403, {
+    body: claim,
+  }),
   route("PUT", "/api/task-runs/:taskRunId/running", 403),
   route("POST", "/api/task-runs/:taskRunId/base-commit", 403, {
     body: (f) => ({ ...claim(f), baseCommit: "a".repeat(40) }),
@@ -638,6 +641,7 @@ const matrix: readonly MatrixEntry[] = [
   route("DELETE", "/api/projects/:projectId/secrets/:secretId", 403),
   route("GET", "/api/projects/:projectId/secret-usages", 403),
   route("GET", "/api/projects/:projectId/environments", 403),
+  route("GET", "/api/projects/:projectId/environment-overview", 403),
   route("GET", "/api/projects/:projectId/environments/:name", 403),
   route("PUT", "/api/projects/:projectId/environments/:name", 403, {
     body: () => ({ content: {} }),

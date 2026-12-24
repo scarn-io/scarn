@@ -131,6 +131,16 @@ export class FakeTaskRunWorkerClient implements TaskRunWorkerClient {
     return Promise.resolve({ status: "running", managedAuthority: "ok" });
   }
 
+  readonly runtimeReadyCalls: { taskRunId: UuidV7; claimToken: string }[] = [];
+
+  markTaskRunRuntimeReady(input: {
+    taskRunId: UuidV7;
+    claimToken: string;
+  }): Promise<unknown> {
+    this.runtimeReadyCalls.push({ ...input });
+    return Promise.resolve({});
+  }
+
   /** Project secrets the fake API holds, by name; empty unless a test sets them. */
   readonly projectSecrets: Record<string, string> = {};
   readonly resolveEnvironmentCalls: {

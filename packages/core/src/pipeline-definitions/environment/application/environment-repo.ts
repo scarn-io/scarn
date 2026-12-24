@@ -1,5 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
 import type { EnvironmentEntity } from "../domain/environment-entity";
 import type { EnvironmentVersionEntity } from "../domain/environment-version-entity";
 
@@ -11,6 +12,25 @@ export type EnvironmentWithLatestVersion = {
 export type EnvironmentWithVersion = {
   environment: EnvironmentEntity;
   version: EnvironmentVersionEntity;
+};
+
+/** An active step key whose environment names `environmentName`. */
+export type EnvironmentStepAssignment = {
+  environmentName: string;
+  stepKey: string;
+  stepKind: StepDefinitionKind;
+  /** Unarchived pipelines whose current version pins the step. */
+  pipelines: { id: UuidV7; name: string }[];
+};
+
+/** One environment's runs across all its versions; see `listRunStats`. */
+export type EnvironmentRunStats = {
+  environmentId: UuidV7;
+  runningNow: number;
+  runs7d: number;
+  /** The median over every sample, however few. */
+  p50StartMs: number | null;
+  startSamples: number;
 };
 
 export type EnvironmentRepo = {
@@ -72,4 +92,23 @@ export type EnvironmentRepo = {
     name: string,
     dbExecutor?: DbExecutor,
   ): Promise<string[]>;
+  /** Every active step key naming a named environment, with the active pipelines pinning it. */
+  listStepAssignments(
+    projectId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<EnvironmentStepAssignment[]>;
+  /** The environment name the project's chat defaults use, if any. */
+  findChatDefaultsEnvironmentName(
+    projectId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<string | null>;
+  /**
+   * Per environment with runs: runs live at `now` (any age), and runs
+   * created at or after `since` with their start-time median and samples.
+   */
+  listRunStats(
+    projectId: UuidV7,
+    window: { now: Date; since: Date },
+    dbExecutor?: DbExecutor,
+  ): Promise<EnvironmentRunStats[]>;
 };

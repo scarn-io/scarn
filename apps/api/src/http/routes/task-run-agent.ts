@@ -7,6 +7,7 @@ import { createTaskRunWorkItemRoutes } from "./task-run-work-items";
 import { createTaskRunTaskReadRoutes } from "./task-run-task-reads";
 import { createTaskRunPipelineDraftRoutes } from "./task-run-pipeline-drafts";
 import { createTaskRunGitCredentialRoutes } from "./task-run-git-credentials";
+import { createTaskRunRuntimeReadyRoutes } from "./task-run-runtime-ready";
 
 /**
  * The `/task-runs/:taskRunId/…` routes a running Task's agent and runtime
@@ -24,5 +25,6 @@ export const createTaskRunAgentRoutes = (appContext: AppContext) =>
     .use(
       new Elysia()
         .use(createTaskRunPipelineDraftRoutes(appContext))
-        .use(createTaskRunGitCredentialRoutes(appContext)),
+        .use(createTaskRunGitCredentialRoutes(appContext))
+        .use(createTaskRunRuntimeReadyRoutes(appContext)),
     );

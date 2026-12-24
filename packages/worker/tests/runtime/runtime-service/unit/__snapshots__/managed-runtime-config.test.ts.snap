@@ -100,3 +100,11 @@ exports[`renderManagedRuntimeConfig renders every (identifier, lockfile) pair 1`
   },
 }
 `;
+
+exports[`renderImageRuntimeConfig renders the image as built: no remoteUser, no setup command 1`] = `
+"{
+  "name": "scarn-image",
+  "image": "ghcr.io/acme/agent:1.2@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+"
+`;

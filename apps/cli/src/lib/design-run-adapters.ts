@@ -120,6 +120,7 @@ export const stepRuntimeTargetSchema = z.object({
             kind: z.literal("devcontainer"),
             config: z.string().optional(),
           }),
+          z.object({ kind: z.literal("image"), ref: z.string() }),
         ])
         .optional(),
     }),

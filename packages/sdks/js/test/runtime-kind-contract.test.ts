@@ -26,6 +26,7 @@ describe("runtime-kind contract", () => {
     Runtime.host(),
     Runtime.devcontainer({ config: "ci/devcontainer.json" }),
     Runtime.managed.node24(),
+    Runtime.image("ghcr.io/acme/agent:1"),
   ] as const)("compiles %j without legacy execution fields", (runtime) => {
     const compiled = compileEnvironment({ runtime });
     expect(compiled).toMatchObject({
@@ -51,7 +52,12 @@ describe("runtime-kind contract", () => {
     expect(checkRuntime([step])).toEqual([]);
   });
 
-  test.each([Runtime.host(), Runtime.devcontainer(), Runtime.managed.bun1()])(
+  test.each([
+    Runtime.host(),
+    Runtime.devcontainer(),
+    Runtime.managed.bun1(),
+    Runtime.image("ghcr.io/acme/agent:1"),
+  ])(
     "all runtime kinds support both repo modes",
     (runtime) => {
       for (const repo of [Repo.readOnly(), Repo.readWrite()]) {

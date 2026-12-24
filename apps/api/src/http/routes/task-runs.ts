@@ -187,6 +187,7 @@ const createTaskRunWriteRoutes = (appContext: AppContext) => {
               usernameReader: appContext.usernameReader,
               orgRepo: appContext.orgRepo,
               grantRequestRepo: appContext.grantRequestRepo,
+              machineRepo: appContext.machineRepo,
               pipelineGraphRepo: appContext.pipelineGraphRepo,
               automationRepo: appContext.automationRepo,
               projectIntegrationRepo: appContext.projectIntegrationRepo,
