@@ -51,12 +51,14 @@ const isSet = (value: string | undefined): value is string =>
 
 /**
  * The first `apiKey` method, in catalog order and whether or not it is
- * offered, whose every field's `env` is set (non-empty) in `env`.
+ * offered, whose every field's `env` is set (non-empty) in `env`. None for
+ * an `http` connector: only the relay serves its operations as MCP.
  */
 export function machineOverrideMethod(
-  connector: Pick<Connector, "methods">,
+  connector: Pick<Connector, "methods"> & Partial<Pick<Connector, "server">>,
   env: Readonly<Record<string, string | undefined>>,
 ): [methodId: string, method: ApiKeySignInMethod] | undefined {
+  if (connector.server?.type === "http") return undefined;
   for (const [methodId, method] of Object.entries(connector.methods)) {
     if (method.type !== "apiKey") continue;
     const fields = Object.values(method.fields);
@@ -135,7 +137,8 @@ export function machineOverrideFor(
  * reports its method's field names.
  */
 export function machineOverrideNames(
-  connectors: readonly Pick<Connector, "id" | "methods" | "options">[],
+  connectors: readonly (Pick<Connector, "id" | "methods" | "options"> &
+    Partial<Pick<Connector, "server">>)[],
   env: Readonly<Record<string, string | undefined>>,
 ): MachineOverrideNames[] {
   return connectors.flatMap((connector) => {

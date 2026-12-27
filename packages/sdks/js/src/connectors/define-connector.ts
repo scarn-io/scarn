@@ -14,6 +14,10 @@ import { ENV_VAR_NAME_PATTERN } from "../env-vars";
 import { normalizeMcpResourceUrl } from "../managed-connections";
 import type { McpTool, McpToolCatalog } from "../definitions/mcp-tools/catalog";
 import { defineMcp, type McpHandle } from "../definitions/steps/define-mcp";
+import {
+  httpConnectorServerProblems,
+  type HttpConnectorServer,
+} from "./http-connector";
 
 /** A connector option: a fixed set of choices (value → label) with a default. */
 export type ConnectorOption = {
@@ -58,12 +62,14 @@ export type SignInMethod =
 export type SignInMethodType = SignInMethod["type"];
 
 /**
- * A remote server URL (may use `{option}` templates), or a local command,
- * which can't use a connection and is "Set on each machine".
+ * A remote server URL (may use `{option}` templates), a local command,
+ * which can't use a connection and is "Set on each machine", or a REST API
+ * the relay serves as MCP from its operations (`http`, plan decision 15).
  */
 export type ConnectorServer =
   | { readonly type: "remote"; readonly url: string }
-  | { readonly type: "local"; readonly command: readonly string[] };
+  | { readonly type: "local"; readonly command: readonly string[] }
+  | HttpConnectorServer;
 
 type ConnectorConfigBase = {
   readonly id: string;
@@ -244,21 +250,36 @@ export function connectorConfigProblems(
     if (config.tools !== undefined) {
       problems.push("tools need a server");
     }
-  } else if (server.type === "remote") {
-    for (const name of connectorTemplateNames(server.url)) {
+  } else if (server.type === "local") {
+    if (server.command.length === 0) {
+      problems.push("server.command must not be empty");
+    }
+  } else {
+    const field = server.type === "remote" ? "url" : "baseUrl";
+    for (const name of connectorTemplateNames(
+      connectorServerTemplate(server),
+    )) {
       if (!optionNames.has(name)) {
-        problems.push(`server.url: {${name}} is not an option`);
+        problems.push(`server.${field}: {${name}} is not an option`);
       }
     }
-    for (const url of connectorServerUrls({ options, server })) {
-      if (normalizeMcpResourceUrl(url) === null) {
+    const urls = connectorServerUrls({ options, server });
+    if (server.type === "http") {
+      problems.push(
+        ...httpConnectorServerProblems({
+          server,
+          methods: config.methods,
+          baseUrls: urls,
+        }),
+      );
+    }
+    for (const url of urls) {
+      if (server.type === "remote" && normalizeMcpResourceUrl(url) === null) {
         problems.push(
           `server.url: "${url}" must be an absolute http(s) URL with no query string, fragment or credentials`,
         );
       }
     }
-  } else if (server.command.length === 0) {
-    problems.push("server.command must not be empty");
   }
   if (server !== undefined && config.tools === undefined) {
     problems.push("a connector with a server needs its tool catalog");
@@ -278,16 +299,24 @@ export function defaultConnectorChoices(
   );
 }
 
+/** The URL template of a remote server, or an http server's `baseUrl`. */
+function connectorServerTemplate(
+  server: Exclude<ConnectorServer, { type: "local" }>,
+): string {
+  return server.type === "remote" ? server.url : server.baseUrl;
+}
+
 /**
- * The remote server URL for `choices` (each missing option takes its
- * default), or `undefined` for a connector without a remote server. Throws
- * on a choice the option doesn't list.
+ * The remote server URL, or an http server's base URL, for `choices` (each
+ * missing option takes its default), or `undefined` for a connector without
+ * either. Throws on a choice the option doesn't list.
  */
 export function resolveConnectorUrl(
   connector: Pick<Connector, "id" | "options" | "server">,
   choices: Readonly<Record<string, string>> = {},
 ): string | undefined {
-  if (connector.server?.type !== "remote") return undefined;
+  const server = connector.server;
+  if (server === undefined || server.type === "local") return undefined;
   const values = defaultConnectorChoices(connector);
   for (const [name, choice] of Object.entries(choices)) {
     const option = connector.options[name];
@@ -301,15 +330,19 @@ export function resolveConnectorUrl(
     }
     values[name] = choice;
   }
-  return fillConnectorTemplate(connector.server.url, values);
+  return fillConnectorTemplate(connectorServerTemplate(server), values);
 }
 
-/** Every URL the remote server can resolve to, one per combination of the options it uses. */
+/**
+ * Every URL the remote server (or an http server's base URL) can resolve
+ * to, one per combination of the options it uses.
+ */
 export function connectorServerUrls(
   connector: Pick<Connector, "options" | "server">,
 ): string[] {
-  if (connector.server?.type !== "remote") return [];
-  const template = connector.server.url;
+  const server = connector.server;
+  if (server === undefined || server.type === "local") return [];
+  const template = connectorServerTemplate(server);
   let combinations: Record<string, string>[] = [{}];
   for (const name of new Set(connectorTemplateNames(template))) {
     const choices = Object.keys(connector.options[name]?.choices ?? {});
@@ -362,7 +395,7 @@ function connectorHandle(
     server: config.server,
   });
   if (url === undefined)
-    throw new Error("unreachable: remote server has a URL");
+    throw new Error("unreachable: a remote or http server has a URL");
   return defineMcp({
     type: "remote",
     name: config.id,

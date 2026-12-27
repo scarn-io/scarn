@@ -11,6 +11,7 @@ export {
   type McpToolLock,
   type McpToolLockTool,
 } from "./lock";
+export { buildHttpOperationsLock } from "./http-operations-lock";
 export {
   DEFAULT_MCP_TOOL_CATALOG_IMPORT,
   generateMcpToolCatalogSource,

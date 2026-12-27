@@ -10,11 +10,18 @@
  * `bun script/generate-connector-tools.ts <id> <tools.json>` first writes
  * `<id>.lock.json` from a server's raw `tools/list` result (its `tools`
  * array), then regenerates.
+ *
+ * An HTTP connector (plan decision 16) has no server to list: every run
+ * writes its lock straight from the operations its
+ * `src/connectors/catalog/<id>.operations.ts` exports as `operations`, so
+ * the lock changes exactly when an operation does. It has no drift to check.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { httpOperationsSchema } from "../src/connectors/http-operations";
 import {
+  buildHttpOperationsLock,
   buildMcpToolLock,
   generateMcpToolCatalogSource,
   mcpToolCatalogFileName,
@@ -49,11 +56,19 @@ const CONNECTOR_SERVERS = [
   "stripe",
 ];
 
+/** Every catalog connector with an `http` server, its tools built from its operations. */
+const HTTP_CONNECTORS: string[] = [];
+
 const NOT_PULLED_MARKER = (server: string) =>
   `// NOT PULLED YET: ${server}'s server needs a sign-in to list its tools, so this catalog is empty. Pull it with \`bun script/generate-connector-tools.ts ${server} <tools.json>\`.`;
 
 const [server, toolsJsonPath] = process.argv.slice(2);
 if (server !== undefined) {
+  if (HTTP_CONNECTORS.includes(server)) {
+    throw new Error(
+      `${server} is an HTTP connector: its lock is written from its operations; run the script with no arguments`,
+    );
+  }
   if (toolsJsonPath === undefined || !CONNECTOR_SERVERS.includes(server)) {
     throw new Error(
       "usage: bun script/generate-connector-tools.ts [<connector-id> <tools.json>]",
@@ -72,7 +87,26 @@ if (server !== undefined) {
   }
 }
 
-for (const id of CONNECTOR_SERVERS) {
+for (const id of HTTP_CONNECTORS) {
+  const module = (await import(
+    `../src/connectors/catalog/${id}.operations.ts`
+  )) as { operations: unknown };
+  const operations = httpOperationsSchema.parse(module.operations);
+  const lockPath = resolve(TOOLS_DIR, mcpToolLockFileName(id));
+  const existing = existsSync(lockPath)
+    ? parseMcpToolLock(readFileSync(lockPath, "utf8"))
+    : null;
+  const lock = buildHttpOperationsLock({
+    server: id,
+    listedAt: new Date(),
+    operations,
+  });
+  if (existing?.hash !== lock.hash) {
+    writeFileSync(lockPath, serializeMcpToolLock(lock));
+  }
+}
+
+for (const id of [...CONNECTOR_SERVERS, ...HTTP_CONNECTORS]) {
   const lockPath = resolve(TOOLS_DIR, mcpToolLockFileName(id));
   const pulled = existsSync(lockPath);
   const lock = pulled

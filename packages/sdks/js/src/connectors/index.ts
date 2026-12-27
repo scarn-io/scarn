@@ -4,6 +4,7 @@
  * HTTP operation format.
  */
 export * from "./define-connector";
+export * from "./http-connector";
 export * from "./http-operations";
 export * from "./http-urls";
 export * from "./openapi-import";

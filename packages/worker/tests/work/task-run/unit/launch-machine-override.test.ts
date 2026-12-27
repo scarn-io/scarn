@@ -8,7 +8,17 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, spyOn, test, vi } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  spyOn,
+  test,
+  vi,
+} from "bun:test";
+import * as connectors from "@scarn/sdk/connectors";
+import { mcpToolCatalog } from "@scarn/sdk/definitions/steps";
 import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
 import { planStepEnv } from "../../../../src/work/task-run/application/resolve-step-env";
 import * as workLogger from "../../../../src/work/task-run/application/work-logger";
@@ -25,6 +35,7 @@ import {
 
 const DATADOG_URL = "https://mcp.datadoghq.com/v1/mcp";
 const NOTION_URL = "https://mcp.notion.com/mcp";
+const ACME_BILLING_URL = "https://api.acme-billing.test/v1";
 const RELAY_URL = "http://host.docker.internal:3000/api/mcp-relay/launch-1";
 const CAPABILITY = "synthetic-relay-capability-77aa";
 const API_KEY = "synthetic-dd-api-key-1f3c";
@@ -241,6 +252,67 @@ describe("launch with a machine override", () => {
       } finally {
         await env.cleanup();
       }
+    }
+  });
+
+  test("an http connector always goes through the relay, even with its key on the host", async () => {
+    const acmeBilling = connectors.defineConnector({
+      id: "acme-billing",
+      label: "Acme Billing",
+      description: "Acme's billing API.",
+      server: {
+        type: "http",
+        baseUrl: ACME_BILLING_URL,
+        operations: [
+          {
+            name: "list_invoices",
+            description: "Lists invoices, newest first.",
+            method: "GET",
+            path: "/invoices",
+          },
+        ],
+      },
+      methods: {
+        key: {
+          type: "apiKey",
+          label: "API key",
+          fields: { key: { label: "API key", env: "ACME_BILLING_KEY" } },
+          headers: { "X-Api-Key": "{key}" },
+        },
+      },
+      tools: mcpToolCatalog({ source: { server: "acme-billing" }, tools: {} }),
+    });
+    const lookup = spyOn(connectors, "connectorById").mockImplementation(
+      (id: string) => (id === "acme-billing" ? acmeBilling : undefined),
+    );
+    const register = registration();
+    try {
+      const { env, servers } = await launch(
+        {
+          billing: {
+            type: "remote",
+            url: ACME_BILLING_URL,
+            auth: { connection: "acme-billing" },
+          },
+        },
+        { ACME_BILLING_KEY: "synthetic-acme-key" },
+        register,
+      );
+      try {
+        expect(register).toHaveBeenCalledWith({
+          runtimeKind: "devcontainer",
+          entries: { billing: { url: ACME_BILLING_URL } },
+          remotesWithoutAuth: {},
+        });
+        expect(servers["billing"]).toMatchObject({
+          url: RELAY_URL,
+          headers: { Authorization: `Bearer ${CAPABILITY}` },
+        });
+      } finally {
+        await env.cleanup();
+      }
+    } finally {
+      lookup.mockRestore();
     }
   });
 });
