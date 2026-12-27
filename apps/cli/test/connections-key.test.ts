@@ -88,6 +88,7 @@ function fakeKeyApi() {
         method: body.method,
         optionChoices: body.optionChoices ?? { site: "datadoghq.com" },
         fields: body.fields,
+        readOnly: body.readOnly ?? null,
       } as unknown as SavedKeyConnection);
     },
     saveCustomKeyConnection: ({ name, body }) => {
@@ -139,6 +140,22 @@ describe("scarn connections set-key", () => {
       "  token: project secret DD_ACCESS_TOKEN",
       "Steps in this project can use it now.",
     ]);
+  });
+
+  test("--allow-writes sends readOnly false and says writes are allowed", async () => {
+    const { api, saved } = fakeKeyApi();
+
+    const lines = await setKeyConnection(api, {
+      projectId: PROJECT_ID,
+      connectorId: "datadog",
+      method: "token",
+      fields: ["token=DD_ACCESS_TOKEN"],
+      options: [],
+      readOnly: false,
+    });
+
+    expect(saved[0]?.body).toMatchObject({ readOnly: false });
+    expect(lines).toContain("Writes allowed: every operation is served.");
   });
 
   test("a service with several key methods needs --method", async () => {

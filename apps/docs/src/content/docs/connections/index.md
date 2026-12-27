@@ -25,6 +25,7 @@ with that access.
 | [Google Docs](/scarn/reference/connectors/#google-docs-sheets-and-slides)   | `google-docs`              | `https://docsmcp.googleapis.com/mcp/v1self`    |
 | [Google Sheets](/scarn/reference/connectors/#google-docs-sheets-and-slides) | `google-sheets`            | `https://sheetsmcp.googleapis.com/mcp/v1self`  |
 | [Google Slides](/scarn/reference/connectors/#google-docs-sheets-and-slides) | `google-slides`            | `https://slidesmcp.googleapis.com/mcp/v1self`  |
+| [Healthchecks.io](/scarn/reference/connectors/#healthchecksio)              | `healthchecks`             | `https://healthchecks.io/api/v3` (HTTP API)    |
 
 You can connect these from settings or from the CLI. Any other remote MCP
 server in your repository's MCP config, such as

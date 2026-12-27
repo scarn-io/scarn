@@ -219559,6 +219559,9 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "readOnly": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -219612,6 +219615,9 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "readOnly": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -219665,6 +219671,9 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "readOnly": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -220222,6 +220231,12 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "readOnly": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -220249,7 +220264,8 @@
                     "updatedAt",
                     "method",
                     "optionChoices",
-                    "fields"
+                    "fields",
+                    "readOnly"
                   ],
                   "additionalProperties": false
                 }
@@ -220855,6 +220871,9 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "readOnly": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -220908,6 +220927,9 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "readOnly": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -220961,6 +220983,9 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "readOnly": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -221518,6 +221543,12 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "readOnly": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -221545,7 +221576,8 @@
                     "updatedAt",
                     "method",
                     "optionChoices",
-                    "fields"
+                    "fields",
+                    "readOnly"
                   ],
                   "additionalProperties": false
                 }

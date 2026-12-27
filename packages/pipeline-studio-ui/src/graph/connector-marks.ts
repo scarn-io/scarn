@@ -6,7 +6,8 @@ import { palette } from "./graph-palette";
  * Brand marks for the connectors a step can use, keyed by catalog connector
  * id (`CONNECTORS` in `@scarn/sdk/connectors`) plus `git` and `postgres`.
  * Paths are Simple Icons (CC0-1.0) on a 24×24 viewBox: 16.41.0 except
- * Slack (13.21.0) and Playwright (11.15.0), which later releases dropped.
+ * Slack (13.21.0) and Playwright (11.15.0), which later releases dropped,
+ * and Healthchecks.io, which Simple Icons lacks: a plain pulse line.
  *
  * Brand colours are the one exception to the design-token palette. A brand
  * colour with less than 3:1 contrast (WCAG's non-text minimum) against the
@@ -57,6 +58,11 @@ const BRAND_MARKS: Record<string, BrandMark> = {
     label: "Google Slides",
     brand: "#fbbc04",
     path: "M16.09 15.273H7.91v-4.637h8.18v4.637zm1.728-8.523h2.91v15.614c0 .904-.733 1.636-1.637 1.636H4.909a1.636 1.636 0 0 1-1.636-1.636V1.636C3.273.732 4.005 0 4.909 0h9.068v6.75h3.841zm-.363 2.523H6.545v7.363h10.91V9.273zm-2.728-5.979V6h6.001l-6-6v3.294z",
+  },
+  healthchecks: {
+    label: "Healthchecks.io",
+    brand: "#3fae49",
+    path: "M0 11h5.3L9 2.4l5 14 2.4-7.4H24v2h-6.2L14 22.6l-5-14L6.6 13H0z",
   },
   linear: {
     label: "Linear",

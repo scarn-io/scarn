@@ -49012,6 +49012,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionData = 
                 project: string;
             };
         };
+        readOnly?: boolean;
     };
     path: {
         projectId: string;
@@ -49278,6 +49279,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionRespons
                 project: string;
             };
         };
+        readOnly: boolean | null;
     };
 };
 
@@ -49294,6 +49296,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliData
                 project: string;
             };
         };
+        readOnly?: boolean;
     };
     path: {
         projectId: string;
@@ -49560,6 +49563,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliResp
                 project: string;
             };
         };
+        readOnly: boolean | null;
     };
 };
 

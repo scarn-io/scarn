@@ -65,6 +65,7 @@ type SetKeyArguments = CommonArguments & {
   method: string | undefined;
   field: string[] | undefined;
   option: string[] | undefined;
+  "allow-writes": boolean | undefined;
 };
 
 type AddKeyArguments = CommonArguments & {
@@ -296,6 +297,11 @@ const setKeyCommand: CommandModule<object, SetKeyArguments> = {
         array: true,
         describe:
           "name=choice for one of the service's options, such as site=datadoghq.eu",
+      })
+      .option("allow-writes", {
+        type: "boolean",
+        describe:
+          "For a service reached through its HTTP API (such as healthchecks): serve its write operations too. New connections are read-only; --no-allow-writes turns writes off again, and leaving it out keeps the current setting",
       }),
   handler: (args: ArgumentsCamelCase<SetKeyArguments>) =>
     withReporter("connections", async () => {
@@ -306,6 +312,10 @@ const setKeyCommand: CommandModule<object, SetKeyArguments> = {
         method: args.method,
         fields: args.field ?? [],
         options: args.option ?? [],
+        readOnly:
+          args["allow-writes"] === undefined
+            ? undefined
+            : !args["allow-writes"],
       });
       process.stdout.write(`${lines.join("\n")}\n`);
     }),

@@ -473,7 +473,7 @@ See [MCP servers](/scarn/guides/steps/#mcp-servers) for examples of each type, w
 
 ### `@scarn/sdk/connectors`
 
-`@scarn/sdk/connectors` exports a ready-made `McpHandle` for each service in the [connector catalog](/scarn/reference/connectors/): `atlassian`, `cloudflareObservability`, `datadog`, `github`, `googleDocs`, `googleSheets`, `googleSlides`, `linear`, `neon`, `netlify`, `notion`, `playwright`, `posthog`, `sentry`, `slack` and `stripe`. Mount one in a step's `mcps` like any other handle:
+`@scarn/sdk/connectors` exports a ready-made `McpHandle` for each service in the [connector catalog](/scarn/reference/connectors/): `atlassian`, `cloudflareObservability`, `datadog`, `github`, `googleDocs`, `googleSheets`, `googleSlides`, `healthchecks`, `linear`, `neon`, `netlify`, `notion`, `playwright`, `posthog`, `sentry`, `slack` and `stripe`. Mount one in a step's `mcps` like any other handle:
 
 ```typescript
 import { datadog } from "@scarn/sdk/connectors";

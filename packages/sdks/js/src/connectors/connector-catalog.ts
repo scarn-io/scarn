@@ -11,6 +11,7 @@ import { githubConnector } from "./catalog/github";
 import { googleDocsConnector } from "./catalog/google-docs";
 import { googleSheetsConnector } from "./catalog/google-sheets";
 import { googleSlidesConnector } from "./catalog/google-slides";
+import { healthchecksConnector } from "./catalog/healthchecks";
 import { linearConnector } from "./catalog/linear";
 import { neonConnector } from "./catalog/neon";
 import { netlifyConnector } from "./catalog/netlify";
@@ -31,6 +32,7 @@ export {
   googleDocsConnector,
   googleSheetsConnector,
   googleSlidesConnector,
+  healthchecksConnector,
   linearConnector,
   neonConnector,
   netlifyConnector,
@@ -51,6 +53,7 @@ export const CONNECTORS = Object.freeze({
   "google-docs": googleDocsConnector,
   "google-sheets": googleSheetsConnector,
   "google-slides": googleSlidesConnector,
+  healthchecks: healthchecksConnector,
   linear: linearConnector,
   neon: neonConnector,
   netlify: netlifyConnector,
@@ -85,6 +88,7 @@ export const github = githubConnector.mcp;
 export const googleDocs = googleDocsConnector.mcp;
 export const googleSheets = googleSheetsConnector.mcp;
 export const googleSlides = googleSlidesConnector.mcp;
+export const healthchecks = healthchecksConnector.mcp;
 export const linear = linearConnector.mcp;
 export const neon = neonConnector.mcp;
 export const netlify = netlifyConnector.mcp;

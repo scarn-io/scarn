@@ -26,6 +26,7 @@ export type KeyConnectionBody = {
   method: string;
   optionChoices?: Record<string, string>;
   fields: Record<string, { project: string }>;
+  readOnly?: boolean;
 };
 
 export type SavedCustomKeyConnection =
@@ -182,6 +183,13 @@ export function savedKeyConnectionLines(saved: SavedKeyConnection): string[] {
     ...Object.entries(saved.fields).map(
       ([field, reference]) => `  ${field}: project secret ${reference.project}`,
     ),
+    ...(saved.readOnly === null
+      ? []
+      : [
+          saved.readOnly
+            ? "Read-only: only its read operations are served (--allow-writes serves the rest)."
+            : "Writes allowed: every operation is served.",
+        ]),
     "Steps in this project can use it now.",
   ];
 }
@@ -195,6 +203,8 @@ export async function setKeyConnection(
     method: string | undefined;
     fields: readonly string[];
     options: readonly string[];
+    /** An HTTP API connector's read-only switch; absent keeps the current setting. */
+    readOnly?: boolean | undefined;
   },
 ): Promise<string[]> {
   const fields = parseAssignments("field", input.fields);
@@ -208,7 +218,10 @@ export async function setKeyConnection(
   const saved = await api.saveKeyConnection({
     projectId: input.projectId,
     connectorId: input.connectorId,
-    body,
+    body:
+      input.readOnly === undefined
+        ? body
+        : { ...body, readOnly: input.readOnly },
   });
   return savedKeyConnectionLines(saved);
 }

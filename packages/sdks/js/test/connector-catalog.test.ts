@@ -11,6 +11,8 @@ import {
   datadogConnector,
   defineConnector,
   github,
+  healthchecks,
+  healthchecksConnector,
   isSetOnEachMachine,
   listConnectors,
   notion,
@@ -96,6 +98,7 @@ describe("the connector catalog", () => {
       "google-docs",
       "google-sheets",
       "google-slides",
+      "healthchecks",
       "linear",
       "neon",
       "netlify",
@@ -119,10 +122,15 @@ describe("the connector catalog", () => {
 
       test("its URL and header templates name only its options and fields", () => {
         const options = new Set(Object.keys(connector.options));
-        if (connector.server?.type === "remote") {
-          for (const name of connectorTemplateNames(connector.server.url)) {
-            expect(options.has(name)).toBe(true);
-          }
+        const server = connector.server;
+        const template =
+          server?.type === "remote"
+            ? server.url
+            : server?.type === "http"
+              ? server.baseUrl
+              : undefined;
+        for (const name of connectorTemplateNames(template ?? "")) {
+          expect(options.has(name)).toBe(true);
         }
         for (const method of Object.values(connector.methods)) {
           if (method.type !== "apiKey") continue;
@@ -199,6 +207,22 @@ describe("the connector catalog", () => {
     expect(() =>
       resolveConnectorUrl(datadogConnector, { site: "evil.test" }),
     ).toThrow('has no choice "evil.test"');
+  });
+
+  test("healthchecks is an http connector on Healthchecks.io's API", () => {
+    expect(healthchecksConnector.server).toMatchObject({
+      type: "http",
+      baseUrl: "https://healthchecks.io/api/v3",
+    });
+    expect(remoteServer(healthchecks)).toEqual({
+      url: "https://healthchecks.io/api/v3",
+      auth: { connection: "healthchecks" },
+    });
+    expect(connectorServerUrls(healthchecksConnector)).toEqual([
+      "https://healthchecks.io/api/v3",
+    ]);
+    expect(isSetOnEachMachine(healthchecksConnector)).toBe(false);
+    expect(healthchecks.tools.listChecks.tool.name).toBe("list_checks");
   });
 
   test("handles are importable by id", () => {

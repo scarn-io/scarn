@@ -134,6 +134,25 @@ While the Cloud project's OAuth consent screen is in testing, only the test
 users listed on it can connect. Publishing it for everyone needs Google's
 verification of the scopes above.
 
+## Healthchecks.io
+
+`healthchecks` (handle `healthchecks`) has no MCP server of its own: Scarn
+serves Healthchecks.io's [Management API](https://healthchecks.io/docs/api/)
+as MCP, one tool per endpoint, the way it serves any
+[HTTP API connection](/scarn/connections/http-apis/). It signs in with a
+project API key in the `X-Api-Key` header; save it as a project secret such as
+`HEALTHCHECKS_API_KEY` and connect it with
+`scarn connections set-key healthchecks --field key=HEALTHCHECKS_API_KEY`.
+
+| Tools                                                                                                               | Served                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `list_checks`, `get_check`, `list_check_pings`, `get_ping_body`, `list_check_flips`, `list_channels`, `list_badges` | Always                                                                                                             |
+| `pause_check`, `resume_check`                                                                                       | Only with writes allowed: `scarn connections set-key healthchecks --field key=HEALTHCHECKS_API_KEY --allow-writes` |
+
+The connection starts read-only. A read-only Healthchecks.io key is enough for
+`list_checks`, `get_check`, `list_check_flips` and `list_badges`; the other
+tools need a read-write key.
+
 ## Catalog
 
 This list is generated from the SDK's `listConnectors()`

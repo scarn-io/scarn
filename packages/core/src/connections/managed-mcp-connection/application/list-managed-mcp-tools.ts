@@ -1,5 +1,6 @@
 import { isServingManagedConnection } from "../domain/managed-connection-entity";
 import { isHttpConnectionServer } from "../domain/managed-connection-server";
+import { servedHttpServerOf } from "./catalog-http-server";
 import {
   acquireManagedAccessToken,
   forceRefreshManagedAccessToken,
@@ -53,7 +54,9 @@ const listKeyConnectionTools = async (
   }
   const { server } = connection;
   if (isHttpConnectionServer(server)) {
-    return deps.managedHttpMcpAdapter.listTools(server);
+    return deps.managedHttpMcpAdapter.listTools(
+      servedHttpServerOf(connection.preset, server),
+    );
   }
   const listed = await deps.managedMcpToolLister.listTools({
     server,

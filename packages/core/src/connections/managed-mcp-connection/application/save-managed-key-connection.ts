@@ -1,10 +1,12 @@
 import {
   connectorById,
   defaultConnectorChoices,
+  normalizeHttpBaseUrl,
   offeredSignInMethods,
   resolveConnectorUrl,
   type ApiKeySignInMethod,
   type Connector,
+  type HttpConnectorServer,
 } from "@scarn/sdk/connectors";
 import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -24,9 +26,11 @@ import {
   projectSecretNamesOf,
   type ManagedConnectionKeyFields,
 } from "../domain/managed-connection-key-fields";
-import type {
-  ManagedConnectionOptionChoices,
-  ManagedConnectionServer,
+import {
+  isHttpConnectionServer,
+  type ManagedConnectionOptionChoices,
+  type ManagedConnectionServer,
+  type ManagedHttpConnectionServer,
 } from "../domain/managed-connection-server";
 import {
   managedConnectionNameTaken,
@@ -59,6 +63,8 @@ type ResolvedKeyConnection = {
   optionChoices: ManagedConnectionOptionChoices;
   keyFields: ManagedConnectionKeyFields;
   server: ManagedConnectionServer;
+  /** The read-only switch the body asked for, if any. */
+  readOnly: boolean | undefined;
 };
 
 const invalid = (
@@ -106,6 +112,62 @@ const keyFieldsFor = (
 };
 
 /**
+ * An HTTP API connector's server (ADR 0040): its base URL for the choices,
+ * normalized, serving the catalog's operations. It starts read-only; the
+ * save decides the switch.
+ */
+const httpKeyServerFor = (
+  label: string,
+  server: HttpConnectorServer,
+  url: string | undefined,
+): ManagedHttpConnectionServer => {
+  const baseUrl = url === undefined ? null : normalizeHttpBaseUrl(url);
+  if (baseUrl === null) {
+    throw invalid(
+      `${label} has no public HTTPS API a connection can use`,
+      "MANAGED_CONNECTION_METHOD_INVALID",
+    );
+  }
+  return {
+    kind: "http",
+    resource: baseUrl,
+    definition: {
+      baseUrl,
+      operations: structuredClone(server.operations),
+      requestTool: false,
+      readOnly: true,
+    },
+  };
+};
+
+/**
+ * The read-only switch a save leaves an HTTP connection with: the body's
+ * when given, else the existing connection's, else on. Sending it for an
+ * MCP connector is 422 `MANAGED_CONNECTION_READ_ONLY_UNSUPPORTED`.
+ */
+const withReadOnly = (
+  server: ManagedConnectionServer,
+  requested: boolean | undefined,
+  existing: ManagedConnectionServer | undefined,
+): ManagedConnectionServer => {
+  if (!isHttpConnectionServer(server)) {
+    if (requested !== undefined) {
+      throw invalid(
+        "Only an HTTP API connector has a read-only switch",
+        "MANAGED_CONNECTION_READ_ONLY_UNSUPPORTED",
+      );
+    }
+    return server;
+  }
+  const readOnly =
+    requested ??
+    (existing !== undefined && isHttpConnectionServer(existing)
+      ? existing.definition.readOnly
+      : true);
+  return { ...server, definition: { ...server.definition, readOnly } };
+};
+
+/**
  * The server a key connection talks to: the connector's URL for the choices,
  * normalized. Its issuer and client registration are the OAuth preset's when
  * it has one (so switching to OAuth later keeps the same server), else the
@@ -124,6 +186,9 @@ const keyServerFor = (
       (error as Error).message,
       "MANAGED_CONNECTION_OPTION_INVALID",
     );
+  }
+  if (connector.server?.type === "http") {
+    return httpKeyServerFor(connector.label, connector.server, url);
   }
   const resource = url === undefined ? null : normalizeMcpResourceUrl(url);
   if (resource === null) {
@@ -171,6 +236,7 @@ const resolveKeyConnection = (
     },
     keyFields,
     server,
+    readOnly: input.readOnly,
   };
 };
 
@@ -208,6 +274,10 @@ const requireSecretsExist = async (
  * `MANAGED_CONNECTION_SECRET_MISSING`, `meta.missing` names them). An unknown
  * connector is 422 `MANAGED_CONNECTION_PRESET_UNKNOWN`.
  *
+ * An HTTP API connector (ADR 0040) is saved as an HTTP connection on its
+ * base URL serving the catalog's operations. It starts read-only; `readOnly`
+ * turns writes on or off, and a save without it keeps the current setting.
+ *
  * The connection is `ready` once saved. Saving again (another method,
  * choices or fields, or after a referenced secret was deleted) replaces the
  * key and bumps `generation`, so runs pinned to the old key fail at seal. A
@@ -242,14 +312,6 @@ export const saveManagedKeyConnection = async (
       tx,
     );
     const now = deps.timeProvider.now();
-    const useKey = {
-      method: resolved.method,
-      optionChoices: resolved.optionChoices,
-      keyFields: resolved.keyFields,
-      server: resolved.server,
-      savedByUserId: deps.userAuthz.actorId,
-      now,
-    };
     const existing = await deps.managedConnectionRepo.loadByNameForUpdate(
       input.projectId,
       name,
@@ -258,6 +320,19 @@ export const saveManagedKeyConnection = async (
     if (existing && existing.preset !== name) {
       throw managedConnectionNameTaken(name);
     }
+    const server = withReadOnly(
+      resolved.server,
+      resolved.readOnly,
+      existing?.server,
+    );
+    const useKey = {
+      method: resolved.method,
+      optionChoices: resolved.optionChoices,
+      keyFields: resolved.keyFields,
+      server,
+      savedByUserId: deps.userAuthz.actorId,
+      now,
+    };
     let connection: ManagedConnectionEntity;
     if (existing) {
       connection = existing.useKey(useKey);
@@ -273,7 +348,7 @@ export const saveManagedKeyConnection = async (
     } else {
       const sameResource = await deps.managedConnectionRepo.loadByResource(
         input.projectId,
-        resolved.server.resource,
+        server.resource,
         tx,
       );
       if (sameResource) {
@@ -285,7 +360,7 @@ export const saveManagedKeyConnection = async (
         label: resolved.connector.label,
         preset: name,
         optionChoices: resolved.optionChoices,
-        server: resolved.server,
+        server,
         now,
       }).useKey(useKey);
       await deps.managedConnectionRepo.insert(connection, tx);
@@ -309,5 +384,8 @@ export const saveManagedKeyConnection = async (
     method: saved.method,
     optionChoices: { ...saved.optionChoices },
     fields: { ...saved.keyFields },
+    readOnly: isHttpConnectionServer(saved.server)
+      ? saved.server.definition.readOnly
+      : null,
   };
 };

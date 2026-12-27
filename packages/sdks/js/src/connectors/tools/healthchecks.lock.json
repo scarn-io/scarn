@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "server": "healthchecks",
+  "listedAt": "2026-12-27T06:58:36.226Z",
+  "hash": "sha256:77b6fc98b4977caee6eeb19ce8a6d5fdd4a07725c02c84329cfe6a694273dd51",
+  "tools": [
+    {
+      "name": "get_check",
+      "description": "Gets one check: its name, tags, description, status, schedule or timeout, grace period and last and next expected ping.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "checkId": {
+            "type": "string",
+            "description": "The check's UUID, or its `unique_key` when the connection uses a read-only API key."
+          }
+        },
+        "required": ["checkId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_ping_body",
+      "description": "Gets the logged body of one ping (for example a job's output), as plain text. `n` is the ping's number from list_check_pings.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "checkId": {
+            "type": "string",
+            "description": "The check's UUID (needs a read-write API key)."
+          },
+          "n": {
+            "type": "integer",
+            "description": "The ping's number."
+          }
+        },
+        "required": ["checkId", "n"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_badges",
+      "description": "Lists the project's status badge URLs per tag, plus the `*` entry for the status of every check in the project.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_channels",
+      "description": "Lists the project's notification integrations (email, Slack, SMS and so on), with each one's id, name and kind.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_check_flips",
+      "description": "Lists a check's status changes (flips between up and down), newest first. Filter by the last N seconds, or by a start and end UNIX time.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "checkId": {
+            "type": "string",
+            "description": "The check's UUID, or its `unique_key` when the connection uses a read-only API key."
+          },
+          "seconds": {
+            "type": "integer",
+            "description": "Only flips from the last this many seconds."
+          },
+          "start": {
+            "type": "integer",
+            "description": "Only flips newer than this UNIX timestamp."
+          },
+          "end": {
+            "type": "integer",
+            "description": "Only flips older than this UNIX timestamp."
+          }
+        },
+        "required": ["checkId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_check_pings",
+      "description": "Lists the pings a check has received, newest first: each ping's type (start, success, fail, log), time, duration and number `n`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "checkId": {
+            "type": "string",
+            "description": "The check's UUID (needs a read-write API key)."
+          }
+        },
+        "required": ["checkId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_checks",
+      "description": "Lists the project's checks with their status (new, up, grace, down or paused), schedule and last ping. Filter by slug or by one or more tags.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Only checks with this slug."
+          },
+          "tag": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only checks carrying every one of these tags."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "pause_check",
+      "description": "Pauses monitoring of a check without deleting it, so it sends no alerts until it is pinged or resumed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "checkId": {
+            "type": "string",
+            "description": "The check's UUID (needs a read-write API key)."
+          }
+        },
+        "required": ["checkId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "resume_check",
+      "description": "Resumes monitoring of a paused check, which then goes into the `new` state. Fails with 409 when the check isn't paused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "checkId": {
+            "type": "string",
+            "description": "The check's UUID (needs a read-write API key)."
+          }
+        },
+        "required": ["checkId"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

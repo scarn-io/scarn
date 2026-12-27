@@ -1,7 +1,11 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
-import { connectorById, connectorServerUrls } from "@scarn/sdk/connectors";
+import {
+  connectorById,
+  connectorServerUrls,
+  normalizeHttpBaseUrl,
+} from "@scarn/sdk/connectors";
 import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
 import type { RegisterManagedLaunchInput } from "../contracts/managed-launch-contracts";
 import type { ServingManagedConnectionEntity } from "../domain/managed-connection-entity";
@@ -42,6 +46,19 @@ export const requireEntryUrls = (
   }
 };
 
+/**
+ * How `connection` normalizes a URL: an HTTP connection's resource is its
+ * normalized base URL (ADR 0040), anything else's its MCP resource URL. The
+ * two agree on every public https URL; the MCP one also takes the loopback
+ * URLs a test-only connection is saved on.
+ */
+const normalizerFor = (
+  connection: ServingManagedConnectionEntity,
+): ((url: string) => string | null) =>
+  connection.server.kind === "http"
+    ? (url) => normalizeHttpBaseUrl(url) ?? normalizeMcpResourceUrl(url)
+    : normalizeMcpResourceUrl;
+
 /** Every normalized URL the connection's catalog connector can reach; none for a custom connection. */
 const catalogResourcesOf = (
   connection: ServingManagedConnectionEntity,
@@ -50,7 +67,7 @@ const catalogResourcesOf = (
     connection.preset === null ? undefined : connectorById(connection.preset);
   if (connector === undefined) return [];
   return connectorServerUrls(connector).flatMap(
-    (url) => normalizeMcpResourceUrl(url) ?? [],
+    (url) => normalizerFor(connection)(url) ?? [],
   );
 };
 
@@ -69,7 +86,7 @@ export const assertEntryUrlMatches = (
   connection: ServingManagedConnectionEntity,
 ): void => {
   const expected = connection.server.resource;
-  const resource = normalizeMcpResourceUrl(url);
+  const resource = normalizerFor(connection)(url);
   if (
     resource !== null &&
     (resource === expected || catalogResourcesOf(connection).includes(resource))

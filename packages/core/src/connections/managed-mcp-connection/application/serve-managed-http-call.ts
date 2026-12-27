@@ -1,4 +1,5 @@
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
+import { servedHttpServerOf } from "./catalog-http-server";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
 import { createManagedConnectionEvent } from "../domain/managed-connection-event";
 import type { ManagedHttpConnectionServer } from "../domain/managed-connection-server";
@@ -42,7 +43,7 @@ export const serveManagedHttpCall = async (
   const auth = await managedKeyAuth(credential, deps.managedKeySecrets);
   const served = await deps.managedHttpMcpAdapter.serve({
     label: connection.label,
-    server,
+    server: servedHttpServerOf(connection.preset, server),
     method: request.method,
     headers: request.headers,
     body: request.body,

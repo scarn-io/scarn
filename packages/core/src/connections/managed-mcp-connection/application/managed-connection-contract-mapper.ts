@@ -27,6 +27,7 @@ import type {
   ManagedGrantIdentity,
 } from "./managed-grant-crypto";
 import type { ManagedOAuthGrantRepo } from "./managed-oauth-grant-repo";
+import { servedHttpServerOf } from "./catalog-http-server";
 import type { ManagedConnectionEventRepo } from "./managed-connection-event-repo";
 
 export type ManagedConnectionContractMapperDeps = {
@@ -242,7 +243,11 @@ export const managedConnectionToContract = async (
     label: connection.label,
     preset: connection.preset,
     resource: connection.server.resource,
-    ...serverFieldsOf(connection.server),
+    ...serverFieldsOf(
+      isHttpConnectionServer(connection.server)
+        ? servedHttpServerOf(connection.preset, connection.server)
+        : connection.server,
+    ),
     key:
       connection.keyFields === null
         ? null

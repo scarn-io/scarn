@@ -27,6 +27,12 @@ export const saveManagedKeyConnectionSchema = z
       z.string().min(1).max(63),
       managedConnectionSecretRefSchema,
     ),
+    /**
+     * An HTTP API connector only (ADR 0040): serve only its read-only
+     * operations. New connections start read-only; a save without it keeps
+     * the connection's current setting.
+     */
+    readOnly: z.boolean().optional(),
   })
   .strict();
 
@@ -39,6 +45,8 @@ export const managedKeyConnectionSchema = managedConnectionSchema.extend({
   method: z.string(),
   optionChoices: z.record(z.string(), z.string()),
   fields: z.record(z.string(), managedConnectionSecretRefSchema),
+  /** Whether an HTTP API connection serves only read-only operations; null for an MCP connection. */
+  readOnly: z.boolean().nullable(),
 });
 
 export type ManagedKeyConnectionContract = z.infer<

@@ -607,13 +607,14 @@ Connect a service that signs in with a key, such as Datadog. Each field of the k
 scarn connections set-key datadog --method token --field token=DD_ACCESS_TOKEN --option site=datadoghq.eu
 ```
 
-| Flag                       | Default             | Description                                               |
-| -------------------------- | ------------------- | --------------------------------------------------------- |
-| `--method <id>`            | the only key method | The key method, such as `token` or `keys`                 |
-| `--field <field>=<SECRET>` | —                   | The project secret a field reads; repeat for each field   |
-| `--option <name>=<choice>` | the defaults        | One of the service's options, such as `site=datadoghq.eu` |
-| `--project <owner/slug>`   | config              | The project                                               |
-| `--base-url <url>`         | —                   | Override the API server URL                               |
+| Flag                       | Default             | Description                                                                                                                                                                   |
+| -------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--method <id>`            | the only key method | The key method, such as `token` or `keys`                                                                                                                                     |
+| `--field <field>=<SECRET>` | —                   | The project secret a field reads; repeat for each field                                                                                                                       |
+| `--option <name>=<choice>` | the defaults        | One of the service's options, such as `site=datadoghq.eu`                                                                                                                     |
+| `--allow-writes`           | keep current        | For a service reached through its HTTP API, such as `healthchecks`: serve its write operations too. New connections are read-only; `--no-allow-writes` turns writes off again |
+| `--project <owner/slug>`   | config              | The project                                                                                                                                                                   |
+| `--base-url <url>`         | —                   | Override the API server URL                                                                                                                                                   |
 
 ### `scarn connections add-key <name>`
 
