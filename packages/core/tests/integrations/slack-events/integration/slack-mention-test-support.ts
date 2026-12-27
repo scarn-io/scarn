@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";
 import { SlackProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
@@ -158,7 +158,8 @@ export const slackMessagesIn = (orderingKey: string) =>
         eq(outboxMessages.topic, SLACK_MESSAGE_TOPIC),
         eq(outboxMessages.orderingKey, orderingKey),
       ),
-    );
+    )
+    .orderBy(asc(outboxMessages.createdAt), asc(outboxMessages.id));
 
 export const ephemeralsTo = async (teamId: string, threadTs: string) =>
   (await slackMessagesIn(`slack:${teamId}:${CHANNEL}:${threadTs}`)).filter(

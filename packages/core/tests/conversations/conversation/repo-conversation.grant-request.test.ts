@@ -244,6 +244,25 @@ describe("repo conversations: asking for the repo grant", () => {
     },
   );
 
+  serialTest(
+    "the follow-up of a gitCredentials none chat gets git credentials once the grant is approved",
+    async () => {
+      const chat = await requested();
+      await unwrapAsync(decide(chat.requestId, [REPO_WRITE_GRANT]));
+      const followUp = await latestOf(chat.conversationId);
+
+      const context = await h.workerContext(
+        followUp.taskRunId,
+        await claim(followUp.taskRunId),
+      );
+
+      expect(context.runtime.repo).toMatchObject({
+        mode: "readOnly",
+        gitCredentials: "auto",
+      });
+    },
+  );
+
   serialTest("denying posts the decision and starts nothing", async () => {
     const chat = await requested();
 

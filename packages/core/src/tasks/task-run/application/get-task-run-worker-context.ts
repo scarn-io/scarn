@@ -22,6 +22,7 @@ import type { UsernameReader } from "@scarn/core/organizations/organization/appl
 import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import { resolveProjectOwnerUsernames } from "@scarn/core/projects/project/application/resolve-project-owner-usernames";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
+import { chatRunRepoConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import { buildTurnGuidancePromptLines } from "./task-run-worker-context-turn-guidance";
 import { loadFollowedSessionRunId } from "./task-run-worker-context-restore";
 import { loadRunContinuation } from "./task-run-worker-context-continuation";
@@ -337,9 +338,7 @@ export const getTaskRunWorkerContext = async (
     task,
     environment,
     taskExecutionConfig,
-    {
-      machineRepo,
-    },
+    { machineRepo },
   );
   if (misfit !== null) return Result.err(misfit);
 
@@ -379,7 +378,7 @@ export const getTaskRunWorkerContext = async (
     repo: { write: holdsRepoWrite(grants), appCovered },
     runtime: {
       environment,
-      repo: inline.repo,
+      repo: isChat ? chatRunRepoConfig(inline.repo, grants) : inline.repo,
       healthChecksJson: inline.healthChecksJson,
       opencodeMcpJson: inline.opencodeMcpJson,
     },

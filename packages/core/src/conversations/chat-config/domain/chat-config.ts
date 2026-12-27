@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { environmentNameSchema } from "@scarn/sdk/environment";
-import { repoBaseBranchSchema } from "@scarn/sdk/repo-config";
+import { repoBaseBranchSchema, type RepoConfig } from "@scarn/sdk/repo-config";
 import { concurrencyGroupKeySchema } from "@scarn/core/pipeline-definitions/concurrency-group/contracts/concurrency-group-contracts";
 import {
   grantsSchema,
+  holdsRepoWrite,
   mergeGrants,
   type Grant,
   type PipelineDraftCreateGrant,
@@ -283,6 +284,19 @@ export const chatStartsWithRepoWrite = (
   config: ChatConfig,
   starterMayWriteCode: boolean,
 ): boolean => config.git.gitCredentials === "auto" && starterMayWriteCode;
+
+/**
+ * The repo config a chat run's worker gets. A chat's `gitCredentials` only
+ * decides whether it starts with the repo grant (ADR 0031, decisions 6 and
+ * 11), so a chat Task holding that grant, approved later included, gets
+ * credentials as an `"auto"` chat would. A step's `gitCredentials` is its
+ * author's choice and is never passed through here.
+ */
+export const chatRunRepoConfig = (
+  repo: RepoConfig,
+  grants: readonly Grant[],
+): RepoConfig =>
+  holdsRepoWrite(grants) ? { ...repo, gitCredentials: "auto" } : repo;
 
 /**
  * Why `grants` can't be a chat's, one message per grant; empty when they
