@@ -81,6 +81,59 @@ Variables the environment gave a connector, such as `DD_API_KEY`, are no
 longer needed by it; use a [key connection](#connect-it-to-the-project) or a
 [machine override](#use-your-own-key-on-a-machine) instead.
 
+## Google Docs, Sheets and Slides
+
+`google-docs`, `google-sheets` and `google-slides` (handles `googleDocs`,
+`googleSheets` and `googleSlides`) run on Google's hosted MCP servers. Each
+signs in with OAuth and asks for one Google scope besides `openid` and
+`email`:
+
+| Connector       | Scope                                           | Tools                                                                                                                                                                                     |
+| --------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `google-docs`   | `https://www.googleapis.com/auth/documents`     | `read_doc`, `update_doc`                                                                                                                                                                  |
+| `google-sheets` | `https://www.googleapis.com/auth/spreadsheets`  | `get_values`, `get_spreadsheet`, `update_values`, `append_values`, `update_formulas`, `insert_dimension`, `batch_clear_values`, `copy_sheet_to_another_spreadsheet`, `update_spreadsheet` |
+| `google-slides` | `https://www.googleapis.com/auth/presentations` | `read_presentation`, `read_slide_page`, `read_slide_page_thumbnail`, `update_presentation`                                                                                                |
+
+Each scope lets the agent read and change every file of that kind the Google
+account can open. These connectors find a file by its ID only, the long string
+in its URL; they can't search. Give the step the IDs it needs. A Google Drive
+connector for searching is coming later.
+
+:::caution
+A document or sheet the agent reads can contain instructions meant to steer
+it. Review what your steps do with what they read, and connect an account
+that can open only the files the step needs.
+:::
+
+To remove Scarn's access from the Google side, open
+[Third-party connections](https://myaccount.google.com/connections) in the
+Google account.
+
+### Self-hosted Scarn
+
+Scarn's Google client works only for Scarn's hosted service. A self-hosted
+server needs its own Google Cloud project. Keep it apart from the project
+behind **Continue with Google** sign-in: the agent setting below can't be
+undone, and testing mode applies to the whole project. One client can serve
+all three connectors.
+
+1. Enable the Google Docs, Sheets and Slides APIs and their MCP APIs
+   (`docsmcp.googleapis.com`, `sheetsmcp.googleapis.com` and
+   `slidesmcp.googleapis.com`).
+2. Create an OAuth client of type **Web application** and tick **Use this
+   client for an AI-powered agent**. You can't change this after the client is
+   created.
+3. Add the redirect URI `<APP_URL>/api/oauth/mcp/callback`, where `<APP_URL>`
+   is your server's public URL.
+4. Register the client for each connector you use with
+   `bun run managed-oauth-client set <connector> <client-id>` in `apps/api`
+   (client secret on stdin), for example `set google-docs <client-id>`.
+   `remove <connector>` takes it away.
+
+While the Cloud project's OAuth consent screen is in testing, only the test
+users listed on it can connect. Publishing it for everyone needs Google's
+verification of the scopes above.
+
 ## Catalog
 
 This list is generated from the SDK's `listConnectors()`

@@ -11,17 +11,20 @@ with that access.
 
 ## Services you can connect
 
-| Service                                                    | Name                       | MCP URL                                        |
-| ---------------------------------------------------------- | -------------------------- | ---------------------------------------------- |
-| [Notion](/scarn/connections/notion/)                       | `notion`                   | `https://mcp.notion.com/mcp`                   |
-| [Cloudflare Observability](/scarn/connections/cloudflare/) | `cloudflare-observability` | `https://observability.mcp.cloudflare.com/mcp` |
-| Linear                                                     | `linear`                   | `https://mcp.linear.app/mcp`                   |
-| Sentry                                                     | `sentry`                   | `https://mcp.sentry.dev/mcp`                   |
-| Neon                                                       | `neon`                     | `https://mcp.neon.tech/mcp`                    |
-| PostHog                                                    | `posthog`                  | `https://mcp.posthog.com/mcp`                  |
-| Stripe                                                     | `stripe`                   | `https://mcp.stripe.com`                       |
-| Netlify                                                    | `netlify`                  | `https://netlify-mcp.netlify.app/mcp`          |
-| Atlassian                                                  | `atlassian`                | `https://mcp.atlassian.com/v2/mcp`             |
+| Service                                                                     | Name                       | MCP URL                                        |
+| --------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------- |
+| [Notion](/scarn/connections/notion/)                                        | `notion`                   | `https://mcp.notion.com/mcp`                   |
+| [Cloudflare Observability](/scarn/connections/cloudflare/)                  | `cloudflare-observability` | `https://observability.mcp.cloudflare.com/mcp` |
+| Linear                                                                      | `linear`                   | `https://mcp.linear.app/mcp`                   |
+| Sentry                                                                      | `sentry`                   | `https://mcp.sentry.dev/mcp`                   |
+| Neon                                                                        | `neon`                     | `https://mcp.neon.tech/mcp`                    |
+| PostHog                                                                     | `posthog`                  | `https://mcp.posthog.com/mcp`                  |
+| Stripe                                                                      | `stripe`                   | `https://mcp.stripe.com`                       |
+| Netlify                                                                     | `netlify`                  | `https://netlify-mcp.netlify.app/mcp`          |
+| Atlassian                                                                   | `atlassian`                | `https://mcp.atlassian.com/v2/mcp`             |
+| [Google Docs](/scarn/reference/connectors/#google-docs-sheets-and-slides)   | `google-docs`              | `https://docsmcp.googleapis.com/mcp/v1self`    |
+| [Google Sheets](/scarn/reference/connectors/#google-docs-sheets-and-slides) | `google-sheets`            | `https://sheetsmcp.googleapis.com/mcp/v1self`  |
+| [Google Slides](/scarn/reference/connectors/#google-docs-sheets-and-slides) | `google-slides`            | `https://slidesmcp.googleapis.com/mcp/v1self`  |
 
 You can connect these from settings or from the CLI. Any other remote MCP
 server in your repository's MCP config, such as

@@ -422,6 +422,7 @@ describe("managedConnectionPresetCatalog", () => {
         "netlify",
         "atlassian",
         "github",
+        ...["google-docs", "google-sheets", "google-slides"],
       ]);
       for (const { key, preset } of managedConnectionPresetCatalog.list()) {
         expect<object | null>(preset).toEqual(managedConnectionPresetFor(key));

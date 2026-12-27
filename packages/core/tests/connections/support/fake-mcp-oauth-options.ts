@@ -114,6 +114,14 @@ export type FakeMcpOptions = {
    * `endpointOrigin`.
    */
   slackLike?: boolean;
+  /**
+   * Behave like Google's hosted MCP servers (see `FakeMcpGoogle`): the
+   * issuer listed with a trailing `/`, `/token` (also the revocation
+   * endpoint) only on a second loopback origin, `endpointOrigin`, an
+   * `id_token` carrying the identity, and refreshes that never rotate the
+   * refresh token.
+   */
+  googleLike?: boolean;
   /** Prefixes the names of the tools `/mcp` lists. */
   toolPrefix?: string;
   scopes?: readonly string[];

@@ -93,6 +93,32 @@ test("creation snapshots actual existing state instead of falsely succeeding fro
   expect(view.queryByText("Connected", { exact: true })).toBeNull();
 });
 
+test("Google Workspace connectors warn about prompt injection; others do not", () => {
+  const google = render(
+    <McpOAuthConnectStep
+      {...context}
+      row={{ ...context.row, key: "google-docs", label: "Google Docs" }}
+      capability={{
+        ...context.capability,
+        connector: {
+          ...NOTION_CONNECTOR,
+          id: "google-docs",
+          label: "Google Docs",
+        },
+      }}
+      projectId={PROJECT_ID}
+    />,
+  );
+  expect(
+    google.getByText(/read and change the Google Docs files.*steer the agent/),
+  ).toBeTruthy();
+  cleanup();
+  const notion = render(
+    <McpOAuthConnectStep {...context} projectId={PROJECT_ID} />,
+  );
+  expect(notion.queryByText(/steer the agent/)).toBeNull();
+});
+
 test("only the returned connection id's new candidate is confirmed", async () => {
   const unrelated = buildConnection({
     id: buildCandidate().id,

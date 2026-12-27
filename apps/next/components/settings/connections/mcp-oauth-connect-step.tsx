@@ -8,7 +8,10 @@ import {
   ConnectorChoiceFields,
   defaultChoices,
 } from "../project-mcp-connector-choices";
-import { sharedAuthorityDisclosure } from "../project-mcp-connection-messages";
+import {
+  promptInjectionNote,
+  sharedAuthorityDisclosure,
+} from "../project-mcp-connection-messages";
 import type { ConnectContext } from "./connection-dialog";
 import { DialogHeader } from "./dialog-chrome";
 import {
@@ -20,6 +23,10 @@ import {
 import { McpConnectionActions } from "./mcp-capability";
 import { SignInFeedback } from "./oauth-connect-step";
 import { useNewTabSignIn } from "./use-new-tab-sign-in";
+
+/** Google's agentic-access policy asks us to warn about prompt injection on its Workspace connectors. */
+export const isGoogleWorkspaceConnector = (preset: string | null | undefined) =>
+  !!preset?.startsWith("google-");
 
 /** Pass an explicit target for multi-account services and custom existing MCP reconnects. */
 export function McpOAuthConnectStep({
@@ -99,6 +106,9 @@ export function McpOAuthConnectStep({
       <DialogHeader title={`Connect ${row.label}`} onClose={onClose} />
       <Stack spacing={2} sx={{ p: 3 }}>
         <Alert severity="warning">{sharedAuthorityDisclosure(row.label)}</Alert>
+        {isGoogleWorkspaceConnector(target?.preset ?? connector?.id) ? (
+          <Alert severity="info">{promptInjectionNote(row.label)}</Alert>
+        ) : null}
         {!target && flow.status === "idle" ? (
           <>
             <TextField

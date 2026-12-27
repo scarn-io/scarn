@@ -98,10 +98,10 @@ describe("McpOAuthProvider discovery with overrides", () => {
 
   const rejected: [string, Stub, Target?][] = [
     [
-      "a revocation endpoint on an endpoint origin",
+      "a revocation endpoint on an origin no override lists",
       {
         authorizationServer: {
-          revocation_endpoint: `${ENDPOINT_ORIGIN}/revoke`,
+          revocation_endpoint: "https://other.test/revoke",
         },
       },
     ],
@@ -163,6 +163,19 @@ describe("McpOAuthProvider discovery with overrides", () => {
     "accepts client_secret_post only for a supplied client",
     async () => {
       expect(await discoveryError({})).toBeNull();
+    },
+  );
+
+  concurrentTest(
+    "accepts a revocation endpoint on an endpoint origin",
+    async () => {
+      expect(
+        await discoveryError({
+          authorizationServer: {
+            revocation_endpoint: `${ENDPOINT_ORIGIN}/revoke`,
+          },
+        }),
+      ).toBeNull();
     },
   );
 });

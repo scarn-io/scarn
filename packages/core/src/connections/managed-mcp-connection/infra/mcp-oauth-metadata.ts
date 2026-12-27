@@ -164,7 +164,29 @@ export const fetchProtectedResourceMetadata = (
     "Protected resource",
   );
 
-/** `issuer`'s authorization-server metadata from its path-inserted well-known URL; it must name `issuer`. */
+/**
+ * Whether `named` (from authorization-server metadata) is `listed` (from
+ * protected-resource metadata), treating an origin with and without a lone
+ * trailing `/` path as the same issuer.
+ */
+export const isSameIssuer = (named: string, listed: string): boolean => {
+  if (named === listed) {
+    return true;
+  }
+  const bareOrigin = (value: string): string | null => {
+    const url = parseUrl(value);
+    if (url === null || url.origin === "null") {
+      return null;
+    }
+    return value === url.origin || value === `${url.origin}/`
+      ? url.origin
+      : null;
+  };
+  const namedOrigin = bareOrigin(named);
+  return namedOrigin !== null && namedOrigin === bareOrigin(listed);
+};
+
+/** `issuer`'s authorization-server metadata from its path-inserted well-known URL; it must name `issuer`, give or take a trailing `/` on an empty path. */
 export const fetchAuthorizationServerMetadata = async (
   guardedFetch: GuardedFetch,
   issuer: string,
@@ -175,7 +197,7 @@ export const fetchAuthorizationServerMetadata = async (
     authorizationServerSchema,
     "Authorization server",
   );
-  if (metadata.issuer !== issuer) {
+  if (!isSameIssuer(metadata.issuer, issuer)) {
     throw new ManagedOAuthDiscoveryError(
       "Authorization server metadata names a different issuer",
     );
@@ -203,8 +225,8 @@ const CONFIDENTIAL_AUTH_METHODS = new Set([
  * auth unless the client is supplied (or, for a confidential client, a
  * client secret auth method), `iss` when `policy` asks for it,
  * `clientRegistration`'s method when one is given, and every endpoint
- * within the guard and on `issuerOrigin`, except that the authorization and
- * token endpoints may also be on one of `endpointOrigins`.
+ * within the guard and on `issuerOrigin`, except that the authorization,
+ * token and revocation endpoints may also be on one of `endpointOrigins`.
  */
 export const checkAuthorizationServerMetadata = (
   guardedFetch: GuardedFetch,
@@ -276,7 +298,7 @@ export const checkAuthorizationServerMetadata = (
       endpointOrigins,
     ],
     ["token_endpoint", metadata.token_endpoint, endpointOrigins],
-    ["revocation_endpoint", metadata.revocation_endpoint, issuerOnly],
+    ["revocation_endpoint", metadata.revocation_endpoint, endpointOrigins],
     ["registration_endpoint", metadata.registration_endpoint, issuerOnly],
   ] as const) {
     if (

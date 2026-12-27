@@ -1,9 +1,11 @@
 import { describe, expect } from "bun:test";
 import { cimdClientIdentity } from "@/connections/managed-mcp-connection/infra/cimd-client-registry";
 import { ManagedOAuthDiscoveryError } from "@/connections/managed-mcp-connection/infra/mcp-oauth-metadata";
+import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { concurrentTest } from "tests/utils";
 import {
   CLIENT_IDENTITY,
+  NOTION,
   NOW,
   NOTION_MCP_ORIGIN,
   NOTION_MCP_RESOURCE,
@@ -156,6 +158,27 @@ describe("McpOAuthProvider with the Notion preset: authorizationUrl", () => {
       code_challenge_method: "S256",
       resource: NOTION_MCP_RESOURCE,
     });
+  });
+
+  concurrentTest("adds the preset's authorization parameters", async () => {
+    const { provider } = providerWith({}, undefined, undefined, {
+      ...NOTION,
+      preset: {
+        ...requireManagedConnectionPreset("notion"),
+        authorizationParams: { access_type: "offline", prompt: "consent" },
+      },
+    });
+    const url = new URL(
+      await provider.authorizationUrl({
+        attempt: attempt(),
+        state: "state-1",
+        pkceVerifier: "verifier-1",
+      }),
+    );
+
+    expect(url.searchParams.get("access_type")).toBe("offline");
+    expect(url.searchParams.get("prompt")).toBe("consent");
+    expect(url.searchParams.get("state")).toBe("state-1");
   });
 });
 

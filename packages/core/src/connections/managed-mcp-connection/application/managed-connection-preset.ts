@@ -1,4 +1,5 @@
 import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
+import type { ManagedConnectionDiscovery } from "../domain/managed-connection-discovery";
 import type {
   ManagedConnectionClientRegistration,
   ManagedConnectionDefinition,
@@ -42,6 +43,16 @@ export type ManagedConnectionPreset = {
    * `client_secret_post`.
    */
   tokenEndpointAuthMethod?: ManagedOAuthClientAuthMethod;
+  /**
+   * Discovery overrides the server needs (decision 8), copied onto the
+   * connection's server when it is created.
+   */
+  discovery?: ManagedConnectionDiscovery;
+  /**
+   * Extra authorization request parameters (decision 11). They can't name a
+   * parameter the flow sets itself.
+   */
+  authorizationParams?: Readonly<Record<string, string>>;
 };
 
 /** The token endpoint auth methods a confidential client can use (RFC 6749 §2.3.1). */
@@ -110,6 +121,9 @@ export function managedConnectionDefinitionOf(
         ? { clientRegistration: "confidential", confidentialConnector: key }
         : { clientRegistration: preset.clientRegistration }),
       ...(preset.scopes === undefined ? {} : { scopes: [...preset.scopes] }),
+      ...(preset.discovery === undefined
+        ? {}
+        : { discovery: structuredClone(preset.discovery) }),
     },
   };
 }

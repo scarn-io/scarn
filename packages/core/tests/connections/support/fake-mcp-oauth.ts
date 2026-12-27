@@ -9,6 +9,7 @@ import {
   type FakeMcpOptions,
 } from "./fake-mcp-oauth-options";
 import { FakeMcpClients } from "./fake-mcp-clients";
+import { FakeMcpGoogle, fakeTokenIdentityFields } from "./fake-mcp-google";
 import { json, s256, sleep } from "./fake-mcp-http";
 import { fakeAuthorizationServerMetadata } from "./fake-mcp-metadata";
 import { FakeMcpServer } from "./fake-mcp-server";
@@ -33,7 +34,8 @@ export { FAKE_REGISTRATION_CANARY } from "./fake-mcp-registration";
  * server (JSON responses only) that accepts only live access tokens: a refresh
  * retires the access token issued with the refresh token it spends. Every call
  * is recorded, and faults can be injected per endpoint. `slackLike` reshapes
- * it like Slack's server (see {@link FakeMcpSlack}).
+ * it like Slack's server (see {@link FakeMcpSlack}), `googleLike` like
+ * Google's (see {@link FakeMcpGoogle}).
  */
 
 export class FakeMcpOAuth {
@@ -57,8 +59,9 @@ export class FakeMcpOAuth {
   private readonly clients: FakeMcpClients;
   private readonly issParameterSupported: boolean;
   private readonly revocation: boolean;
-  private readonly identityShape: "notion" | "none";
+  private readonly identityShape: "notion" | "google" | "none";
   private readonly slack: FakeMcpSlack | null;
+  private readonly google: FakeMcpGoogle | null;
   private server: ReturnType<typeof Bun.serve> | null = null;
 
   constructor(options: FakeMcpOptions = {}) {
@@ -66,13 +69,16 @@ export class FakeMcpOAuth {
     this.scopes = options.scopes ?? ["default"];
     this.slowMs = options.slowMs ?? 2_000;
     this.slack = options.slackLike === true ? new FakeMcpSlack() : null;
+    this.google = options.googleLike === true ? new FakeMcpGoogle() : null;
     const slackLike = this.slack !== null;
     this.issParameterSupported =
       !slackLike && (options.issParameterSupported ?? true);
     this.revocation = !slackLike && (options.revocation ?? true);
     this.identityShape = slackLike
       ? "none"
-      : (options.identityShape ?? "notion");
+      : this.google === null
+        ? (options.identityShape ?? "notion")
+        : "google";
     this.registrations = new FakeMcpRegistrations(this.slowMs);
     this.clients = new FakeMcpClients(FakeMcpClients.modeFor(options), {
       confidentialClient: options.confidentialClient ?? null,
@@ -104,18 +110,24 @@ export class FakeMcpOAuth {
       fetch: (request) => this.handle(request, "resource"),
     });
     this.slack?.start((request) => this.handle(request, "endpoints"));
+    this.google?.start((request) => this.handle(request, "endpoints"));
     return this;
   }
 
   async stop(): Promise<void> {
     await this.server?.stop(true);
     await this.slack?.stop();
+    await this.google?.stop();
     this.server = null;
   }
 
-  /** The origin `/authorize` and `/token` are on: a second one when Slack-like. */
+  /**
+   * The origin `/token` is on: a second one when Slack-like (with
+   * `/authorize`) or Google-like.
+   */
   get endpointOrigin(): string {
-    return this.slack?.endpointOrigin ?? this.origin;
+    const second = this.slack ?? this.google;
+    return second?.endpointOrigin ?? this.origin;
   }
 
   /** The resource the protected-resource metadata names, and tokens are issued for. */
@@ -185,7 +197,7 @@ export class FakeMcpOAuth {
     served: "resource" | "endpoints",
   ): Promise<Response> {
     const url = new URL(request.url);
-    const routes = this.slack === null ? "all" : served;
+    const routes = this.slack === null && this.google === null ? "all" : served;
     if (url.pathname === "/mcp" && routes !== "endpoints") {
       return await this.mcp.handle(request);
     }
@@ -213,7 +225,7 @@ export class FakeMcpOAuth {
       record("protected_resource_metadata");
       return json(200, {
         resource: this.advertisedResource,
-        authorization_servers: [this.origin],
+        authorization_servers: [`${this.origin}${this.google ? "/" : ""}`],
         scopes_supported: ["default"],
         bearer_methods_supported: ["header"],
         ...this.protectedResourceOverrides,
@@ -227,7 +239,7 @@ export class FakeMcpOAuth {
       return json(200, this.authorizationServerMetadata());
     }
     if (
-      onEndpoints &&
+      (this.google === null ? onEndpoints : onResource) &&
       url.pathname === "/authorize" &&
       request.method === "GET"
     ) {
@@ -280,6 +292,7 @@ export class FakeMcpOAuth {
         issParameterSupported: this.issParameterSupported,
         confidentialAuthMethod: this.clients.confidentialAuthMethod,
       }),
+      ...this.google?.endpoints(),
       ...this.authorizationServerOverrides,
     };
   }
@@ -370,16 +383,10 @@ export class FakeMcpOAuth {
       ...(this.faults.token === "no_scope"
         ? {}
         : { scope: this.scopes.join(" ") }),
-      ...(this.identityShape === "notion"
-        ? {
-            workspace_id: this.identity.workspaceId,
-            workspace_name: this.identity.workspaceName,
-            owner: {
-              type: "user",
-              user: { id: this.identity.userId, name: this.identity.userName },
-            },
-          }
-        : {}),
+      ...fakeTokenIdentityFields(this.identityShape, this.identity, {
+        issuer: this.origin,
+        clientId: issued.clientId,
+      }),
       unrecognized_field: { ignored: true },
     });
   }
@@ -414,7 +421,7 @@ export class FakeMcpOAuth {
     ) {
       return json(400, { error: "invalid_grant" });
     }
-    const rotates = fault !== "no_refresh_token";
+    const rotates = fault !== "no_refresh_token" && this.google === null;
     issued.used = rotates;
     if (issued.accessToken !== null) {
       this.liveAccessTokens.delete(issued.accessToken);

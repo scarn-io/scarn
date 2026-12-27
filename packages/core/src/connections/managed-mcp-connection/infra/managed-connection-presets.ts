@@ -14,6 +14,7 @@ import type {
   ManagedConnectionDefinition,
   ManagedConnectionOptionChoices,
 } from "../domain/managed-connection-server";
+import { parseGoogleIdentity } from "./google-identity";
 import { parseNotionIdentity } from "./notion-identity";
 
 /**
@@ -46,6 +47,32 @@ export type ManagedConnectionPresetEntry = Omit<
   issuer: ManagedConnectionPresetIssuer;
   unavailable?: string;
 };
+
+/**
+ * Google's hosted Workspace MCP servers (`https://<product>mcp.googleapis.com/mcp/v1self`)
+ * name `https://accounts.google.com/` as their authorization server. Its
+ * metadata puts the token and revocation endpoints on
+ * `https://oauth2.googleapis.com`, advertises `iss`, S256,
+ * `client_secret_basic` and `client_secret_post`, and offers no
+ * registration (checked 2026-12-25/26). The operator registers a Google
+ * OAuth client; `openid email` put an `id_token` in the token response for
+ * the identity, and `access_type=offline` with `prompt=consent` make Google
+ * issue a refresh token on every sign-in. Each product asks only for its own
+ * scope, never Drive.
+ */
+const googleWorkspacePreset = (
+  scope: string,
+): ManagedConnectionPresetEntry => ({
+  issuer: { origin: "https://accounts.google.com" },
+  clientRegistration: "confidential",
+  scopes: ["openid", "email", `https://www.googleapis.com/auth/${scope}`],
+  discovery: { endpointOrigins: ["https://oauth2.googleapis.com"] },
+  authorizationParams: { access_type: "offline", prompt: "consent" },
+  parseIdentity: parseGoogleIdentity,
+  removalUrl: "https://myaccount.google.com/connections",
+  requireIssParameter: true,
+  revokeReplacedGrants: true,
+});
 
 /**
  * Every catalog connector that signs in with OAuth, keyed by connector id.
@@ -163,6 +190,9 @@ export const MANAGED_CONNECTION_PRESETS = {
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
+  "google-docs": googleWorkspacePreset("documents"),
+  "google-sheets": googleWorkspacePreset("spreadsheets"),
+  "google-slides": googleWorkspacePreset("presentations"),
 } satisfies Partial<Record<CatalogConnectorId, ManagedConnectionPresetEntry>>;
 
 export type ManagedConnectionPresetKey =
@@ -242,6 +272,10 @@ function resolveServer(
       ...(entry.tokenEndpointAuthMethod === undefined
         ? {}
         : { tokenEndpointAuthMethod: entry.tokenEndpointAuthMethod }),
+      ...(entry.discovery === undefined ? {} : { discovery: entry.discovery }),
+      ...(entry.authorizationParams === undefined
+        ? {}
+        : { authorizationParams: entry.authorizationParams }),
     },
   };
 }

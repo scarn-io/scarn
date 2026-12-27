@@ -199,6 +199,9 @@ export class McpOAuthProvider implements ManagedOAuthProvider {
       state,
       pkceVerifier,
       scopes: attempt.requestedScopes,
+      ...(this.preset?.authorizationParams === undefined
+        ? {}
+        : { authorizationParams: this.preset.authorizationParams }),
     });
   }
 

@@ -138,6 +138,9 @@ export const managedConnectionStatusLine = (
 export const sharedAuthorityDisclosure = (label: string) =>
   `Anyone who can run steps in this project will be able to act in ${label} as this account.`;
 
+export const promptInjectionNote = (label: string) =>
+  `The agent can read and change the ${label} files this connection allows. A file can contain instructions meant to steer the agent, so review what your steps do with what they read.`;
+
 /** The command that signs a connection with a supplied client in again. */
 export const cliReconnectCommand = (name: string) =>
   `scarn connections reconnect ${name}`;

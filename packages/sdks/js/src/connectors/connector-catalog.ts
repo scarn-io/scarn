@@ -8,6 +8,9 @@ import { atlassianConnector } from "./catalog/atlassian";
 import { cloudflareObservabilityConnector } from "./catalog/cloudflare-observability";
 import { datadogConnector } from "./catalog/datadog";
 import { githubConnector } from "./catalog/github";
+import { googleDocsConnector } from "./catalog/google-docs";
+import { googleSheetsConnector } from "./catalog/google-sheets";
+import { googleSlidesConnector } from "./catalog/google-slides";
 import { linearConnector } from "./catalog/linear";
 import { neonConnector } from "./catalog/neon";
 import { netlifyConnector } from "./catalog/netlify";
@@ -25,6 +28,9 @@ export {
   cloudflareObservabilityConnector,
   datadogConnector,
   githubConnector,
+  googleDocsConnector,
+  googleSheetsConnector,
+  googleSlidesConnector,
   linearConnector,
   neonConnector,
   netlifyConnector,
@@ -42,6 +48,9 @@ export const CONNECTORS = Object.freeze({
   "cloudflare-observability": cloudflareObservabilityConnector,
   datadog: datadogConnector,
   github: githubConnector,
+  "google-docs": googleDocsConnector,
+  "google-sheets": googleSheetsConnector,
+  "google-slides": googleSlidesConnector,
   linear: linearConnector,
   neon: neonConnector,
   netlify: netlifyConnector,
@@ -73,6 +82,9 @@ export const atlassian = atlassianConnector.mcp;
 export const cloudflareObservability = cloudflareObservabilityConnector.mcp;
 export const datadog = datadogConnector.mcp;
 export const github = githubConnector.mcp;
+export const googleDocs = googleDocsConnector.mcp;
+export const googleSheets = googleSheetsConnector.mcp;
+export const googleSlides = googleSlidesConnector.mcp;
 export const linear = linearConnector.mcp;
 export const neon = neonConnector.mcp;
 export const netlify = netlifyConnector.mcp;

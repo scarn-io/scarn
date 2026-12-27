@@ -320,6 +320,18 @@ describe("managed connections from presets", () => {
           resource: "https://api.githubcopilot.com/mcp",
           removalUrl: null,
         },
+        ...(
+          [
+            ["docs", "Docs"],
+            ["sheets", "Sheets"],
+            ["slides", "Slides"],
+          ] as const
+        ).map(([product, name]) => ({
+          key: `google-${product}`,
+          label: `Google ${name}`,
+          resource: `https://${product}mcp.googleapis.com/mcp/v1self`,
+          removalUrl: "https://myaccount.google.com/connections",
+        })),
         {
           key: FAKE_PRESET_KEY,
           label: "Fake Docs",
@@ -335,7 +347,7 @@ describe("managed connections from presets", () => {
       await addWriteMember(apiClient, projectId, owner, writer);
       const stranger = await createProjectSecretsTestUser("presets-stranger");
 
-      expect(await unwrapAsync(presetsOf(writer, projectId))).toHaveLength(11);
+      expect(await unwrapAsync(presetsOf(writer, projectId))).toHaveLength(14);
       expect((await presetsOf(stranger, projectId)).error?.status).toBe(404);
     });
   });
