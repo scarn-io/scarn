@@ -80,6 +80,7 @@ export const apiState = {
   saveKeyResult: { data: null, error: null } as ApiResult,
   saveCustomKeyResult: { data: null, error: null } as ApiResult,
   saveHttpResult: { data: null, error: null } as ApiResult,
+  connectHttpResult: { data: null, error: null } as ApiResult,
   /** Served in order; the last one repeats. */
   callHttpResults: [] as ApiResult[],
   openApiFetchResult: { data: null, error: null } as ApiResult,
@@ -118,6 +119,7 @@ export const resetHarness = () => {
   apiState.saveKeyResult = { data: null, error: null };
   apiState.saveCustomKeyResult = { data: null, error: null };
   apiState.saveHttpResult = { data: null, error: null };
+  apiState.connectHttpResult = { data: null, error: null };
   apiState.callHttpResults = [];
   apiState.openApiFetchResult = { data: null, error: null };
   apiState.usageResult = Promise.resolve({
@@ -172,6 +174,12 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
             put: (body: Record<string, unknown>) => {
               apiState.calls.push({ route: "saveHttp", name, body });
               return Promise.resolve(apiState.saveHttpResult);
+            },
+            connect: {
+              post: () => {
+                apiState.calls.push({ route: "connectHttp", name });
+                return Promise.resolve(apiState.connectHttpResult);
+              },
             },
             call: {
               post: (body: Record<string, unknown>) => {

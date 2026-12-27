@@ -45,10 +45,15 @@ export type OpenApiAuthHint = {
   readonly query?: Readonly<Record<string, string>>;
   /** The `{field}` the templates read. */
   readonly field?: string;
-  /** OAuth 2 flows, kept for when generic OAuth 2 lands. */
+  /**
+   * OAuth 2 settings from the `authorizationCode` flow (the only one a
+   * connection can sign in with); the URLs are absent without that flow, and
+   * scopes then list every flow's.
+   */
   readonly oauth2?: {
     readonly authorizationUrl?: string;
     readonly tokenUrl?: string;
+    readonly refreshUrl?: string;
     readonly scopes: readonly string[];
   };
 };

@@ -50,6 +50,13 @@ const saveErrorMessage = (
       return `${parseApiError(error, "A chosen secret no longer exists")}. Pick another secret or paste the value again.`;
     case "MANAGED_CONNECTION_EXISTS":
       return parseApiError(error, `A connection named ${name} already exists.`);
+    case "MANAGED_CONNECTION_OAUTH_INVALID":
+      return parseApiError(error, "The OAuth settings are invalid.");
+    case "MANAGED_CONNECTION_STATE_CONFLICT":
+      return parseApiError(
+        error,
+        "Disconnect this connection before changing its base URL or OAuth settings.",
+      );
     default:
       return parseApiError(error, `Couldn't save the ${name} connection.`);
   }
@@ -69,6 +76,23 @@ export const saveHttpConnection = async (
     };
   }
   return { ok: true, connection: data };
+};
+
+/**
+ * Starts signing an OAuth HTTP connection in (or reconnecting it); returns
+ * the provider's authorization URL to open in the same browser session.
+ */
+export const connectHttpConnection = async (
+  projectId: string,
+  name: string,
+): Promise<{ connectionId: string; authorizationUrl: string }> => {
+  const { data, error } = await httpConnection(projectId, name).connect.post();
+  if (error) {
+    throw new Error(
+      parseApiError(error, `Couldn't start signing ${name} in. Try again.`),
+    );
+  }
+  return data;
 };
 
 export type HttpTryResult =

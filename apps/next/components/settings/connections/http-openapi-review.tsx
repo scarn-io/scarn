@@ -16,6 +16,7 @@ import {
 import type { OpenApiImport } from "@scarn/sdk/connectors";
 import {
   DROPPED_KIND_LABELS,
+  isOAuthAuthHint,
   usableAuthHint,
 } from "./http-openapi-import-model";
 
@@ -120,7 +121,11 @@ export function OpenApiImportReview({
                   }}
                 />
               }
-              label={`Use ${hint.scheme} for the key (${templateText(hint)})`}
+              label={
+                isOAuthAuthHint(hint)
+                  ? `Sign in with ${hint.scheme} (OAuth 2: ${hint.oauth2.authorizationUrl})`
+                  : `Use ${hint.scheme} for the key (${templateText(hint)})`
+              }
             />
           ) : null}
         </Box>

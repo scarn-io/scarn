@@ -175,11 +175,15 @@ function authHint(scheme: string, value: Json): OpenApiAuthHint {
     };
   }
   if (type === "oauth2") {
+    const oauth2 = oauth2Flows(value["flows"]);
     return {
       scheme,
       type: "oauth2",
-      description: "OAuth 2 (supported once phase 5 lands)",
-      oauth2: oauth2Flows(value["flows"]),
+      description:
+        oauth2.authorizationUrl !== undefined && oauth2.tokenUrl !== undefined
+          ? "OAuth 2 authorization code: register Scarn as a client with the provider and sign in"
+          : "OAuth 2 without an authorization code flow isn't supported; only authorizationCode with an authorization and token URL is",
+      oauth2,
     };
   }
   return {
@@ -192,22 +196,27 @@ function authHint(scheme: string, value: Json): OpenApiAuthHint {
 function oauth2Flows(
   flows: JsonValue | undefined,
 ): NonNullable<OpenApiAuthHint["oauth2"]> {
-  let authorizationUrl: string | undefined;
-  let tokenUrl: string | undefined;
+  const all = isJsonRecord(flows) ? flows : {};
+  const code = all["authorizationCode"];
   const scopes = new Set<string>();
-  for (const flow of Object.values(isJsonRecord(flows) ? flows : {})) {
-    if (!isJsonRecord(flow)) continue;
-    if (typeof flow["authorizationUrl"] === "string") {
-      authorizationUrl ??= flow["authorizationUrl"];
-    }
-    if (typeof flow["tokenUrl"] === "string") tokenUrl ??= flow["tokenUrl"];
-    if (isJsonRecord(flow["scopes"])) {
+  const chosen = isJsonRecord(code) ? [code] : Object.values(all);
+  for (const flow of chosen) {
+    if (isJsonRecord(flow) && isJsonRecord(flow["scopes"])) {
       for (const scope of Object.keys(flow["scopes"])) scopes.add(scope);
     }
   }
+  if (!isJsonRecord(code)) return { scopes: [...scopes] };
+  const url = (key: string): string | undefined => {
+    const found = code[key];
+    return typeof found === "string" && found !== "" ? found : undefined;
+  };
+  const authorizationUrl = url("authorizationUrl");
+  const tokenUrl = url("tokenUrl");
+  const refreshUrl = url("refreshUrl");
   return {
     ...(authorizationUrl === undefined ? {} : { authorizationUrl }),
     ...(tokenUrl === undefined ? {} : { tokenUrl }),
+    ...(refreshUrl === undefined ? {} : { refreshUrl }),
     scopes: [...scopes],
   };
 }

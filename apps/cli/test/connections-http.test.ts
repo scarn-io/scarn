@@ -38,6 +38,21 @@ const DEFINITION = {
   fields: { token: { project: "ACME_TOKEN" } },
 };
 
+const OAUTH_DEFINITION = {
+  baseUrl: "https://api.acme.example/v1",
+  operations: DEFINITION.operations,
+  oauth: {
+    authorizationUrl: "https://acme.example/oauth/authorize",
+    tokenUrl: "https://acme.example/oauth/token",
+    scopes: ["invoices:read"],
+    authorizeParams: { access_type: "offline" },
+    client: {
+      clientId: "acme-client",
+      clientSecret: { project: "ACME_CLIENT_SECRET" },
+    },
+  },
+};
+
 const savedFrom = (
   body: HttpConnectionBody,
   extra: Partial<SavedHttpConnection> = {},
@@ -51,11 +66,14 @@ const savedFrom = (
       operations: body.operations,
       requestTool: body.requestTool ?? false,
       readOnly: body.readOnly ?? true,
+      ...(body.oauth === undefined
+        ? {}
+        : { oauth: { scopes: [], ...body.oauth } }),
     },
     method: "custom",
     headers: body.headers ?? {},
     query: body.query ?? {},
-    fields: body.fields,
+    fields: body.fields ?? {},
     warnings: [],
     suggestedConnector: null,
     ...extra,
@@ -192,6 +210,68 @@ describe("scarn connections http save", () => {
     expect(error.message).toContain("acme.http.json can't be saved");
     expect(error.message).toContain(message);
     expect(saved).toEqual([]);
+  });
+
+  test.each([
+    [
+      "oauth with a key",
+      { ...OAUTH_DEFINITION, headers: { Authorization: "Bearer {token}" } },
+      "oauth signs in instead of a key: remove headers",
+    ],
+    [
+      "a private token URL",
+      {
+        ...OAUTH_DEFINITION,
+        oauth: { ...OAUTH_DEFINITION.oauth, tokenUrl: "https://localhost/t" },
+      },
+      'oauth.tokenUrl "https://localhost/t" must be a public https URL',
+    ],
+    [
+      "a reserved authorize parameter",
+      {
+        ...OAUTH_DEFINITION,
+        oauth: {
+          ...OAUTH_DEFINITION.oauth,
+          authorizeParams: { redirect_uri: "x", access_type: "offline" },
+        },
+      },
+      "oauth.authorizeParams can't set redirect_uri",
+    ],
+    [
+      "a client without a secret",
+      {
+        ...OAUTH_DEFINITION,
+        oauth: { ...OAUTH_DEFINITION.oauth, client: { clientId: "c" } },
+      },
+      "oauth.client.clientSecret",
+    ],
+  ])("%s is refused before any request", async (_, definition, message) => {
+    const { api, saved } = fakeApi();
+
+    const error = await failure(save(api, definition));
+
+    expect(error.message).toContain(message);
+    expect(saved).toEqual([]);
+  });
+
+  test("an OAuth connection is sent as is and points at connect", async () => {
+    const { api, saved } = fakeApi();
+
+    const lines = savedHttpConnectionLines(
+      await save(api, OAUTH_DEFINITION),
+      "https://scarn.example.com",
+    );
+    const text = lines.join("\n");
+
+    expect(saved[0]?.body).toEqual(OAUTH_DEFINITION as never);
+    expect(text).toContain(
+      "client acme-client, secret from project secret ACME_CLIENT_SECRET",
+    );
+    expect(text).toContain("scarn connections connect acme");
+    expect(text).toContain(
+      "https://scarn.example.com/api/oauth/mcp/callback for the web app",
+    );
+    expect(text).not.toContain("scarn connections http test");
   });
 
   test("the parsed body keeps only what the file has", () => {

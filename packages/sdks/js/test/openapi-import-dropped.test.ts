@@ -49,6 +49,45 @@ describe("auth hints", () => {
       tokenUrl: "https://acme.example/token",
       scopes: ["read"],
     });
+    expect(result.authHints[4]?.description).not.toContain("phase 5");
+  });
+
+  test("maps only the authorizationCode flow of an oauth2 scheme", () => {
+    const oauthHint = (flows: object) =>
+      run(
+        spec({
+          paths: { "/a": { get: op({ operationId: "a" }) } },
+          components: {
+            securitySchemes: { oauth: { type: "oauth2", flows } },
+          },
+        }),
+      ).authHints[0];
+    const mixed = oauthHint({
+      clientCredentials: {
+        tokenUrl: "https://acme.example/cc-token",
+        scopes: { admin: "Admin" },
+      },
+      authorizationCode: {
+        authorizationUrl: "https://acme.example/auth",
+        tokenUrl: "https://acme.example/token",
+        refreshUrl: "https://acme.example/refresh",
+        scopes: { read: "Read", write: "Write" },
+      },
+    });
+    expect(mixed?.oauth2).toEqual({
+      authorizationUrl: "https://acme.example/auth",
+      tokenUrl: "https://acme.example/token",
+      refreshUrl: "https://acme.example/refresh",
+      scopes: ["read", "write"],
+    });
+    const implicit = oauthHint({
+      implicit: {
+        authorizationUrl: "https://acme.example/auth",
+        scopes: { read: "Read" },
+      },
+    });
+    expect(implicit?.oauth2).toEqual({ scopes: ["read"] });
+    expect(implicit?.description).toContain("isn't supported");
   });
 });
 

@@ -5,14 +5,21 @@ import {
   type OpenApiImportOptions,
 } from "@scarn/sdk/connectors";
 import { CliError } from "./cli-error";
-import type { HttpConnectionBody } from "./connections-http";
+import {
+  HTTP_OAUTH_LOOPBACK_REDIRECT_URI,
+  httpOAuthRedirectUri,
+  OAUTH_CLIENT_ID_PLACEHOLDER,
+  type HttpConnectionBody,
+} from "./connections-http";
 
 /**
  * `scarn connections http import-openapi` (ADR 0040, decisions 20 to 24):
  * read an OpenAPI 3 spec from a file or https URL, import it with the SDK,
  * and build the connection file `connections http save` reads, read-only,
- * with the first usable sign-in suggestion pre-filled. Nothing is sent to
- * Scarn; the user edits the file, then saves it.
+ * with the first usable sign-in suggestion pre-filled: an API key or bearer
+ * token when the spec has one, else an OAuth 2 authorization code flow with
+ * a placeholder client. Nothing is sent to Scarn; the user edits the file,
+ * then saves it.
  */
 
 export type ReadSpec = (source: string) => Promise<string>;
@@ -22,6 +29,8 @@ export type ImportedConnectionFile = {
   readonly body: HttpConnectionBody;
   /** The project secret the sign-in suggestion reads, if any. */
   readonly secretName: string | undefined;
+  /** Whether the file signs in with OAuth 2 rather than a key. */
+  readonly oauth: boolean;
 };
 
 /** Reads a spec from an `https://` URL or a local file. */
@@ -76,12 +85,19 @@ export function secretNameFor(name: string): string {
   return `${upper.replace(/^_+|_+$/gu, "") || "HTTP"}_API_KEY`;
 }
 
+/** The project secret name an OAuth client's secret goes in: `ACME_CLIENT_SECRET`. */
+export function clientSecretNameFor(name: string): string {
+  return secretNameFor(name).replace(/_API_KEY$/u, "_CLIENT_SECRET");
+}
+
 /** Imports the spec's text into a connection file, or throws a CliError. */
 export function importOpenApiConnection(input: {
   text: string;
   source: string;
   name: string;
   options: OpenApiImportOptions;
+  /** Which sign-in to pre-fill; by default a key when the spec has one, else OAuth 2. */
+  auth?: "key" | "oauth";
   parseYaml: NonNullable<Parameters<typeof parseOpenApiText>[1]>;
 }): ImportedConnectionFile {
   let document: ReturnType<typeof parseOpenApiText>;
@@ -121,15 +137,52 @@ export function importOpenApiConnection(input: {
     throw new CliError("connection_definition_invalid", lines.join("\n"));
   }
 
-  const hint = result.authHints.find(
-    (candidate) => candidate.field !== undefined,
-  );
-  const secretName = hint === undefined ? undefined : secretNameFor(input.name);
-  const body: HttpConnectionBody = {
+  const hint =
+    input.auth === "oauth"
+      ? undefined
+      : result.authHints.find((candidate) => candidate.field !== undefined);
+  const oauthHint =
+    hint === undefined && input.auth !== "key"
+      ? result.authHints.find(
+          (candidate) =>
+            candidate.oauth2?.authorizationUrl !== undefined &&
+            candidate.oauth2.tokenUrl !== undefined,
+        )?.oauth2
+      : undefined;
+  if (input.auth === "oauth" && oauthHint === undefined) {
+    throw new CliError(
+      "connection_definition_invalid",
+      `${input.source} has no OAuth 2 authorization code flow (with an authorization and token URL) in its securitySchemes; leave out --auth oauth and set oauth in the file by hand.`,
+    );
+  }
+  const base = {
     baseUrl: result.baseUrl,
     operations: result.operations,
     requestTool: false,
     readOnly: true,
+  };
+  if (
+    oauthHint?.authorizationUrl !== undefined &&
+    oauthHint.tokenUrl !== undefined
+  ) {
+    const secretName = clientSecretNameFor(input.name);
+    const body = {
+      ...base,
+      oauth: {
+        authorizationUrl: oauthHint.authorizationUrl,
+        tokenUrl: oauthHint.tokenUrl,
+        scopes: [...oauthHint.scopes],
+        client: {
+          clientId: OAUTH_CLIENT_ID_PLACEHOLDER,
+          clientSecret: { project: secretName },
+        },
+      },
+    } as HttpConnectionBody;
+    return { result, body, secretName, oauth: true };
+  }
+  const secretName = hint === undefined ? undefined : secretNameFor(input.name);
+  const body = {
+    ...base,
     headers: { ...hint?.headers },
     query: { ...hint?.query },
     fields:
@@ -137,13 +190,13 @@ export function importOpenApiConnection(input: {
         ? {}
         : { [hint.field]: { project: secretName } },
   } as HttpConnectionBody;
-  return { result, body, secretName };
+  return { result, body, secretName, oauth: false };
 }
 
 /** What the import printed: counts, warnings, dropped items, hints, next step. */
 export function importedConnectionLines(
   imported: ImportedConnectionFile,
-  input: { name: string; out: string },
+  input: { name: string; out: string; scarnBaseUrl?: string },
 ): string[] {
   const { result, secretName } = imported;
   const count = result.operations.length;
@@ -174,7 +227,12 @@ export function importedConnectionLines(
     );
   }
   lines.push("");
-  if (secretName === undefined) {
+  if (imported.oauth) {
+    lines.push(
+      `It signs in with OAuth 2. Register Scarn as a confidential client (authorization code) with the provider, then in ${input.out} replace ${OAUTH_CLIENT_ID_PLACEHOLDER} with the client ID and save the client secret as the project secret ${secretName ?? ""} (project settings → Secrets).`,
+      `The provider must allow these redirect URIs: ${input.scarnBaseUrl === undefined ? "<Scarn API URL>/api/oauth/mcp/callback" : httpOAuthRedirectUri(input.scarnBaseUrl)} (web sign-in) and ${HTTP_OAUTH_LOOPBACK_REDIRECT_URI} on any port (CLI sign-in).`,
+    );
+  } else if (secretName === undefined) {
     lines.push(
       `No sign-in suggestion could be pre-filled: set headers or query templates and fields in ${input.out} before saving.`,
     );
@@ -184,7 +242,7 @@ export function importedConnectionLines(
     );
   }
   lines.push(
-    `Review the operations in ${input.out}, then save it with \`scarn connections http save ${input.name} --file ${input.out}\`.`,
+    `Review the operations in ${input.out}, then save it with \`scarn connections http save ${input.name} --file ${input.out}\`${imported.oauth ? ` and sign in with \`scarn connections connect ${input.name}\`` : ""}.`,
   );
   return lines;
 }

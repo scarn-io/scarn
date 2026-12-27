@@ -1,12 +1,12 @@
 ---
 title: Connect any HTTP API
-description: Serve a plain HTTP API's endpoints to agents as MCP tools, with its key kept in project secrets
+description: Serve a plain HTTP API's endpoints to agents as MCP tools, signed in with a key from project secrets or with OAuth 2
 ---
 
 An HTTP connection lets steps call a plain HTTP API that has no MCP server.
 You list the API's endpoints (its **operations**). Scarn serves each one to
 agents as an MCP tool, sends the request and adds the API key from a project
-secret. The key stays on Scarn's servers, like every other
+secret or an OAuth 2 sign-in. The key stays on Scarn's servers, like every other
 [MCP connection](/scarn/connections/). Workers never see it.
 
 To the agent, an HTTP connection looks like any other MCP server. A step
@@ -29,7 +29,8 @@ You can still make an HTTP connection to the same API, for example for an
 endpoint its MCP server lacks. When the base URL belongs to a connector in the
 catalog, Scarn suggests that connector, but still saves your connection.
 
-Only API keys are supported for now, sent in a header or in the query string.
+An HTTP connection signs in with an API key, sent in a header or in the query
+string, or with [OAuth 2](#oauth-2).
 
 ## Before you start
 
@@ -201,8 +202,12 @@ sends nothing to Scarn. Review the file, then save it with
   or short description is flagged so you can write a better one.
 - **Sign-in.** The spec's `securitySchemes` suggest the key's header or query
   template. The first suggestion that works is filled in, reading the project
-  secret `<NAME>_API_KEY`. Rename that secret if you want. OAuth 2 is listed
-  but isn't supported yet.
+  secret `<NAME>_API_KEY`. Rename that secret if you want. When the spec has
+  no key but has an OAuth 2 `authorizationCode` flow, the file signs in with
+  [OAuth 2](#oauth-2) instead, with the flow's URLs and scopes, the client ID
+  `YOUR_CLIENT_ID` and the client secret `<NAME>_CLIENT_SECRET`. Pass
+  `--auth oauth` to prefer OAuth 2 when the spec has both, or `--auth key` to
+  keep the key. Other OAuth 2 flows are listed but can't be used.
 - **What's left out.** Non-JSON request bodies, cookie and credential
   parameters, callbacks, remote `$ref`s and every server other than the base
   URL are left out, and each one is listed. Recursive schemas are shortened at
@@ -214,12 +219,106 @@ sends nothing to Scarn. Review the file, then save it with
 1. Open the project's **Settings** and go to **Connections**.
 2. Click **Add connection**, then **Add a custom connection**, then
    **HTTP API**.
-3. Fill in the name, label and base URL, add the operations, and write the key's
-   header or query templates. Pick the project secret each `{field}` reads.
-4. Leave **Read-only** on unless steps need to write, and save.
+3. Fill in the name, label and base URL, and add the operations.
+4. Under **Sign-in**, choose **API key** and write the key's header or query
+   templates, picking the project secret each `{field}` reads. Or choose
+   **OAuth 2** and fill in its settings (see [OAuth 2](#oauth-2)).
+5. Leave **Read-only** on unless steps need to write, and save. An OAuth 2
+   connection then shows a **Sign in** button.
 
 Each saved operation can be tried from the form, as
 `scarn connections http test` does.
+
+## OAuth 2
+
+Use OAuth 2 when the API signs in with an account instead of a key. Scarn
+signs in with the authorization code flow and PKCE, as a confidential client
+you register with the provider, and sends the access token as
+`Authorization: Bearer <token>` on every call. The connection has no key:
+`headers`, `query` and `fields` stay empty.
+
+In the connection file, `oauth` takes the place of the key:
+
+```json
+{
+  "baseUrl": "https://api.acme.example/v1",
+  "operations": [],
+  "oauth": {
+    "authorizationUrl": "https://auth.acme.example/oauth/authorize",
+    "tokenUrl": "https://auth.acme.example/oauth/token",
+    "revocationUrl": "https://auth.acme.example/oauth/revoke",
+    "scopes": ["invoices:read", "offline_access"],
+    "authorizeParams": { "prompt": "consent" },
+    "client": {
+      "clientId": "scarn-acme",
+      "clientSecret": { "project": "ACME_CLIENT_SECRET" }
+    }
+  }
+}
+```
+
+| Field                 | Required | Description                                                                                                                                    |
+| --------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `authorizationUrl`    | Yes      | Where you sign in and consent                                                                                                                  |
+| `tokenUrl`            | Yes      | Where Scarn exchanges the code and refreshes tokens                                                                                            |
+| `revocationUrl`       | No       | Where Scarn revokes the token when you disconnect                                                                                              |
+| `scopes`              | No       | The scopes to ask for. In settings, separate them with spaces or commas                                                                        |
+| `authorizeParams`     | No       | Extra authorization request parameters, such as `prompt` or `audience`, at most 20. Not the ones the flow sets itself (see below)              |
+| `client.clientId`     | Yes      | The client ID the provider gave you                                                                                                            |
+| `client.clientSecret` | Yes      | The project secret that holds the client secret, such as `{ "project": "ACME_CLIENT_SECRET" }`. Save the secret first, or paste it in settings |
+
+Every URL must be public `https`, with no query string, fragment or
+credentials. `authorizeParams` can't set `response_type`, `client_id`,
+`redirect_uri`, `state`, `code_challenge`, `code_challenge_method`,
+`resource` or `scope`. A connection that has signed in can't change its base
+URL or OAuth settings until it is disconnected.
+
+### Register Scarn with the provider
+
+Create a confidential (web) OAuth client with the authorization code grant,
+and allow two redirect URIs:
+
+- `<Scarn URL>/api/oauth/mcp/callback`, for signing in from the web app. The
+  OAuth 2 settings in the form show the exact URI for your server.
+- `http://127.0.0.1/callback`, on any port, for signing in with the CLI. If
+  the provider can't allow any port, allow `http://127.0.0.1:28418/callback`.
+
+Then save the client secret as a project secret and put the client ID in the
+connection.
+
+### Sign in
+
+Saving an OAuth 2 connection doesn't sign it in, and it serves nothing until
+someone does. Whoever signs in lends their account to every step in the
+project that uses the connection.
+
+- **Web app:** after saving, click **Sign in to Acme** (the button names the
+  connection's label). The provider opens in a new tab. Finish there, come
+  back, and the dialog shows **Connected**. To sign in again later, open the
+  connection from **Connections**, click **Reconnect acme**, then
+  **Reconnect to Acme**. **Edit acme** changes its settings.
+- **CLI:** run `scarn connections connect <name>`. It opens the provider in
+  your browser and waits for the redirect on your machine.
+
+### Refresh, reconnect and revoke
+
+Scarn refreshes the access token before it expires, when the provider issued
+a refresh token. When the API answers a call with 401, Scarn refreshes once
+and resends the request. A second 401, or a 401 for a token that can't be
+refreshed, moves the connection to **Needs reconnecting** with the reason
+`token_rejected`. Calls fail with a message to reconnect until someone signs
+in again, from the web app or with `scarn connections connect <name>`.
+
+Disconnecting deletes the tokens and, when the connection has a
+`revocationUrl`, asks the provider to revoke them.
+
+Some providers issue no refresh token, or no `expires_in`:
+
+- **No refresh token:** the access token is used until the API rejects it.
+  Then the connection needs reconnecting. Ask for a scope such as
+  `offline_access` if the provider offers one.
+- **No expiry:** the token is treated as valid until the API rejects it or
+  the connection's reconnect-by date, 180 days after signing in.
 
 ## Use the connection in a step
 

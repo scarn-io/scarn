@@ -179,6 +179,52 @@ test("the auth suggestion can be left off the key", async () => {
   );
 });
 
+test("an OAuth 2 authorization code suggestion switches the form to OAuth 2", async () => {
+  const view = await openNew();
+  upload(
+    view,
+    JSON.stringify(
+      petstore({
+        components: {
+          securitySchemes: {
+            oauth: {
+              type: "oauth2",
+              flows: {
+                authorizationCode: {
+                  authorizationUrl: "https://auth.pets.example/authorize",
+                  tokenUrl: "https://auth.pets.example/token",
+                  scopes: { "pets:read": "Read pets", "pets:write": "Write" },
+                },
+              },
+            },
+          },
+        },
+      }),
+    ),
+  );
+  const review = await waitFor(() =>
+    within(dialog(view).getByRole("region", { name: "Import review" })),
+  );
+  expect(review.getByLabelText(/Sign in with oauth \(OAuth 2/)).toBeTruthy();
+  fireEvent.click(review.getByRole("button", { name: "Use these operations" }));
+  await waitFor(() => {
+    expect(dialog(view).getByText(/Replaced the operations/)).toBeTruthy();
+  });
+  const oauth = within(
+    dialog(view).getByRole("group", { name: "OAuth 2 settings" }),
+  );
+  expect(oauth.getByLabelText<HTMLInputElement>("Authorize URL").value).toBe(
+    "https://auth.pets.example/authorize",
+  );
+  expect(oauth.getByLabelText<HTMLInputElement>("Token URL").value).toBe(
+    "https://auth.pets.example/token",
+  );
+  expect(oauth.getByLabelText<HTMLInputElement>("Scopes").value).toBe(
+    "pets:read pets:write",
+  );
+  expect(dialog(view).queryByRole("group", { name: "Headers" })).toBeNull();
+});
+
 test("a YAML spec is read too", async () => {
   const view = await openNew();
   upload(

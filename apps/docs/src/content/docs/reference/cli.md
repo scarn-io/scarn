@@ -557,7 +557,7 @@ scarn connections list
 
 ### `scarn connections connect <name>`
 
-Sign a connection in through your browser. The CLI listens for the sign-in redirect on your machine, and Scarn finishes the sign-in and stores the access; the CLI never sees a token. Needs `secrets:write`.
+Sign a connection in through your browser, including an [OAuth 2 HTTP connection](/scarn/connections/http-apis/#oauth-2) saved with `connections http save`. The CLI listens for the sign-in redirect on your machine, and Scarn finishes the sign-in and stores the access; the CLI never sees a token. Needs `secrets:write`.
 
 ```bash
 scarn connections connect linear
@@ -653,7 +653,7 @@ datadog (Datadog): method token, reads DD_ACCESS_TOKEN
 
 ### `scarn connections http save <name>`
 
-Save an HTTP connection: a plain HTTP API that runs call through the relay as MCP tools. `--file` is a JSON file shaped like the API body: `label`, `baseUrl` (public https), `operations` (each served as a tool), `requestTool` (offer the generic `http_request` tool, default `false`), `readOnly` (serve only operations that don't change data, default `true`), `headers` and/or `query` templates whose `{field}` placeholders each read the project secret `fields` names (`{ "token": { "project": "ACME_TOKEN" } }`). The file is checked before anything is sent and never holds a value. It prints advice that doesn't block saving (short descriptions, more than 40 operations), a note when the key goes in the URL where the provider may log it, and a catalog connector for the same API if there is one. Saving again replaces it. Needs the `settings:write` and `secrets:write` permissions.
+Save an HTTP connection: a plain HTTP API that runs call through the relay as MCP tools. `--file` is a JSON file shaped like the API body: `label`, `baseUrl` (public https), `operations` (each served as a tool), `requestTool` (offer the generic `http_request` tool, default `false`), `readOnly` (serve only operations that don't change data, default `true`), `headers` and/or `query` templates whose `{field}` placeholders each read the project secret `fields` names (`{ "token": { "project": "ACME_TOKEN" } }`), or instead of a key, `oauth` settings (authorize and token URLs, optional revocation URL, scopes, extra authorize parameters, and the client ID with the project secret holding the client secret; see [OAuth 2](/scarn/connections/http-apis/#oauth-2)). The file is checked before anything is sent and never holds a value. It prints advice that doesn't block saving (short descriptions, more than 40 operations), a note when the key goes in the URL where the provider may log it, and a catalog connector for the same API if there is one. For an OAuth 2 connection it refuses a client ID still set to `YOUR_CLIENT_ID`, prints the OAuth settings, the redirect URIs the provider must allow (`<Scarn URL>/api/oauth/mcp/callback` for the web app, `http://127.0.0.1/callback` on any port for the CLI) and says to sign in next with [`connections connect <name>`](#scarn-connections-connect-name); the connection serves nothing until then. Saving again replaces it. Needs the `settings:write` and `secrets:write` permissions.
 
 ```bash
 scarn connections http save acme --file acme.http.json
@@ -684,20 +684,21 @@ scarn connections http test acme get_invoice --input '{"invoiceId":"in_1"}'
 
 ### `scarn connections http import-openapi <spec>`
 
-Turn an OpenAPI 3.0 or 3.1 spec (a file or an https URL, JSON or YAML) into a connection file for [`connections http save`](#scarn-connections-http-save-name). Each operation's tool name is its `operationId` in snake_case. The file is read-only, has `requestTool: false`, and fills in the first usable sign-in suggestion from the spec's `securitySchemes`, reading the placeholder project secret `<NAME>_API_KEY`. It prints how many operations it imported, warnings (such as short descriptions), what it left out (non-JSON bodies, cookie and credential parameters, callbacks, remote `$ref`s, other servers), the sign-in suggestions and the `save` command to run next. A spec with more than 40 operations needs `--tag` or `--operation`; without one it lists operations by tag and exits with `connection_definition_invalid`, writing nothing. Swagger 2.0 specs must be converted first. Nothing is sent to Scarn. See [Import from OpenAPI](/scarn/connections/http-apis/#import-from-openapi).
+Turn an OpenAPI 3.0 or 3.1 spec (a file or an https URL, JSON or YAML) into a connection file for [`connections http save`](#scarn-connections-http-save-name). Each operation's tool name is its `operationId` in snake_case. The file is read-only, has `requestTool: false`, and fills in the first usable sign-in suggestion from the spec's `securitySchemes`, reading the placeholder project secret `<NAME>_API_KEY`. When the spec has no usable key but has an OAuth 2 `authorizationCode` flow (or with `--auth oauth`), the file signs in with OAuth 2 instead: the flow's URLs and scopes, client ID `YOUR_CLIENT_ID` to replace, and client secret project secret `<NAME>_CLIENT_SECRET`; the output then says how to register the client, the redirect URIs to allow, and to sign in with `connections connect` after saving. It prints how many operations it imported, warnings (such as short descriptions), what it left out (non-JSON bodies, cookie and credential parameters, callbacks, remote `$ref`s, other servers), the sign-in suggestions and the `save` command to run next. A spec with more than 40 operations needs `--tag` or `--operation`; without one it lists operations by tag and exits with `connection_definition_invalid`, writing nothing. Swagger 2.0 specs must be converted first. Nothing is sent to Scarn. See [Import from OpenAPI](/scarn/connections/http-apis/#import-from-openapi).
 
 ```bash
 scarn connections http import-openapi openapi.yaml --name acme --tag billing --tag invoices
 ```
 
-| Flag                      | Default            | Description                                                              |
-| ------------------------- | ------------------ | ------------------------------------------------------------------------ |
-| `--name <name>`           | required           | The connection's name; sets the default file name and the secret's name  |
-| `--tag <tag>`             | —                  | Import only operations with this tag (repeatable; `(untagged)` for none) |
-| `--operation <id>`        | —                  | Import only this `operationId` or tool name (repeatable)                 |
-| `--server <index \| url>` | first https server | The base URL: an index into the spec's `servers`, or a URL               |
-| `--out <file>`            | `<name>.http.json` | Where to write the connection file                                       |
-| `--json`                  | `false`            | Print the import result (operations, dropped items, auth hints) as JSON  |
+| Flag                      | Default            | Description                                                                                  |
+| ------------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| `--name <name>`           | required           | The connection's name; sets the default file name and the secret's name                      |
+| `--tag <tag>`             | —                  | Import only operations with this tag (repeatable; `(untagged)` for none)                     |
+| `--operation <id>`        | —                  | Import only this `operationId` or tool name (repeatable)                                     |
+| `--server <index \| url>` | first https server | The base URL: an index into the spec's `servers`, or a URL                                   |
+| `--out <file>`            | `<name>.http.json` | Where to write the connection file                                                           |
+| `--auth <key \| oauth>`   | key, else OAuth 2  | Which sign-in to fill in; `oauth` fails when the spec has no OAuth 2 authorization code flow |
+| `--json`                  | `false`            | Print the import result (operations, dropped items, auth hints) as JSON                      |
 
 ---
 

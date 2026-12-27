@@ -21,6 +21,10 @@ import {
   type IntegrationNotice,
 } from "./integration-capability";
 import { HttpConnectionForm } from "./http-connection-form";
+import {
+  HttpOAuthConnectStep,
+  isOAuthHttpConnection,
+} from "./http-oauth-sign-in";
 import { OpenApiImport } from "./http-openapi-import";
 import { KeyConnectStep } from "./key-connect-step";
 import { McpCapabilityDetails, McpConnectionActions } from "./mcp-capability";
@@ -51,6 +55,7 @@ export function ProjectConnections({
   const router = useRouter();
   const pathname = usePathname();
   const [selected, setSelected] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<IntegrationNotice | null>(null);
   const [updates, setUpdates] = useState<{
     source: ConnectionsInput["mcpConnections"];
@@ -72,6 +77,7 @@ export function ProjectConnections({
   const renderConnect = (context: ConnectContext) => {
     const finish = (callback: () => void) => () => {
       setSelected(null);
+      setEditing(false);
       callback();
     };
     const props = {
@@ -120,7 +126,20 @@ export function ProjectConnections({
         </Stack>
       );
     }
-    if (context.method.type === "apiKey" && connection?.kind === "http") {
+    const oauthHttp = isOAuthHttpConnection(connection) ? connection : null;
+    if (oauthHttp && !editing) {
+      return (
+        <HttpOAuthConnectStep
+          key={oauthHttp.id}
+          {...props}
+          connection={oauthHttp}
+        />
+      );
+    }
+    if (
+      connection?.kind === "http" &&
+      (context.method.type === "apiKey" || oauthHttp)
+    ) {
       return (
         <HttpConnectionForm
           key={connection.id}
@@ -262,22 +281,26 @@ export function ProjectConnections({
                               );
                               if (!method) return;
                               setSelected(connection.id);
+                              setEditing(false);
                               onConnect(method);
                             },
                           }
                         : {})}
                     />
-                    {target.connection.key &&
+                    {(target.connection.key ||
+                      isOAuthHttpConnection(target.connection)) &&
                     !target.connection.suppliedClient ? (
                       <Button
                         onClick={() => {
-                          const method = capability.methods.find(
-                            (item) =>
-                              item.type === "apiKey" &&
-                              item.id === target.connection.key?.method,
+                          const method = capability.methods.find((item) =>
+                            target.connection.key
+                              ? item.type === "apiKey" &&
+                                item.id === target.connection.key.method
+                              : item.type === "popup",
                           );
                           if (!method) return;
                           setSelected(target.connection.id);
+                          setEditing(!target.connection.key);
                           onConnect(method);
                         }}
                       >

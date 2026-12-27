@@ -7,7 +7,10 @@ import type {
 import {
   httpBaseUrlProblems,
   httpOperationSchema,
+  httpOAuthCallbackUrl,
+  httpOAuthProblems,
   httpOperationsProblems,
+  HTTP_OAUTH_LOOPBACK_REDIRECT_URI,
 } from "@scarn/sdk/connectors";
 import { CliError } from "./cli-error";
 
@@ -46,6 +49,20 @@ const PLACEHOLDER = /\{([^{}]*)\}/gu;
 
 const templatesSchema = z.record(z.string().min(1), z.string().min(1));
 
+const secretRefSchema = z.strictObject({ project: z.string().min(1) });
+
+const oauthSchema = z.strictObject({
+  authorizationUrl: z.string().min(1),
+  tokenUrl: z.string().min(1),
+  revocationUrl: z.string().min(1).optional(),
+  scopes: z.array(z.string().min(1)).optional(),
+  authorizeParams: z.record(z.string().min(1), z.string()).optional(),
+  client: z.strictObject({
+    clientId: z.string().min(1),
+    clientSecret: secretRefSchema,
+  }),
+});
+
 const fileSchema = z.strictObject({
   label: z.string().trim().min(1).max(200).optional(),
   baseUrl: z.string().min(1),
@@ -54,11 +71,42 @@ const fileSchema = z.strictObject({
   readOnly: z.boolean().optional(),
   headers: templatesSchema.optional(),
   query: templatesSchema.optional(),
-  fields: z.record(
-    z.string().min(1),
-    z.strictObject({ project: z.string().min(1) }),
-  ),
+  fields: z.record(z.string().min(1), secretRefSchema).optional(),
+  oauth: oauthSchema.optional(),
 });
+
+export { HTTP_OAUTH_LOOPBACK_REDIRECT_URI };
+
+/** The placeholder `import-openapi` writes for the OAuth client ID. */
+export const OAUTH_CLIENT_ID_PLACEHOLDER = "YOUR_CLIENT_ID";
+
+/** The redirect URI a provider must allow for web sign-ins to `scarnBaseUrl`'s Scarn. */
+export const httpOAuthRedirectUri = (scarnBaseUrl: string): string =>
+  httpOAuthCallbackUrl(`${scarnBaseUrl.replace(/\/+$/u, "")}/api`);
+
+function oauthProblems(
+  body: HttpConnectionBody,
+  oauth: z.infer<typeof oauthSchema>,
+): string[] {
+  const keyParts = [
+    Object.keys(body.headers ?? {}).length > 0 ? "headers" : null,
+    Object.keys(body.query ?? {}).length > 0 ? "query" : null,
+    Object.keys(body.fields ?? {}).length > 0 ? "fields" : null,
+  ].filter((part) => part !== null);
+  return [
+    ...(keyParts.length > 0
+      ? [
+          `oauth signs in instead of a key: remove ${keyParts.join(", ")} or remove oauth`,
+        ]
+      : []),
+    ...httpOAuthProblems(oauth),
+    ...(oauth.client.clientId === OAUTH_CLIENT_ID_PLACEHOLDER
+      ? [
+          `oauth.client.clientId is still ${OAUTH_CLIENT_ID_PLACEHOLDER}: set the client ID the provider gave you`,
+        ]
+      : []),
+  ];
+}
 
 const invalid = (source: string, problems: readonly string[]) =>
   new CliError(
@@ -123,10 +171,12 @@ export function parseHttpConnectionFile(
       ),
     );
   }
-  const body = parsed.data;
+  const body: HttpConnectionBody = parsed.data;
   const problems = [
     ...httpBaseUrlProblems(body.baseUrl),
-    ...keyProblems(body),
+    ...(parsed.data.oauth === undefined
+      ? keyProblems(body)
+      : oauthProblems(body, parsed.data.oauth)),
     ...httpOperationsProblems(body.operations, {
       reservedHeaders: Object.keys(body.headers ?? {}),
       reservedQuery: Object.keys(body.query ?? {}),
@@ -137,7 +187,10 @@ export function parseHttpConnectionFile(
 }
 
 /** Lines describing a saved HTTP connection: its tools, key shape and advice; never a value. */
-export function savedHttpConnectionLines(saved: SavedHttpConnection): string[] {
+export function savedHttpConnectionLines(
+  saved: SavedHttpConnection,
+  scarnBaseUrl?: string,
+): string[] {
   const http = saved.http;
   const operations = http?.operations.length ?? 0;
   const queryKeys = Object.keys(saved.query);
@@ -164,7 +217,26 @@ export function savedHttpConnectionLines(saved: SavedHttpConnection): string[] {
       : [
           `Hint: ${saved.suggestedConnector.label} is in the catalog; \`scarn connections set-key ${saved.suggestedConnector.id}\` may serve it better.`,
         ]),
-    `Check a tool with \`scarn connections http test ${saved.name} <tool>\`.`,
+    ...(http?.oauth === undefined
+      ? [
+          `Check a tool with \`scarn connections http test ${saved.name} <tool>\`.`,
+        ]
+      : oauthNextSteps(saved.name, http.oauth, scarnBaseUrl)),
+  ];
+}
+
+function oauthNextSteps(
+  name: string,
+  oauth: NonNullable<NonNullable<SavedHttpConnection["http"]>["oauth"]>,
+  scarnBaseUrl: string | undefined,
+): string[] {
+  const callback =
+    scarnBaseUrl === undefined
+      ? "<Scarn API URL>/api/oauth/mcp/callback"
+      : httpOAuthRedirectUri(scarnBaseUrl);
+  return [
+    `  OAuth 2: ${oauth.authorizationUrl} (client ${oauth.client.clientId}, secret from project secret ${oauth.client.clientSecret.project})${oauth.scopes.length > 0 ? `, scopes ${oauth.scopes.join(" ")}` : ""}`,
+    `Sign in next with \`scarn connections connect ${name}\` (the connection serves nothing until then). The provider must allow the redirect ${HTTP_OAUTH_LOOPBACK_REDIRECT_URI} (any port) for the CLI, and ${callback} for the web app.`,
   ];
 }
 

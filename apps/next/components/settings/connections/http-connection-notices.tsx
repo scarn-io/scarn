@@ -7,7 +7,10 @@ import {
   Switch,
   Typography,
 } from "@mui/material";
-import type { HttpConnectionContract } from "@scarn/api/frontend-contracts";
+import type {
+  HttpConnectionContract,
+  ManagedConnectionContract,
+} from "@scarn/api/frontend-contracts";
 import { httpOperationReadOnly } from "@scarn/sdk/connectors";
 import type { EditableHttpOperation } from "./http-operation-draft";
 
@@ -136,3 +139,16 @@ export function HttpAccessSwitches({
     </Stack>
   );
 }
+
+/** The operations a connection serves now, so only those can be tried. */
+export const servedOperationNames = (
+  connection: ManagedConnectionContract | undefined,
+): Set<string> => {
+  const http = connection?.http;
+  if (!http) return new Set();
+  return new Set(
+    http.operations
+      .filter((operation) => !http.readOnly || httpOperationReadOnly(operation))
+      .map((operation) => operation.name),
+  );
+};

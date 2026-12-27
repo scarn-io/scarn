@@ -6,6 +6,7 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import type { parseOpenApiText } from "@scarn/sdk/connectors";
+import { resolveScarnBaseUrl } from "@scarn/worker";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
 import { CliError } from "../lib/cli-error";
 import { withReporter } from "../lib/command-output";
@@ -50,6 +51,7 @@ type ImportArguments = {
   operation: string[] | undefined;
   server: string | undefined;
   out: string | undefined;
+  auth: "key" | "oauth" | undefined;
   json: boolean;
 };
 
@@ -126,7 +128,10 @@ const saveCommand = (
         allowWrites: args.allowWrites,
       });
       if (args.json) writeJson(saved);
-      else writeText(savedHttpConnectionLines(saved));
+      else
+        writeText(
+          savedHttpConnectionLines(saved, resolveScarnBaseUrl(args.baseUrl)),
+        );
     }),
 });
 
@@ -201,6 +206,11 @@ const importOpenApiCommand = (
         describe:
           "Where to write the connection file (default <name>.http.json)",
       })
+      .option("auth", {
+        choices: ["key", "oauth"] as const,
+        describe:
+          "Which sign-in to pre-fill: an API key or bearer token, or OAuth 2 (default: a key when the spec has one, else OAuth 2)",
+      })
       .option("json", {
         type: "boolean",
         default: false,
@@ -219,13 +229,20 @@ const importOpenApiCommand = (
           operationIds: args.operation ?? [],
           server: serverOption(args.server),
         },
+        ...(args.auth === undefined ? {} : { auth: args.auth }),
         parseYaml: (yaml) =>
           Bun.YAML.parse(yaml) as ReturnType<typeof parseOpenApiText>,
       });
       await writeFile(out, `${JSON.stringify(imported.body, null, 2)}\n`);
       if (args.json) writeJson({ file: out, ...imported.result });
       else
-        writeText(importedConnectionLines(imported, { name: args.name, out }));
+        writeText(
+          importedConnectionLines(imported, {
+            name: args.name,
+            out,
+            scarnBaseUrl: resolveScarnBaseUrl(),
+          }),
+        );
     }),
 });
 

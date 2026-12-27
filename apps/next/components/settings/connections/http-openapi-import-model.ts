@@ -107,7 +107,19 @@ export const editableOperations = (
 ): EditableHttpOperation[] =>
   structuredClone(operations) as unknown as EditableHttpOperation[];
 
-/** The first sign-in suggestion that can fill the key's templates. */
+/** An OAuth 2 suggestion with the authorization code flow's URLs. */
+export type OAuthAuthHint = OpenApiAuthHint & {
+  oauth2: { authorizationUrl: string; tokenUrl: string };
+};
+
+export const isOAuthAuthHint = (hint: OpenApiAuthHint): hint is OAuthAuthHint =>
+  hint.oauth2?.authorizationUrl !== undefined &&
+  hint.oauth2.tokenUrl !== undefined;
+
+/**
+ * The sign-in suggestion the form can apply: the first that fills the key's
+ * templates, else the first OAuth 2 authorization code flow.
+ */
 export const usableAuthHint = (
   hints: readonly OpenApiAuthHint[],
 ): OpenApiAuthHint | undefined =>
@@ -115,7 +127,7 @@ export const usableAuthHint = (
     (hint) =>
       hint.field !== undefined &&
       Object.keys({ ...hint.headers, ...hint.query }).length > 0,
-  );
+  ) ?? hints.find(isOAuthAuthHint);
 
 export const DROPPED_KIND_LABELS: Record<string, string> = {
   operation: "Operation",

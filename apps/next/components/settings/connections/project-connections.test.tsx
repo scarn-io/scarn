@@ -39,6 +39,12 @@ const flow = (name: string) => (props: ConnectContext & { connection?: ManagedCo
 void mock.module("./oauth-connect-step", () => ({ OAuthConnectStep: flow("install") }));
 void mock.module("./mcp-oauth-connect-step", () => ({ McpOAuthConnectStep: flow("mcp") }));
 void mock.module("./key-connect-step", () => ({ KeyConnectStep: flow("key") }));
+void mock.module("./http-oauth-sign-in", () => ({
+  HttpOAuthConnectStep: flow("http-oauth"),
+  HttpOAuthSignIn: () => <div>http sign-in</div>,
+  isOAuthHttpConnection: (connection?: ManagedConnectionContract) =>
+    connection?.kind === "http" && !!connection.http?.oauth,
+}));
 void mock.module("./token-connect-step", () => ({ TokenConnectStep: flow("token") }));
 void mock.module("./custom-mcp-connect-step", () => ({
   CustomMcpConnectStep: () => <div>custom headers</div>,

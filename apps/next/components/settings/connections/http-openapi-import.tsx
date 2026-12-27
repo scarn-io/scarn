@@ -21,6 +21,7 @@ import {
   editableOperations,
   listSpecOperations,
   readSpecText,
+  isOAuthAuthHint,
   usableAuthHint,
   type SpecOperation,
 } from "./http-openapi-import-model";
@@ -146,10 +147,18 @@ export function OpenApiImport({
     if (seam.baseUrl.trim() === "") seam.setBaseUrl(result.baseUrl);
     const hint = usableAuthHint(result.authHints);
     if (options.applyAuth && hint) {
-      seam.setKeyTemplates({
-        headers: hint.headers ?? {},
-        query: hint.query ?? {},
-      });
+      if (isOAuthAuthHint(hint)) {
+        seam.setOAuth({
+          authorizationUrl: hint.oauth2.authorizationUrl,
+          tokenUrl: hint.oauth2.tokenUrl,
+          scopes: hint.oauth2.scopes,
+        });
+      } else {
+        seam.setKeyTemplates({
+          headers: hint.headers ?? {},
+          query: hint.query ?? {},
+        });
+      }
     }
     setApplied(
       `${mode === "replace" ? "Replaced the operations with" : "Added"} ${String(operations.length)} imported operation${operations.length === 1 ? "" : "s"}. Review them, then save the connection.`,

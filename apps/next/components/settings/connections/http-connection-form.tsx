@@ -10,29 +10,24 @@ import {
   DialogTitle,
   Stack,
   TextField,
-  Typography,
 } from "@mui/material";
 import type {
   HttpConnectionContract,
   ManagedConnectionContract,
 } from "@scarn/api/frontend-contracts";
+import { httpBaseUrlProblems } from "@scarn/sdk/connectors";
 import {
-  httpBaseUrlProblems,
-  httpOperationReadOnly,
-} from "@scarn/sdk/connectors";
-import {
-  KeyFieldInput,
   keyFieldDraftsComplete,
-  newSecretName,
   saveDraftSecrets,
   useProjectSecretNames,
-  type KeyFieldDraft,
   type KeyFieldDrafts,
 } from "../project-mcp-key-connection";
 import { saveHttpConnection } from "./http-connection-client";
 import {
   DEFAULT_HEADER_ROWS,
-  TemplateRows,
+  FIELD_NAME_PATTERN,
+  HttpKeyFields,
+  keyDraftFor,
   rowsFrom,
   rowsToRecord,
   templateFieldNames,
@@ -40,15 +35,30 @@ import {
   type TemplateRow,
 } from "./http-key-templates";
 import type { EditableHttpOperation } from "./http-operation-draft";
-import { HttpAccessSwitches, HttpSaveOutcome } from "./http-connection-notices";
+import {
+  HttpAccessSwitches,
+  HttpSaveOutcome,
+  servedOperationNames,
+} from "./http-connection-notices";
+import {
+  CLIENT_SECRET_FIELD,
+  HttpAuthChoice,
+  HttpOAuthSettings,
+  oauthBody,
+  oauthDraftComplete,
+  oauthDraftFrom,
+  type HttpAuthKind,
+  type OAuthDraft,
+} from "./http-oauth-settings";
+import { HttpOAuthSignIn, isOAuthHttpConnection } from "./http-oauth-sign-in";
 import { HttpOperationsEditor } from "./http-operations-editor";
 
 const CONNECTION_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
-const FIELD_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/u;
 
 /**
  * Lets a caller (e.g. an OpenAPI import) put operations into the form, fill
- * the base URL, and replace the key's header and query templates.
+ * the base URL, and replace the key's header and query templates or switch
+ * to OAuth 2 with the spec's URLs and scopes.
  */
 export type HttpOperationsSeam = {
   operations: readonly EditableHttpOperation[];
@@ -60,40 +70,19 @@ export type HttpOperationsSeam = {
     headers: Readonly<Record<string, string>>;
     query: Readonly<Record<string, string>>;
   }) => void;
+  setOAuth: (oauth: {
+    authorizationUrl: string;
+    tokenUrl: string;
+    scopes: readonly string[];
+  }) => void;
   disabled: boolean;
-};
-
-const draftFor = (
-  field: string,
-  connection: ManagedConnectionContract | undefined,
-): KeyFieldDraft => {
-  const existing = connection?.key?.fields[field]?.project;
-  return existing
-    ? { source: "existing", secretName: existing }
-    : {
-        source: "new",
-        secretName: newSecretName({ name: field, env: "" }),
-        value: "",
-      };
-};
-
-/** The operations a connection serves now, so only those can be tried. */
-const servedNames = (
-  connection: ManagedConnectionContract | undefined,
-): Set<string> => {
-  const http = connection?.http;
-  if (!http) return new Set();
-  return new Set(
-    http.operations
-      .filter((operation) => !http.readOnly || httpOperationReadOnly(operation))
-      .map((operation) => operation.name),
-  );
 };
 
 /**
  * Adds a custom HTTP connection (ADR 0040), or changes `connection` (its
- * name is then fixed): base URL, operations, the key's header and query
- * templates with a project secret per `{field}`, and the read-only switch.
+ * name is then fixed): base URL, operations, how it signs in (a key's header
+ * and query templates with a project secret per `{field}`, or OAuth 2
+ * settings, then a sign-in once saved), and the read-only switch.
  * `initialOperations` and `renderOperationsActions` are the seam for
  * importing operations from elsewhere.
  */
@@ -130,6 +119,10 @@ export function HttpConnectionForm({
     rowsFrom(connection?.key?.query),
   );
   const [drafts, setDrafts] = useState<KeyFieldDrafts>({});
+  const [auth, setAuth] = useState<HttpAuthKind>(http?.oauth ? "oauth" : "key");
+  const [oauth, setOAuth] = useState<OAuthDraft>(() =>
+    oauthDraftFrom(http?.oauth),
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
@@ -138,28 +131,29 @@ export function HttpConnectionForm({
 
   const current = saved ?? connection;
   const fieldNames = templateFieldNames([...headers, ...query]);
-  const badFields = fieldNames.filter(
-    (field) => !FIELD_NAME_PATTERN.test(field),
-  );
   const shownDrafts: KeyFieldDrafts = Object.fromEntries(
     fieldNames.map((field) => [
       field,
-      drafts[field] ?? draftFor(field, connection),
+      drafts[field] ?? keyDraftFor(field, connection),
     ]),
   );
   const nameValid = CONNECTION_NAME_PATTERN.test(name);
   const baseUrlValid = httpBaseUrlProblems(baseUrl.trim()).length === 0;
-  const canSave =
-    nameValid &&
-    baseUrlValid &&
-    operations.length > 0 &&
+  const keyValid =
     headers.length + query.length > 0 &&
     templateRowsValid(headers, "header") &&
     templateRowsValid(query, "query") &&
     fieldNames.length > 0 &&
-    badFields.length === 0 &&
+    fieldNames.every((field) => FIELD_NAME_PATTERN.test(field)) &&
     secretNames.names !== null &&
     keyFieldDraftsComplete(shownDrafts, secretNames.names);
+  const canSave =
+    nameValid &&
+    baseUrlValid &&
+    operations.length > 0 &&
+    (auth === "oauth"
+      ? oauthDraftComplete(oauth, secretNames.names)
+      : keyValid);
 
   const seam: HttpOperationsSeam = {
     operations,
@@ -172,6 +166,16 @@ export function HttpConnectionForm({
     setKeyTemplates: (templates) => {
       setHeaders(rowsFrom(templates.headers));
       setQuery(rowsFrom(templates.query));
+      setAuth("key");
+    },
+    setOAuth: (settings) => {
+      setOAuth((draft) => ({
+        ...draft,
+        authorizationUrl: settings.authorizationUrl,
+        tokenUrl: settings.tokenUrl,
+        scopes: settings.scopes.join(" "),
+      }));
+      setAuth("oauth");
     },
     disabled: isSaving,
   };
@@ -183,12 +187,17 @@ export function HttpConnectionForm({
     setIsSaving(true);
     try {
       const secrets = await saveDraftSecrets(projectId, {
-        drafts: shownDrafts,
+        drafts:
+          auth === "oauth"
+            ? { [CLIENT_SECRET_FIELD]: oauth.clientSecret }
+            : shownDrafts,
         onSecretCreated: (field, secretName) => {
-          setDrafts((items) => ({
-            ...items,
-            [field]: { source: "existing", secretName },
-          }));
+          const draft = { source: "existing", secretName } as const;
+          if (auth === "oauth") {
+            setOAuth((items) => ({ ...items, clientSecret: draft }));
+          } else {
+            setDrafts((items) => ({ ...items, [field]: draft }));
+          }
           secretNames.add(secretName);
         },
       });
@@ -202,9 +211,21 @@ export function HttpConnectionForm({
         operations,
         requestTool,
         readOnly,
-        headers: rowsToRecord(headers),
-        query: rowsToRecord(query),
-        fields: secrets.fields,
+        ...(auth === "oauth"
+          ? {
+              headers: {},
+              query: {},
+              fields: {},
+              oauth: oauthBody(
+                oauth,
+                secrets.fields[CLIENT_SECRET_FIELD]?.project ?? "",
+              ),
+            }
+          : {
+              headers: rowsToRecord(headers),
+              query: rowsToRecord(query),
+              fields: secrets.fields,
+            }),
       });
       if (!result.ok) {
         setError(result.message);
@@ -235,9 +256,12 @@ export function HttpConnectionForm({
             saved={saved}
             keyRejectedAt={current?.keyRejectedAt}
           />
+          {saved && isOAuthHttpConnection(saved) ? (
+            <HttpOAuthSignIn projectId={projectId} connection={saved} />
+          ) : null}
           <DialogContentText>
             For an HTTP API without an MCP server. Each operation becomes a
-            tool; Scarn sends the requests and adds the key.
+            tool; Scarn sends the requests and signs them in.
           </DialogContentText>
           <TextField
             size="small"
@@ -281,12 +305,16 @@ export function HttpConnectionForm({
             projectId={projectId}
             operations={operations}
             onChange={setOperations}
-            problemsOptions={{
-              reservedHeaders: headers.map((row) => row.name.trim()),
-              reservedQuery: query.map((row) => row.name.trim()),
-            }}
+            problemsOptions={
+              auth === "oauth"
+                ? { reservedHeaders: ["Authorization"], reservedQuery: [] }
+                : {
+                    reservedHeaders: headers.map((row) => row.name.trim()),
+                    reservedQuery: query.map((row) => row.name.trim()),
+                  }
+            }
             tryConnectionName={current?.http ? current.name : null}
-            tryable={servedNames(current)}
+            tryable={servedOperationNames(current)}
             disabled={isSaving}
           />
           <HttpAccessSwitches
@@ -297,56 +325,32 @@ export function HttpConnectionForm({
             onReadOnlyChange={setReadOnly}
             onRequestToolChange={setRequestTool}
           />
-          <TemplateRows
-            kind="header"
-            rows={headers}
-            disabled={isSaving}
-            onChange={setHeaders}
-          />
-          <TemplateRows
-            kind="query"
-            rows={query}
-            disabled={isSaving}
-            onChange={setQuery}
-          />
-          {query.length > 0 ? (
-            <Alert severity="warning">
-              A key in the URL may end up in the provider&apos;s access logs.
-              Use a header if the API accepts one.
-            </Alert>
-          ) : null}
-          {badFields.length > 0 ? (
-            <Typography variant="caption" color="error">
-              Field names start with a letter and use letters, digits and
-              underscores: {badFields.join(", ")}
-            </Typography>
-          ) : fieldNames.length === 0 ? (
-            <Typography variant="caption" color="text.secondary">
-              Name at least one field in a template, like{" "}
-              <code>{"{token}"}</code>.
-            </Typography>
-          ) : null}
-          {fieldNames
-            .filter((field) => FIELD_NAME_PATTERN.test(field))
-            .map((field) => {
-              const draft = shownDrafts[field];
-              if (!draft) return null;
-              return (
-                <KeyFieldInput
-                  key={field}
-                  field={{ name: field, label: field, env: "" }}
-                  draft={draft}
-                  secretNames={secretNames.names}
-                  disabled={isSaving}
-                  onChange={(next) => {
-                    setDrafts((items) => ({ ...items, [field]: next }));
-                  }}
-                />
-              );
-            })}
+          <HttpAuthChoice value={auth} disabled={isSaving} onChange={setAuth} />
+          {auth === "oauth" ? (
+            <HttpOAuthSettings
+              draft={oauth}
+              secretNames={secretNames.names}
+              disabled={isSaving}
+              onChange={setOAuth}
+            />
+          ) : (
+            <HttpKeyFields
+              headers={headers}
+              query={query}
+              drafts={shownDrafts}
+              secretNames={secretNames.names}
+              disabled={isSaving}
+              onHeadersChange={setHeaders}
+              onQueryChange={setQuery}
+              onDraftChange={(field, next) => {
+                setDrafts((items) => ({ ...items, [field]: next }));
+              }}
+            />
+          )}
           <Alert severity="warning">
-            The secrets are sent to this API on every call. Anyone who can run
-            steps in this project will be able to act there with them.
+            {auth === "oauth"
+              ? "Scarn sends the signed-in account's token to this API on every call. Anyone who can run steps in this project will be able to act there as that account."
+              : "The secrets are sent to this API on every call. Anyone who can run steps in this project will be able to act there with them."}
           </Alert>
           <Alert severity="info">
             API responses are data, but they can contain text meant to steer the

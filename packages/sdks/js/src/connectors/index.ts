@@ -7,6 +7,7 @@ export * from "./define-connector";
 export * from "./http-connector";
 export * from "./http-operations";
 export * from "./http-urls";
+export * from "./http-oauth";
 export * from "./openapi-import";
 export * from "./catalog-ids";
 export * from "./connector-catalog";
