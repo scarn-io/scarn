@@ -233,7 +233,7 @@ export function httpOperationProblems(
       );
     }
     const lower = name.toLowerCase();
-    if (FORBIDDEN_HEADERS.has(lower) || AUTH_HEADER_PATTERN.test(lower)) {
+    if (isConnectionOwnedHeader(name)) {
       problems.push(
         `params.header.${name}: credentials and transport headers come from the connection, not the operation`,
       );
@@ -379,7 +379,14 @@ export function httpOperationTool(operation: HttpOperation): HttpOperationTool {
   };
 }
 
-function isStructuredSchema(schema: JsonSchema | undefined): boolean {
+/** Whether a header is the connection's to set (credentials, transport), never an operation's. */
+export function isConnectionOwnedHeader(name: string): boolean {
+  const lower = name.toLowerCase();
+  return FORBIDDEN_HEADERS.has(lower) || AUTH_HEADER_PATTERN.test(lower);
+}
+
+/** Whether a schema describes an object or array rather than a scalar. */
+export function isStructuredSchema(schema: JsonSchema | undefined): boolean {
   if (typeof schema !== "object") return false;
   const types = Array.isArray(schema.type) ? schema.type : [schema.type];
   return (

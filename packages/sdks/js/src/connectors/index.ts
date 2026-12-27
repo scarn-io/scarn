@@ -6,6 +6,7 @@
 export * from "./define-connector";
 export * from "./http-operations";
 export * from "./http-urls";
+export * from "./openapi-import";
 export * from "./catalog-ids";
 export * from "./connector-catalog";
 export * from "./machine-overrides";

@@ -1,0 +1,53 @@
+{
+  "ok": false,
+  "code": "needs_filter",
+  "message": "The spec has 102 operations; pick at most 100 (ideally 40 or fewer) by tag or operation ID",
+  "tags": [
+    {
+      "name": "utility",
+      "count": 3
+    },
+    {
+      "name": "pokemon",
+      "count": 32
+    },
+    {
+      "name": "berries",
+      "count": 6
+    },
+    {
+      "name": "contests",
+      "count": 6
+    },
+    {
+      "name": "encounters",
+      "count": 7
+    },
+    {
+      "name": "evolution",
+      "count": 6
+    },
+    {
+      "name": "games",
+      "count": 8
+    },
+    {
+      "name": "items",
+      "count": 12
+    },
+    {
+      "name": "location",
+      "count": 8
+    },
+    {
+      "name": "machines",
+      "count": 2
+    },
+    {
+      "name": "moves",
+      "count": 12
+    }
+  ],
+  "servers": ["https://pokeapi.co"],
+  "operationCount": 102
+}

@@ -179,6 +179,36 @@ lists, so consider splitting the API across connections, such as "Acme
 billing" and "Acme users". Two HTTP connections may share a base URL. Neither
 warning stops the save.
 
+## Import from OpenAPI
+
+If the API publishes an OpenAPI 3.0 or 3.1 spec, you can generate the
+connection file from it instead of writing it by hand:
+
+```bash
+scarn connections http import-openapi https://api.acme.example/openapi.json --name acme --tag billing
+```
+
+The spec can be a file or an https URL, in JSON or YAML. The command writes
+`acme.http.json`, a read-only connection with one operation per endpoint, and
+sends nothing to Scarn. Review the file, then save it with
+`scarn connections http save`.
+
+- **Choose operations.** A spec with more than 40 operations needs `--tag` or
+  `--operation <operationId>`. Without one, the command lists the spec's
+  operations by tag and stops.
+- **Names and descriptions.** Each tool name is the `operationId` in
+  snake_case, or the method and path when there's no `operationId`. A missing
+  or short description is flagged so you can write a better one.
+- **Sign-in.** The spec's `securitySchemes` suggest the key's header or query
+  template. The first suggestion that works is filled in, reading the project
+  secret `<NAME>_API_KEY`. Rename that secret if you want. OAuth 2 is listed
+  but isn't supported yet.
+- **What's left out.** Non-JSON request bodies, cookie and credential
+  parameters, callbacks, remote `$ref`s and every server other than the base
+  URL are left out, and each one is listed. Recursive schemas are shortened at
+  the point where they refer back to themselves. Swagger 2.0 specs must be
+  converted to OpenAPI 3 first, for example with `swagger2openapi`.
+
 ## Save from settings
 
 1. Open the project's **Settings** and go to **Connections**.

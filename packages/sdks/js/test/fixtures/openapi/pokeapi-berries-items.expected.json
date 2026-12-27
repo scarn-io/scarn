@@ -1,0 +1,386 @@
+{
+  "ok": true,
+  "baseUrl": "https://pokeapi.co",
+  "operations": [
+    {
+      "name": "meta_retrieve",
+      "description": "Get API metadata\n\nReturns metadata about the current deployed version of the API, including the git commit hash, deploy date, and tag (if any).",
+      "method": "GET",
+      "path": "/api/v2/meta/"
+    },
+    {
+      "name": "berry_list",
+      "description": "List berries\n\nBerries are small fruits that can provide HP and status condition restoration, stat enhancement, and even damage negation when eaten by Pokémon. Check out [Bulbapedia](http://bulbapedia.bulbagarden.net/wiki/Berry) for greater detail.",
+      "method": "GET",
+      "path": "/api/v2/berry/",
+      "params": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return per page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The initial index from which to return the results."
+          },
+          "q": {
+            "type": "string",
+            "description": "> Only available locally and not at [pokeapi.co](https://pokeapi.co/v2/)\nCase-insensitive query applied on the `name` property."
+          }
+        }
+      }
+    },
+    {
+      "name": "berry_retrieve",
+      "description": "Get a berry\n\nBerries are small fruits that can provide HP and status condition restoration, stat enhancement, and even damage negation when eaten by Pokémon. Check out [Bulbapedia](http://bulbapedia.bulbagarden.net/wiki/Berry) for greater detail.",
+      "method": "GET",
+      "path": "/api/v2/berry/{id}/",
+      "params": {
+        "path": {
+          "id": {
+            "type": "string",
+            "description": "This parameter can be a string or an integer."
+          }
+        }
+      }
+    },
+    {
+      "name": "berry_firmness_list",
+      "description": "List berry firmness\n\nBerries can be soft or hard. Check out [Bulbapedia](http://bulbapedia.bulbagarden.net/wiki/Category:Berries_by_firmness) for greater detail.",
+      "method": "GET",
+      "path": "/api/v2/berry-firmness/",
+      "params": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return per page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The initial index from which to return the results."
+          },
+          "q": {
+            "type": "string",
+            "description": "> Only available locally and not at [pokeapi.co](https://pokeapi.co/v2/)\nCase-insensitive query applied on the `name` property."
+          }
+        }
+      }
+    },
+    {
+      "name": "berry_firmness_retrieve",
+      "description": "Get berry by firmness\n\nBerries can be soft or hard. Check out [Bulbapedia](http://bulbapedia.bulbagarden.net/wiki/Category:Berries_by_firmness) for greater detail.",
+      "method": "GET",
+      "path": "/api/v2/berry-firmness/{id}/",
+      "params": {
+        "path": {
+          "id": {
+            "type": "string",
+            "description": "This parameter can be a string or an integer."
+          }
+        }
+      }
+    },
+    {
+      "name": "berry_flavor_list",
+      "description": "List berry flavors\n\nFlavors determine whether a Pokémon will benefit or suffer from eating a berry based on their **nature**. Check out [Bulbapedia](http://bulbapedia.bulbagarden.net/wiki/Flavor) for greater detail.",
+      "method": "GET",
+      "path": "/api/v2/berry-flavor/",
+      "params": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return per page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The initial index from which to return the results."
+          },
+          "q": {
+            "type": "string",
+            "description": "> Only available locally and not at [pokeapi.co](https://pokeapi.co/v2/)\nCase-insensitive query applied on the `name` property."
+          }
+        }
+      }
+    },
+    {
+      "name": "berry_flavor_retrieve",
+      "description": "Get berries by flavor\n\nFlavors determine whether a Pokémon will benefit or suffer from eating a berry based on their **nature**. Check out [Bulbapedia](http://bulbapedia.bulbagarden.net/wiki/Flavor) for greater detail.",
+      "method": "GET",
+      "path": "/api/v2/berry-flavor/{id}/",
+      "params": {
+        "path": {
+          "id": {
+            "type": "string",
+            "description": "This parameter can be a string or an integer."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_list",
+      "description": "List items\n\nAn item is an object in the games which the player can pick up, keep in their bag, and use in some manner. They have various uses, including healing, powering up, helping catch Pokémon, or to access a new area.",
+      "method": "GET",
+      "path": "/api/v2/item/",
+      "params": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return per page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The initial index from which to return the results."
+          },
+          "q": {
+            "type": "string",
+            "description": "> Only available locally and not at [pokeapi.co](https://pokeapi.co/v2/)\nCase-insensitive query applied on the `name` property."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_retrieve",
+      "description": "Get item\n\nAn item is an object in the games which the player can pick up, keep in their bag, and use in some manner. They have various uses, including healing, powering up, helping catch Pokémon, or to access a new area.",
+      "method": "GET",
+      "path": "/api/v2/item/{id}/",
+      "params": {
+        "path": {
+          "id": {
+            "type": "string",
+            "description": "This parameter can be a string or an integer."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_category_list",
+      "description": "List item categories\n\nItem categories determine where items will be placed in the players bag.",
+      "method": "GET",
+      "path": "/api/v2/item-category/",
+      "params": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return per page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The initial index from which to return the results."
+          },
+          "q": {
+            "type": "string",
+            "description": "> Only available locally and not at [pokeapi.co](https://pokeapi.co/v2/)\nCase-insensitive query applied on the `name` property."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_category_retrieve",
+      "description": "Get item category\n\nItem categories determine where items will be placed in the players bag.",
+      "method": "GET",
+      "path": "/api/v2/item-category/{id}/",
+      "params": {
+        "path": {
+          "id": {
+            "type": "string",
+            "description": "This parameter can be a string or an integer."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_attribute_list",
+      "description": "List item attributes\n\nItem attributes define particular aspects of items, e.g.\"usable in battle\" or \"consumable\".",
+      "method": "GET",
+      "path": "/api/v2/item-attribute/",
+      "params": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return per page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The initial index from which to return the results."
+          },
+          "q": {
+            "type": "string",
+            "description": "> Only available locally and not at [pokeapi.co](https://pokeapi.co/v2/)\nCase-insensitive query applied on the `name` property."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_attribute_retrieve",
+      "description": "Get item attribute\n\nItem attributes define particular aspects of items, e.g.\"usable in battle\" or \"consumable\".",
+      "method": "GET",
+      "path": "/api/v2/item-attribute/{id}/",
+      "params": {
+        "path": {
+          "id": {
+            "type": "string",
+            "description": "This parameter can be a string or an integer."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_fling_effect_list",
+      "description": "List item fling effects\n\nThe various effects of the move\"Fling\" when used with different items.",
+      "method": "GET",
+      "path": "/api/v2/item-fling-effect/",
+      "params": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return per page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The initial index from which to return the results."
+          },
+          "q": {
+            "type": "string",
+            "description": "> Only available locally and not at [pokeapi.co](https://pokeapi.co/v2/)\nCase-insensitive query applied on the `name` property."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_fling_effect_retrieve",
+      "description": "Get item fling effect\n\nThe various effects of the move\"Fling\" when used with different items.",
+      "method": "GET",
+      "path": "/api/v2/item-fling-effect/{id}/",
+      "params": {
+        "path": {
+          "id": {
+            "type": "string",
+            "description": "This parameter can be a string or an integer."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_pocket_list",
+      "description": "List item pockets\n\nPockets within the players bag used for storing items by category.",
+      "method": "GET",
+      "path": "/api/v2/item-pocket/",
+      "params": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return per page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The initial index from which to return the results."
+          },
+          "q": {
+            "type": "string",
+            "description": "> Only available locally and not at [pokeapi.co](https://pokeapi.co/v2/)\nCase-insensitive query applied on the `name` property."
+          }
+        }
+      }
+    },
+    {
+      "name": "item_pocket_retrieve",
+      "description": "Get item pocket\n\nPockets within the players bag used for storing items by category.",
+      "method": "GET",
+      "path": "/api/v2/item-pocket/{id}/",
+      "params": {
+        "path": {
+          "id": {
+            "type": "string",
+            "description": "This parameter can be a string or an integer."
+          }
+        }
+      }
+    },
+    {
+      "name": "currency_list",
+      "description": "List currencies\n\nCurrencies used to buy items.",
+      "method": "GET",
+      "path": "/api/v2/currency/",
+      "params": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return per page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The initial index from which to return the results."
+          },
+          "q": {
+            "type": "string",
+            "description": "> Only available locally and not at [pokeapi.co](https://pokeapi.co/v2/)\nCase-insensitive query applied on the `name` property."
+          }
+        }
+      }
+    },
+    {
+      "name": "currency_retrieve",
+      "description": "Get currency\n\nCurrencies used to buy items.",
+      "method": "GET",
+      "path": "/api/v2/currency/{id}/",
+      "params": {
+        "path": {
+          "id": {
+            "type": "string",
+            "description": "This parameter can be a string or an integer."
+          }
+        }
+      }
+    }
+  ],
+  "dropped": [],
+  "warnings": [],
+  "authHints": [],
+  "servers": ["https://pokeapi.co"],
+  "tags": [
+    {
+      "name": "utility",
+      "count": 3
+    },
+    {
+      "name": "pokemon",
+      "count": 32
+    },
+    {
+      "name": "berries",
+      "count": 6
+    },
+    {
+      "name": "contests",
+      "count": 6
+    },
+    {
+      "name": "encounters",
+      "count": 7
+    },
+    {
+      "name": "evolution",
+      "count": 6
+    },
+    {
+      "name": "games",
+      "count": 8
+    },
+    {
+      "name": "items",
+      "count": 12
+    },
+    {
+      "name": "location",
+      "count": 8
+    },
+    {
+      "name": "machines",
+      "count": 2
+    },
+    {
+      "name": "moves",
+      "count": 12
+    }
+  ]
+}

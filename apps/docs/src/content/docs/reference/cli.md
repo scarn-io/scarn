@@ -681,6 +681,23 @@ scarn connections http test acme get_invoice --input '{"invoiceId":"in_1"}'
 | `--project <owner/slug>` | config  | The project                           |
 | `--base-url <url>`       | —       | Override the API server URL           |
 
+### `scarn connections http import-openapi <spec>`
+
+Turn an OpenAPI 3.0 or 3.1 spec (a file or an https URL, JSON or YAML) into a connection file for [`connections http save`](#scarn-connections-http-save-name). Each operation's tool name is its `operationId` in snake_case. The file is read-only, has `requestTool: false`, and fills in the first usable sign-in suggestion from the spec's `securitySchemes`, reading the placeholder project secret `<NAME>_API_KEY`. It prints how many operations it imported, warnings (such as short descriptions), what it left out (non-JSON bodies, cookie and credential parameters, callbacks, remote `$ref`s, other servers), the sign-in suggestions and the `save` command to run next. A spec with more than 40 operations needs `--tag` or `--operation`; without one it lists operations by tag and exits with `connection_definition_invalid`, writing nothing. Swagger 2.0 specs must be converted first. Nothing is sent to Scarn. See [Import from OpenAPI](/scarn/connections/http-apis/#import-from-openapi).
+
+```bash
+scarn connections http import-openapi openapi.yaml --name acme --tag billing --tag invoices
+```
+
+| Flag                      | Default            | Description                                                              |
+| ------------------------- | ------------------ | ------------------------------------------------------------------------ |
+| `--name <name>`           | required           | The connection's name; sets the default file name and the secret's name  |
+| `--tag <tag>`             | —                  | Import only operations with this tag (repeatable; `(untagged)` for none) |
+| `--operation <id>`        | —                  | Import only this `operationId` or tool name (repeatable)                 |
+| `--server <index \| url>` | first https server | The base URL: an index into the spec's `servers`, or a URL               |
+| `--out <file>`            | `<name>.http.json` | Where to write the connection file                                       |
+| `--json`                  | `false`            | Print the import result (operations, dropped items, auth hints) as JSON  |
+
 ---
 
 ## `scarn automations`
@@ -1747,11 +1764,11 @@ unless noted above.
 | `loopback_timeout`               | No sign-in redirect arrived within 5 minutes                                                                                                                           |
 | `loopback_cancelled`             | The sign-in was cancelled with Ctrl-C before the redirect arrived                                                                                                      |
 | `connection_not_found`           | `connections reconnect` named a connection the project doesn't have                                                                                                    |
-| `connection_request_failed`      | The server rejected a `connections` request; its message is on stderr                                                                                                  |
+| `connection_request_failed`      | The server rejected a `connections` request, or `import-openapi` couldn't fetch the spec                                                                               |
 | `connection_completion_failed`   | Scarn couldn't finish the sign-in, e.g. access wasn't granted or the attempt expired                                                                                   |
 | `connection_client_required`     | The server lets Scarn register no client of its own: add `oauth.clientId` to your MCP config                                                                           |
 | `connection_key_invalid`         | `connections set-key` named an unknown service, method, field or option choice, or a field was missing; `add-key` had a placeholder without a field or an unused field |
-| `connection_definition_invalid`  | `connections http save` was given a file that isn't valid JSON or breaks the definition rules; each problem is listed                                                  |
+| `connection_definition_invalid`  | `connections http save` was given a file that isn't valid JSON or breaks the definition rules (each problem is listed), or `import-openapi` couldn't import the spec   |
 | `connection_tool_error`          | `connections http test` called a tool that returned an error; its message is printed                                                                                   |
 | `store_entry_not_found`          | `store get` named a key that is missing or expired                                                                                                                     |
 | `store_write_refused`            | The server refused a `store` write: a version conflict, a limit or the secret check. The message lists each failing key                                                |
