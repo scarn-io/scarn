@@ -64,6 +64,8 @@ export class TestClock implements TimeProvider {
  * Scarn's CIMD document from the in-process app. Everything the app logs is
  * kept in `logs`.
  */
+type HttpAdapter = ReturnType<typeof createAppContext>["managedHttpMcpAdapter"];
+
 export const createManagedConnectionHarness = (
   options: {
     slowMs?: number;
@@ -95,6 +97,8 @@ export const createManagedConnectionHarness = (
     slackLike?: boolean;
     /** How the relay's and tool lister's guards resolve hosts and send requests, to stand in for a provider's real hostname. */
     transport?: ManagedConnectionGuardsOptions["transport"];
+    /** Builds the HTTP adapter on the harness's guards, which reach `loopbackOrigins`. */
+    httpAdapter?: (guards: ManagedConnectionGuards) => HttpAdapter;
     /** Runs the fake with this confidential client; see {@link confidentialPresetsWithFake}. */
     confidentialClient?: HarnessConfidentialClient;
     /** Answers token errors with HTTP 200 and an OAuth `error`, as GitHub does. */
@@ -204,6 +208,7 @@ export const createManagedConnectionHarness = (
             ...options.relay,
           }),
         }),
+    managedHttpMcpAdapter: options.httpAdapter?.(guards),
     timeProvider: clock,
     logger: createLogger(
       { name: "managed-connection-test", level: "trace" },

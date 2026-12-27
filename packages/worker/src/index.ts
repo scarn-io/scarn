@@ -242,6 +242,7 @@ export type {
   SaveArtifactResult,
 } from "./artifacts/artifact-store/domain/artifact-store";
 export { DefaultOpencodeStepRunner } from "./work/task-run/infra/opencode-step-runner";
+export { SdkMcpToolCaller } from "./work/task-run/infra/sdk-mcp-tool-caller";
 export {
   mcpBridgeStepEnv,
   openMcpBridgeSession,
