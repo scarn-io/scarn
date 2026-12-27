@@ -209761,6 +209761,67 @@
                           },
                           "readOnly": {
                             "type": "boolean"
+                          },
+                          "oauth": {
+                            "type": "object",
+                            "properties": {
+                              "authorizationUrl": {
+                                "type": "string"
+                              },
+                              "tokenUrl": {
+                                "type": "string"
+                              },
+                              "revocationUrl": {
+                                "type": "string"
+                              },
+                              "scopes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "authorizeParams": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              },
+                              "client": {
+                                "type": "object",
+                                "properties": {
+                                  "clientId": {
+                                    "type": "string"
+                                  },
+                                  "clientSecret": {
+                                    "type": "object",
+                                    "properties": {
+                                      "project": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "project"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "clientId",
+                                  "clientSecret"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "authorizationUrl",
+                              "tokenUrl",
+                              "scopes",
+                              "client"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -209885,6 +209946,7 @@
                           "grant_expired",
                           "client_configuration",
                           "secret_missing",
+                          "token_rejected",
                           null
                         ]
                       },
@@ -212025,6 +212087,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -212149,6 +212272,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -213034,6 +213158,67 @@
                             },
                             "readOnly": {
                               "type": "boolean"
+                            },
+                            "oauth": {
+                              "type": "object",
+                              "properties": {
+                                "authorizationUrl": {
+                                  "type": "string"
+                                },
+                                "tokenUrl": {
+                                  "type": "string"
+                                },
+                                "revocationUrl": {
+                                  "type": "string"
+                                },
+                                "scopes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "authorizeParams": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                },
+                                "client": {
+                                  "type": "object",
+                                  "properties": {
+                                    "clientId": {
+                                      "type": "string"
+                                    },
+                                    "clientSecret": {
+                                      "type": "object",
+                                      "properties": {
+                                        "project": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "project"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "clientId",
+                                    "clientSecret"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "authorizationUrl",
+                                "tokenUrl",
+                                "scopes",
+                                "client"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -213158,6 +213343,7 @@
                             "grant_expired",
                             "client_configuration",
                             "secret_missing",
+                            "token_rejected",
                             null
                           ]
                         },
@@ -216226,6 +216412,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -216350,6 +216597,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -217370,6 +217618,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -217494,6 +217803,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -218449,6 +218759,7 @@
                               "grant_expired",
                               "client_configuration",
                               "secret_missing",
+                              "token_rejected",
                               null
                             ]
                           },
@@ -219876,6 +220187,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -220000,6 +220372,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -221188,6 +221561,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -221312,6 +221746,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -222515,6 +222950,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -222639,6 +223135,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -223835,6 +224332,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -223959,6 +224517,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -224977,6 +225536,7 @@
                     }
                   },
                   "fields": {
+                    "default": {},
                     "type": "object",
                     "propertyNames": {
                       "type": "string",
@@ -224998,12 +225558,88 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "oauth": {
+                    "type": "object",
+                    "properties": {
+                      "authorizationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "tokenUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "revocationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "scopes": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        }
+                      },
+                      "authorizeParams": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 2048
+                        }
+                      },
+                      "client": {
+                        "type": "object",
+                        "properties": {
+                          "clientId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "clientSecret": {
+                            "type": "object",
+                            "properties": {
+                              "project": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "project"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "clientId",
+                          "clientSecret"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "authorizationUrl",
+                      "tokenUrl",
+                      "client"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "baseUrl",
-                  "operations",
-                  "fields"
+                  "operations"
                 ],
                 "additionalProperties": false
               }
@@ -225206,6 +225842,7 @@
                     }
                   },
                   "fields": {
+                    "default": {},
                     "type": "object",
                     "propertyNames": {
                       "type": "string",
@@ -225227,12 +225864,88 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "oauth": {
+                    "type": "object",
+                    "properties": {
+                      "authorizationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "tokenUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "revocationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "scopes": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        }
+                      },
+                      "authorizeParams": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 2048
+                        }
+                      },
+                      "client": {
+                        "type": "object",
+                        "properties": {
+                          "clientId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "clientSecret": {
+                            "type": "object",
+                            "properties": {
+                              "project": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "project"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "clientId",
+                          "clientSecret"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "authorizationUrl",
+                      "tokenUrl",
+                      "client"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "baseUrl",
-                  "operations",
-                  "fields"
+                  "operations"
                 ],
                 "additionalProperties": false
               }
@@ -225435,6 +226148,7 @@
                     }
                   },
                   "fields": {
+                    "default": {},
                     "type": "object",
                     "propertyNames": {
                       "type": "string",
@@ -225456,12 +226170,88 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "oauth": {
+                    "type": "object",
+                    "properties": {
+                      "authorizationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "tokenUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "revocationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "scopes": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        }
+                      },
+                      "authorizeParams": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 2048
+                        }
+                      },
+                      "client": {
+                        "type": "object",
+                        "properties": {
+                          "clientId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "clientSecret": {
+                            "type": "object",
+                            "properties": {
+                              "project": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "project"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "clientId",
+                          "clientSecret"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "authorizationUrl",
+                      "tokenUrl",
+                      "client"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "baseUrl",
-                  "operations",
-                  "fields"
+                  "operations"
                 ],
                 "additionalProperties": false
               }
@@ -225659,6 +226449,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -225783,6 +226634,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -226838,6 +227690,7 @@
                     }
                   },
                   "fields": {
+                    "default": {},
                     "type": "object",
                     "propertyNames": {
                       "type": "string",
@@ -226859,12 +227712,88 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "oauth": {
+                    "type": "object",
+                    "properties": {
+                      "authorizationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "tokenUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "revocationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "scopes": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        }
+                      },
+                      "authorizeParams": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 2048
+                        }
+                      },
+                      "client": {
+                        "type": "object",
+                        "properties": {
+                          "clientId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "clientSecret": {
+                            "type": "object",
+                            "properties": {
+                              "project": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "project"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "clientId",
+                          "clientSecret"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "authorizationUrl",
+                      "tokenUrl",
+                      "client"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "baseUrl",
-                  "operations",
-                  "fields"
+                  "operations"
                 ],
                 "additionalProperties": false
               }
@@ -227067,6 +227996,7 @@
                     }
                   },
                   "fields": {
+                    "default": {},
                     "type": "object",
                     "propertyNames": {
                       "type": "string",
@@ -227088,12 +228018,88 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "oauth": {
+                    "type": "object",
+                    "properties": {
+                      "authorizationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "tokenUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "revocationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "scopes": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        }
+                      },
+                      "authorizeParams": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 2048
+                        }
+                      },
+                      "client": {
+                        "type": "object",
+                        "properties": {
+                          "clientId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "clientSecret": {
+                            "type": "object",
+                            "properties": {
+                              "project": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "project"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "clientId",
+                          "clientSecret"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "authorizationUrl",
+                      "tokenUrl",
+                      "client"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "baseUrl",
-                  "operations",
-                  "fields"
+                  "operations"
                 ],
                 "additionalProperties": false
               }
@@ -227296,6 +228302,7 @@
                     }
                   },
                   "fields": {
+                    "default": {},
                     "type": "object",
                     "propertyNames": {
                       "type": "string",
@@ -227317,12 +228324,88 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "oauth": {
+                    "type": "object",
+                    "properties": {
+                      "authorizationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "tokenUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "revocationUrl": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2048
+                      },
+                      "scopes": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        }
+                      },
+                      "authorizeParams": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 2048
+                        }
+                      },
+                      "client": {
+                        "type": "object",
+                        "properties": {
+                          "clientId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "clientSecret": {
+                            "type": "object",
+                            "properties": {
+                              "project": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "project"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "clientId",
+                          "clientSecret"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "authorizationUrl",
+                      "tokenUrl",
+                      "client"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "baseUrl",
-                  "operations",
-                  "fields"
+                  "operations"
                 ],
                 "additionalProperties": false
               }
@@ -227520,6 +228603,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -227644,6 +228788,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -233220,6 +234365,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -233344,6 +234550,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -234401,6 +235608,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -234525,6 +235793,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -235546,6 +236815,67 @@
                         },
                         "readOnly": {
                           "type": "boolean"
+                        },
+                        "oauth": {
+                          "type": "object",
+                          "properties": {
+                            "authorizationUrl": {
+                              "type": "string"
+                            },
+                            "tokenUrl": {
+                              "type": "string"
+                            },
+                            "revocationUrl": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "authorizeParams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "client": {
+                              "type": "object",
+                              "properties": {
+                                "clientId": {
+                                  "type": "string"
+                                },
+                                "clientSecret": {
+                                  "type": "object",
+                                  "properties": {
+                                    "project": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "project"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "clientId",
+                                "clientSecret"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "authorizationUrl",
+                            "tokenUrl",
+                            "scopes",
+                            "client"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -235670,6 +237000,7 @@
                         "grant_expired",
                         "client_configuration",
                         "secret_missing",
+                        "token_rejected",
                         null
                       ]
                     },
@@ -236337,6 +237668,1315 @@
           },
           "500": {
             "description": "Response for status 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/http-connections/{name}/connect": {
+      "post": {
+        "operationId": "connectHttpConnection",
+        "description": "Starts signing the project's HTTP connection `name` in with the OAuth settings it was saved with: a first connect when it has no grant, else a reconnect, in which the current grant keeps serving until the new one is confirmed. Register Scarn's callback as the redirect URI with the provider. Open `authorizationUrl` in the same browser session to authorize; the connection then awaits confirmation like any OAuth connection. A connection that isn't HTTP is 409 `MANAGED_CONNECTION_NOT_HTTP`; an HTTP connection that signs in with a key is 409 `MANAGED_CONNECTION_NOT_OAUTH`. Needs `secrets:write`.",
+        "tags": [
+          "Connections"
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Response for status 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "connectionId": {
+                      "type": "string"
+                    },
+                    "authorizationUrl": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "connectionId",
+                    "authorizationUrl"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Response for status 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Response for status 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Response for status 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Response for status 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Response for status 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Response for status 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/http-connections/{name}/connect/loopback": {
+      "post": {
+        "operationId": "connectHttpConnectionLoopback",
+        "description": "Starts signing the HTTP connection in, as `connectHttpConnection` does, for the CLI to complete. The provider must accept the loopback redirect. `redirectUri` is the CLI's loopback listener, `http://127.0.0.1:<port>/callback` on any port, else 422 `MANAGED_CONNECTION_REDIRECT_INVALID`. The response's `redirectUri` is the redirect the attempt uses; when it differs from the one sent (the server matches redirects exactly), listen there instead. `completionSecret` is returned only here; send it back to `POST /mcp-connection-attempts/{attemptId}/complete` with what the listener caught.",
+        "tags": [
+          "Connections"
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "redirectUri": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  }
+                },
+                "required": [
+                  "redirectUri"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "redirectUri": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  }
+                },
+                "required": [
+                  "redirectUri"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "redirectUri": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  }
+                },
+                "required": [
+                  "redirectUri"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Response for status 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "connectionId": {
+                      "type": "string"
+                    },
+                    "authorizationUrl": {
+                      "type": "string"
+                    },
+                    "attemptId": {
+                      "type": "string"
+                    },
+                    "completionSecret": {
+                      "type": "string"
+                    },
+                    "redirectUri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "connectionId",
+                    "authorizationUrl",
+                    "attemptId",
+                    "completionSecret",
+                    "redirectUri"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Response for status 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Response for status 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Response for status 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Response for status 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Response for status 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Response for status 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Response for status 502",
             "content": {
               "application/json": {
                 "schema": {

@@ -35,6 +35,7 @@ export const managedConnectionReasonCodeValues = [
   "grant_expired",
   "client_configuration",
   "secret_missing",
+  "token_rejected",
 ] as const;
 
 export type ManagedConnectionReasonCode =
@@ -170,7 +171,8 @@ export abstract class ManagedConnectionEntityBase {
     this.optionChoices = props.optionChoices ?? {};
     this.method = props.method ?? MANAGED_CONNECTION_OAUTH_METHOD;
     this.keyFields = props.keyFields ?? null;
-    this.keyHeaders = this.keyFields === null ? null : (props.keyHeaders ?? null);
+    this.keyHeaders =
+      this.keyFields === null ? null : (props.keyHeaders ?? null);
     this.server = props.server;
     this.generation = props.generation;
     this.version = props.version;

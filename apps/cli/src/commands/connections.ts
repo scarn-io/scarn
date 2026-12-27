@@ -231,7 +231,7 @@ const listCommand: CommandModule<object, CommonArguments> = {
 const connectCommand: CommandModule<object, ConnectArguments> = {
   command: "connect <name>",
   describe:
-    "Sign a managed MCP connection in through your browser: the remote server named <name> in the project's MCP config, else the service <name>. A config entry without oauth.clientId whose url is a service's uses that service.",
+    "Sign a managed MCP connection in through your browser: the project's HTTP connection <name> when it was saved with oauth settings, else the remote server named <name> in the project's MCP config, else the service <name>. A config entry without oauth.clientId whose url is a service's uses that service.",
   builder: (argv) =>
     withSignInOptions(argv)
       .option("preset", {

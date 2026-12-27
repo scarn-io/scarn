@@ -49,6 +49,23 @@ export const managedConnectionHttpDefinitionSchema = z.object({
   operations: z.array(httpOperationSchema),
   requestTool: z.boolean(),
   readOnly: z.boolean(),
+  /**
+   * The OAuth 2 settings of a connection that signs in with OAuth (its
+   * client secret by project secret name only); absent for a key.
+   */
+  oauth: z
+    .object({
+      authorizationUrl: z.string(),
+      tokenUrl: z.string(),
+      revocationUrl: z.string().optional(),
+      scopes: z.array(z.string()),
+      authorizeParams: z.record(z.string(), z.string()).optional(),
+      client: z.object({
+        clientId: z.string(),
+        clientSecret: z.object({ project: z.string() }),
+      }),
+    })
+    .optional(),
 });
 
 export const managedConnectionSchema = z.object({

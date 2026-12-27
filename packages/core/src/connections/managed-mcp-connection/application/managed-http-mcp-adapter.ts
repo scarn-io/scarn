@@ -23,15 +23,17 @@ export type ManagedHttpMcpRequest = {
   authHeaders: Readonly<Record<string, string>>;
   /** The sign-in method's filled query keys. */
   authQuery: Readonly<Record<string, string>>;
-  /** Every key value, redacted from everything handed back. */
+  /** Every key value (or access token), redacted from everything handed back. */
   secretValues: readonly string[];
+  /** What signs the calls in: a key, or an OAuth access token (`Authorization: Bearer`). */
+  signIn?: "key" | "oauth";
   signal: AbortSignal;
 };
 
 export type ManagedHttpMcpResult = {
   /** The adapter's MCP answer; API failures arrive inside it, never as a status. */
   forwarded: Extract<ManagedMcpPassthroughResult, { kind: "forwarded" }>;
-  /** The API answered 401: the connection's key was refused. */
+  /** The API answered 401: the connection's key or access token was refused. */
   keyRejected: boolean;
 };
 

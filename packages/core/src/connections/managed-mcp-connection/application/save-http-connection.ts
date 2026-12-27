@@ -1,31 +1,23 @@
-import {
-  connectorForApiHost,
-  httpOperationsProblems,
-  httpOperationsWarnings,
-  normalizeHttpBaseUrl,
-} from "@scarn/sdk/connectors";
-import {
-  managedConnectionNameSchema,
-  normalizeMcpResourceUrl,
-} from "@scarn/sdk/managed-connections";
+import { connectorForApiHost } from "@scarn/sdk/connectors";
+import { managedConnectionNameSchema } from "@scarn/sdk/managed-connections";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
-import { CoreValidationError } from "@scarn/core/lib/errors";
+import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import { CoreError } from "@scarn/core/lib/errors";
 import {
   saveHttpConnectionSchema,
   type HttpConnectionContract,
-  type SaveHttpConnectionBody,
   type SaveHttpConnectionInput,
 } from "../contracts/http-connection-contracts";
-import { ManagedConnectionEntity } from "../domain/managed-connection-entity";
-import { createManagedConnectionEvent } from "../domain/managed-connection-event";
 import {
-  MANAGED_CONNECTION_CUSTOM_KEY_METHOD,
-  type ManagedConnectionKeyFields,
-  type ManagedConnectionKeyHeaders,
-} from "../domain/managed-connection-key-fields";
+  ManagedConnectionEntity,
+  redefineManagedConnection,
+} from "../domain/managed-connection-entity";
+import { createManagedConnectionEvent } from "../domain/managed-connection-event";
+import { MANAGED_CONNECTION_CUSTOM_KEY_METHOD } from "../domain/managed-connection-key-fields";
 import {
   isHttpConnectionServer,
+  isOAuthHttpConnectionServer,
   type ManagedHttpConnectionServer,
 } from "../domain/managed-connection-server";
 import {
@@ -33,107 +25,42 @@ import {
   managedConnectionVersionConflict,
 } from "./managed-connection-access";
 import { managedConnectionToContract } from "./managed-connection-contract-mapper";
+import { httpOAuthSettingsKey } from "./managed-oauth-providers";
+import { cancelOpenManagedOAuthAttempts } from "./open-managed-oauth-attempt";
 import {
-  customKeyTemplateProblems,
-  invalid,
+  resolveHttpConnection,
+  type ResolvedHttpConnection,
+} from "./resolve-http-connection";
+import type { ManagedOAuthAttemptRepo } from "./managed-oauth-attempt-repo";
+import {
   requireCustomKeyWriter,
   requireSecretsExist,
-  type ManagedConnectionReach,
   type SaveCustomKeyConnectionDeps,
 } from "./save-custom-key-connection";
 
-export type SaveHttpConnectionDeps = SaveCustomKeyConnectionDeps;
-
-type ResolvedHttpConnection = {
-  label: string | undefined;
-  server: ManagedHttpConnectionServer;
-  keyHeaders: ManagedConnectionKeyHeaders;
-  keyFields: ManagedConnectionKeyFields;
-  warnings: string[];
+export type SaveHttpConnectionDeps = SaveCustomKeyConnectionDeps & {
+  managedOAuthAttemptRepo: ManagedOAuthAttemptRepo;
 };
 
-export const httpConnectionBaseUrlInvalid = (detail: string) =>
-  new CoreValidationError(
-    `The base URL can't be used: ${detail}`,
-    "MANAGED_CONNECTION_RESOURCE_INVALID",
-  );
+/** Whether `a` and `b` sign in the same way: the same base URL and OAuth settings. */
+const sameSignIn = (
+  a: ManagedConnectionEntity["server"],
+  b: ManagedHttpConnectionServer,
+): boolean =>
+  isOAuthHttpConnectionServer(a) &&
+  isOAuthHttpConnectionServer(b) &&
+  a.resource === b.resource &&
+  httpOAuthSettingsKey(a.definition.oauth) ===
+    httpOAuthSettingsKey(b.definition.oauth);
 
-/**
- * `url` normalized: a public https URL, or (in tests only) an http URL on
- * one of the guards' loopback origins, as custom key connections allow.
- */
-const resolveBaseUrl = (url: string, reach: ManagedConnectionReach): string => {
-  const normalized = normalizeHttpBaseUrl(url);
-  if (normalized !== null) {
-    return normalized;
-  }
-  const loopback = URL.parse(url)?.protocol === "http:" && reach.reaches(url);
-  const resource = loopback ? normalizeMcpResourceUrl(url) : null;
-  if (resource === null) {
-    throw httpConnectionBaseUrlInvalid(
-      "it must be a public https URL without a query, fragment or credentials",
-    );
-  }
-  return resource;
-};
-
-const resolveHttpConnection = (
-  body: SaveHttpConnectionBody,
-  reach: ManagedConnectionReach,
-): ResolvedHttpConnection => {
-  const baseUrl = resolveBaseUrl(body.baseUrl, reach);
-  const keyProblems = customKeyTemplateProblems(
-    body.headers,
-    Object.keys(body.fields),
-    body.query,
-  );
-  if (
-    keyProblems.unknown.length > 0 ||
-    keyProblems.unused.length > 0 ||
-    keyProblems.repeatedHeaders.length > 0
-  ) {
-    throw invalid(
-      "Every {placeholder} in a header or query key must name a field, every field must be used, and each header given once",
-      "MANAGED_CONNECTION_KEY_HEADERS_INVALID",
-      keyProblems,
-    );
-  }
-  const problems = httpOperationsProblems(body.operations, {
-    reservedHeaders: Object.keys(body.headers),
-    reservedQuery: Object.keys(body.query),
+const managedConnectionSignInChanged = (state: string) =>
+  new CoreError({
+    code: "MANAGED_CONNECTION_STATE_CONFLICT",
+    message:
+      "Disconnect this connection before changing its base URL or OAuth settings",
+    status: 409,
+    meta: { transition: "redefine", state },
   });
-  if (problems.length > 0) {
-    throw invalid(
-      `The operations can't be saved: ${problems.slice(0, 5).join("; ")}`,
-      "MANAGED_CONNECTION_OPERATIONS_INVALID",
-      { problems },
-    );
-  }
-  const authQuery =
-    Object.keys(body.query).length > 0 ? { ...body.query } : undefined;
-  return {
-    label: body.label,
-    server: {
-      kind: "http",
-      resource: baseUrl,
-      definition: {
-        baseUrl,
-        operations: structuredClone(body.operations),
-        requestTool: body.requestTool,
-        readOnly: body.readOnly,
-        ...(authQuery === undefined ? {} : { authQuery }),
-      },
-    },
-    keyHeaders: { ...body.headers },
-    keyFields: Object.fromEntries(
-      Object.entries(body.fields).map(([field, reference]) => [
-        field,
-        { project: reference.project },
-      ]),
-    ),
-    warnings: httpOperationsWarnings(body.operations),
-  };
-};
 
 const suggestedConnectorFor = (
   baseUrl: string,
@@ -157,9 +84,20 @@ const suggestedConnectorFor = (
  * `problems`); every referenced secret must exist (422
  * `MANAGED_CONNECTION_SECRET_MISSING`).
  *
- * New connections are read-only unless `readOnly: false` is sent. The
- * connection is `ready` once saved; saving again replaces the definition
- * and key and bumps `generation`, so cached tool listings are dropped. A
+ * Or, instead of a key, `oauth` settings (422
+ * `MANAGED_CONNECTION_AUTH_CONFLICT` alongside headers, query or fields):
+ * every URL public https (422 `MANAGED_CONNECTION_OAUTH_INVALID`), no
+ * `authorizeParams` the sign-in sets itself (same code), and the client
+ * secret's project secret must exist (422
+ * `MANAGED_CONNECTION_SECRET_MISSING`). Operations can't declare the
+ * `Authorization` header the token is sent in.
+ *
+ * New connections are read-only unless `readOnly: false` is sent. A key
+ * connection is `ready` once saved; an OAuth one is `disconnected` until a
+ * connect (`POST .../http-connections/:name/connect`) completes. Saving
+ * again replaces the definition (and key) and bumps `generation`, so cached
+ * tool listings are dropped; see `saveOAuthConnection` for what saving an
+ * OAuth connection again may change. A
  * same-named MCP connection is 409 `MANAGED_CONNECTION_EXISTS`. Several
  * HTTP connections may share a base URL. Requires `secrets:write` and
  * `settings:write`. Nothing returned holds a secret value.
@@ -179,24 +117,122 @@ export const saveHttpConnection = async (
     deps.managedConnectionReach,
   );
 
+  const saveIfVersion = async (
+    connection: ManagedConnectionEntity,
+    version: number,
+    tx: DbExecutor,
+  ) => {
+    if (
+      !(await deps.managedConnectionRepo.saveIfVersion(connection, version, tx))
+    ) {
+      throw managedConnectionVersionConflict();
+    }
+  };
+
+  const saveKeyConnection = async (
+    existing: ManagedConnectionEntity | null,
+    current: ResolvedHttpConnection,
+    key: NonNullable<ResolvedHttpConnection["key"]>,
+    now: Date,
+    tx: DbExecutor,
+  ): Promise<ManagedConnectionEntity> => {
+    const useKey = {
+      method: MANAGED_CONNECTION_CUSTOM_KEY_METHOD,
+      optionChoices: {},
+      keyFields: key.keyFields,
+      keyHeaders: key.keyHeaders,
+      server: current.server,
+      savedByUserId: deps.userAuthz.actorId,
+      now,
+    };
+    if (existing) {
+      const connection = existing.useKey(useKey);
+      await saveIfVersion(connection, existing.version, tx);
+      return connection;
+    }
+    const connection = ManagedConnectionEntity.create({
+      projectId: input.projectId,
+      name,
+      label: current.label ?? name,
+      preset: null,
+      server: current.server,
+      now,
+    }).useKey(useKey);
+    await deps.managedConnectionRepo.insert(connection, tx);
+    return connection;
+  };
+
+  /**
+   * A new OAuth connection starts disconnected; it serves nothing until a
+   * connect completes. A key connection switching to OAuth, or a connect in
+   * flight, is disconnected first (the key is dropped, the attempt
+   * cancelled). Changing the base URL or sign-in settings of a connection
+   * that has, or is getting, a grant is a 409: disconnect it first, so the
+   * grant is revoked with the client it was issued to.
+   */
+  const saveOAuthConnection = async (
+    existing: ManagedConnectionEntity | null,
+    current: ResolvedHttpConnection,
+    now: Date,
+    tx: DbExecutor,
+  ): Promise<ManagedConnectionEntity> => {
+    if (!existing) {
+      const connection = ManagedConnectionEntity.create({
+        projectId: input.projectId,
+        name,
+        label: current.label ?? name,
+        preset: null,
+        server: current.server,
+        now,
+      });
+      await deps.managedConnectionRepo.insert(connection, tx);
+      return connection;
+    }
+    let from = existing;
+    if (existing.isKeyConnection || existing.state === "connecting") {
+      from = existing.disconnect(now);
+      await cancelOpenManagedOAuthAttempts(
+        existing,
+        deps.managedOAuthAttemptRepo,
+        now,
+        tx,
+      );
+      await deps.managedConnectionEventRepo.append(
+        createManagedConnectionEvent({
+          projectId: input.projectId,
+          connectionId: existing.id,
+          actorUserId: deps.userAuthz.actorId,
+          type: "disconnected",
+          generation: from.generation,
+          createdAt: now,
+        }),
+        tx,
+      );
+    } else if (
+      existing.state !== "disconnected" &&
+      !sameSignIn(existing.server, current.server)
+    ) {
+      throw managedConnectionSignInChanged(existing.state);
+    }
+    const connection = redefineManagedConnection(from, current.server, now);
+    await saveIfVersion(connection, existing.version, tx);
+    return connection;
+  };
+
   const saved = await getDb().transaction(async (tx) => {
     await requireCustomKeyWriter(deps.userAuthz, input.projectId, tx);
     await requireSecretsExist(
       input.projectId,
-      resolved.keyFields,
+      resolved.key?.keyFields ?? {
+        clientSecret: {
+          project:
+            resolved.server.definition.oauth?.client.clientSecret.project ?? "",
+        },
+      },
       deps.managedKeySecrets,
       tx,
     );
     const now = deps.timeProvider.now();
-    const useKey = {
-      method: MANAGED_CONNECTION_CUSTOM_KEY_METHOD,
-      optionChoices: {},
-      keyFields: resolved.keyFields,
-      keyHeaders: resolved.keyHeaders,
-      server: resolved.server,
-      savedByUserId: deps.userAuthz.actorId,
-      now,
-    };
     const existing = await deps.managedConnectionRepo.loadByNameForUpdate(
       input.projectId,
       name,
@@ -205,40 +241,23 @@ export const saveHttpConnection = async (
     if (existing && !isHttpConnectionServer(existing.server)) {
       throw managedConnectionNameTaken(name);
     }
-    let connection: ManagedConnectionEntity;
-    if (existing) {
-      connection = existing.useKey(useKey);
-      if (
-        !(await deps.managedConnectionRepo.saveIfVersion(
-          connection,
-          existing.version,
-          tx,
-        ))
-      ) {
-        throw managedConnectionVersionConflict();
-      }
-    } else {
-      connection = ManagedConnectionEntity.create({
-        projectId: input.projectId,
-        name,
-        label: resolved.label ?? name,
-        preset: null,
-        server: resolved.server,
-        now,
-      }).useKey(useKey);
-      await deps.managedConnectionRepo.insert(connection, tx);
+    const connection =
+      resolved.key === null
+        ? await saveOAuthConnection(existing, resolved, now, tx)
+        : await saveKeyConnection(existing, resolved, resolved.key, now, tx);
+    if (resolved.key !== null) {
+      await deps.managedConnectionEventRepo.append(
+        createManagedConnectionEvent({
+          projectId: input.projectId,
+          connectionId: connection.id,
+          actorUserId: deps.userAuthz.actorId,
+          type: "key_saved",
+          generation: connection.generation,
+          createdAt: now,
+        }),
+        tx,
+      );
     }
-    await deps.managedConnectionEventRepo.append(
-      createManagedConnectionEvent({
-        projectId: input.projectId,
-        connectionId: connection.id,
-        actorUserId: deps.userAuthz.actorId,
-        type: "key_saved",
-        generation: connection.generation,
-        createdAt: now,
-      }),
-      tx,
-    );
     return connection;
   });
 

@@ -84,6 +84,7 @@ export const managedConnectionReasonMessage = (
     refresh_failed: `${label} stopped accepting this connection. Reconnect to keep using it.`,
     grant_expired: `This connection's access to ${label} has expired.`,
     secret_missing: `A project secret this ${label} connection reads was deleted or renamed. Save the connection again.`,
+    token_rejected: `${label} refused this connection's sign-in. Reconnect to keep using it.`,
     client_configuration: `${label} rejected Scarn's app configuration. Ask your Scarn administrator to check the ${label} connection setup.`,
   }[reasonCode];
 };

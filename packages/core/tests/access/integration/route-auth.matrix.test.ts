@@ -819,6 +819,13 @@ const matrix: readonly MatrixEntry[] = [
     404,
     { body: () => ({ tool: "list_items", input: {} }) },
   ),
+  route("POST", "/api/projects/:projectId/http-connections/:name/connect", 404),
+  route(
+    "POST",
+    "/api/projects/:projectId/http-connections/:name/connect/loopback",
+    404,
+    { body: () => ({ redirectUri: LOOPBACK_REDIRECT }) },
+  ),
   route(
     "POST",
     "/api/projects/:projectId/http-connections/openapi-fetch",

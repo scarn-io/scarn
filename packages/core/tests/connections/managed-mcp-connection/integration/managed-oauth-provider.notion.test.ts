@@ -255,7 +255,9 @@ describe("Notion managed OAuth provider", () => {
       }
       expect(result.credentials.accessToken).not.toBe("old-access");
       expect(result.credentials.refreshToken).not.toBe(refreshToken);
-      expect(fake.issuedTokens).toContain(result.credentials.refreshToken);
+      expect(fake.issuedTokens).toContain(
+        result.credentials.refreshToken ?? "",
+      );
       expect(result.credentials.tokenType).toBe("bearer");
       expect(
         result.credentials.accessExpiresAt.getTime(),
@@ -277,9 +279,9 @@ describe("Notion managed OAuth provider", () => {
         throw new Error(`expected refreshed, got ${second.status}`);
       }
 
-      expect((await refresh(second.credentials.refreshToken)).status).toBe(
-        "refreshed",
-      );
+      expect(
+        (await refresh(second.credentials.refreshToken ?? "")).status,
+      ).toBe("refreshed");
       expect(fake.refreshCount).toBe(2);
     });
 

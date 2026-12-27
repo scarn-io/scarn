@@ -66,6 +66,7 @@ const customDepsOf = (
   managedConnectionEventRepo: appContext.managedConnectionEventRepo,
   managedKeySecrets: appContext.managedKeySecrets,
   managedConnectionReach: appContext.managedConnectionGuards,
+  managedOAuthAttemptRepo: appContext.managedOAuthAttemptRepo,
   timeProvider: appContext.timeProvider,
 });
 
@@ -96,6 +97,11 @@ const callDepsOf = (
   userAuthz: auth.userAuthz,
   managedConnectionRepo: appContext.managedConnectionRepo,
   managedConnectionEventRepo: appContext.managedConnectionEventRepo,
+  managedOAuthGrantRepo: appContext.managedOAuthGrantRepo,
+  managedGrantCrypto: appContext.managedGrantCrypto,
+  managedOAuthProviders: appContext.managedOAuthProviders,
+  managedOAuthClientRegistry: appContext.managedOAuthClientRegistry,
+  managedAccessTokenCache: appContext.managedAccessTokenCache,
   managedHttpMcpAdapter: appContext.managedHttpMcpAdapter,
   managedKeySecrets: appContext.managedKeySecrets,
   timeProvider: appContext.timeProvider,

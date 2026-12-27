@@ -17,4 +17,23 @@ export type HttpConnectionDefinition = {
   requestTool: boolean;
   readOnly: boolean;
   authQuery?: Readonly<Record<string, string>>;
+  oauth?: HttpConnectionOAuth;
+};
+
+/**
+ * How an HTTP connection signs in with OAuth 2 (authorization code with
+ * PKCE), instead of a key. Every URL is a public https URL; they may sit on
+ * different origins from each other and from the base URL. The client
+ * secret points at a project secret by name and is never stored here.
+ */
+export type HttpConnectionOAuth = {
+  authorizationUrl: string;
+  tokenUrl: string;
+  revocationUrl?: string;
+  scopes: readonly string[];
+  authorizeParams?: Readonly<Record<string, string>>;
+  client: {
+    clientId: string;
+    clientSecret: { project: string };
+  };
 };

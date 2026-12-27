@@ -11,7 +11,6 @@ import {
   type ManagedConnectionEntity,
   type ManagedConnectionReasonCode,
   type ManagedConnectionState,
-  type ServingManagedConnectionEntity,
 } from "../domain/managed-connection-entity";
 import {
   createManagedConnectionEvent,
@@ -19,8 +18,8 @@ import {
   type ManagedRefreshFailureCode,
 } from "../domain/managed-connection-event";
 import {
-  mcpConnectionServerOf,
-  type ManagedMcpConnectionServer,
+  oauthServerOf,
+  type ManagedOAuthServer,
 } from "../domain/managed-connection-server";
 import type { ManagedOAuthGrantEntity } from "../domain/managed-oauth-grant-entity";
 import {
@@ -31,7 +30,6 @@ import {
   managedConnectionNotFound,
   managedConnectionProviderUnavailable,
   managedConnectionRefreshBusy,
-  managedConnectionVersionConflict,
 } from "./managed-connection-access";
 import type { ManagedConnectionEventRepo } from "./managed-connection-event-repo";
 import type { ManagedConnectionRepo } from "./managed-connection-repo";
@@ -47,6 +45,7 @@ import type {
   ManagedOAuthProviders,
 } from "./managed-oauth-providers";
 import type { ManagedOAuthRefreshResult } from "./oauth-provider";
+import { requireReconnect } from "./require-managed-reconnect";
 
 /** An access token is refreshed first when it expires within this window (decision 8). */
 export const MANAGED_REFRESH_SKEW_MS = 60_000;
@@ -80,10 +79,12 @@ export type ManagedAccessToken = {
   accessToken: string;
   generation: number;
   grantId: UuidV7;
-  server: ManagedMcpConnectionServer;
+  server: ManagedOAuthServer;
   accessExpiresAt: Date;
   /** The grant's hard limit: past it the token isn't handed out at all. */
   reconnectBy: Date;
+  /** Whether the grant holds a refresh token; only an HTTP connection's may not. */
+  refreshable: boolean;
 };
 
 export const managedConnectionNotReady = (
@@ -115,14 +116,18 @@ const reasonCodeOf = (
 const tokenOf = (
   connection: ManagedConnectionEntity,
   grant: ManagedOAuthGrantEntity,
-  credentials: Pick<ManagedGrantCredentials, "accessToken" | "accessExpiresAt">,
+  credentials: Pick<
+    ManagedGrantCredentials,
+    "accessToken" | "accessExpiresAt" | "refreshToken"
+  >,
 ): ManagedAccessToken => ({
   accessToken: credentials.accessToken,
   generation: connection.generation,
   grantId: grant.id,
-  server: mcpConnectionServerOf(connection.server),
+  server: oauthServerOf(connection.server),
   accessExpiresAt: credentials.accessExpiresAt,
   reconnectBy: grant.reconnectBy,
+  refreshable: credentials.refreshToken !== null,
 });
 
 const unwrap = <T>(step: Step<T>): T => {
@@ -141,55 +146,6 @@ const credentialsTarget = (
   grantId: grant.id,
   credentialVersion,
 });
-
-/**
- * Inside the caller's transaction: moves the locked connection to
- * `reconnect_required`, records `events` plus a `reconnect_required` event,
- * and returns the error the caller throws after commit.
- */
-const requireReconnect = async (
-  connection: ServingManagedConnectionEntity,
-  reasonCode: ManagedConnectionReasonCode,
-  events: readonly {
-    type: ManagedConnectionEventType;
-    reasonCode?: ManagedRefreshFailureCode;
-  }[],
-  now: Date,
-  deps: AcquireManagedAccessTokenDeps,
-  tx: DbExecutor,
-): Promise<{ kind: "failed"; error: CoreError }> => {
-  const next = connection.requireReconnect(reasonCode, now);
-  if (
-    !(await deps.managedConnectionRepo.saveIfVersion(
-      next,
-      connection.version,
-      tx,
-    ))
-  ) {
-    throw managedConnectionVersionConflict();
-  }
-  for (const event of [
-    ...events,
-    { type: "reconnect_required" as const, reasonCode },
-  ]) {
-    await deps.managedConnectionEventRepo.append(
-      createManagedConnectionEvent({
-        projectId: connection.projectId,
-        connectionId: connection.id,
-        actorUserId: null,
-        type: event.type,
-        reasonCode: event.reasonCode,
-        generation: next.generation,
-        createdAt: now,
-      }),
-      tx,
-    );
-  }
-  return {
-    kind: "failed",
-    error: managedConnectionNotReady(next.state, reasonCode),
-  };
-};
 
 const loadServing = async (
   input: AcquireManagedAccessTokenInput,
@@ -292,7 +248,7 @@ const claimOrServe = async (
     value: {
       generation: connection.generation,
       target: {
-        server: mcpConnectionServerOf(connection.server),
+        server: oauthServerOf(connection.server),
         preset: connection.preset,
       },
       grant: claimed,

@@ -3,7 +3,11 @@ import type { UserAuthorizationService } from "@scarn/core/access/authorization/
 import { getDb } from "@scarn/core/lib/db";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import { ManagedConnectionEntity } from "../domain/managed-connection-entity";
-import type { ManagedConnectionDefinition } from "../domain/managed-connection-server";
+import {
+  isHttpConnectionServer,
+  oauthServerScopesOf,
+  type ManagedConnectionDefinition,
+} from "../domain/managed-connection-server";
 import { randomOAuthToken } from "../domain/managed-oauth-digests";
 import {
   managedOAuthTargetOf,
@@ -104,7 +108,7 @@ export const startManagedConnection = async <
   if (named && !isSameConnection(named, input.definition)) {
     throw managedConnectionNameTaken(input.definition.name);
   }
-  if (!named) {
+  if (!named && !isHttpConnectionServer(input.definition.server)) {
     const sameResource = await deps.managedConnectionRepo.loadByResource(
       input.projectId,
       input.definition.server.resource,
@@ -170,7 +174,9 @@ export const startManagedConnection = async <
       }).startConnect(now);
       await deps.managedConnectionRepo.insert(connection, tx);
     }
-    if (!sameManagedConnectionTarget(managedOAuthTargetOf(connection), target)) {
+    if (
+      !sameManagedConnectionTarget(managedOAuthTargetOf(connection), target)
+    ) {
       throw managedConnectionVersionConflict();
     }
 
@@ -179,7 +185,8 @@ export const startManagedConnection = async <
         connection,
         kind: "connect",
         client,
-        requestedScopes: target.server.scopes ?? metadata.scopesSupported,
+        requestedScopes:
+          oauthServerScopesOf(target.server) ?? metadata.scopesSupported,
         binding: prepared,
         state,
         pkceVerifier,

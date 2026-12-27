@@ -1,5 +1,6 @@
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import {
+  httpOAuthSettingsKey,
   managedOptionChoicesKey,
   type ManagedOAuthProviderTarget,
   type ManagedOAuthProviders,
@@ -7,7 +8,12 @@ import {
 import type { ManagedConnectionPresets } from "../application/managed-connection-preset";
 import type { ManagedOAuthProvider } from "../application/oauth-provider";
 import type { ManagedConfidentialClients } from "../application/managed-confidential-clients";
+import type { ManagedKeySecrets } from "../application/managed-key-secrets";
 import { managedConnectionDiscoveryKey } from "../domain/managed-connection-discovery";
+import {
+  isHttpConnectionServer,
+  type ManagedOAuthServer,
+} from "../domain/managed-connection-server";
 import type { ManagedConnectionGuards } from "./managed-connection-guards";
 import { McpOAuthProvider } from "./mcp-oauth-provider";
 
@@ -19,11 +25,24 @@ export type McpOAuthProvidersOptions = {
   presets: ManagedConnectionPresets;
   /** Where a confidential server's client secret is read from. */
   confidentialClients: ManagedConfidentialClients;
+  /** Where an HTTP connection's client secret (a project secret) is read from. */
+  keySecrets?: ManagedKeySecrets;
 };
+
+const providerKeyOf = (server: ManagedOAuthServer): string[] =>
+  isHttpConnectionServer(server)
+    ? ["http", server.resource, httpOAuthSettingsKey(server.definition.oauth)]
+    : [
+        server.resource,
+        server.issuerOrigin,
+        server.clientRegistration,
+        managedConnectionDiscoveryKey(server.discovery),
+      ];
 
 /**
  * Builds one `McpOAuthProvider` per connection server, each with that
- * server's guard from {@link ManagedConnectionGuards}, and caches it so
+ * server's guard from {@link ManagedConnectionGuards} (for an HTTP
+ * connection, a guard reaching only its OAuth endpoints), and caches it so
  * discovery is shared by connections to the same server. An unknown preset
  * key gets the generic behaviour.
  */
@@ -41,10 +60,7 @@ export class McpOAuthProviders implements ManagedOAuthProviders {
     optionChoices,
   }: ManagedOAuthProviderTarget): ManagedOAuthProvider {
     const key = [
-      server.resource,
-      server.issuerOrigin,
-      server.clientRegistration,
-      managedConnectionDiscoveryKey(server.discovery),
+      ...providerKeyOf(server),
       preset ?? "",
       managedOptionChoicesKey(optionChoices),
     ].join("|");
@@ -53,9 +69,23 @@ export class McpOAuthProviders implements ManagedOAuthProviders {
       return cached;
     }
     const provider = new McpOAuthProvider({
-      guardedFetch: this.options.guards.for(server),
+      guardedFetch: this.options.guards.for(
+        isHttpConnectionServer(server)
+          ? {
+              kind: "oauth_endpoints",
+              endpoints: [
+                server.definition.oauth.authorizationUrl,
+                server.definition.oauth.tokenUrl,
+                ...(server.definition.oauth.revocationUrl === undefined
+                  ? []
+                  : [server.definition.oauth.revocationUrl]),
+              ],
+            }
+          : server,
+      ),
       timeProvider: this.options.timeProvider,
       confidentialClients: this.options.confidentialClients,
+      keySecrets: this.options.keySecrets,
       server,
       preset:
         preset === null

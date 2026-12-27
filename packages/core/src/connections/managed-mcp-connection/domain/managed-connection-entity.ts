@@ -16,6 +16,7 @@ import {
   type CreateManagedConnectionEntityProps,
 } from "../entities/disconnected-managed-connection-entity";
 import type { ManagedConnectionRowProps } from "../entities/managed-connection-entity-base";
+import type { ManagedConnectionServer } from "./managed-connection-server";
 import { ReadyManagedConnectionEntity } from "../entities/ready-managed-connection-entity";
 import { ReadyWithPendingReconnectManagedConnectionEntity } from "../entities/ready-with-pending-reconnect-managed-connection-entity";
 import { ReconnectRequiredManagedConnectionEntity } from "../entities/reconnect-required-managed-connection-entity";
@@ -118,6 +119,25 @@ const assertAbsent = (
     }
   }
 };
+
+/**
+ * `connection` serving `server` instead, in the same state with the same
+ * grants, at a new `generation` (so cached tool listings and attempts in
+ * flight are dropped). For an HTTP connection's definition being saved
+ * again; the caller decides whether the grant still fits the new server.
+ */
+export const redefineManagedConnection = (
+  connection: ManagedConnectionEntity,
+  server: ManagedConnectionServer,
+  now: Date,
+): ManagedConnectionEntity =>
+  ManagedConnectionEntity.rehydrate({
+    ...connection.toJSON(),
+    server,
+    generation: connection.generation + 1,
+    version: connection.version + 1,
+    updatedAt: now,
+  });
 
 export const ManagedConnectionEntity = {
   /** A new connection starts disconnected; `startConnect` begins the first attempt. */

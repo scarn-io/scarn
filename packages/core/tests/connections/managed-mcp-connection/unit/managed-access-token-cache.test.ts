@@ -38,6 +38,7 @@ const tokenFor = (
   server: key.server,
   accessExpiresAt: at(HOUR_MS),
   reconnectBy: at(30 * DAY_MS),
+  refreshable: true,
   ...overrides,
 });
 

@@ -115,6 +115,10 @@ export function fakeApi(
       record("reconnectLoopback", input);
       return Promise.resolve(started(input.redirectUri));
     },
+    connectHttpLoopback: (input) => {
+      record("connectHttpLoopback", input);
+      return Promise.resolve(started(input.redirectUri));
+    },
     complete: (input) => {
       record("complete", input);
       return Promise.resolve(pending);

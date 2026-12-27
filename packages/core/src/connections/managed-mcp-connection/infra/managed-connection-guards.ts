@@ -7,29 +7,53 @@ import { GuardedFetch, type GuardedFetchOptions } from "./guarded-fetch";
 
 /**
  * The part of a connection's server its outbound guard is built from. An
- * HTTP server's guard reaches only its `baseUrl`'s origin (`resource`).
+ * HTTP server's guard reaches only its `baseUrl`'s origin (`resource`). An
+ * HTTP connection's OAuth calls get their own guard (`oauth_endpoints`),
+ * reaching only its authorization, token and revocation origins, so the
+ * API calls never reach those.
  */
 export type ManagedConnectionGuardTarget =
-  | Pick<ManagedMcpConnectionServer, "kind" | "resource" | "issuerOrigin" | "discovery">
-  | Pick<ManagedHttpConnectionServer, "kind" | "resource">;
+  | Pick<
+      ManagedMcpConnectionServer,
+      "kind" | "resource" | "issuerOrigin" | "discovery"
+    >
+  | Pick<ManagedHttpConnectionServer, "kind" | "resource">
+  | { kind: "oauth_endpoints"; endpoints: readonly string[] };
 
-const guardOriginsOf = (server: ManagedConnectionGuardTarget): string[] =>
-  server.kind === "http"
-    ? [server.resource]
-    : [
+const guardOriginsOf = (server: ManagedConnectionGuardTarget): string[] => {
+  switch (server.kind) {
+    case "oauth_endpoints":
+      return [...server.endpoints];
+    case "http":
+      return [server.resource];
+    default:
+      return [
         server.resource,
         server.issuerOrigin,
         ...(server.discovery?.endpointOrigins ?? []),
       ];
+  }
+};
 
-const guardKeyOf = (server: ManagedConnectionGuardTarget): string =>
-  server.kind === "http"
-    ? ["http", server.resource].join("|")
-    : [
+const guardKeyOf = (server: ManagedConnectionGuardTarget): string => {
+  switch (server.kind) {
+    case "oauth_endpoints":
+      return [
+        "oauth_endpoints",
+        ...[
+          ...new Set(server.endpoints.map((url) => new URL(url).origin)),
+        ].sort(),
+      ].join("|");
+    case "http":
+      return ["http", server.resource].join("|");
+    default:
+      return [
         server.resource,
         server.issuerOrigin,
         managedConnectionDiscoveryKey(server.discovery),
       ].join("|");
+  }
+};
 
 export type ManagedConnectionGuardsOptions = {
   /** Test-only: loopback origins every connection's guard may reach over HTTP. */
@@ -47,7 +71,8 @@ export type ManagedConnectionGuardsOptions = {
 /**
  * A guard that reaches only `server`'s MCP origin, issuer origin and the
  * `endpointOrigins` its discovery overrides list (an HTTP server's: only its
- * base URL's origin). Those of them listed in the
+ * base URL's origin; an OAuth endpoints target's: only those endpoints'
+ * origins). Those of them listed in the
  * test-only `loopbackOrigins` are reached as loopback origins over HTTP; any
  * other loopback origin stays unreachable.
  */

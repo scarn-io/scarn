@@ -47,7 +47,7 @@ const attemptParamsSchema = z.object({
   attemptId: uuidV7Schema,
 });
 
-const startResponses = responseSchemas({
+export const loopbackStartResponses = responseSchemas({
   201: startManagedLoopbackResponseSchema,
   404: apiErrorResponseSchema,
   409: apiErrorResponseSchema,
@@ -55,7 +55,7 @@ const startResponses = responseSchemas({
   ...stdErrors,
 });
 
-const LOOPBACK_START_NOTE =
+export const LOOPBACK_START_NOTE =
   "`redirectUri` is the CLI's loopback listener, `http://127.0.0.1:<port>/callback` on any port, else 422 `MANAGED_CONNECTION_REDIRECT_INVALID`. The response's `redirectUri` is the redirect the attempt uses; when it differs from the one sent (the server matches redirects exactly), listen there instead. `completionSecret` is returned only here; send it back to `POST /mcp-connection-attempts/{attemptId}/complete` with what the listener caught.";
 
 /**
@@ -106,7 +106,7 @@ export const createManagedMcpConnectionCliRoutes = (appContext: AppContext) => {
       {
         params: projectParamsSchema,
         body: startManagedLoopbackConnectionSchema,
-        response: startResponses,
+        response: loopbackStartResponses,
         detail: {
           operationId: "startManagedMcpConnectionLoopback",
           description: `Starts connecting the project to an MCP server for the CLI to complete: a preset's, as \`startManagedMcpConnection\` does, or a custom one from \`custom\`. A custom start probes the server again, as \`probeManagedMcpServer\` does, and stores the connection only when the issuer origin found is \`confirmIssuerOrigin\`, else 409 \`MANAGED_CONNECTION_ISSUER_CHANGED\` with the one found in \`meta.issuerOrigin\`. With a supplied \`client\`, \`redirectUri\` must be \`client.redirectUri\`. ${LOOPBACK_START_NOTE}`,
@@ -152,7 +152,7 @@ export const createManagedMcpConnectionCliRoutes = (appContext: AppContext) => {
       {
         params: connectionParamsSchema,
         body: startManagedLoopbackReconnectSchema,
-        response: startResponses,
+        response: loopbackStartResponses,
         detail: {
           operationId: "reconnectManagedMcpConnectionLoopback",
           description: `Starts reconnecting the connection, as \`reconnectManagedMcpConnection\` does, for the CLI to complete. ${LOOPBACK_START_NOTE}`,

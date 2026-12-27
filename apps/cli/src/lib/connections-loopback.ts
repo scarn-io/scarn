@@ -43,6 +43,7 @@ export type LoopbackSignInTarget = (
   | { kind: "connect"; preset: string; name: string }
   | { kind: "custom"; custom: CustomConnectionStart }
   | { kind: "reconnect"; connectionId: string }
+  | { kind: "http"; name: string }
 ) & { suppliedRedirectUri?: string | null };
 
 export interface LoopbackSignInPorts {
@@ -137,6 +138,12 @@ function startAttempt(
       return api.reconnectLoopback({
         projectId,
         connectionId: target.connectionId,
+        redirectUri,
+      });
+    case "http":
+      return api.connectHttpLoopback({
+        projectId,
+        name: target.name,
         redirectUri,
       });
   }

@@ -18,7 +18,7 @@ const managedGrantCredentialsSchema = z
     accessToken: z.string().min(1),
     tokenType: z.string().min(1),
     accessExpiresAt: z.iso.datetime(),
-    refreshToken: z.string().min(1),
+    refreshToken: z.string().min(1).nullable(),
   })
   .strict();
 
@@ -31,12 +31,16 @@ const managedGrantIdentitySchema = z
   })
   .strict();
 
-/** A grant's tokens, as held in memory by the few use cases that need them. */
+/**
+ * A grant's tokens, as held in memory by the few use cases that need them.
+ * Only an HTTP connection's grant can lack a refresh token (its provider
+ * issued none); it can't be refreshed, so a rejected token means reconnect.
+ */
 export type ManagedGrantCredentials = {
   accessToken: string;
   tokenType: string;
   accessExpiresAt: Date;
-  refreshToken: string;
+  refreshToken: string | null;
 };
 
 /** Who the provider says a grant acts as. A field is null when the provider didn't say. */

@@ -2,7 +2,10 @@ import { z } from "zod";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
 import type { HttpOperation } from "@scarn/sdk/connectors";
 import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
-import type { HttpConnectionDefinition } from "../domain/http-connection-definition";
+import type {
+  HttpConnectionDefinition,
+  HttpConnectionOAuth,
+} from "../domain/http-connection-definition";
 import type {
   ManagedConnectionKeyFields,
   ManagedConnectionKeyHeaders,
@@ -24,7 +27,11 @@ import type { ManagedConnectionOptionChoices } from "../domain/managed-connectio
  *   connection. v1 and v2 rows have none and read as null.
  * - `http_definition` (v4): an HTTP connection's `{ baseUrl, operations,
  *   requestTool, readOnly, authQuery? }`; null for an MCP connection.
- *   `authQuery` (optional) holds the key's query-string templates. v1 to v3 rows
+ *   `authQuery` (optional) holds the key's query-string templates; `oauth`
+ *   (optional, added without a version bump since it is additive) holds an
+ *   OAuth connection's `{ authorizationUrl, tokenUrl, revocationUrl?,
+ *   scopes, authorizeParams?, client: { clientId, clientSecret: { project }
+ *   } }`. v1 to v3 rows
  *   predate HTTP connections: they are MCP rows and read as null. The
  *   operation shape is copied from the SDK and frozen; write rules
  *   (`httpOperationsProblems`) are not applied again.
@@ -91,6 +98,18 @@ export const storedHttpOperationV4Schema = z.object({
   destructive: z.boolean().optional(),
 }) satisfies z.ZodType<HttpOperation>;
 
+export const storedHttpOAuthV4Schema = z.object({
+  authorizationUrl: z.string(),
+  tokenUrl: z.string(),
+  revocationUrl: z.string().optional(),
+  scopes: z.array(z.string()),
+  authorizeParams: z.record(z.string(), z.string()).optional(),
+  client: z.object({
+    clientId: z.string(),
+    clientSecret: storedManagedConnectionSecretRefV2Schema,
+  }),
+}) satisfies z.ZodType<HttpConnectionOAuth>;
+
 export const storedHttpDefinitionV4Schema = z
   .object({
     baseUrl: z.string(),
@@ -98,6 +117,7 @@ export const storedHttpDefinitionV4Schema = z
     requestTool: z.boolean(),
     readOnly: z.boolean(),
     authQuery: z.record(z.string(), z.string()).optional(),
+    oauth: storedHttpOAuthV4Schema.optional(),
   })
   .nullable() satisfies z.ZodType<HttpConnectionDefinition | null>;
 

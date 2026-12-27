@@ -738,6 +738,9 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
       new DrizzleManagedConfidentialClients({ secretCipher, timeProvider }),
       defaultConfidentialClientsFromEnv(process.env),
     );
+  const managedKeySecrets =
+    overrides?.managedKeySecrets ??
+    new SecretRepoManagedKeySecrets({ secretRepo, secretCipher });
   const managedOAuthProviders =
     overrides?.managedOAuthProviders ??
     new McpOAuthProviders({
@@ -745,6 +748,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
       guards: managedConnectionGuards,
       presets: managedConnectionPresets,
       confidentialClients: managedConfidentialClients,
+      keySecrets: managedKeySecrets,
     });
   const managedOAuthClientRegistry =
     overrides?.managedOAuthClientRegistry ??
@@ -778,9 +782,6 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
         ? {}
         : { transport: managedMcpHostOverrides },
     );
-  const managedKeySecrets =
-    overrides?.managedKeySecrets ??
-    new SecretRepoManagedKeySecrets({ secretRepo, secretCipher });
   const runAfterResponse = (task: Promise<unknown>) => {
     scheduleBackgroundTask(task, logger);
   };

@@ -1,29 +1,31 @@
 import { managedConnectionDiscoveryKey } from "../domain/managed-connection-discovery";
 import {
-  mcpConnectionServerOf,
+  isHttpConnectionServer,
+  oauthServerOf,
   type ManagedConnectionOptionChoices,
   type ManagedConnectionServer,
-  type ManagedMcpConnectionServer,
+  type ManagedOAuthServer,
 } from "../domain/managed-connection-server";
+import type { HttpConnectionOAuth } from "../domain/http-connection-definition";
 import type { ManagedOAuthProvider } from "./oauth-provider";
 
 /** What a provider is built from: a connection's stored server, preset key and option choices. */
 export type ManagedOAuthProviderTarget = {
-  server: ManagedMcpConnectionServer;
+  server: ManagedOAuthServer;
   preset: string | null;
   optionChoices?: ManagedConnectionOptionChoices | undefined;
 };
 
 /**
- * The OAuth target of a connection or definition. Only MCP servers sign in
- * with OAuth; an HTTP connection here is a bug.
+ * The OAuth target of a connection or definition: an MCP server, or an HTTP
+ * connection with OAuth settings. A key HTTP connection here is a bug.
  */
 export const managedOAuthTargetOf = (connection: {
   server: ManagedConnectionServer;
   preset: string | null;
   optionChoices?: ManagedConnectionOptionChoices | undefined;
 }): ManagedOAuthProviderTarget => ({
-  server: mcpConnectionServerOf(connection.server),
+  server: oauthServerOf(connection.server),
   preset: connection.preset,
   optionChoices: connection.optionChoices,
 });
@@ -38,21 +40,49 @@ export const managedOptionChoicesKey = (
   return entries.length === 0 ? "" : JSON.stringify(entries);
 };
 
+/** A stable key for an HTTP connection's OAuth settings, the same for any key order. */
+export const httpOAuthSettingsKey = (oauth: HttpConnectionOAuth): string =>
+  JSON.stringify([
+    oauth.authorizationUrl,
+    oauth.tokenUrl,
+    oauth.revocationUrl ?? null,
+    oauth.scopes,
+    managedOptionChoicesKey(oauth.authorizeParams),
+    oauth.client.clientId,
+    oauth.client.clientSecret.project,
+  ]);
+
 /**
  * Hands out the OAuth provider for one connection's server. Each provider
- * reaches only that server's MCP origin and issuer origin.
+ * reaches only that server's MCP origin and issuer origin, or an HTTP
+ * connection's authorization, token and revocation origins.
  */
 export interface ManagedOAuthProviders {
   for(connection: ManagedOAuthProviderTarget): ManagedOAuthProvider;
 }
 
-const suppliedClientOf = (server: ManagedMcpConnectionServer): string =>
-  server.clientRegistration === "supplied"
+const clientRegistrationOf = (server: ManagedOAuthServer): string =>
+  isHttpConnectionServer(server)
+    ? `http ${httpOAuthSettingsKey(server.definition.oauth)}`
+    : server.clientRegistration;
+
+const suppliedClientOf = (server: ManagedOAuthServer): string =>
+  !isHttpConnectionServer(server) && server.clientRegistration === "supplied"
     ? `${server.suppliedClientId} ${server.suppliedRedirectUri}`
     : "";
 
-const scopesOf = (server: ManagedMcpConnectionServer): string =>
-  server.scopes === undefined ? "" : JSON.stringify(server.scopes);
+const scopesOf = (server: ManagedOAuthServer): string =>
+  isHttpConnectionServer(server) || server.scopes === undefined
+    ? ""
+    : JSON.stringify(server.scopes);
+
+const issuerOriginOf = (server: ManagedOAuthServer): string =>
+  isHttpConnectionServer(server) ? "" : server.issuerOrigin;
+
+const discoveryKeyOf = (server: ManagedOAuthServer): string =>
+  isHttpConnectionServer(server)
+    ? ""
+    : managedConnectionDiscoveryKey(server.discovery);
 
 /**
  * Whether two connections would get the same provider and client, and sign
@@ -67,8 +97,7 @@ export const sameManagedConnectionTarget = (
     managedOptionChoicesKey(b.optionChoices) &&
   scopesOf(a.server) === scopesOf(b.server) &&
   a.server.resource === b.server.resource &&
-  a.server.issuerOrigin === b.server.issuerOrigin &&
-  a.server.clientRegistration === b.server.clientRegistration &&
-  managedConnectionDiscoveryKey(a.server.discovery) ===
-    managedConnectionDiscoveryKey(b.server.discovery) &&
+  issuerOriginOf(a.server) === issuerOriginOf(b.server) &&
+  clientRegistrationOf(a.server) === clientRegistrationOf(b.server) &&
+  discoveryKeyOf(a.server) === discoveryKeyOf(b.server) &&
   suppliedClientOf(a.server) === suppliedClientOf(b.server);

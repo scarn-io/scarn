@@ -120,9 +120,9 @@ const missingScopes = (
 ): string[] => (requested ?? []).filter((scope) => !granted.includes(scope));
 
 /**
- * The contract's server fields. An HTTP connection has no authorization
+ * The contract's server fields. A key HTTP connection has no authorization
  * server; its `issuerOrigin` is its base URL's origin, the only origin it
- * reaches.
+ * reaches. An OAuth one's is its authorization URL's origin.
  */
 const serverFieldsOf = (
   server: ManagedConnectionServer,
@@ -140,8 +140,18 @@ const serverFieldsOf = (
           ) as ManagedConnectionHttpDefinitionContract["operations"],
           requestTool: server.definition.requestTool,
           readOnly: server.definition.readOnly,
+          ...(server.definition.oauth === undefined
+            ? {}
+            : {
+                oauth: {
+                  ...structuredClone(server.definition.oauth),
+                  scopes: [...server.definition.oauth.scopes],
+                },
+              }),
         },
-        issuerOrigin: new URL(server.resource).origin,
+        issuerOrigin: new URL(
+          server.definition.oauth?.authorizationUrl ?? server.resource,
+        ).origin,
         suppliedClient: null,
         scopes: null,
       }
@@ -169,7 +179,7 @@ const toCandidate = (
   grantedScopes: [...candidate.grant.grantedScopes],
   missingScopes: missingScopes(
     isHttpConnectionServer(connection.server)
-      ? undefined
+      ? connection.server.definition.oauth?.scopes
       : connection.server.scopes,
     candidate.grant.grantedScopes,
   ),

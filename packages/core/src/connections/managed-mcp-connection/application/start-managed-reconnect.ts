@@ -15,6 +15,7 @@ import type { ManagedGrantCrypto } from "./managed-grant-crypto";
 import type { ManagedOAuthAttemptRepo } from "./managed-oauth-attempt-repo";
 import type { ManagedOAuthClientRegistry } from "./managed-oauth-client-registry";
 import type { ManagedOAuthGrantRepo } from "./managed-oauth-grant-repo";
+import { oauthServerScopesOf } from "../domain/managed-connection-server";
 import {
   managedOAuthTargetOf,
   type ManagedOAuthProviders,
@@ -119,7 +120,8 @@ export const startManagedReconnect = async <B extends ManagedOAuthStartBinding>(
         connection,
         kind: "reconnect",
         client,
-        requestedScopes: oauthTarget.server.scopes ?? metadata.scopesSupported,
+        requestedScopes:
+          oauthServerScopesOf(oauthTarget.server) ?? metadata.scopesSupported,
         binding: prepared,
         state,
         pkceVerifier,

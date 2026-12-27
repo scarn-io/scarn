@@ -4,7 +4,11 @@
  * `http_definition` columns are read through their stored reader at the
  * row's `schema_version`; the tolerant `discovery` cache through its own.
  * An `http` row becomes an HTTP server built from its definition; any other
- * row an MCP server, which reads without a `kind`.
+ * row an MCP server, which reads without a `kind`. An HTTP row that signs in
+ * with OAuth also stores its authorization URL's origin as `issuer_origin`
+ * and `confidential` as `client_registration` (its client has a secret); its
+ * definition's `oauth` settings stay the source of truth, so neither is read
+ * back.
  */
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { managedMcpConnections } from "@scarn/core/lib/db/schema";
@@ -167,11 +171,13 @@ const serverToRow = (
   | "httpDefinition"
 > => {
   if (isHttpConnectionServer(server)) {
+    const oauth = server.definition.oauth;
     return {
       kind: "http",
       resource: server.resource,
-      issuerOrigin: null,
-      clientRegistration: null,
+      issuerOrigin:
+        oauth === undefined ? null : new URL(oauth.authorizationUrl).origin,
+      clientRegistration: oauth === undefined ? null : "confidential",
       suppliedClientId: null,
       suppliedRedirectUri: null,
       discovery: {},

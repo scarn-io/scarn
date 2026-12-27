@@ -23,6 +23,7 @@ import {
 } from "./relay-access-token";
 import {
   isHttpConnectionServer,
+  mcpConnectionServerOf,
   type ManagedMcpConnectionServer,
 } from "../domain/managed-connection-server";
 import {
@@ -342,7 +343,7 @@ const forwardWithAccessToken = async (
   deps: RelayManagedMcpCallDeps,
 ): Promise<ManagedMcpPassthroughResult> => {
   const send = ({ server, accessToken }: ManagedAccessToken) =>
-    forward(server, bearerAuthHeaders(accessToken));
+    forward(mcpConnectionServerOf(server), bearerAuthHeaders(accessToken));
   const token = await admittedAccessToken(connection, deps);
   const result = await send(token);
   if (result.kind === "rejected" && result.status === 401) {
@@ -433,8 +434,11 @@ const forwardAdmitted = async (
  * retried.
  *
  * An HTTP connection (ADR 0040) is answered by `managedHttpMcpAdapter`
- * instead, with its key's headers; the API's failures come back inside a
- * 200 MCP answer, and a 401 from the API records a `key_rejected` event.
+ * instead, with its key's headers or its OAuth access token; the API's
+ * failures come back inside a 200 MCP answer. A 401 to a key records a
+ * `key_rejected` event; a 401 to an access token gets one forced refresh
+ * and resend, then moves the connection to `reconnect_required`
+ * (`token_rejected`).
  *
  * A 2xx body is streamed back unchanged (decision 8). Any other answer
  * becomes a fixed error with no provider body or header; a 401 first gets

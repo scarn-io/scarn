@@ -14,7 +14,6 @@ import {
 import { isHttpConnectionServer } from "../domain/managed-connection-server";
 import { managedConnectionNotReady } from "./acquire-managed-access-token";
 import { requireConnectionToolLister } from "./managed-connection-access";
-import type { ManagedConnectionRepo } from "./managed-connection-repo";
 import {
   serveManagedHttpCall,
   type ServeManagedHttpCallDeps,
@@ -22,7 +21,6 @@ import {
 
 export type CallHttpConnectionToolDeps = ServeManagedHttpCallDeps & {
   userAuthz: UserAuthorizationService;
-  managedConnectionRepo: Pick<ManagedConnectionRepo, "loadByName">;
 };
 
 const CALL_ID = 1;
@@ -64,7 +62,9 @@ const toolResultOf = (
  * (ADR 0040), so people can check an operation before a run relies on it.
  * The call goes through the relay's own adapter as a `tools/call` request:
  * the same read-only check, untrusted-data labelling, key redaction and
- * error mapping a run gets, and a 401 from the API records `key_rejected`.
+ * error mapping a run gets, and a 401 from the API records `key_rejected`
+ * (an OAuth connection refreshes once, then needs reconnecting:
+ * `token_rejected`).
  * API failures come back as an `isError` result; a call the adapter refuses
  * (unknown tool, invalid arguments) is 422 `MANAGED_HTTP_TOOL_CALL_INVALID`.
  * Needs `executions:write`, as listing a connection's tools does: anyone who

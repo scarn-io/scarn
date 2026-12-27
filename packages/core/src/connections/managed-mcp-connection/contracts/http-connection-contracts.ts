@@ -17,7 +17,8 @@ import { managedConnectionSchema } from "./managed-connection-contracts";
  * read-only operations are served (on unless turned off). Its key is header
  * and query-string templates whose `{field}` placeholders each name one of
  * the connection's fields, and fields that point at project secrets by
- * name. The body never holds a value.
+ * name. Or, instead of a key, `oauth`: OAuth 2 settings whose client secret
+ * points at a project secret by name. The body never holds a value.
  */
 
 /** A query-string key the key is sent as (e.g. `api_key`). */
@@ -28,6 +29,40 @@ const queryKeySchema = z
   .regex(/^[A-Za-z0-9_.\-[\]]+$/u, "must be a query-string key");
 
 const MAX_KEY_TEMPLATES = 20;
+
+/**
+ * An HTTP connection's OAuth 2 settings (authorization code with PKCE).
+ * Every URL must be public https; they may be on different origins.
+ */
+export const httpConnectionOAuthSchema = z
+  .object({
+    /** Where the user is sent to sign in and consent. */
+    authorizationUrl: z.string().min(1).max(2048),
+    /** Where the code is exchanged and the token refreshed. */
+    tokenUrl: z.string().min(1).max(2048),
+    /** Where a refresh token is revoked on disconnect; none when absent. */
+    revocationUrl: z.string().min(1).max(2048).optional(),
+    /** The scopes every sign-in asks for. */
+    scopes: z.array(z.string().min(1).max(512)).max(100).default([]),
+    /**
+     * Extra authorization request parameters (e.g. `{ access_type:
+     * "offline" }`); can't set the ones the flow sets itself.
+     */
+    authorizeParams: z
+      .record(z.string().min(1).max(128), z.string().max(2048))
+      .refine((params) => Object.keys(params).length <= 20, {
+        message: "takes at most 20 parameters",
+      })
+      .optional(),
+    client: z
+      .object({
+        clientId: z.string().min(1).max(512),
+        /** The project secret holding the client secret. */
+        clientSecret: managedConnectionSecretRefSchema,
+      })
+      .strict(),
+  })
+  .strict();
 
 export const saveHttpConnectionSchema = z
   .object({
@@ -61,19 +96,39 @@ export const saveHttpConnectionSchema = z
     /** Field name → the project secret it reads; every field must be used. */
     fields: z
       .record(fieldNameSchema, managedConnectionSecretRefSchema)
-      .refine((fields) => Object.keys(fields).length > 0, {
-        message: "needs at least one field",
-      })
       .refine((fields) => Object.keys(fields).length <= MAX_KEY_TEMPLATES, {
         message: "takes at most 20 fields",
-      }),
+      })
+      .default({}),
+    /**
+     * OAuth 2 settings, instead of a key. Sent with `headers`, `query` or
+     * `fields` it is a 422 (`MANAGED_CONNECTION_AUTH_CONFLICT`).
+     */
+    oauth: httpConnectionOAuthSchema.optional(),
   })
   .strict()
-  .refine(
-    (body) =>
-      Object.keys(body.headers).length + Object.keys(body.query).length > 0,
-    { message: "needs at least one header or query key", path: ["headers"] },
-  );
+  .superRefine((body, context) => {
+    if (body.oauth !== undefined) {
+      return;
+    }
+    if (Object.keys(body.fields).length === 0) {
+      context.addIssue({
+        code: "custom",
+        message: "needs at least one field",
+        path: ["fields"],
+      });
+    }
+    if (
+      Object.keys(body.headers).length + Object.keys(body.query).length ===
+      0
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "needs at least one header or query key",
+        path: ["headers"],
+      });
+    }
+  });
 
 export type SaveHttpConnectionInput = z.input<typeof saveHttpConnectionSchema>;
 export type SaveHttpConnectionBody = z.output<typeof saveHttpConnectionSchema>;

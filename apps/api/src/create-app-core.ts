@@ -65,6 +65,7 @@ import {
 } from "./http/routes/project-connectors";
 import { createManagedKeyConnectionRoutes } from "./http/routes/managed-key-connections";
 import { createManagedMcpConnectionCliRoutes } from "./http/routes/managed-mcp-connections-cli";
+import { createHttpConnectionConnectRoutes } from "./http/routes/http-connection-connect";
 import { createManagedMcpConnectionsMaintenanceRoutes } from "./http/routes/managed-mcp-connections-maintenance";
 import { createManagedMcpRelayRoutes } from "./http/routes/managed-mcp-relay";
 import { createTaskRunEnvironmentRoutes } from "./http/routes/task-run-environment";
@@ -176,6 +177,7 @@ const createSecretAndConnectionRoutes = (appContext: CoreAppContext) =>
         .use(createProjectSecretUsageRoutes(appContext))
         .use(createManagedKeyConnectionRoutes(appContext))
         .use(createManagedMcpConnectionCliRoutes(appContext))
+        .use(createHttpConnectionConnectRoutes(appContext))
         .use(createManagedMcpConnectionsMaintenanceRoutes(appContext))
         .use(createManagedMcpRelayRoutes(appContext)),
     );

@@ -83,7 +83,7 @@ function keyProblems(body: HttpConnectionBody): string[] {
       [...template.matchAll(PLACEHOLDER)].map((match) => match[1] ?? ""),
     ),
   );
-  const fields = Object.keys(body.fields);
+  const fields = Object.keys(body.fields ?? {});
   return [
     ...[...used]
       .filter((name) => !fields.includes(name))

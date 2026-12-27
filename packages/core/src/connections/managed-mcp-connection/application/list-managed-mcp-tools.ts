@@ -1,5 +1,9 @@
 import { isServingManagedConnection } from "../domain/managed-connection-entity";
-import { isHttpConnectionServer } from "../domain/managed-connection-server";
+import {
+  isHttpConnectionServer,
+  isOAuthHttpConnectionServer,
+  mcpConnectionServerOf,
+} from "../domain/managed-connection-server";
 import { servedHttpServerOf } from "./catalog-http-server";
 import {
   acquireManagedAccessToken,
@@ -78,8 +82,8 @@ const listKeyConnectionTools = async (
  * `MANAGED_CONNECTION_PROVIDER_UNAVAILABLE`. Token errors propagate as
  * {@link acquireManagedAccessToken} throws them. A key connection lists
  * once with its method's headers, filled from its secrets on the server.
- * An HTTP connection (ADR 0040) lists from its stored operations, with no
- * network call.
+ * An HTTP connection (ADR 0040), key or OAuth, lists from its stored
+ * operations, with no network call.
  * Does no authorization.
  */
 export const listManagedMcpTools = async (
@@ -97,11 +101,22 @@ export const listManagedMcpTools = async (
     return await listKeyConnectionTools(connection, deps);
   }
   if (isHttpConnectionServer(connection.server)) {
-    throw httpConnectionNeedsKey();
+    if (!isOAuthHttpConnectionServer(connection.server)) {
+      throw httpConnectionNeedsKey();
+    }
+    if (!isServingManagedConnection(connection)) {
+      throw managedConnectionNotReady(
+        connection.state,
+        "reasonCode" in connection ? connection.reasonCode : null,
+      );
+    }
+    return deps.managedHttpMcpAdapter.listTools(
+      servedHttpServerOf(connection.preset, connection.server),
+    );
   }
   const token = await acquireManagedAccessToken(input, deps);
   const first = await deps.managedMcpToolLister.listTools({
-    server: token.server,
+    server: mcpConnectionServerOf(token.server),
     authHeaders: bearerAuthHeaders(token.accessToken),
   });
   if (first.status === "listed") {
@@ -116,7 +131,7 @@ export const listManagedMcpTools = async (
     deps,
   );
   const retry = await deps.managedMcpToolLister.listTools({
-    server: refreshed.server,
+    server: mcpConnectionServerOf(refreshed.server),
     authHeaders: bearerAuthHeaders(refreshed.accessToken),
   });
   if (retry.status === "listed") {

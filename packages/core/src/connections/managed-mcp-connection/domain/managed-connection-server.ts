@@ -1,6 +1,9 @@
 import { InvariantViolationError } from "@scarn/core/lib/errors";
 import { z } from "zod";
-import type { HttpConnectionDefinition } from "./http-connection-definition";
+import type {
+  HttpConnectionDefinition,
+  HttpConnectionOAuth,
+} from "./http-connection-definition";
 import type { ManagedConnectionDiscovery } from "./managed-connection-discovery";
 
 export const managedConnectionClientRegistrationValues = [
@@ -62,8 +65,9 @@ export type ManagedMcpConnectionServer =
 
 /**
  * A plain HTTP API the relay serves as MCP (ADR 0040). `resource` is the
- * definition's `baseUrl`. It signs in with an API key only, so it has no
- * authorization server or client registration.
+ * definition's `baseUrl`. It signs in with an API key, or with OAuth 2 when
+ * its definition has `oauth` settings, which then fix its authorization
+ * server and client.
  */
 export type ManagedHttpConnectionServer = {
   kind: "http";
@@ -73,27 +77,70 @@ export type ManagedHttpConnectionServer = {
 
 /** What a connection talks to: an MCP server, or an HTTP API served as MCP. */
 export type ManagedConnectionServer =
-  | ManagedMcpConnectionServer
-  | ManagedHttpConnectionServer;
+  ManagedMcpConnectionServer | ManagedHttpConnectionServer;
 
 export const isHttpConnectionServer = (
   server: ManagedConnectionServer,
 ): server is ManagedHttpConnectionServer => server.kind === "http";
 
 /**
- * `server` as an MCP server, for paths only MCP connections reach (OAuth
- * sign-in, refresh, MCP discovery). HTTP connections sign in with a key only.
+ * `server` as an MCP server, for paths only MCP connections reach (MCP
+ * discovery and passthrough).
  */
 export const mcpConnectionServerOf = (
   server: ManagedConnectionServer,
 ): ManagedMcpConnectionServer => {
   if (isHttpConnectionServer(server)) {
     throw new InvariantViolationError(
-      `${server.resource} is an HTTP connection; it has no OAuth sign-in`,
+      `${server.resource} is an HTTP connection, not an MCP server`,
     );
   }
   return server;
 };
+
+/** An HTTP connection that signs in with OAuth 2 rather than a key. */
+export type OAuthHttpConnectionServer = ManagedHttpConnectionServer & {
+  definition: HttpConnectionDefinition & { oauth: HttpConnectionOAuth };
+};
+
+/**
+ * A server a connection signs in to with OAuth: an MCP server, or an HTTP
+ * connection with OAuth settings.
+ */
+export type ManagedOAuthServer =
+  ManagedMcpConnectionServer | OAuthHttpConnectionServer;
+
+export const isOAuthHttpConnectionServer = (
+  server: ManagedConnectionServer,
+): server is OAuthHttpConnectionServer =>
+  isHttpConnectionServer(server) && server.definition.oauth !== undefined;
+
+/** Whether a connection to `server` signs in with OAuth. */
+export const signsInWithOAuth = (server: ManagedConnectionServer): boolean =>
+  !isHttpConnectionServer(server) || isOAuthHttpConnectionServer(server);
+
+/**
+ * `server` as an OAuth server, for the OAuth paths (sign-in, refresh,
+ * revoke). An HTTP connection without OAuth settings here is a bug.
+ */
+export const oauthServerOf = (
+  server: ManagedConnectionServer,
+): ManagedOAuthServer => {
+  if (isHttpConnectionServer(server) && !isOAuthHttpConnectionServer(server)) {
+    throw new InvariantViolationError(
+      `${server.resource} is a key HTTP connection; it has no OAuth sign-in`,
+    );
+  }
+  return server;
+};
+
+/** The scopes every sign-in to `server` asks for, when it fixes them. */
+export const oauthServerScopesOf = (
+  server: ManagedOAuthServer,
+): readonly string[] | undefined =>
+  isHttpConnectionServer(server)
+    ? server.definition.oauth.scopes
+    : server.scopes;
 
 /** A server signed in to with a client the user supplied. */
 export type SuppliedManagedConnectionServer = Extract<

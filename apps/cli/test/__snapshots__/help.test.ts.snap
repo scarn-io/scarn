@@ -131,12 +131,14 @@ Commands:
   scarn connections list                 List the project's managed MCP
                                          connections
   scarn connections connect <name>       Sign a managed MCP connection in
-                                         through your browser: the remote server
-                                         named <name> in the project's MCP
-                                         config, else the service <name>. A
-                                         config entry without oauth.clientId
-                                         whose url is a service's uses that
-                                         service.
+                                         through your browser: the project's
+                                         HTTP connection <name> when it was
+                                         saved with oauth settings, else the
+                                         remote server named <name> in the
+                                         project's MCP config, else the service
+                                         <name>. A config entry without
+                                         oauth.clientId whose url is a service's
+                                         uses that service.
   scarn connections reconnect <name>     Sign an existing managed MCP connection
                                          in again
   scarn connections set-key <connector>  Connect a service that signs in with a

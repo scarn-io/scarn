@@ -4,7 +4,10 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { StartManagedConnectionResponse } from "../contracts/managed-connection-contracts";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
-import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
+import {
+  isHttpConnectionServer,
+  type ManagedOAuthServer,
+} from "../domain/managed-connection-server";
 import { createManagedConnectionEvent } from "../domain/managed-connection-event";
 import { MANAGED_CONNECTION_LOOPBACK_CALLBACK_PATH } from "@scarn/sdk/managed-connections";
 import { matchesManagedOAuthLoopbackRedirect } from "../contracts/managed-oauth-client-metadata";
@@ -74,7 +77,7 @@ export type PreparedManagedOAuthBinding = {
 /** The connection an attempt is for, as far as checking its start binding goes. */
 export type ManagedOAuthStartTarget = {
   name: string;
-  server: ManagedMcpConnectionServer;
+  server: ManagedOAuthServer;
 };
 
 /**
@@ -84,11 +87,14 @@ export type ManagedOAuthStartTarget = {
  * 7). Anything else is 422 `MANAGED_CONNECTION_REDIRECT_INVALID`.
  */
 const acceptedLoopbackRedirect = (
-  server: ManagedMcpConnectionServer,
+  server: ManagedOAuthServer,
   redirectUri: string,
 ): string => {
   const loopback = parseLoopbackRedirectUri(redirectUri);
-  if (server.clientRegistration === "supplied") {
+  if (
+    !isHttpConnectionServer(server) &&
+    server.clientRegistration === "supplied"
+  ) {
     if (loopback !== server.suppliedRedirectUri) {
       throw new CoreValidationError(
         `This connection's client only accepts the redirect ${server.suppliedRedirectUri}.`,
@@ -118,7 +124,10 @@ export const prepareManagedOAuthBinding = (
   kind: ManagedOAuthAttemptKind,
 ): PreparedManagedOAuthBinding => {
   if (binding.kind === "browser") {
-    if (target.server.clientRegistration === "supplied") {
+    if (
+      !isHttpConnectionServer(target.server) &&
+      target.server.clientRegistration === "supplied"
+    ) {
       throw new ManagedConnectionRequiresCliError(target.name, kind);
     }
     return {

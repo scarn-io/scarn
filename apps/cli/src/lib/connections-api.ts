@@ -67,6 +67,12 @@ export interface ConnectionsApi {
     connectionId: string;
     redirectUri: string;
   }): Promise<StartedLoopbackAttempt>;
+  /** Signs a saved HTTP connection with OAuth settings in (first time or again). */
+  connectHttpLoopback(input: {
+    projectId: string;
+    name: string;
+    redirectUri: string;
+  }): Promise<StartedLoopbackAttempt>;
   complete(input: {
     attemptId: string;
     completionSecret: string;
@@ -268,6 +274,15 @@ export function createConnectionsApi(
         "start reconnecting",
         await api.reconnectManagedMcpConnectionLoopback({
           path: { projectId, connectionId },
+          body: { redirectUri },
+        }),
+      );
+    },
+    async connectHttpLoopback({ projectId, name, redirectUri }) {
+      return unwrap(
+        "start connecting",
+        await api.connectHttpConnectionLoopback({
+          path: { projectId, name },
           body: { redirectUri },
         }),
       );

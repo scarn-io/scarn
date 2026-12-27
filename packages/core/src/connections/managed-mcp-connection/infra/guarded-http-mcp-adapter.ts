@@ -38,6 +38,7 @@ export class GuardedHttpMcpAdapter implements ManagedHttpMcpAdapter {
         query: { ...request.authQuery },
       },
       secretValues: request.secretValues,
+      ...(request.signIn === undefined ? {} : { signIn: request.signIn }),
       guard: this.guards.for(request.server),
       ...(this.timeoutMs === undefined ? {} : { timeoutMs: this.timeoutMs }),
       signal: request.signal,
@@ -61,7 +62,9 @@ export class GuardedHttpMcpAdapter implements ManagedHttpMcpAdapter {
     return listHttpTools(server.definition).map((tool) => ({
       name: tool.name,
       description: tool.description,
-      inputSchema: JSON.parse(JSON.stringify(tool.inputSchema)) as AnyJsonObject,
+      inputSchema: JSON.parse(
+        JSON.stringify(tool.inputSchema),
+      ) as AnyJsonObject,
       readOnlyHint: tool.annotations.readOnlyHint,
     }));
   }

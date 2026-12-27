@@ -3014,9 +3014,11 @@ export const managedRevocationOutcomeEnum = pgEnum(
 // key connection (no preset) also holds its `key_headers` templates. An
 // `http` connection (ADR 0040) is a plain HTTP API the relay serves as MCP:
 // it holds its `http_definition`, keeps the definition's `baseUrl` in
-// `resource`, signs in with a key only, and has no issuer or client
-// registration. Only MCP rows are unique per URL; HTTP connections may share
-// a base URL.
+// `resource`, and signs in with a key (no issuer or client registration) or
+// with OAuth 2 (its `http_definition.oauth` settings; `issuer_origin` is the
+// authorization URL's origin, `client_registration` is `confidential` and
+// there are no key fields). Only MCP rows are unique per URL; HTTP
+// connections may share a base URL.
 export const managedMcpConnections = appSchema.table(
   "managed_mcp_connections",
   {
@@ -3066,7 +3068,8 @@ export const managedMcpConnections = appSchema.table(
     check(
       "managed_mcp_connections_kind_shape_check",
       sql`(${table.kind} = 'mcp' and ${table.issuerOrigin} is not null and ${table.clientRegistration} is not null and ${table.httpDefinition} is null)
-        or (${table.kind} = 'http' and ${table.issuerOrigin} is null and ${table.clientRegistration} is null and ${table.suppliedClientId} is null and ${table.suppliedRedirectUri} is null and ${table.httpDefinition} is not null)`,
+        or (${table.kind} = 'http' and ${table.issuerOrigin} is null and ${table.clientRegistration} is null and ${table.suppliedClientId} is null and ${table.suppliedRedirectUri} is null and ${table.httpDefinition} is not null)
+        or (${table.kind} = 'http' and ${table.issuerOrigin} is not null and ${table.clientRegistration} = 'confidential' and ${table.suppliedClientId} is null and ${table.suppliedRedirectUri} is null and ${table.httpDefinition} is not null and ${table.keyFields} is null)`,
     ),
     check(
       "managed_mcp_connections_schema_version_check",

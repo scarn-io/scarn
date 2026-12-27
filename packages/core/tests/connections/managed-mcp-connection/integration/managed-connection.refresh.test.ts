@@ -114,6 +114,7 @@ describe("managed connection refresh", () => {
       generation: connected.ready.generation,
       grantId: parseUuidV7(connected.grantId),
       server: harness.fakeTarget.server,
+      refreshable: true,
     });
     expect(accessExpiresAt.getTime()).toBeGreaterThan(
       clock.now().getTime() + 60_000,

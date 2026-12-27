@@ -1,6 +1,7 @@
-import type {
-  ManagedConnectionClientRegistration,
-  ManagedMcpConnectionServer,
+import {
+  isHttpConnectionServer,
+  type ManagedConnectionClientRegistration,
+  type ManagedOAuthServer,
 } from "../domain/managed-connection-server";
 import type { ManagedOAuthClientRegistry } from "../application/managed-oauth-client-registry";
 import type {
@@ -14,38 +15,43 @@ import {
 } from "./dcr-client-registry";
 import type { ManagedConfidentialClients } from "../application/managed-confidential-clients";
 import { ConfidentialClientRegistry } from "./confidential-client-registry";
+import { HttpOAuthClientRegistry } from "./http-oauth-client-registry";
 import { SuppliedClientRegistry } from "./supplied-client-registry";
+
+type ManagedOAuthClientRegistriesByKind = Record<
+  ManagedConnectionClientRegistration | "http",
+  ManagedOAuthClientRegistry
+>;
 
 /**
  * The one registry the use cases see: resolves through the registry for the
- * server's `clientRegistration`, and marks a client stale in every registry
- * (a client ID one of them didn't issue is left alone by it).
+ * server's `clientRegistration` (an HTTP connection's own client for an
+ * HTTP server), and marks a client stale in every registry (a client ID one
+ * of them didn't issue is left alone by it).
  */
 export class ManagedOAuthClientRegistries implements ManagedOAuthClientRegistry {
-  private readonly registries: Record<
-    ManagedConnectionClientRegistration,
-    ManagedOAuthClientRegistry
-  >;
+  private readonly registries: ManagedOAuthClientRegistriesByKind;
 
   constructor(
-    registries: Record<
-      ManagedConnectionClientRegistration,
-      ManagedOAuthClientRegistry
-    >,
+    registries: Omit<ManagedOAuthClientRegistriesByKind, "http"> & {
+      http?: ManagedOAuthClientRegistry;
+    },
   ) {
-    this.registries = registries;
+    this.registries = {
+      ...registries,
+      http: registries.http ?? new HttpOAuthClientRegistry(null),
+    };
   }
 
   resolve(
-    server: ManagedMcpConnectionServer,
+    server: ManagedOAuthServer,
     metadata: ManagedOAuthServerMetadata,
     loopbackRedirectUri: string | null,
   ): Promise<ManagedOAuthClientIdentity> {
-    return this.registries[server.clientRegistration].resolve(
-      server,
-      metadata,
-      loopbackRedirectUri,
-    );
+    const registry = isHttpConnectionServer(server)
+      ? this.registries.http
+      : this.registries[server.clientRegistration];
+    return registry.resolve(server, metadata, loopbackRedirectUri);
   }
 
   async markStale(issuer: string, clientId: string): Promise<void> {
@@ -69,4 +75,5 @@ export const managedOAuthClientRegistry = (
       apiBaseUrl: options.apiBaseUrl,
       confidentialClients: options.confidentialClients,
     }),
+    http: new HttpOAuthClientRegistry(options.apiBaseUrl),
   });

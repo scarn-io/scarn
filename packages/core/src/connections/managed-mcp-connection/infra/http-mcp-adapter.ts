@@ -38,7 +38,8 @@ import {
  * Anything the API did comes back as HTTP 200: a failed call is an
  * `isError` tool result, and a refused call (unknown tool, bad input, a
  * write on a read-only connection) a JSON-RPC error. A 401 also sets
- * `keyRejected` so the caller can record it. Every key value is redacted
+ * `keyRejected` (the key or access token was refused) so the caller can
+ * record it or refresh. Every key value and access token is redacted
  * from what is returned.
  */
 
@@ -48,8 +49,10 @@ export type HttpMcpAdapterRequest = {
   definition: HttpConnectionDefinition;
   /** The sign-in method's filled headers and query keys; they win over anything the agent passes. */
   auth: HttpConnectionAuth;
-  /** Every key value, redacted from all output. */
+  /** Every key value (or access token), redacted from all output. */
   secretValues: readonly string[];
+  /** What signs the calls in; picks the message a 401 gets. `key` when absent. */
+  signIn?: "key" | "oauth";
   /** The connection's guard, allowed only `baseUrl`'s origin. */
   guard: Pick<GuardedFetch, "open">;
   /** The most one API request may take, response body included. */
@@ -75,6 +78,9 @@ export const UNTRUSTED_DATA_LINE = (label: string) =>
 
 export const keyRejectedMessage = (label: string) =>
   `${label} refused this connection's key. Ask a project admin to update it.`;
+
+export const tokenRejectedMessage = (label: string) =>
+  `${label} refused this connection's sign-in. Ask a project admin to reconnect it.`;
 
 const JSONRPC_PARSE_ERROR = -32700;
 const JSONRPC_INVALID_REQUEST = -32600;
@@ -180,7 +186,13 @@ const sendRequest = async (
     if (response.status === 401) {
       await response.body?.cancel().catch(() => undefined);
       return {
-        result: toolResult(context, keyRejectedMessage(context.label), true),
+        result: toolResult(
+          context,
+          context.signIn === "oauth"
+            ? tokenRejectedMessage(context.label)
+            : keyRejectedMessage(context.label),
+          true,
+        ),
         keyRejected: true,
       };
     }

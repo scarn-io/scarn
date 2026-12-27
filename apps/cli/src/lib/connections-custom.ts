@@ -247,6 +247,25 @@ export async function resolveConnectTarget(
   };
   if (input.preset !== undefined) return presetTarget(input.preset);
 
+  const saved = (await api.list(projectId)).find(
+    (connection) => connection.name === name,
+  );
+  if (saved?.kind === "http") {
+    if (saved.http?.oauth === undefined) {
+      throw new CliError(
+        "invalid_usage",
+        `"${name}" is an HTTP connection that signs in with a key, so there's nothing to sign in to. Save it with \`oauth\` settings to sign in with OAuth.`,
+      );
+    }
+    if (input.scopes.length > 0) {
+      throw new CliError(
+        "invalid_usage",
+        `"${name}" is an HTTP connection, which asks for the scopes saved in its oauth settings. --scope only applies to a remote server from your MCP config.`,
+      );
+    }
+    return { kind: "http", name };
+  }
+
   const presets = await api.listPresets(projectId);
   const configured = input.servers.find((server) => server.name === name);
   const isPreset = presets.some((preset) => preset.key === name);
