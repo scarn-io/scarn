@@ -24,9 +24,15 @@ export const connectionAccounts = (connection: ManagedConnectionContract) =>
     )
     .filter((name): name is string => name !== null);
 
+/** A key the API answered 401 to since it was last saved. */
+export const keyRejected = (connection: ManagedConnectionContract) =>
+  Boolean(connection.keyRejectedAt) && connection.state !== "disconnected";
+
 export function customToolsCapability(
   connection: ManagedConnectionContract,
 ): Capability {
+  const rejected = keyRejected(connection);
+  const http = connection.kind === "http";
   return {
     key: "tools",
     purpose: toolsPurpose(connection.label),
@@ -45,14 +51,17 @@ export function customToolsCapability(
             },
           ]
         : [{ type: "popup", id: "oauth" }],
-    state: managedCapabilityState(connection.state),
-    summary: STATE_LABELS[connection.state],
+    state: rejected ? "attention" : managedCapabilityState(connection.state),
+    summary: rejected ? "Key rejected" : STATE_LABELS[connection.state],
     signsInWith: connection.suppliedClient
       ? "the supplied client, signed in from the CLI"
-      : `a custom MCP server at ${connection.resource}`,
-    details: connectionAccounts(connection),
-    action:
-      connection.state === "ready"
+      : http
+        ? `an HTTP API at ${connection.resource}`
+        : `a custom MCP server at ${connection.resource}`,
+    details: [...(http ? ["HTTP API"] : []), ...connectionAccounts(connection)],
+    action: rejected
+      ? "Save a new key"
+      : connection.state === "ready"
         ? null
         : connection.state === "awaiting_confirmation" || connection.candidate
           ? "Confirm account"

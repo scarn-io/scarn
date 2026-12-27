@@ -213,7 +213,7 @@ test.each(["settings:write", "secrets:write"])(
     navigationState.search = "service=add";
     view.navigate();
     expect(
-      dialog(view).queryByRole("button", { name: "Add a custom MCP server" }),
+      dialog(view).queryByRole("button", { name: "Add a custom connection" }),
     ).toBeNull();
     navigationState.search = "service=custom";
     view.navigate();

@@ -20,6 +20,7 @@ import {
   IntegrationCapabilityDetails,
   type IntegrationNotice,
 } from "./integration-capability";
+import { HttpConnectionForm } from "./http-connection-form";
 import { KeyConnectStep } from "./key-connect-step";
 import { McpCapabilityDetails, McpConnectionActions } from "./mcp-capability";
 import { McpOAuthConnectStep } from "./mcp-oauth-connect-step";
@@ -56,7 +57,7 @@ export function ProjectConnections({
   } | null>(null);
   const connections = input.mcpConnections.map((connection) =>
     updates?.source === input.mcpConnections
-      ? updates.values.get(connection.id) ?? connection
+      ? (updates.values.get(connection.id) ?? connection)
       : connection,
   );
   const changed = (connection: ManagedConnectionContract) => {
@@ -118,6 +119,20 @@ export function ProjectConnections({
         </Stack>
       );
     }
+    if (context.method.type === "apiKey" && connection?.kind === "http") {
+      return (
+        <HttpConnectionForm
+          key={connection.id}
+          projectId={projectId}
+          connection={connection}
+          onClose={props.onClose}
+          onSaved={() => {
+            router.refresh();
+          }}
+          onDone={props.onConnected}
+        />
+      );
+    }
     if (context.method.type === "apiKey") {
       return context.capability.connector ? (
         <KeyConnectStep
@@ -151,7 +166,9 @@ export function ProjectConnections({
       {notice ? (
         <Alert
           severity={notice.severity}
-          onClose={() => { setNotice(null); }}
+          onClose={() => {
+            setNotice(null);
+          }}
         >
           {notice.text}
         </Alert>
@@ -171,7 +188,8 @@ export function ProjectConnections({
         renderCapabilityDetails={(context) => (
           <Stack spacing={1}>
             {context.capability.targets.some(
-              (target) => target.type === "integration" || target.type === "slack",
+              (target) =>
+                target.type === "integration" || target.type === "slack",
             ) ? (
               <IntegrationCapabilityDetails
                 projectId={projectId}
@@ -193,8 +211,9 @@ export function ProjectConnections({
                   key={target.connection.id}
                   connection={target.connection}
                   removalUrl={
-                    presets.find((preset) => preset.key === target.connection.preset)
-                      ?.removalUrl ?? null
+                    presets.find(
+                      (preset) => preset.key === target.connection.preset,
+                    )?.removalUrl ?? null
                   }
                   canManage={false}
                   onConnect={null}
@@ -204,9 +223,12 @@ export function ProjectConnections({
                     target.connection.key
                       ? {
                           methodLabel: target.connection.key.method,
-                          secrets: Object.entries(target.connection.key.fields).map(
-                            ([field, reference]) => ({ field, secret: reference.project }),
-                          ),
+                          secrets: Object.entries(
+                            target.connection.key.fields,
+                          ).map(([field, reference]) => ({
+                            field,
+                            secret: reference.project,
+                          })),
                         }
                       : null
                   }
@@ -225,9 +247,12 @@ export function ProjectConnections({
                       projectId={projectId}
                       connection={target.connection}
                       onChange={changed}
-                      {...(!target.connection.key && !target.connection.suppliedClient
+                      {...(!target.connection.key &&
+                      !target.connection.suppliedClient
                         ? {
-                            onReconnect: (connection: ManagedConnectionContract) => {
+                            onReconnect: (
+                              connection: ManagedConnectionContract,
+                            ) => {
                               const method = capability.methods.find(
                                 (item) => item.type === "popup",
                               );
@@ -238,7 +263,8 @@ export function ProjectConnections({
                           }
                         : {})}
                     />
-                    {target.connection.key && !target.connection.suppliedClient ? (
+                    {target.connection.key &&
+                    !target.connection.suppliedClient ? (
                       <Button
                         onClick={() => {
                           const method = capability.methods.find(
@@ -251,7 +277,9 @@ export function ProjectConnections({
                           onConnect(method);
                         }}
                       >
-                        Change key for {target.connection.name}
+                        {target.connection.kind === "http"
+                          ? `Edit ${target.connection.name}`
+                          : `Change key for ${target.connection.name}`}
                       </Button>
                     ) : null}
                   </Stack>

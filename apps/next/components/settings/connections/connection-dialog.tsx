@@ -72,6 +72,13 @@ export function ConnectionDialog({
     current.step === "pick" || current.step === "custom"
       ? undefined
       : services.find((service) => service.key === current.serviceKey);
+  const httpConnect =
+    current.step === "connect" &&
+    row?.capabilities.some((capability) =>
+      capability.targets.some(
+        (target) => target.type === "mcp" && target.connection.kind === "http",
+      ),
+    ) === true;
   const manage = (service: ServiceRow) => {
     onNavigate({ step: "manage", serviceKey: service.key });
   };
@@ -92,7 +99,7 @@ export function ConnectionDialog({
                 onNavigate({ step: "custom" });
               }}
             >
-              Add a custom MCP server
+              Add a custom connection
             </Button>
           ) : null
         }
@@ -206,7 +213,11 @@ export function ConnectionDialog({
       open
       onClose={onClose}
       fullWidth
-      maxWidth={current.step === "pick" ? "sm" : "xs"}
+      maxWidth={
+        current.step === "pick" || current.step === "custom" || httpConnect
+          ? "sm"
+          : "xs"
+      }
       aria-labelledby="connection-dialog-title"
       slotProps={{ paper: { sx: { borderRadius: 3 } } }}
     >

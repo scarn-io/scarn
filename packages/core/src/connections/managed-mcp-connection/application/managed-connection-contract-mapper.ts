@@ -225,6 +225,9 @@ export const managedConnectionToContract = async (
       event.type === "connect_started" &&
       event.generation === connection.generation,
   );
+  const lastKeyEvent = events.find(
+    (event) => event.type === "key_saved" || event.type === "key_rejected",
+  );
   const candidate = lapsed ? null : storedCandidate;
   const connectedBy = connectedByUserId(connection);
   const usernames =
@@ -278,6 +281,10 @@ export const managedConnectionToContract = async (
             outcome: lastRevocation.revocationOutcome,
             at: lastRevocation.createdAt.toISOString(),
           },
+    keyRejectedAt:
+      lastKeyEvent?.type === "key_rejected"
+        ? lastKeyEvent.createdAt.toISOString()
+        : null,
     createdAt: stored.createdAt.toISOString(),
     updatedAt: stored.updatedAt.toISOString(),
   };

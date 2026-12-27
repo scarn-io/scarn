@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CustomKeyConnectionBody } from "../project-mcp-custom-key-connection";
 import type { CustomConnectContext } from "./connection-dialog";
 import { DialogHeader } from "./dialog-chrome";
+import { HttpConnectionForm } from "./http-connection-form";
 
 /** Custom setup stays inside ConnectionDialog; browser OAuth creation is not yet exposed by the API. */
 export function CustomMcpConnectStep({
@@ -14,9 +15,25 @@ export function CustomMcpConnectStep({
   onClose,
   onConnected,
 }: CustomConnectContext & { projectId: string }) {
-  const [method, setMethod] = useState<"headers" | "oauth" | null>(null);
+  const [method, setMethod] = useState<"headers" | "oauth" | "http" | null>(
+    null,
+  );
   const [saving, setSaving] = useState(false);
   const router = useRouter();
+  if (method === "http") {
+    return (
+      <HttpConnectionForm
+        projectId={projectId}
+        onClose={() => {
+          setMethod(null);
+        }}
+        onSaved={() => {
+          router.refresh();
+        }}
+        onDone={onConnected}
+      />
+    );
+  }
   if (method === "headers") {
     return (
       <>
@@ -44,7 +61,7 @@ export function CustomMcpConnectStep({
   }
   return (
     <>
-      <DialogHeader title="Add a custom MCP server" onClose={onClose} />
+      <DialogHeader title="Add a custom connection" onClose={onClose} />
       <Stack spacing={2} sx={{ p: 3 }}>
         {method === "oauth" ? (
           <Alert severity="info">
@@ -55,8 +72,8 @@ export function CustomMcpConnectStep({
         ) : (
           <>
             <Typography variant="body2">
-              Choose how your server authenticates. Header values are stored as
-              project secrets.
+              Connect an MCP server, choosing how it authenticates, or a plain
+              HTTP API. Key values are stored as project secrets.
             </Typography>
             <Button
               variant="outlined"
@@ -73,6 +90,14 @@ export function CustomMcpConnectStep({
               }}
             >
               Headers
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={() => {
+                setMethod("http");
+              }}
+            >
+              HTTP API
             </Button>
           </>
         )}

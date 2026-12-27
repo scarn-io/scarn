@@ -46724,6 +46724,7 @@ export type GetApiProjectsByProjectIdMcpConnectionsResponses = {
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
     }>;
@@ -47323,6 +47324,7 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = 
                 outcome: 'accepted' | 'failed' | 'unconfirmed';
                 at: string;
             } | null;
+            keyRejectedAt?: string | null;
             createdAt: string;
             updatedAt: string;
         };
@@ -47565,6 +47567,7 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = {
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
     };
@@ -48393,6 +48396,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
     };
@@ -48657,6 +48661,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
     };
@@ -49261,6 +49266,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionRespons
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
         method: string;
@@ -49542,6 +49548,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliResp
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
         method: string;
@@ -49824,6 +49831,7 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameResponses = {
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
         method: string;
@@ -50106,6 +50114,7 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponses = {
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
         method: string;
@@ -50426,6 +50435,7 @@ export type PutApiProjectsByProjectIdHttpConnectionsByNameResponses = {
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
         method: string;
@@ -50754,6 +50764,7 @@ export type PutApiProjectsByProjectIdHttpConnectionsByNameCliResponses = {
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
         method: string;
@@ -51964,6 +51975,7 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteResponses = {
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
     };
@@ -52230,6 +52242,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
     };
@@ -52494,6 +52507,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             outcome: 'accepted' | 'failed' | 'unconfirmed';
             at: string;
         } | null;
+        keyRejectedAt?: string | null;
         createdAt: string;
         updatedAt: string;
     };

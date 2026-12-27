@@ -118,6 +118,11 @@ export const managedConnectionSchema = z.object({
       at: z.iso.datetime(),
     })
     .nullable(),
+  /**
+   * When the API last answered 401 to the saved key (`key_rejected`), if
+   * that is newer than the last key save; null otherwise. Absent means null.
+   */
+  keyRejectedAt: z.iso.datetime().nullable().optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

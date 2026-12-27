@@ -79,12 +79,21 @@ export const apiState = {
   createSecretResults: [] as ApiResult[],
   saveKeyResult: { data: null, error: null } as ApiResult,
   saveCustomKeyResult: { data: null, error: null } as ApiResult,
+  saveHttpResult: { data: null, error: null } as ApiResult,
+  /** Served in order; the last one repeats. */
+  callHttpResults: [] as ApiResult[],
   calls: [] as {
     route: string;
     connectionId?: string;
     connectorId?: string;
     name?: string;
-    body?: CandidateBody | StartBody | KeyBody | SecretBody | CustomKeyBody;
+    body?:
+      | CandidateBody
+      | StartBody
+      | KeyBody
+      | SecretBody
+      | CustomKeyBody
+      | Record<string, unknown>;
   }[],
 };
 
@@ -107,6 +116,8 @@ export const resetHarness = () => {
   apiState.createSecretResults = [];
   apiState.saveKeyResult = { data: null, error: null };
   apiState.saveCustomKeyResult = { data: null, error: null };
+  apiState.saveHttpResult = { data: null, error: null };
+  apiState.callHttpResults = [];
   apiState.usageResult = Promise.resolve({
     data: { steps: [], liveRuns: 0 },
     error: null,
@@ -152,6 +163,18 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
           put: (body: CustomKeyBody) => {
             apiState.calls.push({ route: "saveCustomKey", name, body });
             return Promise.resolve(apiState.saveCustomKeyResult);
+          },
+        }),
+        "http-connections": ({ name }: { name: string }) => ({
+          put: (body: Record<string, unknown>) => {
+            apiState.calls.push({ route: "saveHttp", name, body });
+            return Promise.resolve(apiState.saveHttpResult);
+          },
+          call: {
+            post: (body: Record<string, unknown>) => {
+              apiState.calls.push({ route: "callHttp", name, body });
+              return Promise.resolve(servedInOrder(apiState.callHttpResults));
+            },
           },
         }),
         "mcp-connections": Object.assign(

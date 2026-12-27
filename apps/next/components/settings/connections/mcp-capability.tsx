@@ -18,6 +18,7 @@ import { ProjectMcpConnectionUsage } from "../project-mcp-connection-usage";
 import { MachineOverridesNote } from "../project-mcp-machine-overrides-note";
 import type { CapabilityDetailsContext } from "./manage-step";
 import { loadMcpConnection, mcpConnection } from "./mcp-connection-client";
+import { keyRejected } from "./tools-capability";
 
 /** Safe in the always-rendered details slot: no mutation controls. */
 export function McpCapabilityDetails({
@@ -53,6 +54,12 @@ export function McpCapabilityDetails({
                       target.connection.reasonCode,
                       target.connection.label,
                     )}
+                  </Alert>
+                ) : null}
+                {keyRejected(target.connection) ? (
+                  <Alert severity="error">
+                    {target.connection.label} rejected the key (HTTP 401). Save
+                    a new key.
                   </Alert>
                 ) : null}
                 {target.connection.suppliedClient ? (
