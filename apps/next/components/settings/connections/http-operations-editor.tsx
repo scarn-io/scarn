@@ -26,6 +26,11 @@ import { HttpOperationTry } from "./http-operation-try";
 
 type Editing = { index: number | null } | null;
 
+const WRAPPING_CODE_CELL = {
+  fontFamily: "monospace",
+  overflowWrap: "anywhere",
+} as const;
+
 /**
  * The operations table: add, edit, remove and (once saved) try each one.
  * `tryable` names the operations the saved connection serves.
@@ -85,19 +90,25 @@ export function HttpOperationsEditor({
         </Alert>
       ) : null}
       {operations.length > 0 ? (
-        <Table size="small" aria-label="Operations list">
+        <Table
+          size="small"
+          aria-label="Operations list"
+          sx={{ tableLayout: "fixed", width: "100%" }}
+        >
           <TableHead>
             <TableRow>
-              <TableCell>Tool</TableCell>
+              <TableCell sx={{ width: "35%" }}>Tool</TableCell>
               <TableCell>Request</TableCell>
-              <TableCell align="right">Actions</TableCell>
+              <TableCell align="right" sx={{ width: 232 }}>
+                Actions
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {operations.map((operation, index) => (
               <Fragment key={`${operation.name}-${String(index)}`}>
                 <TableRow>
-                  <TableCell sx={{ fontFamily: "monospace" }}>
+                  <TableCell sx={WRAPPING_CODE_CELL}>
                     {operation.name}
                     {httpOperationReadOnly(operation) ? null : (
                       <Chip
@@ -117,12 +128,13 @@ export function HttpOperationsEditor({
                       />
                     )}
                   </TableCell>
-                  <TableCell sx={{ fontFamily: "monospace" }}>
+                  <TableCell sx={WRAPPING_CODE_CELL}>
                     {operation.method} {operation.path}
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                     <Button
                       size="small"
+                      aria-label={`Try ${operation.name}`}
                       disabled={
                         disabled ||
                         tryConnectionName === null ||
@@ -134,27 +146,29 @@ export function HttpOperationsEditor({
                         );
                       }}
                     >
-                      Try {operation.name}
+                      Try
                     </Button>
                     <Button
                       size="small"
+                      aria-label={`Edit ${operation.name}`}
                       disabled={disabled}
                       onClick={() => {
                         setEditing({ index });
                       }}
                     >
-                      Edit {operation.name}
+                      Edit
                     </Button>
                     <Button
                       size="small"
                       color="error"
+                      aria-label={`Remove ${operation.name}`}
                       disabled={disabled}
                       onClick={() => {
                         onChange(operations.filter((_, at) => at !== index));
                         if (editing?.index === index) setEditing(null);
                       }}
                     >
-                      Remove {operation.name}
+                      Remove
                     </Button>
                   </TableCell>
                 </TableRow>

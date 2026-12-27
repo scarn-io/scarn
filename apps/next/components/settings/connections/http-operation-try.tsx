@@ -138,7 +138,12 @@ export function HttpOperationTry({
           <Typography
             component="pre"
             variant="body2"
-            sx={{ m: 0, fontFamily: "monospace", whiteSpace: "pre-wrap" }}
+            sx={{
+              m: 0,
+              fontFamily: "monospace",
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+            }}
           >
             {outcome.text}
           </Typography>
