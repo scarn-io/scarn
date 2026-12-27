@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
+import type { HttpOperation } from "@scarn/sdk/connectors";
+import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
+import type { HttpConnectionDefinition } from "../domain/http-connection-definition";
 import type {
   ManagedConnectionKeyFields,
   ManagedConnectionKeyHeaders,
@@ -19,6 +22,11 @@ import type { ManagedConnectionOptionChoices } from "../domain/managed-connectio
  * - `key_headers` (v3): a custom key connection's header templates (header
  *   name → template with `{field}` placeholders); null for any other
  *   connection. v1 and v2 rows have none and read as null.
+ * - `http_definition` (v4): an HTTP connection's `{ baseUrl, operations,
+ *   requestTool, readOnly }`; null for an MCP connection. v1 to v3 rows
+ *   predate HTTP connections: they are MCP rows and read as null. The
+ *   operation shape is copied from the SDK and frozen; write rules
+ *   (`httpOperationsProblems`) are not applied again.
  *
  * Structural only: a choice the connector no longer lists, or a field its
  * method no longer has, still reads; the catalog decides what a stored
@@ -43,13 +51,62 @@ export const storedManagedConnectionKeyHeadersV3Schema = z
   .record(z.string(), z.string())
   .nullable();
 
-export const CURRENT_MANAGED_CONNECTION_SCHEMA_VERSION = 3;
+const STORED_HTTP_OPERATION_METHODS_V4 = [
+  "GET",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+] as const;
+
+const storedJsonSchemaV4Schema = z.union([
+  z.boolean(),
+  z.record(z.string(), z.json()),
+]) as unknown as z.ZodType<JsonSchema>;
+
+const storedHttpParamsV4Schema = z.record(z.string(), storedJsonSchemaV4Schema);
+
+export const storedHttpOperationV4Schema = z.object({
+  name: z.string(),
+  description: z.string(),
+  method: z.enum(STORED_HTTP_OPERATION_METHODS_V4),
+  path: z.string(),
+  params: z
+    .object({
+      path: storedHttpParamsV4Schema.optional(),
+      query: storedHttpParamsV4Schema.optional(),
+      header: storedHttpParamsV4Schema.optional(),
+      required: z.array(z.string()).optional(),
+    })
+    .optional(),
+  body: z
+    .object({
+      contentType: z.literal("application/json"),
+      schema: storedJsonSchemaV4Schema,
+      required: z.boolean().optional(),
+    })
+    .optional(),
+  readOnly: z.boolean().optional(),
+  destructive: z.boolean().optional(),
+}) satisfies z.ZodType<HttpOperation>;
+
+export const storedHttpDefinitionV4Schema = z
+  .object({
+    baseUrl: z.string(),
+    operations: z.array(storedHttpOperationV4Schema),
+    requestTool: z.boolean(),
+    readOnly: z.boolean(),
+  })
+  .nullable() satisfies z.ZodType<HttpConnectionDefinition | null>;
+
+export const CURRENT_MANAGED_CONNECTION_SCHEMA_VERSION = 4;
 
 /** The versioned JSON columns of a `managed_mcp_connections` row, as read. */
 export type StoredManagedConnectionColumns = {
   optionChoices: unknown;
   keyFields?: unknown;
   keyHeaders?: unknown;
+  httpDefinition?: unknown;
 };
 
 /** The versioned columns in their current shape. */
@@ -57,6 +114,7 @@ export type ManagedConnectionStoredColumns = {
   optionChoices: ManagedConnectionOptionChoices;
   keyFields: ManagedConnectionKeyFields | null;
   keyHeaders: ManagedConnectionKeyHeaders | null;
+  httpDefinition: HttpConnectionDefinition | null;
 };
 
 const v1Schema = z
@@ -65,6 +123,7 @@ const v1Schema = z
     optionChoices,
     keyFields: null,
     keyHeaders: null,
+    httpDefinition: null,
   }));
 
 const v2Schema = z
@@ -72,29 +131,41 @@ const v2Schema = z
     optionChoices: storedManagedConnectionOptionChoicesV1Schema,
     keyFields: storedManagedConnectionKeyFieldsV2Schema.default(null),
   })
-  .transform(
-    (columns): ManagedConnectionStoredColumns => ({
-      ...columns,
-      keyHeaders: null,
-    }),
-  );
+  .transform((columns): ManagedConnectionStoredColumns => ({
+    ...columns,
+    keyHeaders: null,
+    httpDefinition: null,
+  }));
 
-const v3Schema = z.object({
+const v3Schema = z
+  .object({
+    optionChoices: storedManagedConnectionOptionChoicesV1Schema,
+    keyFields: storedManagedConnectionKeyFieldsV2Schema.default(null),
+    keyHeaders: storedManagedConnectionKeyHeadersV3Schema.default(null),
+  })
+  .transform((columns): ManagedConnectionStoredColumns => ({
+    ...columns,
+    httpDefinition: null,
+  }));
+
+const v4Schema = z.object({
   optionChoices: storedManagedConnectionOptionChoicesV1Schema,
   keyFields: storedManagedConnectionKeyFieldsV2Schema.default(null),
   keyHeaders: storedManagedConnectionKeyHeadersV3Schema.default(null),
+  httpDefinition: storedHttpDefinitionV4Schema.default(null),
 });
 
 /** Reads a connection's versioned columns stored at `schemaVersion`. */
 export const readStoredManagedConnectionColumns = createStoredReader<
   StoredManagedConnectionColumns,
   ManagedConnectionStoredColumns,
-  1 | 2 | 3
+  1 | 2 | 3 | 4
 >({
   current: CURRENT_MANAGED_CONNECTION_SCHEMA_VERSION,
   byVersion: {
     1: (columns) => v1Schema.safeParse(columns),
     2: (columns) => v2Schema.safeParse(columns),
     3: (columns) => v3Schema.safeParse(columns),
+    4: (columns) => v4Schema.safeParse(columns),
   },
 });

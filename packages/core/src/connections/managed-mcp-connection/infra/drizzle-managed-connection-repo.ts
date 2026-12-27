@@ -174,7 +174,10 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
   ): Promise<ManagedConnectionEntity | null> {
     return await this.loadOneWhere(
       projectId,
-      eq(managedMcpConnections.resource, resource),
+      and(
+        eq(managedMcpConnections.kind, "mcp"),
+        eq(managedMcpConnections.resource, resource),
+      ),
       dbExecutor ?? getDb(),
     );
   }
@@ -249,6 +252,8 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
         keyFields: row.keyFields,
         keyHeaders: row.keyHeaders,
         schemaVersion: row.schemaVersion,
+        kind: row.kind,
+        httpDefinition: row.httpDefinition,
         resource: row.resource,
         issuerOrigin: row.issuerOrigin,
         clientRegistration: row.clientRegistration,
@@ -306,7 +311,7 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
 
   private async loadOneWhere(
     projectId: UuidV7,
-    condition: SQL,
+    condition: SQL | undefined,
     db: DbExecutor,
   ): Promise<ManagedConnectionEntity | null> {
     const [row] = await db

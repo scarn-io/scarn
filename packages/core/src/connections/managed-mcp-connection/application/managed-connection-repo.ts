@@ -54,7 +54,10 @@ export interface ManagedConnectionRepo {
     name: string,
     dbExecutor: DbExecutor,
   ): Promise<ManagedConnectionEntity | null>;
-  /** The project's connection to this normalized MCP URL, if it has one. */
+  /**
+   * The project's MCP connection to this normalized MCP URL, if it has one.
+   * HTTP connections may share a base URL, so they are never returned.
+   */
   loadByResource(
     projectId: UuidV7,
     resource: string,

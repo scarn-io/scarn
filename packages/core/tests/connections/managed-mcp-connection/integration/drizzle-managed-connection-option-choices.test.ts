@@ -75,7 +75,7 @@ describe("drizzle managed connection repo: option choices", () => {
         optionChoices: {},
         keyFields: null,
         method: "oauth",
-        schemaVersion: 3,
+        schemaVersion: 4,
       });
     },
   );

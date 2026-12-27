@@ -2984,6 +2984,11 @@ export const managedConnectionEventTypeEnum = pgEnum(
   ],
 );
 
+export const managedConnectionKindEnum = pgEnum("managed_connection_kind", [
+  "mcp",
+  "http",
+]);
+
 export const managedLaunchConnectionStateEnum = pgEnum(
   "managed_launch_connection_state",
   ["open", "closed"],
@@ -3006,7 +3011,12 @@ export const managedRevocationOutcomeEnum = pgEnum(
 // `secrets.updated_by_user_id`. `method` is the connector's sign-in method id
 // (`oauth` for every OAuth connection); a key connection (ADR 0035) holds
 // `key_fields`, references to secrets, never values, and no grant; a custom
-// key connection (no preset) also holds its `key_headers` templates.
+// key connection (no preset) also holds its `key_headers` templates. An
+// `http` connection (ADR 0040) is a plain HTTP API the relay serves as MCP:
+// it holds its `http_definition`, keeps the definition's `baseUrl` in
+// `resource`, signs in with a key only, and has no issuer or client
+// registration. Only MCP rows are unique per URL; HTTP connections may share
+// a base URL.
 export const managedMcpConnections = appSchema.table(
   "managed_mcp_connections",
   {
@@ -3016,9 +3026,11 @@ export const managedMcpConnections = appSchema.table(
       .notNull(),
     name: text("name").notNull(),
     label: text("label").notNull(),
+    kind: managedConnectionKindEnum("kind").notNull().default("mcp"),
     resource: text("resource").notNull(),
-    issuerOrigin: text("issuer_origin").notNull(),
-    clientRegistration: text("client_registration").notNull(),
+    issuerOrigin: text("issuer_origin"),
+    clientRegistration: text("client_registration"),
+    httpDefinition: jsonb("http_definition"),
     suppliedClientId: text("supplied_client_id"),
     suppliedRedirectUri: text("supplied_redirect_uri"),
     discovery: jsonb("discovery").notNull().default({}),
@@ -3048,9 +3060,13 @@ export const managedMcpConnections = appSchema.table(
       table.projectId,
       table.name,
     ),
-    uniqueIndex("managed_mcp_connections_project_resource_unique").on(
-      table.projectId,
-      table.resource,
+    uniqueIndex("managed_mcp_connections_project_resource_unique")
+      .on(table.projectId, table.resource)
+      .where(sql`${table.kind} = 'mcp'`),
+    check(
+      "managed_mcp_connections_kind_shape_check",
+      sql`(${table.kind} = 'mcp' and ${table.issuerOrigin} is not null and ${table.clientRegistration} is not null and ${table.httpDefinition} is null)
+        or (${table.kind} = 'http' and ${table.issuerOrigin} is null and ${table.clientRegistration} is null and ${table.suppliedClientId} is null and ${table.suppliedRedirectUri} is null and ${table.httpDefinition} is not null)`,
     ),
     check(
       "managed_mcp_connections_schema_version_check",

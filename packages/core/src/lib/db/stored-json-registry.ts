@@ -87,13 +87,19 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
   },
   {
     table: "managed_mcp_connections",
-    columns: ["discovery", "option_choices", "key_fields", "key_headers"],
+    columns: [
+      "discovery",
+      "option_choices",
+      "key_fields",
+      "key_headers",
+      "http_definition",
+    ],
     status: "versioned",
     reader:
       "connections/managed-mcp-connection/contracts/managed-connection-columns-stored.ts",
     fixtures: "connections/managed-mcp-connection/fixtures",
     reason:
-      "option_choices, key_fields and key_headers are versioned; discovery is a provider cache read by the tolerant managed-connection-discovery-stored.ts, unreadable rows re-discovered",
+      "option_choices, key_fields, key_headers and http_definition are versioned; discovery is a provider cache read by the tolerant managed-connection-discovery-stored.ts, unreadable rows re-discovered",
   },
   {
     table: "conversation_messages",

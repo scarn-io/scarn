@@ -1,0 +1,227 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "da16c48e-5f9a-4cb2-a896-4d646cab1290",
+  "prevIds": [
+    "414edda9-e690-47d6-8455-e9d369c40f3d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "managed_connection_kind"
+      ],
+      "writes": [
+        "s|enum|public.managed_connection_kind",
+        "n|enum|public.managed_connection_kind",
+        "e|enum|public.managed_connection_kind",
+        "n|type|public.managed_connection_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "kind"
+      ],
+      "writes": [
+        "s|col|app.managed_mcp_connections.kind",
+        "n|col|app.managed_mcp_connections.kind",
+        "e|col|app.managed_mcp_connections.kind"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|enum|public.managed_connection_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "http_definition"
+      ],
+      "writes": [
+        "s|col|app.managed_mcp_connections.http_definition",
+        "n|col|app.managed_mcp_connections.http_definition",
+        "e|col|app.managed_mcp_connections.http_definition"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "issuer_origin"
+      ],
+      "writes": [
+        "s|colprop|app.managed_mcp_connections.issuer_origin.notNull"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.issuer_origin"
+      ],
+      "sqlHash": "8fb1e12cf4c7cbab"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "client_registration"
+      ],
+      "writes": [
+        "s|colprop|app.managed_mcp_connections.client_registration.notNull"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.client_registration"
+      ],
+      "sqlHash": "da73423ca9824be4"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "managed_mcp_connections",
+        "managed_mcp_connections_project_resource_unique"
+      ],
+      "writes": [
+        "s|idx|app.managed_mcp_connections_project_resource_unique",
+        "n|idx|app.managed_mcp_connections_project_resource_unique",
+        "e|idx|app.managed_mcp_connections_project_resource_unique",
+        "n|rel|app.managed_mcp_connections_project_resource_unique"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.project_id",
+        "n|col|app.managed_mcp_connections.resource"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|app.managed_mcp_connections.project_id.resource"
+      ],
+      "sqlHash": "7afbbd9e9f90374b"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "managed_mcp_connections"
+      ],
+      "writes": [
+        "s|ck|app.managed_mcp_connections.managed_mcp_connections_kind_shape_check",
+        "n|ck|app.managed_mcp_connections.managed_mcp_connections_kind_shape_check",
+        "e|ck|app.managed_mcp_connections.managed_mcp_connections_kind_shape_check",
+        "n|con|app.managed_mcp_connections.managed_mcp_connections_kind_shape_check"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.kind",
+        "n|col|app.managed_mcp_connections.issuer_origin",
+        "n|col|app.managed_mcp_connections.client_registration",
+        "n|col|app.managed_mcp_connections.http_definition",
+        "n|col|app.managed_mcp_connections.supplied_client_id",
+        "n|col|app.managed_mcp_connections.supplied_redirect_uri"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "managed_connection_kind",
+        "values": [
+          "mcp",
+          "http"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "kind",
+        "type": "managed_connection_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'mcp'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "http_definition",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "managed_mcp_connections_kind_shape_check",
+        "value": "(\"kind\" = 'mcp' and \"issuer_origin\" is not null and \"client_registration\" is not null and \"http_definition\" is null)\n        or (\"kind\" = 'http' and \"issuer_origin\" is null and \"client_registration\" is null and \"supplied_client_id\" is null and \"supplied_redirect_uri\" is null and \"http_definition\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"managed_mcp_connections\",\"issuer_origin\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"managed_mcp_connections\",\"client_registration\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"app\",\"managed_mcp_connections_project_resource_unique\"]",
+      "set": {
+        "where": "\"kind\" = 'mcp'"
+      }
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 4,
+  "kind": "http",
+  "method": "custom",
+  "resource": "https://api.acme.example/v2",
+  "optionChoices": {},
+  "keyFields": {
+    "token": { "project": "ACME_API_TOKEN" }
+  },
+  "keyHeaders": { "Authorization": "Bearer {token}" },
+  "httpDefinition": {
+    "baseUrl": "https://api.acme.example/v2",
+    "operations": [
+      {
+        "name": "list_invoices",
+        "description": "List invoices, newest first. Use `cursor` from the previous page to continue.",
+        "method": "GET",
+        "path": "/invoices",
+        "params": {
+          "query": {
+            "status": { "type": "string", "enum": ["draft", "open", "paid"] },
+            "cursor": { "type": "string" },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        }
+      },
+      {
+        "name": "get_invoice",
+        "description": "Get one invoice by its id.",
+        "method": "GET",
+        "path": "/invoices/{invoiceId}",
+        "params": {
+          "path": { "invoiceId": { "type": "string" } },
+          "header": { "X-Acme-Version": { "type": "string" } }
+        }
+      },
+      {
+        "name": "refund_invoice",
+        "description": "Refund part or all of a paid invoice.",
+        "method": "POST",
+        "path": "/invoices/{invoiceId}/refunds",
+        "params": {
+          "path": { "invoiceId": { "type": "string" } }
+        },
+        "body": {
+          "contentType": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "amount": { "type": "integer" },
+              "reason": { "type": "string" }
+            },
+            "required": ["amount"]
+          }
+        }
+      },
+      {
+        "name": "delete_draft",
+        "description": "Delete a draft invoice.",
+        "method": "DELETE",
+        "path": "/invoices/{invoiceId}",
+        "params": {
+          "path": { "invoiceId": { "type": "string" } }
+        },
+        "destructive": true
+      }
+    ],
+    "requestTool": false,
+    "readOnly": true
+  },
+  "expected": {
+    "optionChoices": {},
+    "keyFields": {
+      "token": { "project": "ACME_API_TOKEN" }
+    },
+    "keyHeaders": { "Authorization": "Bearer {token}" },
+    "httpDefinition": {
+      "baseUrl": "https://api.acme.example/v2",
+      "operations": [
+        {
+          "name": "list_invoices",
+          "description": "List invoices, newest first. Use `cursor` from the previous page to continue.",
+          "method": "GET",
+          "path": "/invoices",
+          "params": {
+            "query": {
+              "status": { "type": "string", "enum": ["draft", "open", "paid"] },
+              "cursor": { "type": "string" },
+              "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+            }
+          }
+        },
+        {
+          "name": "get_invoice",
+          "description": "Get one invoice by its id.",
+          "method": "GET",
+          "path": "/invoices/{invoiceId}",
+          "params": {
+            "path": { "invoiceId": { "type": "string" } },
+            "header": { "X-Acme-Version": { "type": "string" } }
+          }
+        },
+        {
+          "name": "refund_invoice",
+          "description": "Refund part or all of a paid invoice.",
+          "method": "POST",
+          "path": "/invoices/{invoiceId}/refunds",
+          "params": {
+            "path": { "invoiceId": { "type": "string" } }
+          },
+          "body": {
+            "contentType": "application/json",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "amount": { "type": "integer" },
+                "reason": { "type": "string" }
+              },
+              "required": ["amount"]
+            }
+          }
+        },
+        {
+          "name": "delete_draft",
+          "description": "Delete a draft invoice.",
+          "method": "DELETE",
+          "path": "/invoices/{invoiceId}",
+          "params": {
+            "path": { "invoiceId": { "type": "string" } }
+          },
+          "destructive": true
+        }
+      ],
+      "requestTool": false,
+      "readOnly": true
+    }
+  }
+}

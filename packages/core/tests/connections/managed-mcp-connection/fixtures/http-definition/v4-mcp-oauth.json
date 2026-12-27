@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 4,
+  "optionChoices": { "site": "us5.datadoghq.com" },
+  "keyFields": null,
+  "keyHeaders": null,
+  "httpDefinition": null,
+  "expected": {
+    "optionChoices": { "site": "us5.datadoghq.com" },
+    "keyFields": null,
+    "keyHeaders": null,
+    "httpDefinition": null
+  }
+}

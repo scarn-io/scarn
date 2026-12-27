@@ -1,8 +1,10 @@
 /**
  * Maps `managed_mcp_connections` rows to and from connection entities. The
- * versioned `option_choices` and `key_fields` columns are read through their
- * stored reader at the row's `schema_version`; the tolerant `discovery`
- * cache through its own.
+ * versioned `option_choices`, `key_fields`, `key_headers` and
+ * `http_definition` columns are read through their stored reader at the
+ * row's `schema_version`; the tolerant `discovery` cache through its own.
+ * An `http` row becomes an HTTP server built from its definition; any other
+ * row an MCP server, which reads without a `kind`.
  */
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { managedMcpConnections } from "@scarn/core/lib/db/schema";
@@ -18,6 +20,7 @@ import {
   readStoredManagedConnectionColumns,
   type ManagedConnectionStoredColumns,
 } from "../contracts/managed-connection-columns-stored";
+import type { HttpConnectionDefinition } from "../domain/http-connection-definition";
 import {
   isManagedConnectionReasonCode,
   ManagedConnectionEntity,
@@ -100,8 +103,22 @@ const storedColumnsFromRow = (
 
 const serverFromRow = (
   row: ManagedConnectionRow,
+  httpDefinition: HttpConnectionDefinition | null,
   logger: Logger,
 ): ManagedConnectionServer => {
+  if (row.kind === "http") {
+    if (httpDefinition === null) {
+      throw new InvariantViolationError(
+        `Managed connection ${row.id} is an HTTP connection but has no definition`,
+      );
+    }
+    return { kind: "http", resource: row.resource, definition: httpDefinition };
+  }
+  if (row.issuerOrigin === null) {
+    throw new InvariantViolationError(
+      `Managed connection ${row.id} is an MCP connection but has no issuer`,
+    );
+  }
   const base = {
     resource: row.resource,
     issuerOrigin: row.issuerOrigin,
@@ -139,6 +156,7 @@ const serverToRow = (
   server: ManagedConnectionServer,
 ): Pick<
   typeof managedMcpConnections.$inferInsert,
+  | "kind"
   | "resource"
   | "issuerOrigin"
   | "clientRegistration"
@@ -146,13 +164,24 @@ const serverToRow = (
   | "suppliedRedirectUri"
   | "discovery"
   | "scopes"
+  | "httpDefinition"
 > => {
   if (isHttpConnectionServer(server)) {
-    throw new InvariantViolationError(
-      "HTTP connections can't be stored yet: the connection table has no kind or HTTP definition",
-    );
+    return {
+      kind: "http",
+      resource: server.resource,
+      issuerOrigin: null,
+      clientRegistration: null,
+      suppliedClientId: null,
+      suppliedRedirectUri: null,
+      discovery: {},
+      scopes: null,
+      httpDefinition: structuredClone(server.definition),
+    };
   }
   return {
+    kind: "mcp",
+    httpDefinition: null,
     resource: server.resource,
     issuerOrigin: server.issuerOrigin,
     discovery: server.discovery ?? {},
@@ -171,7 +200,8 @@ export const managedConnectionFromRow = (
   row: ManagedConnectionRow,
   logger: Logger,
 ): ManagedConnectionEntity => {
-  const { optionChoices, keyFields, keyHeaders } = storedColumnsFromRow(row);
+  const { optionChoices, keyFields, keyHeaders, httpDefinition } =
+    storedColumnsFromRow(row);
   return ManagedConnectionEntity.rehydrate({
     id: parseUuidV7(row.id),
     projectId: parseUuidV7(row.projectId),
@@ -182,7 +212,7 @@ export const managedConnectionFromRow = (
     optionChoices,
     keyFields,
     keyHeaders,
-    server: serverFromRow(row, logger),
+    server: serverFromRow(row, httpDefinition, logger),
     state: row.state,
     reasonCode: reasonCodeFromRow(row),
     generation: row.generation,
