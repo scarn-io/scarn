@@ -183,6 +183,10 @@ export type {
   SaveHttpConnectionInput,
 } from "@scarn/core/connections/managed-mcp-connection/contracts/http-connection-contracts";
 export type {
+  FetchOpenApiSpecInput,
+  OpenApiSpecTextContract,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/openapi-fetch-contracts";
+export type {
   RetryTaskInput,
   RetriedTaskContract,
 } from "@scarn/core/tasks/task/contracts/task-contracts";

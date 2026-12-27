@@ -7,6 +7,7 @@ import { CustomKeyConnectionBody } from "../project-mcp-custom-key-connection";
 import type { CustomConnectContext } from "./connection-dialog";
 import { DialogHeader } from "./dialog-chrome";
 import { HttpConnectionForm } from "./http-connection-form";
+import { OpenApiImport } from "./http-openapi-import";
 
 /** Custom setup stays inside ConnectionDialog; browser OAuth creation is not yet exposed by the API. */
 export function CustomMcpConnectStep({
@@ -24,6 +25,9 @@ export function CustomMcpConnectStep({
     return (
       <HttpConnectionForm
         projectId={projectId}
+        renderOperationsActions={(seam) => (
+          <OpenApiImport projectId={projectId} seam={seam} />
+        )}
         onClose={() => {
           setMethod(null);
         }}

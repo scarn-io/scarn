@@ -21,6 +21,7 @@ import {
   type IntegrationNotice,
 } from "./integration-capability";
 import { HttpConnectionForm } from "./http-connection-form";
+import { OpenApiImport } from "./http-openapi-import";
 import { KeyConnectStep } from "./key-connect-step";
 import { McpCapabilityDetails, McpConnectionActions } from "./mcp-capability";
 import { McpOAuthConnectStep } from "./mcp-oauth-connect-step";
@@ -125,6 +126,9 @@ export function ProjectConnections({
           key={connection.id}
           projectId={projectId}
           connection={connection}
+          renderOperationsActions={(seam) => (
+            <OpenApiImport projectId={projectId} seam={seam} />
+          )}
           onClose={props.onClose}
           onSaved={() => {
             router.refresh();

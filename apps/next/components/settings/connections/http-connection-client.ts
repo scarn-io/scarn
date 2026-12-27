@@ -98,6 +98,26 @@ export const callHttpConnectionTool = async (
   return { ok: true, result: data };
 };
 
+export type OpenApiFetchResult =
+  { ok: true; text: string; url: string } | { ok: false; message: string };
+
+/** Reads an OpenAPI spec at a public https URL through Scarn (no CORS limits). */
+export const fetchOpenApiSpecText = async (
+  projectId: string,
+  url: string,
+): Promise<OpenApiFetchResult> => {
+  const { data, error } = await getBrowserScarnApiClient()
+    .api.projects({ projectId })
+    ["http-connections"]["openapi-fetch"].post({ url });
+  if (error) {
+    return {
+      ok: false,
+      message: parseApiError(error, `Couldn't fetch ${url}. Try again.`),
+    };
+  }
+  return { ok: true, text: data.text, url: data.url };
+};
+
 /** A tool result's content as text: text items as they are, anything else as JSON. */
 export const httpToolResultText = (
   result: HttpConnectionToolResultContract,

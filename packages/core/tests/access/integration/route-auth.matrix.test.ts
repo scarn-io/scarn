@@ -820,6 +820,14 @@ const matrix: readonly MatrixEntry[] = [
     { body: () => ({ tool: "list_items", input: {} }) },
   ),
   route(
+    "POST",
+    "/api/projects/:projectId/http-connections/openapi-fetch",
+    404,
+    {
+      body: () => ({ url: "https://api.example.com/openapi.json" }),
+    },
+  ),
+  route(
     "DELETE",
     "/api/projects/:projectId/mcp-connections/:connectionId",
     404,

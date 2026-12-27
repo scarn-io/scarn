@@ -82,6 +82,7 @@ export const apiState = {
   saveHttpResult: { data: null, error: null } as ApiResult,
   /** Served in order; the last one repeats. */
   callHttpResults: [] as ApiResult[],
+  openApiFetchResult: { data: null, error: null } as ApiResult,
   calls: [] as {
     route: string;
     connectionId?: string;
@@ -118,6 +119,7 @@ export const resetHarness = () => {
   apiState.saveCustomKeyResult = { data: null, error: null };
   apiState.saveHttpResult = { data: null, error: null };
   apiState.callHttpResults = [];
+  apiState.openApiFetchResult = { data: null, error: null };
   apiState.usageResult = Promise.resolve({
     data: { steps: [], liveRuns: 0 },
     error: null,
@@ -165,18 +167,28 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
             return Promise.resolve(apiState.saveCustomKeyResult);
           },
         }),
-        "http-connections": ({ name }: { name: string }) => ({
-          put: (body: Record<string, unknown>) => {
-            apiState.calls.push({ route: "saveHttp", name, body });
-            return Promise.resolve(apiState.saveHttpResult);
-          },
-          call: {
-            post: (body: Record<string, unknown>) => {
-              apiState.calls.push({ route: "callHttp", name, body });
-              return Promise.resolve(servedInOrder(apiState.callHttpResults));
+        "http-connections": Object.assign(
+          ({ name }: { name: string }) => ({
+            put: (body: Record<string, unknown>) => {
+              apiState.calls.push({ route: "saveHttp", name, body });
+              return Promise.resolve(apiState.saveHttpResult);
+            },
+            call: {
+              post: (body: Record<string, unknown>) => {
+                apiState.calls.push({ route: "callHttp", name, body });
+                return Promise.resolve(servedInOrder(apiState.callHttpResults));
+              },
+            },
+          }),
+          {
+            "openapi-fetch": {
+              post: (body: Record<string, unknown>) => {
+                apiState.calls.push({ route: "openApiFetch", body });
+                return Promise.resolve(apiState.openApiFetchResult);
+              },
             },
           },
-        }),
+        ),
         "mcp-connections": Object.assign(
           ({ connectionId }: { connectionId: string }) => ({
             usage: {

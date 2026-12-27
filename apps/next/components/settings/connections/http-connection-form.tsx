@@ -46,11 +46,21 @@ import { HttpOperationsEditor } from "./http-operations-editor";
 const CONNECTION_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const FIELD_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/u;
 
-/** Lets a caller (e.g. an OpenAPI import) put operations into the form. */
+/**
+ * Lets a caller (e.g. an OpenAPI import) put operations into the form, fill
+ * the base URL, and replace the key's header and query templates.
+ */
 export type HttpOperationsSeam = {
   operations: readonly EditableHttpOperation[];
   replace: (operations: EditableHttpOperation[]) => void;
   append: (operations: EditableHttpOperation[]) => void;
+  baseUrl: string;
+  setBaseUrl: (baseUrl: string) => void;
+  setKeyTemplates: (templates: {
+    headers: Readonly<Record<string, string>>;
+    query: Readonly<Record<string, string>>;
+  }) => void;
+  disabled: boolean;
 };
 
 const draftFor = (
@@ -157,6 +167,13 @@ export function HttpConnectionForm({
     append: (more) => {
       setOperations((items) => [...items, ...more]);
     },
+    baseUrl,
+    setBaseUrl,
+    setKeyTemplates: (templates) => {
+      setHeaders(rowsFrom(templates.headers));
+      setQuery(rowsFrom(templates.query));
+    },
+    disabled: isSaving,
   };
 
   const save = async () => {

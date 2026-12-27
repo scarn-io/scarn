@@ -51133,6 +51133,172 @@ export type PostApiProjectsByProjectIdHttpConnectionsByNameCallCliResponses = {
 
 export type PostApiProjectsByProjectIdHttpConnectionsByNameCallCliResponse = PostApiProjectsByProjectIdHttpConnectionsByNameCallCliResponses[keyof PostApiProjectsByProjectIdHttpConnectionsByNameCallCliResponses];
 
+export type PostApiProjectsByProjectIdHttpConnectionsOpenapiFetchData = {
+    body: {
+        url: string;
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/http-connections/openapi-fetch';
+};
+
+export type PostApiProjectsByProjectIdHttpConnectionsOpenapiFetchErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 502
+     */
+    502: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdHttpConnectionsOpenapiFetchError = PostApiProjectsByProjectIdHttpConnectionsOpenapiFetchErrors[keyof PostApiProjectsByProjectIdHttpConnectionsOpenapiFetchErrors];
+
+export type PostApiProjectsByProjectIdHttpConnectionsOpenapiFetchResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        url: string;
+        text: string;
+    };
+};
+
+export type PostApiProjectsByProjectIdHttpConnectionsOpenapiFetchResponse = PostApiProjectsByProjectIdHttpConnectionsOpenapiFetchResponses[keyof PostApiProjectsByProjectIdHttpConnectionsOpenapiFetchResponses];
+
 export type PostApiProjectsByProjectIdMcpConnectionsProbeData = {
     body: {
         resource: string;

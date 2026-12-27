@@ -7,6 +7,11 @@ import { callHttpConnectionTool } from "@scarn/core/connections/managed-mcp-conn
 import { saveCustomKeyConnection } from "@scarn/core/connections/managed-mcp-connection/application/save-custom-key-connection";
 import { saveHttpConnection } from "@scarn/core/connections/managed-mcp-connection/application/save-http-connection";
 import { saveManagedKeyConnection } from "@scarn/core/connections/managed-mcp-connection/application/save-managed-key-connection";
+import { fetchOpenApiSpec } from "@scarn/core/connections/managed-mcp-connection/application/fetch-openapi-spec";
+import {
+  fetchOpenApiSpecSchema,
+  openApiSpecTextSchema,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/openapi-fetch-contracts";
 import {
   customKeyConnectionSchema,
   saveCustomKeyConnectionSchema,
@@ -105,6 +110,18 @@ const callResponses = responseSchemas({
 
 const CALL_DESCRIPTION =
   "Calls one tool of the project's HTTP connection `name` outside any run, to check an operation before a run relies on it. `tool` is an operation's name (or `http_request`), `input` its arguments. The call goes through the relay's own adapter: a read-only connection refuses writes, the key is redacted and data is labelled untrusted. The answer is the MCP tool result a run would get; API failures (4xx, 5xx, timeouts) come back with `isError: true`, and a 401 from the API records `key_rejected`. An unknown tool or invalid arguments is 422 `MANAGED_HTTP_TOOL_CALL_INVALID`. A connection that isn't HTTP is 409 `MANAGED_CONNECTION_NOT_HTTP`; one that isn't ready is 409 `MANAGED_CONNECTION_NOT_READY`. Needs `executions:write`.";
+
+const projectParamsSchema = z.object({ projectId: uuidV7Schema });
+
+const openApiFetchResponses = responseSchemas({
+  200: openApiSpecTextSchema,
+  404: apiErrorResponseSchema,
+  502: apiErrorResponseSchema,
+  ...stdErrors,
+});
+
+const OPENAPI_FETCH_DESCRIPTION =
+  "Fetches the OpenAPI spec at `url` for the web app's import (ADR 0040), which can't read most spec URLs itself because of CORS. Only a public https URL is fetched: no credentials, private or loopback addresses refused, redirects not followed, at most 5 MiB within 15 s. Returns the body as `text`, unparsed; nothing is stored. 422 codes: `OPENAPI_SPEC_URL_INVALID`, `OPENAPI_SPEC_TOO_LARGE`. A host that can't be reached, redirects, times out or answers non-2xx is 502 `OPENAPI_SPEC_UNAVAILABLE`. Needs `settings:write`.";
 
 const saveResponses = responseSchemas({
   200: managedKeyConnectionSchema,
@@ -277,5 +294,27 @@ export const createManagedKeyConnectionRoutes = (appContext: AppContext) =>
         await callHttpConnectionTool(
           { ...customParamsSchema.parse(params), body, signal: request.signal },
           callDepsOf(appContext, auth),
+        ),
+    )
+    .post(
+      "/projects/:projectId/http-connections/openapi-fetch",
+      {
+        params: projectParamsSchema,
+        body: fetchOpenApiSpecSchema,
+        beforeHandle: requireTrustedOrigin,
+        response: openApiFetchResponses,
+        detail: {
+          operationId: "fetchOpenApiSpec",
+          description: OPENAPI_FETCH_DESCRIPTION,
+          tags: ["Connections"],
+        },
+      },
+      async ({ params, body, auth }) =>
+        await fetchOpenApiSpec(
+          { projectId: projectParamsSchema.parse(params).projectId, body },
+          {
+            userAuthz: auth.userAuthz,
+            openApiSpecFetcher: appContext.openApiSpecFetcher,
+          },
         ),
     );

@@ -276,6 +276,8 @@ import { RequireReconnectOnProjectSecretRemoved } from "@scarn/core/connections/
 import { PROJECT_SECRET_REMOVED_DOMAIN_EVENT_TYPE } from "@scarn/core/secrets/secret/domain/project-secret-removed.domain-event";
 import { GuardedMcpPassthrough } from "@scarn/core/connections/managed-mcp-connection/infra/guarded-mcp-passthrough";
 import { GuardedHttpMcpAdapter } from "@scarn/core/connections/managed-mcp-connection/infra/guarded-http-mcp-adapter";
+import { GuardedOpenApiSpecFetcher } from "@scarn/core/connections/managed-mcp-connection/infra/guarded-openapi-spec-fetcher";
+import type { OpenApiSpecFetcher } from "@scarn/core/connections/managed-mcp-connection/application/fetch-openapi-spec";
 import { scheduleBackgroundTask } from "@scarn/core/lib/background-tasks";
 import { McpOAuthProviders } from "@scarn/core/connections/managed-mcp-connection/infra/mcp-oauth-providers";
 import { ManagedConnectionGuards } from "@scarn/core/connections/managed-mcp-connection/infra/managed-connection-guards";
@@ -419,6 +421,7 @@ export type CreateAppContextOverrides = {
   managedAccessTokenCache?: ManagedAccessTokenCache;
   managedMcpPassthrough?: ManagedMcpPassthrough;
   managedHttpMcpAdapter?: ManagedHttpMcpAdapter;
+  openApiSpecFetcher?: OpenApiSpecFetcher;
   managedKeySecrets?: ManagedKeySecrets;
   /** The app's public URL; defaults to `APP_URL`. */
   appUrl?: string | null;
@@ -768,6 +771,13 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const managedHttpMcpAdapter =
     overrides?.managedHttpMcpAdapter ??
     new GuardedHttpMcpAdapter({ guards: managedConnectionGuards });
+  const openApiSpecFetcher =
+    overrides?.openApiSpecFetcher ??
+    new GuardedOpenApiSpecFetcher(
+      managedMcpHostOverrides === undefined
+        ? {}
+        : { transport: managedMcpHostOverrides },
+    );
   const managedKeySecrets =
     overrides?.managedKeySecrets ??
     new SecretRepoManagedKeySecrets({ secretRepo, secretCipher });
@@ -1159,6 +1169,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     managedMcpPassthrough,
     /** Answers relayed MCP requests for HTTP connections (ADR 0040). */
     managedHttpMcpAdapter,
+    /** Reads OpenAPI specs at public https URLs for the web app's import. */
+    openApiSpecFetcher,
     /** Server-only reads of the project secrets key connections point at. */
     managedKeySecrets,
     /**
