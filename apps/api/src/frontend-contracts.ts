@@ -177,7 +177,9 @@ export type {
   SaveCustomKeyConnectionInput,
 } from "@scarn/core/connections/managed-mcp-connection/contracts/custom-key-connection-contracts";
 export type {
+  CallHttpConnectionToolInput,
   HttpConnectionContract,
+  HttpConnectionToolResultContract,
   SaveHttpConnectionInput,
 } from "@scarn/core/connections/managed-mcp-connection/contracts/http-connection-contracts";
 export type {

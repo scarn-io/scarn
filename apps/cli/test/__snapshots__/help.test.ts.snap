@@ -160,6 +160,8 @@ Commands:
                                          names it reads and each option's choice
                                          and where it came from. Never prints a
                                          key.
+  scarn connections http <command>       Manage the project's HTTP connections:
+                                         plain APIs served as MCP
 
 Options:
       --help                 Show help                                 [boolean]

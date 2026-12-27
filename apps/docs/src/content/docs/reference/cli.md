@@ -650,6 +650,37 @@ datadog (Datadog): method token, reads DD_ACCESS_TOKEN
 | `--project <owner/slug>` | config  | The project                 |
 | `--base-url <url>`       | —       | Override the API server URL |
 
+### `scarn connections http save <name>`
+
+Save an HTTP connection: a plain HTTP API that runs call through the relay as MCP tools. `--file` is a JSON file shaped like the API body: `label`, `baseUrl` (public https), `operations` (each served as a tool), `requestTool` (offer the generic `http_request` tool, default `false`), `readOnly` (serve only operations that don't change data, default `true`), `headers` and/or `query` templates whose `{field}` placeholders each read the project secret `fields` names (`{ "token": { "project": "ACME_TOKEN" } }`). The file is checked before anything is sent and never holds a value. It prints advice that doesn't block saving (short descriptions, more than 40 operations), a note when the key goes in the URL where the provider may log it, and a catalog connector for the same API if there is one. Saving again replaces it. Needs the `settings:write` and `secrets:write` permissions.
+
+```bash
+scarn connections http save acme --file acme.http.json
+```
+
+| Flag                     | Default  | Description                                                    |
+| ------------------------ | -------- | -------------------------------------------------------------- |
+| `--file <path>`          | required | The connection's JSON definition                               |
+| `--allow-writes`         | `false`  | Serve operations that change data too (sets `readOnly: false`) |
+| `--json`                 | `false`  | Print the saved connection as JSON                             |
+| `--project <owner/slug>` | config   | The project                                                    |
+| `--base-url <url>`       | —        | Override the API server URL                                    |
+
+### `scarn connections http test <name> <tool>`
+
+Call one tool of an HTTP connection outside any run, exactly as a run's call goes through the relay (read-only check, key redacted, data labelled untrusted), and print its result. Exits with `connection_tool_error` when the tool returns an error. Needs the `executions:write` permission.
+
+```bash
+scarn connections http test acme get_invoice --input '{"invoiceId":"in_1"}'
+```
+
+| Flag                     | Default | Description                           |
+| ------------------------ | ------- | ------------------------------------- |
+| `--input <json>`         | `{}`    | The tool's arguments as a JSON object |
+| `--json`                 | `false` | Print the tool result as JSON         |
+| `--project <owner/slug>` | config  | The project                           |
+| `--base-url <url>`       | —       | Override the API server URL           |
+
 ---
 
 ## `scarn automations`
@@ -1720,6 +1751,8 @@ unless noted above.
 | `connection_completion_failed`   | Scarn couldn't finish the sign-in, e.g. access wasn't granted or the attempt expired                                                                                   |
 | `connection_client_required`     | The server lets Scarn register no client of its own: add `oauth.clientId` to your MCP config                                                                           |
 | `connection_key_invalid`         | `connections set-key` named an unknown service, method, field or option choice, or a field was missing; `add-key` had a placeholder without a field or an unused field |
+| `connection_definition_invalid`  | `connections http save` was given a file that isn't valid JSON or breaks the definition rules; each problem is listed                                                  |
+| `connection_tool_error`          | `connections http test` called a tool that returned an error; its message is printed                                                                                   |
 | `store_entry_not_found`          | `store get` named a key that is missing or expired                                                                                                                     |
 | `store_write_refused`            | The server refused a `store` write: a version conflict, a limit or the secret check. The message lists each failing key                                                |
 | `store_request_failed`           | The server rejected another `store` request; its message is on stderr                                                                                                  |

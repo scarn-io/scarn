@@ -810,6 +810,15 @@ const matrix: readonly MatrixEntry[] = [
       fields: { token: { project: "ACME_TOKEN" } },
     }),
   }),
+  route("POST", "/api/projects/:projectId/http-connections/:name/call", 404, {
+    body: () => ({ tool: "list_items", input: {} }),
+  }),
+  route(
+    "POST",
+    "/api/projects/:projectId/http-connections/:name/call/cli",
+    404,
+    { body: () => ({ tool: "list_items", input: {} }) },
+  ),
   route(
     "DELETE",
     "/api/projects/:projectId/mcp-connections/:connectionId",

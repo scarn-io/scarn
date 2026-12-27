@@ -50778,6 +50778,350 @@ export type PutApiProjectsByProjectIdHttpConnectionsByNameCliResponses = {
 
 export type PutApiProjectsByProjectIdHttpConnectionsByNameCliResponse = PutApiProjectsByProjectIdHttpConnectionsByNameCliResponses[keyof PutApiProjectsByProjectIdHttpConnectionsByNameCliResponses];
 
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallData = {
+    body: {
+        tool: string;
+        input?: {
+            [key: string]: unknown;
+        };
+    };
+    path: {
+        projectId: string;
+        name: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/http-connections/{name}/call';
+};
+
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallError = PostApiProjectsByProjectIdHttpConnectionsByNameCallErrors[keyof PostApiProjectsByProjectIdHttpConnectionsByNameCallErrors];
+
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        isError: boolean;
+        content: Array<{
+            [key: string]: unknown;
+        }>;
+    };
+};
+
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallResponse = PostApiProjectsByProjectIdHttpConnectionsByNameCallResponses[keyof PostApiProjectsByProjectIdHttpConnectionsByNameCallResponses];
+
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallCliData = {
+    body: {
+        tool: string;
+        input?: {
+            [key: string]: unknown;
+        };
+    };
+    path: {
+        projectId: string;
+        name: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/http-connections/{name}/call/cli';
+};
+
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallCliErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallCliError = PostApiProjectsByProjectIdHttpConnectionsByNameCallCliErrors[keyof PostApiProjectsByProjectIdHttpConnectionsByNameCallCliErrors];
+
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallCliResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        isError: boolean;
+        content: Array<{
+            [key: string]: unknown;
+        }>;
+    };
+};
+
+export type PostApiProjectsByProjectIdHttpConnectionsByNameCallCliResponse = PostApiProjectsByProjectIdHttpConnectionsByNameCallCliResponses[keyof PostApiProjectsByProjectIdHttpConnectionsByNameCallCliResponses];
+
 export type PostApiProjectsByProjectIdMcpConnectionsProbeData = {
     body: {
         resource: string;

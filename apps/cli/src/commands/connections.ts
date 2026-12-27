@@ -1,6 +1,6 @@
 /**
  * `scarn connections list | connect <name> | reconnect <name> | add-key <name> | set-key
- * <connector> | overrides`: the project's managed MCP connections, signing
+ * <connector> | overrides | http save|test`: the project's managed MCP connections, signing
  * one in from the terminal through a loopback redirect (see
  * `lib/connections-loopback.ts`), saving a key connection that names project
  * secrets (see `lib/connections-key.ts`), and listing this machine's own keys
@@ -16,6 +16,7 @@ import {
 import { openBrowser } from "../auth/browser";
 import { connectApi } from "../lib/cli-api-client";
 import { CliError } from "../lib/cli-error";
+import { httpConnectionsCommand } from "./connections-http";
 import { withReporter } from "../lib/command-output";
 import {
   createConnectionsApi,
@@ -389,7 +390,9 @@ const overridesCommand: CommandModule<object, CommonArguments> = {
       const project = hasMachineOverrides(env)
         ? await projectConnectorViews(args, reporter)
         : undefined;
-      process.stdout.write(`${machineOverrideReport(env, project).join("\n")}\n`);
+      process.stdout.write(
+        `${machineOverrideReport(env, project).join("\n")}\n`,
+      );
     }),
 };
 
@@ -405,6 +408,7 @@ export const connectionsCommand: CommandModule<object, object> = {
       .command(setKeyCommand)
       .command(addKeyCommand)
       .command(overridesCommand)
+      .command(httpConnectionsCommand(openProject))
       .demandCommand(1, "A connections command is required."),
   handler: () => undefined,
 };

@@ -7,6 +7,7 @@ import type {
 import type { createScarnClient } from "@scarn/sdk/client";
 import { CliError } from "./cli-error";
 import { describeApiError } from "./cli-api-client";
+import type { HttpConnectionsApi } from "./connections-http";
 import type { KeyConnectionsApi } from "./connections-key";
 
 /**
@@ -174,7 +175,7 @@ const KEY_SAVE_MESSAGES: Record<string, string> = {
 /** The real {@link ConnectionsApi} over the generated client. */
 export function createConnectionsApi(
   client: ScarnClient,
-): ConnectionsApi & KeyConnectionsApi {
+): ConnectionsApi & KeyConnectionsApi & HttpConnectionsApi {
   const api = client.connections;
   return {
     async listConnectors(projectId) {
@@ -206,6 +207,21 @@ export function createConnectionsApi(
         throw new CliError("connection_request_failed", known);
       }
       return unwrap("save the key connection", result);
+    },
+    async saveHttpConnection({ projectId, name, body }) {
+      return unwrap(
+        "save the HTTP connection",
+        await api.saveHttpConnectionCli({ path: { projectId, name }, body }),
+      );
+    },
+    async callHttpConnectionTool({ projectId, name, tool, input }) {
+      return unwrap(
+        `call ${tool}`,
+        await api.callHttpConnectionToolCli({
+          path: { projectId, name },
+          body: { tool, input },
+        }),
+      );
     },
     async list(projectId) {
       return unwrap(

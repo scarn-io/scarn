@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { httpOperationSchema } from "@scarn/sdk/connectors";
+import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
 import {
   fieldNameSchema,
   headerNameSchema,
@@ -98,3 +99,30 @@ export const httpConnectionSchema = managedConnectionSchema.extend({
 });
 
 export type HttpConnectionContract = z.infer<typeof httpConnectionSchema>;
+
+/**
+ * `POST /projects/:projectId/http-connections/:name/call`: one tool call
+ * outside any run, to check an operation before a run uses it.
+ */
+export const callHttpConnectionToolSchema = z
+  .object({
+    /** The tool to call: an operation's name, or `http_request`. */
+    tool: z.string().min(1).max(200),
+    /** The tool's arguments. */
+    input: anyJsonObjectSchema.default({}),
+  })
+  .strict();
+
+export type CallHttpConnectionToolInput = z.input<
+  typeof callHttpConnectionToolSchema
+>;
+
+/** The MCP tool result the relay would hand a run: API failures arrive with `isError`. */
+export const httpConnectionToolResultSchema = z.object({
+  isError: z.boolean(),
+  content: z.array(anyJsonObjectSchema),
+});
+
+export type HttpConnectionToolResultContract = z.infer<
+  typeof httpConnectionToolResultSchema
+>;

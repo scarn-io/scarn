@@ -34,7 +34,7 @@ export const serveManagedHttpCall = async (
   connection: ManagedConnectionEntity,
   server: ManagedHttpConnectionServer,
   deps: ServeManagedHttpCallDeps,
-): Promise<ManagedMcpPassthroughResult> => {
+): Promise<Extract<ManagedMcpPassthroughResult, { kind: "forwarded" }>> => {
   const credential = managedKeyCredentialOf(connection);
   if (credential === null) {
     throw httpConnectionNeedsKey();
