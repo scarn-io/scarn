@@ -780,6 +780,36 @@ const matrix: readonly MatrixEntry[] = [
       }),
     },
   ),
+  route("PUT", "/api/projects/:projectId/http-connections/:name", 404, {
+    body: () => ({
+      baseUrl: "https://api.example.com/v1",
+      operations: [
+        {
+          name: "list_items",
+          description: "List items.",
+          method: "GET",
+          path: "/items",
+        },
+      ],
+      headers: { Authorization: "Bearer {token}" },
+      fields: { token: { project: "ACME_TOKEN" } },
+    }),
+  }),
+  route("PUT", "/api/projects/:projectId/http-connections/:name/cli", 404, {
+    body: () => ({
+      baseUrl: "https://api.example.com/v1",
+      operations: [
+        {
+          name: "list_items",
+          description: "List items.",
+          method: "GET",
+          path: "/items",
+        },
+      ],
+      headers: { Authorization: "Bearer {token}" },
+      fields: { token: { project: "ACME_TOKEN" } },
+    }),
+  }),
   route(
     "DELETE",
     "/api/projects/:projectId/mcp-connections/:connectionId",

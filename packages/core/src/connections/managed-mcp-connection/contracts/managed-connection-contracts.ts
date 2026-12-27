@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { httpOperationSchema } from "@scarn/sdk/connectors";
 import { managedConnectionNameSchema } from "@scarn/sdk/managed-connections";
 import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
@@ -38,6 +39,18 @@ export const managedConnectionCandidateSchema = z.object({
   sameIdentityAsActive: z.union([z.boolean(), z.literal("unknown")]),
 });
 
+/**
+ * What an HTTP connection serves (ADR 0040): its base URL, the operations
+ * served as tools, whether the generic `http_request` tool is offered and
+ * whether only read-only operations are served.
+ */
+export const managedConnectionHttpDefinitionSchema = z.object({
+  baseUrl: z.string(),
+  operations: z.array(httpOperationSchema),
+  requestTool: z.boolean(),
+  readOnly: z.boolean(),
+});
+
 export const managedConnectionSchema = z.object({
   id: uuidV7Schema,
   projectId: uuidV7Schema,
@@ -49,6 +62,8 @@ export const managedConnectionSchema = z.object({
    * MCP. Absent means `mcp`.
    */
   kind: z.enum(["mcp", "http"]).optional(),
+  /** An HTTP connection's definition; null or absent for an MCP connection. */
+  http: managedConnectionHttpDefinitionSchema.nullable().optional(),
   /** The MCP URL, or an HTTP connection's base URL. */
   resource: z.string(),
   /**
@@ -72,13 +87,15 @@ export const managedConnectionSchema = z.object({
   /**
    * What a key connection signs in with: its method, each field's secret
    * reference (never a value) and, for a custom key connection, its header
-   * templates. Null for an OAuth connection.
+   * templates and, for an HTTP connection, its query-string templates (absent
+   * otherwise). Null for an OAuth connection.
    */
   key: z
     .object({
       method: z.string(),
       fields: z.record(z.string(), z.object({ project: z.string() })),
       headers: z.record(z.string(), z.string()).nullable(),
+      query: z.record(z.string(), z.string()).optional(),
     })
     .nullable(),
   state: z.enum(managedConnectionStateValues),
@@ -112,6 +129,9 @@ export type ManagedConnectionCandidateContract = z.infer<
   typeof managedConnectionCandidateSchema
 >;
 export type ManagedConnectionContract = z.infer<typeof managedConnectionSchema>;
+export type ManagedConnectionHttpDefinitionContract = z.infer<
+  typeof managedConnectionHttpDefinitionSchema
+>;
 
 /** Starts a new connection from a preset; `name` defaults to the preset key. */
 export const startManagedConnectionFromPresetSchema = z

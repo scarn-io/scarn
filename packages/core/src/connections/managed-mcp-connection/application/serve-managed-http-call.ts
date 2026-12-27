@@ -22,7 +22,7 @@ export type ServeManagedHttpCallDeps = {
 /**
  * The relay's steps 3 and 4 for an HTTP connection (ADR 0040): the adapter
  * answers the MCP request itself and sends plain HTTP to the API with the
- * key's headers, redacting every key value from what it returns. A 401 from
+ * key's headers and query keys, redacting every key value from what it returns. A 401 from
  * the API records `key_rejected` and isn't retried. An HTTP connection
  * without a key is refused: phase 1 supports only API keys.
  */
@@ -47,7 +47,7 @@ export const serveManagedHttpCall = async (
     headers: request.headers,
     body: request.body,
     authHeaders: auth.headers,
-    authQuery: {},
+    authQuery: auth.query,
     secretValues: auth.secretValues,
     signal: request.signal,
   });

@@ -1,0 +1,100 @@
+import { z } from "zod";
+import { httpOperationSchema } from "@scarn/sdk/connectors";
+import {
+  fieldNameSchema,
+  headerNameSchema,
+  headerTemplateSchema,
+} from "./custom-key-connection-contracts";
+import { managedConnectionSecretRefSchema } from "./managed-key-connection-contracts";
+import { managedConnectionSchema } from "./managed-connection-contracts";
+
+/**
+ * Custom HTTP connections (ADR 0040): `PUT
+ * /projects/:projectId/http-connections/:name`. A plain HTTP API the relay
+ * serves as MCP: its public https `baseUrl`, the operations served as tools,
+ * whether the generic `http_request` tool is offered, and whether only
+ * read-only operations are served (on unless turned off). Its key is header
+ * and query-string templates whose `{field}` placeholders each name one of
+ * the connection's fields, and fields that point at project secrets by
+ * name. The body never holds a value.
+ */
+
+/** A query-string key the key is sent as (e.g. `api_key`). */
+const queryKeySchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9_.\-[\]]+$/u, "must be a query-string key");
+
+const MAX_KEY_TEMPLATES = 20;
+
+export const saveHttpConnectionSchema = z
+  .object({
+    /** Shown in the web app; defaults to the name. */
+    label: z.string().trim().min(1).max(200).optional(),
+    /** The API's base URL: public https, no query, fragment or credentials. */
+    baseUrl: z.string().min(1).max(2048),
+    /** The operations served as tools; at most 100. */
+    operations: z.array(httpOperationSchema).max(1000),
+    /** Whether the generic `http_request` tool is offered. Default `false`. */
+    requestTool: z.boolean().default(false),
+    /** Whether only read-only operations are listed and called. Default `true`. */
+    readOnly: z.boolean().default(true),
+    /** Header name → template (e.g. `{ Authorization: "Bearer {token}" }`). */
+    headers: z
+      .record(headerNameSchema, headerTemplateSchema)
+      .refine((headers) => Object.keys(headers).length <= MAX_KEY_TEMPLATES, {
+        message: "takes at most 20 headers",
+      })
+      .default({}),
+    /**
+     * Query key → template (e.g. `{ api_key: "{key}" }`), for APIs that take
+     * the key in the URL. The provider may log it; prefer a header.
+     */
+    query: z
+      .record(queryKeySchema, headerTemplateSchema)
+      .refine((query) => Object.keys(query).length <= MAX_KEY_TEMPLATES, {
+        message: "takes at most 20 query keys",
+      })
+      .default({}),
+    /** Field name → the project secret it reads; every field must be used. */
+    fields: z
+      .record(fieldNameSchema, managedConnectionSecretRefSchema)
+      .refine((fields) => Object.keys(fields).length > 0, {
+        message: "needs at least one field",
+      })
+      .refine((fields) => Object.keys(fields).length <= MAX_KEY_TEMPLATES, {
+        message: "takes at most 20 fields",
+      }),
+  })
+  .strict()
+  .refine(
+    (body) =>
+      Object.keys(body.headers).length + Object.keys(body.query).length > 0,
+    { message: "needs at least one header or query key", path: ["headers"] },
+  );
+
+export type SaveHttpConnectionInput = z.input<typeof saveHttpConnectionSchema>;
+export type SaveHttpConnectionBody = z.output<typeof saveHttpConnectionSchema>;
+
+/**
+ * The saved HTTP connection, as every connection route shows it (with its
+ * `http` definition), plus its key's shape and save advice.
+ */
+export const httpConnectionSchema = managedConnectionSchema.extend({
+  method: z.string(),
+  fields: z.record(z.string(), managedConnectionSecretRefSchema),
+  headers: z.record(z.string(), z.string()),
+  query: z.record(z.string(), z.string()),
+  /** Advice that didn't block saving (long operation lists, short descriptions). */
+  warnings: z.array(z.string()),
+  /**
+   * A catalog connector for the same service, when `baseUrl`'s host is one
+   * of its API hosts. A suggestion only: saving isn't blocked.
+   */
+  suggestedConnector: z
+    .object({ id: z.string(), label: z.string() })
+    .nullable(),
+});
+
+export type HttpConnectionContract = z.infer<typeof httpConnectionSchema>;

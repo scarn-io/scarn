@@ -23,7 +23,8 @@ import type { ManagedConnectionOptionChoices } from "../domain/managed-connectio
  *   name → template with `{field}` placeholders); null for any other
  *   connection. v1 and v2 rows have none and read as null.
  * - `http_definition` (v4): an HTTP connection's `{ baseUrl, operations,
- *   requestTool, readOnly }`; null for an MCP connection. v1 to v3 rows
+ *   requestTool, readOnly, authQuery? }`; null for an MCP connection.
+ *   `authQuery` (optional) holds the key's query-string templates. v1 to v3 rows
  *   predate HTTP connections: they are MCP rows and read as null. The
  *   operation shape is copied from the SDK and frozen; write rules
  *   (`httpOperationsProblems`) are not applied again.
@@ -96,6 +97,7 @@ export const storedHttpDefinitionV4Schema = z
     operations: z.array(storedHttpOperationV4Schema),
     requestTool: z.boolean(),
     readOnly: z.boolean(),
+    authQuery: z.record(z.string(), z.string()).optional(),
   })
   .nullable() satisfies z.ZodType<HttpConnectionDefinition | null>;
 

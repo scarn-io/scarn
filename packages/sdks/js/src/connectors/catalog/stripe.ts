@@ -7,6 +7,7 @@ export const stripeConnector = defineConnector({
   description:
     "Read and manage Stripe customers, payments, subscriptions and invoices.",
   server: { type: "remote", url: "https://mcp.stripe.com" },
+  apiHosts: ["api.stripe.com"],
   methods: { oauth: { type: "oauth" } },
   tools: stripeTools,
 });

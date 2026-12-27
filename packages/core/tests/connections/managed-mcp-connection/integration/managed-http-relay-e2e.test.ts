@@ -40,7 +40,12 @@ const HTTP_TIMEOUT_MS = 1_000;
 const SLOW_API_MS = 3_000;
 const CALL_TIMEOUT_MS = 15_000;
 
-type ApiCall = { method: string; path: string; headers: Headers };
+type ApiCall = {
+  method: string;
+  path: string;
+  headers: Headers;
+  query: URLSearchParams;
+};
 
 /** A REST API on loopback whose answers depend on the invoice id asked for. */
 const startFakeApi = () => {
@@ -56,8 +61,12 @@ const startFakeApi = () => {
         method: request.method,
         path: url.pathname,
         headers: new Headers(request.headers),
+        query: new URLSearchParams(url.search),
       });
-      const key = request.headers.get("x-api-key") ?? "";
+      const key =
+        request.headers.get("x-api-key") ??
+        url.searchParams.get("api_key") ??
+        "";
       if (request.method === "GET" && url.pathname === "/v1/invoices") {
         return Response.json({
           data: [{ id: "in_1", amount: 1200 }],
@@ -187,7 +196,11 @@ describe("HTTP connections through the relay, called by the worker's MCP clients
    */
   const launchAcme = async (
     label: string,
-    options: { readOnly?: boolean; baseUrl?: string } = {},
+    options: {
+      readOnly?: boolean;
+      baseUrl?: string;
+      keyInQuery?: boolean;
+    } = {},
   ) => {
     const apiKey = `acme-key-${crypto.randomUUID()}`;
     const owner = await createProjectSecretsTestUser(label);
@@ -209,6 +222,7 @@ describe("HTTP connections through the relay, called by the worker's MCP clients
         operations,
         requestTool: false,
         readOnly: options.readOnly ?? false,
+        ...(options.keyInQuery ? { authQuery: { api_key: "{token}" } } : {}),
       },
     };
     const connection = ManagedConnectionEntity.create({
@@ -222,7 +236,7 @@ describe("HTTP connections through the relay, called by the worker's MCP clients
       method: "custom",
       optionChoices: {},
       keyFields: { token: { project: "ACME_API_KEY" } },
-      keyHeaders: { "X-Api-Key": "{token}" },
+      keyHeaders: options.keyInQuery ? {} : { "X-Api-Key": "{token}" },
       server,
       savedByUserId: owner.userId as UuidV7,
       now: harness.clock.now(),
@@ -337,6 +351,25 @@ describe("HTTP connections through the relay, called by the worker's MCP clients
     expect(api.calls).toHaveLength(1);
     expect(api.calls[0]).toMatchObject({ method: "GET", path: "/v1/invoices" });
     expect(api.calls[0]?.headers.get("x-api-key")).toBe(apiKey);
+    expect(logs.join("\n")).not.toContain(apiKey);
+    expectNoServerErrors();
+  });
+
+  test("a query-string key is sent as a query parameter and redacted", async () => {
+    const { apiKey, entry } = await launchAcme("http-e2e-query-key", {
+      keyInQuery: true,
+    });
+
+    const outcome = await callTool(entry, "list_invoices");
+
+    expect(outcome.status).toBe("ok");
+    const text = textOf(outcome);
+    expect(text).toContain("in_1");
+    expect(text).toContain(REDACTED);
+    expect(text).not.toContain(apiKey);
+    expect(api.calls).toHaveLength(1);
+    expect(api.calls[0]?.query.get("api_key")).toBe(apiKey);
+    expect(api.calls[0]?.headers.get("x-api-key")).toBeNull();
     expect(logs.join("\n")).not.toContain(apiKey);
     expectNoServerErrors();
   });

@@ -9,6 +9,7 @@ import type {
   ManagedConnectionAccountContract,
   ManagedConnectionCandidateContract,
   ManagedConnectionContract,
+  ManagedConnectionHttpDefinitionContract,
 } from "../contracts/managed-connection-contracts";
 import { identityFingerprint } from "../domain/identity-fingerprint";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
@@ -126,17 +127,26 @@ const serverFieldsOf = (
   server: ManagedConnectionServer,
 ): Pick<
   ManagedConnectionContract,
-  "kind" | "issuerOrigin" | "suppliedClient" | "scopes"
+  "kind" | "http" | "issuerOrigin" | "suppliedClient" | "scopes"
 > =>
   isHttpConnectionServer(server)
     ? {
         kind: "http",
+        http: {
+          baseUrl: server.definition.baseUrl,
+          operations: structuredClone(
+            server.definition.operations,
+          ) as ManagedConnectionHttpDefinitionContract["operations"],
+          requestTool: server.definition.requestTool,
+          readOnly: server.definition.readOnly,
+        },
         issuerOrigin: new URL(server.resource).origin,
         suppliedClient: null,
         scopes: null,
       }
     : {
         kind: "mcp",
+        http: null,
         issuerOrigin: server.issuerOrigin,
         suppliedClient:
           server.clientRegistration === "supplied"
@@ -240,6 +250,9 @@ export const managedConnectionToContract = async (
               connection.keyHeaders === null
                 ? null
                 : { ...connection.keyHeaders },
+            ...(isHttpConnectionServer(connection.server)
+              ? { query: { ...connection.server.definition.authQuery } }
+              : {}),
           },
     state: connection.state,
     reasonCode: reasonCode(connection),

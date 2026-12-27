@@ -5,6 +5,7 @@ import {
 } from "@scarn/sdk/connectors";
 import { CoreError } from "@scarn/core/lib/errors";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
+import { isHttpConnectionServer } from "../domain/managed-connection-server";
 import {
   projectSecretNamesOf,
   type ManagedConnectionKeyFields,
@@ -28,6 +29,8 @@ export type ManagedKeyCredential = Pick<
 > & {
   keyFields: ManagedConnectionKeyFields;
   keyHeaders: ManagedConnectionKeyHeaders | null;
+  /** An HTTP connection's query-string templates; null when it has none. */
+  keyQuery?: Readonly<Record<string, string>> | null;
 };
 
 export const managedKeyCredentialOf = (
@@ -42,11 +45,14 @@ export const managedKeyCredentialOf = (
         optionChoices: connection.optionChoices,
         keyFields: connection.keyFields,
         keyHeaders: connection.keyHeaders,
+        keyQuery: isHttpConnectionServer(connection.server)
+          ? (connection.server.definition.authQuery ?? null)
+          : null,
       };
 
-/** Each header template filled from `values`. */
-const fillHeaders = (
-  templates: ManagedConnectionKeyHeaders,
+/** Each header or query template filled from `values`. */
+const fillTemplates = (
+  templates: Readonly<Record<string, string>>,
   values: Readonly<Record<string, string>>,
 ): Record<string, string> =>
   Object.fromEntries(
@@ -79,9 +85,11 @@ const readFieldValues = async (
   return filled;
 };
 
-/** A key connection's filled headers and the secret values they were filled from. */
+/** A key connection's filled headers and query keys, and the secret values they were filled from. */
 export type ManagedKeyAuth = {
   headers: Record<string, string>;
+  /** Query keys an HTTP connection's key sends (`?api_key=`); empty otherwise. */
+  query: Record<string, string>;
   /** Every field value read from a secret, for redaction. Never log or return them. */
   secretValues: string[];
 };
@@ -91,7 +99,7 @@ export type ManagedKeyAuth = {
  * method's header templates from the field values (read from the secrets
  * the fields point at) and the connection's option choices (defaults for
  * the rest); a custom key connection fills its own templates from its
- * fields. Server-only: the result holds secret values and must never be
+ * fields, and an HTTP connection its query-string templates too. Server-only: the result holds secret values and must never be
  * logged or returned. Throws {@link managedKeyCredentialsUnavailable} when a
  * secret is missing, or the connector or method is gone from the catalog.
  */
@@ -110,7 +118,8 @@ export const managedKeyAuth = async (
     );
     try {
       return {
-        headers: fillHeaders(connection.keyHeaders, values),
+        headers: fillTemplates(connection.keyHeaders, values),
+        query: fillTemplates(connection.keyQuery ?? {}, values),
         secretValues: Object.values(values),
       };
     } catch {
@@ -128,11 +137,12 @@ export const managedKeyAuth = async (
     secrets,
   );
   return {
-    headers: fillHeaders(method.headers, {
+    headers: fillTemplates(method.headers, {
       ...defaultConnectorChoices(connector),
       ...connection.optionChoices,
       ...values,
     }),
+    query: {},
     secretValues: Object.values(values),
   };
 };

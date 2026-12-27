@@ -156,6 +156,26 @@ describe("managed connection versioned columns stored read", () => {
     });
   });
 
+  concurrentTest(
+    "reads a v4 definition's optional query-string key templates",
+    () => {
+      const read = readStoredManagedConnectionColumns(4, {
+        optionChoices: {},
+        keyFields: { token: { project: "ACME_API_TOKEN" } },
+        keyHeaders: {},
+        httpDefinition: {
+          ...v4HttpKey.httpDefinition,
+          authQuery: { api_key: "{token}" },
+        },
+      });
+      if (!read.success) throw new Error(read.reason);
+      expect(read.value.httpDefinition?.authQuery).toEqual({
+        api_key: "{token}",
+      });
+      expect(read.value.keyHeaders).toEqual({});
+    },
+  );
+
   concurrentTest("reads a v3 row's http_definition as null even if set", () => {
     const read = readStoredManagedConnectionColumns(3, {
       optionChoices: {},

@@ -14,6 +14,7 @@ export const githubConnector = defineConnector({
   description:
     "Read and manage GitHub repositories, issues, pull requests and Actions.",
   server: { type: "remote", url: "https://api.githubcopilot.com/mcp/" },
+  apiHosts: ["api.github.com"],
   methods: {
     oauth: { type: "oauth" },
     token: {

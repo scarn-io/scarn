@@ -72,6 +72,11 @@ type ConnectorConfigBase = {
   readonly options?: Readonly<Record<string, ConnectorOption>>;
   /** Keyed by method id; the first listed is the one the connect dialog suggests. */
   readonly methods: Readonly<Record<string, SignInMethod>>;
+  /**
+   * The host names of the service's own REST API (e.g. `api.github.com`).
+   * A custom HTTP connection to one of them is pointed at this connector.
+   */
+  readonly apiHosts?: readonly string[];
 };
 
 export type DefineConnectorConfig<
@@ -404,6 +409,9 @@ export function defineConnector(config: DefineConnectorConfig): Connector {
     description: config.description,
     options: deepFreeze(options),
     methods: deepFreeze(methods),
+    ...(config.apiHosts === undefined
+      ? {}
+      : { apiHosts: Object.freeze([...config.apiHosts]) }),
     server: server === undefined ? undefined : deepFreeze(server),
     tools: config.tools,
     mcp,

@@ -4,11 +4,16 @@ import type { AppContext } from "@scarn/core/lib/di";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { saveCustomKeyConnection } from "@scarn/core/connections/managed-mcp-connection/application/save-custom-key-connection";
+import { saveHttpConnection } from "@scarn/core/connections/managed-mcp-connection/application/save-http-connection";
 import { saveManagedKeyConnection } from "@scarn/core/connections/managed-mcp-connection/application/save-managed-key-connection";
 import {
   customKeyConnectionSchema,
   saveCustomKeyConnectionSchema,
 } from "@scarn/core/connections/managed-mcp-connection/contracts/custom-key-connection-contracts";
+import {
+  httpConnectionSchema,
+  saveHttpConnectionSchema,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/http-connection-contracts";
 import {
   managedKeyConnectionSchema,
   saveManagedKeyConnectionSchema,
@@ -66,6 +71,16 @@ const customResponses = responseSchemas({
 const CUSTOM_DESCRIPTION =
   "Creates or replaces the project's custom key connection `name`: an MCP URL that isn't a catalog connector's, typed in full (no options), header templates (`{ Authorization: \"Bearer {token}\" }`) and `fields` mapping each `{placeholder}` to a project secret by name (`{ project: NAME }`), never a value. Every placeholder must name a field and every field be used. The relay fills the templates from the secrets on each call, through the same guarded fetch as catalog connectors. The connection is `ready` once saved; saving again replaces it and bumps `generation`. 422 codes: `MANAGED_CONNECTION_RESOURCE_INVALID`, `MANAGED_CONNECTION_KEY_HEADERS_INVALID`, `MANAGED_CONNECTION_SECRET_MISSING`. A same-named catalog connection or another connection on the URL is 409 `MANAGED_CONNECTION_EXISTS`. Needs `secrets:write` and `settings:write`.";
 
+const httpResponses = responseSchemas({
+  200: httpConnectionSchema,
+  404: apiErrorResponseSchema,
+  409: apiErrorResponseSchema,
+  ...stdErrors,
+});
+
+const HTTP_DESCRIPTION =
+  'Creates or replaces the project\'s HTTP connection `name` (ADR 0040): a plain HTTP API the relay serves as MCP. `baseUrl` is public https with no query, fragment or credentials; `operations` (at most 100) are served as tools; `requestTool` offers the generic `http_request` tool (default off); `readOnly` serves only read-only operations (default on). The key is `headers` and/or `query` templates (`{ Authorization: "Bearer {token}" }`, `{ api_key: "{key}" }`) and `fields` mapping each `{placeholder}` to a project secret by name (`{ project: NAME }`), never a value. An operation can\'t declare a header or query key the key sets. The connection is `ready` once saved; saving again replaces it and bumps `generation`. The response adds non-blocking `warnings` and a `suggestedConnector` when `baseUrl`\'s host belongs to a catalog connector. 422 codes: `MANAGED_CONNECTION_RESOURCE_INVALID`, `MANAGED_CONNECTION_KEY_HEADERS_INVALID`, `MANAGED_CONNECTION_OPERATIONS_INVALID`, `MANAGED_CONNECTION_SECRET_MISSING`. A same-named MCP connection is 409 `MANAGED_CONNECTION_EXISTS`. Needs `secrets:write` and `settings:write`.';
+
 const saveResponses = responseSchemas({
   200: managedKeyConnectionSchema,
   404: apiErrorResponseSchema,
@@ -77,7 +92,8 @@ const saveResponses = responseSchemas({
  * Key connections (ADR 0035): a catalog connector's `apiKey` sign-in method
  * whose fields point at project secrets by name, needing `secrets:write`; or
  * a custom key connection to a URL outside the catalog with its own header
- * templates (decision 8), needing `settings:write` too. The
+ * templates (decision 8), or an HTTP connection to a plain API served as
+ * MCP (ADR 0040), needing `settings:write` too. The
  * browser route needs a trusted `Origin`; the `/cli` twin takes the CLI's
  * access token instead, as the CLI's candidate confirm does. Neither carries
  * a secret's value.
@@ -158,6 +174,44 @@ export const createManagedKeyConnectionRoutes = (appContext: AppContext) =>
       },
       async ({ params, body, auth }) =>
         await saveCustomKeyConnection(
+          { ...customParamsSchema.parse(params), body },
+          customDepsOf(appContext, auth),
+        ),
+    )
+    .put(
+      "/projects/:projectId/http-connections/:name",
+      {
+        params: customParamsSchema,
+        body: saveHttpConnectionSchema,
+        beforeHandle: requireTrustedOrigin,
+        response: httpResponses,
+        detail: {
+          operationId: "saveHttpConnection",
+          description: HTTP_DESCRIPTION,
+          tags: ["Connections"],
+        },
+      },
+      async ({ params, body, auth }) =>
+        await saveHttpConnection(
+          { ...customParamsSchema.parse(params), body },
+          customDepsOf(appContext, auth),
+        ),
+    )
+    .put(
+      "/projects/:projectId/http-connections/:name/cli",
+      {
+        params: customParamsSchema,
+        body: saveHttpConnectionSchema,
+        response: httpResponses,
+        detail: {
+          operationId: "saveHttpConnectionCli",
+          description:
+            "`saveHttpConnection` for the CLI: takes an access token and needs no trusted `Origin`.",
+          tags: ["Connections"],
+        },
+      },
+      async ({ params, body, auth }) =>
+        await saveHttpConnection(
           { ...customParamsSchema.parse(params), body },
           customDepsOf(appContext, auth),
         ),

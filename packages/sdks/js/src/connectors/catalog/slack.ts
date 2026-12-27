@@ -13,6 +13,7 @@ export const slackConnector = defineConnector({
   label: "Slack",
   description: "Search Slack channels and messages, and send messages.",
   server: { type: "remote", url: "https://mcp.slack.com/mcp" },
+  apiHosts: ["slack.com"],
   methods: { oauth: { type: "oauth" } },
   tools: slackTools,
 });

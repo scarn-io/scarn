@@ -22,7 +22,10 @@ import {
   type ManagedConnectionKeyFields,
   type ManagedConnectionKeyHeaders,
 } from "../domain/managed-connection-key-fields";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import {
+  isHttpConnectionServer,
+  type ManagedConnectionServer,
+} from "../domain/managed-connection-server";
 import {
   managedConnectionNameTaken,
   managedConnectionResourceTaken,
@@ -58,24 +61,26 @@ type ResolvedCustomKey = {
   keyFields: ManagedConnectionKeyFields;
 };
 
-const invalid = (
+export const invalid = (
   message: string,
   code: string,
   meta?: Record<string, unknown>,
 ) => new CoreValidationError(message, code, meta);
 
 /**
- * Every `{placeholder}` in the templates names a field and every field is
- * used; header names compared case-insensitively are distinct.
+ * Every `{placeholder}` in the templates (headers, and an HTTP connection's
+ * query keys) names a field and every field is used; header names compared
+ * case-insensitively are distinct.
  */
 export const customKeyTemplateProblems = (
   headers: Readonly<Record<string, string>>,
   fields: readonly string[],
+  query: Readonly<Record<string, string>> = {},
 ): { unknown: string[]; unused: string[]; repeatedHeaders: string[] } => {
   const named = new Set(fields);
   const used = new Set<string>();
   const unknown = new Set<string>();
-  for (const template of Object.values(headers)) {
+  for (const template of [...Object.values(headers), ...Object.values(query)]) {
     for (const placeholder of connectorTemplateNames(template)) {
       used.add(placeholder);
       if (!named.has(placeholder)) unknown.add(placeholder);
@@ -140,7 +145,7 @@ const resolveCustomKey = (
   };
 };
 
-const requireCustomKeyWriter = async (
+export const requireCustomKeyWriter = async (
   userAuthz: UserAuthorizationService,
   projectId: UuidV7,
   dbExecutor?: DbExecutor,
@@ -159,7 +164,7 @@ const requireCustomKeyWriter = async (
   }
 };
 
-const requireSecretsExist = async (
+export const requireSecretsExist = async (
   projectId: UuidV7,
   keyFields: ManagedConnectionKeyFields,
   secrets: ManagedKeySecrets,
@@ -238,7 +243,10 @@ export const saveCustomKeyConnection = async (
       name,
       tx,
     );
-    if (existing && existing.preset !== null) {
+    if (
+      existing &&
+      (existing.preset !== null || isHttpConnectionServer(existing.server))
+    ) {
       throw managedConnectionNameTaken(name);
     }
     const sameResource = await deps.managedConnectionRepo.loadByResource(

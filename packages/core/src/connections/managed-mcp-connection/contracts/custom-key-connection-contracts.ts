@@ -11,14 +11,14 @@ import { managedConnectionSchema } from "./managed-connection-contracts";
  */
 
 /** An HTTP header name (RFC 9110 token). */
-const headerNameSchema = z
+export const headerNameSchema = z
   .string()
   .min(1)
   .max(128)
   .regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u, "must be an HTTP header name");
 
 /** A header value with `{field}` placeholders; no line breaks or control characters. */
-const headerTemplateSchema = z
+export const headerTemplateSchema = z
   .string()
   .min(1)
   .max(2048)
@@ -28,7 +28,7 @@ const headerTemplateSchema = z
   );
 
 /** A field name a template's `{field}` placeholder can name. */
-const fieldNameSchema = z
+export const fieldNameSchema = z
   .string()
   .min(1)
   .max(63)

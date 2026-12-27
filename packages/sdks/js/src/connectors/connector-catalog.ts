@@ -94,3 +94,11 @@ export const posthog = posthogConnector.mcp;
 export const sentry = sentryConnector.mcp;
 export const slack = slackConnector.mcp;
 export const stripe = stripeConnector.mcp;
+
+/** The catalog connector whose `apiHosts` lists `host` (case-insensitive), or `undefined`. */
+export function connectorForApiHost(host: string): Connector | undefined {
+  const wanted = host.toLowerCase().replace(/\.$/u, "");
+  return listConnectors().find((connector) =>
+    connector.apiHosts?.some((apiHost) => apiHost.toLowerCase() === wanted),
+  );
+}

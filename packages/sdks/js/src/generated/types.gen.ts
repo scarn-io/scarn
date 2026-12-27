@@ -46633,6 +46633,44 @@ export type GetApiProjectsByProjectIdMcpConnectionsResponses = {
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -46650,6 +46688,9 @@ export type GetApiProjectsByProjectIdMcpConnectionsResponses = {
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -47191,6 +47232,44 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = 
             label: string;
             preset: string | null;
             kind?: 'mcp' | 'http';
+            http?: {
+                baseUrl: string;
+                operations: Array<{
+                    name: string;
+                    description: string;
+                    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                    path: string;
+                    params?: {
+                        path?: {
+                            [key: string]: boolean | {
+                                [key: string]: unknown;
+                            };
+                        };
+                        query?: {
+                            [key: string]: boolean | {
+                                [key: string]: unknown;
+                            };
+                        };
+                        header?: {
+                            [key: string]: boolean | {
+                                [key: string]: unknown;
+                            };
+                        };
+                        required?: Array<string>;
+                    };
+                    body?: {
+                        contentType: 'application/json';
+                        schema: boolean | {
+                            [key: string]: unknown;
+                        };
+                        required?: boolean;
+                    };
+                    readOnly?: boolean;
+                    destructive?: boolean;
+                }>;
+                requestTool: boolean;
+                readOnly: boolean;
+            } | null;
             resource: string;
             issuerOrigin: string;
             suppliedClient: {
@@ -47208,6 +47287,9 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = 
                 headers: {
                     [key: string]: string;
                 } | null;
+                query?: {
+                    [key: string]: string;
+                };
             } | null;
             state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
             reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -47392,6 +47474,44 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = {
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -47409,6 +47529,9 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = {
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -48179,6 +48302,44 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -48196,6 +48357,9 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -48402,6 +48566,44 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -48419,6 +48621,9 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -48965,6 +49170,44 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionRespons
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -48982,6 +49225,9 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionRespons
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -49205,6 +49451,44 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliResp
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -49222,6 +49506,9 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliResp
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -49446,6 +49733,44 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameResponses = {
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -49463,6 +49788,9 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameResponses = {
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -49687,6 +50015,44 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponses = {
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -49704,6 +50070,9 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponses = {
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -49752,6 +50121,662 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponses = {
 };
 
 export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponse = PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponses[keyof PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponses];
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameData = {
+    body: {
+        label?: string;
+        baseUrl: string;
+        operations: Array<{
+            name: string;
+            description: string;
+            method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+            path: string;
+            params?: {
+                path?: {
+                    [key: string]: boolean | {
+                        [key: string]: unknown;
+                    };
+                };
+                query?: {
+                    [key: string]: boolean | {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: {
+                    [key: string]: boolean | {
+                        [key: string]: unknown;
+                    };
+                };
+                required?: Array<string>;
+            };
+            body?: {
+                contentType: 'application/json';
+                schema: boolean | {
+                    [key: string]: unknown;
+                };
+                required?: boolean;
+            };
+            readOnly?: boolean;
+            destructive?: boolean;
+        }>;
+        requestTool?: boolean;
+        readOnly?: boolean;
+        headers?: {
+            [key: string]: string;
+        };
+        query?: {
+            [key: string]: string;
+        };
+        fields: {
+            [key: string]: {
+                project: string;
+            };
+        };
+    };
+    path: {
+        projectId: string;
+        name: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/http-connections/{name}';
+};
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameError = PutApiProjectsByProjectIdHttpConnectionsByNameErrors[keyof PutApiProjectsByProjectIdHttpConnectionsByNameErrors];
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        projectId: string;
+        name: string;
+        label: string;
+        preset: string | null;
+        kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
+        resource: string;
+        issuerOrigin: string;
+        suppliedClient: {
+            clientId: string;
+            redirectUri: string;
+        } | null;
+        scopes: Array<string> | null;
+        key: {
+            method: string;
+            fields: {
+                [key: string]: {
+                    project: string;
+                };
+            };
+            headers: {
+                [key: string]: string;
+            } | null;
+            query?: {
+                [key: string]: string;
+            };
+        } | null;
+        state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
+        generation: number;
+        version: number;
+        connectedBy: {
+            userId: string;
+            username: string | null;
+        } | null;
+        account: {
+            userName: string | null;
+            workspaceName: string | null;
+            identityVerified: boolean;
+        } | null;
+        grantedScopes: Array<string>;
+        reconnectBy: string | null;
+        candidate: {
+            id: string;
+            account: {
+                userName: string | null;
+                workspaceName: string | null;
+                identityVerified: boolean;
+            };
+            grantedScopes: Array<string>;
+            missingScopes: Array<string>;
+            fingerprint: string;
+            expiresAt: string;
+            sameIdentityAsActive: boolean | 'unknown';
+        } | null;
+        lastRevocation: {
+            outcome: 'accepted' | 'failed' | 'unconfirmed';
+            at: string;
+        } | null;
+        createdAt: string;
+        updatedAt: string;
+        method: string;
+        fields: {
+            [key: string]: {
+                project: string;
+            };
+        };
+        headers: {
+            [key: string]: string;
+        };
+        query: {
+            [key: string]: string;
+        };
+        warnings: Array<string>;
+        suggestedConnector: {
+            id: string;
+            label: string;
+        } | null;
+    };
+};
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameResponse = PutApiProjectsByProjectIdHttpConnectionsByNameResponses[keyof PutApiProjectsByProjectIdHttpConnectionsByNameResponses];
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameCliData = {
+    body: {
+        label?: string;
+        baseUrl: string;
+        operations: Array<{
+            name: string;
+            description: string;
+            method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+            path: string;
+            params?: {
+                path?: {
+                    [key: string]: boolean | {
+                        [key: string]: unknown;
+                    };
+                };
+                query?: {
+                    [key: string]: boolean | {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: {
+                    [key: string]: boolean | {
+                        [key: string]: unknown;
+                    };
+                };
+                required?: Array<string>;
+            };
+            body?: {
+                contentType: 'application/json';
+                schema: boolean | {
+                    [key: string]: unknown;
+                };
+                required?: boolean;
+            };
+            readOnly?: boolean;
+            destructive?: boolean;
+        }>;
+        requestTool?: boolean;
+        readOnly?: boolean;
+        headers?: {
+            [key: string]: string;
+        };
+        query?: {
+            [key: string]: string;
+        };
+        fields: {
+            [key: string]: {
+                project: string;
+            };
+        };
+    };
+    path: {
+        projectId: string;
+        name: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/http-connections/{name}/cli';
+};
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameCliErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameCliError = PutApiProjectsByProjectIdHttpConnectionsByNameCliErrors[keyof PutApiProjectsByProjectIdHttpConnectionsByNameCliErrors];
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameCliResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        projectId: string;
+        name: string;
+        label: string;
+        preset: string | null;
+        kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
+        resource: string;
+        issuerOrigin: string;
+        suppliedClient: {
+            clientId: string;
+            redirectUri: string;
+        } | null;
+        scopes: Array<string> | null;
+        key: {
+            method: string;
+            fields: {
+                [key: string]: {
+                    project: string;
+                };
+            };
+            headers: {
+                [key: string]: string;
+            } | null;
+            query?: {
+                [key: string]: string;
+            };
+        } | null;
+        state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
+        generation: number;
+        version: number;
+        connectedBy: {
+            userId: string;
+            username: string | null;
+        } | null;
+        account: {
+            userName: string | null;
+            workspaceName: string | null;
+            identityVerified: boolean;
+        } | null;
+        grantedScopes: Array<string>;
+        reconnectBy: string | null;
+        candidate: {
+            id: string;
+            account: {
+                userName: string | null;
+                workspaceName: string | null;
+                identityVerified: boolean;
+            };
+            grantedScopes: Array<string>;
+            missingScopes: Array<string>;
+            fingerprint: string;
+            expiresAt: string;
+            sameIdentityAsActive: boolean | 'unknown';
+        } | null;
+        lastRevocation: {
+            outcome: 'accepted' | 'failed' | 'unconfirmed';
+            at: string;
+        } | null;
+        createdAt: string;
+        updatedAt: string;
+        method: string;
+        fields: {
+            [key: string]: {
+                project: string;
+            };
+        };
+        headers: {
+            [key: string]: string;
+        };
+        query: {
+            [key: string]: string;
+        };
+        warnings: Array<string>;
+        suggestedConnector: {
+            id: string;
+            label: string;
+        } | null;
+    };
+};
+
+export type PutApiProjectsByProjectIdHttpConnectionsByNameCliResponse = PutApiProjectsByProjectIdHttpConnectionsByNameCliResponses[keyof PutApiProjectsByProjectIdHttpConnectionsByNameCliResponses];
 
 export type PostApiProjectsByProjectIdMcpConnectionsProbeData = {
     body: {
@@ -50504,6 +51529,44 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteResponses = {
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -50521,6 +51584,9 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteResponses = {
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -50729,6 +51795,44 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -50746,6 +51850,9 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
@@ -50952,6 +52059,44 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
         label: string;
         preset: string | null;
         kind?: 'mcp' | 'http';
+        http?: {
+            baseUrl: string;
+            operations: Array<{
+                name: string;
+                description: string;
+                method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+                path: string;
+                params?: {
+                    path?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    query?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    header?: {
+                        [key: string]: boolean | {
+                            [key: string]: unknown;
+                        };
+                    };
+                    required?: Array<string>;
+                };
+                body?: {
+                    contentType: 'application/json';
+                    schema: boolean | {
+                        [key: string]: unknown;
+                    };
+                    required?: boolean;
+                };
+                readOnly?: boolean;
+                destructive?: boolean;
+            }>;
+            requestTool: boolean;
+            readOnly: boolean;
+        } | null;
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -50969,6 +52114,9 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             headers: {
                 [key: string]: string;
             } | null;
+            query?: {
+                [key: string]: string;
+            };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
         reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | null;
