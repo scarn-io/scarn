@@ -31,6 +31,10 @@ server in your repository's MCP config, such as
 [Slack](/scarn/connections/slack/), can be connected from the CLI; see
 [Connect from the CLI](/scarn/connections/cli/).
 
+A plain HTTP API with no MCP server can be connected too: you list its
+endpoints, and Scarn serves each one to agents as a tool and adds the API key
+from a project secret. See [Connect any HTTP API](/scarn/connections/http-apis/).
+
 ## Names and labels
 
 Each connection has two names:

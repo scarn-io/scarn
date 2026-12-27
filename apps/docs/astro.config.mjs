@@ -255,6 +255,7 @@ export default defineConfig({
           items: [
             { label: "Overview", slug: "connections" },
             { label: "Connect from the CLI", slug: "connections/cli" },
+            { label: "Connect any HTTP API", slug: "connections/http-apis" },
             { label: "Notion", slug: "connections/notion" },
             {
               label: "Cloudflare Observability",
