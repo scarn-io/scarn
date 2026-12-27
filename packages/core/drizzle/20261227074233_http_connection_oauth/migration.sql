@@ -1,3 +1,0 @@
-ALTER TABLE "app"."managed_mcp_connections" DROP CONSTRAINT "managed_mcp_connections_kind_shape_check", ADD CONSTRAINT "managed_mcp_connections_kind_shape_check" CHECK (("kind" = 'mcp' and "issuer_origin" is not null and "client_registration" is not null and "http_definition" is null)
-        or ("kind" = 'http' and "issuer_origin" is null and "client_registration" is null and "supplied_client_id" is null and "supplied_redirect_uri" is null and "http_definition" is not null)
-        or ("kind" = 'http' and "issuer_origin" is not null and "client_registration" = 'confidential' and "supplied_client_id" is null and "supplied_redirect_uri" is null and "http_definition" is not null and "key_fields" is null));

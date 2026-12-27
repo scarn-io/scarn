@@ -2,9 +2,9 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "da16c48e-5f9a-4cb2-a896-4d646cab1290",
+  "id": "16a8ea31-7760-4344-8913-815240b28ae5",
   "prevIds": [
-    "414edda9-e690-47d6-8455-e9d369c40f3d"
+    "453a9418-e872-42aa-8689-559558167e4c"
   ],
   "footprints": [
     {
@@ -19,6 +19,20 @@
         "n|enum|public.managed_connection_kind",
         "e|enum|public.managed_connection_kind",
         "n|type|public.managed_connection_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "managed_connection_event_type"
+      ],
+      "writes": [
+        "s|enum|public.managed_connection_event_type"
       ],
       "reads": [
         "n|sch|public"
@@ -143,7 +157,8 @@
         "n|col|app.managed_mcp_connections.client_registration",
         "n|col|app.managed_mcp_connections.http_definition",
         "n|col|app.managed_mcp_connections.supplied_client_id",
-        "n|col|app.managed_mcp_connections.supplied_redirect_uri"
+        "n|col|app.managed_mcp_connections.supplied_redirect_uri",
+        "n|col|app.managed_mcp_connections.key_fields"
       ]
     }
   ],
@@ -198,8 +213,33 @@
         "schema": "app",
         "table": "managed_mcp_connections",
         "name": "managed_mcp_connections_kind_shape_check",
-        "value": "(\"kind\" = 'mcp' and \"issuer_origin\" is not null and \"client_registration\" is not null and \"http_definition\" is null)\n        or (\"kind\" = 'http' and \"issuer_origin\" is null and \"client_registration\" is null and \"supplied_client_id\" is null and \"supplied_redirect_uri\" is null and \"http_definition\" is not null)",
+        "value": "(\"kind\" = 'mcp' and \"issuer_origin\" is not null and \"client_registration\" is not null and \"http_definition\" is null)\n        or (\"kind\" = 'http' and \"issuer_origin\" is null and \"client_registration\" is null and \"supplied_client_id\" is null and \"supplied_redirect_uri\" is null and \"http_definition\" is not null)\n        or (\"kind\" = 'http' and \"issuer_origin\" is not null and \"client_registration\" = 'confidential' and \"supplied_client_id\" is null and \"supplied_redirect_uri\" is null and \"http_definition\" is not null and \"key_fields\" is null)",
         "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"managed_connection_event_type\"]",
+      "set": {
+        "values": [
+          "connect_started",
+          "reconnect_started",
+          "attempt_failed",
+          "candidate_attached",
+          "candidate_confirmed",
+          "candidate_cancelled",
+          "candidate_expired",
+          "reconnect_required",
+          "disconnected",
+          "revocation_attempted",
+          "refresh_succeeded",
+          "refresh_failed",
+          "refresh_claim_recovered",
+          "launch_registered",
+          "authority_lost",
+          "key_saved",
+          "key_rejected"
+        ]
       }
     },
     {
