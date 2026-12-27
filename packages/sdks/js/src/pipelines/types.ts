@@ -14,6 +14,8 @@ import type {
   ToleratedFailures,
   WAIT_ERRORS,
 } from "../contracts/pipeline-document";
+import type { EnvironmentHandleBase } from "../definitions/environments/define-environment";
+import type { EnvRecord } from "../definitions/steps/env";
 import type { StepRef } from "../definitions/steps/step-ref";
 import type { Condition } from "./condition-data";
 import type {
@@ -196,6 +198,16 @@ export type ConversationKey<I> =
   | Ref<string>
   | ((r: ConversationKeyContext<I>) => Ref<string> | string | undefined);
 
+/**
+ * A named environment a node may run its step in: its name, or a
+ * `defineEnvironment` handle with every required input bound. When the step's
+ * prompt reads `{{env.X}}`, the environment must declare `X`; the worker
+ * fails the step before it starts when it doesn't.
+ */
+export type NodeEnvironmentSetting =
+  | string
+  | EnvironmentHandleBase<EnvRecord, true>;
+
 export interface StepSettings<I = unknown> {
   title?: string;
   timeoutSeconds?: number;
@@ -209,6 +221,11 @@ export interface StepSettings<I = unknown> {
    * its step left there.
    */
   conversation?: ConversationKey<I>;
+  /**
+   * Runs the step's Tasks in this named environment, with its bindings in
+   * place of the step's own, named, inline or the repo default (ADR 0039).
+   */
+  environment?: NodeEnvironmentSetting;
 }
 
 export interface WaitSettings {

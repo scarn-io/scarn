@@ -22,7 +22,13 @@ export type ApplyEnvironmentSelectionInput = {
    */
   baseConfig: TaskExecutionConfigEntity | null;
   stepKind: TaskKind;
-  override: { name: string } | null;
+  override: NamedEnvironmentChoice | null;
+};
+
+/** A named environment chosen for a Task, with its input bindings. */
+export type NamedEnvironmentChoice = {
+  name: string;
+  inputs?: Readonly<Record<string, string>> | undefined;
 };
 
 export type AppliedEnvironmentSelection = {
@@ -54,10 +60,13 @@ const loadEnvironmentContent = async (
  * Applies the environment override a person chose for a new standalone
  * Task (decisions 2–4). With no override the Task keeps `baseConfig`. An
  * override names a live named environment that must fit the step
- * (`environmentFitsStep`); the Task then gets a config derived from
+ * with the override's own `inputs` (`environmentFitsStep`; one with a
+ * required input the override doesn't bind is a 422
+ * `ENVIRONMENT_INPUT_MISSING`, the step's bindings don't carry over); the Task then gets a config derived from
  * `baseConfig` (or the repo default) that runs in it, shared with every
- * Task with the same content. An inline step environment can't be
- * overridden. Call inside the transaction that creates the Task.
+ * Task with the same content. The step's own environment may be named,
+ * inline or the repo default. Call inside the transaction that creates the
+ * Task.
  */
 export const applyEnvironmentSelection = async (
   input: ApplyEnvironmentSelectionInput,
@@ -65,21 +74,11 @@ export const applyEnvironmentSelection = async (
   tx: DbExecutor,
 ): Promise<Result<AppliedEnvironmentSelection, CoreValidationError>> => {
   const { projectId, baseConfig, stepKind, override } = input;
-  const baseEnvironment = baseConfig?.environment ?? null;
 
   if (override === null) {
     return Result.ok({ taskExecutionConfigId: baseConfig?.id ?? null });
   }
 
-  if (baseEnvironment?.kind === "inline") {
-    return Result.err(
-      new CoreValidationError(
-        "This step defines its own inline environment, which can't be replaced",
-        "ENVIRONMENT_OVERRIDE_INLINE",
-        { name: override.name },
-      ),
-    );
-  }
   const content = await loadEnvironmentContent(
     projectId,
     override.name,
@@ -92,10 +91,40 @@ export const applyEnvironmentSelection = async (
     content,
     stepKind,
     stepConfig: baseConfig,
+    bindings: override.inputs,
   });
   if (misfit !== null) return Result.err(misfit);
 
-  const derived = await deps.taskExecutionConfigRepo.findOrCreate(
+  const derived = await deriveNamedEnvironmentConfig(
+    { projectId, baseConfig, environment: override },
+    deps,
+    tx,
+  );
+  return Result.ok({ taskExecutionConfigId: derived.id });
+};
+
+/**
+ * The config a Task runs with in the named `environment` instead of
+ * `baseConfig`'s (or the repo default's): `baseConfig` with its environment,
+ * and that environment's bindings, replaced by `environment` and its
+ * `inputs`. Shared with every Task with the same content. Does no checks;
+ * `applyEnvironmentSelection` checks first, a pipeline node's environment
+ * was checked on publish and is checked again at startup.
+ */
+export const deriveNamedEnvironmentConfig = async (
+  {
+    projectId,
+    baseConfig,
+    environment,
+  }: {
+    projectId: UuidV7;
+    baseConfig: TaskExecutionConfigEntity | null;
+    environment: NamedEnvironmentChoice;
+  },
+  deps: Pick<ApplyEnvironmentSelectionDeps, "taskExecutionConfigRepo">,
+  tx: DbExecutor,
+): Promise<TaskExecutionConfigEntity> =>
+  await deps.taskExecutionConfigRepo.findOrCreate(
     (
       baseConfig ??
       TaskExecutionConfigEntity.create({
@@ -107,8 +136,6 @@ export const applyEnvironmentSelection = async (
           healthChecks: null,
         },
       })
-    ).withNamedEnvironment(override.name),
+    ).withNamedEnvironment(environment.name, environment.inputs),
     tx,
   );
-  return Result.ok({ taskExecutionConfigId: derived.id });
-};

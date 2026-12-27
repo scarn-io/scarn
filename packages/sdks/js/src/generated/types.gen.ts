@@ -2535,6 +2535,9 @@ export type GetApiStepDefinitionsResponses = {
         environment: {
             kind: 'named';
             name: string;
+            inputs?: {
+                [key: string]: string;
+            };
         } | {
             kind: 'inline';
             runtime?: {
@@ -2871,6 +2874,9 @@ export type PostApiStepDefinitionsData = {
         environment?: {
             kind: 'named';
             name: string;
+            inputs?: {
+                [key: string]: string;
+            };
         } | {
             kind: 'inline';
             runtime?: {
@@ -3374,6 +3380,9 @@ export type PostApiStepDefinitionsResponses = {
         environment: {
             kind: 'named';
             name: string;
+            inputs?: {
+                [key: string]: string;
+            };
         } | {
             kind: 'inline';
             runtime?: {
@@ -3710,6 +3719,9 @@ export type PutApiStepDefinitionsData = {
         environment?: {
             kind: 'named';
             name: string;
+            inputs?: {
+                [key: string]: string;
+            };
         } | {
             kind: 'inline';
             runtime?: {
@@ -4192,6 +4204,9 @@ export type PutApiStepDefinitionsResponses = {
         environment: {
             kind: 'named';
             name: string;
+            inputs?: {
+                [key: string]: string;
+            };
         } | {
             kind: 'inline';
             runtime?: {
@@ -4667,6 +4682,9 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
         environment: {
             kind: 'named';
             name: string;
+            inputs?: {
+                [key: string]: string;
+            };
         } | {
             kind: 'inline';
             runtime?: {
@@ -5160,6 +5178,9 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
         environment: {
             kind: 'named';
             name: string;
+            inputs?: {
+                [key: string]: string;
+            };
         } | {
             kind: 'inline';
             runtime?: {
@@ -8078,6 +8099,12 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                         applies: 'agent' | 'setup' | 'both';
                     }>;
                     description?: string;
+                    inputsSchemaJson?: {
+                        [key: string]: unknown;
+                    };
+                };
+                inputs?: {
+                    [key: string]: string;
                 };
             } | {
                 kind: 'named';
@@ -39142,6 +39169,9 @@ export type GetApiProjectsByProjectIdEnvironmentOverviewResponses = {
                 applies: 'agent' | 'setup' | 'both';
             }>;
             description?: string;
+            inputsSchemaJson?: {
+                [key: string]: unknown;
+            };
         };
         assignedTo: Array<{
             stepKey: string;
@@ -39515,6 +39545,9 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameResponses = {
                     applies: 'agent' | 'setup' | 'both';
                 }>;
                 description?: string;
+                inputsSchemaJson?: {
+                    [key: string]: unknown;
+                };
             };
             contentHash: string;
             createdBy: {
@@ -39565,6 +39598,9 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameData = {
                 applies?: 'agent' | 'setup' | 'both';
             }>;
             description?: string;
+            inputsSchemaJson?: {
+                [key: string]: unknown;
+            };
         };
     };
     path: {
@@ -39751,6 +39787,9 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameResponses = {
                     applies: 'agent' | 'setup' | 'both';
                 }>;
                 description?: string;
+                inputsSchemaJson?: {
+                    [key: string]: unknown;
+                };
             };
             contentHash: string;
             createdBy: {

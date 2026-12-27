@@ -1,5 +1,6 @@
 import {
   environmentFieldsSchema,
+  environmentInputBindingsSchema,
   environmentNameSchema,
   environmentRefSchema,
 } from "@scarn/core/common/contracts/environment";
@@ -86,6 +87,7 @@ export const taskExecutionConfigContentSchema = z
         z.strictObject({
           kind: z.literal("named"),
           name: environmentNameSchema,
+          inputs: environmentInputBindingsSchema.optional(),
         }),
       ])
       .nullable(),

@@ -1,25 +1,15 @@
 /**
  * Pure logic behind the start dialog's environment field: which default the
- * Task falls back to, whether its environment can be replaced, the
- * `environment` part of the `POST /api/tasks` body, and where a 422 from that
- * route belongs.
+ * Task falls back to, the `environment` part of the `POST /api/tasks` body,
+ * and where a 422 from that route belongs.
  */
-import type { StepDefinitionContract } from "@scarn/api/frontend-contracts";
 import type { TaskEnvironmentInput } from "@scarn/core/tasks/task/contracts/task-contracts";
 import { apiErrorCode, parseApiError } from "@/app/_lib/api-error";
 
 export type StartTaskMode = "step" | "prompt";
 
-export type StartTaskStep = Pick<StepDefinitionContract, "environment">;
-
 export const environmentDefaultLabel = (mode: StartTaskMode): string =>
   mode === "step" ? "Step default" : "Repo default";
-
-/** An inline step environment is pinned by its author and can't be replaced. */
-export const isEnvironmentLocked = (
-  mode: StartTaskMode,
-  step: StartTaskStep | null,
-): boolean => mode === "step" && step?.environment?.kind === "inline";
 
 /** The `environment` body field; `undefined` when no override is chosen. */
 export const buildEnvironmentInput = (
@@ -33,7 +23,6 @@ export type StartTaskErrors = {
 };
 
 const ENVIRONMENT_CODES = new Set([
-  "ENVIRONMENT_OVERRIDE_INLINE",
   "ENVIRONMENT_NOT_FOUND",
   "ENVIRONMENT_OVERRIDE_INCOMPATIBLE",
 ]);

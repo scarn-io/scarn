@@ -22,7 +22,7 @@ import type {
   StepRetryEntry,
   StepTurns,
 } from "./define-step";
-import type { EnvironmentHandle } from "../environments/define-environment";
+import type { AnyEnvironmentHandle } from "../environments/define-environment";
 import {
   attachConcurrencyGroupHandles,
   isConcurrencyGroupHandle,
@@ -247,7 +247,7 @@ export function compileStepLogs(
 export function toStepHandle(
   spec: StepDefinitionSpec,
   reached: {
-    environmentHandle?: EnvironmentHandle | undefined;
+    environmentHandle?: AnyEnvironmentHandle | undefined;
     concurrencyGroupHandles?: readonly ConcurrencyGroupHandle[];
   } = {},
 ): StepHandle {
@@ -275,7 +275,7 @@ export function toStepHandle(
 export function stepEnvironmentHandle(
   // eslint-disable-next-line local/no-unknown-parameter-type
   step: unknown,
-): EnvironmentHandle | undefined {
+): AnyEnvironmentHandle | undefined {
   if (typeof step !== "function" && typeof step !== "object") return undefined;
   if (step === null) return undefined;
   const handle = (step as { environmentHandle?: unknown }).environmentHandle;

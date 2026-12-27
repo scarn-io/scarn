@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 5,
+  "environmentJson": {
+    "kind": "named",
+    "name": "browser",
+    "inputs": {
+      "appUrl": "{{input.previewUrl}}",
+      "locale": "de-DE"
+    }
+  },
+  "gitJson": {
+    "mode": "readOnly",
+    "gitCredentials": "auto",
+    "baseBranch": null
+  },
+  "mcpJson": null,
+  "healthChecksJson": null
+}

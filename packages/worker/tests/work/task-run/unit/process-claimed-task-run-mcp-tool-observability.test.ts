@@ -64,6 +64,7 @@ function environment(
       env: { NOTION_TOKEN: SECRET_TOKEN },
       placement: { kind: "host", workspaceDir: "/workspace" },
     },
+    resolvedEnvironment: { source: "inline", envVars: [] },
   } as unknown as LaunchedRuntime;
 }
 

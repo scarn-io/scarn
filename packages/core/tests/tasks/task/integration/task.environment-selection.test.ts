@@ -123,16 +123,20 @@ describe("starting a Task in a chosen environment", () => {
     );
 
     concurrentTest(
-      "an inline step environment can't be overridden",
+      "an override replaces an inline step environment and keeps the step's repo",
       async () => {
         const name = await publish();
         const step = await putStep({
           environment: { kind: "inline", runtime: { kind: "devcontainer" } },
+          repo: { mode: "readOnly" },
         });
-        expect422(
-          await postTask(fromStep(step), { name }),
-          "ENVIRONMENT_OVERRIDE_INLINE",
+        const { task } = await unwrapAsync(
+          postTask(fromStep(step), { name }),
         );
+        expect(await configOf(task.taskExecutionConfigId)).toMatchObject({
+          environment: { kind: "named", name },
+          git: { mode: "readOnly" },
+        });
       },
     );
 

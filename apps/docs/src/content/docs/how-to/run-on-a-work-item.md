@@ -33,8 +33,8 @@ To run one step or a prompt, open the work item and select **Start task**.
 Pick a **Step definition** or write a **Prompt**, then:
 
 - **Environment.** _Step default_ (_Repo default_ for a prompt) keeps the
-  step's own. Pick a named environment to run in it instead. It's disabled
-  for a step with an inline environment.
+  step's own. Pick a named environment to run in it instead, even for a
+  step with an inline environment.
 - **Allow commits** (prompt only). Off, the repo is read-only. On, the agent
   can push a new `scarn/…` branch.
 

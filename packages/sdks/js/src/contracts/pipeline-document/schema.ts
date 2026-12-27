@@ -13,6 +13,10 @@ import {
   CONDITION_OPERATORS,
   COMPUTED_FUNCTIONS,
 } from "./conditions/operators";
+import {
+  environmentInputBindingsSchema,
+  environmentNameSchema,
+} from "../../environment";
 
 export const NODE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
@@ -268,6 +272,12 @@ export const catchSchema = z.strictObject({
   args: z.record(z.string().min(1), argValueSchema).optional(),
 });
 
+/** The named environment a step node runs its step in, and its input bindings. */
+export const nodeEnvironmentSchema = z.strictObject({
+  name: environmentNameSchema,
+  inputs: environmentInputBindingsSchema.optional(),
+});
+
 export const stepNodeSchema = z.strictObject({
   kind: z.literal("step"),
   title: z.string().optional(),
@@ -291,6 +301,13 @@ export const stepNodeSchema = z.strictObject({
    * one conversation and take turns in it.
    */
   conversation: z.strictObject({ key: scalarArgSchema }).optional(),
+  /**
+   * Runs the step's Tasks in this named environment instead of the step's
+   * own, with these input bindings in place of the step's. Only for a step
+   * whose environment is named (or the repo default); a Task's override at
+   * start still wins. See ADR 0039.
+   */
+  environment: nodeEnvironmentSchema.optional(),
 });
 
 /** Whether a decision action needs a body. A missing `body` means `"optional"`. */
@@ -372,6 +389,7 @@ export type Next = z.infer<typeof nextSchema>;
 export type MatchMode = (typeof MATCH_MODES)[number];
 export type Retry = z.infer<typeof retrySchema>;
 export type Catch = z.infer<typeof catchSchema>;
+export type NodeEnvironment = z.infer<typeof nodeEnvironmentSchema>;
 export type StepNode = z.infer<typeof stepNodeSchema>;
 export type WaitNode = z.infer<typeof waitNodeSchema>;
 export type DecisionAction = z.infer<typeof decisionActionSchema>;

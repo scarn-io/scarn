@@ -33,6 +33,8 @@ export interface StepSource {
   grants?: readonly { action: string }[];
   /** Omitted: the repo default, `readWrite`. */
   repo?: { mode: "readOnly" | "readWrite" };
+  /** The compiled environment; null or omitted for the repo default. */
+  environment?: { kind: "inline" | "named" } | null;
 }
 
 function checkArgs(node: NodeDef, args: RawArgs | undefined): void {

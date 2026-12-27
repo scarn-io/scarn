@@ -37,6 +37,10 @@ export const resolveRunEnvironment = async (
     return environment;
   }
   const { name } = environment;
+  const bound =
+    environment.inputs && Object.keys(environment.inputs).length > 0
+      ? { inputs: environment.inputs }
+      : {};
   const pinned =
     run.environmentVersionId === null
       ? null
@@ -52,6 +56,7 @@ export const resolveRunEnvironment = async (
           name,
           version: pinned.version.version,
           content: pinned.version.content,
+          ...bound,
         }
       : { kind: "named", name, notFound: true };
   }
@@ -79,13 +84,14 @@ export const resolveRunEnvironment = async (
     name,
     version: latest.latestVersion.version,
     content: latest.latestVersion.content,
+    ...bound,
   };
 };
 
 /**
  * Decision 4 again at startup, because an environment can change after its
  * Task is created: a named environment's resolved version must still fit
- * the step (`environmentFitsStep`). A name with no live environment is left to the worker, which
+ * the step and the step's input bindings (`environmentFitsStep`). A name with no live environment is left to the worker, which
  * fails the run as not found. Returns the first problem as a 422, or
  * `null` when the run can start.
  */
@@ -104,6 +110,10 @@ export const runEnvironmentFitsStep = ({
     content: environment.content,
     stepKind,
     stepConfig,
+    bindings:
+      stepConfig?.environment?.kind === "named"
+        ? stepConfig.environment.inputs
+        : undefined,
   });
 };
 

@@ -235,10 +235,18 @@ export type TaskExecutionConfigContentV4 = z.output<
   typeof storedTaskExecutionConfigV4Schema
 >;
 
-/** v5 inline environments have no `connectors`. */
+/**
+ * v5 inline environments have no `connectors`. A named environment may
+ * carry its input bindings (`inputs`, added without a version bump since
+ * it is optional).
+ */
 const storedEnvironmentV5Schema = z.discriminatedUnion("kind", [
   storedEnvironmentFieldsSchema.extend({ kind: z.literal("inline") }),
-  z.object({ kind: z.literal("named"), name: z.string() }),
+  z.object({
+    kind: z.literal("named"),
+    name: z.string(),
+    inputs: z.record(z.string(), z.string()).optional(),
+  }),
 ]);
 
 export const storedTaskExecutionConfigV5Schema = z.object({

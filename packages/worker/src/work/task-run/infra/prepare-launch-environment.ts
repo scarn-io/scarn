@@ -1,4 +1,12 @@
-import { readEnvironmentDefinition } from "@scarn/sdk/resolve-environment";
+import type { EnvironmentError } from "@scarn/sdk/environment";
+import {
+  readEnvironmentDefinition,
+  type EnvironmentDefinition,
+} from "@scarn/sdk/resolve-environment";
+import {
+  applyEnvironmentInputs,
+  dryRunEnvironmentInputVars,
+} from "../application/resolve-environment-inputs";
 import type { HostGitAuth } from "../../../runtime/runtime-service/application/host-git-auth";
 import type { LaunchedRuntimeOrchestrator } from "../contracts/process-project-work-types";
 import type { LocalProjectRuntimeEnvironmentDeps } from "./local-project-runtime-environment-deps";
@@ -7,6 +15,40 @@ import { resolveLaunchEnvironment } from "./resolve-launch-environment";
 import { buildEnvironmentDiagnostics } from "../contracts/environment-diagnostics";
 import { withInferredMcpEnv } from "../application/resolve-step-env";
 import { renderBaseBranch } from "../application/render-base-branch";
+
+/**
+ * The environment's vars with its inputs applied (`applyEnvironmentInputs`),
+ * before `repo.baseBranch` reads them. A launch without step input (a dry
+ * run) renders only literal bindings and defaults. Input values are logged:
+ * they are not secret.
+ */
+function withEnvironmentInputs(
+  input: Parameters<LaunchedRuntimeOrchestrator["launch"]>[0],
+  definition: EnvironmentDefinition | EnvironmentError,
+): EnvironmentDefinition {
+  if (definition instanceof Error) throw definition;
+  if (input.stepInputJson === undefined) {
+    return {
+      ...definition,
+      envVars: dryRunEnvironmentInputVars(
+        input.environment,
+        definition.envVars,
+      ),
+    };
+  }
+  const applied = applyEnvironmentInputs({
+    environment: input.environment,
+    vars: definition.envVars,
+    inputJson: input.stepInputJson,
+  });
+  if (applied.inputs !== null && Object.keys(applied.inputs).length > 0) {
+    input.logger?.log(
+      "runtime",
+      `Environment inputs: ${JSON.stringify(applied.inputs)}`,
+    );
+  }
+  return { ...definition, envVars: applied.vars };
+}
 
 /** Validates the run's environment before branch selection and inspects runtime files after checkout. */
 export async function prepareLaunchEnvironment(
@@ -30,8 +72,10 @@ export async function prepareLaunchEnvironment(
     repoContext: input.repoContext,
     logger: input.logger,
   };
-  const environmentDefinition = readEnvironmentDefinition(input.environment);
-  if (environmentDefinition instanceof Error) throw environmentDefinition;
+  const environmentDefinition = withEnvironmentInputs(
+    input,
+    readEnvironmentDefinition(input.environment),
+  );
   const stepBaseBranch =
     input.stepBaseBranch !== undefined
       ? input.stepBaseBranch

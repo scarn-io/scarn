@@ -4,6 +4,7 @@ import {
   BrokenDevcontainerReference,
 } from "@scarn/sdk/environment";
 import { MissingStepEnvError } from "./resolve-step-env";
+import { EnvironmentInputError } from "./resolve-environment-inputs";
 import { ProjectSecretsRequestError } from "./resolve-secret-env";
 import { RepoBranchNotFoundError } from "./repo-branch-not-found-error";
 import { RepoBranchInvalidError } from "./repo-branch-invalid-error";
@@ -108,6 +109,9 @@ function failureIdentity(error: TaskRunFailureInputError): {
   ) {
     return { name: error.name, code: error.code };
   }
+  if (error instanceof EnvironmentInputError) {
+    return { name: error.name, code: error.code };
+  }
   if (
     error instanceof MissingStepEnvError ||
     error instanceof ProjectSecretsRequestError
@@ -169,6 +173,9 @@ export function buildTaskRunFailurePayload(error: TaskRunFailureInputError) {
         : {}),
       ...(error instanceof ManagedConnectionNotReadyError
         ? { cause: error.details }
+        : {}),
+      ...(error instanceof EnvironmentInputError
+        ? { cause: { problems: error.problems } }
         : {}),
     },
   };

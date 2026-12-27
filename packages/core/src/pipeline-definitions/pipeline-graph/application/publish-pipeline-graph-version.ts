@@ -46,6 +46,10 @@ import {
   type VersionOriginInput,
   type VersionProvenanceInput,
 } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
+import {
+  checkNodeEnvironments,
+  type CheckNodeEnvironmentDeps,
+} from "./check-node-environment";
 import type { PipelineGraphRepo } from "./pipeline-graph-repo";
 import type { PipelineGraphVersionRepo } from "./pipeline-graph-version-repo";
 import {
@@ -58,6 +62,7 @@ export type PublishPipelineGraphVersionDeps = {
   pipelineGraphVersionRepo: PipelineGraphVersionRepo;
   stepDefinitionRepo: StepDefinitionRepo;
   taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "loadMany">;
+  environmentRepo: CheckNodeEnvironmentDeps["environmentRepo"];
   timeProvider: TimeProvider;
 };
 
@@ -131,7 +136,7 @@ export const preparePipelineVersion = async (
   document: AnyJsonObject,
   deps: Pick<
     PublishPipelineGraphVersionDeps,
-    "stepDefinitionRepo" | "taskExecutionConfigRepo"
+    "stepDefinitionRepo" | "taskExecutionConfigRepo" | "environmentRepo"
   >,
   tx: DbExecutor,
   stepOverrides: readonly StepDefinitionEntity[] = [],
@@ -197,6 +202,15 @@ export const preparePipelineVersion = async (
     stepDefinitions,
   );
   if (maxTurnsRefusal !== null) return Result.err(maxTurnsRefusal);
+  const environmentProblem = await checkNodeEnvironments(
+    handle.projectId,
+    validDocument,
+    stepDefinitions,
+    configs,
+    deps,
+    tx,
+  );
+  if (environmentProblem !== null) return Result.err(environmentProblem);
 
   const steps: PinnedStep[] = stepDefinitions.map((step) => ({
     stepKey: step.key,

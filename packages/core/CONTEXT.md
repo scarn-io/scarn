@@ -86,8 +86,16 @@ _Avoid_: anonymous environment, embedded profile
 The environment used when a step names or defines none, or a Task has no step: the repo's devcontainer if present, otherwise managed `bun1`, with the usual branch choice and no added variables. Not to be confused with a step's missing `repo`, which today means `readWrite` and is proposed to mean no checkout (`docs/adr/0032-steps-declare-repo-and-mcp-handles.md`).
 _Avoid_: default profile, host default
 
+**Environment input**:
+A non-secret string value a named environment declares with `inputs` and its variables read as `{{inputs.NAME}}`, such as the URL of the app under test. Each input is a string-like field (a string with its formats and checks, or a string enum or literal) and may be optional or have a default. Inline environments have none; they read the step's input directly. See `docs/adr/0039-pipelines-choose-environments-environments-take-inputs.md`.
+_Avoid_: environment parameter, environment argument, step input (that's the step's)
+
+**Environment binding**:
+The values a step or a pipeline node gives a named environment's inputs, written `env.with(…)`. Each value is a literal or an `{{input.…}}` template over the step's input. A node that overrides the environment brings its own binding, which replaces the step's.
+_Avoid_: environment config, input mapping
+
 **Environment override**:
-A named environment chosen for one Task in place of its step's own or the repo default.
+A named environment chosen in place of a step's own (named or inline) or the repo default, by a pipeline node for that visit or by a person for one Task. The Task's wins over the node's, and the node's over the step's. See `docs/adr/0011-choosing-environments-at-start.md` and `docs/adr/0039-pipelines-choose-environments-environments-take-inputs.md`.
 _Avoid_: environment swap
 
 **Environment selection**:

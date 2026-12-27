@@ -90,7 +90,7 @@ function launchKey(runtime: HealthCheckRuntime): string {
   if (runtime?.kind !== "named") return canonicalJson(runtime);
   return "notFound" in runtime
     ? `named:${runtime.name}:not-found`
-    : `named:${runtime.name}@${String(runtime.version)}`;
+    : `named:${runtime.name}@${String(runtime.version)}${runtime.inputs === undefined ? "" : canonicalJson(runtime.inputs)}`;
 }
 
 export function describeHealthCheckRuntime(

@@ -331,8 +331,13 @@ function defineMcpToolStep(
   const environmentHandle = isEnvironmentHandle(options.environment)
     ? options.environment
     : undefined;
+  const inputSchemaJson =
+    options.inputSchema === undefined
+      ? schemaObject(key, "input", tool.inputJsonSchema)
+      : schemaToJson(options.inputSchema);
   const environment = compileEnvironment(options.environment, {
     stepKey: key,
+    inputSchemaJson,
     defaultRuntime: defaultMcpToolStepRuntime(handle),
   });
   const knownVars = knownEnvironmentVars(options.environment, environment);
@@ -359,10 +364,7 @@ function defineMcpToolStep(
     status: options.status ?? "active",
     environment,
     prompt: null,
-    inputSchemaJson:
-      options.inputSchema === undefined
-        ? schemaObject(key, "input", tool.inputJsonSchema)
-        : schemaToJson(options.inputSchema),
+    inputSchemaJson,
     resultSchemaJson: schemaObject(
       key,
       "output",

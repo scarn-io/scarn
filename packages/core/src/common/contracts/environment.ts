@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { envVarsSchema, storedEnvVarsSchema } from "./env-vars";
 import {
+  environmentInputBindingsSchema,
   environmentNameSchema,
   environmentRuntimeReadSchema,
   environmentRuntimeSchema,
@@ -11,6 +12,7 @@ export {
   ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE,
   environmentContentSchema,
   environmentFieldsSchema,
+  environmentInputBindingsSchema,
   environmentNameSchema,
   environmentRuntimeReadSchema,
   environmentRuntimeSchema,
@@ -27,9 +29,19 @@ export type {
   StoredEnvironmentContent as EnvironmentContent,
 } from "@scarn/sdk/environment";
 
+/**
+ * A named environment and its input bindings: literals and `{{input.…}}`
+ * templates over the step's input. Unbound inputs take their defaults from
+ * the environment, so defaults are never copied in.
+ */
 const namedEnvironmentRefSchema = z.strictObject({
   kind: z.literal("named"),
   name: environmentNameSchema,
+  inputs: environmentInputBindingsSchema.optional(),
+});
+
+const namedEnvironmentRefReadSchema = namedEnvironmentRefSchema.extend({
+  inputs: z.record(z.string(), z.string()).optional(),
 });
 
 const inlineEnvironmentRefSchema = z.strictObject(
@@ -50,7 +62,7 @@ export const environmentRefSchema = z
 
 export const environmentRefReadSchema = z
   .discriminatedUnion("kind", [
-    namedEnvironmentRefSchema,
+    namedEnvironmentRefReadSchema,
     inlineEnvironmentRefSchema.extend({
       runtime: environmentRuntimeReadSchema.optional(),
       envJson: storedEnvVarsSchema.nullish(),

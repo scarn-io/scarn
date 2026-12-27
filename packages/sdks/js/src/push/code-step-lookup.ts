@@ -11,7 +11,7 @@
  * the SDK and can be imported on its own (`@scarn/sdk/code-step-lookup`).
  */
 
-import type { EnvironmentHandle } from "../definitions/environments/define-environment";
+import type { AnyEnvironmentHandle } from "../definitions/environments/define-environment";
 import type { StepDefinitionSpec } from "../definitions/steps";
 
 type CodeStepFn = NonNullable<StepDefinitionSpec["entrypoint"]>["fn"];
@@ -48,7 +48,7 @@ export function isStepDefinitionSpec(
 export function isEnvironmentHandle(
   // eslint-disable-next-line local/no-unknown-parameter-type
   value: unknown,
-): value is EnvironmentHandle {
+): value is AnyEnvironmentHandle {
   if (typeof value !== "object" || value === null) return false;
   const obj = value as Record<string, unknown>;
   return (

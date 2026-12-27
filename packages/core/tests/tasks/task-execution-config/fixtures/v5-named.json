@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 5,
+  "environmentJson": {
+    "kind": "named",
+    "name": "browser"
+  },
+  "gitJson": null,
+  "mcpJson": null,
+  "healthChecksJson": null
+}

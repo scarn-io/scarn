@@ -42,6 +42,7 @@
     "@scarn/sdk": "catalog:",
     "@scarn/shared-core": "workspace:*",
     "ajv": "^8.17.1",
+    "ajv-formats": "^3",
     "drizzle-orm": "catalog:",
     "mdast-util-from-markdown": "^2.0.3",
     "mdast-util-gfm": "^3.1.0",

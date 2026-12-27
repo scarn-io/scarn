@@ -15,10 +15,18 @@ import {
   type OtherwiseData,
   type TargetSpec,
 } from "./model";
+import {
+  compileNodeEnvironment,
+  type NodeEnvironmentInput,
+} from "./node-environment";
 import { chainOf, eachOf, nodeOf, registerChain, targetOf } from "./registry";
 import { captureSite } from "./source";
 
 type When = (r: object) => object;
+
+type AuthoredSettings = Omit<NodeSettings, "environment"> & {
+  environment?: NodeEnvironmentInput;
+};
 
 interface RouteOptions {
   to?: TargetSpec;
@@ -149,7 +157,7 @@ function nextData(id: string, arg: object): NextData {
 /** The chain methods, closed over one chain's data. */
 function chainMethods(data: () => ChainData) {
   return {
-    settings: (settings: NodeSettings): object => {
+    settings: (settings: AuthoredSettings): object => {
       const current = data();
       assertOpen(current, "settings");
       if (
@@ -161,7 +169,16 @@ function chainMethods(data: () => ChainData) {
           `"${current.node.id}" sets maxTurns, but step "${current.node.step}" has no turns. Only a step with turns: { until: "finished", max: N } pauses, so only its max can be overridden.`,
         );
       }
-      return next(current, { settings: { ...settings } });
+      const { environment, ...rest } = settings;
+      return next(current, {
+        settings:
+          environment === undefined
+            ? rest
+            : {
+                ...rest,
+                environment: compileNodeEnvironment(current.node, environment),
+              },
+      });
     },
     retry: (options: {
       on: readonly string[];

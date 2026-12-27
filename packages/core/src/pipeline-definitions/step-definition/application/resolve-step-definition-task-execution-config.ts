@@ -10,6 +10,10 @@ import {
 } from "@scarn/core/tasks/task-execution-config/application/resolve-task-execution-config";
 import type { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environment/application/environment-repo";
+import {
+  checkEnvironmentInputBindings,
+  environmentInputBindingsError,
+} from "@scarn/core/pipeline-definitions/environment/domain/check-environment-input-bindings";
 import type { CreateStepDefinitionInput } from "../contracts/step-definition-contracts";
 import { assertStepKindFitsRuntime } from "../domain/assert-step-kind-fits-runtime";
 import {
@@ -31,12 +35,13 @@ export type ResolveStepDefinitionTaskExecutionConfigDeps =
 
 /**
  * Checks a named environment against the project's latest version of it:
- * the name must exist and not be deleted, and `repo.baseBranch` may only
- * read its declared, non-secret vars.
+ * the name must exist and not be deleted, the step's input bindings must
+ * fit its inputs (`checkEnvironmentInputBindings`), and `repo.baseBranch`
+ * may only read its declared, non-secret vars.
  */
 const assertNamedEnvironmentFits = async (
   input: StepDefinitionContentInput,
-  name: string,
+  { name, inputs }: { name: string; inputs?: Record<string, string> },
   environmentRepo: ResolveStepDefinitionTaskExecutionConfigDeps["environmentRepo"],
   dbExecutor: DbExecutor,
 ): Promise<void> => {
@@ -46,6 +51,15 @@ const assertNamedEnvironmentFits = async (
     dbExecutor,
   );
   if (!found) throw new StepEnvironmentNotFoundError(name);
+  const bindingsError = environmentInputBindingsError(
+    name,
+    checkEnvironmentInputBindings(
+      found.latestVersion.content.inputsSchemaJson,
+      inputs,
+      input.inputSchemaJson,
+    ),
+  );
+  if (bindingsError !== null) throw bindingsError;
   assertBaseBranchFitsVars(input, found.latestVersion.content.vars ?? [], name);
 };
 
@@ -95,7 +109,7 @@ export const resolveStepDefinitionTaskExecutionConfig = async (
   if (input.environment?.kind === "named") {
     await assertNamedEnvironmentFits(
       input,
-      input.environment.name,
+      input.environment,
       environmentRepo,
       dbExecutor,
     );

@@ -6,6 +6,7 @@ import {
 } from "@scarn/sdk/repo-config";
 import { renderPromptTemplate } from "@scarn/sdk/definitions/steps";
 import { RepoBranchInvalidError } from "./repo-branch-invalid-error";
+import { dryRunEnvironmentInputVars } from "./resolve-environment-inputs";
 import {
   MissingStepEnvError,
   resolveEnvVarValue,
@@ -124,13 +125,20 @@ export function dryRunBaseBranch(
     : { baseWorkBranch: null, baseBranchNote: rendered.note };
 }
 
-/** The vars a step's environment declares, before the launch resolves it. */
+/**
+ * The vars a step's environment declares, before the launch resolves it. A
+ * named environment's literal input bindings and defaults are rendered into
+ * them; template bindings need the step's input, so their vars keep their
+ * `{{inputs.…}}` token and a dry run leaves them unrendered.
+ */
 export function environmentRefVars(
   ref: ResolvedEnvironmentRefInput,
 ): BaseBranchEnvVar[] {
   if (ref === null) return [];
   if (ref.kind === "inline") return ref.envJson ?? [];
-  return "content" in ref ? (ref.content.vars ?? []) : [];
+  return "content" in ref
+    ? dryRunEnvironmentInputVars(ref, ref.content.vars ?? [])
+    : [];
 }
 
 /** A `baseBranch` `{{env.X}}` token names a var the environment doesn't declare. */

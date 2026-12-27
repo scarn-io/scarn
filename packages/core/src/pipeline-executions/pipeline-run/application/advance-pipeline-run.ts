@@ -100,6 +100,7 @@ import {
   type RunCompletion,
 } from "../domain/run-completion";
 import type { NodeVisitQuestionRepo } from "./node-visit-question-repo";
+import { nodeTaskExecutionConfigId } from "./node-task-execution-config";
 import type {
   HeldVisitRef,
   PipelineRunHistory,
@@ -119,7 +120,10 @@ export type AdvancePipelineRunDeps = {
   pipelineRunRepo: PipelineRunRepo;
   pipelineGraphVersionRepo: PipelineGraphVersionRepo;
   stepDefinitionRepo: StepDefinitionRepo;
-  taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "load">;
+  taskExecutionConfigRepo: Pick<
+    TaskExecutionConfigRepo,
+    "load" | "findOrCreate"
+  >;
   taskRepo: TaskRepo;
   grantRequestRepo: GrantRequestRepo;
   taskRunRepo: TaskRunRepo;
@@ -643,6 +647,15 @@ class CommandWriter {
         stepDefinitionId: stepDefinition.id,
         stepGrantRequests: stepDefinition.grantRequests,
         ...instructions,
+        taskExecutionConfigId: await nodeTaskExecutionConfigId(
+          {
+            projectId: this.run.projectId,
+            stepDefinition,
+            environment: node?.kind === "step" ? node.environment : undefined,
+          },
+          this.deps,
+          this.tx,
+        ),
         inputJson: queued.input,
         retryJson: node?.kind === "step" ? (node.retry ?? null) : null,
         grants: withRepoWrite(

@@ -512,8 +512,10 @@ export function defineStep<
     }
   }
 
+  const inputSchemaJson = config.input ? schemaToJson(config.input) : null;
   const environment = compileEnvironment(config.environment, {
     stepKey: config.key,
+    inputSchemaJson,
   });
   const repo = compileRepo(config.repo, { stepKey: config.key });
   assertBaseBranchFitsEnvironment(
@@ -544,7 +546,7 @@ export function defineStep<
     status: config.status ?? "active",
     environment,
     prompt: effectivePrompt,
-    inputSchemaJson: config.input ? schemaToJson(config.input) : null,
+    inputSchemaJson,
     resultSchemaJson,
     opencodeMcpJson: mcpFields.opencodeMcpJson,
     healthChecksJson: mcpFields.healthChecksJson,

@@ -11,8 +11,14 @@ import {
 } from "../../managed-runtimes";
 import { normalizeEnv, type EnvFn, type EnvRecord } from "./env";
 import type { CompileRepoContext } from "./repo";
-import type { EnvironmentHandle } from "../environments/define-environment";
+import {
+  environmentBindingsOf,
+  unboundRequiredEnvironmentInputs,
+  type AnyEnvironmentHandle,
+  type UsableEnvironmentHandle,
+} from "../environments/define-environment";
 import { isEnvironmentHandle } from "../../push/code-step-lookup";
+import { templateTokenPaths } from "../../environment-inputs-schema";
 
 /**
  * Authoring helpers for a step's `environment` option, and the definition-time
@@ -62,10 +68,13 @@ export type RuntimeSpec =
  * types the prompt's `env` from its own `vars` the same way.
  */
 export type StepEnvironment<TInput, TEnv extends EnvRecord = EnvRecord> =
-  string | EnvironmentHandle<TEnv> | InlineStepEnvironment<TInput, TEnv>;
+  string | UsableEnvironmentHandle<TEnv> | InlineStepEnvironment<TInput, TEnv>;
 
-/** A named environment: its name, or its `defineEnvironment` handle. */
-export type NamedStepEnvironment = string | EnvironmentHandle;
+/**
+ * A named environment: its name, or its `defineEnvironment` handle. A handle
+ * whose environment has required inputs must be bound with `handle.with(...)`.
+ */
+export type NamedStepEnvironment = string | UsableEnvironmentHandle;
 
 export type InlineStepEnvironment<
   TInput,
@@ -178,10 +187,26 @@ export type CompiledInlineEnvironment = {
   envJson: EnvVarsInput | null;
 };
 
+/**
+ * A named environment reference. `inputs` are the step's bindings, each a
+ * literal or an `{{input.…}}` template; unbound inputs take the defaults in
+ * the environment's stored inputs schema.
+ */
+export type CompiledNamedEnvironment = {
+  kind: "named";
+  name: string;
+  inputs?: Record<string, string>;
+};
+
 export type CompiledEnvironment =
-  CompiledInlineEnvironment | { kind: "named"; name: string } | null;
+  CompiledInlineEnvironment | CompiledNamedEnvironment | null;
 
 export type CompileEnvironmentContext = CompileRepoContext & {
+  /**
+   * The step's input as JSON Schema. When it declares `properties`, every
+   * `{{input.NAME}}` in an environment binding must name one of them.
+   */
+  readonly inputSchemaJson?: Readonly<Record<string, unknown>> | null;
   /**
    * Used when the environment declares no `runtime`. `codeStep` passes the
    * default managed runtime; an MCP tool step passes one based on its
@@ -244,6 +269,49 @@ export function knownEnvironmentVars<TInput, TEnv extends EnvRecord>(
   return compiled?.envJson ?? [];
 }
 
+/** The first-level field names a step input JSON Schema declares, when it declares any. */
+function declaredInputFields(
+  schema: Readonly<Record<string, unknown>> | null | undefined,
+): string[] | undefined {
+  const properties = schema?.["properties"];
+  return typeof properties === "object" && properties !== null
+    ? Object.keys(properties)
+    : undefined;
+}
+
+function compileEnvironmentHandle(
+  handle: AnyEnvironmentHandle,
+  ctx: CompileEnvironmentContext,
+): CompiledNamedEnvironment {
+  const owner = `${stepOwner(ctx.stepKey) ?? "Step"} environment "${handle.name}"`;
+  const bindings = environmentBindingsOf(handle);
+  const unbound = unboundRequiredEnvironmentInputs(handle.content, bindings);
+  if (unbound.length > 0) {
+    throw new Error(
+      `${owner}: input${unbound.length > 1 ? "s" : ""} ${unbound.map((name) => `"${name}"`).join(", ")} ${unbound.length > 1 ? "are" : "is"} required; bind ${unbound.length > 1 ? "them" : "it"} with ${handle.name}.with({ … }).`,
+    );
+  }
+  if (bindings === undefined) return { kind: "named", name: handle.name };
+  const fields = declaredInputFields(ctx.inputSchemaJson);
+  if (fields !== undefined) {
+    for (const [name, value] of Object.entries(bindings)) {
+      const missing = templateTokenPaths(value)
+        .map((path) => path.split(".")[1])
+        .find((field) => field !== undefined && !fields.includes(field));
+      if (missing !== undefined) {
+        throw new Error(
+          `${owner}: input "${name}" uses {{input.${missing}}}, but the step's input has no field "${missing}"; fields: ${fields.join(", ") || "none"}.`,
+        );
+      }
+    }
+  }
+  return {
+    kind: "named",
+    name: handle.name,
+    ...(Object.keys(bindings).length > 0 ? { inputs: { ...bindings } } : {}),
+  };
+}
+
 /**
  * Turns the authored `environment` into a reference. Named environments are
  * resolved by the worker; inline environments run `vars` once and reject static
@@ -252,7 +320,7 @@ export function knownEnvironmentVars<TInput, TEnv extends EnvRecord>(
 export function compileEnvironment<TInput, TEnv extends EnvRecord>(
   environment:
     | InlineStepEnvironment<TInput, TEnv>
-    | Exclude<CodeStepEnvironment<TInput>, string | EnvironmentHandle>
+    | Exclude<CodeStepEnvironment<TInput>, string | AnyEnvironmentHandle>
     | undefined,
   ctx?: CompileEnvironmentContext,
 ): CompiledInlineEnvironment | null;
@@ -270,7 +338,7 @@ export function compileEnvironment<TInput, TEnv extends EnvRecord>(
     return { kind: "named", name: environmentNameSchema.parse(environment) };
   }
   if (isEnvironmentHandle(environment)) {
-    return { kind: "named", name: environment.name };
+    return compileEnvironmentHandle(environment, ctx);
   }
   if (environment === undefined && ctx.defaultRuntime === undefined)
     return null;

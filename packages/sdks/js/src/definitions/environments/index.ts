@@ -21,3 +21,8 @@ export {
   type EnvironmentContentInput,
 } from "../../environment";
 export { isEnvironmentHandle } from "../../push/code-step-lookup";
+export {
+  assertStringInputs,
+  type EnvironmentInputsProxy,
+  type EnvironmentInputsSchema,
+} from "./environment-inputs";

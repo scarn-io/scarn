@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "contentJson": {
+    "description": "Browser tests against a deployed app",
+    "runtime": {
+      "kind": "image",
+      "ref": "mcr.microsoft.com/playwright:v1.50.0"
+    },
+    "inputsSchemaJson": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "appUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Where the app under test is served"
+        },
+        "locale": {
+          "type": "string",
+          "enum": ["en-US", "en-GB", "de-DE"],
+          "default": "en-US"
+        }
+      },
+      "required": ["appUrl"],
+      "additionalProperties": false
+    },
+    "vars": [
+      {
+        "name": "APP_URL",
+        "source": "value",
+        "value": "{{inputs.appUrl}}",
+        "secret": false,
+        "applies": "agent"
+      },
+      {
+        "name": "LOCALE",
+        "source": "value",
+        "value": "{{inputs.locale}}",
+        "secret": false,
+        "applies": "agent"
+      },
+      {
+        "name": "TEST_PASSWORD",
+        "source": "secret",
+        "secretName": "E2E_PASSWORD",
+        "applies": "agent"
+      }
+    ]
+  }
+}

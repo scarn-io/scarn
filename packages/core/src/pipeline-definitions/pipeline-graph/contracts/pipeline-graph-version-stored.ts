@@ -92,6 +92,12 @@ const storedNodeV1Schema = z.discriminatedUnion("kind", [
         key: z.union([z.string(), z.looseObject({ value: z.json() })]),
       })
       .optional(),
+    environment: z
+      .looseObject({
+        name: z.string(),
+        inputs: z.record(z.string(), z.string()).optional(),
+      })
+      .optional(),
   }),
   z.looseObject({
     kind: z.literal("wait"),

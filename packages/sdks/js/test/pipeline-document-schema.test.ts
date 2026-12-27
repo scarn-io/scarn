@@ -199,6 +199,39 @@ describe("label and overridable", () => {
   });
 });
 
+describe("a step node's environment", () => {
+  const withEnvironment = (environment: object) => {
+    const document = clone(minimal());
+    document["start"] = { to: "s" };
+    document.nodes["s"] = { kind: "step", step: "s", environment };
+    return pipelineDocumentSchema.safeParse(document);
+  };
+
+  test.concurrent("accepts a name, with or without inputs", () => {
+    expect(withEnvironment({ name: "staging" }).success).toBe(true);
+    expect(
+      withEnvironment({
+        name: "staging",
+        inputs: { region: "eu", branch: "{{input.branch}}" },
+      }).success,
+    ).toBe(true);
+  });
+
+  test.concurrent("rejects a bad name, bad inputs and extra keys", () => {
+    expect(withEnvironment({ name: "Staging" }).success).toBe(false);
+    expect(withEnvironment({}).success).toBe(false);
+    expect(
+      withEnvironment({ name: "staging", inputs: { "bad-name": "x" } }).success,
+    ).toBe(false);
+    expect(
+      withEnvironment({ name: "staging", inputs: { region: 1 } }).success,
+    ).toBe(false);
+    expect(
+      withEnvironment({ name: "staging", runtime: { kind: "host" } }).success,
+    ).toBe(false);
+  });
+});
+
 describe("isRouteOverridable", () => {
   const when = { path: "result.a", op: "exists" } as const;
 

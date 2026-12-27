@@ -2,6 +2,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, test, vi } from "bun:test";
 import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
+import { TemplateEnvUndeclaredError } from "../../../../src/work/task-run/application/assert-template-env";
+import { buildTaskRunFailurePayload } from "../../../../src/work/task-run/application/build-task-run-failure-payload";
 import { planStepEnv } from "../../../../src/work/task-run/application/resolve-step-env";
 import type { LaunchedRuntimeOrchestrator } from "../../../../src/work/task-run/contracts/process-project-work-types";
 import {
@@ -69,7 +71,7 @@ describe("claimed-run MCP secrecy", () => {
     });
 
     for (const hasEnvironmentVars of [false, true]) {
-      test(`${name}: claimed-run prompt is secret-free (environment vars: ${String(hasEnvironmentVars)})`, async () => {
+      test(`${name}: a prompt reading the secret fails without sending it (environment vars: ${String(hasEnvironmentVars)})`, async () => {
         await mkdir(path.join(workspacePath, ".opencode"), { recursive: true });
         await writeFile(
           path.join(workspacePath, ".opencode/opencode.json"),
@@ -132,12 +134,22 @@ describe("claimed-run MCP secrecy", () => {
           }),
         );
         deps.agentRunner.promptAsync = promptAsync;
-        await runClaim(deps, {
-          localEnvVars: { TOKEN: "synthetic-private-token" },
-        });
-        expect(promptAsync).toHaveBeenCalledWith(
-          expect.objectContaining({ promptText: "Header\nToken=[]\nFooter" }),
+        let error: unknown;
+        try {
+          await runClaim(deps, {
+            localEnvVars: { TOKEN: "synthetic-private-token" },
+          });
+        } catch (caught) {
+          error = caught;
+        }
+        expect(error).toBeInstanceOf(TemplateEnvUndeclaredError);
+        const payload = buildTaskRunFailurePayload(error as Error);
+        expect(payload.errorJson.code).toBe("SCARN_ENVIRONMENT_UNRESOLVED");
+        expect(payload.errorJson.message).toContain("{{env.TOKEN}}");
+        expect(JSON.stringify(payload)).not.toContain(
+          "synthetic-private-token",
         );
+        expect(promptAsync).not.toHaveBeenCalled();
         expect(
           launchDeps.opencodeBootstrap.startInputs[0]?.stepEnv,
         ).toMatchObject({ TOKEN: "synthetic-private-token" });

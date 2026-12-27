@@ -30,8 +30,21 @@ export function rawJsonSchemaOf(
   return raw === undefined ? undefined : structuredClone(raw);
 }
 
-/** `schema` as JSON Schema: a `jsonSchema(...)` value's raw schema, else zod's conversion. */
-// eslint-disable-next-line local/no-unknown-parameter-type -- any authored schema
-export function schemaToJson(schema: unknown): Record<string, unknown> {
-  return rawJsonSchemaOf(schema) ?? toJSONSchema(schema as $ZodType);
+/**
+ * `schema` as JSON Schema: a `jsonSchema(...)` value's raw schema, else zod's
+ * conversion. `io: "input"` describes what the schema accepts (a field with
+ * a default is not required) rather than what it produces.
+ */
+export function schemaToJson(
+  // eslint-disable-next-line local/no-unknown-parameter-type -- any authored schema
+  schema: unknown,
+  params: { readonly io?: "input" | "output" } = {},
+): Record<string, unknown> {
+  return (
+    rawJsonSchemaOf(schema) ??
+    toJSONSchema(
+      schema as $ZodType,
+      params.io === undefined ? undefined : { io: params.io },
+    )
+  );
 }

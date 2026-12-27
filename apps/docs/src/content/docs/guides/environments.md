@@ -224,10 +224,10 @@ a warning naming the handles to use.
 
 ### Run in another named environment
 
-`environment.name` replaces the step's named environment, or the repo default
-for a prompt Task. It can't replace an inline step environment: inline settings
-can read the step's input, and the author set them on purpose. The step's own
-`mcps`, `healthChecks` and `repo` always apply.
+`environment.name` replaces the step's own environment, named or inline, or the
+repo default for a prompt Task. Replacing an inline environment drops its
+variables, so the named one must provide any the step's prompt reads. The
+step's own `mcps`, `healthChecks` and `repo` always apply.
 
 The environment must fit the step:
 
@@ -240,6 +240,13 @@ Scarn checks this when the Task is created, and again against the version the
 run uses when the run starts, because the environment can change in between.
 At start, a misfit fails the run with
 `Environment "staging" doesn't fit this step: …`.
+
+The worker also checks the step's prompt, or an MCP tool step's args, before
+the step starts: every `{{env.X}}` they read must be a non-secret variable of
+the environment the run uses. Otherwise the run fails with
+`SCARN_ENVIRONMENT_UNRESOLVED`, naming the tokens, instead of rendering them
+empty. A step without declared variables reads the worker's environment, so
+its prompt isn't checked.
 
 ### Per-run and per-target values
 
@@ -270,7 +277,6 @@ export const production = defineEnvironment({
 
 | Code                                | When                                                                                                                       | `meta`           |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `ENVIRONMENT_OVERRIDE_INLINE`       | The step has an inline environment, which can't be replaced                                                                | `name`           |
 | `ENVIRONMENT_NOT_FOUND`             | The named environment doesn't exist                                                                                        | `name`           |
 | `ENVIRONMENT_OVERRIDE_INCOMPATIBLE` | The environment doesn't fit the step. `reason` is `code_step_host_runtime`, `code_step_image_runtime` or `base_branch_env` | `name`, `reason` |
 

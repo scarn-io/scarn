@@ -237,4 +237,92 @@ describe("named environment step definitions", () => {
       },
     );
   }
+
+  concurrentTest(
+    "a named environment's input bindings round-trip and pick their own config",
+    async () => {
+      const name = uniqueEnvironmentName();
+      await unwrapAsync(
+        environmentRoute(name).put(
+          {
+            content: environmentContent({
+              inputsSchemaJson: {
+                type: "object",
+                properties: {
+                  appUrl: { type: "string", format: "uri" },
+                  locale: { type: "string", default: "en-US" },
+                },
+                required: ["appUrl"],
+                additionalProperties: false,
+              },
+              vars: [
+                {
+                  name: "APP_URL",
+                  source: "value",
+                  value: "{{inputs.appUrl}}",
+                  secret: false,
+                },
+              ],
+            }),
+          },
+          { headers },
+        ),
+      );
+      const key = `named-inputs-${crypto.randomUUID()}`;
+      const putStep = async (inputs: Record<string, string>) =>
+        await unwrapAsync(
+          apiClient.api["step-definitions"].put(
+            {
+              projectId,
+              key,
+              name: "Named agent with inputs",
+              kind: "user_defined",
+              version: 1,
+              description: null,
+              prompt: "Do the thing",
+              inputSchemaJson: {
+                type: "object",
+                properties: { previewUrl: { type: "string" } },
+              },
+              resultSchemaJson: null,
+              status: "active",
+              environment: { kind: "named", name, inputs },
+            },
+            { headers },
+          ),
+        );
+      const getStep = async (id: string) =>
+        await unwrapAsync(
+          apiClient.api["step-definitions"]({
+            stepDefinitionId: parseUuidV7(id),
+          }).get({ headers }),
+        );
+
+      const bound = { appUrl: "{{input.previewUrl}}", locale: "de-DE" };
+      const created = await putStep(bound);
+      expect(created.environment).toEqual({
+        kind: "named",
+        name,
+        inputs: bound,
+      });
+      expect((await getStep(created.id)).environment).toEqual({
+        kind: "named",
+        name,
+        inputs: bound,
+      });
+
+      const rebound = await putStep({ appUrl: "https://example.test" });
+      expect(rebound.id).not.toBe(created.id);
+      expect((await getStep(created.id)).environment).toEqual({
+        kind: "named",
+        name,
+        inputs: bound,
+      });
+      expect((await getStep(rebound.id)).environment).toEqual({
+        kind: "named",
+        name,
+        inputs: { appUrl: "https://example.test" },
+      });
+    },
+  );
 });

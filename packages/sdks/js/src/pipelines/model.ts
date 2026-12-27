@@ -5,6 +5,7 @@
 import type {
   DecisionAction,
   JsonSchema,
+  NodeEnvironment,
   ToleratedFailures,
 } from "../contracts/pipeline-document";
 import type { RefData } from "./refs";
@@ -98,6 +99,8 @@ export interface NodeSettings {
   maxTurns?: number;
   /** A conversation key as written: a string, a ref, or a callback receiving `r` that returns either. */
   conversation?: object | string;
+  /** Compiled by `.settings()` to the document's shape, so no handle reaches the node. */
+  environment?: NodeEnvironment;
 }
 
 /** A target as written: a target value, a bare handle, an `each`, or a callback returning one. */

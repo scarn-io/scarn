@@ -3,7 +3,12 @@ import {
   findBaseBranchEnvProblems,
 } from "@scarn/sdk/repo-config";
 import type { EnvironmentContent } from "@scarn/core/common/contracts/environment";
+import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import {
+  checkEnvironmentInputBindings,
+  environmentInputBindingsError,
+} from "@scarn/core/pipeline-definitions/environment/domain/check-environment-input-bindings";
 import type { TaskKind } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type { TaskExecutionConfigContent } from "@scarn/core/tasks/task-execution-config/contracts/task-execution-config-stored";
 
@@ -22,19 +27,26 @@ const incompatible = (name: string, reason: string, detail: string) =>
  * `content`) can replace a step's environment. A `code` step can't run on a
  * `host` or `image` runtime, and every `{{env.X}}` in the step's `repo.baseBranch`
  * must be a non-secret var of the environment. Returns the first problem as a
- * 422 `ENVIRONMENT_OVERRIDE_INCOMPATIBLE`, or `null` when it fits. Checked
- * when the Task is created and again at startup against the pinned version.
+ * 422 `ENVIRONMENT_OVERRIDE_INCOMPATIBLE`. Then `bindings` must fit the
+ * environment's inputs (`checkEnvironmentInputBindings`; 422
+ * `ENVIRONMENT_INPUT_*`); with `stepInputSchemaJson`, every `{{input.X}}`
+ * in a binding must name a field of it. `null` when it fits. Checked when
+ * the Task is created and again at startup against the pinned version.
  */
 export const environmentFitsStep = ({
   name,
   content,
   stepKind,
   stepConfig,
+  bindings,
+  stepInputSchemaJson,
 }: {
   name: string;
   content: EnvironmentContent;
   stepKind: TaskKind;
   stepConfig: Pick<TaskExecutionConfigContent, "git" | "mcp"> | null;
+  bindings?: Readonly<Record<string, string>>;
+  stepInputSchemaJson?: AnyJsonObject;
 }): CoreValidationError | null => {
   if (stepKind === "code" && content.runtime?.kind === "host") {
     return incompatible(
@@ -61,5 +73,12 @@ export const environmentFitsStep = ({
       );
     }
   }
-  return null;
+  return environmentInputBindingsError(
+    name,
+    checkEnvironmentInputBindings(
+      content.inputsSchemaJson,
+      bindings,
+      stepInputSchemaJson,
+    ),
+  );
 };

@@ -58,13 +58,17 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
       async ({ body, auth }) =>
         Result.unwrap(
           await createPipelineDefinition(
-            { ...createPipelineDefinitionInputSchema.parse(body), origin: "push" },
+            {
+              ...createPipelineDefinitionInputSchema.parse(body),
+              origin: "push",
+            },
             {
               userAuthz: auth.userAuthz,
               pipelineGraphRepo: appContext.pipelineGraphRepo,
               pipelineGraphVersionRepo: appContext.pipelineGraphVersionRepo,
               stepDefinitionRepo: appContext.stepDefinitionRepo,
               taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
+              environmentRepo: appContext.environmentRepo,
               timeProvider: appContext.timeProvider,
               setupRepo: appContext.setupRepo,
               analytics: appContext.analytics,
@@ -109,6 +113,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
               pipelineGraphVersionRepo: appContext.pipelineGraphVersionRepo,
               stepDefinitionRepo: appContext.stepDefinitionRepo,
               taskExecutionConfigRepo: appContext.taskExecutionConfigRepo,
+              environmentRepo: appContext.environmentRepo,
               timeProvider: appContext.timeProvider,
               setupRepo: appContext.setupRepo,
             },

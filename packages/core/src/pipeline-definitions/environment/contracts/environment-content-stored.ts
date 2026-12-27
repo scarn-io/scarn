@@ -21,6 +21,11 @@ import { z } from "zod";
  *   without them (upgraded on read, never rewritten); the row mapper logs a
  *   warning naming the import that replaces them
  *   (`readDroppedEnvironmentConnectorIds`).
+ * - v2 later gained an optional `inputsSchemaJson`, the JSON Schema of the
+ *   environment's inputs (no version bump: rows without it read as before).
+ *   The reader checks it is a flat object of string properties
+ *   (`storedInputsSchemaProblem`), since the worker can render nothing else
+ *   into environment variables.
  */
 
 /** Frozen v1 shape: the v2 fields plus the connector ids it turned on. */
@@ -35,7 +40,58 @@ export type EnvironmentContentV1 = z.output<
   typeof storedEnvironmentContentV1Schema
 >;
 
-export const storedEnvironmentContentV2Schema = storedEnvironmentContentSchema;
+const isRecord = (
+  // eslint-disable-next-line local/no-unknown-parameter-type -- any JSON value
+  value: unknown,
+): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Why a stored `inputsSchemaJson` is not a flat object of string
+ * properties, or `undefined` when it is. Structural only and frozen here:
+ * the write schema's keyword and input-name rules are not re-applied.
+ */
+const storedInputsSchemaProblem = (
+  // eslint-disable-next-line local/no-unknown-parameter-type -- any JSON value
+  schema: unknown,
+): string | undefined => {
+  if (!isRecord(schema) || schema["type"] !== "object") {
+    return 'must be a JSON Schema of type "object"';
+  }
+  const additional = schema["additionalProperties"];
+  if (additional !== undefined && additional !== false) {
+    return "additionalProperties must be false";
+  }
+  const properties = schema["properties"] ?? {};
+  if (!isRecord(properties)) return "properties must be an object";
+  for (const [name, field] of Object.entries(properties)) {
+    if (!isRecord(field) || field["type"] !== "string") {
+      return `input "${name}" must have type "string"`;
+    }
+  }
+  const required = schema["required"];
+  if (
+    required !== undefined &&
+    (!Array.isArray(required) ||
+      required.some((entry) => typeof entry !== "string"))
+  ) {
+    return "required must be an array of input names";
+  }
+  return undefined;
+};
+
+export const storedEnvironmentContentV2Schema =
+  storedEnvironmentContentSchema.superRefine((content, context) => {
+    if (content.inputsSchemaJson === undefined) return;
+    const problem = storedInputsSchemaProblem(content.inputsSchemaJson);
+    if (problem !== undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["inputsSchemaJson"],
+        message: problem,
+      });
+    }
+  });
 
 /** Drops the connectors v1 content turned on; nothing turns them on any more. */
 export const convertEnvironmentContentV1ToV2 = (

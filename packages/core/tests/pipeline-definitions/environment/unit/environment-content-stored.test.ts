@@ -9,6 +9,7 @@ import type { Logger } from "@scarn/observability/logging";
 import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 import v2ImageFixture from "../fixtures/v2-image.json";
+import v2InputsFixture from "../fixtures/v2-inputs.json";
 import v2Fixture from "../fixtures/v2.json";
 
 const v1ContentWithoutConnectors: Partial<typeof v1Fixture.contentJson> = {
@@ -78,6 +79,58 @@ describe("environment content stored read", () => {
     expect<object>(version.content).toEqual(v2ImageFixture.contentJson);
     expect(warnings).toEqual([]);
   });
+
+  concurrentTest("reads the v2 fixture without inputsSchemaJson", () => {
+    const read = readStoredEnvironmentContent(2, v2Fixture);
+    if (!read.success) throw new Error(read.reason);
+    expect(read.value.inputsSchemaJson).toBeUndefined();
+  });
+
+  concurrentTest("reads the v2 inputs fixture as stored", () => {
+    const { logger, warnings } = recordingLogger();
+    const version = environmentVersionFromRow(
+      versionRow(v2InputsFixture),
+      logger,
+    );
+    expect<object>(version.content).toEqual(v2InputsFixture.contentJson);
+    expect(warnings).toEqual([]);
+  });
+
+  concurrentTest(
+    "reads inputs the write schema rejects but the worker can use",
+    () => {
+      const read = readStoredEnvironmentContent(2, {
+        contentJson: {
+          inputsSchemaJson: {
+            type: "object",
+            properties: { apiToken: { type: "string", examples: ["x"] } },
+          },
+        },
+      });
+      expect(read.success).toBe(true);
+    },
+  );
+
+  for (const [label, inputsSchemaJson] of [
+    ["not an object schema", { type: "string" }],
+    [
+      "a non-string property",
+      { type: "object", properties: { port: { type: "number" } } },
+    ],
+    [
+      "open additional properties",
+      { type: "object", additionalProperties: true },
+    ],
+    ["required that is not a list", { type: "object", required: "a" }],
+  ] as const) {
+    concurrentTest(`rejects inputsSchemaJson with ${label}`, () => {
+      const read = readStoredEnvironmentContent(2, {
+        contentJson: { inputsSchemaJson },
+      });
+      expect(read.success).toBe(false);
+      if (!read.success) expect(read.reason).toContain("inputsSchemaJson");
+    });
+  }
 
   concurrentTest("reads a v1 row with an unknown connector id", () => {
     const { logger, warnings } = recordingLogger();

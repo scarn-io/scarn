@@ -11868,6 +11868,17 @@
                               "name": {
                                 "type": "string",
                                 "pattern": "^[a-z0-9][a-z0-9-]*$"
+                              },
+                              "inputs": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 4096
+                                }
                               }
                             },
                             "required": [
@@ -13707,6 +13718,17 @@
                               "name": {
                                 "type": "string",
                                 "pattern": "^[a-z0-9][a-z0-9-]*$"
+                              },
+                              "inputs": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 4096
+                                }
                               }
                             },
                             "required": [
@@ -15546,6 +15568,17 @@
                               "name": {
                                 "type": "string",
                                 "pattern": "^[a-z0-9][a-z0-9-]*$"
+                              },
+                              "inputs": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 4096
+                                }
                               }
                             },
                             "required": [
@@ -17400,6 +17433,15 @@
                                 "name": {
                                   "type": "string",
                                   "pattern": "^[a-z0-9][a-z0-9-]*$"
+                                },
+                                "inputs": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
                                 }
                               },
                               "required": [
@@ -19949,6 +19991,15 @@
                                   "name": {
                                     "type": "string",
                                     "pattern": "^[a-z0-9][a-z0-9-]*$"
+                                  },
+                                  "inputs": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
                                   }
                                 },
                                 "required": [
@@ -22216,6 +22267,17 @@
                               "name": {
                                 "type": "string",
                                 "pattern": "^[a-z0-9][a-z0-9-]*$"
+                              },
+                              "inputs": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 4096
+                                }
                               }
                             },
                             "required": [
@@ -24062,6 +24124,17 @@
                               "name": {
                                 "type": "string",
                                 "pattern": "^[a-z0-9][a-z0-9-]*$"
+                              },
+                              "inputs": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 4096
+                                }
                               }
                             },
                             "required": [
@@ -25908,6 +25981,17 @@
                               "name": {
                                 "type": "string",
                                 "pattern": "^[a-z0-9][a-z0-9-]*$"
+                              },
+                              "inputs": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 4096
+                                }
                               }
                             },
                             "required": [
@@ -27769,6 +27853,15 @@
                                 "name": {
                                   "type": "string",
                                   "pattern": "^[a-z0-9][a-z0-9-]*$"
+                                },
+                                "inputs": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
                                 }
                               },
                               "required": [
@@ -30255,6 +30348,15 @@
                                 "name": {
                                   "type": "string",
                                   "pattern": "^[a-z0-9][a-z0-9-]*$"
+                                },
+                                "inputs": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
                                 }
                               },
                               "required": [
@@ -32630,6 +32732,15 @@
                                 "name": {
                                   "type": "string",
                                   "pattern": "^[a-z0-9][a-z0-9-]*$"
+                                },
+                                "inputs": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
                                 }
                               },
                               "required": [
@@ -34872,7 +34983,7 @@
     "/api/tasks": {
       "post": {
         "operationId": "createTask",
-        "description": "Starts a standalone Task from a step-definition version or a prompt. `environment.name` runs it in that named environment instead of the step's own or the repo default. Responds 422 `ENVIRONMENT_OVERRIDE_INLINE` when the step has an inline environment, `ENVIRONMENT_NOT_FOUND`, `ENVIRONMENT_OVERRIDE_INCOMPATIBLE` when the environment doesn't fit the step, and a validation error for `environment.extraConnectors`, which was removed (mount the connector's handle from `@scarn/sdk/connectors` in the step's `mcps`, or connect it to the project). Responds 409 `Scarn.ConcurrencyGroupFull` when a concurrency group of the Task (its step's, or a named group its step joins) is full: no Task is created, `meta.group` (`{ kind: \"step\" | \"named\" | \"schedule\", name, scope }`, `scope` the work item ID or null for a project-wide group) names the first full group, `meta.heldBy` lists the IDs of the Tasks holding it, oldest first, and `meta.stepKey` is set when that group is the step's own.",
+        "description": "Starts a standalone Task from a step-definition version or a prompt. `environment.name` runs it in that named environment instead of the step's own (named or inline) or the repo default. Responds 422 `ENVIRONMENT_NOT_FOUND`, `ENVIRONMENT_OVERRIDE_INCOMPATIBLE` when the environment doesn't fit the step, and a validation error for `environment.extraConnectors`, which was removed (mount the connector's handle from `@scarn/sdk/connectors` in the step's `mcps`, or connect it to the project). Responds 409 `Scarn.ConcurrencyGroupFull` when a concurrency group of the Task (its step's, or a named group its step joins) is full: no Task is created, `meta.group` (`{ kind: \"step\" | \"named\" | \"schedule\", name, scope }`, `scope` the work item ID or null for a project-wide group) names the first full group, `meta.heldBy` lists the IDs of the Tasks holding it, oldest first, and `meta.stepKey` is set when that group is the step's own.",
         "tags": [
           "Tasks"
         ],
@@ -46251,9 +46362,25 @@
                                         },
                                         "description": {
                                           "type": "string"
+                                        },
+                                        "inputsSchemaJson": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {}
                                         }
                                       },
                                       "additionalProperties": false
+                                    },
+                                    "inputs": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string"
+                                      }
                                     }
                                   },
                                   "required": [
@@ -179905,6 +180032,13 @@
                           },
                           "description": {
                             "type": "string"
+                          },
+                          "inputsSchemaJson": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
                           }
                         },
                         "additionalProperties": false
@@ -180759,6 +180893,13 @@
                             },
                             "description": {
                               "type": "string"
+                            },
+                            "inputsSchemaJson": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
                             }
                           },
                           "additionalProperties": false
@@ -181488,6 +181629,13 @@
                       },
                       "description": {
                         "type": "string"
+                      },
+                      "inputsSchemaJson": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
                       }
                     },
                     "additionalProperties": false
@@ -181710,6 +181858,13 @@
                       },
                       "description": {
                         "type": "string"
+                      },
+                      "inputsSchemaJson": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
                       }
                     },
                     "additionalProperties": false
@@ -181932,6 +182087,13 @@
                       },
                       "description": {
                         "type": "string"
+                      },
+                      "inputsSchemaJson": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
                       }
                     },
                     "additionalProperties": false
@@ -182220,6 +182382,13 @@
                             },
                             "description": {
                               "type": "string"
+                            },
+                            "inputsSchemaJson": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
                             }
                           },
                           "additionalProperties": false

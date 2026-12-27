@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 2,
+  "definitionJson": {
+    "schemaVersion": 1,
+    "key": "deploy-and-smoke",
+    "title": "Deploy a branch and smoke test it",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": "string"
+        }
+      },
+      "required": ["branch"],
+      "additionalProperties": false
+    },
+    "start": {
+      "to": "build",
+      "args": {
+        "branch": "run.input.branch"
+      }
+    },
+    "nodes": {
+      "build": {
+        "kind": "step",
+        "step": "build",
+        "next": {
+          "routes": [
+            {
+              "to": "smokeStaging",
+              "args": {
+                "branch": "input.branch"
+              }
+            }
+          ]
+        }
+      },
+      "smokeStaging": {
+        "kind": "step",
+        "step": "smoke-test",
+        "environment": {
+          "name": "staging"
+        },
+        "next": {
+          "routes": [
+            {
+              "to": "smokePreview",
+              "args": {
+                "branch": "input.branch"
+              }
+            }
+          ]
+        }
+      },
+      "smokePreview": {
+        "kind": "step",
+        "step": "smoke-test",
+        "environment": {
+          "name": "preview",
+          "inputs": {
+            "region": "eu-west-1",
+            "branch": "{{input.branch}}"
+          }
+        },
+        "next": {
+          "routes": [
+            {
+              "to": "done"
+            }
+          ]
+        }
+      },
+      "done": {
+        "kind": "succeed"
+      }
+    }
+  }
+}

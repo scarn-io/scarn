@@ -32,6 +32,7 @@
     "@modelcontextprotocol/sdk": "^1.27.1",
     "@opencode/client": "2.1.4",
     "ajv": "^8.20.0",
+    "ajv-formats": "^3",
     "better-auth": "catalog:",
     "dotenv": "^17.4.2",
     "elysia": "2.0.0-rc.3",

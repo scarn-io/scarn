@@ -14,6 +14,7 @@ import v1MultiNodeFixture from "../fixtures/v1-multi-node.json";
 import v1WayfinderFixture from "../fixtures/v1-wayfinder.json";
 import v2ConversationKeyFixture from "../fixtures/v2-conversation-key.json";
 import v2MultiNodeFixture from "../fixtures/v2-multi-node.json";
+import v2NodeEnvironmentFixture from "../fixtures/v2-node-environment.json";
 import v2RunInputFixture from "../fixtures/v2-run-input.json";
 import v2RunOutputFixture from "../fixtures/v2-run-output.json";
 
@@ -28,6 +29,11 @@ const fixtures = [
     "v2 conversation key",
     v2ConversationKeyFixture,
     v2ConversationKeyFixture.definitionJson,
+  ],
+  [
+    "v2 node environment",
+    v2NodeEnvironmentFixture,
+    v2NodeEnvironmentFixture.definitionJson,
   ],
 ] as const;
 
@@ -148,6 +154,7 @@ describe("pipeline graph version stored read", () => {
               kind: "step",
               step: "",
               maxTurns: -1,
+              environment: { name: "Not A Name", inputs: { "bad-key": "" } },
               next: {
                 match: "some-future-mode",
                 routes: [],

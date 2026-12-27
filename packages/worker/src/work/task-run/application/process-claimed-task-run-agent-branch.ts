@@ -8,6 +8,10 @@
  * nothing to restore).
  */
 import { renderPromptTemplate } from "@scarn/sdk/definitions/steps";
+import {
+  assertTemplateEnvProvided,
+  environmentLabel,
+} from "./assert-template-env";
 import { restoreAgentSession } from "./restore-agent-session";
 import { stepMcpServersAddEnv } from "./resolve-step-env";
 import {
@@ -56,16 +60,25 @@ export async function runAgentStepBranch(input: {
       `Task ${workerContext.task.id} does not have an agent prompt`,
     );
   }
+  const { resolvedEnvironment } = environment;
+  const declaresEnv =
+    resolvedEnvironment.envVars.length > 0 ||
+    stepMcpServersAddEnv(workerContext.runtime.opencodeMcpJson);
+  if (declaresEnv) {
+    assertTemplateEnvProvided({
+      template: workerContext.task.prompt,
+      envVars: resolvedEnvironment.envVars,
+      promptEnv: input.promptEnv,
+      where: "prompt",
+      environmentLabel: environmentLabel(resolvedEnvironment),
+    });
+  }
   const renderedStepInstructions = renderPromptTemplate(
     workerContext.task.prompt,
     buildPromptRenderContext({
       inputJson: workerContext.task.inputJson,
       env: input.workerEnv,
-      promptEnv:
-        environment.resolvedEnvironment.envVars.length ||
-        stepMcpServersAddEnv(workerContext.runtime.opencodeMcpJson)
-          ? input.promptEnv
-          : undefined,
+      promptEnv: declaresEnv ? input.promptEnv : undefined,
       artifactsDir: `${containerStepArtifactsDir}/`,
     }),
   );

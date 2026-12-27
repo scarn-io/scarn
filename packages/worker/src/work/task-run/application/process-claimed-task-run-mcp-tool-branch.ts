@@ -25,6 +25,10 @@ import type {
   TaskRunWorkerContext,
   WorkReporter,
 } from "../contracts/process-project-work-types";
+import {
+  assertTemplateEnvProvided,
+  environmentLabel,
+} from "./assert-template-env";
 import type { McpContentBlock, McpToolCallOutcome } from "./mcp-tool-caller";
 import { McpToolStepError } from "./mcp-tool-step-error";
 import {
@@ -75,6 +79,13 @@ export async function runMcpToolStepBranch(input: {
     );
   }
 
+  assertTemplateEnvProvided({
+    template: toolCall.argsTemplate,
+    envVars: environment.resolvedEnvironment.envVars,
+    promptEnv: input.promptEnv,
+    where: "MCP tool args",
+    environmentLabel: environmentLabel(environment.resolvedEnvironment),
+  });
   const args = renderArgsTemplate(toolCall.argsTemplate as AnyJsonValue, {
     input: workerContext.task.inputJson,
     env: input.promptEnv,

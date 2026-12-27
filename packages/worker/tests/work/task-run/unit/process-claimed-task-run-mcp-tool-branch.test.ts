@@ -13,6 +13,7 @@ import type {
   McpToolCallOutcome,
 } from "../../../../src/work/task-run/application/mcp-tool-caller";
 import { McpToolStepError } from "../../../../src/work/task-run/application/mcp-tool-step-error";
+import { MissingStepEnvError } from "../../../../src/work/task-run/application/resolve-step-env";
 import { DEFAULT_MCP_TOOL_CALL_TIMEOUT_MS } from "../../../../src/work/task-run/application/mcp-tool-step-observability";
 import {
   MCP_TOOL_ERROR_MESSAGE_MAX_CHARS,
@@ -87,6 +88,12 @@ function environment(
   return {
     workspacePath,
     mcpTool: mcpTool ?? undefined,
+    resolvedEnvironment: {
+      source: "named",
+      name: "notion-env",
+      runtime: { kind: "host" },
+      envVars: [],
+    },
   } as unknown as LaunchedRuntime;
 }
 
@@ -350,6 +357,21 @@ describe("runMcpToolStepBranch", () => {
       tags: ["a", "b"],
       input: { title: "Bug", limit: 5, tags: ["a", "b"], owner: null },
     });
+  });
+
+  test("args reading a var the environment doesn't provide fail before the call", async () => {
+    const { caller, result } = runBranch({
+      context: workerContext({
+        toolCall: { argsTemplate: { query: "in {{env.SPACE}}" } },
+      }),
+    });
+    const failure = await captureRejection(result);
+
+    expect(failure).toBeInstanceOf(MissingStepEnvError);
+    expect(failure.message).toContain(
+      "The step's MCP tool args read {{env.SPACE}}, which environment notion-env does not declare",
+    );
+    expect(caller.call).not.toHaveBeenCalled();
   });
 
   test("calls the step's server with the launch's env and placement", async () => {

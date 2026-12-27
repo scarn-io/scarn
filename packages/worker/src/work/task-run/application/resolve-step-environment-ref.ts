@@ -43,6 +43,7 @@ export async function resolveStepEnvironmentRef(
         name: ref.name,
         version: latest.version,
         content: latest.content,
+        ...(ref.inputs === undefined ? {} : { inputs: ref.inputs }),
       }
     : { kind: "named", name: ref.name, notFound: true };
 }

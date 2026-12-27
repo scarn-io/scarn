@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import type {
   EnvironmentContent,
-  EnvironmentHandle,
+  AnyEnvironmentHandle,
 } from "../definitions/environments/define-environment";
 import type { StepDefinitionSpec } from "../definitions/steps";
 import {
@@ -128,7 +128,7 @@ type CollectionState = {
 };
 
 type CollectedEnvironmentEntry = {
-  readonly handle: EnvironmentHandle;
+  readonly handle: AnyEnvironmentHandle;
   readonly sourceFile: string;
   /** False when only a step reached it; an exporting file then takes over `sourceFile`. */
   readonly exported: boolean;
@@ -156,8 +156,8 @@ function stepMapKey(spec: StepDefinitionSpec): string {
  */
 function environmentHandlesInModule(
   mod: Readonly<Record<string, unknown>>,
-): { handle: EnvironmentHandle; exported: boolean }[] {
-  const found = new Map<EnvironmentHandle, boolean>();
+): { handle: AnyEnvironmentHandle; exported: boolean }[] {
+  const found = new Map<AnyEnvironmentHandle, boolean>();
   for (const [exportName, value] of Object.entries(mod)) {
     if (exportName !== "default" && isEnvironmentHandle(value)) {
       found.set(value, true);
@@ -178,7 +178,7 @@ function environmentHandlesInModule(
  */
 function environmentEntriesForFile(
   state: CollectionState,
-  found: readonly { handle: EnvironmentHandle; exported: boolean }[],
+  found: readonly { handle: AnyEnvironmentHandle; exported: boolean }[],
   sourceFile: string,
 ): CollectedEnvironmentEntry[] {
   const entries = new Map<string, CollectedEnvironmentEntry>();
@@ -396,7 +396,7 @@ function mergeReferencedSteps(
   const site = `${sourceFile} (pipeline "${pipelineKey}")`;
   const additions = new Map<string, StepDefinitionSpec>();
   const environmentHandles: {
-    handle: EnvironmentHandle;
+    handle: AnyEnvironmentHandle;
     exported: boolean;
   }[] = [];
   const groupHandles: FoundConcurrencyGroup[] = [];

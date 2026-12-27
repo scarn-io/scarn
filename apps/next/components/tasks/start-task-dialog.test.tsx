@@ -230,7 +230,7 @@ describe("StartTaskDialog environment", () => {
     expect(field(dialog, "Environment").textContent).toBe("Step default");
   });
 
-  test("disables the Environment select for an inline step environment", async () => {
+  test("sends an override for a step with an inline environment", async () => {
     api.stepDefinitions.push({
       id: stepDefinitionId,
       key: "implement",
@@ -242,14 +242,21 @@ describe("StartTaskDialog environment", () => {
     const dialog = await openDialog();
     await choose(dialog, "Step definition", "Implement (implement v1)");
 
-    expect(field(dialog, "Environment").getAttribute("aria-disabled")).toBe(
-      "true",
-    );
-    expect(
-      within(dialog).getByText(
-        "This step defines its own environment, so it can't be replaced.",
-      ),
-    ).toBeTruthy();
+    expect(field(dialog, "Environment").getAttribute("aria-disabled")).toBeNull();
+    await choose(dialog, "Environment", "staging");
+    fireEvent.click(startButton(dialog));
+
+    await waitFor(() => {
+      expect(api.postBodies).toEqual([
+        {
+          projectId,
+          workItemId,
+          stepDefinitionId,
+          stepDefinitionVersion: 1,
+          environment: { name: "staging" },
+        },
+      ]);
+    });
   });
 
   test("shows a 422 on the field it's about", async () => {

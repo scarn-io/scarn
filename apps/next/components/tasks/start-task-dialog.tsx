@@ -33,7 +33,6 @@ import type { TaskEnvironmentInput } from "@scarn/core/tasks/task/contracts/task
 import {
   buildEnvironmentInput,
   environmentDefaultLabel,
-  isEnvironmentLocked,
   mapStartTaskError,
   type StartTaskErrors,
   type StartTaskMode,
@@ -161,9 +160,6 @@ export function StartTaskDialog({
     () => definitions.find((d) => d.id === stepDefinitionId) ?? null,
     [definitions, stepDefinitionId],
   );
-  const step = mode === "step" ? selected : null;
-  const environmentLocked = isEnvironmentLocked(mode, step);
-  const chosenOverride = environmentLocked ? "" : override;
   const input = buildStartTaskInput({
     projectId,
     workItemId,
@@ -171,7 +167,7 @@ export function StartTaskDialog({
     stepDefinition: selected,
     prompt,
     repoWrite,
-    environment: buildEnvironmentInput(chosenOverride),
+    environment: buildEnvironmentInput(override),
   });
   const canSubmit = !submitting && input !== null;
 
@@ -258,7 +254,6 @@ export function StartTaskDialog({
             defaultLabel={environmentDefaultLabel(mode)}
             environments={environments}
             value={override}
-            locked={environmentLocked}
             error={errors.environment}
             onChange={(name) => {
               setOverride(name);

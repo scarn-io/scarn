@@ -129,6 +129,7 @@ describe.skipIf(!integrationEnabled)(
             workspaceDir: SERVER_DIR,
           },
         },
+        resolvedEnvironment: { source: "inline", envVars: [] },
       } as unknown as LaunchedRuntime;
       const logger = {
         debug: vi.fn<ProjectWorkLogger["debug"]>(),

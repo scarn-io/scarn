@@ -1,10 +1,18 @@
 import { z } from "zod";
 import { devcontainerConfigPathSchema } from "./devcontainer-config-path";
+import type { JsonSchemaObject } from "./contracts/pipeline-document/json";
 import {
   envVarsSchema,
+  MAX_ENV_VAR_VALUE_LENGTH,
   storedEnvVarsSchema,
   type EnvVarSpec,
 } from "./env-vars";
+import {
+  ENVIRONMENT_INPUT_NAME_PATTERN,
+  environmentInputNames,
+  environmentInputsSchemaProblems,
+  environmentInputTokens,
+} from "./environment-inputs-schema";
 import { managedRuntimeIdSchema } from "./managed-runtimes";
 import { ociImageRefSchema } from "./oci-image-ref";
 
@@ -85,14 +93,57 @@ export const hostSetupVarMessage = (
 ): string =>
   `env var "${entry.name}" applies to '${entry.applies}', but runtime 'host' has no container to set up; use 'agent'`;
 
+/** A JSON Schema object, kept as written. */
+const jsonSchemaObjectSchema = z.record(
+  z.string(),
+  z.json(),
+) as unknown as z.ZodType<JsonSchemaObject>;
+
+type EnvironmentVarTemplates = {
+  vars?:
+    | readonly (
+        | { name: string; source: "value"; value: string }
+        | { name: string; source: "inherit"; default?: string | undefined }
+        | { name: string; source: "secret" }
+      )[]
+    | undefined;
+};
+
+/**
+ * Every `{{inputs.NAME}}` token in an environment's vars that names no
+ * declared input, with the var it appears in.
+ */
+export function findUndeclaredEnvironmentInputTokens(
+  { vars }: EnvironmentVarTemplates,
+  inputNames: readonly string[],
+): { varName: string; input: string }[] {
+  return (vars ?? []).flatMap((entry) => {
+    const template =
+      entry.source === "value"
+        ? entry.value
+        : entry.source === "inherit"
+          ? entry.default
+          : undefined;
+    if (template === undefined) return [];
+    return environmentInputTokens(template)
+      .filter((input) => !inputNames.includes(input))
+      .map((input) => ({ varName: entry.name, input }));
+  });
+}
+
 /**
  * A named environment's content as written (`PUT
  * /projects/:projectId/environments/:name`, and what `defineEnvironment`
- * compiles to): the inline environment fields plus `description`, with the
- * checks that need the whole environment (no setup vars on host).
+ * compiles to): the inline environment fields plus `description` and the
+ * JSON Schema of its `inputs`, with the checks that need the whole
+ * environment (no setup vars on host; inputs are a flat object of strings;
+ * every `{{inputs.NAME}}` names a declared input).
  */
 export const environmentContentSchema = environmentFieldsSchema
-  .extend({ description: z.string().optional() })
+  .extend({
+    description: z.string().optional(),
+    inputsSchemaJson: jsonSchemaObjectSchema.optional(),
+  })
   .superRefine((value, context) => {
     const setupVar = findHostSetupVar(value);
     if (setupVar !== undefined) {
@@ -100,6 +151,28 @@ export const environmentContentSchema = environmentFieldsSchema
         code: "custom",
         path: ["vars"],
         message: hostSetupVarMessage(setupVar),
+      });
+    }
+    if (value.inputsSchemaJson !== undefined) {
+      for (const problem of environmentInputsSchemaProblems(
+        value.inputsSchemaJson,
+      )) {
+        context.addIssue({
+          code: "custom",
+          path: ["inputsSchemaJson", ...problem.path],
+          message: problem.message,
+        });
+      }
+    }
+    const inputNames = environmentInputNames(value.inputsSchemaJson);
+    for (const { varName, input } of findUndeclaredEnvironmentInputTokens(
+      value,
+      inputNames,
+    )) {
+      context.addIssue({
+        code: "custom",
+        path: ["vars"],
+        message: `env "${varName}": {{inputs.${input}}} names no input; declared inputs: ${inputNames.length > 0 ? inputNames.join(", ") : "none"}`,
       });
     }
   });
@@ -126,9 +199,29 @@ function rejectHostSetupVars(
   }
 }
 
+/**
+ * A named environment's input bindings, as a step or task execution config
+ * stores them: each value a literal or an `{{input.…}}` template over the
+ * step's input. Unbound inputs take their defaults from the environment.
+ */
+export const environmentInputBindingsSchema = z.record(
+  z
+    .string()
+    .regex(
+      ENVIRONMENT_INPUT_NAME_PATTERN,
+      `must match ${String(ENVIRONMENT_INPUT_NAME_PATTERN)}`,
+    ),
+  z.string().max(MAX_ENV_VAR_VALUE_LENGTH),
+);
+
 const namedEnvironmentRefSchema = z.strictObject({
   kind: z.literal("named"),
   name: environmentNameSchema,
+  inputs: environmentInputBindingsSchema.optional(),
+});
+
+const namedEnvironmentRefReadSchema = namedEnvironmentRefSchema.extend({
+  inputs: z.record(z.string(), z.string()).optional(),
 });
 
 const inlineEnvironmentRefSchema = z.strictObject(
@@ -168,7 +261,7 @@ const inlineEnvironmentRefReadSchema = inlineEnvironmentRefSchema.extend({
 
 export const environmentRefReadSchema = z
   .discriminatedUnion("kind", [
-    namedEnvironmentRefSchema,
+    namedEnvironmentRefReadSchema,
     inlineEnvironmentRefReadSchema,
   ])
   .superRefine(rejectHostSetupRef)
@@ -202,6 +295,7 @@ export const storedEnvironmentFieldsSchema = z.object({
 export const storedEnvironmentContentSchema =
   storedEnvironmentFieldsSchema.extend({
     description: z.string().optional(),
+    inputsSchemaJson: jsonSchemaObjectSchema.optional(),
   });
 
 export type StoredEnvironmentContent = z.output<
@@ -228,6 +322,8 @@ export const resolvedEnvironmentRefSchema = z
       name: environmentNameSchema,
       version: z.number().int().positive(),
       content: storedEnvironmentContentSchema,
+      /** The step's input bindings: literals and `{{input.…}}` templates. */
+      inputs: z.record(z.string(), z.string()).optional(),
     }),
     z.strictObject({
       kind: z.literal("named"),

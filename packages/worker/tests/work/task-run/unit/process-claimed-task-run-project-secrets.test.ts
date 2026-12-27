@@ -18,6 +18,7 @@ import {
   createRoutingDeps,
   createRunTracker,
   createWorkerClient,
+  createWorkerContext,
   projectId,
   requestedByUserId,
   taskRunId,
@@ -57,8 +58,16 @@ async function runWithSecrets(
     attachConversationStream: vi.fn(),
     shipDevcontainerLogLine: vi.fn(),
   };
+  const environment = { kind: "inline" as const, envJson };
   const workerClient = {
-    ...createWorkerClient({ kind: "inline", envJson }),
+    ...createWorkerClient(environment),
+    getTaskRunWorkerContext: vi.fn(() =>
+      Promise.resolve(
+        createWorkerContext(environment, null, {
+          prompt: "Check {{input.title}}",
+        }),
+      ),
+    ),
     resolveTaskRunEnvironment,
   };
   const deps = createRoutingDeps({

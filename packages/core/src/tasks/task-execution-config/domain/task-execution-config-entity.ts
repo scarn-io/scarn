@@ -119,6 +119,13 @@ export class TaskExecutionConfigEntity {
     if (environment?.kind === "inline" && environment.vars?.length === 0) {
       delete environment.vars;
     }
+    if (
+      environment?.kind === "named" &&
+      environment.inputs !== undefined &&
+      Object.keys(environment.inputs).length === 0
+    ) {
+      delete environment.inputs;
+    }
     const content: TaskExecutionConfigContent = {
       environment,
       git: normalizeGit(parsed.data.git),
@@ -144,13 +151,24 @@ export class TaskExecutionConfigEntity {
 
   /**
    * A new config (with a new id) that runs in the named environment `name`
-   * and keeps this config's `git`, `mcp` and `healthChecks`.
+   * with `inputs` bound (omitted when empty, so it hashes as a config with
+   * no bindings) and keeps this config's `git`, `mcp` and `healthChecks`.
    */
-  withNamedEnvironment(name: string): TaskExecutionConfigEntity {
+  withNamedEnvironment(
+    name: string,
+    inputs?: Readonly<Record<string, string>>,
+  ): TaskExecutionConfigEntity {
+    const bound =
+      inputs !== undefined && Object.keys(inputs).length > 0
+        ? { inputs: { ...inputs } }
+        : {};
     return new TaskExecutionConfigEntity({
       id: createUuidV7(),
       projectId: this.projectId,
-      content: { ...this.content(), environment: { kind: "named", name } },
+      content: {
+        ...this.content(),
+        environment: { kind: "named", name, ...bound },
+      },
     });
   }
 
@@ -166,7 +184,9 @@ export class TaskExecutionConfigEntity {
   /**
    * sha256 of the canonical JSON of the content and
    * `TASK_EXECUTION_CONFIG_HASH_SCHEMA_VERSION` (D7). Object key order is ignored; array order is significant.
-   * A default `git.gitCredentials` is not hashed (see `hashedGit`).
+   * A default `git.gitCredentials` is not hashed (see `hashedGit`). A named
+   * environment's `inputs` are hashed when present and absent otherwise, so
+   * configs without bindings hash as they did before bindings existed.
    */
   contentHash(): string {
     return createHash("sha256")

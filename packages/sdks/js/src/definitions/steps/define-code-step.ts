@@ -369,8 +369,12 @@ export function codeStep<
       `Step "${config.key}" environment "${environmentHandle.name}": a code step needs a container the worker builds, but the environment's runtime is Runtime.image(). Use Runtime.managed.bun1() or Runtime.devcontainer().`,
     );
   }
+  const inputSchemaJson = config.inputSchema
+    ? schemaToJson(config.inputSchema)
+    : null;
   const environment = compileEnvironment(config.environment, {
     stepKey: config.key,
+    inputSchemaJson,
     defaultRuntime: Runtime.managed[DEFAULT_CODE_STEP_RUNTIME_ID](),
   });
   const repo = compileRepo(config.repo, { stepKey: config.key });
@@ -396,9 +400,7 @@ export function codeStep<
     status: config.status ?? "active",
     environment,
     prompt: null,
-    inputSchemaJson: config.inputSchema
-      ? schemaToJson(config.inputSchema)
-      : null,
+    inputSchemaJson,
     resultSchemaJson: effectiveResult ? schemaToJson(effectiveResult) : null,
     opencodeMcpJson: mcpFields.opencodeMcpJson,
     healthChecksJson: mcpFields.healthChecksJson,
