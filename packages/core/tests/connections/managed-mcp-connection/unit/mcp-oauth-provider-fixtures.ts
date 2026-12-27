@@ -1,7 +1,7 @@
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { ManagedConnectionPreset } from "@/connections/managed-mcp-connection/application/managed-connection-preset";
 import type { ManagedConfidentialClients } from "@/connections/managed-mcp-connection/application/managed-confidential-clients";
-import type { ManagedConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import { ManagedOAuthAttemptEntity } from "@/connections/managed-mcp-connection/domain/managed-oauth-attempt-entity";
 import { GuardedFetch } from "@/connections/managed-mcp-connection/infra/guarded-fetch";
 import {
@@ -58,7 +58,7 @@ export type Stub = {
 };
 
 export type Target = {
-  server: ManagedConnectionServer;
+  server: ManagedMcpConnectionServer;
   preset: ManagedConnectionPreset | null;
   protectedResource: Record<string, unknown>;
   authorizationServer: Record<string, unknown>;

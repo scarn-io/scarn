@@ -209597,6 +209597,13 @@
                           "null"
                         ]
                       },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "mcp",
+                          "http"
+                        ]
+                      },
                       "resource": {
                         "type": "string"
                       },
@@ -211670,6 +211677,13 @@
                         "null"
                       ]
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
+                      ]
+                    },
                     "resource": {
                       "type": "string"
                     },
@@ -212486,6 +212500,13 @@
                           "type": [
                             "string",
                             "null"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "mcp",
+                            "http"
                           ]
                         },
                         "resource": {
@@ -215489,6 +215510,13 @@
                         "null"
                       ]
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
+                      ]
+                    },
                     "resource": {
                       "type": "string"
                     },
@@ -216440,6 +216468,13 @@
                       "type": [
                         "string",
                         "null"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
                       ]
                     },
                     "resource": {
@@ -218748,6 +218783,13 @@
                         "null"
                       ]
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
+                      ]
+                    },
                     "resource": {
                       "type": "string"
                     },
@@ -219851,6 +219893,13 @@
                       "type": [
                         "string",
                         "null"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
                       ]
                     },
                     "resource": {
@@ -220982,6 +221031,13 @@
                         "null"
                       ]
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
+                      ]
+                    },
                     "resource": {
                       "type": "string"
                     },
@@ -222109,6 +222165,13 @@
                       "type": [
                         "string",
                         "null"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
                       ]
                     },
                     "resource": {
@@ -225632,6 +225695,13 @@
                         "null"
                       ]
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
+                      ]
+                    },
                     "resource": {
                       "type": "string"
                     },
@@ -226622,6 +226692,13 @@
                         "null"
                       ]
                     },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
+                      ]
+                    },
                     "resource": {
                       "type": "string"
                     },
@@ -227574,6 +227651,13 @@
                       "type": [
                         "string",
                         "null"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "mcp",
+                        "http"
                       ]
                     },
                     "resource": {

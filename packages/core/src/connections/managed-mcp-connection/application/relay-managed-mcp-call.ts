@@ -22,11 +22,19 @@ import {
   type RelayAccessTokenDeps,
 } from "./relay-access-token";
 import {
+  isHttpConnectionServer,
+  type ManagedMcpConnectionServer,
+} from "../domain/managed-connection-server";
+import {
   managedKeyCredentialOf,
   managedKeyHeaders,
 } from "./managed-key-headers";
 import type { ManagedKeySecrets } from "./managed-key-secrets";
 import type { ManagedLaunchRepo } from "./managed-launch-repo";
+import {
+  serveManagedHttpCall,
+  type ServeManagedHttpCallDeps,
+} from "./serve-managed-http-call";
 import {
   bearerAuthHeaders,
   type ManagedMcpPassthrough,
@@ -47,6 +55,7 @@ export type RelayManagedMcpCallDeps = RelayAccessTokenDeps & {
     | "saveSessionBinding"
   >;
   managedMcpPassthrough: ManagedMcpPassthrough;
+  managedHttpMcpAdapter: ServeManagedHttpCallDeps["managedHttpMcpAdapter"];
   managedKeySecrets: ManagedKeySecrets;
   /** Keeps the host alive for `task`, which settles after the response is sent. */
   runAfterResponse: (task: Promise<unknown>) => void;
@@ -343,7 +352,7 @@ const forwardWithAccessToken = async (
 };
 
 type Forward = (
-  server: ManagedConnectionEntity["server"],
+  server: ManagedMcpConnectionServer,
   authHeaders: Readonly<Record<string, string>>,
 ) => Promise<ManagedMcpPassthroughResult>;
 
@@ -365,13 +374,18 @@ const forwardAdmitted = async (
     });
 
   const credential = managedKeyCredentialOf(connection);
-  const result =
-    credential === null
-      ? await forwardWithAccessToken(forward, connection, deps)
-      : await forward(
-          connection.server,
-          await managedKeyHeaders(credential, deps.managedKeySecrets),
-        );
+  const { server } = connection;
+  let result: ManagedMcpPassthroughResult;
+  if (isHttpConnectionServer(server)) {
+    result = await serveManagedHttpCall(request, connection, server, deps);
+  } else if (credential === null) {
+    result = await forwardWithAccessToken(forward, connection, deps);
+  } else {
+    result = await forward(
+      server,
+      await managedKeyHeaders(credential, deps.managedKeySecrets),
+    );
+  }
   if (result.kind !== "forwarded") {
     throw providerFailure(result);
   }
@@ -417,6 +431,10 @@ const forwardAdmitted = async (
  * filled from the project secrets its fields point at, read on the server
  * for each call and never cached, logged or returned, and a 401 is not
  * retried.
+ *
+ * An HTTP connection (ADR 0040) is answered by `managedHttpMcpAdapter`
+ * instead, with its key's headers; the API's failures come back inside a
+ * 200 MCP answer, and a 401 from the API records a `key_rejected` event.
  *
  * A 2xx body is streamed back unchanged (decision 8). Any other answer
  * becomes a fixed error with no provider body or header; a 401 first gets

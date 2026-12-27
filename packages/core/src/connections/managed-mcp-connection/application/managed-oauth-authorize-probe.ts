@@ -1,4 +1,4 @@
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 
 /**
  * How an authorization server answered a probe of its authorization
@@ -19,7 +19,7 @@ export type ManagedOAuthAuthorizeProbeResult =
  */
 export interface ManagedOAuthAuthorizeProbe {
   probe(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
     authorizationUrl: string,
   ): Promise<ManagedOAuthAuthorizeProbeResult>;
 }

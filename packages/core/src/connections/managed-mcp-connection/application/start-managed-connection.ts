@@ -6,8 +6,10 @@ import { ManagedConnectionEntity } from "../domain/managed-connection-entity";
 import type { ManagedConnectionDefinition } from "../domain/managed-connection-server";
 import { randomOAuthToken } from "../domain/managed-oauth-digests";
 import {
+  managedOAuthTargetOf,
   managedOptionChoicesKey,
   sameManagedConnectionTarget,
+  type ManagedOAuthProviders,
 } from "./managed-oauth-providers";
 import {
   managedConnectionNameTaken,
@@ -22,7 +24,6 @@ import type { ManagedGrantCrypto } from "./managed-grant-crypto";
 import type { ManagedOAuthAttemptRepo } from "./managed-oauth-attempt-repo";
 import type { ManagedOAuthClientRegistry } from "./managed-oauth-client-registry";
 import type { ManagedOAuthGrantRepo } from "./managed-oauth-grant-repo";
-import type { ManagedOAuthProviders } from "./managed-oauth-providers";
 import {
   cancelOpenManagedOAuthAttempts,
   openManagedOAuthAttempt,
@@ -112,7 +113,7 @@ export const startManagedConnection = async <
       throw managedConnectionResourceTaken(sameResource.name);
     }
   }
-  const target = named ?? input.definition;
+  const target = managedOAuthTargetOf(named ?? input.definition);
   const prepared = prepareManagedOAuthBinding(
     input.binding,
     { name: input.definition.name, server: target.server },
@@ -169,7 +170,7 @@ export const startManagedConnection = async <
       }).startConnect(now);
       await deps.managedConnectionRepo.insert(connection, tx);
     }
-    if (!sameManagedConnectionTarget(connection, target)) {
+    if (!sameManagedConnectionTarget(managedOAuthTargetOf(connection), target)) {
       throw managedConnectionVersionConflict();
     }
 
@@ -178,7 +179,7 @@ export const startManagedConnection = async <
         connection,
         kind: "connect",
         client,
-        requestedScopes: connection.server.scopes ?? metadata.scopesSupported,
+        requestedScopes: target.server.scopes ?? metadata.scopesSupported,
         binding: prepared,
         state,
         pkceVerifier,

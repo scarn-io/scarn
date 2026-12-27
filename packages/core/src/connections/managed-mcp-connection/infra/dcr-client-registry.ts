@@ -10,7 +10,7 @@ import {
   managedOAuthClientMetadata,
 } from "../contracts/managed-oauth-client-metadata";
 import { randomOAuthToken } from "../domain/managed-oauth-digests";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import {
   managedConnectionProviderUnavailable,
   managedConnectionVersionConflict,
@@ -86,7 +86,7 @@ export class DcrClientRegistry implements ManagedOAuthClientRegistry {
   }
 
   async resolve(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
     metadata: ManagedOAuthServerMetadata,
     loopbackRedirectUri: string | null,
   ): Promise<ManagedOAuthClientIdentity> {
@@ -108,7 +108,7 @@ export class DcrClientRegistry implements ManagedOAuthClientRegistry {
    * else keeps the CLI's port.
    */
   private async resolveLoopback(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
     metadata: ManagedOAuthServerMetadata,
     cliRedirectUri: string,
   ): Promise<ManagedOAuthClientIdentity> {
@@ -153,7 +153,7 @@ export class DcrClientRegistry implements ManagedOAuthClientRegistry {
 
   /** The live client for `(issuer, redirectUri)`, registering and storing one first if there is none. */
   private async clientFor(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
     metadata: ManagedOAuthServerMetadata,
     redirectUri: string,
   ): Promise<string> {
@@ -215,7 +215,7 @@ export class DcrClientRegistry implements ManagedOAuthClientRegistry {
 
   /** Registers a public client and returns its ID. A 4xx or unusable response is a configuration failure. */
   private async register(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
     metadata: ManagedOAuthServerMetadata,
     redirectUri: string,
   ): Promise<string> {

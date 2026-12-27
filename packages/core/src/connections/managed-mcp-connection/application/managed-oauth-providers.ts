@@ -1,16 +1,32 @@
 import { managedConnectionDiscoveryKey } from "../domain/managed-connection-discovery";
-import type {
-  ManagedConnectionOptionChoices,
-  ManagedConnectionServer,
+import {
+  mcpConnectionServerOf,
+  type ManagedConnectionOptionChoices,
+  type ManagedConnectionServer,
+  type ManagedMcpConnectionServer,
 } from "../domain/managed-connection-server";
 import type { ManagedOAuthProvider } from "./oauth-provider";
 
 /** What a provider is built from: a connection's stored server, preset key and option choices. */
 export type ManagedOAuthProviderTarget = {
-  server: ManagedConnectionServer;
+  server: ManagedMcpConnectionServer;
   preset: string | null;
   optionChoices?: ManagedConnectionOptionChoices | undefined;
 };
+
+/**
+ * The OAuth target of a connection or definition. Only MCP servers sign in
+ * with OAuth; an HTTP connection here is a bug.
+ */
+export const managedOAuthTargetOf = (connection: {
+  server: ManagedConnectionServer;
+  preset: string | null;
+  optionChoices?: ManagedConnectionOptionChoices | undefined;
+}): ManagedOAuthProviderTarget => ({
+  server: mcpConnectionServerOf(connection.server),
+  preset: connection.preset,
+  optionChoices: connection.optionChoices,
+});
 
 /** A stable key for option choices, the same for any key order; `""` for none. */
 export const managedOptionChoicesKey = (
@@ -30,12 +46,12 @@ export interface ManagedOAuthProviders {
   for(connection: ManagedOAuthProviderTarget): ManagedOAuthProvider;
 }
 
-const suppliedClientOf = (server: ManagedConnectionServer): string =>
+const suppliedClientOf = (server: ManagedMcpConnectionServer): string =>
   server.clientRegistration === "supplied"
     ? `${server.suppliedClientId} ${server.suppliedRedirectUri}`
     : "";
 
-const scopesOf = (server: ManagedConnectionServer): string =>
+const scopesOf = (server: ManagedMcpConnectionServer): string =>
   server.scopes === undefined ? "" : JSON.stringify(server.scopes);
 
 /**

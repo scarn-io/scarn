@@ -79,6 +79,13 @@ const readFieldValues = async (
   return filled;
 };
 
+/** A key connection's filled headers and the secret values they were filled from. */
+export type ManagedKeyAuth = {
+  headers: Record<string, string>;
+  /** Every field value read from a secret, for redaction. Never log or return them. */
+  secretValues: string[];
+};
+
 /**
  * The headers a key connection sends. A catalog key connection fills its
  * method's header templates from the field values (read from the secrets
@@ -88,10 +95,10 @@ const readFieldValues = async (
  * logged or returned. Throws {@link managedKeyCredentialsUnavailable} when a
  * secret is missing, or the connector or method is gone from the catalog.
  */
-export const managedKeyHeaders = async (
+export const managedKeyAuth = async (
   connection: ManagedKeyCredential,
   secrets: ManagedKeySecrets,
-): Promise<Record<string, string>> => {
+): Promise<ManagedKeyAuth> => {
   if (connection.preset === null) {
     if (connection.keyHeaders === null) {
       throw managedKeyCredentialsUnavailable();
@@ -102,7 +109,10 @@ export const managedKeyHeaders = async (
       secrets,
     );
     try {
-      return fillHeaders(connection.keyHeaders, values);
+      return {
+        headers: fillHeaders(connection.keyHeaders, values),
+        secretValues: Object.values(values),
+      };
     } catch {
       throw managedKeyCredentialsUnavailable();
     }
@@ -117,9 +127,19 @@ export const managedKeyHeaders = async (
     Object.keys(method.fields),
     secrets,
   );
-  return fillHeaders(method.headers, {
-    ...defaultConnectorChoices(connector),
-    ...connection.optionChoices,
-    ...values,
-  });
+  return {
+    headers: fillHeaders(method.headers, {
+      ...defaultConnectorChoices(connector),
+      ...connection.optionChoices,
+      ...values,
+    }),
+    secretValues: Object.values(values),
+  };
 };
+
+/** {@link managedKeyAuth}'s headers. */
+export const managedKeyHeaders = async (
+  connection: ManagedKeyCredential,
+  secrets: ManagedKeySecrets,
+): Promise<Record<string, string>> =>
+  (await managedKeyAuth(connection, secrets)).headers;

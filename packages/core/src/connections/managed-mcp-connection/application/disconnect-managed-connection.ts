@@ -22,7 +22,10 @@ import type { ManagedConnectionPresets } from "./managed-connection-preset";
 import type { ManagedConnectionRepo } from "./managed-connection-repo";
 import type { ManagedGrantCredentials } from "./managed-grant-crypto";
 import type { ManagedOAuthAttemptRepo } from "./managed-oauth-attempt-repo";
-import type { ManagedOAuthProviders } from "./managed-oauth-providers";
+import {
+  managedOAuthTargetOf,
+  type ManagedOAuthProviders,
+} from "./managed-oauth-providers";
 import { cancelOpenManagedOAuthAttempts } from "./open-managed-oauth-attempt";
 
 type DisconnectManagedConnectionInput = {
@@ -150,7 +153,7 @@ export const disconnectManagedConnection = async (
   if (revocable) {
     try {
       revocation = await deps.managedOAuthProviders
-        .for(disconnected)
+        .for(managedOAuthTargetOf(disconnected))
         .revoke(revocable);
     } catch {
       revocation = "unconfirmed";

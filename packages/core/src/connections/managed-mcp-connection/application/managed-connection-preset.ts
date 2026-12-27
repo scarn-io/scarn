@@ -3,6 +3,7 @@ import type { ManagedConnectionDiscovery } from "../domain/managed-connection-di
 import type {
   ManagedConnectionClientRegistration,
   ManagedConnectionDefinition,
+  ManagedMcpConnectionServer,
   ManagedConnectionOptionChoices,
 } from "../domain/managed-connection-server";
 import type { ManagedGrantIdentity } from "./managed-grant-crypto";
@@ -102,7 +103,7 @@ export function managedConnectionDefinitionOf(
   preset: ManagedConnectionPreset,
   name: string,
   optionChoices: ManagedConnectionOptionChoices = {},
-): ManagedConnectionDefinition {
+): ManagedConnectionDefinition<ManagedMcpConnectionServer> {
   const resource = normalizeMcpResourceUrl(preset.resource);
   if (resource === null) {
     throw new Error(`Preset ${key} has an invalid MCP resource URL`);

@@ -1,4 +1,4 @@
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import type {
   ManagedOAuthAuthorizeProbe,
   ManagedOAuthAuthorizeProbeResult,
@@ -23,7 +23,7 @@ export class GuardedAuthorizeProbe implements ManagedOAuthAuthorizeProbe {
   }
 
   async probe(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
     authorizationUrl: string,
   ): Promise<ManagedOAuthAuthorizeProbeResult> {
     try {

@@ -1,4 +1,4 @@
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 
 /**
  * `unavailable`: nothing usable came back (refused destination, unreachable
@@ -10,7 +10,7 @@ export type ManagedMcpPassthroughFailure = "unavailable" | "timeout";
 
 /** The connection server a call goes to: its MCP `resource`, through a guard allowed only it and `issuerOrigin`. */
 export type ManagedMcpServerTarget = Pick<
-  ManagedConnectionServer,
+  ManagedMcpConnectionServer,
   "resource" | "issuerOrigin"
 >;
 

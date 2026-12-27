@@ -1,7 +1,7 @@
 import { CoreError } from "@scarn/core/lib/errors";
 import { managedOAuthClientIdentityFor } from "../contracts/managed-oauth-client-metadata";
 import type { ManagedOAuthClientRegistry } from "../application/managed-oauth-client-registry";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import type {
   ManagedOAuthClientIdentity,
   ManagedOAuthServerMetadata,
@@ -41,7 +41,7 @@ export class CimdClientRegistry implements ManagedOAuthClientRegistry {
   }
 
   resolve(
-    _server: ManagedConnectionServer,
+    _server: ManagedMcpConnectionServer,
     _metadata: ManagedOAuthServerMetadata,
     loopbackRedirectUri: string | null,
   ): Promise<ManagedOAuthClientIdentity> {

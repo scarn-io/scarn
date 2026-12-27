@@ -46632,6 +46632,7 @@ export type GetApiProjectsByProjectIdMcpConnectionsResponses = {
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -47189,6 +47190,7 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = 
             name: string;
             label: string;
             preset: string | null;
+            kind?: 'mcp' | 'http';
             resource: string;
             issuerOrigin: string;
             suppliedClient: {
@@ -47389,6 +47391,7 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = {
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -48175,6 +48178,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -48397,6 +48401,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -48959,6 +48964,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionRespons
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -49198,6 +49204,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliResp
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -49438,6 +49445,7 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameResponses = {
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -49678,6 +49686,7 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponses = {
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -50494,6 +50503,7 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteResponses = {
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -50718,6 +50728,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {
@@ -50940,6 +50951,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
         name: string;
         label: string;
         preset: string | null;
+        kind?: 'mcp' | 'http';
         resource: string;
         issuerOrigin: string;
         suppliedClient: {

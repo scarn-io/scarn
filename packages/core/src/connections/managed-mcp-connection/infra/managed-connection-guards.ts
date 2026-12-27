@@ -1,12 +1,35 @@
 import { managedConnectionDiscoveryKey } from "../domain/managed-connection-discovery";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type {
+  ManagedHttpConnectionServer,
+  ManagedMcpConnectionServer,
+} from "../domain/managed-connection-server";
 import { GuardedFetch, type GuardedFetchOptions } from "./guarded-fetch";
 
-/** The part of a connection's server its outbound guard is built from. */
-export type ManagedConnectionGuardTarget = Pick<
-  ManagedConnectionServer,
-  "resource" | "issuerOrigin" | "discovery"
->;
+/**
+ * The part of a connection's server its outbound guard is built from. An
+ * HTTP server's guard reaches only its `baseUrl`'s origin (`resource`).
+ */
+export type ManagedConnectionGuardTarget =
+  | Pick<ManagedMcpConnectionServer, "kind" | "resource" | "issuerOrigin" | "discovery">
+  | Pick<ManagedHttpConnectionServer, "kind" | "resource">;
+
+const guardOriginsOf = (server: ManagedConnectionGuardTarget): string[] =>
+  server.kind === "http"
+    ? [server.resource]
+    : [
+        server.resource,
+        server.issuerOrigin,
+        ...(server.discovery?.endpointOrigins ?? []),
+      ];
+
+const guardKeyOf = (server: ManagedConnectionGuardTarget): string =>
+  server.kind === "http"
+    ? ["http", server.resource].join("|")
+    : [
+        server.resource,
+        server.issuerOrigin,
+        managedConnectionDiscoveryKey(server.discovery),
+      ].join("|");
 
 export type ManagedConnectionGuardsOptions = {
   /** Test-only: loopback origins every connection's guard may reach over HTTP. */
@@ -23,7 +46,8 @@ export type ManagedConnectionGuardsOptions = {
 
 /**
  * A guard that reaches only `server`'s MCP origin, issuer origin and the
- * `endpointOrigins` its discovery overrides list. Those of them listed in the
+ * `endpointOrigins` its discovery overrides list (an HTTP server's: only its
+ * base URL's origin). Those of them listed in the
  * test-only `loopbackOrigins` are reached as loopback origins over HTTP; any
  * other loopback origin stays unreachable.
  */
@@ -34,11 +58,7 @@ export function managedConnectionGuardedFetch(
   transport: ManagedConnectionGuardsOptions["transport"] = {},
 ): GuardedFetch {
   const origins = new Set(
-    [
-      server.resource,
-      server.issuerOrigin,
-      ...(server.discovery?.endpointOrigins ?? []),
-    ].map((url) => new URL(url).origin),
+    guardOriginsOf(server).map((url) => new URL(url).origin),
   );
   const loopback = new Set(
     loopbackOrigins.map((origin) => new URL(origin).origin),
@@ -99,11 +119,7 @@ export class ManagedConnectionGuards {
   }
 
   for(server: ManagedConnectionGuardTarget): GuardedFetch {
-    const key = [
-      server.resource,
-      server.issuerOrigin,
-      managedConnectionDiscoveryKey(server.discovery),
-    ].join("|");
+    const key = guardKeyOf(server);
     const cached = this.guards.get(key);
     if (cached) {
       return cached;

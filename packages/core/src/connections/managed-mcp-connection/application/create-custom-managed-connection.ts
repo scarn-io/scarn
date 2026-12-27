@@ -11,7 +11,7 @@ import { parseLoopbackRedirectUri } from "../domain/loopback-redirect";
 import { managedDiscoveryOverridesOf } from "../domain/managed-connection-discovery";
 import type {
   ManagedConnectionDefinition,
-  ManagedConnectionServer,
+  ManagedMcpConnectionServer,
 } from "../domain/managed-connection-server";
 import { requireConnectionWriter } from "./managed-connection-access";
 import {
@@ -76,7 +76,10 @@ const checkedClient = (
 const serverOf = (
   probe: ManagedMcpServerProbe,
   client: SuppliedClient | null,
-): Exclude<ManagedConnectionServer, { clientRegistration: "confidential" }> => {
+): Exclude<
+  ManagedMcpConnectionServer,
+  { clientRegistration: "confidential" }
+> => {
   const base = {
     resource: probe.resource,
     issuerOrigin: probe.issuerOrigin,

@@ -1,0 +1,1 @@
+ALTER TYPE "managed_connection_event_type" ADD VALUE 'key_rejected';

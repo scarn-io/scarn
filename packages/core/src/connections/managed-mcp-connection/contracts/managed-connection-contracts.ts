@@ -44,8 +44,17 @@ export const managedConnectionSchema = z.object({
   name: z.string(),
   label: z.string(),
   preset: z.string().nullable(),
+  /**
+   * `mcp` for an MCP server, `http` for a plain HTTP API the relay serves as
+   * MCP. Absent means `mcp`.
+   */
+  kind: z.enum(["mcp", "http"]).optional(),
+  /** The MCP URL, or an HTTP connection's base URL. */
   resource: z.string(),
-  /** Origin of the authorization server the connection signs in with. */
+  /**
+   * Origin of the authorization server the connection signs in with; for an
+   * HTTP connection, its base URL's origin.
+   */
   issuerOrigin: z.string(),
   /**
    * The client from the user's MCP config this connection signs in as, and

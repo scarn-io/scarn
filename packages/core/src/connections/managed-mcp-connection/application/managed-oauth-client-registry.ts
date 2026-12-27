@@ -1,5 +1,5 @@
 import { CoreError } from "@scarn/core/lib/errors";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import type {
   ManagedOAuthClientIdentity,
   ManagedOAuthServerMetadata,
@@ -27,7 +27,7 @@ export interface ManagedOAuthClientRegistry {
    * failed.
    */
   resolve(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
     metadata: ManagedOAuthServerMetadata,
     loopbackRedirectUri: string | null,
   ): Promise<ManagedOAuthClientIdentity>;

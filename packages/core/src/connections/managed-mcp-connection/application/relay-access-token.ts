@@ -1,6 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreError } from "@scarn/core/lib/errors";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
+import { mcpConnectionServerOf } from "../domain/managed-connection-server";
 import {
   acquireManagedAccessToken,
   forceRefreshManagedAccessToken,
@@ -57,7 +58,7 @@ const cacheKeyOf = (
   connectionId: connection.id,
   generation: connection.generation,
   servingGrantId: connection.servingGrantId,
-  server: connection.server,
+  server: mcpConnectionServerOf(connection.server),
 });
 
 const targetOf = (

@@ -15,7 +15,10 @@ import type { ManagedGrantCrypto } from "./managed-grant-crypto";
 import type { ManagedOAuthAttemptRepo } from "./managed-oauth-attempt-repo";
 import type { ManagedOAuthClientRegistry } from "./managed-oauth-client-registry";
 import type { ManagedOAuthGrantRepo } from "./managed-oauth-grant-repo";
-import type { ManagedOAuthProviders } from "./managed-oauth-providers";
+import {
+  managedOAuthTargetOf,
+  type ManagedOAuthProviders,
+} from "./managed-oauth-providers";
 import {
   cancelOpenManagedOAuthAttempts,
   openManagedOAuthAttempt,
@@ -64,15 +67,16 @@ export const startManagedReconnect = async <B extends ManagedOAuthStartBinding>(
   if (!target) {
     throw managedConnectionNotFound(input.connectionId);
   }
+  const oauthTarget = managedOAuthTargetOf(target);
   const prepared = prepareManagedOAuthBinding(
     input.binding,
-    target,
+    { name: target.name, server: oauthTarget.server },
     "reconnect",
   );
-  const provider = deps.managedOAuthProviders.for(target);
+  const provider = deps.managedOAuthProviders.for(oauthTarget);
   const metadata = await provider.discover();
   const client = await deps.managedOAuthClientRegistry.resolve(
-    target.server,
+    oauthTarget.server,
     metadata,
     prepared.redirectUri,
   );
@@ -115,7 +119,7 @@ export const startManagedReconnect = async <B extends ManagedOAuthStartBinding>(
         connection,
         kind: "reconnect",
         client,
-        requestedScopes: connection.server.scopes ?? metadata.scopesSupported,
+        requestedScopes: oauthTarget.server.scopes ?? metadata.scopesSupported,
         binding: prepared,
         state,
         pkceVerifier,

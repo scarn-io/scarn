@@ -7,6 +7,7 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { removeUndecryptableSigningKeys } from "@scarn/identity/testing/access-jwt-signing-keys";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
+import { mcpConnectionServerOf } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import {
   createProjectSecretsTestProject,
   createProjectSecretsTestUser,
@@ -101,7 +102,7 @@ describe("a custom connection's scopes", () => {
       projectId,
       "files",
     );
-    expect(stored?.server.scopes).toEqual(["files:read", "files:write"]);
+    expect(stored && mcpConnectionServerOf(stored.server).scopes).toEqual(["files:read", "files:write"]);
   });
 
   test("a grant missing a requested scope can still be confirmed, and reconnect asks for the same scopes", async () => {
@@ -165,7 +166,7 @@ describe("a custom connection's scopes", () => {
       projectId,
       "files",
     );
-    expect(stored?.server.scopes).toBeUndefined();
+    expect(stored && mcpConnectionServerOf(stored.server).scopes).toBeUndefined();
   });
 
   test("restarting an existing connection keeps the scopes it was created with", async () => {

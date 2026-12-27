@@ -25,7 +25,10 @@ import type {
   ManagedOAuthExchangeResult,
   ManagedOAuthServerMetadata,
 } from "./oauth-provider";
-import type { ManagedOAuthProviders } from "./managed-oauth-providers";
+import {
+  managedOAuthTargetOf,
+  type ManagedOAuthProviders,
+} from "./managed-oauth-providers";
 
 export type CompleteManagedOAuthAttemptDeps = {
   createUserAuthorizationService: (actorId: UuidV7) => UserAuthorizationService;
@@ -185,7 +188,7 @@ export const completeManagedOAuthAttempt = async (
   if (!owner) {
     return await failAttempt(attempt, "stale_generation");
   }
-  const provider = deps.managedOAuthProviders.for(owner);
+  const provider = deps.managedOAuthProviders.for(managedOAuthTargetOf(owner));
   let metadata: ManagedOAuthServerMetadata;
   try {
     metadata = await provider.discover();

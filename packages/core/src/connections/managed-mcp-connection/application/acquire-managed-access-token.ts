@@ -18,7 +18,10 @@ import {
   type ManagedConnectionEventType,
   type ManagedRefreshFailureCode,
 } from "../domain/managed-connection-event";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import {
+  mcpConnectionServerOf,
+  type ManagedMcpConnectionServer,
+} from "../domain/managed-connection-server";
 import type { ManagedOAuthGrantEntity } from "../domain/managed-oauth-grant-entity";
 import {
   ManagedConnectionNotReadyError,
@@ -77,7 +80,7 @@ export type ManagedAccessToken = {
   accessToken: string;
   generation: number;
   grantId: UuidV7;
-  server: ManagedConnectionServer;
+  server: ManagedMcpConnectionServer;
   accessExpiresAt: Date;
   /** The grant's hard limit: past it the token isn't handed out at all. */
   reconnectBy: Date;
@@ -117,7 +120,7 @@ const tokenOf = (
   accessToken: credentials.accessToken,
   generation: connection.generation,
   grantId: grant.id,
-  server: connection.server,
+  server: mcpConnectionServerOf(connection.server),
   accessExpiresAt: credentials.accessExpiresAt,
   reconnectBy: grant.reconnectBy,
 });
@@ -288,7 +291,10 @@ const claimOrServe = async (
     kind: "done",
     value: {
       generation: connection.generation,
-      target: { server: connection.server, preset: connection.preset },
+      target: {
+        server: mcpConnectionServerOf(connection.server),
+        preset: connection.preset,
+      },
       grant: claimed,
       claimId,
       credentials,

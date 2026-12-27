@@ -7,7 +7,7 @@ import {
   managedOAuthClientIdentityFor,
   managedOAuthClientMetadataDocument,
 } from "@/connections/managed-mcp-connection/contracts/managed-oauth-client-metadata";
-import type { ManagedConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import type { ManagedOAuthServerMetadata } from "@/connections/managed-mcp-connection/application/oauth-provider";
 import { CoreError } from "@/lib/errors";
 import { concurrentTest } from "tests/utils";
@@ -53,7 +53,7 @@ describe("cimdClientIdentity", () => {
 });
 
 describe("CimdClientRegistry", () => {
-  const server = {} as ManagedConnectionServer;
+  const server = {} as ManagedMcpConnectionServer;
   const metadata = {} as ManagedOAuthServerMetadata;
 
   concurrentTest(

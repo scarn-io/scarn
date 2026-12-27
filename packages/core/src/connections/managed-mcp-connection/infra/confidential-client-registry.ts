@@ -5,7 +5,7 @@ import {
   managedConfidentialClientNotConfigured,
   type ManagedConfidentialClients,
 } from "../application/managed-confidential-clients";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import type {
   ManagedOAuthClientIdentity,
   ManagedOAuthServerMetadata,
@@ -31,7 +31,7 @@ export class ConfidentialClientRegistry implements ManagedOAuthClientRegistry {
   ) {}
 
   async resolve(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
     _metadata: ManagedOAuthServerMetadata,
     loopbackRedirectUri: string | null,
   ): Promise<ManagedOAuthClientIdentity> {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ManagedOAuthServerMetadata } from "../application/oauth-provider";
 import { managedConnectionAudience } from "../domain/managed-connection-discovery";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import type { GuardedFetch } from "./guarded-fetch";
 
 /**
@@ -234,7 +234,7 @@ export const checkAuthorizationServerMetadata = (
   expected: {
     issuerOrigin: string;
     endpointOrigins?: readonly string[] | undefined;
-    clientRegistration: ManagedConnectionServer["clientRegistration"] | null;
+    clientRegistration: ManagedMcpConnectionServer["clientRegistration"] | null;
     policy: McpOAuthDiscoveryPolicy;
   },
 ): void => {
@@ -319,7 +319,7 @@ export const checkAuthorizationServerMetadata = (
  * both of which must stay on the MCP URL's origin.
  */
 const protectedResourceOf = (
-  server: ManagedConnectionServer,
+  server: ManagedMcpConnectionServer,
 ): { url: string; audience: string } => {
   const resourceUrl = new URL(server.resource);
   const { resourceMetadataUrl } = server.discovery ?? {};
@@ -343,7 +343,7 @@ const protectedResourceOf = (
 
 export const fetchMcpOAuthMetadata = async (
   guardedFetch: GuardedFetch,
-  server: ManagedConnectionServer,
+  server: ManagedMcpConnectionServer,
   policy: McpOAuthDiscoveryPolicy,
 ): Promise<ManagedOAuthServerMetadata> => {
   const { url, audience } = protectedResourceOf(server);

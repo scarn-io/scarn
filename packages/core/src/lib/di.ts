@@ -269,11 +269,13 @@ import { ManagedMcpToolCache } from "@scarn/core/connections/managed-mcp-connect
 import { ManagedAccessTokenCache } from "@scarn/core/connections/managed-mcp-connection/application/managed-access-token-cache";
 import { SdkManagedMcpToolLister } from "@scarn/core/connections/managed-mcp-connection/infra/sdk-managed-mcp-tool-lister";
 import type { ManagedMcpPassthrough } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-passthrough";
+import type { ManagedHttpMcpAdapter } from "@scarn/core/connections/managed-mcp-connection/application/managed-http-mcp-adapter";
 import type { ManagedKeySecrets } from "@scarn/core/connections/managed-mcp-connection/application/managed-key-secrets";
 import { SecretRepoManagedKeySecrets } from "@scarn/core/connections/managed-mcp-connection/infra/secret-repo-managed-key-secrets";
 import { RequireReconnectOnProjectSecretRemoved } from "@scarn/core/connections/managed-mcp-connection/application/require-reconnect-on-project-secret-removed";
 import { PROJECT_SECRET_REMOVED_DOMAIN_EVENT_TYPE } from "@scarn/core/secrets/secret/domain/project-secret-removed.domain-event";
 import { GuardedMcpPassthrough } from "@scarn/core/connections/managed-mcp-connection/infra/guarded-mcp-passthrough";
+import { GuardedHttpMcpAdapter } from "@scarn/core/connections/managed-mcp-connection/infra/guarded-http-mcp-adapter";
 import { scheduleBackgroundTask } from "@scarn/core/lib/background-tasks";
 import { McpOAuthProviders } from "@scarn/core/connections/managed-mcp-connection/infra/mcp-oauth-providers";
 import { ManagedConnectionGuards } from "@scarn/core/connections/managed-mcp-connection/infra/managed-connection-guards";
@@ -416,6 +418,7 @@ export type CreateAppContextOverrides = {
   managedMcpToolCache?: ManagedMcpToolCache;
   managedAccessTokenCache?: ManagedAccessTokenCache;
   managedMcpPassthrough?: ManagedMcpPassthrough;
+  managedHttpMcpAdapter?: ManagedHttpMcpAdapter;
   managedKeySecrets?: ManagedKeySecrets;
   /** The app's public URL; defaults to `APP_URL`. */
   appUrl?: string | null;
@@ -762,6 +765,9 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const managedMcpPassthrough =
     overrides?.managedMcpPassthrough ??
     new GuardedMcpPassthrough({ guards: managedConnectionGuards });
+  const managedHttpMcpAdapter =
+    overrides?.managedHttpMcpAdapter ??
+    new GuardedHttpMcpAdapter({ guards: managedConnectionGuards });
   const managedKeySecrets =
     overrides?.managedKeySecrets ??
     new SecretRepoManagedKeySecrets({ secretRepo, secretCipher });
@@ -1151,6 +1157,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     /** Decrypted access tokens the relay reuses while admission still allows them. */
     managedAccessTokenCache,
     managedMcpPassthrough,
+    /** Answers relayed MCP requests for HTTP connections (ADR 0040). */
+    managedHttpMcpAdapter,
     /** Server-only reads of the project secrets key connections point at. */
     managedKeySecrets,
     /**

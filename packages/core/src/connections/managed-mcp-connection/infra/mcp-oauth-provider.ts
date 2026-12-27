@@ -21,7 +21,7 @@ import type {
   ManagedOAuthClientAuthMethod,
 } from "../application/managed-connection-preset";
 import type { ManagedConfidentialClients } from "../application/managed-confidential-clients";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import { OutboundRequestError, type GuardedFetch } from "./guarded-fetch";
 import { managedOAuthAuthorizationUrl } from "./managed-oauth-authorization-url";
 import { fetchMcpOAuthMetadata } from "./mcp-oauth-metadata";
@@ -32,7 +32,7 @@ export const MANAGED_OAUTH_DISCOVERY_CACHE_MS = 5 * 60 * 1000;
 export type McpOAuthProviderOptions = {
   guardedFetch: GuardedFetch;
   timeProvider: TimeProvider;
-  server: ManagedConnectionServer;
+  server: ManagedMcpConnectionServer;
   /** The preset the connection was created from, or null for a custom server. */
   preset: ManagedConnectionPreset | null;
   /** Where a confidential server's client secret is read from, per request. */
@@ -104,7 +104,7 @@ const FORM_HEADERS = {
 export class McpOAuthProvider implements ManagedOAuthProvider {
   private readonly guardedFetch: GuardedFetch;
   private readonly timeProvider: TimeProvider;
-  private readonly server: ManagedConnectionServer;
+  private readonly server: ManagedMcpConnectionServer;
   private readonly preset: ManagedConnectionPreset | null;
   private readonly confidentialClients: ManagedConfidentialClients;
   private cached: {

@@ -180,6 +180,7 @@ const createManagedMcpConnectionReadRoutes = (appContext: AppContext) => {
             managedOAuthProviders: appContext.managedOAuthProviders,
             managedOAuthClientRegistry: appContext.managedOAuthClientRegistry,
             managedMcpToolLister: appContext.managedMcpToolLister,
+            managedHttpMcpAdapter: appContext.managedHttpMcpAdapter,
             managedKeySecrets: appContext.managedKeySecrets,
             managedMcpToolCache: appContext.managedMcpToolCache,
             timeProvider: appContext.timeProvider,

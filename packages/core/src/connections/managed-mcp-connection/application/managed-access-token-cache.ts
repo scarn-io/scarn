@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import {
   MANAGED_REFRESH_SKEW_MS,
   type ManagedAccessToken,
@@ -15,7 +15,7 @@ export type ManagedAccessTokenCacheKey = {
   connectionId: UuidV7;
   generation: number;
   servingGrantId: UuidV7 | null;
-  server: ManagedConnectionServer;
+  server: ManagedMcpConnectionServer;
 };
 
 const entryKey = (projectId: UuidV7, connectionId: UuidV7) =>

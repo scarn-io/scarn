@@ -1,6 +1,6 @@
 import { InvariantViolationError } from "@scarn/core/lib/errors";
 import type { ManagedOAuthClientRegistry } from "../application/managed-oauth-client-registry";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import type { ManagedOAuthClientIdentity } from "../application/oauth-provider";
 
 /**
@@ -13,7 +13,7 @@ import type { ManagedOAuthClientIdentity } from "../application/oauth-provider";
  */
 export class SuppliedClientRegistry implements ManagedOAuthClientRegistry {
   resolve(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
   ): Promise<ManagedOAuthClientIdentity> {
     if (server.clientRegistration !== "supplied") {
       throw new InvariantViolationError(

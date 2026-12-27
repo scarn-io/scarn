@@ -12,6 +12,7 @@ import {
 } from "../application/managed-connection-preset";
 import type {
   ManagedConnectionDefinition,
+  ManagedMcpConnectionServer,
   ManagedConnectionOptionChoices,
 } from "../domain/managed-connection-server";
 import { parseGoogleIdentity } from "./google-identity";
@@ -360,7 +361,7 @@ export function managedConnectionDefinitionFromPreset(
   key: ManagedConnectionPresetKey,
   name: string = key,
   choices: ManagedConnectionOptionChoices = {},
-): ManagedConnectionDefinition {
+): ManagedConnectionDefinition<ManagedMcpConnectionServer> {
   const resolved = resolveManagedConnectionPreset(key, choices);
   if (resolved.status !== "ok") {
     throw new Error(`Preset ${key} can't be started: ${resolved.status}`);

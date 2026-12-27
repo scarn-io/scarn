@@ -16,6 +16,10 @@ import {
   lapseManagedConnection,
   managedCandidateExpiresAt,
 } from "../domain/managed-connection-lapse";
+import {
+  isHttpConnectionServer,
+  type ManagedConnectionServer,
+} from "../domain/managed-connection-server";
 import type { ManagedOAuthGrantEntity } from "../domain/managed-oauth-grant-entity";
 import type {
   ManagedGrantCrypto,
@@ -113,6 +117,37 @@ const missingScopes = (
   granted: readonly string[],
 ): string[] => (requested ?? []).filter((scope) => !granted.includes(scope));
 
+/**
+ * The contract's server fields. An HTTP connection has no authorization
+ * server; its `issuerOrigin` is its base URL's origin, the only origin it
+ * reaches.
+ */
+const serverFieldsOf = (
+  server: ManagedConnectionServer,
+): Pick<
+  ManagedConnectionContract,
+  "kind" | "issuerOrigin" | "suppliedClient" | "scopes"
+> =>
+  isHttpConnectionServer(server)
+    ? {
+        kind: "http",
+        issuerOrigin: new URL(server.resource).origin,
+        suppliedClient: null,
+        scopes: null,
+      }
+    : {
+        kind: "mcp",
+        issuerOrigin: server.issuerOrigin,
+        suppliedClient:
+          server.clientRegistration === "supplied"
+            ? {
+                clientId: server.suppliedClientId,
+                redirectUri: server.suppliedRedirectUri,
+              }
+            : null,
+        scopes: server.scopes === undefined ? null : [...server.scopes],
+      };
+
 const toCandidate = (
   connection: ManagedConnectionEntity,
   candidate: LoadedManagedGrant,
@@ -122,7 +157,9 @@ const toCandidate = (
   account: toAccount(candidate.identity),
   grantedScopes: [...candidate.grant.grantedScopes],
   missingScopes: missingScopes(
-    connection.server.scopes,
+    isHttpConnectionServer(connection.server)
+      ? undefined
+      : connection.server.scopes,
     candidate.grant.grantedScopes,
   ),
   fingerprint: managedGrantFingerprint(candidate.grant, candidate.identity),
@@ -192,18 +229,7 @@ export const managedConnectionToContract = async (
     label: connection.label,
     preset: connection.preset,
     resource: connection.server.resource,
-    issuerOrigin: connection.server.issuerOrigin,
-    suppliedClient:
-      connection.server.clientRegistration === "supplied"
-        ? {
-            clientId: connection.server.suppliedClientId,
-            redirectUri: connection.server.suppliedRedirectUri,
-          }
-        : null,
-    scopes:
-      connection.server.scopes === undefined
-        ? null
-        : [...connection.server.scopes],
+    ...serverFieldsOf(connection.server),
     key:
       connection.keyFields === null
         ? null

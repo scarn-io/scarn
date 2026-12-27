@@ -1,4 +1,5 @@
 import { isServingManagedConnection } from "../domain/managed-connection-entity";
+import { isHttpConnectionServer } from "../domain/managed-connection-server";
 import {
   acquireManagedAccessToken,
   forceRefreshManagedAccessToken,
@@ -16,6 +17,10 @@ import {
   managedKeyHeaders,
 } from "./managed-key-headers";
 import type { ManagedKeySecrets } from "./managed-key-secrets";
+import {
+  httpConnectionNeedsKey,
+  type ManagedHttpMcpAdapter,
+} from "./managed-http-mcp-adapter";
 import { bearerAuthHeaders } from "./managed-mcp-passthrough";
 import type {
   ManagedMcpTool,
@@ -24,6 +29,7 @@ import type {
 
 export type ListManagedMcpToolsDeps = AcquireManagedAccessTokenDeps & {
   managedMcpToolLister: ManagedMcpToolLister;
+  managedHttpMcpAdapter: Pick<ManagedHttpMcpAdapter, "listTools">;
   managedKeySecrets: ManagedKeySecrets;
 };
 
@@ -45,8 +51,12 @@ const listKeyConnectionTools = async (
       "reasonCode" in connection ? connection.reasonCode : null,
     );
   }
+  const { server } = connection;
+  if (isHttpConnectionServer(server)) {
+    return deps.managedHttpMcpAdapter.listTools(server);
+  }
   const listed = await deps.managedMcpToolLister.listTools({
-    server: connection.server,
+    server,
     authHeaders: await managedKeyHeaders(credential, deps.managedKeySecrets),
   });
   if (listed.status === "listed") {
@@ -65,6 +75,8 @@ const listKeyConnectionTools = async (
  * `MANAGED_CONNECTION_PROVIDER_UNAVAILABLE`. Token errors propagate as
  * {@link acquireManagedAccessToken} throws them. A key connection lists
  * once with its method's headers, filled from its secrets on the server.
+ * An HTTP connection (ADR 0040) lists from its stored operations, with no
+ * network call.
  * Does no authorization.
  */
 export const listManagedMcpTools = async (
@@ -80,6 +92,9 @@ export const listManagedMcpTools = async (
   }
   if (connection.isKeyConnection) {
     return await listKeyConnectionTools(connection, deps);
+  }
+  if (isHttpConnectionServer(connection.server)) {
+    throw httpConnectionNeedsKey();
   }
   const token = await acquireManagedAccessToken(input, deps);
   const first = await deps.managedMcpToolLister.listTools({

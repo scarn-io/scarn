@@ -8,6 +8,7 @@ import { describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { ManagedConnectionEntity } from "@/connections/managed-mcp-connection/domain/managed-connection-entity";
+import { mcpConnectionServerOf } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import { DrizzleManagedConnectionRepo } from "@/connections/managed-mcp-connection/infra/drizzle-managed-connection-repo";
 import { getDb } from "@/lib/db";
 import { managedMcpConnections, projects } from "@/lib/db/schema";
@@ -74,7 +75,9 @@ describe("managed connection stored discovery", () => {
       const id = await insertConnection(repo, projectId, fixture.discovery);
 
       const loaded = await repo.findById(projectId, id);
-      expect<object | undefined>(loaded?.server.discovery).toEqual(
+      expect<object | undefined>(
+        loaded ? mcpConnectionServerOf(loaded.server).discovery : undefined,
+      ).toEqual(
         Object.keys(fixture.expected).length === 0
           ? undefined
           : fixture.expected,
@@ -97,13 +100,17 @@ describe("managed connection stored discovery", () => {
 
       const listed = await repo.listByProject(projectId);
       expect(listed).toHaveLength(2);
-      const discoveryOf = (id: string) =>
-        listed.find((connection) => connection.id === id)?.server.discovery;
+      const serverOf = (id: string) =>
+        listed.find((connection) => connection.id === id)?.server;
+      const discoveryOf = (id: string) => {
+        const server = serverOf(id);
+        return server && mcpConnectionServerOf(server).discovery;
+      };
       expect(discoveryOf(readable)).toEqual({ tokenErrors: "slack" });
       expect(discoveryOf(unreadable)).toBeUndefined();
 
       const found = await repo.findById(projectId, unreadable);
-      expect(found?.server.discovery).toBeUndefined();
+      expect(found && mcpConnectionServerOf(found.server).discovery).toBeUndefined();
 
       expect(errors).toHaveLength(2);
       expect(errors[0]?.[0]).toMatchObject({

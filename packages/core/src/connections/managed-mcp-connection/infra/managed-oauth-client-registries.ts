@@ -1,6 +1,6 @@
 import type {
   ManagedConnectionClientRegistration,
-  ManagedConnectionServer,
+  ManagedMcpConnectionServer,
 } from "../domain/managed-connection-server";
 import type { ManagedOAuthClientRegistry } from "../application/managed-oauth-client-registry";
 import type {
@@ -37,7 +37,7 @@ export class ManagedOAuthClientRegistries implements ManagedOAuthClientRegistry 
   }
 
   resolve(
-    server: ManagedConnectionServer,
+    server: ManagedMcpConnectionServer,
     metadata: ManagedOAuthServerMetadata,
     loopbackRedirectUri: string | null,
   ): Promise<ManagedOAuthClientIdentity> {

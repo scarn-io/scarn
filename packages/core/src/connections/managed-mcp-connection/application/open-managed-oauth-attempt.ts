@@ -4,7 +4,7 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { StartManagedConnectionResponse } from "../contracts/managed-connection-contracts";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
-import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import { createManagedConnectionEvent } from "../domain/managed-connection-event";
 import { MANAGED_CONNECTION_LOOPBACK_CALLBACK_PATH } from "@scarn/sdk/managed-connections";
 import { matchesManagedOAuthLoopbackRedirect } from "../contracts/managed-oauth-client-metadata";
@@ -74,7 +74,7 @@ export type PreparedManagedOAuthBinding = {
 /** The connection an attempt is for, as far as checking its start binding goes. */
 export type ManagedOAuthStartTarget = {
   name: string;
-  server: ManagedConnectionServer;
+  server: ManagedMcpConnectionServer;
 };
 
 /**
@@ -84,7 +84,7 @@ export type ManagedOAuthStartTarget = {
  * 7). Anything else is 422 `MANAGED_CONNECTION_REDIRECT_INVALID`.
  */
 const acceptedLoopbackRedirect = (
-  server: ManagedConnectionServer,
+  server: ManagedMcpConnectionServer,
   redirectUri: string,
 ): string => {
   const loopback = parseLoopbackRedirectUri(redirectUri);

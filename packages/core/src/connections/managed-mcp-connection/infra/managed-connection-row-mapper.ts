@@ -24,6 +24,7 @@ import {
   type ManagedConnectionReasonCode,
 } from "../domain/managed-connection-entity";
 import {
+  isHttpConnectionServer,
   managedConnectionClientRegistrationSchema,
   type ManagedConnectionServer,
 } from "../domain/managed-connection-server";
@@ -145,19 +146,26 @@ const serverToRow = (
   | "suppliedRedirectUri"
   | "discovery"
   | "scopes"
-> => ({
-  resource: server.resource,
-  issuerOrigin: server.issuerOrigin,
-  discovery: server.discovery ?? {},
-  scopes: server.scopes === undefined ? null : [...server.scopes],
-  clientRegistration: server.clientRegistration,
-  suppliedClientId:
-    server.clientRegistration === "supplied" ? server.suppliedClientId : null,
-  suppliedRedirectUri:
-    server.clientRegistration === "supplied"
-      ? server.suppliedRedirectUri
-      : null,
-});
+> => {
+  if (isHttpConnectionServer(server)) {
+    throw new InvariantViolationError(
+      "HTTP connections can't be stored yet: the connection table has no kind or HTTP definition",
+    );
+  }
+  return {
+    resource: server.resource,
+    issuerOrigin: server.issuerOrigin,
+    discovery: server.discovery ?? {},
+    scopes: server.scopes === undefined ? null : [...server.scopes],
+    clientRegistration: server.clientRegistration,
+    suppliedClientId:
+      server.clientRegistration === "supplied" ? server.suppliedClientId : null,
+    suppliedRedirectUri:
+      server.clientRegistration === "supplied"
+        ? server.suppliedRedirectUri
+        : null,
+  };
+};
 
 export const managedConnectionFromRow = (
   row: ManagedConnectionRow,
