@@ -2,7 +2,9 @@ import type { Edge, Node } from "@xyflow/react";
 import type {
   PipelineNode,
   StepContract,
+  StepSummaryBody,
 } from "@scarn/sdk/contracts/pipeline-document";
+import type { CardFooter } from "./graph-decoration";
 
 // `Node`/`Edge` are imported `type`-only (see the top-level comment in
 // `translate-spec-to-graph.ts`), so this file — and everything that only
@@ -40,7 +42,8 @@ export type StudioMcpTool = { server: string; tool: string };
 /**
  * The step catalog the studio translates with: the validator's
  * `StepContract`s, plus the tool an MCP tool step calls and the MCP server
- * keys a code step mounts.
+ * keys a code step mounts. `summary` is the step's environment and
+ * connectors for the card footer, when the producer knows them.
  */
 export type StudioStepCatalog = Readonly<
   Record<
@@ -48,6 +51,7 @@ export type StudioStepCatalog = Readonly<
     StepContract & {
       mcpTool?: StudioMcpTool;
       mcpServers?: readonly string[];
+      summary?: StepSummaryBody;
     }
   >
 >;
@@ -106,6 +110,8 @@ export type StudioNodeData = {
   resolved?: boolean;
   issues: StudioIssue[];
   shape: StudioNodeShape;
+  /** A card's bottom row; when set, even empty, the layout reserves its height. */
+  footer?: CardFooter | null;
 };
 
 /** How the engine leaves the source node along an edge. */

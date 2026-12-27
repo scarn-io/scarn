@@ -36,6 +36,63 @@ const PATHS = {
 
 export type GraphIconName = keyof typeof PATHS;
 
+/** A host-supplied mark (an SVG path on a 24×24 viewBox) drawn like a `GraphIcon`. */
+export function PathIcon({
+  path,
+  size,
+  color,
+}: {
+  path: string;
+  size: number;
+  color: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden
+      style={{ flexShrink: 0, fill: color }}
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
+/** A letter in a circle, for something without a mark of its own. */
+export function LetterIcon({
+  letter,
+  size,
+  color,
+}: {
+  letter: string;
+  size: number;
+  color: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      style={{
+        width: size,
+        height: size,
+        flexShrink: 0,
+        boxSizing: "border-box",
+        borderRadius: "50%",
+        border: `1px solid ${color}`,
+        color,
+        display: "inline-grid",
+        placeItems: "center",
+        fontSize: Math.round(size * 0.58),
+        fontWeight: 700,
+        lineHeight: 1,
+        textTransform: "uppercase",
+      }}
+    >
+      {letter.slice(0, 1)}
+    </span>
+  );
+}
+
 export function GraphIcon({
   name,
   size,

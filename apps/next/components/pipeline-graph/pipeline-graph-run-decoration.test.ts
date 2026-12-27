@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { colors } from "@scarn/design-tokens";
-import type { StudioEdge, StudioNode } from "@scarn/pipeline-studio-ui";
+import {
+  translateDocumentToGraph,
+  type StudioEdge,
+  type StudioNode,
+} from "@scarn/pipeline-studio-ui";
+import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
 import type { NodeVisualStatus } from "./pipeline-graph-node-status";
 import {
   nodeDecorationForStatus,
@@ -33,7 +38,10 @@ describe("nodeDecorationForStatus", () => {
       traversed: true,
     });
     expect(decoration.borderColor).toBe(colors.accent);
-    expect(decoration.badge).toEqual({ kind: "spinner", label: "Status: Running" });
+    expect(decoration.badge).toEqual({
+      kind: "spinner",
+      label: "Status: Running",
+    });
   });
 
   test("lanes show their succeeded count; failure gets an error icon", () => {
@@ -90,5 +98,53 @@ describe("runDecorators", () => {
     expect(decorateNode({ id: "a" } as StudioNode).borderColor).toBe(
       colors.successFg,
     );
+  });
+
+  test("a step card keeps its footer alongside its run status", () => {
+    const document = {
+      schemaVersion: 1,
+      key: "fix-bug",
+      start: { to: "triage" },
+      nodes: {
+        triage: {
+          kind: "step",
+          step: "triage",
+          next: { routes: [{ to: "done" }] },
+        },
+        done: { kind: "succeed" },
+      },
+    } as PipelineDocument;
+    const { nodes } = translateDocumentToGraph(
+      document,
+      [],
+      {},
+      {
+        stepSummaries: [
+          {
+            nodeId: "triage",
+            stepKey: "triage",
+            environment: { kind: "named", name: "playwright", runtime: null },
+            connectors: [{ id: null, server: "acme" }],
+            override: null,
+          },
+        ],
+      },
+    );
+    const triage = nodes.find((node) => node.id === "triage");
+    if (!triage) throw new Error("missing triage node");
+    const { decorateNode } = runDecorators(() => ({
+      label: "Failed",
+      colorKey: "error",
+      badgeLabel: null,
+      traversed: true,
+    }));
+
+    const decoration = decorateNode(triage);
+    expect(decoration.borderColor).toBe(colors.dangerFg);
+    expect(decoration.badge).toMatchObject({ label: "Status: Failed" });
+    expect(triage.data.footer?.lead?.text).toBe("playwright");
+    expect(triage.data.footer?.items.map((item) => item.label)).toEqual([
+      "acme",
+    ]);
   });
 });

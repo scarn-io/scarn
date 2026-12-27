@@ -16,6 +16,7 @@ import {
   type RoundMemberData,
 } from "./automation-round-layout";
 import { buildAutomationRound } from "./automation-round-model";
+import type { AutomationRoundModel } from "./automation-round-types";
 
 const wayfinder = () =>
   layoutAutomationRound(
@@ -176,5 +177,65 @@ describe("layoutAutomationRound", () => {
     expect(nextRound.channelY).toBe(-2 * ROUND_CHANNEL_GAP);
     expect(unblocks.exitDx).not.toBe(nextRound.exitDx);
     expect(layout.nodes.some((node) => node.id === "lane:channels")).toBe(true);
+  });
+
+  test("with no footers, rows are 72 high and positions are unchanged", () => {
+    const positions = Object.fromEntries(
+      wayfinder().nodes.map((node) => [
+        node.id,
+        [node.position.y, node.height ?? null],
+      ]),
+    );
+    expect(positions).toEqual({
+      "lane:channels": [-72, 72],
+      "lane:automation": [0, 124],
+      "lane:workItem": [140, 124],
+      "lane:child": [280, 340],
+      "junction:0": [40, 44],
+      "step:plan@workItem": [174, 56],
+      "junction:1": [40, 44],
+      "end:closed": [182, 40],
+      "step:research@child": [314, 56],
+      "step:prototype@child": [386, 56],
+      "step:grilling@child": [458, 56],
+      "person:wayfinder:task": [530, 56],
+      "junction:2": [40, 44],
+    });
+  });
+
+  test("a row is as tall as its tallest card; shorter cards centre in it", () => {
+    const model = buildAutomationRound(
+      WAYFINDER,
+      WAYFINDER_GRANTS,
+      NO_PIPELINES,
+    );
+    const withFooter: AutomationRoundModel = {
+      ...model,
+      nodes: model.nodes.map((node) =>
+        node.id === "step:plan@workItem" || node.id === "step:prototype@child"
+          ? { ...node, footer: { lead: null, items: [] } }
+          : node,
+      ),
+    };
+    const plain = wayfinder();
+    const layout = layoutAutomationRound(withFooter);
+    const y = (l: AutomationRoundLayout, id: string) =>
+      l.nodes.find((node) => node.id === id)?.position.y ?? NaN;
+    const height = (l: AutomationRoundLayout, id: string) =>
+      l.nodes.find((node) => node.id === id)?.height ?? NaN;
+
+    expect(height(layout, "step:plan@workItem")).toBe(84);
+    expect(height(layout, "lane:workItem")).toBe(34 + 100 + 18);
+    expect(y(layout, "step:plan@workItem")).toBe(140 + 34);
+    expect(y(layout, "end:closed")).toBe(140 + 34 + (100 - 16 - 40) / 2);
+    expect(y(layout, "lane:child")).toBe(y(plain, "lane:child") + 28);
+
+    const childTop = y(layout, "lane:child") + 34;
+    expect(y(layout, "step:research@child")).toBe(childTop);
+    expect(y(layout, "step:prototype@child")).toBe(childTop + 72);
+    expect(y(layout, "step:grilling@child")).toBe(childTop + 72 + 100);
+    expect(y(layout, "person:wayfinder:task")).toBe(childTop + 72 + 100 + 72);
+    expect(height(layout, "lane:child")).toBe(height(plain, "lane:child") + 28);
+    expect(y(layout, "junction:0")).toBe(y(plain, "junction:0"));
   });
 });

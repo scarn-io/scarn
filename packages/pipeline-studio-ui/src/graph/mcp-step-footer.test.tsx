@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { NodeProps } from "@xyflow/react";
 import { GraphNode, type GraphNodeType } from "./GraphNode";
 import { NodeDetailPanel } from "./NodeDetailPanel";
+import { footerFromStepSummary } from "./step-footer";
 import type { StudioNode, StudioNodeData } from "./studio-graph-types";
 import { mcpServerKeys, mcpToolTarget } from "./studio-graph-visuals";
 import { translateDocumentToGraph } from "./translate-spec-to-graph";
@@ -23,6 +24,12 @@ function stepData(mcpTool?: { server: string; tool: string }): StudioNodeData {
     stepKey: "create-issue",
     issues: [],
     shape: { ...STEP_SHAPE, ...(mcpTool ? { mcpTool } : {}) },
+    footer: footerFromStepSummary({
+      environment: { kind: "worker" },
+      connectors: mcpTool
+        ? [{ id: mcpTool.server, server: mcpTool.server }]
+        : [],
+    }),
   };
 }
 
@@ -77,15 +84,15 @@ describe("MCP tool steps in the studio", () => {
     expect(create && mcpToolTarget(create.data)).toBe("linear.create_issue");
   });
 
-  test("the graph node shows a kind badge only on an MCP tool step", () => {
+  test("the graph node shows the tool's server in its footer, with no pill", () => {
     const tool = renderNode(
       stepData({ server: "linear", tool: "create_issue" }),
     );
-    expect(tool).toContain('data-badge="mcp-tool"');
-    expect(tool).toContain("MCP tool");
-    expect(tool).toContain("Calls linear.create_issue");
-
-    expect(renderNode(stepData())).not.toContain('data-badge="mcp-tool"');
+    expect(tool).toContain('class="pipeline-graph-footer"');
+    expect(tool).not.toContain(">worker</span>");
+    expect(tool).toContain('aria-label="Linear"');
+    expect(tool).not.toContain("data-badge");
+    expect(tool).not.toContain("MCP tool");
   });
 
   test("the detail panel names the server and tool", () => {
@@ -105,6 +112,10 @@ function codeStepData(mcpServers?: string[]): StudioNodeData {
     stepKey: "sync",
     issues: [],
     shape: { ...STEP_SHAPE, ...(mcpServers ? { mcpServers } : {}) },
+    footer: footerFromStepSummary({
+      environment: { kind: "inline", runtime: null },
+      connectors: (mcpServers ?? []).map((server) => ({ id: null, server })),
+    }),
   };
 }
 
@@ -139,15 +150,16 @@ describe("code steps with MCP servers in the studio", () => {
     expect(sync && mcpServerKeys(sync.data)).toEqual(["db", "docs"]);
   });
 
-  test("the graph node shows a servers badge only when servers are mounted", () => {
+  test("the graph node shows one footer mark per server, with no pill", () => {
     const html = renderNode(codeStepData(["db", "docs"]));
-    expect(html).toContain('data-badge="mcp-servers"');
-    expect(html).toContain("MCP servers: db, docs");
-    expect(html).not.toContain('data-badge="mcp-tool"');
+    expect(html).toContain('aria-label="db"');
+    expect(html).toContain('aria-label="docs"');
+    expect(html).not.toContain("data-badge");
+    expect(html).not.toContain("MCP servers");
 
-    expect(renderNode(codeStepData())).not.toContain(
-      'data-badge="mcp-servers"',
-    );
+    const bare = renderNode(codeStepData());
+    expect(bare).toContain(">devcontainer</span>");
+    expect(bare).not.toContain('aria-label="db"');
   });
 
   test("the detail panel lists the server keys", () => {

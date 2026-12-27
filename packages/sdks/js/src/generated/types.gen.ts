@@ -15165,6 +15165,209 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionResp
 
 export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionResponse = GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionResponses[keyof GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionResponses];
 
+export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStepSummariesData = {
+    body?: never;
+    path: {
+        pipelineDefinitionId: string;
+        version: number;
+    };
+    query?: never;
+    url: '/api/pipeline-definitions/{pipelineDefinitionId}/versions/{version}/step-summaries';
+};
+
+export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStepSummariesErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStepSummariesError = GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStepSummariesErrors[keyof GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStepSummariesErrors];
+
+export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStepSummariesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: Array<{
+        stepKey: string;
+        environment: {
+            kind: 'named';
+            name: string;
+            runtime: {
+                kind: 'devcontainer';
+                config?: string;
+            } | {
+                kind: 'managed';
+                id: 'bun1' | 'node24';
+            } | {
+                kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
+            } | null;
+        } | {
+            kind: 'inline';
+            runtime: {
+                kind: 'devcontainer';
+                config?: string;
+            } | {
+                kind: 'managed';
+                id: 'bun1' | 'node24';
+            } | {
+                kind: 'host';
+            } | {
+                kind: 'image';
+                ref: string;
+            } | null;
+        } | {
+            kind: 'worker';
+        };
+        connectors: Array<{
+            id: string | null;
+            server: string;
+        }>;
+        nodeId: string;
+        override: {
+            stepEnvironment: {
+                kind: 'named';
+                name: string;
+            } | {
+                kind: 'inline';
+                runtime: {
+                    kind: 'devcontainer';
+                    config?: string;
+                } | {
+                    kind: 'managed';
+                    id: 'bun1' | 'node24';
+                } | {
+                    kind: 'host';
+                } | {
+                    kind: 'image';
+                    ref: string;
+                } | null;
+            } | {
+                kind: 'default';
+            };
+            inputs: {
+                [key: string]: string;
+            };
+        } | null;
+    }>;
+};
+
+export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStepSummariesResponse = GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStepSummariesResponses[keyof GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStepSummariesResponses];
+
 export type GetApiProjectsByProjectIdPipelineDefinitionsData = {
     body?: never;
     path: {

@@ -135,6 +135,7 @@ export function roundNodeSize(node: RoundNode): {
     case "end":
       return { ...END_SIZE };
     case "step":
+      return nodeLayoutSize({ kind: "step", footer: node.footer ?? null });
     case "pipeline":
     case "attach":
       return nodeLayoutSize({ kind: "step" });
@@ -161,19 +162,46 @@ type Cells = Map<string, string[]>;
 const cellKey = (lane: RoundLane, column: number) =>
   `${lane}:${String(column)}`;
 
-function placeLanes(lanes: readonly RoundLane[], cells: Cells) {
-  const rowsIn = (lane: RoundLane) =>
-    Math.max(
-      1,
-      ...[...cells.entries()]
-        .filter(([key]) => key.startsWith(`${lane}:`))
-        .map(([, ids]) => ids.length),
-    );
+/**
+ * Each lane's row heights: a row spans every column of its lane and is as
+ * tall as its tallest card plus `ROW_GAP`, never less than `ROUND_ROW_HEIGHT`.
+ */
+function rowHeights(
+  lanes: readonly RoundLane[],
+  cells: Cells,
+  heightOf: (id: string) => number,
+): Map<RoundLane, number[]> {
+  const rows = new Map<RoundLane, number[]>();
+  for (const lane of lanes) {
+    const heights = [ROUND_ROW_HEIGHT];
+    for (const [key, ids] of cells) {
+      if (!key.startsWith(`${lane}:`)) continue;
+      ids.forEach((id, row) => {
+        heights[row] = Math.max(
+          heights[row] ?? ROUND_ROW_HEIGHT,
+          heightOf(id) + ROW_GAP,
+        );
+      });
+    }
+    rows.set(lane, heights);
+  }
+  return rows;
+}
+
+const sum = (values: readonly number[]) =>
+  values.reduce((total, value) => total + value, 0);
+
+function placeLanes(
+  lanes: readonly RoundLane[],
+  rows: ReadonlyMap<RoundLane, readonly number[]>,
+) {
   const placed = new Map<RoundLane, { top: number; height: number }>();
   let y = 0;
   for (const lane of lanes) {
     const height =
-      LANE_PAD_TOP + rowsIn(lane) * ROUND_ROW_HEIGHT + LANE_PAD_BOTTOM;
+      LANE_PAD_TOP +
+      sum(rows.get(lane) ?? [ROUND_ROW_HEIGHT]) +
+      LANE_PAD_BOTTOM;
     placed.set(lane, { top: y, height });
     y += height + LANE_GAP;
   }
@@ -246,7 +274,11 @@ export function layoutAutomationRound(
     const key = cellKey(laneOf(node), column.get(node.id) ?? 0);
     cells.set(key, [...(cells.get(key) ?? []), node.id]);
   }
-  const laneBox = placeLanes(lanes, cells);
+  const sizeById = new Map(
+    model.nodes.map((node) => [node.id, roundNodeSize(node)]),
+  );
+  const rows = rowHeights(lanes, cells, (id) => sizeById.get(id)?.height ?? 0);
+  const laneBox = placeLanes(lanes, rows);
   const maxColumn = Math.max(0, ...column.values());
   const laneWidth = (maxColumn + 1) * ROUND_COLUMN_WIDTH + LANE_EXTRA_WIDTH;
 
@@ -269,15 +301,19 @@ export function layoutAutomationRound(
     const lane = laneOf(node);
     const col = column.get(node.id) ?? 0;
     const row = cells.get(cellKey(lane, col))?.indexOf(node.id) ?? 0;
-    const size = roundNodeSize(node);
+    const size = sizeById.get(node.id) ?? roundNodeSize(node);
+    const laneRows = rows.get(lane) ?? [];
     const rowTop =
-      (laneBox.get(lane)?.top ?? 0) + LANE_PAD_TOP + row * ROUND_ROW_HEIGHT;
+      (laneBox.get(lane)?.top ?? 0) +
+      LANE_PAD_TOP +
+      sum(laneRows.slice(0, row));
+    const rowHeight = laneRows[row] ?? ROUND_ROW_HEIGHT;
     return {
       id: node.id,
       type: node.kind,
       position: {
         x: col * ROUND_COLUMN_WIDTH,
-        y: rowTop + (ROUND_ROW_HEIGHT - ROW_GAP - size.height) / 2,
+        y: rowTop + (rowHeight - ROW_GAP - size.height) / 2,
       },
       data: { kind: node.kind, node, lane, column: col, row, ...size },
       width: size.width,

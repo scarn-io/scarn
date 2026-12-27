@@ -14,6 +14,35 @@ export type NodeBadge =
   | { kind: "icon"; icon: GraphIconName; color: string; label?: string }
   | { kind: "count"; count: number; color: string; label?: string };
 
+/** One entry in a card's footer: a mark, a short text, or both, with an optional status dot. */
+export type CardFooterItem = {
+  /** Accessible name and tooltip. */
+  label: string;
+  /** An SVG path on a 24×24 viewBox, or a letter in a circle for something without a mark. */
+  icon?:
+    { path: string; color: string } | { letter: string; color: string } | null;
+  text?: string | null;
+  /** A status dot's color, e.g. amber when the thing needs setup. */
+  dot?: string | null;
+  /** Draws a small accent marker after the text, e.g. when a pipeline chose the step's environment. */
+  marked?: boolean;
+  /** Exposed as `data-status` for hosts and tests. */
+  status?: string | null;
+  /** Makes the item a button; the click doesn't also select the node. */
+  onSelect?: (() => void) | null;
+};
+
+/**
+ * A card's bottom row (`StudioNodeData.footer`): `lead` on the left (where
+ * the step runs), then `items` on the right (what it can use). An empty
+ * footer still reserves the row's height, so a graph doesn't jump while its
+ * content loads.
+ */
+export type CardFooter = {
+  lead: CardFooterItem | null;
+  items: CardFooterItem[];
+};
+
 /**
  * What a host app layers on top of a node's kind-based look: run status in
  * the web app, validation issues in the studio and docs.

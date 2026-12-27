@@ -135,6 +135,9 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
         const versions = Object.assign(
           () => ({
             get: () => Promise.resolve({ data: null, error: null }),
+            "step-summaries": {
+              get: () => Promise.resolve({ data: [], error: null }),
+            },
           }),
           { get: listVersionsMock },
         );

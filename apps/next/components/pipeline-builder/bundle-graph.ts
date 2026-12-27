@@ -6,6 +6,7 @@
  */
 import {
   buildAutomationRound,
+  stepSummariesFromCatalog,
   translateDocumentToGraph,
   type AutomationRoundModel,
   type StudioEdge,
@@ -16,6 +17,7 @@ import {
 import {
   stepHasSideEffects,
   type PipelineDocument,
+  type StepSummaryBody,
 } from "@scarn/sdk/contracts/pipeline-document";
 import { validatePipeline } from "@scarn/shared-core/pipelines";
 import type { Grant } from "@scarn/sdk/definitions/steps";
@@ -35,6 +37,18 @@ export type BundleAutomationGraph =
   | { status: "ready"; model: AutomationRoundModel }
   | { status: "error"; message: string };
 
+/**
+ * A bundle's steps can't hold an environment or MCP servers yet, so each
+ * one's summary is the repo default with no connectors.
+ */
+function bundleStepSummary(stepKey: string): StepSummaryBody {
+  return {
+    stepKey,
+    environment: { kind: "inline", runtime: null },
+    connectors: [],
+  };
+}
+
 function bundleStepCatalog(bundle: BuilderBundle): StudioStepCatalog {
   return Object.fromEntries(
     bundle.steps.map((step) => [
@@ -44,6 +58,7 @@ function bundleStepCatalog(bundle: BuilderBundle): StudioStepCatalog {
         resultSchema: step.resultSchemaJson,
         errors: step.errors,
         sideEffects: stepHasSideEffects(step),
+        summary: bundleStepSummary(step.key),
       },
     ]),
   );
@@ -81,6 +96,7 @@ export function buildBundlePipelineGraph(
       document,
       issues,
       catalog,
+      { stepSummaries: stepSummariesFromCatalog(document, catalog) },
     );
     return { status: "ready", document, nodes, edges, issues };
   } catch (error) {
@@ -110,6 +126,11 @@ export function buildBundleAutomationGraph(
         { key: automationKey, document: automation },
         new Map(bundle.steps.map((step) => [step.key, step.grants as Grant[]])),
         new Map([[pipelineKey, pipelineTitle]]),
+        {
+          stepSummaries: new Map(
+            bundle.steps.map((step) => [step.key, bundleStepSummary(step.key)]),
+          ),
+        },
       ),
     };
   } catch (error) {

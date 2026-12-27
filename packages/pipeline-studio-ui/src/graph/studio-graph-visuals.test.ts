@@ -13,6 +13,7 @@ import {
   nodeCaption,
   nodeInOutCounts,
   nodeLayoutSize,
+  CARD_FOOTER_HEIGHT,
   orderedEdgeLabel,
   pauseMarker,
   severityColor,
@@ -263,6 +264,26 @@ describe("nodeLayoutSize", () => {
     expect(nodeLayoutSize({ kind: "step", match: "all" }).height).toBe(
       nodeLayoutSize({ kind: "step" }).height + 16,
     );
+  });
+
+  test("reserves the footer row only when a card has a footer, even an empty one", () => {
+    expect(nodeLayoutSize({ kind: "step" }).height).toBe(56);
+    expect(nodeLayoutSize({ kind: "step", footer: null }).height).toBe(56);
+    expect(
+      nodeLayoutSize({ kind: "step", footer: { lead: null, items: [] } })
+        .height,
+    ).toBe(56 + CARD_FOOTER_HEIGHT);
+    expect(CARD_FOOTER_HEIGHT).toBe(28);
+    expect(
+      nodeLayoutSize({
+        kind: "step",
+        maxTurns: 5,
+        footer: {
+          lead: { label: "Runs on the host", text: "host" },
+          items: [],
+        },
+      }).height,
+    ).toBe(56 + 16 + 28);
   });
 });
 

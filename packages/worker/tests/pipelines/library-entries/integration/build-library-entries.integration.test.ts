@@ -90,6 +90,27 @@ describe("library entries build", () => {
     }
   }, 30_000);
 
+  test("a pipeline preview's step cards carry footers", async () => {
+    const dir = makeBuilderDir();
+    try {
+      const entry = findLibraryEntry("web-repro-playwright");
+      if (!entry) throw new Error("No web-repro-playwright entry");
+      const preview = await buildLibraryEntryPreview(entry, {
+        builderDir: dir,
+        cliVersion: "0.0.0",
+      });
+      const stepNodes =
+        preview.pipeline?.nodes.filter((node) => node.data.kind === "step") ??
+        [];
+      expect(stepNodes.length).toBeGreaterThan(0);
+      for (const node of stepNodes) {
+        expect(node.data.footer?.lead).not.toBeNull();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   test("wayfinder prototype declares an optional prototype bundle shared by link", async () => {
     const dir = makeBuilderDir();
     try {

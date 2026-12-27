@@ -69,4 +69,28 @@ describe("AutomationRoundView", () => {
       expect(html).toContain(text);
     }
   });
+
+  test("draws a step node's footer on its card", () => {
+    const model = buildAutomationRound(MENTIONS, NO_GRANTS, NO_PIPELINES);
+    const withFooter = {
+      ...model,
+      nodes: model.nodes.map((node) =>
+        node.kind === "step"
+          ? {
+              ...node,
+              footer: {
+                lead: { text: "host", label: "Runs on the host" },
+                items: [],
+              },
+            }
+          : node,
+      ),
+    };
+    const plain = renderToStaticMarkup(<AutomationRoundView model={model} />);
+    const html = renderToStaticMarkup(
+      <AutomationRoundView model={withFooter} />,
+    );
+    expect(plain).not.toContain("Runs on the host");
+    expect(html).toContain("Runs on the host");
+  });
 });

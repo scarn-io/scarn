@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { fonts } from "@scarn/design-tokens";
+import { CARD_BODY_ROW, CardFooterRow } from "./CardFooterRow";
 import type { NodeBadge, NodeDecoration } from "./graph-decoration";
 import {
   FLOW_SOURCE_HANDLE,
@@ -15,12 +16,10 @@ import {
   nodeKindStyle,
 } from "./graph-node-style";
 import { palette, tint } from "./graph-palette";
-import { McpServersBadge, McpToolBadge } from "./McpToolBadge";
 import type { StudioNodeData } from "./studio-graph-types";
 import {
   forkMarker,
   kindLabel,
-  mcpServerKeys,
   mcpToolTarget,
   mergeBadge,
   nodeLayoutSize,
@@ -229,7 +228,7 @@ function cardCaption(data: GraphNodeData): string {
  *   target), as the automation round view draws them.
  *
  * The host's `NodeDecoration` (run status, validation issues) shows as the
- * border color, a corner badge and caption text.
+ * border color, a corner badge and caption text; `data.footer`, a bottom row.
  */
 export function GraphNode({ data, selected }: NodeProps<GraphNodeType>) {
   const { decoration } = data;
@@ -352,7 +351,6 @@ export function GraphNode({ data, selected }: NodeProps<GraphNodeType>) {
   const pause = pauseMarker(data);
   const mcpTool = mcpToolTarget(data);
   const cardIcon = mcpTool ? "mcpTool" : icon;
-  const mcpServers = mcpServerKeys(data);
 
   return (
     <div
@@ -368,36 +366,33 @@ export function GraphNode({ data, selected }: NodeProps<GraphNodeType>) {
         border: `1px solid ${border ?? palette.border}`,
         borderLeft: `3px solid ${border ?? color}`,
         borderRadius: 8,
-        padding: "0 10px",
         background: palette.bgElev,
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
         boxShadow: selectionShadow(selected),
+        display: "flex",
+        flexDirection: "column",
       }}
     >
       {badge}
-      <div
-        style={{
-          flexShrink: 0,
-          width: 30,
-          height: 30,
-          borderRadius: 6,
-          background: tint(color, 12),
-          border: `1px solid ${tint(color, 30)}`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <GraphIcon name={cardIcon} size={17} color={color} />
-      </div>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+      <div style={CARD_BODY_ROW}>
+        <div
+          style={{
+            flexShrink: 0,
+            width: 30,
+            height: 30,
+            borderRadius: 6,
+            background: tint(color, 12),
+            border: `1px solid ${tint(color, 30)}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <GraphIcon name={cardIcon} size={17} color={color} />
+        </div>
+        <div style={{ minWidth: 0, flex: 1 }}>
           <div
             style={{
               ...truncate,
-              minWidth: 0,
               fontWeight: 600,
               fontSize: 13,
               lineHeight: "17px",
@@ -406,27 +401,24 @@ export function GraphNode({ data, selected }: NodeProps<GraphNodeType>) {
           >
             {data.label}
           </div>
-          {mcpTool ? <McpToolBadge target={mcpTool} color={color} /> : null}
-          {mcpServers ? (
-            <McpServersBadge servers={mcpServers} color={color} />
-          ) : null}
+          <div
+            title={caption}
+            style={{
+              ...truncate,
+              fontSize: 11,
+              lineHeight: "15px",
+              color: palette.textMuted,
+              fontFamily: data.kind === "step" ? fonts.mono : undefined,
+            }}
+          >
+            {caption}
+          </div>
+          {fork ? <NodeTag icon="fork" text={fork} /> : null}
+          {merge ? <NodeTag icon="merge" text={merge} /> : null}
+          {pause ? <NodeTag icon="loop" text={pause} /> : null}
         </div>
-        <div
-          title={caption}
-          style={{
-            ...truncate,
-            fontSize: 11,
-            lineHeight: "15px",
-            color: palette.textMuted,
-            fontFamily: data.kind === "step" ? fonts.mono : undefined,
-          }}
-        >
-          {caption}
-        </div>
-        {fork ? <NodeTag icon="fork" text={fork} /> : null}
-        {merge ? <NodeTag icon="merge" text={merge} /> : null}
-        {pause ? <NodeTag icon="loop" text={pause} /> : null}
       </div>
+      {data.footer ? <CardFooterRow footer={data.footer} /> : null}
       <NodeHandles kind={data.kind} />
     </div>
   );

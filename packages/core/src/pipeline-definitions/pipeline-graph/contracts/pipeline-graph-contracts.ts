@@ -48,9 +48,11 @@ export const pipelineDefinitionSchema = z.object({
 });
 
 /** A pipeline as the pipelines list shows it, with the setup that owns it (null when in git). */
-export const pipelineDefinitionListItemSchema = pipelineDefinitionSchema.extend({
-  setup: setupOwnerSchema,
-});
+export const pipelineDefinitionListItemSchema = pipelineDefinitionSchema.extend(
+  {
+    setup: setupOwnerSchema,
+  },
+);
 
 export const createPipelineDefinitionInputSchema = z.object({
   projectId: uuidV7Schema,
@@ -88,6 +90,10 @@ export const publishPipelineVersionResultSchema = z.object({
   /** The setup this push took the pipeline over from, if any. */
   takenOverFrom: takenOverFromSchema,
 });
+
+/** A step node's card-footer summary; see `listStepSummaries`. */
+export { stepSummarySchema } from "@scarn/sdk/contracts/pipeline-document";
+export type { StepSummary as StepSummaryContract } from "@scarn/sdk/contracts/pipeline-document";
 
 export type PinnedStepContract = z.infer<typeof pinnedStepSchema>;
 export type PipelineVersionContract = z.infer<typeof pipelineVersionSchema>;

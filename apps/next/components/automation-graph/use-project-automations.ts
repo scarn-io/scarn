@@ -5,8 +5,9 @@ import type {
   AutomationContract,
   StepDefinitionContract,
 } from "@scarn/api/frontend-contracts";
+import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
 import type { Grant } from "@scarn/sdk/definitions/steps";
-import { stepGrantsByKey } from "./step-grants";
+import { stepGrantsByKey, stepSummariesByKey } from "./step-grants";
 import {
   fetchProjectAutomations,
   fetchProjectPipelineDefinitions,
@@ -22,6 +23,7 @@ export type ProjectAutomationsState =
       automations: AutomationContract[];
       pipelineNames: ReadonlyMap<string, string>;
       stepGrants: ReadonlyMap<string, readonly Grant[]>;
+      stepSummaries: ReadonlyMap<string, StepSummaryBody>;
     };
 
 // eslint-disable-next-line local/no-unknown-parameter-type
@@ -32,9 +34,9 @@ const errorMessage = (error: unknown): string =>
 
 /**
  * Loads the project's automations, sorted by key, a pipeline key → name map
- * for labelling pipeline targets, and each step key's grants for the graph's
- * soft links. A failed step fetch leaves the grants empty rather than failing
- * the load. `reload` fetches everything again.
+ * for labelling pipeline targets, and each step key's grants (for the graph's
+ * soft links) and summary (for step card footers). A failed step fetch leaves
+ * both empty rather than failing the load. `reload` fetches everything again.
  */
 export function useProjectAutomations(
   projectId: string,
@@ -65,6 +67,7 @@ export function useProjectAutomations(
             definitions.map((definition) => [definition.key, definition.name]),
           ),
           stepGrants: stepGrantsByKey(steps),
+          stepSummaries: stepSummariesByKey(steps),
         });
       })
       // eslint-disable-next-line local/no-unknown-parameter-type

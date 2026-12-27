@@ -4,10 +4,14 @@ import type {
   AutomationNext,
   AutomationSubject,
 } from "@scarn/sdk/contracts/automation-document";
+import type { CardFooter } from "./graph-decoration";
 
 type AutomationMatchMode = NonNullable<AutomationNext["match"]>;
 
-type WorkItemEvent = Exclude<AutomationEvent, "schedule" | "slack.mention" | `integrations.${string}`>;
+type WorkItemEvent = Exclude<
+  AutomationEvent,
+  "schedule" | "slack.mention" | `integrations.${string}`
+>;
 
 /** One rule, shown with its event as one node. Two rules on one event stay apart. */
 export type RoundJunctionNode = {
@@ -45,6 +49,8 @@ export type RoundStepNode = {
   stepKey: string;
   /** `null` for a trigger's step, which runs for no work item. */
   on: AutomationSubject | null;
+  /** The card's footer row; absent or `null` draws none. */
+  footer?: CardFooter | null;
 };
 
 export type RoundPipelineNode = {

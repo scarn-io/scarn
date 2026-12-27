@@ -106,6 +106,7 @@ export function AutomationMapPanel({ projectId }: { projectId: string }) {
           automation={selected}
           pipelineNames={state.pipelineNames}
           stepGrants={state.stepGrants}
+          stepSummaries={state.stepSummaries}
         />
       ) : (
         <PipelineEmptyState

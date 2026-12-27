@@ -12,6 +12,7 @@ import {
   ROUND_EDGE_COLOR,
   ROUND_EDGE_DASH,
 } from "@scarn/pipeline-studio-ui/view";
+import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
 import type { Grant } from "@scarn/sdk/definitions/steps";
 import { Alert, Box, Chip, Paper, Stack, Typography } from "@mui/material";
 import { PIPELINE_GRAPH_HEIGHT } from "@/components/executions/layout-constants";
@@ -27,6 +28,7 @@ function buildRound(
   automation: AutomationContract,
   stepGrants: ReadonlyMap<string, readonly Grant[]>,
   pipelineNames: ReadonlyMap<string, string>,
+  stepSummaries: ReadonlyMap<string, StepSummaryBody> | undefined,
 ): GraphResult {
   const document = automation.latestVersion?.document;
   if (document === undefined) return { status: "unpublished" };
@@ -37,6 +39,7 @@ function buildRound(
         { key: automation.key, document },
         stepGrants,
         pipelineNames,
+        { stepSummaries },
       ),
     };
   } catch (error) {
@@ -87,21 +90,23 @@ function RoundLegend() {
 /**
  * One automation's header and the read-only round graph of its latest
  * version: routes the document declares, plus soft links drawn from its
- * steps' grants.
+ * steps' grants. With `stepSummaries`, step cards get footers.
  */
 export function AutomationGraphPanel({
   automation,
   pipelineNames,
   stepGrants,
+  stepSummaries,
 }: {
   automation: AutomationContract;
   pipelineNames: ReadonlyMap<string, string>;
   stepGrants: ReadonlyMap<string, readonly Grant[]>;
+  stepSummaries?: ReadonlyMap<string, StepSummaryBody>;
 }) {
   const version = automation.latestVersion;
   const graph = useMemo(
-    () => buildRound(automation, stepGrants, pipelineNames),
-    [automation, stepGrants, pipelineNames],
+    () => buildRound(automation, stepGrants, pipelineNames, stepSummaries),
+    [automation, stepGrants, pipelineNames, stepSummaries],
   );
 
   return (

@@ -17,6 +17,7 @@ import { posthogConnector } from "./catalog/posthog";
 import { sentryConnector } from "./catalog/sentry";
 import { slackConnector } from "./catalog/slack";
 import { stripeConnector } from "./catalog/stripe";
+import type { CatalogConnectorIdName } from "./catalog-ids";
 import type { Connector } from "./define-connector";
 
 export {
@@ -50,7 +51,7 @@ export const CONNECTORS = Object.freeze({
   sentry: sentryConnector,
   slack: slackConnector,
   stripe: stripeConnector,
-} satisfies Record<string, Connector>);
+} satisfies Record<CatalogConnectorIdName, Connector>);
 
 export type CatalogConnectorId = keyof typeof CONNECTORS;
 

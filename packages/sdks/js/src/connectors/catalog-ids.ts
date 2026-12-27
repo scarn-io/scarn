@@ -1,0 +1,33 @@
+/**
+ * The catalog's connector ids, with no imports, for code that must name a
+ * catalog connector without loading the catalog's handles and tool lists
+ * (e.g. `@scarn/sdk/contracts/pipeline-document`). `CONNECTORS` is checked
+ * against this list, so the two can't drift.
+ */
+export const CATALOG_CONNECTOR_IDS = [
+  "atlassian",
+  "cloudflare-observability",
+  "datadog",
+  "github",
+  "linear",
+  "neon",
+  "netlify",
+  "notion",
+  "playwright",
+  "posthog",
+  "sentry",
+  "slack",
+  "stripe",
+] as const;
+
+export type CatalogConnectorIdName = (typeof CATALOG_CONNECTOR_IDS)[number];
+
+const CATALOG_CONNECTOR_ID_SET: ReadonlySet<string> = new Set(
+  CATALOG_CONNECTOR_IDS,
+);
+
+export function isCatalogConnectorIdName(
+  id: string,
+): id is CatalogConnectorIdName {
+  return CATALOG_CONNECTOR_ID_SET.has(id);
+}

@@ -98,7 +98,12 @@ function cardData(node: RoundNode): StudioNodeData {
   };
   switch (node.kind) {
     case "step":
-      return { ...base, kind: "step", stepKey: node.stepKey };
+      return {
+        ...base,
+        kind: "step",
+        stepKey: node.stepKey,
+        footer: node.footer ?? null,
+      };
     case "pipeline":
       return {
         ...base,

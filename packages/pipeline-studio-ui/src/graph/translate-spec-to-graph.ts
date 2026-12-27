@@ -14,6 +14,7 @@ import {
   type JsonSchema,
   type PipelineDocument,
   type PipelineNode,
+  type StepSummary,
 } from "@scarn/sdk/contracts/pipeline-document";
 import {
   buildGraph,
@@ -21,6 +22,7 @@ import {
 } from "@scarn/shared-core/pipelines";
 import { describeCatch, describeRoute } from "./describe-transition";
 import { layoutGraph } from "./graph-layout";
+import { nodeFooterLookup } from "./step-footer";
 import type {
   PipelineGraphSnapshot,
   StudioEdge,
@@ -30,6 +32,12 @@ import type {
   StudioSchemaField,
   StudioStepCatalog,
 } from "./studio-graph-types";
+
+/** Optional extras for `translateDocumentToGraph`. */
+export type TranslateGraphOptions = {
+  /** Each step's environment and connectors, keyed by `nodeId`; turns card footers on. */
+  stepSummaries?: readonly StepSummary[];
+};
 
 /** Id of the synthetic node the document's `start` transition leaves from. */
 export const START_NODE_ID = "$start";
@@ -207,8 +215,13 @@ function buildRawGraph(
   document: PipelineDocument,
   issues: readonly StudioIssue[],
   steps: StudioStepCatalog,
+  options: TranslateGraphOptions,
 ): { nodes: StudioNode[]; edges: StudioEdge[] } {
   const graph = buildGraph(document);
+  const footerOf =
+    options.stepSummaries === undefined
+      ? undefined
+      : nodeFooterLookup(options.stepSummaries);
   const { byNode, byEdge } = attachIssues(document, graph.edges, issues);
   const merges = mergeSources(document, graph.edges);
 
@@ -237,6 +250,7 @@ function buildRawGraph(
         maxTurns: node.kind === "step" ? node.maxTurns : undefined,
         issues: byNode.get(id) ?? [],
         shape: nodeShape(node, steps),
+        ...(footerOf ? { footer: footerOf(id, node) } : {}),
       },
     })),
   ];
@@ -279,13 +293,18 @@ function buildRawGraph(
  * `steps` resolves each step node's input/result shape (see
  * `StudioNodeShape`). Pass `{}` when no step catalog is available; every
  * node's `shape` then falls back to `{kind: "none"}`.
+ *
+ * `options.stepSummaries` opts into card footers (see `nodeFooterLookup`):
+ * each summary's `nodeId` is the node's key in `document.nodes`. Without
+ * it no node has a footer and heights are unchanged.
  */
 export function translateDocumentToGraph(
   document: PipelineDocument,
   issues: readonly StudioIssue[] = [],
   steps: StudioStepCatalog = {},
+  options: TranslateGraphOptions = {},
 ): { nodes: StudioNode[]; edges: StudioEdge[] } {
-  const { nodes, edges } = buildRawGraph(document, issues, steps);
+  const { nodes, edges } = buildRawGraph(document, issues, steps, options);
   return layoutGraph(nodes, edges);
 }
 
@@ -294,8 +313,14 @@ export function translatePipelineToSnapshot(
   document: PipelineDocument,
   issues: readonly StudioIssue[] = [],
   steps: StudioStepCatalog = {},
+  options: TranslateGraphOptions = {},
 ): PipelineGraphSnapshot {
-  const { nodes, edges } = translateDocumentToGraph(document, issues, steps);
+  const { nodes, edges } = translateDocumentToGraph(
+    document,
+    issues,
+    steps,
+    options,
+  );
   return {
     key: document.key,
     name: document.title ?? document.key,
@@ -305,6 +330,7 @@ export function translatePipelineToSnapshot(
 }
 
 export { describeCondition } from "./describe-transition";
+export { stepSummariesFromCatalog } from "./step-footer";
 export {
   buildAutomationRound,
   routeMatchedLabel,

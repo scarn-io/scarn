@@ -235,7 +235,7 @@ export function orderedEdgeLabel(
     : `${String(order)}. ${label}`;
 }
 
-/** The kind badge on an MCP tool step's node. */
+/** The label naming an MCP tool step in its detail panel. */
 export const MCP_TOOL_BADGE = "MCP tool";
 
 /** The `server.tool` an MCP tool step calls; `null` for every other node. */
@@ -246,9 +246,6 @@ export function mcpToolTarget(
   if (shape.kind !== "step" || !shape.mcpTool) return null;
   return `${shape.mcpTool.server}.${shape.mcpTool.tool}`;
 }
-
-/** The badge on a code step's node that mounts MCP servers. */
-export const MCP_SERVERS_BADGE = "MCP";
 
 /** The MCP server keys a code step mounts; `null` when it mounts none. */
 export function mcpServerKeys(
@@ -271,6 +268,8 @@ const TERMINAL_SIZE = { width: 176, height: 44 };
 const CARD_WIDTH = 240;
 const CARD_BASE_HEIGHT = 56;
 const CARD_EXTRA_LINE_HEIGHT = 16;
+/** The height of a card's bottom row (`StudioNodeData.footer`). */
+export const CARD_FOOTER_HEIGHT = 28;
 const DETACHED_SIZE = { width: CARD_WIDTH, height: 72 };
 
 /**
@@ -278,10 +277,14 @@ const DETACHED_SIZE = { width: CARD_WIDTH, height: 72 };
  * draw at so edges meet the card exactly: a compact pill for the synthetic
  * start node, a smaller card for
  * `succeed`/`fail`, and a card for every other kind, one line taller for
- * each fork marker, merge badge or pause marker it shows.
+ * each fork marker, merge badge or pause marker it shows, plus a footer row
+ * when it has a footer.
  */
 export function nodeLayoutSize(
-  data: Pick<StudioNodeData, "kind" | "match" | "mergeWaitsFor" | "maxTurns">,
+  data: Pick<
+    StudioNodeData,
+    "kind" | "match" | "mergeWaitsFor" | "maxTurns" | "footer"
+  >,
 ): { width: number; height: number } {
   if (data.kind === "start") return { ...START_SIZE };
   if (data.kind === "detached") return { ...DETACHED_SIZE };
@@ -294,7 +297,10 @@ export function nodeLayoutSize(
     (pauseMarker(data) ? 1 : 0);
   return {
     width: CARD_WIDTH,
-    height: CARD_BASE_HEIGHT + extraLines * CARD_EXTRA_LINE_HEIGHT,
+    height:
+      CARD_BASE_HEIGHT +
+      extraLines * CARD_EXTRA_LINE_HEIGHT +
+      (data.footer ? CARD_FOOTER_HEIGHT : 0),
   };
 }
 

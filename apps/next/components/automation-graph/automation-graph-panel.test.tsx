@@ -4,9 +4,16 @@ import type { AutomationContract } from "@scarn/api/frontend-contracts";
 import {
   layoutAutomationRound,
   type AutomationRoundModel,
+  type RoundStepNode,
 } from "@scarn/pipeline-studio-ui";
+import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
 import type { Grant } from "@scarn/sdk/definitions/steps";
 import { installDom } from "@/tests/support/install-dom";
+
+const footerText = (footer: RoundStepNode["footer"]) =>
+  footer === undefined || footer === null
+    ? "none"
+    : (footer.lead?.text ?? "empty");
 
 // React Flow needs browser APIs jsdom lacks, so the view is a stand-in that
 // lists the real layout's lanes, nodes and edge labels; the layout and the
@@ -20,7 +27,15 @@ void mock.module("@scarn/pipeline-studio-ui/view", () => ({
       <div>
         <ul aria-label="Automation graph">
           {nodes.map((node) => (
-            <li key={node.id} data-kind={node.data.kind}>
+            <li
+              key={node.id}
+              data-kind={node.data.kind}
+              data-footer={
+                node.data.kind !== "lane" && node.data.node.kind === "step"
+                  ? footerText(node.data.node.footer)
+                  : undefined
+              }
+            >
               {node.data.kind === "lane"
                 ? node.data.label
                 : node.data.node.label}
@@ -137,14 +152,25 @@ const PIPELINES: ReadonlyMap<string, string> = new Map([
   ["build", "Build Pipeline"],
 ]);
 
-const renderPanel = (automation: AutomationContract) =>
+const renderPanel = (
+  automation: AutomationContract,
+  stepSummaries?: ReadonlyMap<string, StepSummaryBody>,
+) =>
   render(
     <AutomationGraphPanel
       automation={automation}
       pipelineNames={PIPELINES}
       stepGrants={STEP_GRANTS}
+      stepSummaries={stepSummaries}
     />,
   );
+
+const stepFooters = (view: ReturnType<typeof render>) =>
+  [
+    ...view
+      .getByRole("list", { name: "Automation graph" })
+      .querySelectorAll("li[data-footer]"),
+  ].map((item) => [item.textContent, item.getAttribute("data-footer")]);
 
 const expectNoRunOrExecutionText = (container: HTMLElement) => {
   const text = container.textContent;
@@ -191,6 +217,36 @@ describe("AutomationGraphPanel", () => {
     expect(view.getByText(/Read-only\./)).toBeTruthy();
     expect(view.getByText(/^Published /)).toBeTruthy();
     expectNoRunOrExecutionText(view.container);
+  });
+
+  test("step cards get footers from the step summaries", () => {
+    const view = renderPanel(
+      buildAutomation(),
+      new Map([
+        [
+          "plan",
+          {
+            stepKey: "plan",
+            environment: { kind: "named", name: "ci", runtime: null },
+            connectors: [],
+          },
+        ],
+      ]),
+    );
+    expect(stepFooters(view)).toEqual([
+      ["plan", "ci"],
+      ["research", "empty"],
+    ]);
+  });
+
+  test("without step summaries, step cards have no footer", () => {
+    const view = renderPanel(buildAutomation());
+    const graph = view.getByRole("list", { name: "Automation graph" });
+    const steps = [...graph.querySelectorAll('li[data-kind="step"]')];
+    expect(steps.length).toBeGreaterThan(0);
+    expect(stepFooters(view)).toEqual(
+      steps.map((item) => [item.textContent, "none"]),
+    );
   });
 
   test("default renders no children lane", () => {

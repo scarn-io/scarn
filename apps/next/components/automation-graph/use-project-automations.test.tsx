@@ -43,7 +43,18 @@ const stepDefinition = (
   version: number,
   status: StepDefinitionContract["status"],
   grants: Grant[],
-) => ({ key, version, status, grants }) as StepDefinitionContract;
+  overrides: Partial<StepDefinitionContract> = {},
+) =>
+  ({
+    key,
+    version,
+    status,
+    grants,
+    kind: "opencode",
+    environment: null,
+    opencodeMcpJson: null,
+    ...overrides,
+  }) as StepDefinitionContract;
 
 const closeSelf: Grant = {
   resource: "workItem",
@@ -95,6 +106,13 @@ function Probe() {
           ([key, grants]) =>
             `${key}:${grants.map((grant) => grant.action).join("+")}`,
         )
+        .join(",")}|${[...state.stepSummaries]
+        .map(
+          ([key, summary]) =>
+            `${key}:${summary.environment.kind}+${summary.connectors
+              .map((connector) => connector.server)
+              .join("+")}`,
+        )
         .join(",")}`;
       break;
     case "error":
@@ -132,7 +150,7 @@ describe("useProjectAutomations", () => {
     expect(probeText(view)).toBe("loading");
     await waitFor(() => {
       expect(probeText(view)).toBe(
-        "ready:triage,wayfinder|triage=Triage Pipeline|",
+        "ready:triage,wayfinder|triage=Triage Pipeline||",
       );
     });
   });
@@ -152,17 +170,41 @@ describe("useProjectAutomations", () => {
     const view = render(<Probe />);
     await waitFor(() => {
       expect(probeText(view)).toBe(
-        "ready:triage|triage=Triage Pipeline|plan:create+close",
+        "ready:triage|triage=Triage Pipeline|plan:create+close|plan:inline+",
       );
     });
   });
 
-  test("a failed step fetch still loads, with no grants", async () => {
+  test("summarises each step key's highest active version for card footers", async () => {
+    automationsResult = { data: [buildAutomation()], error: null };
+    stepDefinitionsLoad = () =>
+      Promise.resolve({
+        data: [
+          stepDefinition("plan", 1, "active", []),
+          stepDefinition("plan", 2, "active", [], {
+            environment: { kind: "named", name: "ci" },
+            opencodeMcpJson: {
+              linear: { type: "remote", url: "https://mcp.linear.app/mcp" },
+            },
+          }),
+          stepDefinition("plan", 3, "draft", [], { kind: "mcp_tool" }),
+        ],
+        error: null,
+      });
+    const view = render(<Probe />);
+    await waitFor(() => {
+      expect(probeText(view)).toBe(
+        "ready:triage|triage=Triage Pipeline|plan:|plan:named+linear",
+      );
+    });
+  });
+
+  test("a failed step fetch still loads, with no grants or summaries", async () => {
     automationsResult = { data: [buildAutomation()], error: null };
     stepDefinitionsLoad = () => Promise.reject(new Error("offline"));
     const view = render(<Probe />);
     await waitFor(() => {
-      expect(probeText(view)).toBe("ready:triage|triage=Triage Pipeline|");
+      expect(probeText(view)).toBe("ready:triage|triage=Triage Pipeline||");
     });
   });
 

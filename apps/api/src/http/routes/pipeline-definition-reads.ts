@@ -8,6 +8,7 @@ import {
   getPipelineGraphVersion as getPipelineDefinitionVersion,
   listPipelineGraphVersions as listPipelineDefinitionVersions,
 } from "@scarn/core/pipeline-definitions/pipeline-graph/application/get-pipeline-graph-version";
+import { listStepSummaries } from "@scarn/core/pipeline-definitions/pipeline-graph/application/list-step-summaries";
 import {
   getPipelineDefinitionInputSchema,
   pipelineDefinitionListItemSchema,
@@ -15,6 +16,7 @@ import {
   pipelineVersionSchema,
   pipelineVersionSummarySchema,
   listPipelineDefinitionsByProjectIdInputSchema,
+  stepSummarySchema,
 } from "@scarn/core/pipeline-definitions/pipeline-graph/contracts/pipeline-graph-contracts";
 import { apiErrorResponseSchema } from "../../contracts";
 import { createOptionallyAuthenticated } from "./authenticated";
@@ -136,6 +138,31 @@ export const createPipelineDefinitionReadRoutes = (appContext: AppContext) =>
       async ({ params, auth }) =>
         Result.unwrap(
           await getPipelineDefinitionVersion(
+            pipelineDefinitionVersionParamsSchema.parse(params),
+            { ...appContext, userAuthz: auth.userAuthz },
+          ),
+        ),
+    )
+    .get(
+      "/pipeline-definitions/:pipelineDefinitionId/versions/:version/step-summaries",
+      {
+        params: pipelineDefinitionVersionParamsSchema,
+        response: responseSchemas({
+          200: z.array(stepSummarySchema),
+          401: apiErrorResponseSchema,
+          403: apiErrorResponseSchema,
+          404: apiErrorResponseSchema,
+          422: apiErrorResponseSchema,
+          500: apiErrorResponseSchema,
+        }),
+        detail: {
+          operationId: "listPipelineDefinitionVersionStepSummaries",
+          tags: ["PipelineDefinitions"],
+        },
+      },
+      async ({ params, auth }) =>
+        Result.unwrap(
+          await listStepSummaries(
             pipelineDefinitionVersionParamsSchema.parse(params),
             { ...appContext, userAuthz: auth.userAuthz },
           ),

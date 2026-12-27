@@ -16,6 +16,7 @@ import {
 } from "@scarn/shared-core/pipelines";
 import {
   nodeIdFromPath,
+  stepSummariesFromCatalog,
   translatePipelineToSnapshot,
 } from "@scarn/pipeline-studio-ui";
 import type {
@@ -25,7 +26,10 @@ import type {
   StudioSnapshot,
   StudioStepCatalog,
 } from "@scarn/pipeline-studio-ui";
-import { stepHasSideEffects } from "@scarn/sdk/contracts/pipeline-document";
+import {
+  stepHasSideEffects,
+  summarizeStep,
+} from "@scarn/sdk/contracts/pipeline-document";
 import { collectDefinitionsFromDirectoryTolerant } from "@scarn/sdk/push";
 import type { TolerantCollectedDefinitions } from "@scarn/sdk/push";
 import {
@@ -71,7 +75,9 @@ function collectDefinitions(
 /**
  * Each local step by key (the last one wins), with the error names it
  * declares and, for an MCP tool step, the tool it calls; for a code step, the
- * MCP server keys it mounts. Takes handles or plain specs.
+ * MCP server keys it mounts. Every entry carries the step's footer summary;
+ * named environments stay unresolved (name only, `runtime: null`). Takes
+ * handles or plain specs.
  */
 export function buildLocalStepCatalog(
   steps: readonly StepDefinitionSpec[],
@@ -99,6 +105,7 @@ export function buildLocalStepCatalog(
         Object.keys(step.opencodeMcpJson).length > 0
           ? { mcpServers: Object.keys(step.opencodeMcpJson) }
           : {}),
+        summary: summarizeStep(step),
       },
     ]),
   );
@@ -158,7 +165,9 @@ function readDocumentFile(
   );
   return {
     ok: true,
-    snapshot: translatePipelineToSnapshot(result.document, issues, catalog),
+    snapshot: translatePipelineToSnapshot(result.document, issues, catalog, {
+      stepSummaries: stepSummariesFromCatalog(result.document, catalog),
+    }),
     issues,
   };
 }

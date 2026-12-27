@@ -182,6 +182,11 @@ const matrix: readonly MatrixEntry[] = [
     403,
   ),
   route(
+    "GET",
+    "/api/pipeline-definitions/:pipelineDefinitionId/versions/:version/step-summaries",
+    403,
+  ),
+  route(
     "POST",
     "/api/pipeline-definitions/:pipelineDefinitionId/versions",
     403,

@@ -15,6 +15,7 @@ import {
   type AutomationRule,
   type AutomationTargetJson,
 } from "@scarn/sdk/contracts/automation-document";
+import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
 import type { Grant } from "@scarn/sdk/definitions/steps";
 import {
   parseAutomationDocument,
@@ -35,6 +36,7 @@ import {
   type RoundStepNode,
 } from "./automation-round-types";
 import { describeCondition } from "./describe-transition";
+import { footerFromStepSummary } from "./step-footer";
 
 const CHILD_LABELS_PATH = "event.child.labels";
 
@@ -124,7 +126,10 @@ function ruleNode(rule: AutomationRule, ruleIndex: number): RoundNode {
     return {
       id: triggerNodeId(ruleIndex),
       kind: "trigger",
-      label: rule.event === "integrations.slack.mention" ? "Slack mention" : rule.event,
+      label:
+        rule.event === "integrations.slack.mention"
+          ? "Slack mention"
+          : rule.event,
       event: rule.event,
       ruleKey: rule.key,
       ruleIndex,
@@ -333,12 +338,18 @@ function addEngineLinks(builder: Builder, document: AutomationDocument): void {
  * route and `otherwise`, and `soft` edges read from `stepGrants` (keyed by
  * step key, from the latest active definition of each).
  *
+ * With `options.stepSummaries` (keyed by step key), every step target gets a
+ * card footer: its summary's, or an empty one that reserves the row when the
+ * key has none. Without it, step targets get no footer. Pipeline targets
+ * never do.
+ *
  * Throws `AutomationGraphError` when the document fails to parse.
  */
 export function buildAutomationRound(
   automation: AutomationGraphInput,
   stepGrants: ReadonlyMap<string, readonly Grant[]>,
   pipelineNames: ReadonlyMap<string, string>,
+  options: { stepSummaries?: ReadonlyMap<string, StepSummaryBody> } = {},
 ): AutomationRoundModel {
   const document = parseAutomationDocument(automation);
   const builder: Builder = { nodes: new Map(), edges: [] };
@@ -347,6 +358,16 @@ export function buildAutomationRound(
   const steps = [...builder.nodes.values()].filter(
     (node): node is RoundStepNode => node.kind === "step",
   );
+  const { stepSummaries } = options;
+  if (stepSummaries !== undefined) {
+    for (const step of steps) {
+      const summary = stepSummaries.get(step.stepKey);
+      step.footer =
+        summary === undefined
+          ? { lead: null, items: [] }
+          : footerFromStepSummary(summary);
+    }
+  }
   const createdLabels = steps.flatMap((step) =>
     addStepSoftLinks(
       builder,
