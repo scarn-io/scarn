@@ -255,6 +255,38 @@ export const MANAGED_CONNECTION_PRESETS = {
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
+  /**
+   * Both regions name `https://app.pagerduty.com/global/oauth/anonymous` as
+   * their issuer (checked 2026-12-27). PagerDuty has no registration and
+   * accepts client ID metadata documents only from clients it lists, so the
+   * operator's client is a PagerDuty Scoped OAuth app granted these scopes.
+   */
+  pagerduty: {
+    issuer: {
+      option: "region",
+      origins: {
+        "pagerduty.com": "https://app.pagerduty.com",
+        "eu.pagerduty.com": "https://app.pagerduty.com",
+      },
+      unverified: [],
+    },
+    clientRegistration: "confidential",
+    scopes: [
+      "openid",
+      "incidents.read",
+      "incidents.write",
+      "services.read",
+      "schedules.read",
+      "oncalls.read",
+      "escalation_policies.read",
+      "teams.read",
+      "users.read",
+      "change_events.read",
+      "status_pages.read",
+    ],
+    requireIssParameter: true,
+    revokeReplacedGrants: false,
+  },
 } satisfies Partial<Record<CatalogConnectorId, ManagedConnectionPresetEntry>>;
 
 export type ManagedConnectionPresetKey =

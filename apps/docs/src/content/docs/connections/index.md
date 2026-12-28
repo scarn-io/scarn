@@ -29,6 +29,7 @@ with that access.
 | [GitLab](/scarn/reference/connectors/#gitlab)                               | `gitlab`                   | `https://gitlab.com/api/v4/mcp`                |
 | [Supabase](/scarn/reference/connectors/#supabase)                           | `supabase`                 | `https://mcp.supabase.com/mcp`                 |
 | [Grafana](/scarn/reference/connectors/#grafana)                             | `grafana`                  | `https://mcp.grafana.com/mcp`                  |
+| [PagerDuty](/scarn/reference/connectors/#pagerduty)                         | `pagerduty`                | `https://mcp.pagerduty.com/mcp`                |
 
 You can connect these from settings or from the CLI. Any other remote MCP
 server in your repository's MCP config, such as

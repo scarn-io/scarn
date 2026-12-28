@@ -51,6 +51,7 @@ const CONNECTOR_SERVERS = [
   "neon",
   "netlify",
   "notion",
+  "pagerduty",
   "playwright",
   "posthog",
   "sentry",

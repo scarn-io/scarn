@@ -176,6 +176,20 @@ saves it with `bun run managed-oauth-client set supabase <client-id>` in
 `apps/api` (client secret on stdin). A personal access token
 (`--field token=SUPABASE_ACCESS_TOKEN`) is not read-only.
 
+## PagerDuty
+
+`pagerduty` has a `region` option, US (`pagerduty.com`) or EU
+(`eu.pagerduty.com`). It signs in with OAuth through a confidential client,
+since PagerDuty doesn't let Scarn register its own public client. Scarn's
+hosted service has this client. A self-hosted server registers a Scoped
+OAuth app in PagerDuty with the redirect URI
+`<APP_URL>/api/oauth/mcp/callback` and the scopes `openid`,
+`incidents.read`, `incidents.write`, `services.read`, `schedules.read`,
+`oncalls.read`, `escalation_policies.read`, `teams.read`, `users.read`,
+`change_events.read` and `status_pages.read`, and saves it with
+`bun run managed-oauth-client set pagerduty <client-id>` in `apps/api`
+(client secret on stdin).
+
 ## Grafana
 
 `grafana` covers Grafana Cloud only and signs in with OAuth.

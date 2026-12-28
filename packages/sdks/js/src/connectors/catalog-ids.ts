@@ -19,6 +19,7 @@ export const CATALOG_CONNECTOR_IDS = [
   "neon",
   "netlify",
   "notion",
+  "pagerduty",
   "playwright",
   "posthog",
   "sentry",

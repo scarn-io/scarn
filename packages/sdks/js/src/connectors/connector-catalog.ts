@@ -18,6 +18,7 @@ import { linearConnector } from "./catalog/linear";
 import { neonConnector } from "./catalog/neon";
 import { netlifyConnector } from "./catalog/netlify";
 import { notionConnector } from "./catalog/notion";
+import { pagerdutyConnector } from "./catalog/pagerduty";
 import { playwrightConnector } from "./catalog/playwright";
 import { posthogConnector } from "./catalog/posthog";
 import { sentryConnector } from "./catalog/sentry";
@@ -43,6 +44,7 @@ export {
   neonConnector,
   netlifyConnector,
   notionConnector,
+  pagerdutyConnector,
   playwrightConnector,
   posthogConnector,
   sentryConnector,
@@ -68,6 +70,7 @@ export const CONNECTORS = Object.freeze({
   neon: neonConnector,
   netlify: netlifyConnector,
   notion: notionConnector,
+  pagerduty: pagerdutyConnector,
   playwright: playwrightConnector,
   posthog: posthogConnector,
   sentry: sentryConnector,
@@ -107,6 +110,7 @@ export const linear = linearConnector.mcp;
 export const neon = neonConnector.mcp;
 export const netlify = netlifyConnector.mcp;
 export const notion = notionConnector.mcp;
+export const pagerduty = pagerdutyConnector.mcp;
 export const playwright = playwrightConnector.mcp;
 export const posthog = posthogConnector.mcp;
 export const sentry = sentryConnector.mcp;
