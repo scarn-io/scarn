@@ -54,7 +54,7 @@ Import each pipeline from its own file and route to the value its `definePipelin
 | `workItem.created`     | An item is first seen, ready or not                                                                             | `r.workItem`            |
 | `workItem.label.added` | A label is added to an item                                                                                     | `r.workItem`, `r.label` |
 | `schedule`             | The rule's cron comes due (see [Schedules](#schedules))                                                         | `r.schedule`            |
-| `integrations.slack.mention` | Someone writes `@scarn` in a mapped Slack channel (see [Slack mentions](#slack-mentions)) | `r.mention`, `r.thread` |
+| `integrations.slack.mention` | Someone writes `@scarn` in a Slack channel the bot is in (see [Slack mentions](#slack-mentions)) | `r.event.slack`, `r.event.payload` |
 | `integrations.github.*` | Supported [GitHub App deliveries](#github-events), with no work item | `r.event.github`, `r.event.payload` |
 
 Closed items are never ready, so a `workItem.ready` rule needs no route to skip them. An item that is already in the project when you publish does not fire `workItem.ready` again; queue a run for it explicitly (see [Run on a work item](/scarn/how-to/run-on-a-work-item/)).
@@ -63,7 +63,7 @@ Closed items are never ready, so a `workItem.ready` rule needs no route to skip 
 
 Every rule has a `key`, unique within its automation: letters, digits, `_` and `-`, not starting with `_` or `-`.
 
-`onEvent({ key, event, to })` always starts `to`. `onEvent({ key, event, routes, otherwise })` checks `routes` top to bottom: the first whose `when` matches wins, and `otherwise` applies when none does. With `match: "all"`, every matching route runs; GitHub integration rules support only `"first"`.
+`onEvent({ key, event, to })` always starts `to`. `onEvent({ key, event, routes, otherwise })` checks `routes` top to bottom: the first whose `when` matches wins, and `otherwise` applies when none does. With `match: "all"`, every matching route runs; GitHub and Slack integration rules support only `"first"`.
 
 | Target                   | Does                                                                    |
 | ------------------------ | ----------------------------------------------------------------------- |
@@ -271,7 +271,7 @@ when the event merits tracking.
 Every matching GitHub **rule** fires, in every project whose GitHub App
 integration covers the repo. Within each rule, only the **first matching
 route** runs (`match: "all"` is not supported); unmatched routes fall through
-to `otherwise`, or skip. This differs from Slack's first-rule selection.
+to `otherwise`, or skip.
 
 ### Concurrency and conversations
 
@@ -357,40 +357,95 @@ No GitHub comment or check reply is posted automatically.
 
 ## Slack mentions
 
-An `integrations.slack.mention` rule in a project automation starts a pipeline when someone writes `@scarn <request>` in a Slack channel the project's [Slack integration](/scarn/how-to/slack/) listens in. The run's `reply` output is posted in the thread. The old `slack.mention` SDK name is a deprecated alias for one release; stored documents are normalized on read.
+A project automation can react to `integrations.slack.mention`: someone writes
+`@scarn <request>` in a Slack channel the bot is in, in a workspace the
+project's [Slack integration](/scarn/how-to/slack/) links. It works like a
+[GitHub event](#github-events): Scarn posts nothing in Slack itself, and the
+pipeline acks and replies through its own steps. See
+[Ask @scarn in Slack](/scarn/how-to/slack/) for a complete example.
 
 ```typescript
+import { concat, equal, onEvent, type EventContext } from "@scarn/sdk/automations";
+
+const thread = (r: EventContext<"integrations.slack.mention">) =>
+  concat("slack:", r.event.slack.channelId, ":", r.event.slack.threadTs);
+
 onEvent({
   key: "answer-mentions",
   event: "integrations.slack.mention",
-  to: (r) => slackRequest({ request: r.mention.text, threadKey: r.thread.key }),
+  conversation: thread,
+  concurrency: { max: 1, waiting: 10, key: thread },
+  routes: [{
+    when: (r) => equal(r.event.slack.channelId, "C0123456789"),
+    to: (r) =>
+      slackRequest({
+        request: r.event.slack.text,
+        channelId: r.event.slack.channelId,
+        ts: r.event.slack.ts,
+        threadTs: r.event.slack.threadTs,
+      }),
+  }],
 });
 ```
 
-- **Targets.** A pipeline, without `.on(...)`, or `skip`. A mention is about no work item, so `attach(...)` isn't allowed, and neither is a step: the reply comes from a run's [output](/scarn/guides/pipelines/#output). A run's steps get only their `project` grants; publishing warns about a step with `self` or `children` grants, as for [schedules](#starting-a-pipeline).
-- **The reply.** Publishing fails with `AUTOMATION_SLACK_TARGET_NO_REPLY` when a targeted pipeline's `output` has no string `reply`.
-- **`skip` is silent.** A mention routed to `skip` posts nothing. A mention that no rule matches tells its sender, privately, that @scarn isn't set up to answer there.
-- **One run per thread.** A thread has at most one open run, and up to 10 more wait behind it, started in order. See [Mention it](/scarn/how-to/slack/#mention-it) for what the thread sees.
+### Event context
 
-### What `r.mention` and `r.thread` hold
+| Ref | Value |
+| --- | --- |
+| `r.event.slack.teamId` | The workspace's Slack id |
+| `r.event.slack.eventId` | Slack's event id |
+| `r.event.slack.channelId` | The channel's Slack id |
+| `r.event.slack.userId` | The Slack user id of whoever mentioned @scarn |
+| `r.event.slack.ts` | The message's Slack timestamp |
+| `r.event.slack.threadTs` | The thread's root timestamp: the message's own `ts` for a top-level mention |
+| `r.event.slack.text` | The message with the `@scarn` mention removed, or `""` when nothing follows it |
+| `r.event.payload` | Verified, raw Slack event |
 
-| Ref                    | Value                                                                                          |
-| ---------------------- | ---------------------------------------------------------------------------------------------- |
-| `r.mention.text`       | The request: the message with the `@scarn` mention removed and user and channel names resolved |
-| `r.mention.userId`     | The Slack user id of whoever mentioned @scarn                                                  |
-| `r.mention.userName`   | Their display name                                                                             |
-| `r.mention.ts`         | The message's Slack timestamp                                                                  |
-| `r.thread.key`         | `slack:<teamId>:<channelId>:<threadTs>`, the same for every mention in the thread              |
-| `r.thread.channelId`   | The channel's Slack id                                                                         |
-| `r.thread.channelName` | The channel's name                                                                             |
-| `r.thread.threadTs`    | The Slack timestamp of the thread's first message                                              |
-| `r.thread.isNew`       | Whether this mention started the thread                                                        |
+User and channel names aren't resolved; a step that needs them looks them up
+through the [Slack connection](/scarn/connections/slack/). The target is a
+step, pipeline, or `skip`, without `.on(...)` or `attach`. The run has no work
+item, and its steps get only their `project` grants, as for GitHub events.
 
-Pass them to the pipeline as args, and use them in `when`, for example one route per channel with `equal(r.thread.channelName, "web-app")`. Pass `r.thread.key` to steps that should carry on from the thread's earlier turns as their [conversation key](/scarn/guides/pipelines/#conversation-keys).
+Every matching rule fires, in every enabled automation of every project linked
+to the workspace. Within each rule, only the **first matching route** runs.
 
-### More than one automation
+### Choosing channels
 
-Two enabled automations may both have `integrations.slack.mention` rules, for example one per channel, split by `when`. A mention runs only the **first** matching rule: automations in key order, then rules in order. Later matches start nothing; the run page lists them as **also matched**. Publishing or enabling an automation with an `integrations.slack.mention` rule warns when another enabled automation has one too, and the Slack integration card notes it.
+A rule picks its channels with `when`, by channel ID, never by name:
+`equal(r.event.slack.channelId, "C0123456789")`. A rule without a channel
+filter answers in **every channel the bot is in**, including channels used by
+other projects linked to the same workspace. Publishing or enabling warns with
+`AUTOMATION_SLACK_RULE_NO_CHANNEL_FILTER` for each route, and `otherwise`,
+whose `when` never references `event.slack.channelId`; routes to `skip` are
+exempt. It's a warning, so a rule meant to answer everywhere still publishes.
+An empty mention fires with `text: ""`; filter it with `when` if you need to.
+
+### One run per thread
+
+Mention rules take `concurrency` and `conversation` as
+[GitHub rules](#concurrency-and-conversations) do, with the same default,
+`{ max: 3, waiting: 20 }`. Key both by the thread, as in the example:
+
+- **`conversation`** makes a later mention in the thread resume each step's
+  session, so the agent sees the thread's earlier turns.
+- **`concurrency.key`** splits the limit per resolved key, so
+  `{ max: 1, waiting: 10, key: thread }` runs one mention per thread at a
+  time, holds up to 10 behind it, and starts them in order. Threads don't
+  block each other. A mention past `waiting` is recorded as
+  `skipped: concurrency_full`.
+
+### Nothing is posted automatically
+
+Scarn doesn't ack, reply, or report a queued, busy, failed or cancelled run in
+Slack, and posts no ephemeral messages. **A failed or cancelled run is
+silent** unless the pipeline handles it. To ack and answer, add steps that post
+through the project's [Slack connection](/scarn/connections/slack/): see
+[Ack and reply](/scarn/how-to/slack/#ack-and-reply).
+
+A mention that starts nothing is recorded in **Project → Settings →
+Deliveries**, as for [GitHub deliveries](#delivery-diagnostics-and-limits):
+`no_matching_project` when no project links the workspace, `no_rule` when no
+rule matches, and `skipped: concurrency_full` when the thread is full.
 
 ## Push and enable
 

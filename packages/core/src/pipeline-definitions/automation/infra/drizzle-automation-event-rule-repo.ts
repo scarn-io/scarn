@@ -5,23 +5,37 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { automationEventRules } from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import { scheduleConcurrencySchema } from "@scarn/sdk/contracts/automation-document";
+import { readStoredEventRuleConcurrencyKey } from "../contracts/automation-event-rule-stored";
 import type {
   AutomationEventRuleRecord,
   AutomationEventRuleRepo,
 } from "../application/automation-event-rule-repo";
 
+/** A row whose key does not parse is a persistence fault: publish wrote it. */
 const fromRow = (
   row: typeof automationEventRules.$inferSelect,
-): AutomationEventRuleRecord => ({
-  id: parseUuidV7(row.id),
-  automationId: parseUuidV7(row.automationId),
-  key: row.key,
-  event: row.event,
-  concurrency: { max: row.concurrencyMax, waiting: row.concurrencyWaiting },
-  concurrencyGroupKeys: row.concurrencyGroupKeys,
-  removedAt: row.removedAt,
-  createdAt: row.createdAt,
-});
+): AutomationEventRuleRecord => {
+  const concurrencyKey = readStoredEventRuleConcurrencyKey(
+    row.concurrencyKeyJson,
+  );
+  if (!concurrencyKey.success) {
+    throw new PersistenceError(
+      `automation event rule ${row.id} has an unreadable concurrency key: ${concurrencyKey.reason}`,
+      "AUTOMATION_EVENT_RULE_ROW_UNREADABLE",
+    );
+  }
+  return {
+    id: parseUuidV7(row.id),
+    automationId: parseUuidV7(row.automationId),
+    key: row.key,
+    event: row.event,
+    concurrency: { max: row.concurrencyMax, waiting: row.concurrencyWaiting },
+    concurrencyKey: concurrencyKey.value,
+    concurrencyGroupKeys: row.concurrencyGroupKeys,
+    removedAt: row.removedAt,
+    createdAt: row.createdAt,
+  };
+};
 
 const settingsOf = (rule: AutomationEventRuleRecord) => {
   const { max, waiting } = scheduleConcurrencySchema.parse(rule.concurrency);
@@ -29,6 +43,7 @@ const settingsOf = (rule: AutomationEventRuleRecord) => {
     event: rule.event,
     concurrencyMax: max,
     concurrencyWaiting: waiting,
+    concurrencyKeyJson: rule.concurrencyKey,
     concurrencyGroupKeys: [...rule.concurrencyGroupKeys],
     removedAt: rule.removedAt,
   };

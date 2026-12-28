@@ -3,13 +3,15 @@ import { eq } from "drizzle-orm";
 import { runWithBackgroundTaskHost } from "@/lib/background-tasks";
 import { getDb } from "@/lib/db";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
-import { inboundEvents, inboundEventDispatches } from "@/lib/db/schema";
+import { inboundEvents } from "@/lib/db/schema";
 import { createAppContext, type CreateAppContextOverrides } from "@/lib/di";
 import { signSlackRequest } from "@/integrations/slack-events/domain/verify-slack-signature";
 import { SlackInboundEventTestRepo } from "tests/integrations/support/slack-inbound-event-repo";
 import { FetchSlackWebApi } from "@/integrations/slack-api/infra/slack-web-api";
 import { seedSlackInstallation } from "tests/integrations/support/slack-installation-fixture";
-import type { SlackEventOutcome } from "@/integrations/slack-events/domain/slack-inbound-event";
+import type { UuidV7 } from "@/common/contracts/uuid-v7";
+import type { ProjectIntegrationRepo } from "@/integrations/project-integration/application/project-integration-repo";
+import { DrizzleProjectIntegrationRepo } from "@/integrations/project-integration/infra/drizzle-project-integration-repo";
 import {
   FAKE_SLACK_CLIENT_ID,
   FAKE_SLACK_CLIENT_SECRET,
@@ -21,6 +23,18 @@ export const SWEEP_SECRET = "test-slack-events-sweep-token-0123456789abcdef";
 
 const uniqueId = (prefix: string): string =>
   `${prefix}${crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
+
+const mentionRepo = (
+  onMention: (slackInstallationId: UuidV7) => Promise<void>,
+): ProjectIntegrationRepo => {
+  const repo = new DrizzleProjectIntegrationRepo();
+  return Object.assign(Object.create(repo) as ProjectIntegrationRepo, {
+    listSlackByInstallation: async (slackInstallationId: UuidV7) => {
+      await onMention(slackInstallationId);
+      return [];
+    },
+  });
+};
 
 export type SlackEventInput = {
   eventId?: string;
@@ -37,15 +51,11 @@ export type SlackEventInput = {
 export const createSlackEventsHarness = (
   options: {
     configured?: boolean;
-    slackMentionHandler?: {
-      handle(
-        ...args: Parameters<
-          NonNullable<
-            CreateAppContextOverrides["slackMentionHandler"]
-          >["prepare"]
-        >
-      ): Promise<SlackEventOutcome>;
-    };
+    /**
+     * Called when a mention is dispatched, with the workspace's
+     * installation, in place of finding its projects: none are found.
+     */
+    onMention?: (slackInstallationId: UuidV7) => Promise<void>;
     slackApiTimeoutMs?: number;
     objectStore?: CreateAppContextOverrides["objectStore"];
   } = {},
@@ -74,21 +84,8 @@ export const createSlackEventsHarness = (
         ? {}
         : { timeoutMs: options.slackApiTimeoutMs }),
     }),
-    ...(options.slackMentionHandler
-      ? {
-          slackMentionHandler: {
-            prepare: (input) =>
-              Promise.resolve({
-                selected: null,
-                alsoMatched: [],
-                execute: (tx) => {
-                  if (!options.slackMentionHandler)
-                    throw new Error("Missing test handler");
-                  return options.slackMentionHandler.handle(input, tx);
-                },
-              }),
-          },
-        }
+    ...(options.onMention
+      ? { projectIntegrationRepo: mentionRepo(options.onMention) }
       : {}),
     ...(options.objectStore === undefined
       ? {}
@@ -173,19 +170,7 @@ export const createSlackEventsHarness = (
       stored.map(async (row) => {
         const event = await repo.findByEventId(eventId);
         if (!event) throw new Error("Expected the stored Slack event");
-        const dispatches = await getDb()
-          .select()
-          .from(inboundEventDispatches)
-          .where(eq(inboundEventDispatches.inboundEventId, row.id));
-        const alsoMatched = dispatches
-          .filter((d) => d.reason === "not_first_match")
-          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-          .map((d) => d.ruleKey);
-        return {
-          ...row,
-          ...event,
-          alsoMatched: alsoMatched.length ? alsoMatched : null,
-        };
+        return { ...row, ...event };
       }),
     );
   };

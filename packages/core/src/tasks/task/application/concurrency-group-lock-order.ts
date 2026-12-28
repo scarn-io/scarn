@@ -5,10 +5,12 @@
  */
 import type { ConcurrencyGroupKey } from "./task-repo";
 
+/** One mutex per admission scope: `''` for a rule without `concurrency.key`, else the resolved key. */
 export const eventRuleConcurrencyLockKey = (
   projectId: string,
   eventRuleId: string,
-): string => `task-concurrency-event-rule:${projectId}:${eventRuleId}`;
+  scope: string,
+): string => `task-concurrency-event-rule:${projectId}:${eventRuleId}:${scope}`;
 
 /** The advisory lock key of a group instance; step and schedule keys predate the group rows. */
 export const concurrencyGroupLockKey = (group: ConcurrencyGroupKey): string => {
@@ -18,7 +20,11 @@ export const concurrencyGroupLockKey = (group: ConcurrencyGroupKey): string => {
     case "schedule":
       return `task-concurrency-schedule:${group.projectId}:${group.name}`;
     case "event_rule":
-      return eventRuleConcurrencyLockKey(group.projectId, group.name);
+      return eventRuleConcurrencyLockKey(
+        group.projectId,
+        group.name,
+        group.scope,
+      );
     case "named":
       return `task-concurrency-named:${group.projectId}:${group.name}:${group.scope}`;
     case "chat":

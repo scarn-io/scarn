@@ -119,6 +119,16 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
     reason: "snapshot of an external author, read only to show a name",
   },
   {
+    table: "automation_event_rules",
+    columns: ["concurrency_key_json"],
+    status: "tolerant",
+    reader:
+      "pipeline-definitions/automation/contracts/automation-event-rule-stored.ts",
+    fixtures: "pipeline-definitions/automation/fixtures/event-rules",
+    reason:
+      "mirror of the versioned automation document, rewritten on every publish",
+  },
+  {
     table: "projects",
     columns: ["chat_defaults_json"],
     status: "versioned",

@@ -7,10 +7,10 @@ const optionalString = z
   .transform((value) => value ?? null);
 
 /**
- * The fields of a Slack event we keep. Slack sends many more; they are
- * stripped. `tokens_revoked` carries its bot user ids under `tokens.bot`.
+ * The fields of a Slack event processing reads. `tokens_revoked` carries
+ * its bot user ids under `tokens.bot`.
  */
-const slackEventSchema = z
+const slackEventFieldsSchema = z
   .object({
     type: z.string().min(1),
     channel: optionalString,
@@ -22,7 +22,7 @@ const slackEventSchema = z
     event_ts: optionalString,
     tokens: z.object({ bot: z.array(z.string()).nullish() }).nullish(),
   })
-  .transform((event): SlackEventPayload => ({
+  .transform((event): Omit<SlackEventPayload, "raw"> => ({
     type: event.type,
     channel: event.channel,
     ts: event.ts,
@@ -33,6 +33,24 @@ const slackEventSchema = z
     eventTs: event.event_ts,
     revokedBotUserIds: event.tokens?.bot ?? null,
   }));
+
+/** The fields processing reads, and the verified event as Slack sent it (`raw`). */
+const slackEventSchema = z
+  .record(z.string(), z.json())
+  .transform((raw, ctx): SlackEventPayload => {
+    const fields = slackEventFieldsSchema.safeParse(raw);
+    if (!fields.success) {
+      for (const issue of fields.error.issues) {
+        ctx.addIssue({
+          code: "custom",
+          message: issue.message,
+          path: issue.path,
+        });
+      }
+      return z.NEVER;
+    }
+    return { ...fields.data, raw };
+  });
 
 /**
  * The bodies Slack POSTs to the Events API request URL that we act on: the

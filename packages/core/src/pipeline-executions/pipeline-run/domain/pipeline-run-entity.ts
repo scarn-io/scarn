@@ -48,11 +48,9 @@ export type PipelineRunEntityProps = {
   /** The schedule that started and owns the run, with the cron time it runs for. */
   startedByScheduleId?: UuidV7 | null | undefined;
   startedByEventRuleId?: UuidV7 | null | undefined;
+  /** The event rule's admission scope the run counts in; `''` when the rule has no `concurrency.key`. */
+  admissionScope?: string | undefined;
   scheduledFor?: Date | string | null | undefined;
-  /** The Slack thread that owns the run. */
-  startedBySlackThreadId?: UuidV7 | null | undefined;
-  /** Slack's `event_id` of the mention that started the run. */
-  startedBySlackEventId?: string | null | undefined;
   cancelledByUserId?: UuidV7 | null | undefined;
   startedAt?: Date | string | null | undefined;
   completedAt?: Date | string | null | undefined;
@@ -86,9 +84,8 @@ export class PipelineRunEntity {
   public readonly startedByAutomationId: UuidV7 | null;
   public readonly startedByScheduleId: UuidV7 | null;
   public readonly startedByEventRuleId: UuidV7 | null;
+  public readonly admissionScope: string;
   public readonly scheduledFor: Date | null;
-  public readonly startedBySlackThreadId: UuidV7 | null;
-  public readonly startedBySlackEventId: string | null;
   public readonly cancelledByUserId: UuidV7 | null;
   public readonly startedAt: Date | null;
   public readonly completedAt: Date | null;
@@ -120,11 +117,8 @@ export class PipelineRunEntity {
     this.startedByEventRuleId = props.startedByEventRuleId
       ? parseUuidV7(props.startedByEventRuleId)
       : null;
+    this.admissionScope = props.admissionScope ?? "";
     this.scheduledFor = normalizeDate(props.scheduledFor) ?? null;
-    this.startedBySlackThreadId = props.startedBySlackThreadId
-      ? parseUuidV7(props.startedBySlackThreadId)
-      : null;
-    this.startedBySlackEventId = props.startedBySlackEventId ?? null;
     this.cancelledByUserId = props.cancelledByUserId
       ? parseUuidV7(props.cancelledByUserId)
       : null;
@@ -217,9 +211,8 @@ export class PipelineRunEntity {
       startedByAutomationId: this.startedByAutomationId,
       startedByScheduleId: this.startedByScheduleId,
       startedByEventRuleId: this.startedByEventRuleId,
+      admissionScope: this.admissionScope,
       scheduledFor: this.scheduledFor,
-      startedBySlackThreadId: this.startedBySlackThreadId,
-      startedBySlackEventId: this.startedBySlackEventId,
       cancelledByUserId: this.cancelledByUserId,
       startedAt: this.startedAt,
       completedAt: this.completedAt,

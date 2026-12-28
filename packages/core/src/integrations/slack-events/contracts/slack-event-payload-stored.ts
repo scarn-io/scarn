@@ -4,9 +4,10 @@ import type { SlackEventPayload } from "../domain/slack-inbound-event";
 
 /**
  * Read-side schemas for Slack's `inbound_events.payload_json`, one per
- * `schema_version`. The column holds a parsed subset of Slack's event (the
- * fields processing reads), in our own camelCase shape, not the raw event:
- * rows are kept for 30 days and Slack's event carries far more than we use.
+ * `schema_version`. The column holds the fields processing reads, in our
+ * own camelCase shape, and (v2, optional) the verified event as Slack sent
+ * it under `raw`, which mention rules read as `event.payload`. Rows are
+ * kept for 30 days.
  *
  * Structural only; unknown keys are stripped. A breaking change adds a new
  * version, a stored schema, a `vN → vN+1` converter and a fixture under
@@ -40,6 +41,7 @@ const storedSlackEventPayloadV2Schema = storedSlackEventPayloadV1Schema.extend({
   teamId: z.string(),
   slackUserId: nullableString,
   senderName: nullableString,
+  raw: z.record(z.string(), z.json()).optional(),
 });
 
 export type StoredSlackEventPayload = SlackEventPayload & {

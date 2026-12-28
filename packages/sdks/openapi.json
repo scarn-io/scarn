@@ -40400,36 +40400,6 @@
                             },
                             "provider": {
                               "type": "string"
-                            },
-                            "slack": {
-                              "type": "object",
-                              "properties": {
-                                "senderName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "channelId": {
-                                  "type": "string"
-                                },
-                                "channelName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "permalink": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "senderName",
-                                "channelId",
-                                "channelName",
-                                "permalink"
-                              ],
-                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -42775,36 +42745,6 @@
                                   },
                                   "provider": {
                                     "type": "string"
-                                  },
-                                  "slack": {
-                                    "type": "object",
-                                    "properties": {
-                                      "senderName": {
-                                        "type": [
-                                          "string",
-                                          "null"
-                                        ]
-                                      },
-                                      "channelId": {
-                                        "type": "string"
-                                      },
-                                      "channelName": {
-                                        "type": [
-                                          "string",
-                                          "null"
-                                        ]
-                                      },
-                                      "permalink": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "senderName",
-                                      "channelId",
-                                      "channelName",
-                                      "permalink"
-                                    ],
-                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
@@ -83982,7 +83922,7 @@
     "/api/projects/{projectId}/automations/{key}/enable": {
       "post": {
         "operationId": "enableAutomation",
-        "description": "Enables a project automation. `warnings` lists what the author should know but that doesn't fail the enable, e.g. another enabled automation also handles `slack.mention`.",
+        "description": "Enables a project automation. `warnings` lists what the author should know but that doesn't fail the enable, e.g. a `slack.mention` route that doesn't filter by channel.",
         "tags": [
           "Automations"
         ],
@@ -104176,36 +104116,6 @@
                             },
                             "provider": {
                               "type": "string"
-                            },
-                            "slack": {
-                              "type": "object",
-                              "properties": {
-                                "senderName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "channelId": {
-                                  "type": "string"
-                                },
-                                "channelName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "permalink": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "senderName",
-                                "channelId",
-                                "channelName",
-                                "permalink"
-                              ],
-                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -104278,12 +104188,6 @@
                         "type": "string"
                       },
                       "additionalProperties": {}
-                    },
-                    "alsoMatched": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
                     },
                     "visits": {
                       "type": "array",
@@ -104855,7 +104759,6 @@
                     "updatedAt",
                     "input",
                     "output",
-                    "alsoMatched",
                     "visits",
                     "laneGroups",
                     "lanes"
@@ -105795,36 +105698,6 @@
                                   },
                                   "provider": {
                                     "type": "string"
-                                  },
-                                  "slack": {
-                                    "type": "object",
-                                    "properties": {
-                                      "senderName": {
-                                        "type": [
-                                          "string",
-                                          "null"
-                                        ]
-                                      },
-                                      "channelId": {
-                                        "type": "string"
-                                      },
-                                      "channelName": {
-                                        "type": [
-                                          "string",
-                                          "null"
-                                        ]
-                                      },
-                                      "permalink": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "senderName",
-                                      "channelId",
-                                      "channelName",
-                                      "permalink"
-                                    ],
-                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
@@ -106559,36 +106432,6 @@
                             },
                             "provider": {
                               "type": "string"
-                            },
-                            "slack": {
-                              "type": "object",
-                              "properties": {
-                                "senderName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "channelId": {
-                                  "type": "string"
-                                },
-                                "channelName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "permalink": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "senderName",
-                                "channelId",
-                                "channelName",
-                                "permalink"
-                              ],
-                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -106661,12 +106504,6 @@
                         "type": "string"
                       },
                       "additionalProperties": {}
-                    },
-                    "alsoMatched": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
                     },
                     "visits": {
                       "type": "array",
@@ -107238,7 +107075,6 @@
                     "updatedAt",
                     "input",
                     "output",
-                    "alsoMatched",
                     "visits",
                     "laneGroups",
                     "lanes"
@@ -108298,36 +108134,6 @@
                                 },
                                 "provider": {
                                   "type": "string"
-                                },
-                                "slack": {
-                                  "type": "object",
-                                  "properties": {
-                                    "senderName": {
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "channelId": {
-                                      "type": "string"
-                                    },
-                                    "channelName": {
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "permalink": {
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": [
-                                    "senderName",
-                                    "channelId",
-                                    "channelName",
-                                    "permalink"
-                                  ],
-                                  "additionalProperties": false
                                 }
                               },
                               "required": [
@@ -108400,12 +108206,6 @@
                             "type": "string"
                           },
                           "additionalProperties": {}
-                        },
-                        "alsoMatched": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
                         },
                         "visits": {
                           "type": "array",
@@ -108977,7 +108777,6 @@
                         "updatedAt",
                         "input",
                         "output",
-                        "alsoMatched",
                         "visits",
                         "laneGroups",
                         "lanes"
@@ -110565,36 +110364,6 @@
                             },
                             "provider": {
                               "type": "string"
-                            },
-                            "slack": {
-                              "type": "object",
-                              "properties": {
-                                "senderName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "channelId": {
-                                  "type": "string"
-                                },
-                                "channelName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "permalink": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "senderName",
-                                "channelId",
-                                "channelName",
-                                "permalink"
-                              ],
-                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -110667,12 +110436,6 @@
                         "type": "string"
                       },
                       "additionalProperties": {}
-                    },
-                    "alsoMatched": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
                     },
                     "visits": {
                       "type": "array",
@@ -111244,7 +111007,6 @@
                     "updatedAt",
                     "input",
                     "output",
-                    "alsoMatched",
                     "visits",
                     "laneGroups",
                     "lanes"
@@ -112251,36 +112013,6 @@
                                   },
                                   "provider": {
                                     "type": "string"
-                                  },
-                                  "slack": {
-                                    "type": "object",
-                                    "properties": {
-                                      "senderName": {
-                                        "type": [
-                                          "string",
-                                          "null"
-                                        ]
-                                      },
-                                      "channelId": {
-                                        "type": "string"
-                                      },
-                                      "channelName": {
-                                        "type": [
-                                          "string",
-                                          "null"
-                                        ]
-                                      },
-                                      "permalink": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "senderName",
-                                      "channelId",
-                                      "channelName",
-                                      "permalink"
-                                    ],
-                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
@@ -113346,36 +113078,6 @@
                             },
                             "provider": {
                               "type": "string"
-                            },
-                            "slack": {
-                              "type": "object",
-                              "properties": {
-                                "senderName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "channelId": {
-                                  "type": "string"
-                                },
-                                "channelName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "permalink": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "senderName",
-                                "channelId",
-                                "channelName",
-                                "permalink"
-                              ],
-                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -118933,36 +118635,6 @@
                             },
                             "provider": {
                               "type": "string"
-                            },
-                            "slack": {
-                              "type": "object",
-                              "properties": {
-                                "senderName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "channelId": {
-                                  "type": "string"
-                                },
-                                "channelName": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                },
-                                "permalink": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "senderName",
-                                "channelId",
-                                "channelName",
-                                "permalink"
-                              ],
-                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -119035,12 +118707,6 @@
                         "type": "string"
                       },
                       "additionalProperties": {}
-                    },
-                    "alsoMatched": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
                     },
                     "visits": {
                       "type": "array",
@@ -119612,7 +119278,6 @@
                     "updatedAt",
                     "input",
                     "output",
-                    "alsoMatched",
                     "visits",
                     "laneGroups",
                     "lanes"
@@ -161539,60 +161204,11 @@
                               "null"
                             ]
                           },
-                          "channels": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "channelId": {
-                                  "type": "string"
-                                },
-                                "name": {
-                                  "type": "string"
-                                },
-                                "isMember": {
-                                  "type": [
-                                    "boolean",
-                                    "null"
-                                  ]
-                                },
-                                "isPrivate": {
-                                  "type": [
-                                    "boolean",
-                                    "null"
-                                  ]
-                                },
-                                "isArchived": {
-                                  "type": [
-                                    "boolean",
-                                    "null"
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "channelId",
-                                "name",
-                                "isMember",
-                                "isPrivate",
-                                "isArchived"
-                              ],
-                              "additionalProperties": false
-                            }
-                          },
                           "setup": {
                             "type": "object",
                             "properties": {
                               "installed": {
                                 "type": "boolean"
-                              },
-                              "channelsChosen": {
-                                "type": "boolean"
-                              },
-                              "botInChannels": {
-                                "type": [
-                                  "boolean",
-                                  "null"
-                                ]
                               },
                               "firstMentionAccepted": {
                                 "type": [
@@ -161603,8 +161219,6 @@
                             },
                             "required": [
                               "installed",
-                              "channelsChosen",
-                              "botInChannels",
                               "firstMentionAccepted"
                             ],
                             "additionalProperties": false
@@ -161621,7 +161235,6 @@
                           "category",
                           "teamId",
                           "teamName",
-                          "channels",
                           "setup"
                         ],
                         "additionalProperties": false
@@ -165333,614 +164946,7 @@
         "tags": [
           "SlackIntegrations"
         ],
-        "description": "Slack's OAuth redirect back. Checks `state`, exchanges `code`, stores the workspace's installation and connects the project with no channels, then redirects to the app's completion page. 404 when Slack isn't configured."
-      }
-    },
-    "/api/projects/{projectId}/integrations/slack/channels": {
-      "get": {
-        "operationId": "listSlackChannels",
-        "tags": [
-          "SlackIntegrations"
-        ],
-        "description": "The channels the Slack integration's picker offers: public channels plus private channels the bot is in, not archived. `mappedElsewhere` marks channels another project listens in. `integrationId` picks the integration; without it, the project's Slack integration. Requires `integrations:write`. 409 when the app was removed from the workspace; 404 when Slack isn't configured.",
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "integrationId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Response for status 200",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "teamId": {
-                      "type": "string"
-                    },
-                    "channels": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "channelId": {
-                            "type": "string"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "isMember": {
-                            "type": "boolean"
-                          },
-                          "isPrivate": {
-                            "type": "boolean"
-                          },
-                          "isArchived": {
-                            "type": "boolean"
-                          },
-                          "mappedElsewhere": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "channelId",
-                          "name",
-                          "isMember",
-                          "isPrivate",
-                          "isArchived",
-                          "mappedElsewhere"
-                        ],
-                        "additionalProperties": false
-                      }
-                    }
-                  },
-                  "required": [
-                    "teamId",
-                    "channels"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Response for status 401",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Response for status 403",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Response for status 404",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Response for status 409",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Response for status 422",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Response for status 500",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
+        "description": "Slack's OAuth redirect back. Checks `state`, exchanges `code`, stores the workspace's installation and connects the project to the workspace, then redirects to the app's completion page. 404 when Slack isn't configured."
       }
     },
     "/api/projects/{projectId}/integrations/{integrationId}/slack": {
@@ -165949,7 +164955,7 @@
         "tags": [
           "SlackIntegrations"
         ],
-        "description": "The Slack integration with each channel's live state from Slack (`isMember`, `isPrivate`, `isArchived`; `setup.botInChannels`), and `handlingAutomations`, the project's automations whose latest version has a `slack.mention` rule (enabled or not, in key order: a mention starts the first enabled one whose rule matches). Requires `integrations:read`. 404 when Slack isn't configured.",
+        "description": "The Slack integration with its linked workspace, and `handlingAutomations`, the project's automations whose latest version has an `integrations.slack.mention` rule (enabled or not, in key order: every enabled one whose rule matches a mention fires). Requires `integrations:read`. 404 when Slack isn't configured.",
         "parameters": [
           {
             "name": "projectId",
@@ -166027,60 +165033,11 @@
                             "null"
                           ]
                         },
-                        "channels": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "channelId": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              },
-                              "isMember": {
-                                "type": [
-                                  "boolean",
-                                  "null"
-                                ]
-                              },
-                              "isPrivate": {
-                                "type": [
-                                  "boolean",
-                                  "null"
-                                ]
-                              },
-                              "isArchived": {
-                                "type": [
-                                  "boolean",
-                                  "null"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "channelId",
-                              "name",
-                              "isMember",
-                              "isPrivate",
-                              "isArchived"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
                         "setup": {
                           "type": "object",
                           "properties": {
                             "installed": {
                               "type": "boolean"
-                            },
-                            "channelsChosen": {
-                              "type": "boolean"
-                            },
-                            "botInChannels": {
-                              "type": [
-                                "boolean",
-                                "null"
-                              ]
                             },
                             "firstMentionAccepted": {
                               "type": [
@@ -166091,8 +165048,6 @@
                           },
                           "required": [
                             "installed",
-                            "channelsChosen",
-                            "botInChannels",
                             "firstMentionAccepted"
                           ],
                           "additionalProperties": false
@@ -166109,7 +165064,6 @@
                         "category",
                         "teamId",
                         "teamName",
-                        "channels",
                         "setup"
                       ],
                       "additionalProperties": false
@@ -166330,871 +165284,6 @@
           },
           "404": {
             "description": "Response for status 404",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Response for status 422",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Response for status 500",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "operationId": "updateSlackIntegration",
-        "tags": [
-          "SlackIntegrations"
-        ],
-        "description": "Replaces the Slack integration's channels (the whole list; `join: true` joins a public channel now, a failure is reported in `joins` with Slack's reason). Requires `integrations:write`. 409 `SLACK_CHANNEL_ALREADY_MAPPED` when another project listens in a channel (`meta.project` names it only to its members); 422 when a channel can't be found.",
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "integrationId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "channels": {
-                    "maxItems": 100,
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "channelId": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 64
-                        },
-                        "join": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "channelId"
-                      ],
-                      "additionalProperties": false
-                    }
-                  }
-                },
-                "required": [
-                  "channels"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "channels": {
-                    "maxItems": 100,
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "channelId": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 64
-                        },
-                        "join": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "channelId"
-                      ],
-                      "additionalProperties": false
-                    }
-                  }
-                },
-                "required": [
-                  "channels"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "channels": {
-                    "maxItems": 100,
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "channelId": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 64
-                        },
-                        "join": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "channelId"
-                      ],
-                      "additionalProperties": false
-                    }
-                  }
-                },
-                "required": [
-                  "channels"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Response for status 200",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "integration": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "projectId": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": [
-                            "active",
-                            "paused",
-                            "error"
-                          ]
-                        },
-                        "lastError": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                        },
-                        "kind": {
-                          "type": "string",
-                          "const": "slack"
-                        },
-                        "category": {
-                          "type": "string",
-                          "const": "chat"
-                        },
-                        "teamId": {
-                          "type": "string"
-                        },
-                        "teamName": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "channels": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "channelId": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              },
-                              "isMember": {
-                                "type": [
-                                  "boolean",
-                                  "null"
-                                ]
-                              },
-                              "isPrivate": {
-                                "type": [
-                                  "boolean",
-                                  "null"
-                                ]
-                              },
-                              "isArchived": {
-                                "type": [
-                                  "boolean",
-                                  "null"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "channelId",
-                              "name",
-                              "isMember",
-                              "isPrivate",
-                              "isArchived"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "setup": {
-                          "type": "object",
-                          "properties": {
-                            "installed": {
-                              "type": "boolean"
-                            },
-                            "channelsChosen": {
-                              "type": "boolean"
-                            },
-                            "botInChannels": {
-                              "type": [
-                                "boolean",
-                                "null"
-                              ]
-                            },
-                            "firstMentionAccepted": {
-                              "type": [
-                                "boolean",
-                                "null"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "installed",
-                            "channelsChosen",
-                            "botInChannels",
-                            "firstMentionAccepted"
-                          ],
-                          "additionalProperties": false
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "projectId",
-                        "status",
-                        "lastError",
-                        "createdAt",
-                        "updatedAt",
-                        "kind",
-                        "category",
-                        "teamId",
-                        "teamName",
-                        "channels",
-                        "setup"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "handlingAutomations": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "key": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "enabled": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "key",
-                          "title",
-                          "enabled"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "joins": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "channelId": {
-                            "type": "string"
-                          },
-                          "joined": {
-                            "type": "boolean"
-                          },
-                          "reason": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "channelId",
-                          "joined",
-                          "reason"
-                        ],
-                        "additionalProperties": false
-                      }
-                    }
-                  },
-                  "required": [
-                    "integration",
-                    "handlingAutomations",
-                    "joins"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Response for status 401",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Response for status 403",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Response for status 404",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "instance": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          },
-                          "summary": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "path",
-                          "message"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "failures": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "code"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "title",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Response for status 409",
             "content": {
               "application/json": {
                 "schema": {

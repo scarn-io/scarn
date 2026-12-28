@@ -62,7 +62,7 @@ import {
 export type TaskAndAdvanceDeps = AdvancePipelineRunDeps &
   RunCompletionReportingDeps &
   SessionCleanupDeps & {
-    /** Kicked after a Task operation commits, for the Slack replies it enqueued. */
+    /** Kicked after a Task operation commits, for the messages it enqueued. */
     outbox: Pick<Outbox, "kickAfterCommit">;
   };
 

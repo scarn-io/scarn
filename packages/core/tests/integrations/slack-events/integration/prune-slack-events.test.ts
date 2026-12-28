@@ -31,6 +31,7 @@ const seedEvent = async (
     .values({
       id: createUuidV7(),
       externalId: eventId,
+      source: "slack",
       type: "app_mention",
       schemaVersion: 1,
       payloadJson: { type: "app_mention" },

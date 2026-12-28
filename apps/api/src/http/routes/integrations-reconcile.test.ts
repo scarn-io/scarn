@@ -26,8 +26,6 @@ const fakeProjectIntegrationRepo: ProjectIntegrationRepo = {
   listByProjectId: notImplemented,
   findByInstallationId: notImplemented,
   listSlackByInstallation: notImplemented,
-  listSlackChannelMappings: notImplemented,
-  findSlackByChannel: notImplemented,
   listActive: () => Promise.resolve([]),
   delete: notImplemented,
   deleteByInstallationId: notImplemented,
@@ -107,7 +105,7 @@ describe("POST /internal/integrations/reconcile", () => {
     const slack = SlackProjectIntegration.create({
       projectId: createUuidV7(),
       installationRef: createUuidV7(),
-      scope: { teamId: "T1", channels: [{ channelId: "C1", name: "eng" }] },
+      scope: { teamId: "T1" },
     });
     const app = buildApp(
       createAppContext({

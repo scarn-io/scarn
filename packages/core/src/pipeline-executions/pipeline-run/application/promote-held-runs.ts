@@ -37,8 +37,8 @@ export const promoteNext = async (
 };
 
 /**
- * Schedules and Slack threads promote synchronously (ADR 0026). Event rules
- * enqueue a durable wakeup instead, so the scheduler acquires their owner
+ * Schedules promote synchronously (ADR 0026). Event rules, Slack mentions
+ * included, enqueue a durable wakeup instead, so the scheduler acquires their owner
  * mutex before any conversation/group locks. Deps are deferred to avoid a
  * cycle through the run-ended port.
  */
@@ -53,7 +53,11 @@ export const promoteHeldRunsPort = (
     const owner = ownerOf(run);
     if (owner && "eventRuleId" in owner && eventOwnerWakeup) {
       await eventOwnerWakeup(
-        { projectId: run.projectId, eventRuleId: owner.eventRuleId },
+        {
+          projectId: run.projectId,
+          eventRuleId: owner.eventRuleId,
+          scope: owner.scope,
+        },
         tx,
       );
       return noRunEndedEffects();

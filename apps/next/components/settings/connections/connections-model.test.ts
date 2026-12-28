@@ -113,7 +113,7 @@ describe("Slack and import-only services", () => {
       ...ready,
       id: fixtureId(6),
       teamName: "Other",
-      setup: { ...ready.setup, channelsChosen: false },
+      status: "error" as const,
     };
     const row = service(
       input({

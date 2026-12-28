@@ -89,7 +89,6 @@ export {
 } from "../entities/bitbucket-project-integration-entity";
 export {
   SlackProjectIntegration,
-  type SlackChannelRef,
   type SlackProjectIntegrationScope,
   type SlackProjectIntegrationProps,
   type CreateSlackProjectIntegrationProps,

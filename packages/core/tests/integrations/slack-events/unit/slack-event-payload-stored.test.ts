@@ -137,28 +137,41 @@ describe("readStoredSlackEventPayload", () => {
     ).toBe(false);
   });
 
-  test("what the route stores matches the fixture's shape", () => {
+  test("what the route stores matches the fixture's shape, with the raw event", () => {
+    const raw = {
+      type: "app_mention",
+      channel: "C0EXAMPLE1",
+      ts: "1765300000.000100",
+      thread_ts: "1765299000.000050",
+      text: "<@U0SCARN> please summarise the open bugs",
+      user: "U0EXAMPLE2",
+      event_ts: "1765300000.000100",
+      blocks: [{ type: "rich_text" }],
+    };
     const parsed = parseSlackEventBody(
       JSON.stringify({
         type: "event_callback",
         team_id: "T0EXAMPLE",
         event_id: "Ev0EXAMPLE",
-        event: {
-          type: "app_mention",
-          channel: "C0EXAMPLE1",
-          ts: "1765300000.000100",
-          thread_ts: "1765299000.000050",
-          text: "<@U0SCARN> please summarise the open bugs",
-          user: "U0EXAMPLE2",
-          event_ts: "1765300000.000100",
-          blocks: [{ type: "rich_text" }],
-        },
+        event: raw,
       }),
     );
     expect(
       parsed.kind === "envelope" &&
         parsed.envelope.type === "event_callback" &&
         parsed.envelope.event,
-    ).toEqual(expectedV1);
+    ).toEqual({ ...expectedV1, raw });
+  });
+
+  test("reads a v2 row's raw event when it has one", () => {
+    const raw = { type: "app_mention", blocks: [{ type: "rich_text" }] };
+    const read = readStoredSlackEventPayload(2, {
+      payloadJson: { ...v2AppMention.payloadJson, raw },
+    });
+    expect(read.success && read.value.raw).toEqual(raw);
+    const without = readStoredSlackEventPayload(2, {
+      payloadJson: v2AppMention.payloadJson,
+    });
+    expect(without.success && "raw" in without.value).toBe(false);
   });
 });

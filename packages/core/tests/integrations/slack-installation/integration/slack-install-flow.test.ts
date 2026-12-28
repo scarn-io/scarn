@@ -3,7 +3,7 @@
  * through the API and `FakeSlack`: `GET /integrations/slack/install` signs a
  * single-use `state`, `GET /integrations/slack/callback` checks it before
  * exchanging the code, stores one installation per workspace (encrypted
- * token) and connects the project with no channels. Every Slack route is
+ * token) and connects the project to the workspace. Every Slack route is
  * 404 when Slack isn't configured.
  */
 import { afterAll, describe, expect } from "bun:test";
@@ -47,7 +47,7 @@ const slackRowsFor = async (projectId: string) =>
 
 describe("Slack install flow", () => {
   concurrentTest(
-    "the round trip stores one encrypted installation and one integration with no channels",
+    "the round trip stores one encrypted installation and one integration for the workspace",
     async () => {
       const h = harness();
       const owner = await h.user("owner");
@@ -96,11 +96,8 @@ describe("Slack install flow", () => {
         kind: "slack",
         teamId: h.slack.teamId,
         teamName: "Fake Team",
-        channels: [],
         setup: {
           installed: true,
-          channelsChosen: false,
-          botInChannels: null,
           firstMentionAccepted: false,
         },
       });
@@ -145,11 +142,6 @@ describe("Slack install flow", () => {
         { intent: "connect", new_installation: false },
         { intent: "reconnect", new_installation: false },
       ]);
-
-      const channels = await h.apiClient.api
-        .projects({ projectId: second })
-        .integrations.slack.channels.get({ headers: owner.authHeaders });
-      expect(channels.error).toBeNull();
     },
   );
 
@@ -289,20 +281,9 @@ describe("Slack install flow", () => {
           .status,
       ).toBe(404);
       const project = h.apiClient.api.projects({ projectId });
-      expect(
-        (
-          await project.integrations.slack.channels.get({
-            headers: owner.authHeaders,
-          })
-        ).error?.status,
-      ).toBe(404);
       const item = project.integrations({ integrationId }).slack;
       expect(
         (await item.get({ headers: owner.authHeaders })).error?.status,
-      ).toBe(404);
-      expect(
-        (await item.patch({ channels: [] }, { headers: owner.authHeaders }))
-          .error?.status,
       ).toBe(404);
     },
   );

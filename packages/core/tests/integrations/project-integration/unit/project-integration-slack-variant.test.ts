@@ -12,16 +12,11 @@ import { CoreValidationError } from "@/lib/errors";
 const projectId = parseUuidV7("0196917c-532c-75aa-b7d5-0a84b71a1f02");
 const installationRef = "0196917c-532c-75aa-b7d5-0a84b71a1f99";
 
-const slack = (
-  channels = [
-    { channelId: "C0EXAMPLE1", name: "eng-help" },
-    { channelId: "C0EXAMPLE2", name: "support" },
-  ],
-) =>
+const slack = (teamId = "T0EXAMPLE1") =>
   SlackProjectIntegration.create({
     projectId,
     installationRef,
-    scope: { teamId: "T0EXAMPLE1", channels },
+    scope: { teamId },
   });
 
 const errorCode = (fn: () => unknown): string | null => {
@@ -56,22 +51,19 @@ describe("SlackProjectIntegration", () => {
       kind: "slack",
       projectId,
       installationRef,
-      scope: { teamId: "T0EXAMPLE1", channels: [] },
+      scope: { teamId: "T0EXAMPLE1" },
     });
     expect(integration.kind).toBe("slack");
   });
 
-  test("create trims ids and requires a team and an installation", () => {
-    const integration = slack([{ channelId: " C0EXAMPLE1 ", name: " eng " }]);
-    expect(integration.scope.channels).toEqual([
-      { channelId: "C0EXAMPLE1", name: "eng" },
-    ]);
+  test("create trims the team and requires a team and an installation", () => {
+    expect(slack(" T0EXAMPLE1 ").scope).toEqual({ teamId: "T0EXAMPLE1" });
     expect(
       errorCode(() =>
         SlackProjectIntegration.create({
           projectId,
           installationRef,
-          scope: { teamId: " ", channels: [] },
+          scope: { teamId: " " },
         }),
       ),
     ).toBe("PROJECT_INTEGRATION_SLACK_TEAM_REQUIRED");
@@ -80,39 +72,10 @@ describe("SlackProjectIntegration", () => {
         SlackProjectIntegration.create({
           projectId,
           installationRef: " ",
-          scope: { teamId: "T0EXAMPLE1", channels: [] },
+          scope: { teamId: "T0EXAMPLE1" },
         }),
       ),
     ).toBe("PROJECT_INTEGRATION_INSTALLATION_REQUIRED");
-  });
-
-  test("withChannels replaces the channels and keeps the team", () => {
-    const integration = slack();
-    const next = integration.withChannels([
-      { channelId: "C0EXAMPLE3", name: "ops" },
-    ]);
-    expect(next).toBeInstanceOf(SlackProjectIntegration);
-    expect(next.id).toBe(integration.id);
-    expect(next.scope).toEqual({
-      teamId: "T0EXAMPLE1",
-      channels: [{ channelId: "C0EXAMPLE3", name: "ops" }],
-    });
-    expect(integration.scope.channels).toHaveLength(2);
-  });
-
-  test("withChannels allows no channels and rejects duplicates and blank ids", () => {
-    expect(slack().withChannels([]).scope.channels).toEqual([]);
-    expect(
-      errorCode(() =>
-        slack().withChannels([
-          { channelId: "C0EXAMPLE1", name: "a" },
-          { channelId: "C0EXAMPLE1", name: "b" },
-        ]),
-      ),
-    ).toBe("PROJECT_INTEGRATION_SLACK_CHANNEL_DUPLICATE");
-    expect(
-      errorCode(() => slack().withChannels([{ channelId: " ", name: "a" }])),
-    ).toBe("PROJECT_INTEGRATION_SLACK_CHANNEL_INVALID");
   });
 
   test("round-trips through the flat row", () => {
@@ -122,6 +85,7 @@ describe("SlackProjectIntegration", () => {
       kind: "slack",
       installationId: null,
       slackInstallationId: installationRef,
+      externalScopeJson: { teamId: "T0EXAMPLE1" },
       lastSyncedAt: null,
       firstSyncHorizonDays: null,
     });

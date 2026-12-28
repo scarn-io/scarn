@@ -359,37 +359,7 @@ describe("TaskPage", () => {
     );
   });
 
-  test("a Slack chat names its sender and channel and links to the thread", async () => {
-    const permalink =
-      "https://app.slack.com/client/T1/C1/thread/C1-1700000000.000100";
-    api.taskDetail = buildTask({
-      status: "running",
-      workItem: null,
-      startedBy: {
-        kind: "integration",
-        integrationId: parseUuidV7("019e9a92-b432-73e8-9341-3519156fa931"),
-        provider: "slack",
-        slack: {
-          senderName: "Dana",
-          channelId: "C1",
-          channelName: "support",
-          permalink,
-        },
-      },
-    });
-    const view = await renderPage();
-
-    expect(view.getByTestId("task-started-by").textContent).toBe(
-      "Started from Slack by Dana in #support",
-    );
-    expect(
-      view
-        .getByRole("link", { name: "Started from Slack" })
-        .getAttribute("href"),
-    ).toBe(permalink);
-  });
-
-  test("an integration Task without Slack details reads its provider", async () => {
+  test("an integration Task reads its provider", async () => {
     api.taskDetail = buildTask({
       workItem: null,
       startedBy: {

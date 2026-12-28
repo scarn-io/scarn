@@ -31,7 +31,7 @@ import {
   checkScheduleLimit,
   rescheduleAutomationSchedules,
 } from "./automation-schedules";
-import { slackMentionOverlapWarnings } from "./slack-mention-checks";
+import { slackMentionChannelFilterWarnings } from "./slack-mention-checks";
 import type { LibraryPackageInfo } from "../../setup/application/library-package-info";
 import { loadSetupOwners } from "../../setup/application/setup-owners";
 import type { SetupRepo } from "../../setup/application/setup-repo";
@@ -158,8 +158,8 @@ export const enableAutomation = async (
  * records the caller as who enabled it and makes the automation's schedules
  * due at their next cron time, with no backfill, and fails when the project would go over its schedule limit.
  * Disabling leaves the schedules as they are; the tick skips them.
- * Enabling an automation with a `slack.mention` rule warns about every other
- * enabled automation that has one too (decision 20); disabling never warns.
+ * Enabling an automation warns about each `slack.mention` route that doesn't
+ * filter by channel; disabling never warns.
  */
 export const setAutomationEnabled = async (
   input: SetAutomationEnabledInput,
@@ -214,15 +214,10 @@ export const setAutomationEnabled = async (
     );
     return Result.ok({
       ...automationToContract({ automation: updated, latestVersion }),
-      warnings: enabled
-        ? await slackMentionOverlapWarnings(
-            projectId,
-            key,
-            latestVersion?.document,
-            automationRepo,
-            tx,
-          )
-        : [],
+      warnings:
+        enabled && latestVersion
+          ? slackMentionChannelFilterWarnings(latestVersion.document)
+          : [],
     });
   };
   return dbExecutor

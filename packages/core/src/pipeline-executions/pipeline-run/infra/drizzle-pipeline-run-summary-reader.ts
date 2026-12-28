@@ -111,7 +111,6 @@ const runColumns = {
   errorMessage: errorField(pipelineRuns.errorJson, "message"),
   triggeredByUserId: pipelineRuns.triggeredByUserId,
   startedByAutomationId: pipelineRuns.startedByAutomationId,
-  startedBySlackThreadId: pipelineRuns.startedBySlackThreadId,
   cancelledByUserId: pipelineRuns.cancelledByUserId,
   startedAt: pipelineRuns.startedAt,
   completedAt: pipelineRuns.completedAt,
@@ -130,7 +129,6 @@ type RunRow = Pick<
   | "endNodeId"
   | "triggeredByUserId"
   | "startedByAutomationId"
-  | "startedBySlackThreadId"
   | "cancelledByUserId"
   | "startedAt"
   | "completedAt"
@@ -152,7 +150,6 @@ const toRecord = (
   error: errorOf(row),
   triggeredByUserId: nullableId(row.triggeredByUserId),
   startedByAutomationId: nullableId(row.startedByAutomationId),
-  startedBySlackThreadId: nullableId(row.startedBySlackThreadId),
   cancelledByUserId: nullableId(row.cancelledByUserId),
   startedAt: row.startedAt,
   completedAt: row.completedAt,

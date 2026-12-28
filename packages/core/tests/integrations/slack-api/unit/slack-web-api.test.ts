@@ -38,20 +38,6 @@ const failureOf = async (promise: Promise<unknown>): Promise<SlackApiError> => {
 
 beforeEach(() => {
   slack = new FakeSlack().start();
-  slack.addChannel({
-    id: "C1",
-    name: "general",
-    members: [FAKE_SLACK_BOT_USER_ID, "U1"],
-  });
-  slack.addChannel({ id: "C2", name: "random" });
-  slack.addChannel({
-    id: "G1",
-    name: "secret",
-    isPrivate: true,
-    members: [FAKE_SLACK_BOT_USER_ID],
-  });
-  slack.addChannel({ id: "C3", name: "old", isArchived: true });
-  slack.addUser({ id: "U1", displayName: "ada", realName: "Ada Lovelace" });
   logLines = [];
   api = new FetchSlackWebApi({
     baseUrl: slack.baseUrl,
@@ -66,24 +52,18 @@ afterEach(async () => {
 
 describe("FetchSlackWebApi requests", () => {
   test("sends the bot token as a bearer header and the params as a form", async () => {
-    const posted = await api.postMessage(token, {
-      channel: "C1",
-      text: "hello",
-      threadTs: "1.000001",
-      blocks: [{ type: "section" }],
+    await api.appsUninstall(token, {
+      clientId: FAKE_SLACK_CLIENT_ID,
+      clientSecret: FAKE_SLACK_CLIENT_SECRET,
     });
 
-    expect(posted.channel).toBe("C1");
-    expect(posted.ts).toBe(slack.messages[0]?.ts ?? "");
-    const [call] = slack.callsTo("chat.postMessage");
+    const [call] = slack.callsTo("apps.uninstall");
     expect(call?.bearerToken).toBe(token);
     expect(call?.params).toEqual({
-      channel: "C1",
-      text: "hello",
-      thread_ts: "1.000001",
-      blocks: JSON.stringify([{ type: "section" }]),
+      client_id: FAKE_SLACK_CLIENT_ID,
+      client_secret: FAKE_SLACK_CLIENT_SECRET,
     });
-    expect(slack.messages[0]?.threadTs).toBe("1.000001");
+    expect(slack.uninstalled).toBe(true);
   });
 
   test("exchanges an OAuth code with the client credentials as Basic auth", async () => {
@@ -110,107 +90,39 @@ describe("FetchSlackWebApi requests", () => {
     });
   });
 
-  test("reads auth.test, users.info, reactions and channel joins", async () => {
+  test("reads auth.test", async () => {
     expect(await api.authTest(token)).toMatchObject({
       teamId: FAKE_SLACK_TEAM_ID,
       userId: FAKE_SLACK_BOT_USER_ID,
-    });
-    expect(await api.userInfo(token, "U1")).toEqual({
-      id: "U1",
-      displayName: "ada",
-      realName: "Ada Lovelace",
-      isBot: false,
-      deleted: false,
-    });
-    await api.addReaction(token, {
-      channel: "C1",
-      timestamp: "1.000001",
-      name: "eyes",
-    });
-    expect(slack.reactions).toHaveLength(1);
-    expect(await api.joinConversation(token, "C2")).toMatchObject({
-      id: "C2",
-      isMember: true,
-    });
-    expect(await api.conversationInfo(token, "G1")).toEqual({
-      id: "G1",
-      name: "secret",
-      isPrivate: true,
-      isMember: true,
-      isArchived: false,
-    });
-    const ephemeral = await api.postEphemeral(token, {
-      channel: "C1",
-      user: "U1",
-      text: "hi",
-    });
-    expect(ephemeral.messageTs).toBe(slack.messages.at(-1)?.ts ?? "");
-  });
-
-  test("pages conversations.list through cursors", async () => {
-    const first = await api.listConversations(token);
-    expect(first.channels.map((channel) => channel.id)).toEqual(["C1", "C2"]);
-    expect(first.nextCursor).not.toBeNull();
-
-    const second = await api.listConversations(token, {
-      cursor: first.nextCursor ?? undefined,
-    });
-    expect(second).toEqual({
-      channels: [
-        {
-          id: "G1",
-          name: "secret",
-          isPrivate: true,
-          isMember: true,
-          isArchived: false,
-        },
-      ],
-      nextCursor: null,
-    });
-    expect(slack.callsTo("conversations.list")[1]?.params).toMatchObject({
-      cursor: first.nextCursor ?? "",
-      types: "public_channel,private_channel",
-      exclude_archived: "true",
     });
   });
 });
 
 describe("FetchSlackWebApi errors", () => {
-  test.each([
-    "invalid_auth",
-    "account_inactive",
-    "token_revoked",
-    "not_in_channel",
-    "channel_not_found",
-    "is_archived",
-    "already_reacted",
-    "method_not_supported_for_channel_type",
-    "restricted_action",
-  ] as const)("maps Slack's ok:false %s to its code", async (error) => {
-    slack.failNext("chat.postMessage", { kind: "slack_error", error });
+  test.each(["invalid_auth", "account_inactive", "token_revoked"] as const)(
+    "maps Slack's ok:false %s to its code",
+    async (error) => {
+      slack.failNext("auth.test", { kind: "slack_error", error });
 
-    const failure = await failureOf(
-      api.postMessage(token, { channel: "C1", text: "x" }),
-    );
+      const failure = await failureOf(api.authTest(token));
 
-    expect(failure.failure).toEqual({
-      kind: "slack_error",
-      code: error,
-      rawError: error,
-    });
-    expect(failure.code).toBe(error);
-    expect(failure.method).toBe("chat.postMessage");
-  });
+      expect(failure.failure).toEqual({
+        kind: "slack_error",
+        code: error,
+        rawError: error,
+      });
+      expect(failure.code).toBe(error);
+      expect(failure.method).toBe("auth.test");
+    },
+  );
 
   test("maps an unlisted Slack error to unknown and keeps the raw string", async () => {
-    slack.failNext("reactions.add", {
+    slack.failNext("auth.test", {
       kind: "slack_error",
       error: "brand_new_error",
     });
 
-    const failure = await failureOf(
-      api.addReaction(token, { channel: "C1", timestamp: "1.1", name: "eyes" }),
-    );
+    const failure = await failureOf(api.authTest(token));
 
     expect(failure.failure).toEqual({
       kind: "slack_error",
@@ -221,13 +133,6 @@ describe("FetchSlackWebApi errors", () => {
   });
 
   test("maps the fake's own ok:false answers", async () => {
-    expect(
-      (await failureOf(api.postMessage(token, { channel: "C2", text: "x" })))
-        .code,
-    ).toBe("not_in_channel");
-    expect((await failureOf(api.joinConversation(token, "G1"))).code).toBe(
-      "method_not_supported_for_channel_type",
-    );
     expect((await failureOf(api.authTest("xoxb-wrong"))).isAuthLost).toBe(true);
     expect(
       (
@@ -244,22 +149,19 @@ describe("FetchSlackWebApi errors", () => {
   });
 
   test("surfaces Retry-After on a 429 as retryAfterMs without retrying", async () => {
-    slack.failNext("chat.postMessage", {
+    slack.failNext("auth.test", {
       kind: "rate_limited",
       retryAfterSeconds: 7,
     });
 
-    const failure = await failureOf(
-      api.postMessage(token, { channel: "C1", text: "x" }),
-    );
+    const failure = await failureOf(api.authTest(token));
 
     expect(failure.failure).toEqual({
       kind: "rate_limited",
       retryAfterMs: 7000,
     });
     expect(failure.retryAfterMs).toBe(7000);
-    expect(slack.callsTo("chat.postMessage")).toHaveLength(1);
-    expect(slack.messages).toHaveLength(0);
+    expect(slack.callsTo("auth.test")).toHaveLength(1);
   });
 
   test("reads a 429 without a usable Retry-After as null", async () => {
@@ -284,11 +186,9 @@ describe("FetchSlackWebApi errors", () => {
   });
 
   test("maps a 5xx to server_error that may have been delivered", async () => {
-    slack.failNext("chat.postMessage", { kind: "server_error", status: 503 });
+    slack.failNext("auth.test", { kind: "server_error", status: 503 });
 
-    const failure = await failureOf(
-      api.postMessage(token, { channel: "C1", text: "x" }),
-    );
+    const failure = await failureOf(api.authTest(token));
 
     expect(failure.failure).toEqual({
       kind: "server_error",
@@ -312,12 +212,10 @@ describe("FetchSlackWebApi errors", () => {
   });
 
   test("times out a hung request as an unknown-outcome timeout", async () => {
-    slack.failNext("chat.postMessage", { kind: "hang" });
+    slack.failNext("auth.test", { kind: "hang" });
 
     const startedAt = performance.now();
-    const failure = await failureOf(
-      api.postMessage(token, { channel: "C1", text: "x" }),
-    );
+    const failure = await failureOf(api.authTest(token));
 
     expect(failure.failure).toEqual({ kind: "timeout", maybeDelivered: true });
     expect(performance.now() - startedAt).toBeLessThan(2000);
@@ -339,21 +237,18 @@ describe("FetchSlackWebApi errors", () => {
 });
 
 describe("FetchSlackWebApi secrecy", () => {
-  test("keeps the token and the message body out of errors and logs", async () => {
-    slack.failNext("chat.postMessage", {
+  test("keeps the token out of errors and logs", async () => {
+    slack.failNext("auth.test", {
       kind: "slack_error",
       error: "brand_new_error",
     });
-    slack.failNext("chat.postMessage", { kind: "server_error" });
-    slack.failNext("chat.postMessage", { kind: "rate_limited" });
-    slack.failNext("chat.postMessage", { kind: "hang" });
-    const text = "a very private message body";
+    slack.failNext("auth.test", { kind: "server_error" });
+    slack.failNext("auth.test", { kind: "rate_limited" });
+    slack.failNext("auth.test", { kind: "hang" });
 
     const failures: SlackApiError[] = [];
     for (let i = 0; i < 4; i++) {
-      failures.push(
-        await failureOf(api.postMessage(token, { channel: "C1", text })),
-      );
+      failures.push(await failureOf(api.authTest(token)));
     }
 
     expect(logLines).toHaveLength(4);
@@ -364,10 +259,9 @@ describe("FetchSlackWebApi secrecy", () => {
       ...logLines,
     ]) {
       expect(output).not.toContain(token);
-      expect(output).not.toContain(text);
     }
     expect(JSON.parse(logLines[0] ?? "{}")).toMatchObject({
-      slackMethod: "chat.postMessage",
+      slackMethod: "auth.test",
       status: 200,
       failure: "slack_error",
       code: "unknown",

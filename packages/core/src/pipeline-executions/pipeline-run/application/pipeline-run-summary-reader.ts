@@ -38,7 +38,6 @@ export type PipelineRunSummaryRecord = {
   error: PipelineRunSummaryError | null;
   triggeredByUserId: UuidV7 | null;
   startedByAutomationId: UuidV7 | null;
-  startedBySlackThreadId: UuidV7 | null;
   cancelledByUserId: UuidV7 | null;
   startedAt: Date | null;
   completedAt: Date | null;

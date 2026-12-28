@@ -22,9 +22,9 @@ const USAGE_METER = /"app"\."usage_meters"/i;
 const USAGE_METER_LOCK =
   /^select [\s\S]* from "app"\."usage_meters"[\s\S]*for update$/i;
 const EVENT_TASK_OWNERS_WAITING_IN_GROUP =
-  /^select distinct "app"\."tasks"\."project_id", "app"\."tasks"\."started_by_event_rule_id" from "app"\."tasks" inner join "app"\."task_concurrency_groups"[\s\S]*"tasks"\."status" = \$1[\s\S]*"tasks"\."pipeline_run_id" is null[\s\S]*"task_concurrency_groups"\."concurrency_group_id" = \$2[\s\S]*"task_concurrency_groups"\."scope" = \$3/i;
+  /^select distinct "app"\."tasks"\."project_id", "app"\."tasks"\."started_by_event_rule_id", \([\s\S]*?"concurrency_groups"\."kind" = 'event_rule'[\s\S]*?\) from "app"\."tasks" inner join "app"\."task_concurrency_groups"[\s\S]*"tasks"\."status" = \$1[\s\S]*"tasks"\."pipeline_run_id" is null[\s\S]*"task_concurrency_groups"\."concurrency_group_id" = \$2[\s\S]*"task_concurrency_groups"\."scope" = \$3/i;
 const EVENT_TURN_OWNERS_WAITING_IN_GROUP =
-  /^select distinct "app"\."standalone_conversation_turns"\."project_id", "app"\."standalone_conversation_turns"\."started_by_event_rule_id" from "app"\."standalone_conversation_turns" inner join "app"\."standalone_turn_concurrency_groups"[\s\S]*"standalone_conversation_turns"\."state" = \$1[\s\S]*"standalone_turn_concurrency_groups"\."concurrency_group_id" = \$2[\s\S]*"standalone_turn_concurrency_groups"\."scope" = \$3/i;
+  /^select distinct "app"\."standalone_conversation_turns"\."project_id", "app"\."standalone_conversation_turns"\."started_by_event_rule_id", "app"\."standalone_conversation_turns"\."admission_scope" from "app"\."standalone_conversation_turns" inner join "app"\."standalone_turn_concurrency_groups"[\s\S]*"standalone_conversation_turns"\."state" = \$1[\s\S]*"standalone_turn_concurrency_groups"\."concurrency_group_id" = \$2[\s\S]*"standalone_turn_concurrency_groups"\."scope" = \$3/i;
 
 /** A pool that records the text of every statement its clients run. */
 const countingPool = () => {

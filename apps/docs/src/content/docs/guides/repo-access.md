@@ -53,8 +53,7 @@ when:
 - its step uses [`Repo.readWrite()`](/scarn/guides/steps/#repo-access), in a
   pipeline or on its own;
 - it's a chat with "Agent can push" on, and the person who started it has
-  `code:write`. A chat started by someone without it, or from Slack, starts
-  read-only.
+  `code:write`. A chat started by someone without it starts read-only.
 
 A Task keeps the grant for its retries and follow-ups, so a chat that got it
 keeps it for the rest of the conversation. A grant never changes during a

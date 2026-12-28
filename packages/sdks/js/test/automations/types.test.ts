@@ -17,6 +17,7 @@ import {
 } from "@scarn/sdk/pipelines";
 import {
   attach,
+  concat,
   defineAutomation,
   onEvent,
   skip,
@@ -226,34 +227,39 @@ describe("automation types", () => {
     });
   });
 
-  test("slack.mention: r.mention and r.thread refs, pipeline or skip targets", () => {
+  test("slack.mention: r.event.slack and r.event.payload refs, step, pipeline or skip targets", () => {
     const rule = onEvent({
       key: "answer-mentions",
       event: "slack.mention",
       routes: [
         {
           when: (r) => {
-            expectTypeOf(r.mention.text).toEqualTypeOf<Placeholder<string>>();
-            expectTypeOf(r.mention.userId).toEqualTypeOf<Placeholder<string>>();
-            expectTypeOf(r.mention.userName).toEqualTypeOf<
+            expectTypeOf(r.event.slack.text).toEqualTypeOf<
               Placeholder<string>
             >();
-            expectTypeOf(r.mention.ts).toEqualTypeOf<Placeholder<string>>();
-            expectTypeOf(r.thread.key).toEqualTypeOf<Placeholder<string>>();
-            expectTypeOf(r.thread.channelId).toEqualTypeOf<
+            expectTypeOf(r.event.slack.teamId).toEqualTypeOf<
               Placeholder<string>
             >();
-            expectTypeOf(r.thread.channelName).toEqualTypeOf<
+            expectTypeOf(r.event.slack.eventId).toEqualTypeOf<
               Placeholder<string>
             >();
-            expectTypeOf(r.thread.threadTs).toEqualTypeOf<
+            expectTypeOf(r.event.slack.userId).toEqualTypeOf<
               Placeholder<string>
             >();
-            expectTypeOf(r.thread.isNew).toEqualTypeOf<Placeholder<boolean>>();
-            return equal(r.thread.isNew, true);
+            expectTypeOf(r.event.slack.ts).toEqualTypeOf<Placeholder<string>>();
+            expectTypeOf(r.event.slack.channelId).toEqualTypeOf<
+              Placeholder<string>
+            >();
+            expectTypeOf(r.event.slack.threadTs).toEqualTypeOf<
+              Placeholder<string>
+            >();
+            return equal(r.event.slack.channelId, "C1");
           },
           to: (r) =>
-            investigate({ ticket: r.thread.key, summary: r.mention.text }),
+            investigate({
+              ticket: r.event.slack.threadTs,
+              summary: r.event.slack.text,
+            }),
         },
       ],
       otherwise: triage,
@@ -264,7 +270,7 @@ describe("automation types", () => {
     ).toMatchObject({
       kind: "pipeline",
       to: "investigate",
-      args: { ticket: "event.thread.key", summary: "event.mention.text" },
+      args: { ticket: "event.slack.threadTs", summary: "event.slack.text" },
     });
     typeOnly(() => {
       defineAutomation({
@@ -275,14 +281,26 @@ describe("automation types", () => {
           onEvent({ key: "m", event: "slack.mention", to: skip }),
         ],
       });
-      // @ts-expect-error a slack.mention rule can't start a bare step
       onEvent({ key: "m", event: "slack.mention", to: plan });
       onEvent({
         key: "m",
         event: "slack.mention",
-        // @ts-expect-error a slack.mention rule can't start a step
-        to: (r) => research({ question: r.mention.text }),
+        to: (r) => research({ question: r.event.slack.text }),
       });
+      onEvent({
+        key: "m",
+        event: "integrations.slack.mention",
+        conversation: (r) =>
+          concat("slack:", r.event.slack.channelId, ":", r.event.slack.threadTs),
+        concurrency: {
+          max: 1,
+          waiting: 10,
+          key: (r) => concat("slack:", r.event.slack.threadTs),
+        },
+        to: skip,
+      });
+      // @ts-expect-error a slack.mention rule has no r.mention
+      onEvent({ key: "m", event: "slack.mention", to: (r) => research({ question: r.mention.text }) });
       // @ts-expect-error a slack.mention rule can't attach
       onEvent({ key: "m", event: "slack.mention", to: attach(wayfinder) });
       onEvent({
@@ -303,8 +321,8 @@ describe("automation types", () => {
         key: "nightly",
         event: "schedule",
         cron: "@daily",
-        // @ts-expect-error a schedule rule has no mention
-        to: (r) => investigate({ ticket: "x", summary: r.mention.text }),
+        // @ts-expect-error a schedule rule has no Slack envelope
+        to: (r) => investigate({ ticket: "x", summary: r.event.slack.text }),
       });
     });
   });

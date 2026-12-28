@@ -44,7 +44,6 @@ import {
   lockScheduleOwner,
   lockEventRuleOwner,
   listOpenByEventRuleId,
-  lockSlackThreadOwner,
 } from "./pipeline-run-owner-queries";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type { NodeVisitEntity } from "../domain/node-visit-entity";
@@ -134,18 +133,6 @@ export class DrizzlePipelineRunRepo implements PipelineRunRepo {
   ): Promise<PipelineRunEntity[]> {
     return listOpenRuns(
       eq(pipelineRuns.startedByScheduleId, scheduleId),
-      dbExecutor,
-    );
-  }
-
-  lockSlackThreadOwner = lockSlackThreadOwner;
-
-  listOpenBySlackThreadId(
-    slackThreadId: UuidV7,
-    dbExecutor: DbExecutor,
-  ): Promise<PipelineRunEntity[]> {
-    return listOpenRuns(
-      eq(pipelineRuns.startedBySlackThreadId, slackThreadId),
       dbExecutor,
     );
   }

@@ -56,7 +56,7 @@ export const startEventRulePipeline = async (
         projectId: start.projectId,
         pipelineKey,
         input: {},
-        owner: { eventRuleId: start.eventRuleId },
+        owner: { eventRuleId: start.eventRuleId, scope: "" },
         limit: start.concurrency,
         starter: {
           automationId: start.automationId,
@@ -83,6 +83,7 @@ export const startEventRuleTask = async (
         eventRule: {
           eventRuleId: start.eventRuleId,
           concurrency: start.concurrency,
+          scope: "",
           concurrencyGroupKeys: start.concurrencyGroupKeys,
         },
         inputJson: {},

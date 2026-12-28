@@ -15,6 +15,8 @@ export type StandaloneConversationTurn = {
   startedByEventRuleId: UuidV7;
   concurrencyMax: number;
   concurrencyWaiting: number;
+  /** The event rule's admission scope: its resolved `concurrency.key`, or `''`. */
+  admissionScope: string;
   concurrencyGroupKeys: string[];
   inputJson: AnyJsonValue | null;
   state: "pending" | "started" | "cancelled" | "skipped";

@@ -71,28 +71,17 @@ export type PipelineRunRepo = {
   ): Promise<{ max: number; waiting: number } | null>;
   lockEventRuleOwner(
     eventRuleId: UuidV7,
+    scope: string,
     dbExecutor: DbExecutor,
   ): Promise<{ max: number; waiting: number } | null>;
   listOpenByEventRuleId(
     eventRuleId: UuidV7,
+    scope: string,
     dbExecutor: DbExecutor,
   ): Promise<PipelineRunEntity[]>;
   /** The schedule's open runs (started or held), oldest first. */
   listOpenByScheduleId(
     scheduleId: UuidV7,
-    dbExecutor: DbExecutor,
-  ): Promise<PipelineRunEntity[]>;
-  /**
-   * `SELECT … FOR UPDATE` on the `slack_threads` row that owns runs; false
-   * when there is no such thread.
-   */
-  lockSlackThreadOwner(
-    slackThreadId: UuidV7,
-    dbExecutor: DbExecutor,
-  ): Promise<boolean>;
-  /** The Slack thread's open runs (started or held), oldest first. */
-  listOpenBySlackThreadId(
-    slackThreadId: UuidV7,
     dbExecutor: DbExecutor,
   ): Promise<PipelineRunEntity[]>;
   /** The latest `scheduledFor` of the schedule's succeeded runs. */

@@ -1,15 +1,19 @@
 /**
  * Slack request, started by the `ld-slack` automation for an `@scarn` mention:
- * `screen` judges whether the request is something to act on, then `answer`
- * answers it, or the run ends `refused`. Both steps name the thread as their
- * conversation, so a follow-up mention in the thread resumes each step's
- * session from the previous turn, and screening understands "ok, do it then".
- * The output's `reply` is what Slack posts in the thread.
+ * `ack` reacts 👀 on the mention, `screen` judges whether the request is
+ * something to act on, then `answer` answers it, and `post` posts the answer
+ * (or screening's refusal) in the thread. The rule names the thread as the
+ * run's conversation, so a follow-up mention in the thread resumes each
+ * agent step's session from the previous turn, and screening understands
+ * "ok, do it then". The Slack steps (`slack-steps.ts`) need the project's
+ * Slack MCP connection; Scarn posts nothing itself, so a run that fails
+ * before `post` is silent in Slack.
  */
 import { defineStep } from "@scarn/sdk/definitions/steps";
 import { definePipeline, equal, succeed } from "@scarn/sdk/pipelines";
 import { z } from "zod";
 import { readOnly, SHOP_CONTEXT } from "./shop";
+import { ackMention, postInThread } from "./slack-steps";
 
 export const screenRequest = defineStep({
   key: "screen-request",
@@ -51,35 +55,45 @@ keep it short and plain, and name the files you looked at.
   input: z.object({ request: z.string() }),
 });
 
-const refused = succeed("refused", (r) => ({ reply: r.result.reason }));
-const answered = succeed("answered", (r) => ({ reply: r.result.summary }));
+const posted = succeed("posted", (r) => ({ reply: r.input.text }));
 
 export default definePipeline({
   key: "ld-slack-request",
   title: "Local dev: Slack request",
-  input: z.object({ request: z.string(), threadKey: z.string() }),
+  input: z.object({
+    request: z.string(),
+    channelId: z.string(),
+    ts: z.string(),
+    threadTs: z.string(),
+  }),
   output: z.object({ reply: z.string() }),
-  start: (run) => screenRequest({ request: run.input.request }),
-  flow: [
-    screenRequest
-      .settings({
-        title: "Screen",
-        conversation: (r) => r.run.input.threadKey,
-      })
-      .next({
-        routes: [
-          {
-            when: (r) => equal(r.result.safe, true),
-            to: (r) => answerRequest({ request: r.input.request }),
-          },
-        ],
-        otherwise: refused,
+  start: (run) =>
+    ackMention({ channelId: run.input.channelId, ts: run.input.ts }),
+  flow: (run) => [
+    ackMention
+      .settings({ title: "Ack" })
+      .next(() => screenRequest({ request: run.input.request })),
+    screenRequest.settings({ title: "Screen" }).next({
+      routes: [
+        {
+          when: (r) => equal(r.result.safe, true),
+          to: (r) => answerRequest({ request: r.input.request }),
+        },
+      ],
+      otherwise: (r) =>
+        postInThread({
+          channelId: run.input.channelId,
+          threadTs: run.input.threadTs,
+          text: r.result.reason,
+        }),
+    }),
+    answerRequest.settings({ title: "Answer" }).next((r) =>
+      postInThread({
+        channelId: run.input.channelId,
+        threadTs: run.input.threadTs,
+        text: r.result.summary,
       }),
-    answerRequest
-      .settings({
-        title: "Answer",
-        conversation: (r) => r.run.input.threadKey,
-      })
-      .next(answered),
+    ),
+    postInThread.settings({ title: "Post" }).next(posted),
   ],
 });

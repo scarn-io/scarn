@@ -80,19 +80,8 @@ export const slackInstall = (): SlackProjectIntegrationContract => ({
   category: "chat",
   teamId: "T1",
   teamName: "Acme",
-  channels: [
-    {
-      channelId: "C1",
-      name: "general",
-      isMember: true,
-      isPrivate: false,
-      isArchived: false,
-    },
-  ],
   setup: {
     installed: true,
-    channelsChosen: true,
-    botInChannels: true,
     firstMentionAccepted: null,
   },
 });

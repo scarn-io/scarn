@@ -17,8 +17,7 @@ export type RevokeSlackInstallationDeps = {
 /**
  * The app removed from a workspace, or its bot token revoked (Phase 9 of
  * `docs/plans/slack-integration.md`): deletes the token ciphertext and sets
- * every linked Slack integration to `error`. Pending `slack.message`s are
- * cancelled by their handler when next sent. Does nothing to an
+ * every linked Slack integration to `error`. Does nothing to an
  * installation that is already revoked; returns whether it revoked it.
  * Run it in the caller's transaction.
  */

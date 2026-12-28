@@ -2,11 +2,11 @@ import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
+import type { JsonValue } from "@scarn/sdk/contracts/pipeline-document";
 
 export const SLACK_INBOUND_EVENT_STATUSES = [
   "received",
   "started",
-  "followed_up",
   "ignored",
   "rejected",
   "failed",
@@ -19,7 +19,11 @@ export type SlackInboundEventFinalStatus = Exclude<
   "received"
 >;
 
-/** The parts of a Slack event we use; the envelope is not kept. */
+/**
+ * The parts of a Slack event processing reads, and the verified event as
+ * Slack sent it (`raw`, absent on rows stored before it was kept); the
+ * envelope is not kept.
+ */
 export type SlackEventPayload = {
   type: string;
   channel: string | null;
@@ -31,15 +35,15 @@ export type SlackEventPayload = {
   eventTs: string | null;
   /** `tokens_revoked`: the bot user ids whose tokens were revoked. */
   revokedBotUserIds: string[] | null;
+  /** `r.event.payload` of a mention rule. */
+  raw?: Record<string, JsonValue>;
 };
 
 /**
- * How processing ended for one event. `reason` is free text; besides the
- * chat path's, a mention that starts pipelines records `no_rule` (no
- * automation handles it) or `skipped` (a route targets `skip`) when
- * `ignored`, and `run_held` when its run waits behind the thread's open
- * run. `pipelineRunId` is the run the mention started or was held for.
- * Further matching rules are recorded as shared dispatches, not event outcomes.
+ * How processing ended for one event. `reason` is free text: a mention
+ * records `no_rule` (no automation handles it) or `no_matching_project`
+ * when `ignored`. `pipelineRunId` is the run the mention started.
+ * Each matching rule is recorded as a shared dispatch, not an event outcome.
  * `senderName` is the mention's sender as Slack displays them, when known.
  */
 export type SlackEventOutcome = {
@@ -49,14 +53,6 @@ export type SlackEventOutcome = {
   pipelineRunId: UuidV7 | null;
   senderName?: string | null;
 };
-
-/** The reasons a mention that starts pipelines records (decision 15). */
-export const SLACK_MENTION_RUN_REASONS = [
-  "no_rule",
-  "skipped",
-  "run_held",
-] as const;
-export type SlackMentionRunReason = (typeof SLACK_MENTION_RUN_REASONS)[number];
 
 /**
  * One signed event from Slack's Events API, stored before the 200 so a

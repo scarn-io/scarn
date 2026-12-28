@@ -203,6 +203,8 @@ export type TaskDeclarers = {
     | {
         eventRuleId: UuidV7;
         concurrency: { max: number; waiting: number };
+        /** The admission scope the Task's `event_rule` membership takes. */
+        scope: string;
         concurrencyGroupKeys: readonly string[];
       }
     | null
@@ -366,7 +368,10 @@ export class TaskGroup {
       ? await membershipsOfTask(declarers.followed.taskId, this.deps, tx)
       : [];
     for (const group of groups) {
-      const scope = scopeOf(group.per, task);
+      const scope =
+        group.kind === "event_rule" && declarers.eventRule
+          ? declarers.eventRule.scope
+          : scopeOf(group.per, task);
       if (
         scope === null ||
         memberships.some((each) => each.group.id === group.id)
@@ -456,7 +461,11 @@ export class TaskGroup {
     for (const group of groups) {
       if (group.kind === "event_rule") {
         await this.deps.eventOwnerWakeup?.(
-          { projectId: group.projectId, eventRuleId: parseUuidV7(group.name) },
+          {
+            projectId: group.projectId,
+            eventRuleId: parseUuidV7(group.name),
+            scope: group.scope,
+          },
           tx,
         );
       }

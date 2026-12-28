@@ -16,6 +16,7 @@ import {
   schedulesOf,
   type AutomationDocument,
   type IntegrationEventRule,
+  type SlackMentionRule,
 } from "@scarn/sdk/contracts/automation-document";
 import type { AutomationEntity } from "../domain/automation-entity";
 import { AutomationScheduleEntity } from "../domain/automation-schedule-entity";
@@ -64,12 +65,13 @@ export const checkScheduleLimit = async (
   );
 };
 
-/** The independently concurrent integration rules (Slack keeps first-match semantics). */
+/** The independently concurrent integration rules: GitHub deliveries and Slack mentions. */
 export const eventRulesOf = (
   document: AutomationDocument,
-): IntegrationEventRule[] =>
-  document.rules.filter((rule): rule is IntegrationEventRule =>
-    rule.event.startsWith("integrations.github."),
+): (IntegrationEventRule | SlackMentionRule)[] =>
+  document.rules.filter(
+    (rule): rule is IntegrationEventRule | SlackMentionRule =>
+      rule.event.startsWith("integrations."),
   );
 
 /**
@@ -141,7 +143,11 @@ export const syncAutomationEventRules = async (
       automationId: automation.id,
       key: settings.key,
       event: settings.event,
-      concurrency: settings.concurrency,
+      concurrency: {
+        max: settings.concurrency.max,
+        waiting: settings.concurrency.waiting,
+      },
+      concurrencyKey: settings.concurrency.key ?? null,
       concurrencyGroupKeys: [...(settings.concurrencyGroups ?? [])],
       removedAt: null,
       createdAt: existing?.createdAt ?? now,

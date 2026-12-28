@@ -171,7 +171,7 @@ const connectProject = async (
     SlackProjectIntegration.create({
       projectId,
       installationRef: installation.id,
-      scope: { teamId: installation.teamId, channels: [] },
+      scope: { teamId: installation.teamId },
     }),
     tx,
   );

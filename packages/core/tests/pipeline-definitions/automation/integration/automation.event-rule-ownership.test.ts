@@ -148,7 +148,6 @@ describe("event rule ownership", () => {
         expect(row).toMatchObject({
           startedByEventRuleId: s.first.eventRuleId,
           startedByAutomationId: s.first.automationId,
-          startedBySlackThreadId: null,
           triggeredByUserId: null,
           workItemId: null,
         });

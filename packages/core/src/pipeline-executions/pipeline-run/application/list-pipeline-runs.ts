@@ -26,10 +26,6 @@ import type {
   PipelineRunListRecord,
   PipelineRunSummaryReader,
 } from "./pipeline-run-summary-reader";
-import {
-  loadSlackRunStarts,
-  type SlackRunStartReader,
-} from "./slack-run-start-reader";
 
 export type ListPipelineRunsDeps = {
   pipelineRunSummaryReader: Pick<PipelineRunSummaryReader, "listPage">;
@@ -37,7 +33,6 @@ export type ListPipelineRunsDeps = {
   workItemTitleReader: WorkItemTitleReader;
   usernameReader: UsernameReader;
   automationRepo: Pick<AutomationRepo, "loadMany">;
-  slackRunStartReader: SlackRunStartReader;
   userAuthz: UserAuthorizationService;
   dbExecutor?: DbExecutor | undefined;
 };
@@ -60,29 +55,24 @@ const toSummaries = async (
       ? [run.startedByAutomationId]
       : [],
   );
-  const [versions, titles, usernames, automations, slackStarts] =
-    await Promise.all([
-      deps.pipelineGraphVersionRepo.loadMany(
-        [...new Set(runs.map((run) => run.pipelineGraphVersionId))],
-        deps.dbExecutor,
-      ),
-      deps.workItemTitleReader.loadTitlesByWorkItemIds(
-        [
-          ...new Set(
-            runs.flatMap((run) =>
-              run.workItemId === null ? [] : [parseWorkItemId(run.workItemId)],
-            ),
+  const [versions, titles, usernames, automations] = await Promise.all([
+    deps.pipelineGraphVersionRepo.loadMany(
+      [...new Set(runs.map((run) => run.pipelineGraphVersionId))],
+      deps.dbExecutor,
+    ),
+    deps.workItemTitleReader.loadTitlesByWorkItemIds(
+      [
+        ...new Set(
+          runs.flatMap((run) =>
+            run.workItemId === null ? [] : [parseWorkItemId(run.workItemId)],
           ),
-        ],
-        deps.dbExecutor,
-      ),
-      deps.usernameReader.loadUsernamesByUserId(userIds, deps.dbExecutor),
-      deps.automationRepo.loadMany(
-        [...new Set(automationIds)],
-        deps.dbExecutor,
-      ),
-      loadSlackRunStarts(runs, deps.slackRunStartReader, deps.dbExecutor),
-    ]);
+        ),
+      ],
+      deps.dbExecutor,
+    ),
+    deps.usernameReader.loadUsernamesByUserId(userIds, deps.dbExecutor),
+    deps.automationRepo.loadMany([...new Set(automationIds)], deps.dbExecutor),
+  ]);
   const documents = new Map<string, PipelineDocument>(
     versions.map((version) => [version.id, version.definitionJson]),
   );
@@ -124,7 +114,6 @@ const toSummaries = async (
           automation: run.startedByAutomationId
             ? (automationsById.get(run.startedByAutomationId) ?? null)
             : null,
-          integration: slackStarts.get(run.id)?.integration ?? null,
         },
         usernames,
       ),

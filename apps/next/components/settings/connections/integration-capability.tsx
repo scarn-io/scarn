@@ -180,10 +180,6 @@ function IntegrationTargetDetails({
               key={`${integration.id}:${integration.updatedAt}`}
               projectId={projectId}
               initialIntegration={target.integration}
-              canEdit={canWrite}
-              disabled={busy}
-              inlinePicker
-              onChanged={changed}
             />
           ) : (
             <ProjectIntegrationDetails

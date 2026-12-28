@@ -9,6 +9,7 @@
 import {
   eventHasChild,
   eventHasWorkItem,
+  isIntegrationEvent,
   RULE_KEY_PATTERN,
   scopeOfEvent,
   type AutomationDocument,
@@ -299,9 +300,9 @@ function compileRule(
   };
   const next: Json = {};
   if (rule.match === "all") {
-    if (rule.event.startsWith("integrations.github.")) {
+    if (isIntegrationEvent(rule.event)) {
       issue(state, rule.site, [...base, "next", "match"],
-        'GitHub integration rules only support match: "first"');
+        'Integration rules only support match: "first"');
     }
     next["match"] = "all";
   } else if (rule.routes.length > 1) {
@@ -329,7 +330,7 @@ function compileRule(
   return {
     key: rule.key,
     event: rule.event === "slack.mention" ? "integrations.slack.mention" : rule.event,
-    ...compileSchedule(state, rule.event, rule.schedule, rule.site, base),
+    ...compileSchedule(state, rule, context, base),
     ...compileConversation(
       state,
       rule.event,

@@ -1,11 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { CoreValidationError } from "@scarn/core/lib/errors";
-import type { PipelineGraphVersionEntity } from "@scarn/core/pipeline-definitions/pipeline-graph/domain/pipeline-graph-version-entity";
 import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
-import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
-import type { ValidationError } from "@scarn/shared-core/pipelines";
-import { formatValidationError } from "@scarn/shared-core/pipelines";
+import type { Condition } from "@scarn/sdk/contracts/pipeline-document";
 import type { AutomationRepo } from "./automation-repo";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-installation/application/github-installation-repo";
@@ -209,10 +205,6 @@ export const listWaitingIntegrationAutomations = async (
   return checked.filter((automation) => automation.statuses.length > 0);
 };
 
-const hasSlackMentionRule = (document: AutomationDocument | undefined) =>
-  document?.rules.some((rule) => rule.event === "integrations.slack.mention") ??
-  false;
-
 /** A project automation whose latest version declares integration rules. */
 export type IntegrationRuleAutomation = {
   id: UuidV7;
@@ -235,96 +227,39 @@ export const listSlackMentionAutomations = async (
 ): Promise<SlackMentionAutomation[]> =>
   listIntegrationRuleAutomations(projectId, "slack", automationRepo, tx);
 
-const declaresStringReply = (outputSchema: JsonSchema | undefined) => {
-  if (typeof outputSchema !== "object") {
-    return false;
-  }
-  const reply = outputSchema.properties?.["reply"];
-  if (typeof reply !== "object") {
-    return false;
-  }
-  return Array.isArray(reply.type)
-    ? reply.type.includes("string")
-    : reply.type === "string";
-};
+const SLACK_CHANNEL_REF = "event.slack.channelId";
+
+const conditionReadsSlackChannel = (condition: Condition): boolean =>
+  condition.path === SLACK_CHANNEL_REF ||
+  condition.ref === SLACK_CHANNEL_REF ||
+  (condition.all?.some(conditionReadsSlackChannel) ?? false) ||
+  (condition.any?.some(conditionReadsSlackChannel) ?? false) ||
+  (condition.not !== undefined && conditionReadsSlackChannel(condition.not));
 
 /**
- * A `slack.mention` run posts its pipeline's `output.reply` back to the
- * thread (decision 2), so every pipeline a `slack.mention` rule targets must
- * declare an `outputSchema` with a string `reply`.
+ * A mention rule answers in every channel the bot is in unless its `when`
+ * filters by channel (decision 11). One warning per route, and for
+ * `otherwise`, whose conditions never read `event.slack.channelId`; a
+ * `skip` starts nothing, so it needs no filter.
  */
-export const slackTargetNoReplyError = (
+export const slackMentionChannelFilterWarnings = (
   document: AutomationDocument,
-  pipelineVersions: ReadonlyMap<string, PipelineGraphVersionEntity>,
-): CoreValidationError | null => {
-  const errors: ValidationError[] = document.rules.flatMap((rule, ruleIndex) =>
+): string[] =>
+  document.rules.flatMap((rule) =>
     rule.event !== "integrations.slack.mention"
       ? []
       : [
-          ...rule.next.routes.map((target, index) => ({
-            target,
-            path: `routes/${String(index)}`,
-          })),
-          ...(rule.next.otherwise
-            ? [{ target: rule.next.otherwise, path: "otherwise" }]
+          ...rule.next.routes.flatMap((route, index) =>
+            route.kind === "skip" ||
+            (route.when !== undefined && conditionReadsSlackChannel(route.when))
+              ? []
+              : [`route ${String(index)}`],
+          ),
+          ...(rule.next.otherwise && rule.next.otherwise.kind !== "skip"
+            ? ["otherwise"]
             : []),
-        ].flatMap(({ target, path }) => {
-          if (target.kind !== "pipeline") {
-            return [];
-          }
-          const version = pipelineVersions.get(target.to);
-          if (
-            !version ||
-            declaresStringReply(version.definitionJson.outputSchema)
-          ) {
-            return [];
-          }
-          return [
-            {
-              code: "schema" as const,
-              path: `/rules/${String(ruleIndex)}/next/${path}/to`,
-              message: `slack.mention rule '${rule.key}' starts pipeline '${target.to}', which has no string \`reply\` in its output`,
-              hint: "Declare `output: { reply: string }` on the pipeline; its reply is posted to the Slack thread",
-            },
-          ];
-        }),
+        ].map(
+          (target) =>
+            `AUTOMATION_SLACK_RULE_NO_CHANNEL_FILTER: slack.mention rule '${rule.key}' ${target} doesn't check event.slack.channelId, so it answers in every channel the bot is in. Filter with equal(r.event.slack.channelId, "C…") in \`when\`.`,
+        ),
   );
-  return errors.length === 0
-    ? null
-    : new CoreValidationError(
-        `Automation document is invalid:\n${errors.map(formatValidationError).join("\n")}`,
-        "AUTOMATION_SLACK_TARGET_NO_REPLY",
-        { errors },
-      );
-};
-
-/**
- * Several enabled automations may handle `slack.mention` (decision 20): the
- * first matching rule wins. When `document` has a `slack.mention` rule, one
- * warning per other enabled automation in the project whose latest version
- * has one too.
- */
-export const slackMentionOverlapWarnings = async (
-  projectId: UuidV7,
-  key: string,
-  document: AutomationDocument | undefined,
-  automationRepo: AutomationRepo,
-  tx: DbExecutor,
-): Promise<string[]> => {
-  if (!hasSlackMentionRule(document)) {
-    return [];
-  }
-  const enabled = await automationRepo.listEnabledProjectAutomations(
-    projectId,
-    tx,
-  );
-  return enabled
-    .filter(
-      ({ automation, latestVersion }) =>
-        automation.key !== key && hasSlackMentionRule(latestVersion?.document),
-    )
-    .map(
-      ({ automation }) =>
-        `Automation "${automation.key}" also handles slack.mention; the first matching rule (by automation key, then rule order) starts a run.`,
-    );
-};

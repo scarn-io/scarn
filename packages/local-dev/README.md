@@ -150,7 +150,7 @@ exercise engine mechanics (`attempt`, `flaky`, `recover`, `edit-file`,
 | `ld-codestep-with-mcp` | Typed MCP tool step, code step calling `context.connectors`, declared error caught | `sku`: `MUG-01`, `TEE-02` (short), `SCARF-09` (unknown)            |
 | `ld-bundles`           | Auto-shared bundle field, undeclared agent bundle, comment linking both            | —                                                                  |
 | `ld-concurrency`       | Named, stacked and project-wide concurrency groups, `catch(ConcurrencyGroupFull)`  | `holdSeconds`, and how many items run at once                      |
-| `ld-slack-request`     | No work item; conversation keys shared by two steps, `output`                      | Started by `ld-slack` for an `@scarn` mention; see [Slack](#slack) |
+| `ld-slack-request`     | No work item; rule conversation and keyed concurrency, Slack MCP ack/post steps    | Started by `ld-slack` for an `@scarn` mention; see [Slack](#slack) |
 
 `ld-schedule.ts`, `ld-slack.ts`, `ld-concurrency-sync.ts` and
 `ld-github-import.ts` are project automations rather than pipelines; see
@@ -358,21 +358,32 @@ tick run it. Without the secret, a run fails at startup with
 
 `ld-slack.ts` holds the `ld-slack` project automation. Its `answer-mentions`
 rule starts `ld-slack-request` for every `@scarn` mention in a channel the
-project's Slack integration listens in, with the mention's text as `request`
-and the thread's key as `threadKey`. `screen-request` judges the request:
-safe ones go to `answer-request`, whose last message becomes the run's
-`reply`; anything else ends `refused` with the screen's `reason` as the
-reply. Slack posts the reply in the thread.
+bot is in, with the mention's text as `request` and its `channelId`, `ts`
+and `threadTs`. Every matching `integrations.slack.mention` rule fires, so
+another automation's mention rule would start its own run alongside.
 
-Both steps name `threadKey` as their conversation, so a follow-up mention in
-the same thread starts a new run in which each step resumes its own session
-from the previous turn: screening judges "ok, do that then" knowing what
-"that" was. Runs on the same thread take turns.
+The pipeline does its own Slack work through Slack MCP code steps
+(`slack-steps.ts`): `slack-ack-mention` reacts 👀 on the mention,
+`screen-request` judges the request, safe ones go to `answer-request`, and
+`slack-post-in-thread` posts the answer (or the screen's refusal) in the
+thread. Scarn posts nothing itself: a run that fails before posting is
+silent in Slack, and nothing is posted when a run ends. The Slack steps act
+as the project's Slack MCP connection, so they need one; seed doesn't
+create it, and the server holds Slack MCP sign-in back for now, so until
+then the run fails at the ack step.
+
+The rule keys both its `conversation` and its `concurrency` by the thread
+(`slack:<channel>:<thread ts>`). A follow-up mention in the same thread
+starts a new run whose agent steps resume their sessions from the previous
+turn: screening judges "ok, do that then" knowing what "that" was. Each
+thread has one run at a time, with up to 10 mentions held behind it; a
+mention past that shows as `skipped: concurrency_full` in the project's
+deliveries.
 
 Seed enables the automation, but it only fires once the project has a Slack
 integration: set the `SLACK_*` variables in the root `.env`, connect Slack
-from the project's integrations page, map a channel, and mention the bot
-there with the worker running (`work`).
+from the project's integrations page, invite the bot to a channel, and
+mention it there with the worker running (`work`).
 
 ### Adding a demo
 

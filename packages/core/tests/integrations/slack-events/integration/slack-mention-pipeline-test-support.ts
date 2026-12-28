@@ -1,12 +1,14 @@
 import { afterEach } from "bun:test";
-import { and, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
+import { SlackProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
 import { getDb } from "@/lib/db";
 import {
+  inboundEventDispatches,
   pipelineRuns,
   projectIntegrations,
-  slackThreads,
+  tasks,
 } from "@/lib/db/schema";
 import { createPipelineFromDocument } from "tests/pipeline-definitions/pipeline-test-support";
 import {
@@ -25,18 +27,16 @@ let harness: SlackEventsHarness | null = null;
 /** Registers the cleanup of the project's harness after each test of the file. */
 export const stopHarnessAfterEach = () => {
   afterEach(async () => {
-    harness?.appContext.slackDirectory.clear();
     await harness?.stop();
     harness = null;
   });
 };
 
 /**
- * A project whose Slack integration listens in {@link CHANNEL}, with a
- * single-step pipeline that takes the mention's text and thread key and
- * declares a string `reply`, and helpers to publish and enable
- * `slack.mention` automations over it, post mentions and read what they
- * started.
+ * A project linked to the harness's Slack workspace, with a single-step
+ * pipeline that takes the mention's text and thread key, and helpers to
+ * publish and enable `integrations.slack.mention` automations over it, post
+ * mentions and read what they dispatched and started.
  */
 export const setUpMentionPipelineProject = async (
   options: Parameters<typeof setUpSlackMentionProject>[0] = {},
@@ -124,15 +124,26 @@ export const setUpMentionPipelineProject = async (
   const pipelineRoute = (to: string = pipeline.key, extra: object = {}) => ({
     kind: "pipeline",
     to,
-    args: { text: "event.mention.text", threadKey: "event.thread.key" },
+    args: { text: "event.slack.text", threadKey: "event.slack.threadTs" },
     ...extra,
   });
 
-  /** Publishes a project automation with one `slack.mention` rule over `next`; enabled unless told otherwise. */
+  const stepRoute = (extra: object = {}) => ({
+    kind: "step",
+    to: stepKey,
+    args: { text: "event.slack.text" },
+    ...extra,
+  });
+
+  /**
+   * Publishes a project automation with one `integrations.slack.mention`
+   * rule over `next` (and `rule`'s `concurrency` or `conversation`);
+   * enabled unless told otherwise.
+   */
   const publishMentionAutomation = async (
     key: string,
     next: object = { routes: [pipelineRoute()] },
-    options: { enabled?: boolean } = {},
+    options: { enabled?: boolean; rule?: object } = {},
   ) => {
     await unwrapAsync(
       apiClient.api
@@ -141,7 +152,12 @@ export const setUpMentionPipelineProject = async (
         .put(
           {
             document: projectAutomation(key, [
-              { key: "answer", event: "slack.mention", next },
+              {
+                key: "answer",
+                event: "integrations.slack.mention",
+                ...options.rule,
+                next,
+              },
             ]),
           },
           { headers },
@@ -182,25 +198,16 @@ export const setUpMentionPipelineProject = async (
       }),
     );
 
-  const threadsOf = () =>
+  const tasksOfProject = () =>
+    getDb().select().from(tasks).where(eq(tasks.projectId, projectId));
+
+  /** The mention's recorded rule dispatches, oldest first. */
+  const dispatchesOf = (row: { id: string }) =>
     getDb()
       .select()
-      .from(slackThreads)
-      .where(eq(slackThreads.slackIntegrationId, integrationId));
-
-  const threadAt = async (threadTs: string) => {
-    const [thread] = await getDb()
-      .select()
-      .from(slackThreads)
-      .where(
-        and(
-          eq(slackThreads.teamId, h.slack.teamId),
-          eq(slackThreads.channelId, CHANNEL),
-          eq(slackThreads.threadTs, threadTs),
-        ),
-      );
-    return thread ?? null;
-  };
+      .from(inboundEventDispatches)
+      .where(eq(inboundEventDispatches.inboundEventId, row.id))
+      .orderBy(asc(inboundEventDispatches.createdAt));
 
   const integrationRow = async () => {
     const [row] = await getDb()
@@ -245,7 +252,9 @@ export const setUpMentionPipelineProject = async (
   const rerunStep = async (pipelineExecutionId: UuidV7) => {
     const run = await runOf(pipelineExecutionId);
     const visit = run.visits
-      .filter((each) => each.nodeId === "answer" && each.status !== "superseded")
+      .filter(
+        (each) => each.nodeId === "answer" && each.status !== "superseded",
+      )
       .at(-1);
     if (!visit) {
       throw new Error("Expected a visit to answer");
@@ -257,18 +266,94 @@ export const setUpMentionPipelineProject = async (
     );
   };
 
+  /**
+   * Another project of the same owner linked to the same workspace, with an enabled automation whose mention rule starts a step
+   * there. Returns the project's id.
+   */
+  const linkAnotherProject = async () => {
+    const other = parseUuidV7(
+      (
+        await unwrapAsync(
+          apiClient.api.projects.post(
+            {
+              name: "Other Slack Mention Project",
+              description: "Another project on the workspace",
+              gitUrl: "https://github.com/example/other-project.git",
+            },
+            { headers },
+          ),
+        )
+      ).id,
+    );
+    await h.appContext.projectIntegrationRepo.create(
+      SlackProjectIntegration.create({
+        projectId: other,
+        installationRef: project.installationId,
+        scope: { teamId: h.slack.teamId },
+      }),
+    );
+    const otherStep = uniqueKey("other_answer").replaceAll("-", "_");
+    await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        {
+          projectId: other,
+          key: otherStep,
+          name: otherStep,
+          description: "Answers a Slack mention",
+          prompt: "Answer the mention.",
+          version: 1,
+          kind: "user_defined",
+          inputSchemaJson: { type: "object" },
+          resultSchemaJson: { type: "object" },
+          status: "active",
+          repo: { mode: "readOnly" },
+          grants: [],
+        },
+        { headers },
+      ),
+    );
+    const key = uniqueKey("mentions");
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: other })
+        .automations({ key })
+        .put(
+          {
+            document: projectAutomation(key, [
+              {
+                key: "answer",
+                event: "integrations.slack.mention",
+                next: { routes: [{ kind: "step", to: otherStep }] },
+              },
+            ]),
+          },
+          { headers },
+        ),
+    );
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: other })
+        .automations({ key })
+        .enable.post(undefined, { headers }),
+    );
+    return other;
+  };
+
   return {
     ...project,
+    linkAnotherProject,
     pipeline,
     mentionInput,
     createPipeline,
+    stepKey,
     pipelineRoute,
+    stepRoute,
     publishMentionAutomation,
     postMention,
     runsOfProject,
+    tasksOfProject,
+    dispatchesOf,
     runOf,
-    threadsOf,
-    threadAt,
     integrationRow,
     completeStep,
     succeedRun,

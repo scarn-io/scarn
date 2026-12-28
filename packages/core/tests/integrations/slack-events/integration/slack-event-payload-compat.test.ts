@@ -19,6 +19,7 @@ describe("Slack payload storage compatibility", () => {
       await db.insert(inboundEvents).values({
         id,
         externalId: eventId,
+        source: "slack",
         type: "app_mention",
         schemaVersion: 2,
         payloadJson: {

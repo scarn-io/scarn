@@ -178,7 +178,6 @@ describe("outbox enqueue", () => {
 
   concurrentTest("registers the production topics", () => {
     expect(createAppContext().outbox.registry.topics()).toEqual([
-      "slack.message",
       "event-owner.wakeup",
       "conversation-turn.wakeup",
       "group-slot.wakeup",

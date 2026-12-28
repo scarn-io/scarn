@@ -16,7 +16,7 @@ const eventRule = (
   key: string,
   settings: {
     event?: string;
-    concurrency?: { max: number; waiting: number };
+    concurrency?: { max: number; waiting: number; key?: unknown };
     concurrencyGroups?: string[];
   } = {},
 ) => ({
@@ -175,6 +175,44 @@ describe("syncing automation event rules", () => {
         concurrencyWaiting: 20,
         concurrencyGroupKeys: [],
       });
+    },
+  );
+
+  concurrentTest(
+    "mirrors the inline limit's key and clears it when removed",
+    async () => {
+      const key = `keyed-${crypto.randomUUID()}`;
+      const concurrencyKey = {
+        concat: [
+          "event.github.repo.fullName",
+          { value: "#" },
+          "event.payload.pull_request.node_id",
+        ],
+      };
+      await unwrapAsync(
+        publish(key, [
+          eventRule("trigger", {
+            concurrency: { max: 1, waiting: 2, key: concurrencyKey },
+          }),
+        ]),
+      );
+      const [row] = await rowsOf(key);
+      if (!row) throw new Error("Expected a persisted event rule");
+      expect(row).toMatchObject({
+        concurrencyMax: 1,
+        concurrencyWaiting: 2,
+        concurrencyKeyJson: concurrencyKey,
+      });
+      const [listed] =
+        await createAppContext().automationEventRuleRepo.listLiveByAutomationId(
+          parseUuidV7(row.automationId),
+        );
+      expect(listed).toMatchObject({
+        concurrency: { max: 1, waiting: 2 },
+        concurrencyKey,
+      });
+      await unwrapAsync(publish(key, [eventRule("trigger")]));
+      expect((await rowsOf(key))[0]?.concurrencyKeyJson).toBeNull();
     },
   );
 

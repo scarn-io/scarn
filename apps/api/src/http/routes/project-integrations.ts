@@ -95,14 +95,7 @@ export const createProjectIntegrationRoutes = (appContext: AppContext) =>
             ),
             slack: integrations.flatMap((integration) =>
               integration.kind === "slack"
-                ? [
-                    {
-                      teamId: integration.scope.teamId,
-                      channelIds: integration.scope.channels.map(
-                        (channel) => channel.channelId,
-                      ),
-                    },
-                  ]
+                ? [{ teamId: integration.scope.teamId }]
                 : [],
             ),
           },

@@ -1271,6 +1271,7 @@ export const automationEventRules = appSchema.table(
     event: text("event").notNull(),
     concurrencyMax: integer("concurrency_max").notNull(),
     concurrencyWaiting: integer("concurrency_waiting").notNull(),
+    concurrencyKeyJson: jsonb("concurrency_key_json"),
     concurrencyGroupKeys: text("concurrency_group_keys")
       .array()
       .notNull()
@@ -2256,16 +2257,11 @@ export const pipelineRuns = appSchema.table(
       () => automationEventRules.id,
       { onDelete: "no action" },
     ),
+    // The event rule's admission scope the run counts in: its resolved
+    // `concurrency.key`, or `''` when the rule has none.
+    admissionScope: text("admission_scope").notNull().default(""),
     // The cron time a scheduled run runs for.
     scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
-    // The Slack thread that owns the run. A thread is deleted only once it
-    // has no runs, so this never dangles.
-    startedBySlackThreadId: uuid("started_by_slack_thread_id").references(
-      (): AnyPgColumn => slackThreads.id,
-      { onDelete: "no action" },
-    ),
-    // Slack's `event_id` of the mention that started the run.
-    startedBySlackEventId: text("started_by_slack_event_id"),
     cancelledByUserId: uuid("cancelled_by_user_id"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
@@ -2294,9 +2290,6 @@ export const pipelineRuns = appSchema.table(
     index("pipeline_runs_completed_at_idx").on(table.completedAt),
     index("pipeline_runs_started_by_event_rule_id_idx").on(
       table.startedByEventRuleId,
-    ),
-    index("pipeline_runs_started_by_slack_thread_id_idx").on(
-      table.startedBySlackThreadId,
     ),
   ],
 );
@@ -2396,6 +2389,8 @@ export const standaloneConversationTurns = appSchema.table(
       .notNull(),
     concurrencyMax: integer("concurrency_max").notNull(),
     concurrencyWaiting: integer("concurrency_waiting").notNull(),
+    // The event rule's admission scope (its resolved `concurrency.key`, or `''`).
+    admissionScope: text("admission_scope").notNull().default(""),
     concurrencyGroupKeys: text("concurrency_group_keys").array().notNull(),
     inputJson: jsonb("input_json"),
     state: text("state").notNull(),
@@ -2687,62 +2682,6 @@ export const projectIntegrations = appSchema.table(
   ],
 );
 
-/**
- * The channels each Slack integration listens in, mirrored from its scope so
- * "a channel maps to at most one project" is a unique index.
- */
-export const slackChannels = appSchema.table(
-  "slack_channels",
-  {
-    slackIntegrationId: uuid("slack_integration_id")
-      .references(() => projectIntegrations.id, { onDelete: "cascade" })
-      .notNull(),
-    teamId: text("team_id").notNull(),
-    channelId: text("channel_id").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.slackIntegrationId, table.channelId] }),
-    uniqueIndex("slack_channels_team_channel_unique").on(
-      table.teamId,
-      table.channelId,
-    ),
-  ],
-);
-
-/**
- * A Slack thread that mentions started something in (decision 11 of
- * `docs/plans/slack-mention-pipelines.md`): written once by the first
- * mention, never replaced; it owns the pipeline runs mentions start
- * (`pipeline_runs.started_by_slack_thread_id`). `thread_ts` is the thread's
- * root `ts`. `ack_ts` is the posted "On it" message, set when the ack is
- * sent.
- */
-export const slackThreads = appSchema.table(
-  "slack_threads",
-  {
-    id: uuid("id").primaryKey(),
-    teamId: text("team_id").notNull(),
-    channelId: text("channel_id").notNull(),
-    threadTs: text("thread_ts").notNull(),
-    slackIntegrationId: uuid("slack_integration_id")
-      .references(() => projectIntegrations.id, { onDelete: "cascade" })
-      .notNull(),
-    ackTs: text("ack_ts"),
-    createdAt: createdAtColumn(),
-    updatedAt: updatedAtColumn(),
-  },
-  (table) => [
-    uniqueIndex("slack_threads_team_channel_thread_unique").on(
-      table.teamId,
-      table.channelId,
-      table.threadTs,
-    ),
-    index("slack_threads_slack_integration_id_idx").on(
-      table.slackIntegrationId,
-    ),
-  ],
-);
-
 export const inboundEventStatusEnum = pgEnum("inbound_event_status", [
   "received",
   "processed",
@@ -2758,7 +2697,7 @@ export const inboundEvents = appSchema.table(
   "inbound_events",
   {
     id: uuid("id").primaryKey(),
-    source: text("source").notNull().default("slack"),
+    source: text("source").notNull(),
     externalId: text("external_id").notNull(),
     type: text("type").notNull(),
     schemaVersion: integer("schema_version").notNull(),

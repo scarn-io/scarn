@@ -110,7 +110,7 @@ import type { PipelineRunEndedPort } from "./pipeline-run-ended-port";
 
 export type AdvancePipelineRunDeps = {
   eventOwnerWakeup?: (
-    owner: { projectId: UuidV7; eventRuleId: UuidV7 },
+    owner: { projectId: UuidV7; eventRuleId: UuidV7; scope: string },
     tx: DbExecutor,
     dedupeKey?: string,
   ) => Promise<void>;
@@ -1046,6 +1046,7 @@ export const passConversationTurn = async (
             {
               projectId: turn.projectId,
               eventRuleId: turn.startedByEventRuleId,
+              scope: turn.admissionScope,
             },
             tx,
           );
@@ -1065,7 +1066,11 @@ export const passConversationTurn = async (
     const run = await deps.pipelineRunRepo.load(visit.pipelineRunId, tx);
     if (run?.startedByEventRuleId && deps.eventOwnerWakeup) {
       await deps.eventOwnerWakeup(
-        { projectId: run.projectId, eventRuleId: run.startedByEventRuleId },
+        {
+          projectId: run.projectId,
+          eventRuleId: run.startedByEventRuleId,
+          scope: run.admissionScope,
+        },
         tx,
       );
       break;

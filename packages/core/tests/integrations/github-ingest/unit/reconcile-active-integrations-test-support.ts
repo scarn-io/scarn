@@ -197,8 +197,6 @@ export const makeProjectIntegrationRepo = (
       return Promise.resolve(0);
     },
     listSlackByInstallation: () => Promise.resolve([]),
-    listSlackChannelMappings: () => Promise.resolve([]),
-    findSlackByChannel: () => Promise.resolve(null),
     deleteByInstallationId() {
       return Promise.resolve(0);
     },

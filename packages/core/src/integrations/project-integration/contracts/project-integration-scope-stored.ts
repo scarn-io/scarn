@@ -39,7 +39,6 @@ const storedJiraScopeV1Schema = z.object({
 
 const storedSlackScopeV1Schema = z.object({
   teamId: z.string(),
-  channels: z.array(z.object({ channelId: z.string(), name: z.string() })),
 });
 
 const storedProjectIntegrationScopeV1Schema = z.discriminatedUnion("kind", [

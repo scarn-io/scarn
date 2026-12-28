@@ -1,6 +1,6 @@
 /**
  * A Slack integration on the project integration routes: listed with its
- * channels (never a token) and refused by the sync route.
+ * workspace (never a token) and refused by the sync route.
  * There is no create route for Slack, so the integration is saved through
  * the repo.
  */
@@ -34,7 +34,7 @@ describe("project integration routes — Slack", () => {
       SlackProjectIntegration.create({
         projectId: parseUuidV7(project.id),
         installationRef: await seedSlackInstallation(teamId),
-        scope: { teamId, channels: [{ channelId: "C1", name: "eng-help" }] },
+        scope: { teamId },
       }),
     );
     const integrations = apiClient.api.projects({
@@ -44,7 +44,7 @@ describe("project integration routes — Slack", () => {
   };
 
   test.concurrent(
-    "lists a Slack integration with its channels and setup state",
+    "lists a Slack integration with its workspace and setup state",
     async () => {
       const { integrations, owner, slack, teamId } = await setUp();
 
@@ -64,19 +64,8 @@ describe("project integration routes — Slack", () => {
           updatedAt: expect.any(String) as string,
           teamId,
           teamName: "Test Workspace",
-          channels: [
-            {
-              channelId: "C1",
-              name: "eng-help",
-              isMember: null,
-              isPrivate: null,
-              isArchived: null,
-            },
-          ],
           setup: {
             installed: true,
-            channelsChosen: true,
-            botInChannels: null,
             firstMentionAccepted: false,
           },
         },

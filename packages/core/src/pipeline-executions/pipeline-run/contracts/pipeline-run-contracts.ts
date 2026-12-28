@@ -240,13 +240,6 @@ export const pipelineExecutionSchema = pipelineExecutionBaseSchema.extend({
    * pipeline's `outputSchema`. Null unless the run succeeded at a succeed node.
    */
   output: anyJsonObjectSchema.nullable(),
-  /**
-   * For a run a Slack mention started, the other `slack.mention` rules the
-   * mention matched (`<automationKey>/<ruleKey>`), which didn't start
-   * (decision 20 of `docs/plans/slack-mention-pipelines.md`). Empty otherwise,
-   * or once the mention's inbound event is pruned.
-   */
-  alsoMatched: z.array(z.string()),
   visits: z.array(nodeVisitSchema),
   laneGroups: z.array(laneGroupSchema),
   lanes: z.array(laneSchema),

@@ -86,6 +86,47 @@ const storedIntegrationNextV1Schema = z.object({
   otherwise: storedIntegrationTargetV1Schema.optional(),
 });
 
+/** A key resolved from an integration event: a ref, a literal or a concat of both. */
+export const storedEventKeyV1Schema = z.union([
+  z.string(),
+  z.object({ value: z.string() }),
+  z.object({
+    concat: z.array(z.union([z.string(), z.object({ value: z.string() })])),
+  }),
+]);
+
+const storedIntegrationRuleFields = {
+  concurrency: z
+    .object({
+      max: z.number(),
+      waiting: z.number(),
+      key: storedEventKeyV1Schema.optional(),
+    })
+    .default({ max: 3, waiting: 20 }),
+  concurrencyGroups: z.array(z.string()).optional(),
+  conversation: z.object({ key: storedEventKeyV1Schema }).optional(),
+  next: storedIntegrationNextV1Schema,
+};
+
+const REMOVED_SLACK_REF = /^event\.(mention|thread)(\.|$)/;
+
+/** Refs anywhere in a rule; literals (`value`) aren't refs, so they're skipped. */
+// eslint-disable-next-line local/no-unknown-parameter-type -- walks a stored, structurally untyped rule
+const removedSlackRefs = (value: unknown): string[] => {
+  if (typeof value === "string") {
+    return REMOVED_SLACK_REF.test(value) ? [value] : [];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap(removedSlackRefs);
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.entries(value).flatMap(([key, entry]) =>
+      key === "value" ? [] : removedSlackRefs(entry),
+    );
+  }
+  return [];
+};
+
 /** Rules published before rule keys were required have none; see {@link defaultRuleKey}. */
 const storedRuleKeySchema = z.string().optional();
 
@@ -112,13 +153,23 @@ const storedRuleV1Schema = z.discriminatedUnion("event", [
     concurrencyGroups: z.array(z.string()).optional(),
     next: storedNextV1Schema,
   }),
-  z.object({
-    key: storedRuleKeySchema,
-    event: z
-      .enum(["slack.mention", "integrations.slack.mention"])
-      .transform(() => "integrations.slack.mention" as const),
-    next: storedNextV1Schema,
-  }),
+  z
+    .object({
+      key: storedRuleKeySchema,
+      event: z
+        .enum(["slack.mention", "integrations.slack.mention"])
+        .transform(() => "integrations.slack.mention" as const),
+      ...storedIntegrationRuleFields,
+    })
+    .superRefine((rule, ctx) => {
+      const removed = removedSlackRefs(rule);
+      if (removed.length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `slack.mention rule reads removed refs (${removed.join(", ")}); "event.mention" and "event.thread" were replaced by "event.slack" and "event.payload", so republish the automation`,
+        });
+      }
+    }),
   z.object({
     key: storedRuleKeySchema,
     event: z.enum([
@@ -128,24 +179,7 @@ const storedRuleV1Schema = z.discriminatedUnion("event", [
       "integrations.github.workflow_run",
       "integrations.github.check_suite",
     ]),
-    concurrency: z
-      .object({ max: z.number(), waiting: z.number() })
-      .default({ max: 3, waiting: 20 }),
-    concurrencyGroups: z.array(z.string()).optional(),
-    conversation: z
-      .object({
-        key: z.union([
-          z.string(),
-          z.object({ value: z.string() }),
-          z.object({
-            concat: z.array(
-              z.union([z.string(), z.object({ value: z.string() })]),
-            ),
-          }),
-        ]),
-      })
-      .optional(),
-    next: storedIntegrationNextV1Schema,
+    ...storedIntegrationRuleFields,
   }),
 ]);
 

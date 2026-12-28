@@ -120,7 +120,7 @@ export const setAutomationEnabledInputSchema = automationRefInputSchema.extend({
 
 /**
  * What enabling returns: the automation, and what the author should know,
- * e.g. another enabled automation also handles `slack.mention`.
+ * e.g. a `slack.mention` route that doesn't filter by channel.
  */
 export const enableAutomationResultSchema = automationSchema.extend({
   warnings: z.array(z.string()),

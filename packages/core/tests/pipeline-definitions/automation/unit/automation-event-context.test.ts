@@ -3,10 +3,12 @@ import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-docume
 import {
   resolveTargetArgs,
   resolveConversationKey,
+  resolveEventKey,
   selectTargets,
   type GitHubEventContext,
-  type SlackMentionEventContext,
+  type SlackEventContext,
 } from "@/pipeline-definitions/automation/application/automation-event-context";
+import { slackEnvelopeOf } from "@/integrations/slack-events/domain/slack-envelope";
 import { concurrentTest } from "tests/utils";
 import v1SlackMentionFixture from "../fixtures/v1-slack-mention.json";
 import v1GitHubFixture from "../fixtures/v1-github.json";
@@ -15,47 +17,109 @@ const document = automationDocumentSchema.parse(v1SlackMentionFixture.document);
 const [rule] = document.rules;
 if (rule === undefined) throw new Error("the fixture has a rule");
 
-const mentionIn = (channelName: string): SlackMentionEventContext => ({
-  event: "integrations.slack.mention",
-  projectId: "project-1",
-  mention: {
-    text: "why does signup reject this address?",
-    userId: "U1",
-    userName: "dana",
-    ts: "1700000000.000200",
-  },
-  thread: {
-    key: "slack:T1:C1:1700000000.000100",
-    channelId: "C1",
-    channelName,
-    threadTs: "1700000000.000100",
-    isNew: false,
-  },
-});
+const mentionIn = (
+  channelId: string,
+  overrides: { ts?: string; threadTs?: string | null } = {},
+): SlackEventContext => {
+  const ts = overrides.ts ?? "1700000000.000200";
+  const threadTs =
+    overrides.threadTs === undefined ? "1700000000.000100" : overrides.threadTs;
+  return {
+    event: "integrations.slack.mention",
+    slack: slackEnvelopeOf({
+      teamId: "T1",
+      eventId: "Ev1",
+      channelId,
+      userId: "U1",
+      ts,
+      threadTs,
+      text: "<@UBOT> why does signup reject this address?",
+      botUserId: "UBOT",
+    }),
+    payload: {
+      type: "app_mention",
+      channel: channelId,
+      ts,
+      ...(threadTs === null ? {} : { thread_ts: threadTs }),
+      blocks: [{ type: "rich_text" }],
+    },
+  };
+};
 
 describe("slack.mention event context", () => {
-  concurrentTest("when reads event.thread", () => {
-    const kinds = (channelName: string) =>
-      selectTargets(rule, mentionIn(channelName)).map((target) => target.kind);
-    expect(kinds("ops")).toEqual(["skip"]);
-    expect(kinds("web-app")).toEqual(["pipeline"]);
+  concurrentTest("when reads event.slack.channelId", () => {
+    const kinds = (channelId: string) =>
+      selectTargets(rule, mentionIn(channelId)).map((target) => target.kind);
+    expect(kinds("C1")).toEqual(["pipeline"]);
+    expect(kinds("C2")).toEqual(["step"]);
   });
 
-  concurrentTest("args read event.mention and event.thread", () => {
+  concurrentTest("args read event.slack and event.payload", () => {
     expect(
       resolveTargetArgs(
-        { request: "event.mention.text", threadKey: "event.thread.key" },
-        mentionIn("web-app"),
+        {
+          request: "event.slack.text",
+          threadTs: "event.slack.threadTs",
+          team: "event.slack.teamId",
+          eventId: "event.slack.eventId",
+          userId: "event.slack.userId",
+          ts: "event.slack.ts",
+          type: "event.payload.type",
+          block: "event.payload.blocks.0.type",
+        },
+        mentionIn("C1"),
       ),
     ).toEqual({
       request: "why does signup reject this address?",
-      threadKey: "slack:T1:C1:1700000000.000100",
+      threadTs: "1700000000.000100",
+      team: "T1",
+      eventId: "Ev1",
+      userId: "U1",
+      ts: "1700000000.000200",
+      type: "app_mention",
+      block: "rich_text",
     });
   });
+
+  concurrentTest("threadTs is the thread's root", () => {
+    expect(
+      mentionIn("C1", { ts: "1700000000.000300", threadTs: null }).slack
+        .threadTs,
+    ).toBe("1700000000.000300");
+    expect(
+      mentionIn("C1", {
+        ts: "1700000000.000300",
+        threadTs: "1700000000.000100",
+      }).slack.threadTs,
+    ).toBe("1700000000.000100");
+  });
+
+  concurrentTest("conversation and concurrency keys resolve", () => {
+    if (!("conversation" in rule)) throw new Error("an integration rule");
+    expect(resolveConversationKey(rule.conversation, mentionIn("C1"))).toBe(
+      "slack:C1:1700000000.000100",
+    );
+    expect(
+      rule.concurrency.key && resolveEventKey(rule.concurrency.key, mentionIn("C1")),
+    ).toBe("slack:C1:1700000000.000100");
+  });
+
   concurrentTest("legacy Slack contexts still resolve refs", () => {
-    expect(resolveTargetArgs({ text: "event.mention.text" }, {
-      ...mentionIn("web-app"), event: "slack.mention",
-    })).toEqual({ text: "why does signup reject this address?" });
+    expect(
+      resolveTargetArgs(
+        { text: "event.slack.text" },
+        { ...mentionIn("C1"), event: "slack.mention" },
+      ),
+    ).toEqual({ text: "why does signup reject this address?" });
+  });
+
+  concurrentTest("the removed event.mention and event.thread refs read nothing", () => {
+    expect(
+      resolveTargetArgs(
+        { text: "event.mention.text", key: "event.thread.key" },
+        mentionIn("C1"),
+      ),
+    ).toEqual({});
   });
 });
 

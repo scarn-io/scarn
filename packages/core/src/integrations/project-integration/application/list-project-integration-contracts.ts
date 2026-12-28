@@ -1,6 +1,6 @@
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-installation/application/github-installation-repo";
-import type { SlackThreadRepo } from "@scarn/core/integrations/slack-events/application/slack-thread-repo";
+import type { InboundEventRepo } from "@scarn/core/integrations/inbound-events/application/inbound-event-repo";
 import type { SlackInstallationRepo } from "@scarn/core/integrations/slack-installation/application/slack-installation-repo";
 import { isSlackIntegration } from "../domain/project-integration-entity";
 import type { ProjectIntegrationContract } from "../contracts/project-integration-contracts";
@@ -10,7 +10,7 @@ import type { ProjectIntegrationRepo } from "./project-integration-repo";
 /**
  * A project's integrations as the API lists them, with what each contract
  * reads beyond the integration: a Slack integration's installation and
- * whether a mention has started a thread, a GitHub App integration's
+ * whether a mention has started a run in the project, a GitHub App integration's
  * installation (read once per installation) for its contents permission.
  */
 export const listProjectIntegrationContracts = async (
@@ -18,8 +18,14 @@ export const listProjectIntegrationContracts = async (
   deps: {
     projectIntegrationRepo: Pick<ProjectIntegrationRepo, "listByProjectId">;
     slackInstallationRepo: Pick<SlackInstallationRepo, "findByIds">;
-    slackThreadRepo: Pick<SlackThreadRepo, "listIntegrationIdsWithThreads">;
-    githubInstallationRepo: Pick<GitHubInstallationRepo, "findByInstallationId">;
+    inboundEventRepo: Pick<
+      InboundEventRepo,
+      "listProjectIdsWithStartedDispatch"
+    >;
+    githubInstallationRepo: Pick<
+      GitHubInstallationRepo,
+      "findByInstallationId"
+    >;
     now: Date;
   },
 ): Promise<ProjectIntegrationContract[]> => {
@@ -33,16 +39,18 @@ export const listProjectIntegrationContracts = async (
       ),
     ),
   ];
-  const [slackInstallations, withThreads, githubInstallations] =
+  const [slackInstallations, mentionStarted, githubInstallations] =
     await Promise.all([
       deps.slackInstallationRepo.findByIds(
         slackIntegrations.map((integration) =>
           parseUuidV7(integration.installationRef),
         ),
       ),
-      deps.slackThreadRepo.listIntegrationIdsWithThreads(
-        slackIntegrations.map((integration) => integration.id),
-      ),
+      slackIntegrations.length
+        ? deps.inboundEventRepo.listProjectIdsWithStartedDispatch("slack", [
+            projectId,
+          ])
+        : Promise.resolve(new Set<string>()),
       Promise.all(
         githubInstallationIds.map(
           async (installationId) =>
@@ -70,7 +78,7 @@ export const listProjectIntegrationContracts = async (
         installation: isSlackIntegration(integration)
           ? (slackById.get(integration.installationRef) ?? null)
           : null,
-        firstMentionAccepted: withThreads.has(integration.id),
+        firstMentionAccepted: mentionStarted.has(integration.projectId),
       },
       integration.kind === "github_app"
         ? {

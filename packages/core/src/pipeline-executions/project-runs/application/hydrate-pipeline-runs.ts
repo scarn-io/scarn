@@ -16,10 +16,6 @@ import type {
   PipelineRunSummaryReader,
   PipelineRunSummaryRecord,
 } from "../../pipeline-run/application/pipeline-run-summary-reader";
-import {
-  loadSlackRunStarts,
-  type SlackRunStartReader,
-} from "../../pipeline-run/application/slack-run-start-reader";
 import type { ProjectRunContract } from "../contracts/project-runs-contracts";
 import { projectRunHref } from "./project-run-fields";
 import {
@@ -41,7 +37,6 @@ export type HydratePipelineRunsDeps = {
   projectRunsReader: Pick<ProjectRunsReader, "loadOpenQuestionBodies">;
   pipelineGraphVersionRepo: Pick<PipelineGraphVersionRepo, "loadMany">;
   automationRepo: Pick<AutomationRepo, "loadMany">;
-  slackRunStartReader: SlackRunStartReader;
   dbExecutor?: DbExecutor | undefined;
 };
 
@@ -82,13 +77,12 @@ const loadSupport = async (
       ? [run.startedByAutomationId]
       : [],
   );
-  const [versions, automations, slackStarts] = await Promise.all([
+  const [versions, automations] = await Promise.all([
     deps.pipelineGraphVersionRepo.loadMany(
       [...new Set(runs.map((run) => run.pipelineGraphVersionId))],
       deps.dbExecutor,
     ),
     deps.automationRepo.loadMany([...new Set(automationIds)], deps.dbExecutor),
-    loadSlackRunStarts(runs, deps.slackRunStartReader, deps.dbExecutor),
   ]);
   return {
     documents: new Map<string, PipelineDocument>(
@@ -97,7 +91,6 @@ const loadSupport = async (
     automations: new Map(
       automations.map((automation) => [automation.id, automation]),
     ),
-    slackStarts,
   };
 };
 
@@ -119,7 +112,7 @@ export const hydratePipelineRuns = async (
     deps.pipelineRunSummaryReader.loadMany(runIds, deps.dbExecutor),
     deps.projectRunsReader.loadOpenQuestionBodies(runIds, deps.dbExecutor),
   ]);
-  const { documents, automations, slackStarts } = await loadSupport(
+  const { documents, automations } = await loadSupport(
     [...runs.values()],
     deps,
   );
@@ -162,7 +155,6 @@ export const hydratePipelineRuns = async (
       const automation = run.startedByAutomationId
         ? (automations.get(run.startedByAutomationId) ?? null)
         : null;
-      const integration = slackStarts.get(run.id)?.integration ?? null;
       const hydrated: HydratedRun = {
         type: "pipeline",
         id: run.id,
@@ -182,10 +174,7 @@ export const hydratePipelineRuns = async (
         waitingOnUserIds: waiting.waitingOnUserIds,
         starterUserId: run.triggeredByUserId,
         startedBy: (usernames, starterUserId): StartedByContract =>
-          toStartedBy(
-            { userId: starterUserId, automation, integration },
-            usernames,
-          ),
+          toStartedBy({ userId: starterUserId, automation }, usernames),
         createdAt: run.createdAt.toISOString(),
         updatedAt: run.updatedAt.toISOString(),
       };

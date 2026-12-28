@@ -10,25 +10,45 @@
       {
         "key": "answer-mentions",
         "event": "slack.mention",
+        "concurrency": {
+          "max": 1,
+          "waiting": 10,
+          "key": {
+            "concat": [
+              { "value": "slack:" },
+              "event.slack.channelId",
+              { "value": ":" },
+              "event.slack.threadTs"
+            ]
+          }
+        },
+        "conversation": {
+          "key": {
+            "concat": [
+              { "value": "slack:" },
+              "event.slack.channelId",
+              { "value": ":" },
+              "event.slack.threadTs"
+            ]
+          }
+        },
         "next": {
           "routes": [
             {
               "when": {
-                "path": "event.thread.channelName",
+                "path": "event.slack.channelId",
                 "op": "equal",
-                "value": "ops"
+                "value": "C1"
               },
-              "kind": "skip"
-            },
-            {
               "kind": "pipeline",
               "to": "slack-request",
               "args": {
-                "request": "event.mention.text",
-                "threadKey": "event.thread.key"
+                "request": "event.slack.text",
+                "threadTs": "event.slack.threadTs"
               }
             }
-          ]
+          ],
+          "otherwise": { "kind": "step", "to": "plan" }
         }
       }
     ]

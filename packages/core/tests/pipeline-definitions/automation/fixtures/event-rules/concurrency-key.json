@@ -1,0 +1,9 @@
+{
+  "concurrencyKeyJson": {
+    "concat": [
+      "event.github.repo.fullName",
+      { "value": "#" },
+      "event.payload.issue.node_id"
+    ]
+  }
+}

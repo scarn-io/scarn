@@ -38,7 +38,6 @@ const renderHeader = async (
   extra: {
     stepsSoFar?: number;
     placesAtOnce?: number;
-    alsoMatched?: string[];
   } = {},
 ) =>
   render(
@@ -175,39 +174,18 @@ describe("RunHeader", () => {
     expect(caption()).toBe("1 step so far · started by you · updated just now");
   });
 
-  test("a Slack-started run names the sender and channel, linking to the thread", async () => {
-    const slackRun = buildRun({
-      workItem: null,
-      startedBy: {
-        kind: "integration",
-        integrationId: id("660"),
-        provider: "slack",
-        slack: {
-          senderName: "Ann",
-          channelId: "C0SUPPORT",
-          channelName: "support",
-          permalink: "https://app.slack.com/client/T0/C0SUPPORT/thread/x",
+  test("an integration-started run names its provider", async () => {
+    await renderHeader(
+      buildRun({
+        workItem: null,
+        startedBy: {
+          kind: "integration",
+          integrationId: id("660"),
+          provider: "slack",
         },
-      },
-    });
-    await renderHeader(slackRun, {
-      alsoMatched: ["helper/mention", "triage/ask"],
-    });
-    expect(caption()).toBe(
-      "started by Ann in #support on Slack · also matched helper/mention, triage/ask · updated just now",
+      }),
     );
-    expect(
-      page()
-        .getByRole("link", { name: "Ann in #support on Slack" })
-        .getAttribute("href"),
-    ).toBe("https://app.slack.com/client/T0/C0SUPPORT/thread/x");
-    expect(
-      page().getByRole("link", { name: "helper/mention" }).getAttribute("href"),
-    ).toBe("/alice/demo/pipelines");
-    cleanup();
-
-    await renderHeader(slackRun, { alsoMatched: [] });
-    expect(page().queryByTestId("run-also-matched")).toBeNull();
+    expect(caption()).toBe("started by Slack · updated just now");
   });
 
   test("back goes to the Runs list with its last query", async () => {

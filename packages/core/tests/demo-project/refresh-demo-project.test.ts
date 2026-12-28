@@ -117,7 +117,6 @@ const loadDemoTaskIds = async (): Promise<Set<string>> => {
         usernameReader: appContext.usernameReader,
         automationRepo: appContext.automationRepo,
         taskRunSnapshotReader: appContext.taskRunSnapshotReader,
-        slackRunStartReader: appContext.slackRunStartReader,
         timeProvider: appContext.timeProvider,
       }),
     );

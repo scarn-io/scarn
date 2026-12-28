@@ -1,7 +1,8 @@
-import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
+  concurrencyGroups,
   pipelineRuns,
   nodeVisits,
   standaloneConversationTurns,
@@ -10,7 +11,10 @@ import {
   tasks,
 } from "@scarn/core/lib/db/schema";
 import type { ConcurrencyGroupKey } from "@scarn/core/tasks/task/application/task-repo";
-import type { EventRuleAdmissionOwner } from "./event-rule-admission-queries";
+import {
+  taskInEventRuleScope,
+  type EventRuleAdmissionOwner,
+} from "./event-rule-admission-queries";
 
 export const listStandaloneReservationGroups = (
   turnId: UuidV7,
@@ -24,6 +28,7 @@ export const listStandaloneReservationGroups = (
     .from(standaloneTurnConcurrencyGroups)
     .where(eq(standaloneTurnConcurrencyGroups.turnId, turnId));
 
+/** The owner's waiters in its admission scope only, oldest first. */
 export const listEventOwnerWaiters = async (
   owner: EventRuleAdmissionOwner,
   tx: DbExecutor,
@@ -36,6 +41,7 @@ export const listEventOwnerWaiters = async (
         and(
           eq(pipelineRuns.projectId, owner.projectId),
           eq(pipelineRuns.startedByEventRuleId, owner.eventRuleId),
+          eq(pipelineRuns.admissionScope, owner.scope),
           inArray(pipelineRuns.status, ["active", "waiting"]),
           isNull(pipelineRuns.startedAt),
         ),
@@ -49,6 +55,7 @@ export const listEventOwnerWaiters = async (
           eq(tasks.startedByEventRuleId, owner.eventRuleId),
           isNull(tasks.pipelineRunId),
           eq(tasks.status, "waiting_for_concurrency_slot"),
+          taskInEventRuleScope(owner),
         ),
       ),
     tx
@@ -65,6 +72,7 @@ export const listEventOwnerWaiters = async (
             standaloneConversationTurns.startedByEventRuleId,
             owner.eventRuleId,
           ),
+          eq(standaloneConversationTurns.admissionScope, owner.scope),
           eq(standaloneConversationTurns.state, "pending"),
         ),
       ),
@@ -81,6 +89,7 @@ export const listEventOwnerWaiters = async (
         and(
           eq(pipelineRuns.projectId, owner.projectId),
           eq(pipelineRuns.startedByEventRuleId, owner.eventRuleId),
+          eq(pipelineRuns.admissionScope, owner.scope),
           inArray(pipelineRuns.status, ["active", "waiting"]),
           isNotNull(pipelineRuns.startedAt),
           eq(nodeVisits.status, "active"),
@@ -112,6 +121,15 @@ export const eventOwnersWaitingInGroups = async (
       .selectDistinct({
         projectId: tasks.projectId,
         eventRuleId: tasks.startedByEventRuleId,
+        scope: sql<string | null>`(
+          select ${taskConcurrencyGroups.scope}
+          from ${taskConcurrencyGroups}
+          join ${concurrencyGroups}
+            on ${concurrencyGroups.id} = ${taskConcurrencyGroups.concurrencyGroupId}
+          where ${taskConcurrencyGroups.taskId} = ${tasks.id}
+            and ${concurrencyGroups.kind} = 'event_rule'
+          limit 1
+        )`,
       })
       .from(tasks)
       .innerJoin(
@@ -136,6 +154,7 @@ export const eventOwnersWaitingInGroups = async (
       .selectDistinct({
         projectId: standaloneConversationTurns.projectId,
         eventRuleId: standaloneConversationTurns.startedByEventRuleId,
+        scope: standaloneConversationTurns.admissionScope,
       })
       .from(standaloneConversationTurns)
       .innerJoin(
@@ -165,9 +184,11 @@ export const eventOwnersWaitingInGroups = async (
   const owners = new Map<string, EventRuleAdmissionOwner>();
   for (const row of [...taskOwners, ...turnOwners]) {
     if (!row.eventRuleId) continue;
-    owners.set(row.eventRuleId, {
+    const scope = row.scope ?? "";
+    owners.set(`${row.eventRuleId}:${scope}`, {
       projectId: parseUuidV7(row.projectId),
       eventRuleId: parseUuidV7(row.eventRuleId),
+      scope,
     });
   }
   return [...owners.values()];

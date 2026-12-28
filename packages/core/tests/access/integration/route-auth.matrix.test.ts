@@ -602,17 +602,10 @@ const matrix: readonly MatrixEntry[] = [
     403,
   ),
   route("DELETE", "/api/projects/:projectId/integrations/:integrationId", 403),
-  route("GET", "/api/projects/:projectId/integrations/slack/channels", 403),
   route(
     "GET",
     "/api/projects/:projectId/integrations/:integrationId/slack",
     403,
-  ),
-  route(
-    "PATCH",
-    "/api/projects/:projectId/integrations/:integrationId/slack",
-    403,
-    { body: () => ({ channels: [] }) },
   ),
   route("GET", "/api/integrations/github/repos", null),
   route(

@@ -40,7 +40,11 @@ export const slackEventProcessingDeps = (
   inboundEventRepo: appContext.inboundEventRepo,
   slackInstallationRepo: appContext.slackInstallationRepo,
   projectIntegrationRepo: appContext.projectIntegrationRepo,
-  slackMentionHandler: appContext.slackMentionHandler,
+  automation: {
+    automationRepo: appContext.automationRepo,
+    automationEventRuleRepo: appContext.automationEventRuleRepo,
+    fireRule: appContext,
+  },
   transaction,
   outbox: appContext.outbox,
   workSignal: appContext.workSignal,

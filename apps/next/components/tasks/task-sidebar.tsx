@@ -132,7 +132,6 @@ function SectionHeading({ children }: { children: ReactNode }) {
   );
 }
 
-/** A Slack chat reads "Started from Slack by <name> in #<channel>", linking to the thread. */
 function TaskStartedBy({
   task,
   viewerUserId,
@@ -140,28 +139,6 @@ function TaskStartedBy({
   task: TaskPageData["task"];
   viewerUserId: string | null;
 }) {
-  const { startedBy } = task;
-  if (startedBy.kind === "integration" && startedBy.slack) {
-    const { senderName, channelId, channelName, permalink } = startedBy.slack;
-    return (
-      <Typography
-        variant="body2"
-        data-testid="task-started-by"
-        sx={{ overflowWrap: "anywhere" }}
-      >
-        <MuiLink
-          href={permalink}
-          target="_blank"
-          rel="noopener noreferrer"
-          underline="hover"
-        >
-          Started from Slack
-        </MuiLink>
-        {senderName ? ` by ${senderName}` : ""}
-        {` in #${channelName ?? channelId}`}
-      </Typography>
-    );
-  }
   return (
     <Typography variant="body2" data-testid="task-started-by">
       {taskStartedByText(task, viewerUserId)}

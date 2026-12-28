@@ -10,15 +10,8 @@ import {
   type ProjectIntegrationRowProps,
 } from "./project-integration-entity-base";
 
-export type SlackChannelRef = {
-  channelId: string;
-  /** A display cache, refreshed on read. */
-  name: string;
-};
-
 export type SlackProjectIntegrationScope = {
   teamId: string;
-  channels: SlackChannelRef[];
 };
 
 export type SlackProjectIntegrationProps = ProjectIntegrationEntityBaseProps & {
@@ -33,29 +26,6 @@ export type CreateSlackProjectIntegrationProps = {
   scope: SlackProjectIntegrationScope;
 };
 
-const normalizeChannels = (
-  channels: readonly SlackChannelRef[],
-): SlackChannelRef[] => {
-  const seen = new Set<string>();
-  return channels.map((channel) => {
-    const channelId = channel.channelId.trim();
-    if (!channelId) {
-      throw new CoreValidationError(
-        "Slack integration channels must have a channel id",
-        "PROJECT_INTEGRATION_SLACK_CHANNEL_INVALID",
-      );
-    }
-    if (seen.has(channelId)) {
-      throw new CoreValidationError(
-        `Duplicate channel in Slack integration scope: ${channelId}`,
-        "PROJECT_INTEGRATION_SLACK_CHANNEL_DUPLICATE",
-      );
-    }
-    seen.add(channelId);
-    return { channelId, name: channel.name.trim() };
-  });
-};
-
 const normalizeSlackScope = (
   scope: SlackProjectIntegrationScope,
 ): SlackProjectIntegrationScope => {
@@ -66,13 +36,13 @@ const normalizeSlackScope = (
       "PROJECT_INTEGRATION_SLACK_TEAM_REQUIRED",
     );
   }
-  return { teamId, channels: normalizeChannels(scope.channels) };
+  return { teamId };
 };
 
 /**
- * A Slack workspace integration (ADR 0023): `@scarn` mentions in its
- * channels start the project's automations with a `slack.mention` rule
- * (ADR 0027).
+ * A Slack workspace integration (ADR 0023): `@scarn` mentions anywhere in
+ * the workspace are offered to the project's automations as
+ * `integrations.slack.mention` events (ADR 0042); rules filter channels.
  * `installationRef` is the workspace's `slack_installations` id, shared by
  * every project connected to that workspace.
  */
@@ -110,17 +80,6 @@ export class SlackProjectIntegration extends ProjectIntegrationEntityBase {
     props: SlackProjectIntegrationProps,
   ): SlackProjectIntegration {
     return new SlackProjectIntegration(props);
-  }
-
-  /** The integration listening in `channels` instead of its current ones. */
-  withChannels(channels: readonly SlackChannelRef[]): this {
-    return new SlackProjectIntegration({
-      ...this.props(),
-      scope: {
-        teamId: this.scope.teamId,
-        channels: normalizeChannels(channels),
-      },
-    }) as this;
   }
 
   /**
@@ -175,13 +134,7 @@ export class SlackProjectIntegration extends ProjectIntegrationEntityBase {
       kind: this.kind,
       installationId: null,
       slackInstallationId: this.installationRef,
-      externalScopeJson: {
-        teamId: this.scope.teamId,
-        channels: this.scope.channels.map((channel) => ({
-          channelId: channel.channelId,
-          name: channel.name,
-        })),
-      },
+      externalScopeJson: { teamId: this.scope.teamId },
       lastSyncedAt: null,
       firstSyncHorizonDays: null,
     };

@@ -20,8 +20,6 @@ export const pipelineRunsEndedBefore = (now: Date): Date =>
 export type PrunablePipelineRun = {
   id: UuidV7;
   projectId: UuidV7;
-  /** The Slack thread that owns the run, if any. */
-  slackThreadId: UuidV7 | null;
 };
 
 /** A prunable run locked for deletion, with its locked step Tasks. */

@@ -67,8 +67,6 @@ const makeFakeRepo = (): {
       return Promise.resolve(0);
     },
     listSlackByInstallation: () => Promise.resolve([]),
-    listSlackChannelMappings: () => Promise.resolve([]),
-    findSlackByChannel: () => Promise.resolve(null),
     deleteByInstallationId(installationId) {
       let removed = 0;
       for (const [id, entry] of stored) {

@@ -141,7 +141,7 @@ describe("POST /integrations/slack/events", () => {
     expect(row?.processedAt).toBeInstanceOf(Date);
   });
 
-  test("hands a mention to the mention handler", async () => {
+  test("records a mention from a workspace no project links as no_matching_project", async () => {
     harness = createSlackEventsHarness();
     await seedSlackInstallation(harness.slack.teamId);
     const { eventId } = await harness.postEvent({
@@ -172,22 +172,15 @@ describe("POST /integrations/slack/events", () => {
       harness.analytics
         .callsFor(AnalyticsEvents.SlackMentionReceived)
         .map((call) => call.properties),
-    ).toEqual([{ outcome: "rejected" }]);
+    ).toEqual([{ outcome: "ignored" }]);
   });
 
   test("ignores the bot's own message and any bot's message", async () => {
     let handled = 0;
     harness = createSlackEventsHarness({
-      slackMentionHandler: {
-        handle: () => {
-          handled += 1;
-          return Promise.resolve({
-            status: "started",
-            reason: null,
-            taskId: null,
-            pipelineRunId: null,
-          });
-        },
+      onMention: () => {
+        handled += 1;
+        return Promise.resolve();
       },
     });
     await seedSlackInstallation(harness.slack.teamId);
@@ -242,21 +235,13 @@ describe("POST /integrations/slack/events", () => {
   test("answers in under 500 ms while processing waits on a slow Slack", async () => {
     const slowSlackStarted = Promise.withResolvers<null>();
     harness = createSlackEventsHarness({
-      slackMentionHandler: {
-        handle: async () => {
-          const api = new FetchSlackWebApi({
-            baseUrl: harness.slack.baseUrl,
-            timeoutMs: 5_000,
-          });
-          slowSlackStarted.resolve(null);
-          await api.authTest(harness.slack.botToken);
-          return {
-            status: "started",
-            reason: null,
-            taskId: null,
-            pipelineRunId: null,
-          };
-        },
+      onMention: async () => {
+        const api = new FetchSlackWebApi({
+          baseUrl: harness.slack.baseUrl,
+          timeoutMs: 5_000,
+        });
+        slowSlackStarted.resolve(null);
+        await api.authTest(harness.slack.botToken);
       },
     });
     harness.slack.failNext("auth.test", { kind: "hang" });
@@ -325,20 +310,14 @@ describe("POST /internal/integrations/slack/events/sweep", () => {
 
   test("picks up an event whose background task was lost, once", async () => {
     let handled = 0;
+    let installationId: string | null = null;
     harness = createSlackEventsHarness({
-      slackMentionHandler: {
-        handle: ({ event }) => {
-          if (event.teamId === harness.slack.teamId) handled += 1;
-          return Promise.resolve({
-            status: "started",
-            reason: null,
-            taskId: null,
-            pipelineRunId: null,
-          });
-        },
+      onMention: (slackInstallationId) => {
+        if (slackInstallationId === installationId) handled += 1;
+        return Promise.resolve();
       },
     });
-    await seedSlackInstallation(harness.slack.teamId);
+    installationId = await seedSlackInstallation(harness.slack.teamId);
     const lost = await storeLostEvent(3 * 60 * 1000);
     const recent = await storeLostEvent(30 * 1000);
 

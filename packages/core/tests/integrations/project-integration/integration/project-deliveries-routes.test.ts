@@ -186,14 +186,14 @@ describe("project delivery routes", () => {
     }
   });
 
-  test("associates undispatched Slack v2 by team and channel only, not legacy teamless events", async () => {
+  test("associates undispatched Slack v2 by team only, not legacy teamless events", async () => {
     const { owner, project, routes } = await setup();
     const teamId = `T${crypto.randomUUID()}`;
     await new DrizzleProjectIntegrationRepo().create(
       SlackProjectIntegration.create({
         projectId: parseUuidV7(project.id),
         installationRef: await seedSlackInstallation(teamId),
-        scope: { teamId, channels: [{ channelId: "Cshared", name: "shared" }] },
+        scope: { teamId },
       }),
     );
     const insert = async (team: string, channel: string, version = 2) => {
@@ -217,9 +217,9 @@ describe("project delivery routes", () => {
         });
       return id;
     };
-    const visible = await insert(teamId, "Cshared");
+    const first = await insert(teamId, "Cshared");
+    const second = await insert(teamId, "Cother");
     await insert(`other-${teamId}`, "Cshared");
-    await insert(teamId, "Cother");
     await insert(teamId, "Cshared", 1);
     const listed = await unwrapAsync(
       routes.deliveries.get({
@@ -227,7 +227,9 @@ describe("project delivery routes", () => {
         query: { source: "slack" },
       }),
     );
-    expect(listed.items.map((item) => item.id)).toEqual([visible]);
+    expect(listed.items.map((item) => item.id).sort()).toEqual(
+      [first, second].sort(),
+    );
     expect(listed.items[0]?.dispatches).toEqual([]);
     expect(JSON.stringify(listed)).not.toContain("PRIVATE_MESSAGE");
   });

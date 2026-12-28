@@ -3,7 +3,10 @@ import { createHmac } from "node:crypto";
 import type { AppContext } from "@scarn/core/lib/di";
 import type { DbTransaction } from "@scarn/core/lib/db/db-executor";
 import { runWithBackgroundTaskHost } from "@scarn/core/lib/background-tasks";
-import type { InboundEventRepo, StoredInboundEvent } from "@scarn/core/integrations/inbound-events/application/inbound-event-repo";
+import type {
+  InboundEventRepo,
+  StoredInboundEvent,
+} from "@scarn/core/integrations/inbound-events/application/inbound-event-repo";
 import { processGitHubEvent } from "@scarn/core/integrations/github-events/application/process-github-event";
 import {
   createUuidV7,
@@ -18,7 +21,10 @@ import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/wor
 import type { WorkItemEventsPort } from "@scarn/core/work-items/work-item/application/work-item-events-port";
 import type { GitHubIssue } from "@scarn/core/integrations/github-ingest/infra/github-issues-client";
 import { apiErrorHandler } from "../error-handler";
-import { createGitHubIntegrationRoutes, githubEventProcessingDeps } from "./github-integration";
+import {
+  createGitHubIntegrationRoutes,
+  githubEventProcessingDeps,
+} from "./github-integration";
 
 /**
  * In-memory fakes and signed-delivery helpers for
@@ -78,8 +84,6 @@ export const makeProjectIntegrationRepo = (
       integrations.filter((i) => i.installationId === installationId),
     ),
   listSlackByInstallation: notImplemented,
-  listSlackChannelMappings: notImplemented,
-  findSlackByChannel: notImplemented,
   listActive: notImplemented,
   delete: notImplemented,
   deleteByInstallationId: notImplemented,
@@ -164,15 +168,22 @@ export const buildApp = (appContext: AppContext) => {
   const rows = new Map<string, StoredInboundEvent>();
   const inboundEventRepo: InboundEventRepo = {
     insertIfNew(row) {
-      if ([...rows.values()].some(
-        (existing) => existing.source === row.source && existing.externalId === row.externalId,
-      )) return Promise.resolve(false);
+      if (
+        [...rows.values()].some(
+          (existing) =>
+            existing.source === row.source &&
+            existing.externalId === row.externalId,
+        )
+      )
+        return Promise.resolve(false);
       rows.set(row.id, row);
       return Promise.resolve(true);
     },
     claimReceived: (id, _tx, source) => {
       const row = rows.get(id);
-      return Promise.resolve(row?.status === "received" && row.source === source ? row : null);
+      return Promise.resolve(
+        row?.status === "received" && row.source === source ? row : null,
+      );
     },
     finish: (id, completion, processedAt) => {
       const row = rows.get(id);
@@ -180,6 +191,7 @@ export const buildApp = (appContext: AppContext) => {
       return Promise.resolve();
     },
     listDispatches: () => Promise.resolve([]),
+    listProjectIdsWithStartedDispatch: notImplemented,
     appendDispatch: notImplemented,
     listStaleReceivedIds: notImplemented,
     deleteReceivedBefore: notImplemented,
@@ -188,12 +200,14 @@ export const buildApp = (appContext: AppContext) => {
   const context = { ...appContext, inboundEventRepo };
   return new Elysia()
     .onError((context) => apiErrorHandler(context))
-    .use(createGitHubIntegrationRoutes(context, undefined, (id) =>
-      processGitHubEvent(id, {
-        ...githubEventProcessingDeps(context),
-        transaction: (run) => run({} as DbTransaction),
-      }),
-    ));
+    .use(
+      createGitHubIntegrationRoutes(context, undefined, (id) =>
+        processGitHubEvent(id, {
+          ...githubEventProcessingDeps(context),
+          transaction: (run) => run({} as DbTransaction),
+        }),
+      ),
+    );
 };
 
 type GitHubWebhookTestPayload = {
@@ -210,20 +224,26 @@ export const postWebhook = async (
 ) => {
   const rawBody = JSON.stringify(body);
   const tasks: Promise<unknown>[] = [];
-  const response = await runWithBackgroundTaskHost({
-    waitUntil: (task) => { tasks.push(task); },
-  }, () => app.handle(
-    new Request("http://localhost/integrations/github/webhook", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-github-event": event,
-        "x-github-delivery": createUuidV7(),
-        "x-hub-signature-256": sign(rawBody),
+  const response = await runWithBackgroundTaskHost(
+    {
+      waitUntil: (task) => {
+        tasks.push(task);
       },
-      body: rawBody,
-    }),
-  ));
+    },
+    () =>
+      app.handle(
+        new Request("http://localhost/integrations/github/webhook", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-github-event": event,
+            "x-github-delivery": createUuidV7(),
+            "x-hub-signature-256": sign(rawBody),
+          },
+          body: rawBody,
+        }),
+      ),
+  );
   await Promise.all(tasks);
   return response;
 };

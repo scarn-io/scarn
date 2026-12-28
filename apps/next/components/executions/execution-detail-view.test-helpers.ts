@@ -98,7 +98,6 @@ export function buildRunExecution(
     pipelineDefinitionVersionId: parseUuidV7(VERSION_ID),
     runStatus: "succeeded",
     status: "succeeded",
-    alsoMatched: [],
     waitingFor: null,
     endNodeId: null,
     error: null,

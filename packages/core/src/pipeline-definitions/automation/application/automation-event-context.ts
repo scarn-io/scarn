@@ -1,13 +1,14 @@
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
-import type { GitHubEnvelope } from "@scarn/sdk/automations";
+import type { GitHubEnvelope, SlackEnvelope } from "@scarn/sdk/automations";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
-import type {
-  AutomationRoute,
-  AutomationRule,
-  AutomationTargetJson,
-  GitHubAutomationEvent,
-  IntegrationEventRule,
-  WorkItemEvent,
+import {
+  isIntegrationEvent,
+  type AutomationRoute,
+  type AutomationRule,
+  type AutomationTargetJson,
+  type GitHubAutomationEvent,
+  type IntegrationEventRule,
+  type WorkItemEvent,
 } from "@scarn/sdk/contracts/automation-document";
 import type {
   ComputedSource,
@@ -59,38 +60,20 @@ export type ScheduleEventContext = {
   schedule: ScheduleEventValues;
 };
 
-/** The plain values a `slack.mention` rule's `event.mention` refs read. */
-export type SlackMentionValues = {
-  /** The request: the bot mention removed, names resolved. */
-  text: string;
-  userId: string;
-  userName: string;
-  ts: string;
-};
-
-/** The plain values a `slack.mention` rule's `event.thread` refs read. */
-export type SlackThreadValues = {
-  /** `slack:<teamId>:<channelId>:<threadTs>`. */
-  key: string;
-  channelId: string;
-  channelName: string;
-  threadTs: string;
-  /** Whether this mention started the thread. */
-  isNew: boolean;
-};
-
-/** A mention of the bot in a mapped Slack channel as its rule sees it: about no work item. */
-export type SlackMentionEventContext = {
+/**
+ * A verified Slack mention of the bot, about no work item: `slack` is the
+ * envelope of payload facts, `payload` the raw Slack event.
+ */
+export type SlackEventContext = {
   event: "slack.mention" | "integrations.slack.mention";
-  projectId: string;
-  mention: SlackMentionValues;
-  thread: SlackThreadValues;
+  slack: SlackEnvelope;
+  payload: Record<string, JsonValue>;
 };
 
 export type AutomationEventContext =
   | WorkItemEventContext
   | ScheduleEventContext
-  | SlackMentionEventContext
+  | SlackEventContext
   | GitHubEventContext;
 
 /** A verified GitHub delivery, about no work item; `event` is the context discriminator. */
@@ -135,8 +118,8 @@ const toReferenceContext = (
     case "integrations.slack.mention":
       return {
         item: {
-          mention: { ...context.mention },
-          thread: { ...context.thread },
+          slack: { ...context.slack },
+          payload: context.payload,
         },
       };
     default:
@@ -245,9 +228,19 @@ export const resolveTargetArgs = (
 export const resolveConversationKey = (
   conversation: IntegrationEventRule["conversation"],
   context: AutomationEventContext,
+): string | null =>
+  conversation === undefined ? null : resolveEventKey(conversation.key, context);
+
+type EventKey = NonNullable<IntegrationEventRule["conversation"]>["key"];
+
+/**
+ * Resolves a key expression (`conversation.key`, `concurrency.key`) without
+ * coercing values: a missing/null reference gives null; a non-string fails.
+ */
+export const resolveEventKey = (
+  key: EventKey,
+  context: AutomationEventContext,
 ): string | null => {
-  if (conversation === undefined) return null;
-  const key = conversation.key;
   const parts = typeof key === "object" && "concat" in key ? key.concat : [key];
   const referenceContext = toReferenceContext(context);
   const values: string[] = [];
@@ -255,7 +248,7 @@ export const resolveConversationKey = (
     const value = resolveArg(rewriteArg(part), referenceContext);
     if (value === null || value === undefined) return null;
     if (typeof value !== "string") {
-      throw new Error("Conversation key references must resolve to strings");
+      throw new Error("Key references must resolve to strings");
     }
     values.push(value);
   }
@@ -267,7 +260,7 @@ export const selectTargets = (
   rule: AutomationRule,
   context: AutomationEventContext,
 ): AutomationTargetJson[] => {
-  const all = rule.next.match === "all" && !rule.event.startsWith("integrations.github.");
+  const all = rule.next.match === "all" && !isIntegrationEvent(rule.event);
   const matching: AutomationTargetJson[] = [];
   for (const route of rule.next.routes) {
     if (!routeMatches(route, context)) continue;

@@ -53,7 +53,7 @@ describe("GitHub integration authoring", () => {
         match: "all",
         routes: [{ to: skip }],
       })],
-    })).toThrow('GitHub integration rules only support match: "first"');
+    })).toThrow('Integration rules only support match: "first"');
   });
   test("compiles nested payload conditions, step and pipeline args, skip and concat", () => {
     const automation = defineAutomation({

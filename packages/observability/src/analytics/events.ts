@@ -24,9 +24,7 @@ export const AnalyticsEvents = {
   InviteAccepted: "invite_accepted",
   GithubAppInstalled: "github_app_installed",
   SlackAppInstalled: "slack_app_installed",
-  SlackChannelsUpdated: "slack_channels_updated",
   SlackMentionReceived: "slack_mention_received",
-  SlackReplySent: "slack_reply_sent",
   MachineFirstSeen: "machine_first_seen",
   // Captured by `@scarn/growth` when a visitor opens a `/s/<code>` share
   // link, under the visitor's browser distinct id.
@@ -177,34 +175,12 @@ export type SlackAppInstalledProperties = {
   new_installation: boolean;
 };
 
-export type SlackChannelsUpdatedProperties = {
-  project_id: string;
-  integration_id: string;
-  channel_count: number;
-  added: number;
-  removed: number;
-  joins_requested: number;
-  joins_failed: number;
-};
-
 /**
  * One processed `app_mention`: `outcome` is the inbound event's final
  * status (`started`, `followed_up`, `ignored`, `rejected`, `failed`).
  */
 export type SlackMentionReceivedProperties = {
   outcome: "started" | "followed_up" | "ignored" | "rejected" | "failed";
-};
-
-/** One Slack message the outbox posted; `attempts` counts this one. */
-export type SlackReplySentProperties = {
-  kind:
-    | "ephemeral"
-    | "reaction"
-    | "run_ack"
-    | "run_reply"
-    | "run_failed"
-    | "run_cancelled";
-  attempts: number;
 };
 
 /**
@@ -341,9 +317,7 @@ export type AnalyticsEventProperties = {
   invite_accepted: InviteAcceptedProperties;
   github_app_installed: GithubAppInstalledProperties;
   slack_app_installed: SlackAppInstalledProperties;
-  slack_channels_updated: SlackChannelsUpdatedProperties;
   slack_mention_received: SlackMentionReceivedProperties;
-  slack_reply_sent: SlackReplySentProperties;
   machine_first_seen: MachineFirstSeenProperties;
   share_link_clicked: ShareLinkClickedProperties;
   cli_init_started: UntypedEventProperties;

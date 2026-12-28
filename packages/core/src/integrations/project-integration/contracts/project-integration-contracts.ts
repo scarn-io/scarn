@@ -124,27 +124,12 @@ export const issueTrackerProjectIntegrationSchema = z.discriminatedUnion(
 );
 
 /**
- * A channel the integration listens in. `isMember`, `isPrivate` and
- * `isArchived` are what Slack said when it was last asked; `null` when this
- * response didn't ask (the integration list doesn't call Slack).
- */
-export const slackChannelSchema = z.object({
-  channelId: z.string(),
-  name: z.string(),
-  isMember: z.boolean().nullable(),
-  isPrivate: z.boolean().nullable(),
-  isArchived: z.boolean().nullable(),
-});
-
-/**
  * The setup checklist (decision 8 of `docs/plans/slack-integration.md`),
  * each step from real state. `null` is "not known": the step needs the
  * installation or a Slack call to answer.
  */
 export const slackIntegrationSetupSchema = z.object({
   installed: z.boolean(),
-  channelsChosen: z.boolean(),
-  botInChannels: z.boolean().nullable(),
   firstMentionAccepted: z.boolean().nullable(),
 });
 
@@ -155,7 +140,6 @@ export const slackProjectIntegrationSchema =
     category: z.literal("chat"),
     teamId: z.string(),
     teamName: z.string().nullable(),
-    channels: z.array(slackChannelSchema),
     setup: slackIntegrationSetupSchema,
   });
 

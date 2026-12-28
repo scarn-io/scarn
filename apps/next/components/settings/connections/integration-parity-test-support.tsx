@@ -1,9 +1,7 @@
 import { mock } from "bun:test";
 import { installDom } from "@/tests/support/install-dom";
 import type { IntegrationCredentialChoice } from "@scarn/core/secrets/secret/contracts/secret-contracts";
-import type { UpdateSlackIntegrationBody } from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
 import type { ProjectConnectionsProps } from "./project-connections";
-import type { SlackProjectIntegrationContract } from "@scarn/api/frontend-contracts";
 import { slack, projectId } from "./integration-capability.fixtures";
 
 installDom();
@@ -13,8 +11,6 @@ export const state = {
   refreshes: 0,
   search: "",
   detail: { data: null, error: null } as Result,
-  patch: { data: null, error: null } as Result,
-  channels: { data: null, error: null } as Result,
 };
 void mock.module("next/navigation", () => ({
   usePathname: () => "/tester/demo/settings/connections",
@@ -57,17 +53,8 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
               });
             },
           },
-          slack: {
-            get: () => Promise.resolve(state.detail),
-            patch: (body: UpdateSlackIntegrationBody) => {
-              state.calls.push({ action: "patch", id, body });
-              return Promise.resolve(state.patch);
-            },
-          },
+          slack: { get: () => Promise.resolve(state.detail) },
         });
-        integrations.slack = {
-          channels: { get: () => Promise.resolve(state.channels) },
-        };
         return { integrations };
       },
     },
@@ -111,11 +98,6 @@ export function reset() {
     data: { integration: slack, handlingAutomations: [] },
     error: null,
   };
-  state.patch = {
-    data: { integration: slack, handlingAutomations: [], joins: [] },
-    error: null,
-  };
-  state.channels = { data: { channels: [] }, error: null };
 }
 export function show(
   service: string,
@@ -150,28 +132,3 @@ export function show(
 }
 export const dialog = (view: ReturnType<typeof show>) =>
   within(view.getByRole("dialog"));
-export const general = {
-  channelId: "C0GENERAL",
-  name: "general",
-  isMember: false,
-  isPrivate: false,
-  isArchived: false,
-};
-export const secret = {
-  ...general,
-  channelId: "C0SECRET",
-  name: "secret",
-  isPrivate: true,
-};
-export const withChannels = (
-  channels: SlackProjectIntegrationContract["channels"] = [general, secret],
-): SlackProjectIntegrationContract => ({
-  ...slack,
-  channels,
-  setup: {
-    installed: true,
-    channelsChosen: true,
-    botInChannels: false,
-    firstMentionAccepted: null,
-  },
-});

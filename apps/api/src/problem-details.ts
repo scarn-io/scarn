@@ -38,7 +38,6 @@ import {
 import { ConcurrencyGroupInUseError } from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-in-use-error";
 import { ConcurrencyGroupScopeChangedError } from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-scope-changed-error";
 import { EnvironmentInUseError } from "@scarn/core/pipeline-definitions/environment/domain/environment-in-use-error";
-import { SlackChannelAlreadyMappedError } from "@scarn/core/integrations/project-integration/domain/slack-channel-already-mapped-error";
 import {
   BuilderBundleConflictError,
   BuilderBundleStaleBaseError,
@@ -271,8 +270,7 @@ function describeProblem(error: unknown): Problem {
  * `{ kind, name, scope }` naming the full group, `meta.heldBy` its holders'
  * Task IDs, plus `meta.stepKey` / `meta.scheduleId` for a step / schedule
  * group), scope changes and in-use deletes, builder bundle conflicts
- * (`meta.kind`, `meta.key`), Slack channels mapped elsewhere
- * (`meta.project` only for its members), not-ready managed connections, CLI-only sign-ins, changed custom-server
+ * (`meta.kind`, `meta.key`), not-ready managed connections, CLI-only sign-ins, changed custom-server
  * issuers and failed loopback completions carry their
  * structured `meta` to the response; other errors' meta may hold internal
  * identifiers. */
@@ -283,7 +281,6 @@ function getPublicErrorMeta(error: unknown): ApiErrorResponse["meta"] {
     error instanceof ConcurrencyGroupScopeChangedError ||
     error instanceof ConcurrencyGroupInUseError ||
     error instanceof EnvironmentInUseError ||
-    error instanceof SlackChannelAlreadyMappedError ||
     error instanceof BuilderBundleConflictError ||
     error instanceof BuilderBundleStaleBaseError ||
     error instanceof BuilderBundleWorkItemAutomationError ||

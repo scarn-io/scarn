@@ -115,7 +115,7 @@ describe("GitHub integration validation", () => {
       "event.workItem.title",
       "event.child.id",
       "event.schedule.key",
-      "event.mention.text",
+      "event.slack.text",
     ]) {
       const result = validateAutomation(
         github({ conversation: { key: ref } }),

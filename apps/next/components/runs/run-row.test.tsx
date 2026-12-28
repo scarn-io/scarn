@@ -201,43 +201,20 @@ describe("RunRow", () => {
     ).toBe("alice");
   });
 
-  test("a Slack-started run names the sender and channel, linking to the thread", async () => {
-    const slack = {
-      senderName: "Ann",
-      channelId: "C0SUPPORT",
-      channelName: "support",
-      permalink: "https://app.slack.com/client/T0/C0SUPPORT/thread/x",
-    };
-    const startedBy = {
-      kind: "integration" as const,
-      integrationId: id("802"),
-      provider: "slack",
-    };
+  test("an integration-started run names its provider", async () => {
     const view = await renderRow(
-      buildRun({ startedBy: { ...startedBy, slack } }),
-    );
-    const cell = view
-      .getByTestId("run-row")
-      .querySelector('[data-column="started-by"]') as HTMLElement;
-    expect(
-      within(cell)
-        .getByRole("link", { name: "Ann in #support on Slack" })
-        .getAttribute("href"),
-    ).toBe(slack.permalink);
-    expect(view.getByTestId("run-row-meta").textContent).toContain(
-      "Ann in #support on Slack",
-    );
-    cleanup();
-
-    const unknown = await renderRow(
       buildRun({
-        startedBy: { ...startedBy, slack: { ...slack, senderName: null } },
+        startedBy: {
+          kind: "integration",
+          integrationId: id("802"),
+          provider: "slack",
+        },
       }),
     );
     expect(
-      unknown.getByTestId("run-row").querySelector('[data-column="started-by"]')
+      view.getByTestId("run-row").querySelector('[data-column="started-by"]')
         ?.textContent,
-    ).toBe("#support on Slack");
+    ).toBe("Slack");
   });
 
   test("a Task without a work item leaves the column empty", async () => {

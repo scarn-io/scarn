@@ -50,18 +50,20 @@
  *   only on `child.*` events); `attach` (another automation's key, project
  *   scope only); or `skip`. `schedule` rules are about no work item: they
  *   start steps and pipelines without `on`, or skip, and never attach.
- *   `slack.mention` rules are about no work item too, and only start
- *   pipelines (without `on`) or skip: the reply comes from the run's output.
- *   GitHub integration rules start steps or pipelines without `on`, or skip,
- *   with default concurrency `{ max: 3, waiting: 20 }`. They may name project
- *   `concurrencyGroups` and a `conversation: { key: <ref or literal> }`.
+ *   Integration rules (GitHub and `slack.mention`) start steps or pipelines
+ *   without `on`, or skip,
+ *   with default concurrency `{ max: 3, waiting: 20 }`, whose optional `key`
+ *   (same forms as `conversation.key`) limits runs per resolved key instead
+ *   of per rule. They may name project `concurrencyGroups` and a
+ *   `conversation: { key: <ref, literal or concat> }`.
  * - Refs in `when` and `args` read the event: `event.workItem.<prop>`,
  *   `event.child.<prop>` (on `child.*` events) and `event.label` (on
  *   `workItem.label.added`), where `<prop>` is `title`, `description`,
  *   `labels`, `state` or `fields.<name>`; on `schedule`, only
  *   `event.schedule.key`, `.scheduledFor`, `.previousScheduledFor` and
- *   `.timezone`; on `slack.mention`, `event.mention.<text|userId|userName|ts>`
- *   and `event.thread.<key|channelId|channelName|threadTs|isNew>`. Args use the pipeline arg format (a ref string,
+ *   `.timezone`; on `slack.mention`,
+ *   `event.slack.<teamId|eventId|channelId|userId|ts|threadTs|text>` and
+ *   `event.payload.*`. Args use the pipeline arg format (a ref string,
  *   `{ "value": ... }` or `{ "list": [...] }`).
  *
  * The schema checks structure and that events fit the scope. Whether `to`
@@ -149,6 +151,14 @@ export function scopeOfEvent(event: AutomationEvent): AutomationScope {
 /** Whether `event` has a `child` work item. */
 export function eventHasChild(event: AutomationEvent): boolean {
   return event.startsWith("child.");
+}
+
+/**
+ * Whether `event` comes from an integration (GitHub, Slack mentions): its
+ * rules take `concurrency`, `conversation` and first-match routes.
+ */
+export function isIntegrationEvent(event: string): boolean {
+  return event === "slack.mention" || event.startsWith("integrations.");
 }
 
 /** Whether `event` is about a work item, so its targets start for one (`on`). */
@@ -308,43 +318,67 @@ const integrationNextSchema = automationNextSchema.extend({
     .optional(),
 });
 
+/**
+ * A key resolved from an integration event: a ref string, a literal
+ * `{ value }`, or `{ concat: [...] }` of refs and literals.
+ */
+export const eventKeyExpressionSchema = z.union([
+  z.string().min(1),
+  z.strictObject({ value: z.string() }),
+  z.strictObject({
+    concat: z.array(
+      z.union([z.string().min(1), z.strictObject({ value: z.string() })]),
+    ),
+  }),
+]);
+
+export type EventKeyExpression = z.infer<typeof eventKeyExpressionSchema>;
+
+/**
+ * An integration rule's inline limit. With `key`, admission counts only the
+ * rule's open runs whose key resolved to the same value.
+ */
+export const integrationConcurrencySchema = scheduleConcurrencySchema.extend({
+  key: eventKeyExpressionSchema.optional(),
+});
+
+export type IntegrationConcurrency = z.infer<
+  typeof integrationConcurrencySchema
+>;
+
 /** A GitHub delivery starts a step or pipeline without a work item. */
 export const integrationEventRuleSchema = z.strictObject({
   key: ruleKeySchema,
   event: z.enum(GITHUB_AUTOMATION_EVENTS),
-  concurrency: scheduleConcurrencySchema.default(
+  concurrency: integrationConcurrencySchema.default(
     DEFAULT_INTEGRATION_CONCURRENCY,
   ),
   concurrencyGroups: z.array(z.string().min(1)).optional(),
-  conversation: z
-    .strictObject({
-      key: z.union([
-        z.string().min(1),
-        z.strictObject({ value: z.string() }),
-        z.strictObject({
-          concat: z.array(
-            z.union([z.string().min(1), z.strictObject({ value: z.string() })]),
-          ),
-        }),
-      ]),
-    })
-    .optional(),
+  conversation: z.strictObject({ key: eventKeyExpressionSchema }).optional(),
   next: integrationNextSchema,
 });
 
 export type IntegrationEventRule = z.infer<typeof integrationEventRuleSchema>;
 
 /**
- * A Slack mention rule starts a pipeline whenever someone mentions the bot
- * in a mapped channel. Legacy input names normalize to the integration name.
+ * A Slack mention rule starts a step or pipeline whenever someone mentions
+ * the bot, like a GitHub rule. Legacy input names normalize to the
+ * integration name.
  */
 export const slackMentionRuleSchema = z.strictObject({
   key: ruleKeySchema,
   event: z
     .enum(["slack.mention", "integrations.slack.mention"])
     .transform(() => "integrations.slack.mention" as const),
-  next: automationNextSchema,
+  concurrency: integrationConcurrencySchema.default(
+    DEFAULT_INTEGRATION_CONCURRENCY,
+  ),
+  concurrencyGroups: z.array(z.string().min(1)).optional(),
+  conversation: z.strictObject({ key: eventKeyExpressionSchema }).optional(),
+  next: integrationNextSchema,
 });
+
+export type SlackMentionRule = z.infer<typeof slackMentionRuleSchema>;
 
 export const automationRuleSchema = z.discriminatedUnion("event", [
   eventRuleSchema,
@@ -431,18 +465,7 @@ export const automationDocumentSchema = z
           if (target.kind === "attach") {
             ctx.addIssue({
               code: "custom",
-              message:
-                rule.event === "integrations.slack.mention"
-                  ? 'A slack.mention rule can\'t "attach": attaching needs a work item; start a pipeline instead'
-                  : `A ${rule.event} rule can't "attach": attaching needs a work item, so start a step or pipeline that creates one instead`,
-              path: [...at, "kind"],
-            });
-          }
-          if (target.kind === "step" && rule.event === "integrations.slack.mention") {
-            ctx.addIssue({
-              code: "custom",
-              message:
-                "A slack.mention rule can't start a step: the reply comes from a pipeline run's output, so start a pipeline instead",
+              message: `A ${rule.event} rule can't "attach": attaching needs a work item, so start a step or pipeline that creates one instead`,
               path: [...at, "kind"],
             });
           }

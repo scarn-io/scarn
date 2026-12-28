@@ -18,16 +18,12 @@ import {
   conversations,
   nodeVisits,
   pipelineRuns,
-  projectIntegrations,
   projects,
-  slackInstallations,
-  slackThreads,
   taskRuns,
   tasks,
   userNotifications,
 } from "@/lib/db/schema";
 import { DrizzleConversationRepo } from "@/conversations/conversation/infra/drizzle-conversation-repo";
-import { DrizzleSlackThreadRepo } from "@/integrations/slack-events/infra/drizzle-slack-thread-repo";
 import { DrizzleUserNotificationRepo } from "@/notifications/user-notification/infra/drizzle-user-notification-repo";
 import { prunePipelineRuns } from "@/pipeline-executions/pipeline-run-retention/application/prune-pipeline-runs";
 import { DrizzlePipelineRunRepo } from "@/pipeline-executions/pipeline-run/infra/drizzle-pipeline-run-repo";
@@ -60,7 +56,6 @@ const seedRun = async (input: {
   projectId: UuidV7;
   pipeline: { id: UuidV7; versionId: UuidV7 };
   completedAt: Date | null;
-  slackThreadId?: UuidV7;
 }) => {
   const id = createUuidV7();
   await getDb()
@@ -73,7 +68,6 @@ const seedRun = async (input: {
       pipelineGraphVersionId: input.pipeline.versionId,
       status: input.completedAt ? "succeeded" : "active",
       inputJson: {},
-      startedBySlackThreadId: input.slackThreadId ?? null,
       startedAt: daysAgo(60),
       completedAt: input.completedAt,
       createdAt: daysAgo(60),
@@ -174,63 +168,8 @@ const seedConversation = async (projectId: UuidV7) => {
   return id;
 };
 
-const seedSlackIntegration = async (projectId: UuidV7) => {
-  const installationId = createUuidV7();
-  await getDb()
-    .insert(slackInstallations)
-    .values({
-      id: installationId,
-      teamId: `T${installationId}`,
-      botUserId: "U0BOT",
-      appId: "A0APP",
-      status: "revoked",
-    });
-  const integrationId = createUuidV7();
-  await getDb().insert(projectIntegrations).values({
-    id: integrationId,
-    projectId,
-    kind: "slack",
-    slackInstallationId: installationId,
-    externalScopeJson: {},
-    schemaVersion: 1,
-  });
-  return integrationId;
-};
-
-const seedSlackThread = async (
-  slackIntegrationId: UuidV7,
-  createdAgoDays: number,
-) => {
-  const id = createUuidV7();
-  await getDb()
-    .insert(slackThreads)
-    .values({
-      id,
-      teamId: "T0EXAMPLE",
-      channelId: "C0GENERAL",
-      threadTs: `1765300000.${id}`,
-      slackIntegrationId,
-      createdAt: daysAgo(createdAgoDays),
-    });
-  return id;
-};
-
-const pruneDeps = () => ({
-  pipelineRunRepo: new DrizzlePipelineRunRepo(),
-  taskRunRepo: new DrizzleTaskRunRepo(fixedTimeProvider(NOW)),
-  userNotificationRepo: new DrizzleUserNotificationRepo(),
-  conversationRepo: new DrizzleConversationRepo(),
-  slackThreadRepo: new DrizzleSlackThreadRepo(),
-  storageSweepRepo: {
-    schedule: () => Promise.resolve(),
-  } as unknown as StorageSweepRepo,
-  objectStore: new InMemoryObjectStore(),
-  timeProvider: fixedTimeProvider(NOW),
-});
-
 const existing = async (
-  table:
-    typeof pipelineRuns | typeof tasks | typeof taskRuns | typeof slackThreads,
+  table: typeof pipelineRuns | typeof tasks | typeof taskRuns,
   ids: UuidV7[],
 ) =>
   new Set(
@@ -308,7 +247,6 @@ describe("pipeline run prune", () => {
       taskRunRepo: new DrizzleTaskRunRepo(fixedTimeProvider(NOW)),
       userNotificationRepo: new DrizzleUserNotificationRepo(),
       conversationRepo: new DrizzleConversationRepo(),
-      slackThreadRepo: new DrizzleSlackThreadRepo(),
       storageSweepRepo: storageSweepRepo as StorageSweepRepo,
       objectStore,
       timeProvider: fixedTimeProvider(NOW),
@@ -373,54 +311,10 @@ describe("pipeline run prune", () => {
       taskRunRepo: new DrizzleTaskRunRepo(fixedTimeProvider(NOW)),
       userNotificationRepo: new DrizzleUserNotificationRepo(),
       conversationRepo: new DrizzleConversationRepo(),
-      slackThreadRepo: new DrizzleSlackThreadRepo(),
       storageSweepRepo: storageSweepRepo as StorageSweepRepo,
       objectStore,
       timeProvider: fixedTimeProvider(NOW),
     });
     expect(again).toEqual({ deleted: 0, batches: 0 });
-  });
-
-  test("deletes a Slack thread with its last run once it is over 30 days old", async () => {
-    const projectId = await seedProject();
-    const pipeline = await seedPipeline(projectId, "Prune Slack");
-    const integrationId = await seedSlackIntegration(projectId);
-
-    const lastRunThread = await seedSlackThread(integrationId, 60);
-    const prunedRun = await seedRun({
-      projectId,
-      pipeline,
-      completedAt: daysAgo(31),
-      slackThreadId: lastRunThread,
-    });
-    const busyThread = await seedSlackThread(integrationId, 60);
-    await seedRun({
-      projectId,
-      pipeline,
-      completedAt: daysAgo(31),
-      slackThreadId: busyThread,
-    });
-    const keptRun = await seedRun({
-      projectId,
-      pipeline,
-      completedAt: daysAgo(29),
-      slackThreadId: busyThread,
-    });
-    const youngThread = await seedSlackThread(integrationId, 20);
-    await seedRun({
-      projectId,
-      pipeline,
-      completedAt: daysAgo(31),
-      slackThreadId: youngThread,
-    });
-
-    await prunePipelineRuns(pruneDeps());
-
-    expect(await existing(pipelineRuns, [prunedRun, keptRun])).toEqual(
-      new Set([keptRun]),
-    );
-    expect(
-      await existing(slackThreads, [lastRunThread, busyThread, youngThread]),
-    ).toEqual(new Set([busyThread, youngThread]));
   });
 });

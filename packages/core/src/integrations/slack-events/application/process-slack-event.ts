@@ -12,12 +12,12 @@ import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-in
 import type { SlackInstallationRepo } from "@scarn/core/integrations/slack-installation/application/slack-installation-repo";
 import type { InboundEventAdapter } from "../../inbound-events/application/inbound-event-adapter";
 import type {
+  InboundEventCompletion,
   InboundEventDispatch,
   InboundEventRepo,
 } from "../../inbound-events/application/inbound-event-repo";
 import { processInboundEvent } from "../../inbound-events/application/process-inbound-event";
 import { slackInboundEventFromRow } from "../contracts/slack-inbound-event-projection";
-import { slackEventToStored } from "./slack-event-receive-adapter";
 import { handleSlackLifecycleEvent } from "./handle-slack-lifecycle-event";
 import {
   ignored,
@@ -26,16 +26,22 @@ import {
   type SlackEventOutcome,
   type SlackInboundEvent,
 } from "../domain/slack-inbound-event";
-import type { SlackMentionHandler } from "./slack-mention-handler";
+import {
+  dispatchSlackMention,
+  type DispatchSlackMentionDeps,
+} from "./dispatch-slack-mention";
+import {
+  classifyDispatchFailure,
+  RETRYABLE_DISPATCH,
+} from "../../inbound-events/application/dispatch-integration-rules";
 
-export type ProcessSlackEventDeps = {
+export type ProcessSlackEventDeps = DispatchSlackMentionDeps & {
   inboundEventRepo: InboundEventRepo;
   slackInstallationRepo: SlackInstallationRepo;
   projectIntegrationRepo: Pick<
     ProjectIntegrationRepo,
     "listSlackByInstallation" | "save"
   >;
-  slackMentionHandler: SlackMentionHandler;
   transaction: <T>(run: (tx: DbTransaction) => Promise<T>) => Promise<T>;
   outbox: Pick<Outbox, "kickAfterCommit">;
   workSignal: WorkSignal;
@@ -46,20 +52,27 @@ export type ProcessSlackEventDeps = {
 
 export type ProcessSlackEventResult = "processed" | "failed" | "skipped";
 
-const dispatchOutcome = (
-  outcome: SlackEventOutcome,
-): InboundEventDispatch["outcome"] =>
-  outcome.reason === "run_held"
-    ? "held"
-    : outcome.status === "started"
+/** A mention's analytics outcome: `started` when any rule started or held a run. */
+const mentionOutcome = (
+  completion: InboundEventCompletion,
+  dispatches: InboundEventDispatch[],
+): SlackEventOutcome["status"] =>
+  completion.status === "failed"
+    ? "failed"
+    : dispatches.some(
+          (dispatch) =>
+            dispatch.outcome === "started" || dispatch.outcome === "held",
+        )
       ? "started"
-      : outcome.status === "followed_up"
-        ? "held"
-        : outcome.status === "failed" || outcome.status === "rejected"
-          ? "failed"
-          : "skipped";
+      : dispatches.some((dispatch) => dispatch.outcome === "failed")
+        ? "rejected"
+        : "ignored";
 
-/** Slack decisions use the shared claim and independently committed rule dispatches. */
+/**
+ * Lifecycle events revoke installations; an `app_mention` from an active
+ * workspace is dispatched to its projects' rules ({@link dispatchSlackMention}),
+ * each rule's effects and decision committing independently.
+ */
 export const processSlackEvent = async (
   id: UuidV7,
   deps: ProcessSlackEventDeps,
@@ -87,6 +100,10 @@ export const processSlackEvent = async (
     );
   const adapter: InboundEventAdapter<SlackInboundEvent> = {
     source: "slack",
+    retryDispatch: {
+      reason: RETRYABLE_DISPATCH,
+      classify: classifyDispatchFailure,
+    },
     read: slackInboundEventFromRow,
     async process(event, context) {
       let outcome: SlackEventOutcome;
@@ -112,66 +129,19 @@ export const processSlackEvent = async (
         } else if (isBotAuthored(event.payload, installation.botUserId)) {
           outcome = ignored("bot_message");
         } else {
-          const prepared = await deps.slackMentionHandler.prepare(
-            { event, installation },
-            context.tx,
+          const { completion, dispatches } = await dispatchSlackMention(
+            { id, event, installation },
+            deps,
+            context,
           );
-          if (prepared.selected) {
-            const selected = await context.dispatch(
-              prepared.selected,
-              async (tx) => {
-                const result = await prepared.execute(tx);
-                return {
-                  outcome: dispatchOutcome(result),
-                  reason: result.reason,
-                  taskId: result.taskId,
-                  pipelineRunId: result.pipelineRunId,
-                };
-              },
-            );
-            seen.outcome =
-              selected.outcome === "started"
-                ? "started"
-                : selected.outcome === "held"
-                  ? selected.reason === "run_held"
-                    ? "started"
-                    : "followed_up"
-                  : selected.outcome === "failed"
-                    ? "rejected"
-                    : "ignored";
-            for (const key of prepared.alsoMatched) {
-              await context.dispatch(key, () =>
-                Promise.resolve({
-                  outcome: "skipped",
-                  reason: "not_first_match",
-                  taskId: null,
-                  pipelineRunId: null,
-                }),
-              );
-            }
-            const stored = slackEventToStored(event);
-            return {
-              status: "processed",
-              reason: selected.reason,
-              payload: {
-                schemaVersion: stored.schemaVersion,
-                payloadJson: {
-                  ...(stored.payloadJson as object),
-                  senderName: prepared.senderName ?? null,
-                },
-              },
-            };
-          }
-          outcome = await prepared.execute(context.tx);
+          seen.outcome = mentionOutcome(completion, dispatches);
+          return completion;
         }
       }
       seen.outcome = outcome.status;
       return {
         status: outcome.status === "failed" ? "failed" : "processed",
-        reason:
-          outcome.reason === "channel_not_mapped"
-            ? "no_matching_project"
-            : outcome.reason,
+        reason: outcome.reason,
       };
     },
     afterCommit(event, completion) {

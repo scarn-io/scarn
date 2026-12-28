@@ -42,6 +42,7 @@ const ownerOfDispatch = async (
   return {
     projectId: dispatch.projectId,
     eventRuleId: parseUuidV7(rule.id),
+    scope: "",
   };
 };
 

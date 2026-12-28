@@ -129,6 +129,7 @@ const mixedFixture = async (
         {
           projectId: fixture.h.projectId,
           eventRuleId: first.id,
+          scope: "",
         },
         tx,
       ),

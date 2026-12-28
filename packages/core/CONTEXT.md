@@ -386,11 +386,11 @@ Something that happened, which an automation's rules react to, named as a subjec
 _Avoid_: trigger, hook
 
 **Integration event**:
-An automation event from an outside service, named `integrations.<provider>.<event>`. GitHub event names mirror GitHub's own names, such as `integrations.github.workflow_run`; rules see the provider's payload unchanged with a small provider envelope, and filter it with routes. It has no work item and can start a step or pipeline, or skip, but cannot attach an automation. Every matching GitHub rule fires; Slack mentions retain first-match ownership of the reply. See `docs/adr/0028-integration-events-run-automations.md`.
+An automation event from an outside service, named `integrations.<provider>.<event>`. GitHub event names mirror GitHub's own names, such as `integrations.github.workflow_run`; rules see the provider's payload unchanged with a small provider envelope, and filter it with routes. It has no work item and can start a step or pipeline, or skip, but cannot attach an automation. Every matching rule fires, Slack mentions included: `integrations.slack.mention` gives rules `event.slack` (`teamId`, `eventId`, `channelId`, `userId`, `ts`, `threadTs`, `text`) and the raw `event.payload`, and nothing is posted to Slack on a run's behalf. See `docs/adr/0028-integration-events-run-automations.md` and `docs/adr/0042-slack-mentions-are-integration-events.md`.
 _Avoid_: webhook (that's the transport), inbound event (that's the durable receipt), trigger
 
 **Rule**:
-One part of an automation: an event and what to start for it, optionally chosen by routes that check the event's properties, including work-item labels when there is a work item. Every rule whose event happens fires, except that Slack mentions use the first matching rule to own the reply.
+One part of an automation: an event and what to start for it, optionally chosen by routes that check the event's properties, including work-item labels when there is a work item. Every rule whose event happens fires, and within a rule the first matching route runs. An integration event rule may limit its open runs and Tasks with `concurrency`, whose optional `key` (a string, ref or `concat(...)`, like a conversation key) splits the limit per resolved value, such as one run per Slack thread; without `key` the limit covers the whole rule.
 _Avoid_: trigger (that's only the event half), handler
 
 **Rule key**:
@@ -436,7 +436,7 @@ _Avoid_: grant alone (that's a managed connection's), child create (that's `crea
 ### Pipelines
 
 **Pipeline run**:
-One run of a pinned pipeline version, with its input, optionally about one work item. A run started with `.on(...)` (always so for a work-item rule) is about that work item: it shows on the work item, its step Tasks get `self`/`children` grants and `per: "workItem"` groups key on it, and the work item has at most one open run per pipeline. A run with no work item, started by a schedule, a Slack mention, the API or the CLI, has none of that: its steps keep only `project` grants and its questions live only on the run. Either way the run owns its step Tasks (`tasks.pipeline_run_id`). Ended runs are deleted after 30 days. See `docs/adr/0026-pipeline-runs-without-work-items.md`.
+One run of a pinned pipeline version, with its input, optionally about one work item. A run started with `.on(...)` (always so for a work-item rule) is about that work item: it shows on the work item, its step Tasks get `self`/`children` grants and `per: "workItem"` groups key on it, and the work item has at most one open run per pipeline. A run with no work item, started by a schedule, an integration event, the API or the CLI, has none of that: its steps keep only `project` grants and its questions live only on the run. Either way the run owns its step Tasks (`tasks.pipeline_run_id`). Ended runs are deleted after 30 days. See `docs/adr/0026-pipeline-runs-without-work-items.md`.
 _Avoid_: execution (the API's older name), workflow run, pipeline execution
 
 **Pipeline input**:
@@ -444,15 +444,15 @@ The values a pipeline declares with `input` (a JSON Schema, like a step's `input
 _Avoid_: run args, parameters, `input.*` (inside a pipeline that's the source visit's input), `workItem.*` refs (removed)
 
 **Run output**:
-The value a pipeline declares with `output` (a JSON Schema) and its `succeed` nodes produce from their args when the run reaches them. It is validated and stored on the run; invalid output fails the run. A `fail` node produces none, and a reopened run (rerun or steer) loses its output until it completes again. It is what a run hands back to whoever started it: a Slack mention's reply is its `output.reply`. See `docs/adr/0027-slack-mentions-run-automations.md`.
+The value a pipeline declares with `output` (a JSON Schema) and its `succeed` nodes produce from their args when the run reaches them. It is validated and stored on the run; invalid output fails the run. A `fail` node produces none, and a reopened run (rerun or steer) loses its output until it completes again. It is what a run hands back to whoever started it, shown on the run page and in the API; nothing posts it anywhere. See `docs/adr/0027-slack-mentions-run-automations.md`.
 _Avoid_: result (that's a step's), return value, summary (that's a Task's closing message)
 
 **Conversation key**:
-A project-scoped string a pipeline step names with `.settings({ conversation: … })`, usually from its **Pipeline input**, to work in one Conversation across runs. Every step with the same key shares the Conversation, and each resumes its own newest saved session in it. Runs on a key take turns: while a Task has the Conversation's floor, a visit of a keyed step waits with no Task, oldest first. The engine gives a key no meaning; a Slack pipeline keys by its thread, a webhook could key by an issue id. See `docs/adr/0027-slack-mentions-run-automations.md`.
-_Avoid_: thread key (that's one Slack value a key may hold), session key, conversation id (that's the row's id)
+A project-scoped string a pipeline step names with `.settings({ conversation: … })`, usually from its **Pipeline input**, to work in one Conversation across runs. Every step with the same key shares the Conversation, and each resumes its own newest saved session in it. Runs on a key take turns: while a Task has the Conversation's floor, a visit of a keyed step waits with no Task, oldest first. A rule may also set a default key for its runs with `conversation`. The engine gives a key no meaning; a Slack mention rule keys by channel and thread, a webhook could key by an issue id. See `docs/adr/0027-slack-mentions-run-automations.md`.
+_Avoid_: thread key (that's one value a key may hold), session key, conversation id (that's the row's id)
 
 **Held run**:
-A pipeline run a schedule or a **Slack thread** created but hasn't started, because `max` of its runs were already open. It is `active` with no visits and shows as `queued`; it starts when one of its owner's runs ends, oldest first. Cancelling it just ends it.
+A pipeline run a schedule or an event rule created but hasn't started, because `max` of its owner's runs were already open. For an event rule whose `concurrency` has a `key`, only runs with the same resolved key count. It is `active` with no visits and shows as `queued`; it starts when one of its owner's runs (with the same key) ends, oldest first. Cancelling it just ends it.
 _Avoid_: pending run, waiting run (a run waits at a wait node), queued run (that's how it's shown, not what it is)
 
 **Overrule**:
@@ -559,7 +559,7 @@ Ending a paused `turns` Task successfully, by its agent or by a person. Only a T
 _Avoid_: end, done, close (for conversations)
 
 **Chat**:
-A Task marked as a chat, whose input is its Conversation and whose behaviour comes from its chat config. It has no work item, step, result schema or `turns`; each message after its answer is a follow-up Task, not a run of the same Task. Being a chat is read from the mark, never inferred from a missing work item or schedule. Having no work item, it gets none of a work item's behavior (no blockers, no summary comment, no `self` grants); its grants, groups and git come from its chat config. It may be started by a person or by an integration, and with no person starting it, nobody is notified when it answers. A Slack mention starts a pipeline run, not a chat. See `docs/adr/0002-chat-is-a-task-without-work-item.md` and `docs/adr/0025-chats-are-configured.md`.
+A Task marked as a chat, whose input is its Conversation and whose behaviour comes from its chat config. It has no work item, step, result schema or `turns`; each message after its answer is a follow-up Task, not a run of the same Task. Being a chat is read from the mark, never inferred from a missing work item or schedule. Having no work item, it gets none of a work item's behavior (no blockers, no summary comment, no `self` grants); its grants, groups and git come from its chat config. It may be started by a person or by an integration, and with no person starting it, nobody is notified when it answers. A Slack mention fires automation rules, not a chat. See `docs/adr/0002-chat-is-a-task-without-work-item.md` and `docs/adr/0025-chats-are-configured.md`.
 Shown to users as a Task; the UI never says chat.
 _Avoid_: repo conversation (that's the feature's name), thread, aside (that's a Chat started from a step), ask
 
@@ -574,11 +574,11 @@ _Avoid_: chat template, default chat, global chat settings
 ### Outbox
 
 **Outbox message**:
-A row a use case writes in the same transaction as the change that causes it, telling Scarn to send something to an outside service (a Slack reply, an email, a webhook) once that transaction commits. It holds references to what to send, never rendered content or secrets, and Scarn sends, retries and records it after commit. See `docs/adr/0021-transactional-outbox.md`.
+A row a use case writes in the same transaction as the change that causes it, telling Scarn to send something to an outside service (an email, a webhook) once that transaction commits. It holds references to what to send, never rendered content or secrets, and Scarn sends, retries and records it after commit. See `docs/adr/0021-transactional-outbox.md`.
 _Avoid_: delivery (that's a notification delivery, the person-facing record), job, queue item, event (that's a domain event)
 
 **Topic**:
-The name of a kind of outbox message (`slack.message`), which picks the outbox handler that sends it and the reader for its payload. A dedupe key is unique within a topic.
+The name of a kind of outbox message (`project-file.content-index`), which picks the outbox handler that sends it and the reader for its payload. A dedupe key is unique within a topic.
 _Avoid_: channel (that's a notification channel), queue, type
 
 **Outbox handler**:
@@ -604,11 +604,11 @@ The provider adapter, such as Slack or GitHub, that verifies an incoming deliver
 _Avoid_: source alone (that's where imported work items come from), integration (that's a project's link to a service)
 
 **Dispatch**:
-The recorded outcome of an inbound event matching one automation rule in one project: `started`, `held`, `skipped` or `failed`, with a reason and the Task or pipeline run when there is one. One GitHub event can dispatch to every matching rule in every project whose GitHub App integration covers its repo. A Slack rule that also matched but did not own the reply records a skipped dispatch with reason `not_first_match`. An event with no matching project has no dispatches.
+The recorded outcome of an inbound event matching one automation rule in one project: `started`, `held`, `skipped` or `failed`, with a reason and the Task or pipeline run when there is one. One GitHub event can dispatch to every matching rule in every project whose GitHub App integration covers its repo, and one Slack mention to every matching rule in every project whose Slack integration links its workspace. A rule whose limit (or the limit for its resolved `concurrency.key`) is full records a skipped dispatch with reason `concurrency_full`. An event with no matching project has no dispatches.
 _Avoid_: delivery (that's the provider's incoming request), run (a dispatch may start nothing)
 
 **Integration**:
-A project's link to an outside service: an issue tracker it syncs from, or a chat workspace it talks in. Its kind fixes its category (`issue_tracker` or `chat`); every integration has a status and a last error, and everything else belongs to its category. A project admin (`integrations:write`) adds and changes it.
+A project's link to an outside service: an issue tracker it syncs from, or a chat workspace it receives events from. Its kind fixes its category (`issue_tracker` or `chat`); every integration has a status and a last error, and everything else belongs to its category. A project admin (`integrations:write`) adds and changes it.
 _Avoid_: connection (that's a managed connection or an MCP connection), connector (that's a catalog entry for a service), source (that's where imported work items come from)
 
 **Issue-tracker integration**:
@@ -620,9 +620,5 @@ Scarn's bot installed in one Slack workspace, holding the bot token encrypted. T
 _Avoid_: Slack connection, Slack app (that's the app Scarn registers with Slack once), Slack token, workspace (that's Slack's own term for where it's installed)
 
 **Slack integration**:
-A project's chat integration with one Slack installation: the channels it serves. A mention in one of them runs the first matching `integrations.slack.mention` rule in the project's enabled automations; the integration holds no chat config. The former name `slack.mention` remains readable in stored automations and is a deprecated SDK alias for one release. A channel belongs to at most one project, and being in one of its channels is the permission to mention @scarn: no Scarn account is needed. See `docs/adr/0028-integration-events-run-automations.md`.
-_Avoid_: Slack connection, Slack bot, Slack channel (a channel is part of its scope)
-
-**Slack thread**:
-A Slack thread in a mapped channel where a mention of @scarn started something. It owns the **Pipeline runs** its mentions start, has no Conversation of its own, and has at most one open run: a mention while one is open is held until it ends, up to ten waiting. Each run's end posts its **Run output** reply, failure or cancellation back to the thread. Its key (`slack:<team>:<channel>:<thread>`) is what a pipeline usually passes as a **Conversation key**, so its steps remember the thread. See `docs/adr/0027-slack-mentions-run-automations.md`.
-_Avoid_: Slack conversation, Slack channel, thread alone (in the UI, that's a step's runs and messages), Slack Task (removed: a mention starts a run, not a chat)
+A project's chat integration that links it to one Slack installation's workspace, and nothing more: its scope is the workspace's `teamId`. Several projects may link to one workspace. A mention of @scarn in any channel the bot is in fires every matching `integrations.slack.mention` rule in every linked project's enabled automations; rules choose their channels with `when` on `event.slack.channelId`, so a rule without such a condition answers in every channel the bot is in, including other projects'. The integration holds no chat config and no channel list, posts nothing, and owns no runs or threads; acks and replies are steps that call the Slack MCP server. The former name `slack.mention` remains readable in stored automations and is a deprecated SDK alias for one release. Being in a channel the bot is in is the permission to mention @scarn: no Scarn account is needed. See `docs/adr/0042-slack-mentions-are-integration-events.md`.
+_Avoid_: Slack connection (that's the Slack MCP connection steps post through), Slack bot, Slack channel, channel mapping (removed)

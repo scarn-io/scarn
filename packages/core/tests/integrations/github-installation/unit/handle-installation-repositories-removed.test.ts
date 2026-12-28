@@ -82,8 +82,6 @@ const makeRepos = (
       return Promise.resolve(removed);
     },
     listSlackByInstallation: () => Promise.resolve([]),
-    listSlackChannelMappings: () => Promise.resolve([]),
-    findSlackByChannel: () => Promise.resolve(null),
     deleteByInstallationId(installationId) {
       let removed = 0;
       for (const [id, entry] of stored) {

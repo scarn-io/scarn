@@ -1,17 +1,10 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { IssueTrackerProjectIntegrationContract } from "@scarn/api/frontend-contracts";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { installDom } from "@/tests/support/install-dom";
 import type { Capability, ConnectionTarget } from "./connection-types";
 import type { IntegrationCredentialChoice } from "@scarn/core/secrets/secret/contracts/secret-contracts";
-import type { UpdateSlackIntegrationBody } from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
 import {
   github,
   slack,
@@ -26,8 +19,6 @@ type IntegrationId = { integrationId: string };
 const calls: { action: string; id: string; body?: unknown }[] = [];
 let refreshes = 0;
 let result: ApiResult;
-let channelsResult: ApiResult;
-let patchResult: ApiResult;
 let detailResult: ApiResult;
 
 void mock.module("next/navigation", () => ({
@@ -54,17 +45,8 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
             calls.push({ action: "delete", id });
             return Promise.resolve(result);
           },
-          slack: {
-            get: () => Promise.resolve(detailResult),
-            patch: (body: UpdateSlackIntegrationBody) => {
-              calls.push({ action: "patch", id, body });
-              return Promise.resolve(patchResult);
-            },
-          },
+          slack: { get: () => Promise.resolve(detailResult) },
         });
-        integrations.slack = {
-          channels: { get: () => Promise.resolve(channelsResult) },
-        };
         return { integrations };
       },
     },
@@ -146,13 +128,8 @@ beforeEach(() => {
   calls.length = 0;
   refreshes = 0;
   result = { data: { totalUpserted: 2, slackUninstall: null }, error: null };
-  channelsResult = { data: { channels: [] }, error: null };
   detailResult = {
     data: { integration: slack, handlingAutomations: [] },
-    error: null,
-  };
-  patchResult = {
-    data: { integration: slack, handlingAutomations: [], joins: [] },
     error: null,
   };
 });
@@ -302,64 +279,13 @@ test("failed removal keeps details and does not refresh or report success", asyn
 test("Slack readonly shows checklist despite caller having integration write permission", async () => {
   const view = show([{ type: "slack", integration: slack }], false);
   await view.findByTestId("slack-handling-empty");
-  expect(view.getByTestId("slack-step-5")).toBeTruthy();
+  expect(view.getByTestId("slack-step-4")).toBeTruthy();
   expect(
     view.queryByRole("button", {
       name: /Choose channels|Change channels|Disconnect|Add @scarn/,
     }),
   ).toBeNull();
   expect(calls).toHaveLength(0);
-});
-
-test("Slack picker is inline, patches channel selection and refreshes", async () => {
-  channelsResult = {
-    data: {
-      channels: [
-        {
-          channelId: "C1",
-          name: "general",
-          isMember: true,
-          isPrivate: false,
-          isArchived: false,
-          mappedElsewhere: false,
-        },
-      ],
-    },
-    error: null,
-  };
-  const view = show([{ type: "slack", integration: slack }]);
-  fireEvent.click(view.getByRole("button", { name: "Choose channels" }));
-  const picker = within(
-    view.getByRole("region", { name: "Choose Slack channels" }),
-  );
-  fireEvent.click(await picker.findByRole("checkbox", { name: "#general" }));
-  expect(view.queryByRole("dialog")).toBeNull();
-  fireEvent.click(picker.getByRole("button", { name: "Save channels" }));
-  await waitFor(() => {
-    expect(refreshes).toBe(1);
-  });
-  expect(calls).toEqual([
-    { action: "patch", id, body: { channels: [{ channelId: "C1" }] } },
-  ]);
-  expect(
-    view.queryByRole("region", { name: "Choose Slack channels" }),
-  ).toBeNull();
-});
-
-test("Slack channel error stays visible without success refresh", async () => {
-  patchResult = { data: null, error: { status: 500, value: {} } };
-  const view = show([{ type: "slack", integration: slack }]);
-  fireEvent.click(view.getByRole("button", { name: "Choose channels" }));
-  const picker = within(
-    view.getByRole("region", { name: "Choose Slack channels" }),
-  );
-  await picker.findByText("No channels to choose from yet.");
-  fireEvent.click(picker.getByRole("button", { name: "Save channels" }));
-  await picker.findByRole("alert");
-  expect(refreshes).toBe(0);
-  expect(
-    view.getByRole("region", { name: "Choose Slack channels" }),
-  ).toBeTruthy();
 });
 
 test("Slack disconnect preserves unconfirmed provider-removal warning", async () => {

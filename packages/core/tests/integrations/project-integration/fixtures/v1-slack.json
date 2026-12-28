@@ -3,10 +3,6 @@
   "kind": "slack",
   "installationId": null,
   "externalScopeJson": {
-    "teamId": "T0EXAMPLE1",
-    "channels": [
-      { "channelId": "C0EXAMPLE1", "name": "eng-help" },
-      { "channelId": "C0EXAMPLE2", "name": "support" }
-    ]
+    "teamId": "T0EXAMPLE1"
   }
 }

@@ -29,16 +29,11 @@ const sharedContractFields = (
 
 /**
  * What the Slack contract reads beyond the integration: its installation
- * (team name, whether it's active) and, when this response asked Slack,
- * each channel's live state.
+ * (team name, whether it's active).
  */
 export type SlackIntegrationContractContext = {
   installation: { teamName: string | null; isActive: boolean } | null;
-  channelStates?: ReadonlyMap<
-    string,
-    { name: string; isMember: boolean; isPrivate: boolean; isArchived: boolean }
-  >;
-  /** Whether a mention has started a thread; unknown (null) when not looked up. */
+  /** Whether a mention has started a run in the project; unknown (null) when not looked up. */
   firstMentionAccepted?: boolean;
 };
 
@@ -61,45 +56,20 @@ export const projectIntegrationEntityToContract = (
     ? issueTrackerIntegrationToContract(integration, now, github)
     : slackIntegrationToContract(integration, now, slack);
 
-/**
- * `botInChannels` is known only when the caller asked Slack about every
- * channel; `firstMentionAccepted` only when the caller looked it up.
- */
+/** `firstMentionAccepted` is known only when the caller looked it up. */
 export const slackIntegrationToContract = (
   integration: SlackProjectIntegration,
   now: Date,
-  {
-    installation,
-    channelStates,
-    firstMentionAccepted,
-  }: SlackIntegrationContractContext,
+  { installation, firstMentionAccepted }: SlackIntegrationContractContext,
 ): SlackProjectIntegrationContract => {
-  const channels = integration.scope.channels.map((channel) => {
-    const live = channelStates?.get(channel.channelId);
-    return {
-      channelId: channel.channelId,
-      name: live?.name ?? channel.name,
-      isMember: live?.isMember ?? null,
-      isPrivate: live?.isPrivate ?? null,
-      isArchived: live?.isArchived ?? null,
-    };
-  });
-  const allKnown = channels.every((channel) => channel.isMember !== null);
   return {
     ...sharedContractFields(integration, now),
     kind: integration.kind,
     category: integration.category,
     teamId: integration.scope.teamId,
     teamName: installation?.teamName ?? null,
-    channels,
     setup: {
       installed: installation?.isActive ?? false,
-      channelsChosen: channels.length > 0,
-      botInChannels:
-        channelStates && allKnown
-          ? channels.length > 0 &&
-            channels.every((channel) => channel.isMember === true)
-          : null,
       firstMentionAccepted: firstMentionAccepted ?? null,
     },
   };

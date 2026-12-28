@@ -1,19 +1,16 @@
-import { and, asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";
 import { SlackProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
-import { SLACK_MESSAGE_TOPIC } from "@/integrations/slack-events/contracts/slack-message-payload-stored";
 import { getDb } from "@/lib/db";
-import { outboxMessages, projects } from "@/lib/db/schema";
+import { projects } from "@/lib/db/schema";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { environmentContent } from "tests/pipeline-definitions/environment/integration/environment-test-support";
 import { createScarnTreaty } from "tests/treaty";
 import { unwrapAsync } from "tests/utils";
-import { FAKE_SLACK_BOT_USER_ID } from "tests/integrations/support/fake-slack";
 import { createSlackEventsHarness } from "./slack-events-test-support";
 
 export const CHANNEL = "C0GENERAL";
-export const CHANNEL_NAME = "general";
 
 /**
  * A project whose Slack integration listens in {@link CHANNEL}, with the
@@ -24,11 +21,6 @@ export const setUpSlackMentionProject = async (
   options: Parameters<typeof createSlackEventsHarness>[0] = {},
 ) => {
   const h = createSlackEventsHarness(options);
-  h.slack.addChannel({
-    id: CHANNEL,
-    name: CHANNEL_NAME,
-    members: [FAKE_SLACK_BOT_USER_ID],
-  });
   const apiClient = createScarnTreaty(h.app);
   const owner = await createTestUserAndSession({
     email: `slack-mention-${crypto.randomUUID()}@example.com`,
@@ -50,10 +42,7 @@ export const setUpSlackMentionProject = async (
     SlackProjectIntegration.create({
       projectId,
       installationRef: installationId,
-      scope: {
-        teamId: h.slack.teamId,
-        channels: [{ channelId: CHANNEL, name: CHANNEL_NAME }],
-      },
+      scope: { teamId: h.slack.teamId },
     }),
   );
   const integrationId = parseUuidV7(integration.id);
@@ -148,20 +137,3 @@ export const setUpSlackMentionProject = async (
 export type SlackMentionProject = Awaited<
   ReturnType<typeof setUpSlackMentionProject>
 >;
-
-export const slackMessagesIn = (orderingKey: string) =>
-  getDb()
-    .select()
-    .from(outboxMessages)
-    .where(
-      and(
-        eq(outboxMessages.topic, SLACK_MESSAGE_TOPIC),
-        eq(outboxMessages.orderingKey, orderingKey),
-      ),
-    )
-    .orderBy(asc(outboxMessages.createdAt), asc(outboxMessages.id));
-
-export const ephemeralsTo = async (teamId: string, threadTs: string) =>
-  (await slackMessagesIn(`slack:${teamId}:${CHANNEL}:${threadTs}`)).filter(
-    (row) => (row.payloadJson as { kind: string }).kind === "ephemeral",
-  );

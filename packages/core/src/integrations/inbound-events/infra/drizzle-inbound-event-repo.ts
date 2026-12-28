@@ -76,22 +76,12 @@ export class DrizzleInboundEventRepo implements InboundEventRepo {
             ]
           : [],
       ),
-      ...scope.slack.flatMap(({ teamId, channelIds }) =>
-        channelIds.length
-          ? [
-              and(
-                eq(inboundEvents.source, "slack"),
-                eq(inboundEvents.schemaVersion, 2),
-                sql`${inboundEvents.payloadJson}->>'teamId' = ${teamId}`,
-                or(
-                  ...channelIds.map(
-                    (id) =>
-                      sql`${inboundEvents.payloadJson}->>'channel' = ${id}`,
-                  ),
-                ),
-              ),
-            ]
-          : [],
+      ...scope.slack.map(({ teamId }) =>
+        and(
+          eq(inboundEvents.source, "slack"),
+          eq(inboundEvents.schemaVersion, 2),
+          sql`${inboundEvents.payloadJson}->>'teamId' = ${teamId}`,
+        ),
       ),
     ];
     const rows = await db
@@ -217,6 +207,31 @@ export class DrizzleInboundEventRepo implements InboundEventRepo {
         ...completion.payload,
       })
       .where(and(eq(inboundEvents.id, id), this.claimable()));
+  }
+
+  async listProjectIdsWithStartedDispatch(
+    source: string,
+    projectIds: UuidV7[],
+    db: DbExecutor = getDb(),
+  ): Promise<Set<string>> {
+    if (projectIds.length === 0) return new Set();
+    const rows = await db
+      .selectDistinct({ projectId: inboundEventDispatches.projectId })
+      .from(inboundEventDispatches)
+      .innerJoin(
+        inboundEvents,
+        eq(inboundEvents.id, inboundEventDispatches.inboundEventId),
+      )
+      .where(
+        and(
+          eq(inboundEvents.source, source),
+          eq(inboundEventDispatches.outcome, "started"),
+          inArray(inboundEventDispatches.projectId, projectIds),
+        ),
+      );
+    return new Set(
+      rows.flatMap((row) => (row.projectId ? [row.projectId] : [])),
+    );
   }
 
   async listDispatches(

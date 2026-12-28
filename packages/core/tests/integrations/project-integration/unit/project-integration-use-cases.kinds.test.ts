@@ -39,8 +39,6 @@ const makeRepo = (): ProjectIntegrationRepo => {
     listActive: unsupported,
     delete: unsupported,
     listSlackByInstallation: () => Promise.resolve([]),
-    listSlackChannelMappings: () => Promise.resolve([]),
-    findSlackByChannel: () => Promise.resolve(null),
     deleteByInstallationId: unsupported,
   };
 };

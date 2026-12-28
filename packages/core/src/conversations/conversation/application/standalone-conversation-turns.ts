@@ -63,6 +63,7 @@ const membershipsFor = async (
     | "startedByEventRuleId"
     | "concurrencyMax"
     | "concurrencyWaiting"
+    | "admissionScope"
     | "concurrencyGroupKeys"
   >,
   step: StepDefinitionEntity,
@@ -84,6 +85,7 @@ const membershipsFor = async (
           max: turn.concurrencyMax,
           waiting: turn.concurrencyWaiting,
         },
+        scope: turn.admissionScope,
         concurrencyGroupKeys: turn.concurrencyGroupKeys,
       },
     },
@@ -103,6 +105,7 @@ export const startHeldStandaloneConversationTurn = async (
   const owner = {
     projectId: turn.projectId,
     eventRuleId: turn.startedByEventRuleId,
+    scope: turn.admissionScope,
   };
   if (!(await tryLockEventRuleAdmission(owner, tx))) {
     await deps.eventOwnerWakeup?.(owner, tx);
@@ -189,6 +192,7 @@ const claimStandaloneTurn = async (
           max: turn.concurrencyMax,
           waiting: turn.concurrencyWaiting,
         },
+        scope: turn.admissionScope,
         concurrencyGroupKeys: turn.concurrencyGroupKeys,
       },
       inputJson: turn.inputJson,
@@ -248,7 +252,11 @@ export const enqueueStandaloneConversationTurn = async (
   tx: DbExecutor,
 ): Promise<StandaloneTurnStart> => {
   await lockEventRuleAdmission(
-    { projectId: input.projectId, eventRuleId: input.eventRule.eventRuleId },
+    {
+      projectId: input.projectId,
+      eventRuleId: input.eventRule.eventRuleId,
+      scope: input.eventRule.scope,
+    },
     tx,
   );
   if (input.step.projectId !== input.projectId) {
@@ -294,6 +302,7 @@ export const enqueueStandaloneConversationTurn = async (
     startedByEventRuleId: input.eventRule.eventRuleId,
     concurrencyMax: input.eventRule.concurrency.max,
     concurrencyWaiting: input.eventRule.concurrency.waiting,
+    admissionScope: input.eventRule.scope,
     concurrencyGroupKeys: [...input.eventRule.concurrencyGroupKeys],
     inputJson: input.inputJson,
     createdAt: now,

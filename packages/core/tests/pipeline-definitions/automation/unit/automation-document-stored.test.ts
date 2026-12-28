@@ -14,6 +14,7 @@ import v1ScheduleConcurrencyGroupsFixture from "../fixtures/v1-schedule-concurre
 import v1SchedulePipelineFixture from "../fixtures/v1-schedule-pipeline.json";
 import v1SlackMentionFixture from "../fixtures/v1-slack-mention.json";
 import v1GitHubFixture from "../fixtures/v1-github.json";
+import v1GitHubConcurrencyKeyFixture from "../fixtures/v1-github-concurrency-key.json";
 
 const canonicalSlackDocument = {
   ...v1SlackMentionFixture.document,
@@ -69,6 +70,15 @@ describe("automation document stored read", () => {
     expect<object>(
       automationVersionFromRow(versionRow(1, v1GitHubFixture)).document,
     ).toEqual(v1GitHubFixture.document);
+  });
+
+  concurrentTest("round trips an integration rule's concurrency key", () => {
+    const read = readStoredAutomationDocument(1, v1GitHubConcurrencyKeyFixture);
+    if (!read.success) throw new Error(read.reason);
+    expect<object>(read.value).toEqual(v1GitHubConcurrencyKeyFixture.document);
+    expect<object>(automationDocumentSchema.parse(read.value)).toEqual(
+      v1GitHubConcurrencyKeyFixture.document,
+    );
   });
 
   concurrentTest(
@@ -194,6 +204,45 @@ describe("automation document stored read", () => {
       );
     },
   );
+
+  concurrentTest("defaults a slack.mention rule's concurrency", () => {
+    const rules = v1SlackMentionFixture.document.rules.map((rule) => ({
+      ...rule,
+      concurrency: undefined,
+    }));
+    const read = readStoredAutomationDocument(1, {
+      document: { ...v1SlackMentionFixture.document, rules },
+    });
+    if (!read.success) throw new Error(read.reason);
+    expect(read.value.rules[0]).toMatchObject({
+      event: "integrations.slack.mention",
+      concurrency: { max: 3, waiting: 20 },
+    });
+  });
+
+  concurrentTest.each([
+    ["event.mention.text"],
+    ["event.thread.key"],
+  ])("rejects a slack.mention rule that reads %s", (ref) => {
+    const [rule] = v1SlackMentionFixture.document.rules;
+    const read = readStoredAutomationDocument(1, {
+      document: {
+        ...v1SlackMentionFixture.document,
+        rules: [
+          {
+            ...rule,
+            next: {
+              routes: [{ kind: "pipeline", to: "p", args: { request: ref } }],
+            },
+          },
+        ],
+      },
+    });
+    expect(read.success).toBe(false);
+    if (read.success) return;
+    expect(read.reason).toContain(ref);
+    expect(read.reason).toContain("event.slack");
+  });
 
   concurrentTest(
     "reads a slack.mention rule, as stored and through the row mapper",

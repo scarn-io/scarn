@@ -5,7 +5,6 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
   automationSchedules,
   pipelineRuns,
-  slackThreads,
 } from "@scarn/core/lib/db/schema";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import { runRowToEntity } from "./pipeline-run-row-mappers";
@@ -32,28 +31,20 @@ export const lockScheduleOwner = async (
   return row ?? null;
 };
 
+/** Takes the mutex of the rule's admission `scope`; the rule's `max`/`waiting`, or null. */
 export const lockEventRuleOwner = async (
   eventRuleId: UuidV7,
+  scope: string,
   dbExecutor: DbExecutor,
 ): Promise<{ max: number; waiting: number } | null> => {
-  const owner = await findEventRuleAdmissionOwner(eventRuleId, dbExecutor);
+  const owner = await findEventRuleAdmissionOwner(
+    eventRuleId,
+    scope,
+    dbExecutor,
+  );
   if (!owner) return null;
   await lockEventRuleAdmission(owner, dbExecutor);
   return readEventRuleAdmissionLimit(owner, dbExecutor);
-};
-
-/** `SELECT … FOR UPDATE` on the Slack thread; whether it exists. */
-export const lockSlackThreadOwner = async (
-  slackThreadId: UuidV7,
-  dbExecutor: DbExecutor,
-): Promise<boolean> => {
-  const [row] = await dbExecutor
-    .select({ id: slackThreads.id })
-    .from(slackThreads)
-    .where(eq(slackThreads.id, slackThreadId))
-    .limit(1)
-    .for("update");
-  return row !== undefined;
 };
 
 /** The open (started or held) runs `owned` matches, oldest first. */
@@ -69,8 +60,16 @@ export const listOpenRuns = async (
       .orderBy(asc(pipelineRuns.createdAt), asc(pipelineRuns.id))
   ).map(runRowToEntity);
 
+/** The rule's open runs in its admission `scope`, oldest first. */
 export const listOpenByEventRuleId = (
   eventRuleId: UuidV7,
+  scope: string,
   dbExecutor: DbExecutor,
 ): Promise<PipelineRunEntity[]> =>
-  listOpenRuns(eq(pipelineRuns.startedByEventRuleId, eventRuleId), dbExecutor);
+  listOpenRuns(
+    and(
+      eq(pipelineRuns.startedByEventRuleId, eventRuleId),
+      eq(pipelineRuns.admissionScope, scope),
+    ) as SQL,
+    dbExecutor,
+  );

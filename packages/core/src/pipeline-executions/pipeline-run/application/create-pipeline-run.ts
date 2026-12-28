@@ -38,8 +38,7 @@ import type { TaskAndAdvanceDeps } from "./task-and-advance";
  * on a user's behalf (default pipeline assignment during integration sync).
  * `{ automationId }` stores null and records the automation that started the
  * run, plus the schedule and the cron time it runs for when a schedule rule
- * fired it, the event rule when an integration event started it, or the
- * Slack thread and event when a mention started it.
+ * fired it, or the event rule when an integration event started it.
  */
 export type PipelineRunStarter =
   | "actor"
@@ -48,7 +47,8 @@ export type PipelineRunStarter =
       automationId: UuidV7;
       schedule?: { scheduleId: UuidV7; scheduledFor: Date };
       eventRuleId?: UuidV7;
-      slack?: { threadId: UuidV7; eventId: string };
+      /** The event rule's admission scope; `''` when omitted. */
+      admissionScope?: string;
     };
 
 export type CreatePipelineRunCommand = {
@@ -131,12 +131,15 @@ export const createPipelineRun = async (
   if (
     command.conversationKey !== undefined &&
     command.conversationKey !== null &&
-    (typeof command.conversationKey !== "string" || command.conversationKey.trim() === "")
+    (typeof command.conversationKey !== "string" ||
+      command.conversationKey.trim() === "")
   ) {
-    return Result.err(new CoreValidationError(
-      "The rule's conversation key must be a non-empty string",
-      "PIPELINE_RUN_CONVERSATION_KEY_INVALID",
-    ));
+    return Result.err(
+      new CoreValidationError(
+        "The rule's conversation key must be a non-empty string",
+        "PIPELINE_RUN_CONVERSATION_KEY_INVALID",
+      ),
+    );
   }
 
   const db: DbExecutor = deps.dbExecutor ?? getDb();
@@ -249,9 +252,8 @@ export const createPipelineRun = async (
           startedByAutomationId: automation?.automationId ?? null,
           startedByScheduleId: automation?.schedule?.scheduleId ?? null,
           startedByEventRuleId: automation?.eventRuleId ?? null,
+          admissionScope: automation?.admissionScope ?? "",
           scheduledFor: automation?.schedule?.scheduledFor ?? null,
-          startedBySlackThreadId: automation?.slack?.threadId ?? null,
-          startedBySlackEventId: automation?.slack?.eventId ?? null,
           startedAt: command.hold ? null : now,
           createdAt: now,
           updatedAt: now,

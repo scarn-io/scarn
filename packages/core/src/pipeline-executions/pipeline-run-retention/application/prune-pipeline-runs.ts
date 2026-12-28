@@ -1,8 +1,6 @@
 import type { Logger } from "@scarn/observability/logging";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
-import type { SlackThreadRepo } from "@scarn/core/integrations/slack-events/application/slack-thread-repo";
-import { slackThreadsCreatedBefore } from "@scarn/core/integrations/slack-events/domain/slack-thread";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
@@ -44,7 +42,6 @@ export type PrunePipelineRunsDeps = ScheduleStorageSweepsDeps &
       "deleteByTaskIds" | "deleteByPipelineRunIds"
     >;
     conversationRepo: Pick<ConversationRepo, "deleteUnused">;
-    slackThreadRepo: Pick<SlackThreadRepo, "deleteWithoutRuns">;
     objectStore: DeleteRunStorageDeps["objectStore"];
     timeProvider: TimeProvider;
     logger?: Logger | undefined;
@@ -88,8 +85,7 @@ const groupByProject = (runs: LockedPrunablePipelineRun[]) => {
  * storage sweep per step Task run, its saved sessions taken off the meter,
  * the runs' and step Tasks' notifications, then the runs (with visits, lanes
  * and step Tasks with their runs, by cascade), then the step Tasks'
- * conversations no other Task uses, then the runs' Slack threads that have
- * no runs left and are older than `SLACK_THREAD_RETENTION_DAYS`. After each commit the Task runs' stored
+ * conversations no other Task uses. After each commit the Task runs' stored
  * objects are deleted best-effort; the sweeps delete them again later.
  * Idempotent: a second call finds nothing more to delete.
  */
@@ -101,7 +97,6 @@ export const prunePipelineRuns = async (
   const db = deps.dbExecutor ?? getDb();
   const now = deps.timeProvider.now();
   const endedBefore = pipelineRunsEndedBefore(now);
-  const threadsCreatedBefore = slackThreadsCreatedBefore(now);
 
   const deleteBatch = async (candidates: PrunablePipelineRun[]) =>
     await db.transaction(async (tx) => {
@@ -140,17 +135,6 @@ export const prunePipelineRuns = async (
       );
       await deps.conversationRepo.deleteUnused(
         [...new Set(locked.flatMap((run) => run.conversationIds))],
-        tx,
-      );
-      await deps.slackThreadRepo.deleteWithoutRuns(
-        [
-          ...new Set(
-            locked.flatMap((run) =>
-              run.slackThreadId ? [run.slackThreadId] : [],
-            ),
-          ),
-        ],
-        threadsCreatedBefore,
         tx,
       );
       return { deleted, swept };

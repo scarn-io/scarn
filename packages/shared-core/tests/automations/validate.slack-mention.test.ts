@@ -35,7 +35,7 @@ describe("validateAutomation", () => {
             type: "object",
             properties: {
               request: { type: "string" },
-              threadKey: { type: "string" },
+              threadTs: { type: "string" },
               isNew: { type: "boolean" },
             },
             additionalProperties: false,
@@ -46,9 +46,9 @@ describe("validateAutomation", () => {
     const at = "/rules/0/next/routes/0/args";
 
     test.concurrent(
-      "accepts canonical Slack input while preserving legacy output",
+      "normalizes the legacy event name to the integration name",
       () => {
-        const input = mention({ request: "event.mention.text" });
+        const input = mention({ request: "event.slack.text" });
         const result = validateAutomation(
           {
             ...input,
@@ -66,24 +66,22 @@ describe("validateAutomation", () => {
     );
 
     test.concurrent(
-      "accepts event.mention and event.thread refs in args and when",
+      "accepts event.slack and event.payload refs in args and when",
       () => {
         const result = validateAutomation(
           mention(
             {
-              request: "event.mention.text",
-              threadKey: "event.thread.key",
-              isNew: "event.thread.isNew",
+              request: "event.slack.text",
+              threadTs: "event.slack.threadTs",
             },
             {
               all: [
-                { path: "event.thread.channelName", op: "equal", value: "ops" },
-                { path: "event.thread.isNew", op: "equal", value: true },
-                { path: "event.mention.userId", op: "exists" },
-                { path: "event.mention.userName", op: "exists" },
-                { path: "event.mention.ts", op: "exists" },
-                { path: "event.thread.channelId", op: "exists" },
-                { path: "event.thread.threadTs", op: "exists" },
+                { path: "event.slack.channelId", op: "equal", value: "C1" },
+                { path: "event.slack.teamId", op: "exists" },
+                { path: "event.slack.eventId", op: "exists" },
+                { path: "event.slack.userId", op: "exists" },
+                { path: "event.slack.ts", op: "exists" },
+                { path: "event.payload.channel_type", op: "equal", value: "im" },
               ],
             },
           ),
@@ -94,36 +92,42 @@ describe("validateAutomation", () => {
       },
     );
 
-    test.concurrent("types event.thread refs", () => {
+    test.concurrent("types event.slack refs", () => {
       const result = validateAutomation(
-        mention({ request: "event.thread.isNew" }),
+        mention({ isNew: "event.slack.text" }),
         slackCatalog,
       );
       expectError(result.errors, {
-        path: `${at}/request`,
+        path: `${at}/isNew`,
         code: "type_mismatch",
       });
     });
 
     test.concurrent("reports unknown props", () => {
-      const thread = validateAutomation(
-        mention({ threadKey: "event.thread.kee" }),
+      const result = validateAutomation(
+        mention({ threadTs: "event.slack.threadT" }),
         slackCatalog,
       );
-      expectError(thread.errors, {
-        path: `${at}/threadKey`,
+      expectError(result.errors, {
+        path: `${at}/threadTs`,
         code: "unknown_path",
-        hint: 'Did you mean "event.thread.key"?',
-      });
-      const text = validateAutomation(
-        mention({ request: "event.mention.body" }),
-        slackCatalog,
-      );
-      expectError(text.errors, {
-        path: `${at}/request`,
-        code: "unknown_path",
+        hint: 'Did you mean "event.slack.threadTs"?',
       });
     });
+
+    test.concurrent.each(["event.mention.text", "event.thread.key"])(
+      "rejects the removed ref %s",
+      (ref) => {
+        const result = validateAutomation(
+          mention({ request: ref }),
+          slackCatalog,
+        );
+        expectError(result.errors, {
+          path: `${at}/request`,
+          code: "unknown_path",
+        });
+      },
+    );
 
     test.concurrent("rejects work-item refs with the no-work-item hint", () => {
       const result = validateAutomation(
@@ -133,7 +137,7 @@ describe("validateAutomation", () => {
       expectError(result.errors, {
         path: `${at}/request`,
         code: "reference_not_allowed",
-        hint: 'A integrations.slack.mention rule is about no work item; it has "event.mention", "event.thread"',
+        hint: 'A integrations.slack.mention rule is about no work item; it has "event.slack", "event.payload"',
       });
     });
 
@@ -149,21 +153,21 @@ describe("validateAutomation", () => {
     });
 
     test.concurrent(
-      "event.mention and event.thread only exist on slack.mention rules",
+      "event.slack only exists on slack.mention rules",
       () => {
         const result = validateAutomation(
-          wayfinder([research({ question: "event.mention.text" })]),
+          wayfinder([research({ question: "event.slack.text" })]),
           catalog,
         );
         expectError(result.errors, {
           path: "/rules/0/next/routes/0/args/question",
           code: "reference_not_allowed",
-          hint: '"event.mention" only exists on "integrations.slack.mention" rules',
+          hint: '"event.slack" only exists on "integrations.slack.mention" rules',
         });
       },
     );
 
-    test.concurrent("reports a step target as a schema error", () => {
+    test.concurrent("accepts a step target", () => {
       const result = validateAutomation(
         project([
           {
@@ -174,10 +178,7 @@ describe("validateAutomation", () => {
         ]),
         slackCatalog,
       );
-      expectError(result.errors, {
-        path: "/rules/0/next/routes/0/kind",
-        code: "schema",
-      });
+      expect(result.errors).toEqual([]);
     });
   });
 });

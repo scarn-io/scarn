@@ -6,11 +6,10 @@
  * `fields.<name>`. A
  * `schedule` rule is about no work item and only has `event.schedule.key`,
  * `.scheduledFor`, `.previousScheduledFor` (null before the first succeeded
- * run) and `.timezone`. A `slack.mention` rule is about no work item either
- * and has `event.mention.<text|userId|userName|ts>` and
- * `event.thread.<key|channelId|channelName|threadTs|isNew>`.
- * GitHub integration rules expose typed envelope metadata under `event.github`
- * and free-form webhook JSON under `event.payload`.
+ * run) and `.timezone`. Integration rules are about no work item either and
+ * expose a typed envelope (`event.github` on GitHub rules,
+ * `event.slack.<teamId|eventId|channelId|userId|ts|threadTs|text>` on Slack
+ * mention rules) and the free-form event JSON under `event.payload`.
  *
  * Work item fields are free-form, so `fields.<name>` (and anything below it)
  * types as "any": a field ref passes every type check. Webhook payload refs
@@ -65,19 +64,14 @@ const SCHEDULE_PROPS: Readonly<Record<string, JsonSchema>> = {
   timezone: { type: "string" },
 };
 
-const SLACK_MENTION_PROPS: Readonly<Record<string, JsonSchema>> = {
-  text: { type: "string" },
-  userId: { type: "string" },
-  userName: { type: "string" },
-  ts: { type: "string" },
-};
-
-const SLACK_THREAD_PROPS: Readonly<Record<string, JsonSchema>> = {
-  key: { type: "string" },
+const SLACK_PROPS: Readonly<Record<string, JsonSchema>> = {
+  teamId: { type: "string" },
+  eventId: { type: "string" },
   channelId: { type: "string" },
-  channelName: { type: "string" },
+  userId: { type: "string" },
+  ts: { type: "string" },
   threadTs: { type: "string" },
-  isNew: { type: "boolean" },
+  text: { type: "string" },
 };
 
 const GITHUB_PROPS: Readonly<Record<string, JsonSchema>> = {
@@ -99,14 +93,9 @@ const OBJECT_ROOTS: Readonly<
   >
 > = {
   schedule: { noun: "a schedule", props: SCHEDULE_PROPS, on: "schedule" },
-  mention: {
+  slack: {
     noun: "a Slack mention",
-    props: SLACK_MENTION_PROPS,
-    on: "integrations.slack.mention",
-  },
-  thread: {
-    noun: "a Slack thread",
-    props: SLACK_THREAD_PROPS,
+    props: SLACK_PROPS,
     on: "integrations.slack.mention",
   },
   github: {
@@ -121,7 +110,7 @@ function rootsOf(event: AutomationEvent): string[] {
     return ["event.schedule"];
   }
   if (event === "slack.mention" || event === "integrations.slack.mention") {
-    return ["event.mention", "event.thread"];
+    return ["event.slack", "event.payload"];
   }
   if (event.startsWith("integrations.github.")) {
     return ["event.github", "event.payload"];
@@ -252,7 +241,7 @@ export function resolveEventReference(
       code: "reference_not_allowed",
       path: jsonPointer(pointer),
       message: `"${text}" can't be used on "${event}"`,
-      hint: '"event.payload" only exists on "integrations.github.*" rules',
+      hint: '"event.payload" only exists on "integrations.github.*" and "integrations.slack.mention" rules',
     });
     return null;
   }

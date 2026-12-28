@@ -278,7 +278,6 @@ export function ExecutionDetailView({
               viewerUserId={viewerUserId}
               stepsSoFar={stepsSoFar(execution)}
               placesAtOnce={placesAtOnce(execution)}
-              alsoMatched={execution.alsoMatched}
               fallbackTitle={
                 workItem?.title ?? definition?.name ?? "Pipeline run"
               }

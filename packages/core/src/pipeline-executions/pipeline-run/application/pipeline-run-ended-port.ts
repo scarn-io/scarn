@@ -20,7 +20,8 @@ export type RunEndedEffects = {
  * Told when a run moves to `succeeded`, `failed` or `cancelled` (decision 13
  * of `docs/plans/slack-mention-pipelines.md`), inside the transaction that
  * moved it, once per completion. `run` is the run as that advance left it.
- * Promoting held runs and replying to a run's Slack thread hang off it.
+ * Promoting held runs hangs off it; nothing is posted to Slack when a run
+ * ends (ADR 0042).
  */
 export type PipelineRunEndedPort = {
   ended(
@@ -40,20 +41,3 @@ export const noRunEndedEffects = (): RunEndedEffects => ({
 export const noopPipelineRunEndedPort: PipelineRunEndedPort = {
   ended: () => Promise.resolve(noRunEndedEffects()),
 };
-
-/** Tells each port in order, in the same transaction, and merges their effects. */
-export const composeRunEndedPorts = (
-  ...ports: PipelineRunEndedPort[]
-): PipelineRunEndedPort => ({
-  async ended(run, completion, tx) {
-    const merged = noRunEndedEffects();
-    for (const port of ports) {
-      const effects = await port.ended(run, completion, tx);
-      merged.messages.push(...effects.messages);
-      merged.queuedTaskIds.push(...effects.queuedTaskIds);
-      merged.endedSessionObjectKeys.push(...effects.endedSessionObjectKeys);
-      merged.completions.push(...effects.completions);
-    }
-    return merged;
-  },
-});

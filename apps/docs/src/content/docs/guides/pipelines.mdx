@@ -408,15 +408,15 @@ onEvent({
 });
 ```
 
-- `.on(r.workItem)` (or `.on(r.child)` on `child.*` events) ties the run to that work item. The document needs it on every work-item event, and the SDK fills in `r.workItem` when you leave it out. It isn't allowed on schedule or `slack.mention` rules, whose runs have no work item.
+- `.on(r.workItem)` (or `.on(r.child)` on `child.*` events) ties the run to that work item. The document needs it on every work-item event, and the SDK fills in `r.workItem` when you leave it out. It isn't allowed on schedule or integration event rules (`integrations.github.*`, `integrations.slack.mention`), whose runs have no work item.
 - A bare `triage`, with no call, works only when the input has no required keys.
 - Args are references to the event (`r.workItem.*`, `r.schedule.*`, `r.mention.*`, `r.thread.*`) or literals, and publishing checks them against the pipeline's `inputSchema`.
 
 ### Runs without a work item
 
-A run doesn't need a work item. Schedule and `slack.mention` rules, `scarn pipelines run <key>` without `--work-item-id`, and the run dialog with no item picked all start one. Such a run:
+A run doesn't need a work item. Schedule and integration event rules, `scarn pipelines run <key>` without `--work-item-id`, and the run dialog with no item picked all start one. Such a run:
 
-- Gets only `project` grants. A step's `self` and `children` grants don't apply, because there is no work item to scope them to. Publishing an automation warns about each step with those grants that a schedule or `slack.mention` rule's pipeline reaches, and `scarn pipelines push` prints the warning.
+- Gets only `project` grants. A step's `self` and `children` grants don't apply, because there is no work item to scope them to. Publishing an automation warns about each step with those grants that a schedule or integration event rule's pipeline reaches, and `scarn pipelines push` prints the warning.
 - Applies a step's per-work-item `concurrency` per run instead.
 - Keeps its questions on the run rather than as work-item comments. Answer them from the run page, the inbox, or `scarn runs answer`.
 
@@ -424,7 +424,7 @@ The run page titles such a run by its pipeline and number. Every run, with a wor
 
 ## Output
 
-A pipeline can declare what a run ends with as a zod `output` object; `build` writes it as `outputSchema`. Each `succeed` node then takes args, which are the output: an object, or a function of the transition's refs (`r.result`, `r.input`, `r.run.input`, earlier nodes). A Slack mention's run posts its `reply` (see [Ask @scarn in Slack](/scarn/how-to/slack/)).
+A pipeline can declare what a run ends with as a zod `output` object; `build` writes it as `outputSchema`. Each `succeed` node then takes args, which are the output: an object, or a function of the transition's refs (`r.result`, `r.input`, `r.run.input`, earlier nodes).
 
 <Tabs syncKey="pipeline-format">
 <TabItem label="TypeScript">
@@ -472,7 +472,7 @@ export default definePipeline({
 
 ## Conversation keys
 
-Each step visit normally gets a fresh [conversation](/scarn/guides/steps/#conversations-and-turns). A step can name one by a **key** instead, so visits from different runs continue it: `.settings({ conversation: (r) => r.run.input.threadKey })`. A key is any string, scoped to the project, read from `run.input.*`, the step's own `input.*` or a literal. Scarn doesn't interpret it: a Slack automation passes the thread's key, a webhook could pass an issue id, a schedule `"nightly"`.
+Each step visit normally gets a fresh [conversation](/scarn/guides/steps/#conversations-and-turns). A step can name one by a **key** instead, so visits from different runs continue it: `.settings({ conversation: (r) => r.run.input.threadKey })`. A key is any string, scoped to the project, read from `run.input.*`, the step's own `input.*` or a literal. Scarn doesn't interpret it: a Slack mention rule keys it by thread, a webhook could pass an issue id, a schedule `"nightly"`.
 
 A [GitHub automation rule](/scarn/guides/automations/#concurrency-and-conversations)
 can also set `conversation`. That resolved key is pipeline run metadata, not an
@@ -525,7 +525,7 @@ flow: [
 - **A step resumes its own session.** A keyed visit continues the newest saved session of the **same step** in that conversation. When there is none (its first turn, or the session expired), it starts fresh with the conversation's transcript in its prompt. Its input is the conversation's next person message.
 - **Screening shares the key.** In the example, `screen` judges each request and `answer` answers it. Both name the thread's key, so on a follow-up such as "ok, fix it then", `screen` resumes its own session from the last turn and understands what "it" is, and `answer` resumes its own. Without the key, `screen` would judge the follow-up with no context. A transcript of the thread is other people's text, so screening is where it should be judged, not passed straight to the step that acts.
 - **One writer at a time.** A conversation's session is one linear history, so visits on one key take turns, oldest first. A visit that arrives while another holds the key waits, with no Task, and its step shows as queued; it gets a Task when the turn passes to it, so it resumes the session the previous visit just saved. Visits are never refused or merged. Cancelling a run gives up its waiting visits.
-- **A step waiting for a person holds the key.** A keyed step with [`turns`](/scarn/guides/steps/#conversations-and-turns) that hands over keeps the key until it's answered, finished or cancelled; every other run on the key waits behind it. A Slack thread can't answer, so such a run holds its thread until someone answers in Scarn or cancels it.
+- **A step waiting for a person holds the key.** A keyed step with [`turns`](/scarn/guides/steps/#conversations-and-turns) that hands over keeps the key until it's answered, finished or cancelled; every other run on the key waits behind it. A mention in a Slack thread doesn't answer it, so such a run holds the thread's key until someone answers in Scarn or cancels it.
 - **Parallel lanes take turns too.** Publishing warns (`PIPELINE_CONVERSATION_KEY_PARALLEL`) when two steps that can run at once in one run share a key ref.
 - **Runs own the conversation.** A message from Scarn's UI that would start a follow-up in a keyed conversation is refused with 409 `CONVERSATION_OWNED_BY_RUN`: continuing it would skip the pipeline and its screening. Start a run instead.
 

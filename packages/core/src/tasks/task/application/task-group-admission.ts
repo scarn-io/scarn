@@ -143,6 +143,7 @@ export class TaskGroupAdmission {
       const owner = {
         projectId: group.projectId,
         eventRuleId: parseUuidV7(group.name),
+        scope: group.scope,
       };
       if (!(await tryLockEventRuleAdmission(owner, tx))) {
         throw new this.FullError(group, []);
@@ -160,6 +161,7 @@ export class TaskGroupAdmission {
     const owner = {
       projectId: group.projectId,
       eventRuleId: parseUuidV7(group.name),
+      scope: group.scope,
     };
     const limit = await readEventRuleAdmissionLimit(owner, tx);
     return limit

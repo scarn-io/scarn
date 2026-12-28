@@ -70,11 +70,11 @@ describe("shared inbound inbox migration", () => {
       [id, eventId, v1.payloadJson, receivedId],
     );
     const outcomes = [
-      { status: "followed_up", reason: null },
-      { status: "ignored", reason: "run_held" },
-      { status: "ignored", reason: "no_rule" },
-      { status: "rejected", reason: "not_installed" },
-      { status: "failed", reason: "unreadable" },
+      { status: "followed_up", reason: null, reads: "ignored" },
+      { status: "ignored", reason: "run_held", reads: "ignored" },
+      { status: "ignored", reason: "no_rule", reads: "ignored" },
+      { status: "rejected", reason: "not_installed", reads: "rejected" },
+      { status: "failed", reason: "unreadable", reads: "failed" },
     ] as const;
     for (const [position, outcome] of outcomes.entries()) {
       await db.query(
@@ -127,7 +127,7 @@ describe("shared inbound inbox migration", () => {
       expect(
         await repo.findByEventId(`EvOutcome${String(position)}`, executor),
       ).toMatchObject({
-        status: outcome.status,
+        status: outcome.reads,
         reason: outcome.reason,
       });
     }

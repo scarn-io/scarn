@@ -43,8 +43,7 @@ export type DeleteSlackIntegrationResult = {
  * workspace's installation, the installation is deleted in the same
  * transaction and, after commit, `apps.uninstall` is called once with the
  * bot token, held in memory only (best effort, as in ADR 0013 decision 5:
- * the outcome is reported, never retried). Pending `slack.message`s for the
- * installation are cancelled by their handler.
+ * the outcome is reported, never retried).
  */
 export const deleteSlackIntegration = async (
   integration: SlackProjectIntegration,

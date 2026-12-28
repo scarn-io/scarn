@@ -55,6 +55,7 @@ const setup = async () => {
     startedByEventRuleId: rule.id,
     concurrencyMax: rule.concurrency.max,
     concurrencyWaiting: rule.concurrency.waiting,
+    admissionScope: "",
     concurrencyGroupKeys: [...rule.concurrencyGroupKeys],
     inputJson: input,
     createdAt,

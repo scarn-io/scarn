@@ -37,17 +37,12 @@ const uuidList = (ids: readonly UuidV7[]) =>
 type RunRow = {
   id: string;
   project_id: string;
-  started_by_slack_thread_id: string | null;
 };
 
 const toPrunable = (rows: RunRow[]): PrunablePipelineRun[] =>
   rows.map((row) => ({
     id: parseUuidV7(row.id),
     projectId: parseUuidV7(row.project_id),
-    slackThreadId:
-      row.started_by_slack_thread_id === null
-        ? null
-        : parseUuidV7(row.started_by_slack_thread_id),
   }));
 
 /** Up to `limit` runs the rule lets go, oldest `completed_at` first. */
@@ -57,7 +52,7 @@ export const selectPrunablePipelineRuns = async (
   db: DbExecutor,
 ): Promise<PrunablePipelineRun[]> => {
   const rows = await db.execute<RunRow>(sql`
-    select r.id, r.project_id, r.started_by_slack_thread_id
+    select r.id, r.project_id
     from ${pipelineRuns} r
     where ${ended(sql`r`, endedBefore)}
       and not ${continuedOutside(sql`r`)}
@@ -84,7 +79,7 @@ export const lockPrunablePipelineRuns = async (
   const runs = toPrunable(
     (
       await tx.execute<RunRow>(sql`
-        select r.id, r.project_id, r.started_by_slack_thread_id
+        select r.id, r.project_id
         from ${pipelineRuns} r
         where r.id in (${uuidList(ids)})
           and ${ended(sql`r`, endedBefore)}

@@ -81,6 +81,7 @@ describe("standalone keyed conversation lifecycle", () => {
     const eventRule = {
       eventRuleId: rule.id,
       concurrency,
+      scope: "",
       concurrencyGroupKeys: rule.concurrencyGroupKeys,
     };
     const enqueue = async (delivery: number, key = conversationKey) =>

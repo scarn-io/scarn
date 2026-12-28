@@ -43,8 +43,7 @@ import {
   scheduledStepGrantErrors,
 } from "./no-work-item-target-grants";
 import {
-  slackMentionOverlapWarnings,
-  slackTargetNoReplyError,
+  slackMentionChannelFilterWarnings,
   integrationRuleWarnings,
   type IntegrationRuleCheckDeps,
 } from "./integration-rule-checks";
@@ -223,13 +222,6 @@ const validate = async (
       ),
     );
   }
-  const noReply = slackTargetNoReplyError(
-    validation.document,
-    pipelineVersions,
-  );
-  if (noReply) {
-    return Result.err(noReply);
-  }
   return Result.ok({
     document: validation.document,
     warnings: [
@@ -245,13 +237,7 @@ const validate = async (
         deps,
         tx,
       )),
-      ...(await slackMentionOverlapWarnings(
-        projectId,
-        key,
-        validation.document,
-        deps.automationRepo,
-        tx,
-      )),
+      ...slackMentionChannelFilterWarnings(validation.document),
     ],
   });
 };

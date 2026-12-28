@@ -161,7 +161,7 @@ export const createAutomationRoutes = (appContext: AppContext) =>
             detail: {
               operationId: "enableAutomation",
               description:
-                "Enables a project automation. `warnings` lists what the author should know but that doesn't fail the enable, e.g. another enabled automation also handles `slack.mention`.",
+                "Enables a project automation. `warnings` lists what the author should know but that doesn't fail the enable, e.g. a `slack.mention` route that doesn't filter by channel.",
               tags,
             },
           },

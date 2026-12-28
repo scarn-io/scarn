@@ -6,13 +6,6 @@ import type {
   SlackProjectIntegration,
 } from "../domain/project-integration-entity";
 
-/** Which project integration listens in a Slack channel. */
-export type SlackChannelMapping = {
-  channelId: string;
-  integrationId: UuidV7;
-  projectId: UuidV7;
-};
-
 export type ProjectIntegrationRepo = {
   create(
     integration: ProjectIntegrationEntity,
@@ -38,18 +31,6 @@ export type ProjectIntegrationRepo = {
     slackInstallationId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<SlackProjectIntegration[]>;
-  /** The integrations already listening in any of `channelIds` of workspace `teamId`. */
-  listSlackChannelMappings(
-    teamId: string,
-    channelIds: readonly string[],
-    dbExecutor?: DbExecutor,
-  ): Promise<SlackChannelMapping[]>;
-  /** The Slack integration listening in channel `channelId` of workspace `teamId`. */
-  findSlackByChannel(
-    teamId: string,
-    channelId: string,
-    dbExecutor?: DbExecutor,
-  ): Promise<SlackProjectIntegration | null>;
   listActive(
     dbExecutor?: DbExecutor,
     options?: { pageSize?: number },

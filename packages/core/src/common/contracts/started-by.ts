@@ -7,29 +7,6 @@ const startedByUserSchema = z.object({
   username: z.string().nullable(),
 });
 
-const slackStartSchema = z.object({
-  /** The sender's Slack display name; `null` when unknown. */
-  senderName: z.string().nullable(),
-  channelId: z.string(),
-  /** The channel's name without `#`; `null` when unknown. */
-  channelName: z.string().nullable(),
-  /** Opens the thread in Slack. */
-  permalink: z.string(),
-});
-
-export type SlackStartContract = z.infer<typeof slackStartSchema>;
-
-/**
- * A link to a Slack thread that needs no workspace domain: the web client
- * opens `<team>`'s `<channel>` with the thread rooted at `threadTs`.
- */
-export const slackThreadPermalink = (thread: {
-  teamId: string;
-  channelId: string;
-  threadTs: string;
-}): string =>
-  `https://app.slack.com/client/${encodeURIComponent(thread.teamId)}/${encodeURIComponent(thread.channelId)}/thread/${encodeURIComponent(`${thread.channelId}-${thread.threadTs}`)}`;
-
 /**
  * Who started a pipeline run or Task: a person, an automation, an
  * automation's schedule rule, a project integration (e.g. Slack, for a chat
@@ -64,8 +41,6 @@ export const startedBySchema = z.discriminatedUnion("kind", [
     integrationId: uuidV7Schema,
     /** The integration's provider, e.g. `slack` (`project_integrations.kind`). */
     provider: z.string(),
-    /** The Slack thread that started the Task; absent for other providers. */
-    slack: slackStartSchema.optional(),
   }),
   z.object({ kind: z.literal("system") }),
 ]);
@@ -87,7 +62,6 @@ export type StartingSchedule = {
 export type StartingIntegration = {
   id: UuidV7;
   provider: string;
-  slack?: SlackStartContract | null | undefined;
 };
 
 /**
@@ -129,7 +103,6 @@ export const toStartedBy = (
       kind: "integration",
       integrationId: integration.id,
       provider: integration.provider,
-      ...(integration.slack ? { slack: integration.slack } : {}),
     };
   }
   if (automation) {

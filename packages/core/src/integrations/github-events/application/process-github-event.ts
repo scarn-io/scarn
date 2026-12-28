@@ -1,20 +1,16 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbTransaction } from "@scarn/core/lib/db/db-executor";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
-import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
-import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
-import type { AutomationEventRuleRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-event-rule-repo";
-import {
-  fireRule,
-  type FireRuleDeps,
-} from "@scarn/core/pipeline-definitions/automation/application/fire-rule";
-import {
-  selectTargets,
-  type GitHubEventContext,
-} from "@scarn/core/pipeline-definitions/automation/application/automation-event-context";
-import type { IntegrationEventRule } from "@scarn/sdk/contracts/automation-document";
+import { CoreValidationError } from "@scarn/core/lib/errors";
+import type { GitHubEventContext } from "@scarn/core/pipeline-definitions/automation/application/automation-event-context";
 import { z, ZodError } from "zod";
-import type { InboundEventRepo } from "../../inbound-events/application/inbound-event-repo";
+import {
+  classifyDispatchFailure,
+  completionOfDispatches,
+  dispatchIntegrationRules,
+  RETRYABLE_DISPATCH,
+  type DispatchIntegrationRulesDeps,
+} from "../../inbound-events/application/dispatch-integration-rules";
 import { processInboundEvent } from "../../inbound-events/application/process-inbound-event";
 import { readStoredGitHubEventPayload } from "../contracts/github-event-payload-stored";
 import type { GitHubInstallationRepo } from "../../github-installation/application/github-installation-repo";
@@ -29,16 +25,10 @@ import {
 } from "../../github-ingest/application/upsert-work-item-from-github-issue-webhook";
 import type { GitHubIssue } from "../../github-ingest/infra/github-issues-client";
 
-export type ProcessGitHubEventDeps = {
-  inboundEventRepo: InboundEventRepo;
+export type ProcessGitHubEventDeps = DispatchIntegrationRulesDeps & {
   githubInstallationRepo: GitHubInstallationRepo;
   projectIntegrationRepo: ProjectIntegrationRepo;
   issueSync: UpsertWorkItemFromGitHubIssueWebhookDeps;
-  automation: {
-    automationRepo: AutomationRepo;
-    automationEventRuleRepo: AutomationEventRuleRepo;
-    fireRule: FireRuleDeps;
-  };
   transaction: <T>(run: (tx: DbTransaction) => Promise<T>) => Promise<T>;
   timeProvider: TimeProvider;
 };
@@ -75,29 +65,6 @@ const issueSchema: z.ZodType<GitHubIssue> = z.object({
   pull_request: z.unknown().optional(),
 });
 
-// eslint-disable-next-line local/no-unknown-parameter-type -- exceptions are untrusted runtime values, not provider input
-const classifyDispatchFailure = (error: unknown): string => {
-  if (error instanceof CoreError) return error.code;
-  if (error instanceof ZodError) return "invalid_rule";
-  if (
-    error instanceof TypeError ||
-    error instanceof RangeError ||
-    error instanceof SyntaxError ||
-    error instanceof ReferenceError
-  )
-    return error.name;
-  const cause = error instanceof Error && error.cause ? error.cause : error;
-  if (
-    typeof cause === "object" &&
-    cause !== null &&
-    "code" in cause &&
-    typeof cause.code === "string" &&
-    /^(22|23|42)[A-Z0-9]{3}$/.test(cause.code)
-  )
-    return `database_${cause.code}`;
-  return "retryable_dispatch";
-};
-
 /**
  * Lifecycle and issue synchronization precede raw-rule dispatch. Every rule's
  * effects and decision commit independently, without holding project locks in
@@ -112,7 +79,7 @@ export const processGitHubEvent = (
     adapter: {
       source: "github",
       retryDispatch: {
-        reason: "retryable_dispatch",
+        reason: RETRYABLE_DISPATCH,
         classify: classifyDispatchFailure,
       },
       read: (row) => {
@@ -215,172 +182,36 @@ export const processGitHubEvent = (
           "check_suite",
         ] as const;
         const githubEvent = githubEvents.find((name) => name === event.event);
-        const dispatches = [];
-        const enumeratedProjects = new Set<UuidV7>();
-        if (githubEvent) {
-          const automationDeps = deps.automation;
-          for (const integration of integrations) {
-            try {
+        const projects = githubEvent
+          ? integrations.flatMap((integration) => {
               const matchedRepo = integration.scope.repos.find(
                 (candidate) => candidate.id === repo.id,
               );
-              if (!matchedRepo) continue;
-              const automations =
-                await automationDeps.automationRepo.listEnabledProjectAutomations(
-                  integration.projectId,
-                );
-              for (const { automation } of automations) {
-                const liveRules =
-                  await automationDeps.automationEventRuleRepo.listLiveByAutomationId(
-                    automation.id,
-                  );
-                for (const liveRule of liveRules) {
-                  if (liveRule.event !== `integrations.github.${githubEvent}`)
-                    continue;
-                  dispatches.push(
-                    await context.dispatch(
-                      {
-                        projectId: integration.projectId,
-                        automationId: automation.id,
-                        ruleKey: liveRule.key,
-                      },
-                      async (tx) => {
-                        const current =
-                          await automationDeps.automationRepo.lockByKey(
-                            integration.projectId,
-                            automation.key,
-                            tx,
-                          );
-                        const version = current?.enabled
-                          ? await automationDeps.automationRepo.loadLatestActiveVersion(
-                              automation.id,
-                              tx,
-                            )
-                          : null;
-                        const live =
-                          await automationDeps.automationEventRuleRepo.listLiveByAutomationId(
-                            automation.id,
-                            tx,
-                          );
-                        const rule = version?.document.rules.find(
-                          (candidate): candidate is IntegrationEventRule =>
-                            candidate.key === liveRule.key &&
-                            candidate.event === liveRule.event,
-                        );
-                        const ownerRule = live.find(
-                          (candidate) => candidate.id === liveRule.id,
-                        );
-                        if (
-                          !current?.enabled ||
-                          !version ||
-                          !rule ||
-                          !ownerRule
-                        ) {
-                          return {
-                            outcome: "skipped",
-                            reason: "rule_removed",
-                            taskId: null,
-                            pipelineRunId: null,
-                          };
-                        }
-                        const ruleContext: GitHubEventContext = {
-                          event: `integrations.github.${githubEvent}`,
-                          github: {
-                            event: githubEvent,
-                            action: event.action,
-                            deliveryId: event.deliveryId,
-                            repo: {
-                              id: matchedRepo.id,
-                              fullName: matchedRepo.fullName,
-                            },
-                          },
-                          payload:
-                            event.payload as GitHubEventContext["payload"],
-                        };
-                        const result = await fireRule(
-                          {
-                            projectId: integration.projectId,
-                            automationId: automation.id,
-                            eventRule: {
-                              eventRuleId: ownerRule.id,
-                              concurrency: ownerRule.concurrency,
-                              concurrencyGroupKeys:
-                                ownerRule.concurrencyGroupKeys,
-                            },
-                            ...(rule.conversation === undefined
-                              ? {}
-                              : { conversation: rule.conversation }),
-                          },
-                          selectTargets(rule, ruleContext)[0] ?? null,
-                          ruleContext,
-                          automationDeps.fireRule,
-                          tx,
-                        );
-                        if (result.outcome === "failed") throw result.error;
-                        return {
-                          outcome: result.outcome,
-                          reason: result.reason,
-                          taskId: result.taskId,
-                          pipelineRunId: result.pipelineRunId,
-                          ...("turnId" in result && result.turnId
-                            ? { turnId: result.turnId }
-                            : {}),
-                        };
-                      },
-                    ),
-                  );
-                }
-              }
-              enumeratedProjects.add(integration.projectId);
-            } catch (error) {
-              failures.push(error);
-            }
-          }
-        }
-        const recorded = await deps.inboundEventRepo.listDispatches(
+              if (!matchedRepo) return [];
+              const ruleContext: GitHubEventContext = {
+                event: `integrations.github.${githubEvent}`,
+                github: {
+                  event: githubEvent,
+                  action: event.action,
+                  deliveryId: event.deliveryId,
+                  repo: { id: matchedRepo.id, fullName: matchedRepo.fullName },
+                },
+                payload: event.payload as GitHubEventContext["payload"],
+              };
+              return [
+                { projectId: integration.projectId, context: ruleContext },
+              ];
+            })
+          : [];
+        const dispatched = await dispatchIntegrationRules(
           id,
-          context.tx,
+          projects,
+          deps,
+          context,
         );
-        for (const prior of recorded) {
-          if (
-            prior.outcome === "failed" &&
-            prior.reason === "retryable_dispatch" &&
-            enumeratedProjects.has(prior.projectId) &&
-            !dispatches.some(
-              (dispatch) =>
-                dispatch.projectId === prior.projectId &&
-                dispatch.automationId === prior.automationId &&
-                dispatch.ruleKey === prior.ruleKey,
-            )
-          ) {
-            await context.dispatch(
-              {
-                projectId: prior.projectId,
-                automationId: prior.automationId,
-                ruleKey: prior.ruleKey,
-              },
-              () =>
-                Promise.resolve({
-                  outcome: "skipped",
-                  reason: "rule_removed",
-                  taskId: null,
-                  pipelineRunId: null,
-                }),
-            );
-          }
-        }
-        const completed = await deps.inboundEventRepo.listDispatches(
-          id,
-          context.tx,
-        );
-        if (completed.length > 0) {
-          return completed.every(
-            (dispatch) =>
-              dispatch.outcome === "failed" &&
-              dispatch.reason === "retryable_dispatch",
-          )
-            ? { status: "failed", reason: "retryable_dispatch" }
-            : { status: "processed", reason: null };
+        failures.push(...dispatched.failures);
+        if (dispatched.completed.length > 0) {
+          return completionOfDispatches(dispatched.completed);
         }
         if (failures.length > 0) {
           throw new AggregateError(

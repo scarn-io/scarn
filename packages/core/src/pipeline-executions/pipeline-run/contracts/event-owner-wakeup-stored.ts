@@ -13,9 +13,10 @@ export const GROUP_SLOT_WAKEUP_TOPIC = "group-slot.wakeup";
 const payloadSchema = z.object({
   projectId: uuidV7Schema,
   eventRuleId: uuidV7Schema,
+  scope: z.string().default(""),
 });
 
-export type EventOwnerWakeup = z.infer<typeof payloadSchema>;
+export type EventOwnerWakeup = z.output<typeof payloadSchema>;
 
 const conversationPayloadSchema = z.object({
   projectId: uuidV7Schema,

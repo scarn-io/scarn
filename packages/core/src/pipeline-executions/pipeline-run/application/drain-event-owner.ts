@@ -60,17 +60,18 @@ const earlierConversationOwner = async (
   }
   const [head] = await deps.standaloneConversationTurnRepo.listHeld(id, tx);
   if (!head) return new IneligibleCandidate();
-  const headOwner =
+  const headRow =
     head.kind === "standalone"
-      ? (await deps.standaloneConversationTurnRepo.load(head.turnId, tx))
-          ?.startedByEventRuleId
-      : (await deps.pipelineRunRepo.load(head.pipelineRunId, tx))
-          ?.startedByEventRuleId;
-  if (headOwner === owner.eventRuleId) return new IneligibleCandidate();
+      ? await deps.standaloneConversationTurnRepo.load(head.turnId, tx)
+      : await deps.pipelineRunRepo.load(head.pipelineRunId, tx);
+  const headOwner = headRow?.startedByEventRuleId ?? null;
+  const headScope = headRow?.admissionScope ?? "";
+  if (headOwner === owner.eventRuleId && headScope === owner.scope)
+    return new IneligibleCandidate();
   const headId = head.kind === "standalone" ? head.turnId : head.visitId;
   return new IneligibleCandidate(
     headOwner
-      ? { projectId: owner.projectId, eventRuleId: headOwner }
+      ? { projectId: owner.projectId, eventRuleId: headOwner, scope: headScope }
       : { projectId: owner.projectId, conversationId: id },
     `conversation-head:${id}:${headId}`,
   );
@@ -166,7 +167,11 @@ export const drainEventOwner = async (
             throw new IneligibleCandidate();
           return null;
         }
-        return promoteNext({ eventRuleId: owner.eventRuleId }, deps, savepoint);
+        return promoteNext(
+          { eventRuleId: owner.eventRuleId, scope: owner.scope },
+          deps,
+          savepoint,
+        );
       });
       if (outcome) outcomes.push(outcome);
       if (

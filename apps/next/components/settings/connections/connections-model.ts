@@ -217,10 +217,7 @@ function slackRow(input: ConnectionsInput): ServiceRow {
   const installs = input.slackIntegrations;
   const unfinished = installs.some(
     (install) =>
-      !install.setup.installed ||
-      !install.setup.channelsChosen ||
-      install.setup.botInChannels === false ||
-      install.status !== "active",
+      !install.setup.installed || install.status !== "active",
   );
   return {
     key: "slack",
@@ -239,26 +236,16 @@ function slackRow(input: ConnectionsInput): ServiceRow {
           ? "Not added"
           : unfinished
             ? "Finish setup"
-            : plural(
-                installs.reduce(
-                  (count, install) => count + install.channels.length,
-                  0,
-                ),
-                "channel",
-              ),
+            : plural(installs.length, "workspace"),
         signsInWith: "the Scarn Slack app, added to your workspace",
         details: [
-          ...installs.flatMap((install) => [
-            ...install.channels.map(
-              (channel) =>
-                `${install.teamName ?? install.teamId}: #${channel.name}`,
-            ),
-            ...(install.lastError ? [install.lastError] : []),
-          ]),
+          ...installs.flatMap((install) =>
+            install.lastError ? [install.lastError] : [],
+          ),
           ...automationsListening(input.automations, "integrations.slack."),
         ],
         action: unfinished
-          ? "Choose channels and invite the bot"
+          ? "Add Scarn to Slack again"
           : !installs.length && input.slackConfigured
             ? "Add Scarn to Slack"
             : null,

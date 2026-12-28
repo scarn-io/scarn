@@ -28,19 +28,19 @@ const SCHEDULE_SCHEMAS: Record<string, JsonSchema> = {
   timezone: { type: "string" },
 };
 
-const SLACK_MENTION_SCHEMAS: Record<string, JsonSchema> = {
-  text: { type: "string" },
-  userId: { type: "string" },
-  userName: { type: "string" },
-  ts: { type: "string" },
-};
-
-const SLACK_THREAD_SCHEMAS: Record<string, JsonSchema> = {
-  key: { type: "string" },
-  channelId: { type: "string" },
-  channelName: { type: "string" },
-  threadTs: { type: "string" },
-  isNew: { type: "boolean" },
+const SLACK_ENVELOPE_SCHEMA: JsonSchema = {
+  type: "object",
+  properties: {
+    teamId: { type: "string" },
+    eventId: { type: "string" },
+    channelId: { type: "string" },
+    userId: { type: "string" },
+    ts: { type: "string" },
+    threadTs: { type: "string" },
+    text: { type: "string" },
+  },
+  required: ["teamId", "eventId", "channelId", "userId", "ts", "threadTs", "text"],
+  additionalProperties: false,
 };
 
 function placeholders(
@@ -84,16 +84,12 @@ export function eventContext(event: AutomationEvent): object {
     return context;
   }
   if (event === "slack.mention" || event === "integrations.slack.mention") {
-    context["mention"] = placeholders(
-      "event.mention",
-      SLACK_MENTION_SCHEMAS,
-      context,
-    );
-    context["thread"] = placeholders(
-      "event.thread",
-      SLACK_THREAD_SCHEMAS,
-      context,
-    );
+    context["event"] = {
+      slack: rootPlaceholder("event.slack", SLACK_ENVELOPE_SCHEMA, {
+        owner: context,
+      }),
+      payload: rootPlaceholder("event.payload", undefined, { owner: context }),
+    };
     return context;
   }
   context["workItem"] = eventWorkItem("workItem", context);

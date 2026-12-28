@@ -75,9 +75,8 @@ export function compilePipeline(
 }
 
 /**
- * A target of a rule about no work item (`schedule`, `slack.mention`): no
- * `.on(...)` and no `attach`; a `slack.mention` rule also starts no steps,
- * since its reply comes from a pipeline run's output.
+ * A target of a rule about no work item (`schedule`, integration events): no
+ * `.on(...)` and no `attach`.
  */
 export function compileNoWorkItemTarget(
   state: CompileState,
@@ -88,16 +87,12 @@ export function compileNoWorkItemTarget(
   report: (message: string) => void,
 ): Record<string, unknown> | undefined {
   const rule = `a ${event} rule`;
-  const slackMention =
-    event === "slack.mention" || event === "integrations.slack.mention";
   switch (target.kind) {
     case "skip":
       return { kind: "skip" };
     case "attach":
       report(
-        slackMention
-          ? `${rule} can't attach(...) an automation: attaching needs a work item; start a pipeline instead`
-          : `${rule} can't attach(...) an automation: attaching needs a work item, so start a step or pipeline that creates one instead`,
+        `${rule} can't attach(...) an automation: attaching needs a work item, so start a step or pipeline that creates one instead`,
       );
       return undefined;
     case "pipeline":
@@ -109,12 +104,6 @@ export function compileNoWorkItemTarget(
       }
       return compilePipeline(state, target, context, pointer);
     case "step":
-      if (slackMention) {
-        report(
-          `${rule} can't start a step: the reply comes from a pipeline run's output, so start a pipeline instead`,
-        );
-        return undefined;
-      }
       if (target.on !== undefined) {
         report(`${rule}'s step runs for no work item, so it takes no .on(...)`);
         return undefined;

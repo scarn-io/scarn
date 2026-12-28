@@ -13,8 +13,10 @@ and runs reach Slack through Scarn as they do for
 
 :::note[Connection or integration?]
 This **connection** lets a step act in Slack as you. To let people in Slack
-ask Scarn's own bot for help with `@scarn`, add the Slack **integration**
-instead: see [Ask @scarn in Slack](/scarn/how-to/slack/).
+start runs with `@scarn`, add the Slack **integration** as well: see
+[Ask @scarn in Slack](/scarn/how-to/slack/). The integration only hears
+mentions; a pipeline that acks or replies in Slack posts through this
+connection, as its Slack user.
 :::
 
 This page covers what's specific to Slack. See

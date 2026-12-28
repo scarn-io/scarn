@@ -1,5 +1,8 @@
 /** Conversation keys for integration rules, including explicit string concatenation. */
-import type { AutomationEvent } from "../contracts/automation-document";
+import {
+  isIntegrationEvent,
+  type AutomationEvent,
+} from "../contracts/automation-document";
 import { compileArg } from "../pipelines/compile-args";
 import {
   attempt,
@@ -25,11 +28,12 @@ export function concat(
 }
 
 function compileKey(
+  name: string,
   // eslint-disable-next-line local/no-unknown-parameter-type -- validates author callbacks at the compilation boundary
   value: unknown,
 ): object | string {
   if (typeof value === "string" || refData(value) !== undefined) {
-    return compileArg("conversation", value as string | object);
+    return compileArg(name, value as string | object);
   }
   if (
     typeof value === "object" &&
@@ -50,13 +54,38 @@ function compileKey(
               "concat takes only strings and string references",
             );
           }
-          return compileArg("conversation", part as string | object);
+          return compileArg(name, part as string | object);
         },
       ),
     };
   }
   throw new AuthoringError(
-    "conversation must return a string, a string reference, or concat(...)",
+    `${name} must return a string, a string reference, or concat(...)`,
+  );
+}
+
+/**
+ * Compiles an event key spec (a string, or `(r) => string | ref | concat(...)`)
+ * into a key expression; reports failures at `pointer`.
+ */
+export function compileEventKey(
+  name: string,
+  state: CompileState,
+  // eslint-disable-next-line local/no-unknown-parameter-type -- validates author callbacks at the compilation boundary
+  spec: unknown,
+  context: object,
+  site: SourceSite | null,
+  pointer: readonly Segment[],
+): object | string | undefined {
+  return attempt(state, pointer, site, () =>
+    withOwners([context], () =>
+      compileKey(
+        name,
+        typeof spec === "function"
+          ? (spec as (r: object) => unknown)(context)
+          : spec,
+      ),
+    ),
   );
 }
 
@@ -71,23 +100,17 @@ export function compileConversation(
 ): Record<string, unknown> {
   if (spec === undefined) return {};
   const pointer = [...base, "conversation", "key"];
-  if (!event.startsWith("integrations.github.")) {
-    issue(
-      state,
-      site,
-      pointer,
-      "only GitHub integration rules take conversation",
-    );
+  if (!isIntegrationEvent(event)) {
+    issue(state, site, pointer, "only integration rules take conversation");
     return {};
   }
-  const key = attempt(state, pointer, site, () =>
-    withOwners([context], () =>
-      compileKey(
-        typeof spec === "function"
-          ? (spec as (r: object) => unknown)(context)
-          : spec,
-      ),
-    ),
+  const key = compileEventKey(
+    "conversation",
+    state,
+    spec,
+    context,
+    site,
+    pointer,
   );
   return key === undefined ? {} : { conversation: { key } };
 }

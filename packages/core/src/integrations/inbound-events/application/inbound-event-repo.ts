@@ -8,7 +8,7 @@ import type {
 
 export type ProjectDeliveryScope = {
   github: { installationId: string; repoIds: number[] }[];
-  slack: { teamId: string; channelIds: string[] }[];
+  slack: { teamId: string }[];
 };
 
 /** Stored transport data; only a source adapter interprets payloadJson. */
@@ -69,6 +69,12 @@ export type InboundEventRepo = {
     db: DbExecutor,
   ): Promise<void>;
   listDispatches(id: UuidV7, db: DbExecutor): Promise<InboundEventDispatch[]>;
+  /** Of `projectIds`, those a `source` delivery has started a run for. */
+  listProjectIdsWithStartedDispatch(
+    source: string,
+    projectIds: UuidV7[],
+    db?: DbExecutor,
+  ): Promise<Set<string>>;
   appendDispatch(
     id: UuidV7,
     dispatch: InboundEventDispatch,

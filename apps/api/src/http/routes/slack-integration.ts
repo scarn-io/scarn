@@ -11,21 +11,13 @@ import {
   uuidV7Schema,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import {
-  listSlackChannelsQuerySchema,
-  slackChannelListSchema,
-  slackIntegrationDetailSchema,
-  updateSlackIntegrationBodySchema,
-  updateSlackIntegrationResultSchema,
-} from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
+import { slackIntegrationDetailSchema } from "@scarn/core/integrations/project-integration/contracts/slack-integration-contracts";
 import { startSlackInstall } from "@scarn/core/integrations/slack-installation/application/start-slack-install";
 import {
   completeSlackInstall,
   type CompleteSlackInstallOutcome,
 } from "@scarn/core/integrations/slack-installation/application/complete-slack-install";
-import { listSlackChannels } from "@scarn/core/integrations/slack-installation/application/list-slack-channels";
 import { getSlackIntegration } from "@scarn/core/integrations/slack-installation/application/get-slack-integration";
-import { updateSlackIntegration } from "@scarn/core/integrations/slack-installation/application/update-slack-integration";
 import type { SlackAppCredentials } from "@scarn/core/integrations/slack-installation/domain/slack-app-scopes";
 import { apiErrorResponseSchema } from "../../contracts";
 import { responseSchemas } from "../response-schemas";
@@ -94,13 +86,23 @@ const outcomeRedirect = async (
     case "connected":
       return await redirectAfterInstall(request, appContext, result, "ok");
     case "cancelled":
-      return await redirectAfterInstall(request, appContext, result, "error", "cancelled");
+      return await redirectAfterInstall(
+        request,
+        appContext,
+        result,
+        "error",
+        "cancelled",
+      );
     case "rejected":
-      return await redirectAfterInstall(request, appContext, result.target, "error");
+      return await redirectAfterInstall(
+        request,
+        appContext,
+        result.target,
+        "error",
+      );
   }
 };
 
-const projectParamsSchema = z.object({ projectId: uuidV7Schema });
 const integrationParamsSchema = z.object({
   projectId: uuidV7Schema,
   integrationId: uuidV7Schema,
@@ -164,7 +166,7 @@ const createSlackInstallRoutes = (
           operationId: "completeSlackInstall",
           tags: ["SlackIntegrations"],
           description:
-            "Slack's OAuth redirect back. Checks `state`, exchanges `code`, stores the workspace's installation and connects the project with no channels, then redirects to the app's completion page. 404 when Slack isn't configured.",
+            "Slack's OAuth redirect back. Checks `state`, exchanges `code`, stores the workspace's installation and connects the project to the workspace, then redirects to the app's completion page. 404 when Slack isn't configured.",
         },
       },
       async ({ request }) => {
@@ -221,41 +223,6 @@ const createSlackProjectRoutes = (appContext: AppContext) =>
     })
     .use(createAuthenticated(appContext.createUserAuthorizationService))
     .get(
-      "/projects/:projectId/integrations/slack/channels",
-      {
-        params: projectParamsSchema,
-        query: listSlackChannelsQuerySchema,
-        response: responseSchemas({
-          200: slackChannelListSchema,
-          404: apiErrorResponseSchema,
-          409: apiErrorResponseSchema,
-          ...stdErrors,
-        }),
-        detail: {
-          operationId: "listSlackChannels",
-          tags: ["SlackIntegrations"],
-          description:
-            "The channels the Slack integration's picker offers: public channels plus private channels the bot is in, not archived. `mappedElsewhere` marks channels another project listens in. `integrationId` picks the integration; without it, the project's Slack integration. Requires `integrations:write`. 409 when the app was removed from the workspace; 404 when Slack isn't configured.",
-        },
-      },
-      async ({ params, query, auth }) => {
-        const { projectId } = projectParamsSchema.parse(params);
-        const integrationId = query.integrationId
-          ? parseUuidV7(query.integrationId)
-          : null;
-        return await listSlackChannels(
-          { projectId, integrationId },
-          {
-            userAuthz: auth.userAuthz,
-            projectIntegrationRepo: appContext.projectIntegrationRepo,
-            slackInstallationRepo: appContext.slackInstallationRepo,
-            slackBotTokens: appContext.slackBotTokens,
-            slackWebApi: appContext.slackWebApi,
-          },
-        );
-      },
-    )
-    .get(
       "/projects/:projectId/integrations/:integrationId/slack",
       {
         params: integrationParamsSchema,
@@ -268,7 +235,7 @@ const createSlackProjectRoutes = (appContext: AppContext) =>
           operationId: "getSlackIntegration",
           tags: ["SlackIntegrations"],
           description:
-            "The Slack integration with each channel's live state from Slack (`isMember`, `isPrivate`, `isArchived`; `setup.botInChannels`), and `handlingAutomations`, the project's automations whose latest version has a `slack.mention` rule (enabled or not, in key order: a mention starts the first enabled one whose rule matches). Requires `integrations:read`. 404 when Slack isn't configured.",
+            "The Slack integration with its linked workspace, and `handlingAutomations`, the project's automations whose latest version has an `integrations.slack.mention` rule (enabled or not, in key order: every enabled one whose rule matches a mention fires). Requires `integrations:read`. 404 when Slack isn't configured.",
         },
       },
       async ({ params, auth }) =>
@@ -278,46 +245,8 @@ const createSlackProjectRoutes = (appContext: AppContext) =>
           automationRepo: appContext.automationRepo,
           projectIntegrationRepo: appContext.projectIntegrationRepo,
           slackInstallationRepo: appContext.slackInstallationRepo,
-          slackThreadRepo: appContext.slackThreadRepo,
-          slackBotTokens: appContext.slackBotTokens,
-          slackWebApi: appContext.slackWebApi,
+          inboundEventRepo: appContext.inboundEventRepo,
         }),
-    )
-    .patch(
-      "/projects/:projectId/integrations/:integrationId/slack",
-      {
-        params: integrationParamsSchema,
-        body: updateSlackIntegrationBodySchema,
-        response: responseSchemas({
-          200: updateSlackIntegrationResultSchema,
-          404: apiErrorResponseSchema,
-          409: apiErrorResponseSchema,
-          ...stdErrors,
-        }),
-        detail: {
-          operationId: "updateSlackIntegration",
-          tags: ["SlackIntegrations"],
-          description:
-            "Replaces the Slack integration's channels (the whole list; `join: true` joins a public channel now, a failure is reported in `joins` with Slack's reason). Requires `integrations:write`. 409 `SLACK_CHANNEL_ALREADY_MAPPED` when another project listens in a channel (`meta.project` names it only to its members); 422 when a channel can't be found.",
-        },
-      },
-      async ({ params, body, auth }) =>
-        await updateSlackIntegration(
-          { ...integrationParamsSchema.parse(params), body },
-          {
-            userAuthz: auth.userAuthz,
-            timeProvider: appContext.timeProvider,
-            projectRepo: appContext.projectRepo,
-            automationRepo: appContext.automationRepo,
-            projectIntegrationRepo: appContext.projectIntegrationRepo,
-            slackInstallationRepo: appContext.slackInstallationRepo,
-            slackThreadRepo: appContext.slackThreadRepo,
-            slackBotTokens: appContext.slackBotTokens,
-            slackWebApi: appContext.slackWebApi,
-            analytics: appContext.analytics,
-            transaction,
-          },
-        ),
     );
 
 /**

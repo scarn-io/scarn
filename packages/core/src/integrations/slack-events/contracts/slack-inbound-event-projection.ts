@@ -10,7 +10,34 @@ import type {
   SlackInboundEventStatus,
 } from "../domain/slack-inbound-event";
 
-/** Read compatibility for Slack history; processing writes only neutral inbox decisions. */
+/**
+ * A dispatch's outcome as the event's status, the way a GitHub delivery's
+ * dispatches read: a run created, held or not, is `started`; a held
+ * dispatch without a run, or a skipped one (`concurrency_full`), is
+ * `ignored`; a failed one is `rejected`.
+ */
+const statusOfDispatch = (
+  dispatch: Pick<InboundEventDispatch, "outcome"> & {
+    pipelineRunId: string | null;
+  },
+): SlackInboundEventStatus => {
+  switch (dispatch.outcome) {
+    case "started":
+      return "started";
+    case "held":
+      return dispatch.pipelineRunId ? "started" : "ignored";
+    case "failed":
+      return "rejected";
+    case "skipped":
+      return "ignored";
+  }
+};
+
+/**
+ * Read compatibility for Slack history; processing writes only neutral inbox
+ * decisions. An event without a dispatch (`no_rule`, `no_matching_project`)
+ * is `ignored`.
+ */
 export const slackInboundEventFromRow = (
   row: Omit<StoredInboundEvent, "id"> & { id: string },
   dispatch?: Pick<InboundEventDispatch, "outcome" | "reason"> & {
@@ -37,25 +64,7 @@ export const slackInboundEventFromRow = (
     status = "rejected";
   }
   if (row.status === "processed" && dispatch) {
-    switch (dispatch.outcome) {
-      case "started":
-        status = "started";
-        break;
-      case "held":
-        status =
-          dispatch.reason === "run_held"
-            ? dispatch.ruleKey
-              ? "started"
-              : "ignored"
-            : "followed_up";
-        break;
-      case "failed":
-        status = "rejected";
-        break;
-      case "skipped":
-        status = "ignored";
-        break;
-    }
+    status = statusOfDispatch(dispatch);
   }
   return {
     success: true,
@@ -75,6 +84,7 @@ export const slackInboundEventFromRow = (
         botId: payload.botId,
         eventTs: payload.eventTs,
         revokedBotUserIds: payload.revokedBotUserIds,
+        ...(payload.raw === undefined ? {} : { raw: payload.raw }),
       },
       status,
       reason: row.reason,

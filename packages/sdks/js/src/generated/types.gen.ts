@@ -6696,12 +6696,6 @@ export type GetApiTasksByTaskIdResponses = {
             kind: 'integration';
             integrationId: string;
             provider: string;
-            slack?: {
-                senderName: string | null;
-                channelId: string;
-                channelName: string | null;
-                permalink: string;
-            };
         } | {
             kind: 'system';
         };
@@ -7253,12 +7247,6 @@ export type GetApiProjectsByProjectIdTasksResponses = {
                 kind: 'integration';
                 integrationId: string;
                 provider: string;
-                slack?: {
-                    senderName: string | null;
-                    channelId: string;
-                    channelName: string | null;
-                    permalink: string;
-                };
             } | {
                 kind: 'system';
             };
@@ -20848,12 +20836,6 @@ export type GetApiPipelineExecutionsResponses = {
                 kind: 'integration';
                 integrationId: string;
                 provider: string;
-                slack?: {
-                    senderName: string | null;
-                    channelId: string;
-                    channelName: string | null;
-                    permalink: string;
-                };
             } | {
                 kind: 'system';
             };
@@ -21103,12 +21085,6 @@ export type PostApiPipelineExecutionsResponses = {
             kind: 'integration';
             integrationId: string;
             provider: string;
-            slack?: {
-                senderName: string | null;
-                channelId: string;
-                channelName: string | null;
-                permalink: string;
-            };
         } | {
             kind: 'system';
         };
@@ -21123,7 +21099,6 @@ export type PostApiPipelineExecutionsResponses = {
         output: {
             [key: string]: unknown;
         } | null;
-        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -21419,12 +21394,6 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunRe
             kind: 'integration';
             integrationId: string;
             provider: string;
-            slack?: {
-                senderName: string | null;
-                channelId: string;
-                channelName: string | null;
-                permalink: string;
-            };
         } | {
             kind: 'system';
         };
@@ -21439,7 +21408,6 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunRe
         output: {
             [key: string]: unknown;
         } | null;
-        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -21749,12 +21717,6 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteRe
             kind: 'integration';
             integrationId: string;
             provider: string;
-            slack?: {
-                senderName: string | null;
-                channelId: string;
-                channelName: string | null;
-                permalink: string;
-            };
         } | {
             kind: 'system';
         };
@@ -21769,7 +21731,6 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteRe
         output: {
             [key: string]: unknown;
         } | null;
-        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -22263,12 +22224,6 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelResponses = {
             kind: 'integration';
             integrationId: string;
             provider: string;
-            slack?: {
-                senderName: string | null;
-                channelId: string;
-                channelName: string | null;
-                permalink: string;
-            };
         } | {
             kind: 'system';
         };
@@ -22283,7 +22238,6 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelResponses = {
         output: {
             [key: string]: unknown;
         } | null;
-        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -22585,12 +22539,6 @@ export type GetApiProjectsByProjectIdRunsResponses = {
                 kind: 'integration';
                 integrationId: string;
                 provider: string;
-                slack?: {
-                    senderName: string | null;
-                    channelId: string;
-                    channelName: string | null;
-                    permalink: string;
-                };
             } | {
                 kind: 'system';
             };
@@ -22833,12 +22781,6 @@ export type GetApiProjectsByProjectIdRunsByTypeByIdResponses = {
             kind: 'integration';
             integrationId: string;
             provider: string;
-            slack?: {
-                senderName: string | null;
-                channelId: string;
-                channelName: string | null;
-                permalink: string;
-            };
         } | {
             kind: 'system';
         };
@@ -24273,12 +24215,6 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdResponses = {
             kind: 'integration';
             integrationId: string;
             provider: string;
-            slack?: {
-                senderName: string | null;
-                channelId: string;
-                channelName: string | null;
-                permalink: string;
-            };
         } | {
             kind: 'system';
         };
@@ -24293,7 +24229,6 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdResponses = {
         output: {
             [key: string]: unknown;
         } | null;
-        alsoMatched: Array<string>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -34444,17 +34379,8 @@ export type GetApiProjectsByProjectIdIntegrationsResponses = {
         category: 'chat';
         teamId: string;
         teamName: string | null;
-        channels: Array<{
-            channelId: string;
-            name: string;
-            isMember: boolean | null;
-            isPrivate: boolean | null;
-            isArchived: boolean | null;
-        }>;
         setup: {
             installed: boolean;
-            channelsChosen: boolean;
-            botInChannels: boolean | null;
             firstMentionAccepted: boolean | null;
         };
     }>;
@@ -35304,179 +35230,6 @@ export type GetApiIntegrationsSlackCallbackData = {
     url: '/api/integrations/slack/callback';
 };
 
-export type GetApiProjectsByProjectIdIntegrationsSlackChannelsData = {
-    body?: never;
-    path: {
-        projectId: string;
-    };
-    query?: {
-        integrationId?: string;
-    };
-    url: '/api/projects/{projectId}/integrations/slack/channels';
-};
-
-export type GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors = {
-    /**
-     * Response for status 401
-     */
-    401: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 403
-     */
-    403: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 404
-     */
-    404: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 409
-     */
-    409: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 422
-     */
-    422: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 500
-     */
-    500: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-};
-
-export type GetApiProjectsByProjectIdIntegrationsSlackChannelsError = GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors[keyof GetApiProjectsByProjectIdIntegrationsSlackChannelsErrors];
-
-export type GetApiProjectsByProjectIdIntegrationsSlackChannelsResponses = {
-    /**
-     * Response for status 200
-     */
-    200: {
-        teamId: string;
-        channels: Array<{
-            channelId: string;
-            name: string;
-            isMember: boolean;
-            isPrivate: boolean;
-            isArchived: boolean;
-            mappedElsewhere: boolean;
-        }>;
-    };
-};
-
-export type GetApiProjectsByProjectIdIntegrationsSlackChannelsResponse = GetApiProjectsByProjectIdIntegrationsSlackChannelsResponses[keyof GetApiProjectsByProjectIdIntegrationsSlackChannelsResponses];
-
 export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackData = {
     body?: never;
     path: {
@@ -35623,17 +35376,8 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses =
             category: 'chat';
             teamId: string;
             teamName: string | null;
-            channels: Array<{
-                channelId: string;
-                name: string;
-                isMember: boolean | null;
-                isPrivate: boolean | null;
-                isArchived: boolean | null;
-            }>;
             setup: {
                 installed: boolean;
-                channelsChosen: boolean;
-                botInChannels: boolean | null;
                 firstMentionAccepted: boolean | null;
             };
         };
@@ -35647,210 +35391,6 @@ export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses =
 };
 
 export type GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponse = GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses[keyof GetApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses];
-
-export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackData = {
-    body: {
-        channels: Array<{
-            channelId: string;
-            join?: boolean;
-        }>;
-    };
-    path: {
-        projectId: string;
-        integrationId: string;
-    };
-    query?: never;
-    url: '/api/projects/{projectId}/integrations/{integrationId}/slack';
-};
-
-export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors = {
-    /**
-     * Response for status 401
-     */
-    401: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 403
-     */
-    403: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 404
-     */
-    404: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 409
-     */
-    409: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 422
-     */
-    422: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-    /**
-     * Response for status 500
-     */
-    500: {
-        type: string;
-        title: string;
-        status: number;
-        detail?: string;
-        instance?: string;
-        code?: string;
-        errors?: Array<{
-            path: string;
-            message: string;
-            summary?: string;
-        }>;
-        failures?: Array<{
-            key: string;
-            code: string;
-        }>;
-        meta?: {
-            [key: string]: unknown;
-        };
-    };
-};
-
-export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackError = PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors[keyof PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackErrors];
-
-export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses = {
-    /**
-     * Response for status 200
-     */
-    200: {
-        integration: {
-            id: string;
-            projectId: string;
-            status: 'active' | 'paused' | 'error';
-            lastError: string | null;
-            createdAt: string;
-            updatedAt: string;
-            kind: 'slack';
-            category: 'chat';
-            teamId: string;
-            teamName: string | null;
-            channels: Array<{
-                channelId: string;
-                name: string;
-                isMember: boolean | null;
-                isPrivate: boolean | null;
-                isArchived: boolean | null;
-            }>;
-            setup: {
-                installed: boolean;
-                channelsChosen: boolean;
-                botInChannels: boolean | null;
-                firstMentionAccepted: boolean | null;
-            };
-        };
-        handlingAutomations: Array<{
-            id: string;
-            key: string;
-            title: string | null;
-            enabled: boolean;
-        }>;
-        joins: Array<{
-            channelId: string;
-            joined: boolean;
-            reason: string | null;
-        }>;
-    };
-};
-
-export type PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponse = PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses[keyof PatchApiProjectsByProjectIdIntegrationsByIntegrationIdSlackResponses];
 
 export type PostApiIntegrationsSlackEventsData = {
     body?: never;

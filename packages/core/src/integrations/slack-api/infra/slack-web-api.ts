@@ -4,16 +4,8 @@ import { slackOkFalseError } from "@scarn/core/lib/slack-ok-error";
 import type {
   SlackAppsUninstallInput,
   SlackAuthTest,
-  SlackChannel,
-  SlackConversationPage,
-  SlackListConversationsInput,
   SlackOAuthAccess,
   SlackOAuthAccessInput,
-  SlackPostEphemeralInput,
-  SlackPostMessageInput,
-  SlackPostedMessage,
-  SlackReactionInput,
-  SlackUser,
   SlackWebApi,
 } from "../application/slack-web-api";
 import {
@@ -24,7 +16,6 @@ import {
 
 const DEFAULT_BASE_URL = "https://slack.com/api";
 const DEFAULT_TIMEOUT_MS = 10_000;
-const DEFAULT_PAGE_LIMIT = 200;
 
 type Params = Record<string, string | number | boolean | undefined>;
 
@@ -46,49 +37,6 @@ const authTestSchema = z.object({
   user_id: z.string(),
   bot_id: z.string().nullish(),
   url: z.string().nullish(),
-});
-
-const postMessageSchema = z.object({ channel: z.string(), ts: z.string() });
-
-const postEphemeralSchema = z.object({ message_ts: z.string() });
-
-const channelSchema = z.object({
-  id: z.string(),
-  name: z.string().default(""),
-  is_private: z.boolean().default(false),
-  is_member: z.boolean().default(false),
-  is_archived: z.boolean().default(false),
-});
-
-const channelPageSchema = z.object({
-  channels: z.array(channelSchema),
-  response_metadata: z.object({ next_cursor: z.string().nullish() }).nullish(),
-});
-
-const channelResultSchema = z.object({ channel: channelSchema });
-
-const userSchema = z.object({
-  user: z.object({
-    id: z.string(),
-    name: z.string().nullish(),
-    real_name: z.string().nullish(),
-    is_bot: z.boolean().default(false),
-    deleted: z.boolean().default(false),
-    profile: z
-      .object({
-        display_name: z.string().nullish(),
-        real_name: z.string().nullish(),
-      })
-      .nullish(),
-  }),
-});
-
-const toChannel = (channel: z.infer<typeof channelSchema>): SlackChannel => ({
-  id: channel.id,
-  name: channel.name,
-  isPrivate: channel.is_private,
-  isMember: channel.is_member,
-  isArchived: channel.is_archived,
 });
 
 const nonEmpty = (value: string | null | undefined): string | null =>
@@ -132,7 +80,7 @@ const formBody = (params: Params): URLSearchParams => {
  * `SlackWebApi` over `fetch`: one form-encoded POST per call to
  * `{baseUrl}/{method}`, each bounded by `timeoutMs` (10 s by default). It
  * never retries or sleeps: a 429 surfaces Slack's `Retry-After` on the error
- * for the caller (the outbox) to schedule. Logs carry the method, HTTP status
+ * for the caller to handle. Logs carry the method, HTTP status
  * and error code only, never a token or a request or response body.
  */
 export class FetchSlackWebApi implements SlackWebApi {
@@ -191,121 +139,6 @@ export class FetchSlackWebApi implements SlackWebApi {
       userId: body.user_id,
       botId: nonEmpty(body.bot_id),
       url: nonEmpty(body.url),
-    };
-  }
-
-  public async postMessage(
-    token: string,
-    input: SlackPostMessageInput,
-  ): Promise<SlackPostedMessage> {
-    const body = await this.call(
-      "chat.postMessage",
-      `Bearer ${token}`,
-      {
-        channel: input.channel,
-        text: input.text,
-        thread_ts: input.threadTs,
-        blocks: input.blocks ? JSON.stringify(input.blocks) : undefined,
-        unfurl_links: input.unfurlLinks,
-        unfurl_media: input.unfurlMedia,
-      },
-      postMessageSchema,
-    );
-    return { channel: body.channel, ts: body.ts };
-  }
-
-  public async postEphemeral(
-    token: string,
-    input: SlackPostEphemeralInput,
-  ): Promise<{ messageTs: string }> {
-    const body = await this.call(
-      "chat.postEphemeral",
-      `Bearer ${token}`,
-      {
-        channel: input.channel,
-        user: input.user,
-        text: input.text,
-        thread_ts: input.threadTs,
-        blocks: input.blocks ? JSON.stringify(input.blocks) : undefined,
-      },
-      postEphemeralSchema,
-    );
-    return { messageTs: body.message_ts };
-  }
-
-  public async addReaction(
-    token: string,
-    input: SlackReactionInput,
-  ): Promise<void> {
-    await this.call(
-      "reactions.add",
-      `Bearer ${token}`,
-      { channel: input.channel, timestamp: input.timestamp, name: input.name },
-      z.object({}),
-    );
-  }
-
-  public async listConversations(
-    token: string,
-    input: SlackListConversationsInput = {},
-  ): Promise<SlackConversationPage> {
-    const body = await this.call(
-      "conversations.list",
-      `Bearer ${token}`,
-      {
-        cursor: input.cursor,
-        limit: input.limit ?? DEFAULT_PAGE_LIMIT,
-        types: (input.types ?? ["public_channel", "private_channel"]).join(","),
-        exclude_archived: input.excludeArchived ?? true,
-      },
-      channelPageSchema,
-    );
-    return {
-      channels: body.channels.map(toChannel),
-      nextCursor: nonEmpty(body.response_metadata?.next_cursor),
-    };
-  }
-
-  public async conversationInfo(
-    token: string,
-    channel: string,
-  ): Promise<SlackChannel> {
-    const body = await this.call(
-      "conversations.info",
-      `Bearer ${token}`,
-      { channel },
-      channelResultSchema,
-    );
-    return toChannel(body.channel);
-  }
-
-  public async joinConversation(
-    token: string,
-    channel: string,
-  ): Promise<SlackChannel> {
-    const body = await this.call(
-      "conversations.join",
-      `Bearer ${token}`,
-      { channel },
-      channelResultSchema,
-    );
-    return toChannel(body.channel);
-  }
-
-  public async userInfo(token: string, user: string): Promise<SlackUser> {
-    const body = await this.call(
-      "users.info",
-      `Bearer ${token}`,
-      { user },
-      userSchema,
-    );
-    const { user: found } = body;
-    return {
-      id: found.id,
-      displayName: nonEmpty(found.profile?.display_name),
-      realName: nonEmpty(found.profile?.real_name) ?? nonEmpty(found.real_name),
-      isBot: found.is_bot,
-      deleted: found.deleted,
     };
   }
 

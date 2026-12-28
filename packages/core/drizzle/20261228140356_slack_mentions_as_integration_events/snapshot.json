@@ -1,0 +1,348 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7503c6c3-7fd2-42de-bd7c-6927113e881a",
+  "prevIds": [
+    "0efa6d73-6c4b-4d59-ab62-285d24d99521"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_runs"
+      ],
+      "writes": [
+        "s|fk|app.pipeline_runs.pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey",
+        "n|fk|app.pipeline_runs.pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey",
+        "e|fk|app.pipeline_runs.pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey",
+        "n|con|app.pipeline_runs.pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "e|col|app.pipeline_runs.started_by_slack_thread_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_channels"
+      ],
+      "writes": [
+        "s|tbl|app.slack_channels",
+        "n|tbl|app.slack_channels",
+        "e|tbl|app.slack_channels",
+        "n|rel|app.slack_channels",
+        "n|type|app.slack_channels"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "slack_threads"
+      ],
+      "writes": [
+        "s|tbl|app.slack_threads",
+        "n|tbl|app.slack_threads",
+        "e|tbl|app.slack_threads",
+        "n|rel|app.slack_threads",
+        "n|type|app.slack_threads"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "pipeline_runs",
+        "pipeline_runs_started_by_slack_thread_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.pipeline_runs_started_by_slack_thread_id_idx",
+        "n|idx|app.pipeline_runs_started_by_slack_thread_id_idx",
+        "e|idx|app.pipeline_runs_started_by_slack_thread_id_idx",
+        "n|rel|app.pipeline_runs_started_by_slack_thread_id_idx"
+      ],
+      "reads": [
+        "e|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "e|col|app.pipeline_runs.started_by_slack_thread_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "automation_event_rules",
+        "concurrency_key_json"
+      ],
+      "writes": [
+        "s|col|app.automation_event_rules.concurrency_key_json",
+        "n|col|app.automation_event_rules.concurrency_key_json",
+        "e|col|app.automation_event_rules.concurrency_key_json"
+      ],
+      "reads": [
+        "n|tbl|app.automation_event_rules",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "admission_scope"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.admission_scope",
+        "n|col|app.pipeline_runs.admission_scope",
+        "e|col|app.pipeline_runs.admission_scope"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "standalone_conversation_turns",
+        "admission_scope"
+      ],
+      "writes": [
+        "s|col|app.standalone_conversation_turns.admission_scope",
+        "n|col|app.standalone_conversation_turns.admission_scope",
+        "e|col|app.standalone_conversation_turns.admission_scope"
+      ],
+      "reads": [
+        "n|tbl|app.standalone_conversation_turns",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "started_by_slack_thread_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.started_by_slack_thread_id",
+        "n|col|app.pipeline_runs.started_by_slack_thread_id",
+        "e|col|app.pipeline_runs.started_by_slack_thread_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "started_by_slack_event_id"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.started_by_slack_event_id",
+        "n|col|app.pipeline_runs.started_by_slack_event_id",
+        "e|col|app.pipeline_runs.started_by_slack_event_id"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "inbound_events",
+        "source"
+      ],
+      "writes": [
+        "s|colprop|app.inbound_events.source.default"
+      ],
+      "reads": [
+        "n|tbl|app.inbound_events",
+        "n|sch|app",
+        "n|col|app.inbound_events.source"
+      ],
+      "sqlHash": "4e029351b5611112"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "automation_event_rules",
+        "name": "concurrency_key_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "admission_scope",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "standalone_conversation_turns",
+        "name": "admission_scope",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"app\",\"slack_channels\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"app\",\"slack_threads\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_channels\",\"slack_integration_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_channels\",\"team_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_channels\",\"channel_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_threads\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_threads\",\"team_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_threads\",\"channel_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_threads\",\"thread_ts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_threads\",\"slack_integration_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_threads\",\"ack_ts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_threads\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"slack_threads\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"pipeline_runs\",\"started_by_slack_thread_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"app\",\"pipeline_runs\",\"started_by_slack_event_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"slack_channels_team_channel_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"slack_threads_team_channel_thread_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"slack_threads_slack_integration_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"app\",\"pipeline_runs_started_by_slack_thread_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"app\",\"slack_channels\",\"slack_channels_sohFXUq8Qgrp_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"app\",\"slack_threads\",\"slack_threads_slack_integration_id_project_integrations_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"app\",\"pipeline_runs\",\"pipeline_runs_started_by_slack_thread_id_slack_threads_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"app\",\"slack_channels\",\"slack_channels_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"app\",\"slack_threads\",\"slack_threads_pkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"inbound_events\",\"source\"]",
+      "set": {
+        "default": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "document": {
+    "kind": "automation",
+    "schemaVersion": 1,
+    "key": "github-keyed",
+    "scope": "project",
+    "rules": [
+      {
+        "key": "per-issue",
+        "event": "integrations.github.issue_comment",
+        "concurrency": {
+          "max": 1,
+          "waiting": 5,
+          "key": {
+            "concat": [
+              "event.github.repo.fullName",
+              { "value": "#" },
+              "event.payload.issue.node_id"
+            ]
+          }
+        },
+        "conversation": { "key": "event.payload.issue.node_id" },
+        "next": {
+          "routes": [{ "kind": "pipeline", "to": "review" }]
+        }
+      }
+    ]
+  }
+}

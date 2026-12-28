@@ -82,6 +82,8 @@ export type TaskSchedule = {
 export type TaskEventRule = {
   eventRuleId: UuidV7;
   concurrency: { max: number; waiting: number };
+  /** The admission scope: the rule's resolved `concurrency.key`, or `''` without one. */
+  scope: string;
   concurrencyGroupKeys: readonly string[];
 };
 
@@ -142,7 +144,11 @@ export const startTask = async (
   const eventRule = "eventRule" in start ? start.eventRule : null;
   if (eventRule) {
     await lockEventRuleAdmission(
-      { projectId: start.projectId, eventRuleId: eventRule.eventRuleId },
+      {
+        projectId: start.projectId,
+        eventRuleId: eventRule.eventRuleId,
+        scope: eventRule.scope,
+      },
       tx,
     );
   }
