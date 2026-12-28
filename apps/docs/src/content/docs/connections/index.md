@@ -27,6 +27,7 @@ with that access.
 | [Google Slides](/scarn/reference/connectors/#google-docs-sheets-and-slides) | `google-slides`            | `https://slidesmcp.googleapis.com/mcp/v1self`  |
 | [Healthchecks.io](/scarn/reference/connectors/#healthchecksio)              | `healthchecks`             | `https://healthchecks.io/api/v3` (HTTP API)    |
 | [GitLab](/scarn/reference/connectors/#gitlab)                               | `gitlab`                   | `https://gitlab.com/api/v4/mcp`                |
+| [Supabase](/scarn/reference/connectors/#supabase)                           | `supabase`                 | `https://mcp.supabase.com/mcp`                 |
 
 You can connect these from settings or from the CLI. Any other remote MCP
 server in your repository's MCP config, such as

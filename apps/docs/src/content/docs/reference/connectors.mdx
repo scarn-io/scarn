@@ -164,6 +164,18 @@ redirect URI `<APP_URL>/api/oauth/mcp/callback`, and saves it with
 secret on stdin). A personal access token works too:
 `--field token=GITLAB_PERSONAL_ACCESS_TOKEN`.
 
+## Supabase
+
+`supabase` signs in with OAuth through a confidential client and asks only
+for read scopes, so the agent's SQL runs as a read-only Postgres user.
+Scarn's hosted service has this client. A self-hosted server registers a
+Supabase OAuth app with scoped access on, the read scopes `organizations`,
+`projects`, `database`, `analytics`, `edge_functions`, `environment` and
+`storage`, and the redirect URI `<APP_URL>/api/oauth/mcp/callback`, and
+saves it with `bun run managed-oauth-client set supabase <client-id>` in
+`apps/api` (client secret on stdin). A personal access token
+(`--field token=SUPABASE_ACCESS_TOKEN`) is not read-only.
+
 ## Vercel
 
 `vercel` signs in with OAuth only, and sign-in isn't available yet: its

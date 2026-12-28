@@ -55,6 +55,7 @@ const NOT_PULLED_YET = new Set([
   "sentry",
   "slack",
   "stripe",
+  "supabase",
   "vercel",
 ]);
 
@@ -111,6 +112,7 @@ describe("the connector catalog", () => {
       "sentry",
       "slack",
       "stripe",
+      "supabase",
       "vercel",
     ]);
     expect(connectorById("datadog")).toBe(datadogConnector);

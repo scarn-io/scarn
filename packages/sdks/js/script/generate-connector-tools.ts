@@ -55,6 +55,7 @@ const CONNECTOR_SERVERS = [
   "sentry",
   "slack",
   "stripe",
+  "supabase",
   "vercel",
 ];
 

@@ -415,7 +415,7 @@ describe("managedConnectionPresetCatalog", () => {
         ...["notion", "cloudflare-observability", "linear", "sentry", "neon"],
         ...["posthog", "stripe", "netlify", "atlassian", "github"],
         ...["google-docs", "google-sheets", "google-slides"],
-        "gitlab",
+        ...["gitlab", "supabase"],
       ]);
       for (const { key, preset } of managedConnectionPresetCatalog.list()) {
         expect<object | null>(preset).toEqual(managedConnectionPresetFor(key));

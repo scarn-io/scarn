@@ -23,6 +23,7 @@ export const CATALOG_CONNECTOR_IDS = [
   "sentry",
   "slack",
   "stripe",
+  "supabase",
   "vercel",
 ] as const;
 

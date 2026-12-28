@@ -22,6 +22,7 @@ import { posthogConnector } from "./catalog/posthog";
 import { sentryConnector } from "./catalog/sentry";
 import { slackConnector } from "./catalog/slack";
 import { stripeConnector } from "./catalog/stripe";
+import { supabaseConnector } from "./catalog/supabase";
 import { vercelConnector } from "./catalog/vercel";
 import type { CatalogConnectorIdName } from "./catalog-ids";
 import type { Connector } from "./define-connector";
@@ -45,6 +46,7 @@ export {
   sentryConnector,
   slackConnector,
   stripeConnector,
+  supabaseConnector,
   vercelConnector,
 };
 
@@ -68,6 +70,7 @@ export const CONNECTORS = Object.freeze({
   sentry: sentryConnector,
   slack: slackConnector,
   stripe: stripeConnector,
+  supabase: supabaseConnector,
   vercel: vercelConnector,
 } satisfies Record<CatalogConnectorIdName, Connector>);
 
@@ -105,6 +108,7 @@ export const posthog = posthogConnector.mcp;
 export const sentry = sentryConnector.mcp;
 export const slack = slackConnector.mcp;
 export const stripe = stripeConnector.mcp;
+export const supabase = supabaseConnector.mcp;
 export const vercel = vercelConnector.mcp;
 
 /** The catalog connector whose `apiHosts` lists `host` (case-insensitive), or `undefined`. */

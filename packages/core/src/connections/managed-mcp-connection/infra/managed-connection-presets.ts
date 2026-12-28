@@ -227,6 +227,27 @@ export const MANAGED_CONNECTION_PRESETS = {
     requireIssParameter: true,
     revokeReplacedGrants: false,
   },
+  /**
+   * Supabase's authorization server takes only client secrets at its token
+   * endpoint (checked 2026-12-27). The operator's client is a Supabase
+   * OAuth app with scoped access on; asking for read scopes only keeps the
+   * connection read-only, since a connector URL can't carry `?read_only=true`.
+   */
+  supabase: {
+    issuer: { origin: "https://api.supabase.com" },
+    clientRegistration: "confidential",
+    scopes: [
+      "organizations:read",
+      "projects:read",
+      "database:read",
+      "analytics:read",
+      "edge_functions:read",
+      "environment:read",
+      "storage:read",
+    ],
+    requireIssParameter: true,
+    revokeReplacedGrants: false,
+  },
 } satisfies Partial<Record<CatalogConnectorId, ManagedConnectionPresetEntry>>;
 
 export type ManagedConnectionPresetKey =
