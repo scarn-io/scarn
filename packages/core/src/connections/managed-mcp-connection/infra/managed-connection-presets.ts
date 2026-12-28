@@ -208,6 +208,25 @@ export const MANAGED_CONNECTION_PRESETS = {
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
+  /**
+   * Vercel's metadata names `https://mcp.vercel.com/` as the resource and
+   * puts the token, revocation and registration endpoints on
+   * `https://api.vercel.com` (checked 2026-12-27). Discovery refuses a
+   * registration endpoint off the issuer's origin, even for a client ID
+   * metadata document, so sign-in is held back until that check allows it.
+   */
+  vercel: {
+    issuer: { origin: "https://vercel.com" },
+    clientRegistration: "cimd",
+    unavailable:
+      "Vercel sign-in isn't available yet: its registration endpoint is on a different origin from its issuer",
+    discovery: {
+      advertisedResource: "https://mcp.vercel.com/",
+      endpointOrigins: ["https://api.vercel.com"],
+    },
+    requireIssParameter: true,
+    revokeReplacedGrants: false,
+  },
 } satisfies Partial<Record<CatalogConnectorId, ManagedConnectionPresetEntry>>;
 
 export type ManagedConnectionPresetKey =

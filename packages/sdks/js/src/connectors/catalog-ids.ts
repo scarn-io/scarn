@@ -23,6 +23,7 @@ export const CATALOG_CONNECTOR_IDS = [
   "sentry",
   "slack",
   "stripe",
+  "vercel",
 ] as const;
 
 export type CatalogConnectorIdName = (typeof CATALOG_CONNECTOR_IDS)[number];

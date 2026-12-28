@@ -55,6 +55,7 @@ const NOT_PULLED_YET = new Set([
   "sentry",
   "slack",
   "stripe",
+  "vercel",
 ]);
 
 function remoteServer(handle: McpHandle) {
@@ -110,6 +111,7 @@ describe("the connector catalog", () => {
       "sentry",
       "slack",
       "stripe",
+      "vercel",
     ]);
     expect(connectorById("datadog")).toBe(datadogConnector);
     expect(connectorById("nope")).toBeUndefined();

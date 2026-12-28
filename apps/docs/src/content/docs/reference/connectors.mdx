@@ -164,6 +164,12 @@ redirect URI `<APP_URL>/api/oauth/mcp/callback`, and saves it with
 secret on stdin). A personal access token works too:
 `--field token=GITLAB_PERSONAL_ACCESS_TOKEN`.
 
+## Vercel
+
+`vercel` signs in with OAuth only, and sign-in isn't available yet: its
+OAuth server registers clients on a different host from its issuer, which
+Scarn's checks don't accept yet.
+
 ## Catalog
 
 This list is generated from the SDK's `listConnectors()`

@@ -55,6 +55,7 @@ const CONNECTOR_SERVERS = [
   "sentry",
   "slack",
   "stripe",
+  "vercel",
 ];
 
 /** Every catalog connector with an `http` server, its tools built from its operations. */
