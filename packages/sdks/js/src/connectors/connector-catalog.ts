@@ -8,6 +8,7 @@ import { airtableConnector } from "./catalog/airtable";
 import { atlassianConnector } from "./catalog/atlassian";
 import { cloudflareObservabilityConnector } from "./catalog/cloudflare-observability";
 import { datadogConnector } from "./catalog/datadog";
+import { discordConnector } from "./catalog/discord";
 import { githubConnector } from "./catalog/github";
 import { gitlabConnector } from "./catalog/gitlab";
 import { googleDocsConnector } from "./catalog/google-docs";
@@ -35,6 +36,7 @@ export {
   atlassianConnector,
   cloudflareObservabilityConnector,
   datadogConnector,
+  discordConnector,
   githubConnector,
   gitlabConnector,
   googleDocsConnector,
@@ -62,6 +64,7 @@ export const CONNECTORS = Object.freeze({
   atlassian: atlassianConnector,
   "cloudflare-observability": cloudflareObservabilityConnector,
   datadog: datadogConnector,
+  discord: discordConnector,
   github: githubConnector,
   gitlab: gitlabConnector,
   "google-docs": googleDocsConnector,
@@ -103,6 +106,7 @@ export const airtable = airtableConnector.mcp;
 export const atlassian = atlassianConnector.mcp;
 export const cloudflareObservability = cloudflareObservabilityConnector.mcp;
 export const datadog = datadogConnector.mcp;
+export const discord = discordConnector.mcp;
 export const github = githubConnector.mcp;
 export const gitlab = gitlabConnector.mcp;
 export const googleDocs = googleDocsConnector.mcp;

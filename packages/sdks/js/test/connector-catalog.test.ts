@@ -101,6 +101,7 @@ describe("the connector catalog", () => {
       "atlassian",
       "cloudflare-observability",
       "datadog",
+      "discord",
       "github",
       "gitlab",
       "google-docs",

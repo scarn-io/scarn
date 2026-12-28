@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "server": "discord",
+  "listedAt": "2026-12-27T15:12:32.177Z",
+  "hash": "sha256:7ea546fddd17b3e6841efdf379d2ed40e857fd2d64b9823148c425e8f7f5e16a",
+  "tools": [
+    {
+      "name": "get_channel",
+      "description": "Gets one channel or thread: its name, type, topic, server and, for a thread, its parent channel and archive state.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The channel's or thread's ID."
+          }
+        },
+        "required": ["channelId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_message",
+      "description": "Gets one message in a channel or thread, with its author, content, attachments, embeds and reactions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The channel's or thread's ID."
+          },
+          "messageId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The message's ID."
+          }
+        },
+        "required": ["channelId", "messageId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_active_threads",
+      "description": "Lists the active (unarchived) threads in a server that the bot can see, with each thread's ID, name and parent channel.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "guildId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The server's (guild's) ID."
+          }
+        },
+        "required": ["guildId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_archived_threads",
+      "description": "Lists a channel's public archived threads, newest first. Page with `before`, an ISO 8601 timestamp from the last thread's `thread_metadata.archive_timestamp`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The channel's or thread's ID."
+          },
+          "before": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Only threads archived before this ISO 8601 time."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "How many threads to return (1-100)."
+          }
+        },
+        "required": ["channelId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_channels",
+      "description": "Lists a server's channels and categories, with each channel's ID, name, type, topic and parent category. Threads aren't included; use list_active_threads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "guildId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The server's (guild's) ID."
+          }
+        },
+        "required": ["guildId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_messages",
+      "description": "Lists a channel's or thread's messages, newest first: author, content, timestamp, attachments, embeds and the message each one replies to. Give at most one of `before`, `after` or `around` to page. Reading message content needs the bot's Message Content intent.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The channel's or thread's ID."
+          },
+          "before": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "Only messages before this message ID."
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "Only messages after this message ID."
+          },
+          "around": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "Messages around this message ID."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "How many messages to return (1-100, default 50)."
+          }
+        },
+        "required": ["channelId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_servers",
+      "description": "Lists the Discord servers (guilds) the bot is in, with each server's ID and name.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "Only servers with an ID before this one."
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "Only servers with an ID after this one."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many servers to return (1-200, default 200)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "send_message",
+      "description": "Sends a message to a channel, or replies in a thread when `channelId` is the thread's ID. Set `message_reference` to reply to a specific message. Pass `allowed_mentions: { parse: [] }` unless the message should ping people.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The channel's or thread's ID."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "description": "The message text, in Discord markdown."
+              },
+              "message_reference": {
+                "type": "object",
+                "description": "The message this one replies to.",
+                "properties": {
+                  "message_id": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,20}$",
+                    "description": "The message's ID."
+                  },
+                  "fail_if_not_exists": {
+                    "type": "boolean",
+                    "description": "Whether to fail when the replied-to message is gone (default true)."
+                  }
+                },
+                "required": ["message_id"],
+                "additionalProperties": false
+              },
+              "allowed_mentions": {
+                "type": "object",
+                "description": "Which mentions in `content` notify anyone. Without it every mention notifies; `{ \"parse\": [] }` notifies nobody, and listing \"users\", \"roles\" or \"everyone\" in `parse` allows those.",
+                "properties": {
+                  "parse": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": ["users", "roles", "everyone"]
+                    }
+                  },
+                  "users": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "replied_user": {
+                    "type": "boolean",
+                    "description": "Whether a reply notifies the author it replies to."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": ["content"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["channelId", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "start_thread_from_message",
+      "description": "Starts a thread on an existing message in a text or announcement channel and returns the thread; reply in it with send_message and the thread's ID.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The channel's or thread's ID."
+          },
+          "messageId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "description": "The message's ID."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "The thread's name."
+              },
+              "auto_archive_duration": {
+                "type": "integer",
+                "enum": [60, 1440, 4320, 10080],
+                "description": "Minutes of inactivity after which the thread is archived: 60, 1440, 4320 or 10080."
+              }
+            },
+            "required": ["name"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["channelId", "messageId", "body"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

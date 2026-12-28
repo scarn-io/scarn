@@ -31,6 +31,7 @@ with that access.
 | [Grafana](/scarn/reference/connectors/#grafana)                             | `grafana`                  | `https://mcp.grafana.com/mcp`                  |
 | [PagerDuty](/scarn/reference/connectors/#pagerduty)                         | `pagerduty`                | `https://mcp.pagerduty.com/mcp`                |
 | [Airtable](/scarn/reference/connectors/#airtable)                           | `airtable`                 | `https://mcp.airtable.com/mcp`                 |
+| [Discord](/scarn/reference/connectors/#discord)                             | `discord`                  | `https://discord.com/api/v10` (HTTP API)       |
 
 You can connect these from settings or from the CLI. Any other remote MCP
 server in your repository's MCP config, such as

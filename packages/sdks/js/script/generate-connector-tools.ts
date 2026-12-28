@@ -63,7 +63,7 @@ const CONNECTOR_SERVERS = [
 ];
 
 /** Every catalog connector with an `http` server, its tools built from its operations. */
-const HTTP_CONNECTORS: string[] = ["healthchecks"];
+const HTTP_CONNECTORS: string[] = ["discord", "healthchecks"];
 
 const NOT_PULLED_MARKER = (server: string) =>
   `// NOT PULLED YET: ${server}'s server needs a sign-in to list its tools, so this catalog is empty. Pull it with \`bun script/generate-connector-tools.ts ${server} <tools.json>\`.`;

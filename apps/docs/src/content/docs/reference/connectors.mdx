@@ -153,6 +153,26 @@ The connection starts read-only. A read-only Healthchecks.io key is enough for
 `list_checks`, `get_check`, `list_check_flips` and `list_badges`; the other
 tools need a read-write key.
 
+## Discord
+
+`discord` (handle `discord`) has no MCP server of its own: Scarn serves
+Discord's [HTTP API](https://docs.discord.com/developers/reference) as MCP, one
+tool per endpoint. It signs in with a bot token, so the agent acts as the bot
+and sees only the servers and channels the bot was added to. Create a bot in
+the [Discord Developer Portal](https://discord.com/developers/applications),
+turn on its **Message Content** intent so it can read message text, add it to
+your server, save its token as a project secret such as `DISCORD_BOT_TOKEN`
+and connect it with
+`scarn connections set-key discord --field token=DISCORD_BOT_TOKEN`.
+
+| Tools                                                                                                                          | Served                                      |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `list_servers`, `list_channels`, `list_active_threads`, `list_archived_threads`, `get_channel`, `list_messages`, `get_message` | Always                                      |
+| `send_message`, `start_thread_from_message`                                                                                    | Only with writes allowed (`--allow-writes`) |
+
+A thread is a channel in Discord's API: to read a thread or reply in it, pass
+the thread's ID as `channelId`.
+
 ## GitLab
 
 `gitlab` covers gitlab.com only. It signs in with OAuth through a
