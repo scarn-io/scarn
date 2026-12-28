@@ -234,7 +234,7 @@ Env.secret(
 ): EnvSecret;
 ```
 
-`Env.secret` reads a [project secret](/scarn/guides/secrets/) at run time: the worker's `.scarn/.env` (keyed by the secret name) first, then Scarn; never `process.env`. Only the secret's name is stored. It is always masked and has no `default`.
+`Env.secret` reads a [project secret](/scarn/guides/secrets/) at run time: the worker's `.scarn/.env` (keyed by the secret name) first, then Scarn; never `process.env`. Scarn sends the value only if the secret is marked **Can be sent to workers** and the user whose worker claimed the run holds `secret-values:read`; otherwise the run fails with `SCARN_SECRET_WITHHELD`. A value in `.scarn/.env` needs neither. See [Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers). Only the secret's name is stored. It is always masked and has no `default`.
 
 `applies` picks the process a variable reaches: `agent` (the agent or code step), `setup` (only `devcontainer up`, where `initializeCommand` runs), or `both`. Setup variables are not added to `containerEnv`; forward one with `${localEnv:NAME:default}` in `devcontainer.json`. `setup` and `both` are rejected on `Runtime.host()` and on MCP variables. See [Setup variables](/scarn/guides/steps/#setup-variables).
 

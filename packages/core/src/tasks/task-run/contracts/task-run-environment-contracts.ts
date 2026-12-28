@@ -28,6 +28,17 @@ export const taskRunEnvironmentSchema = z.object({
   secrets: z.record(z.string(), taskRunEnvironmentSecretSchema),
   /** Requested names the project has no secret for, in request order. */
   missing: z.array(z.string()),
+  /**
+   * Requested names the project has a secret for but won't give this worker,
+   * in request order: `not_sendable` when the secret isn't marked to send to
+   * workers, `permission` when the claiming user lacks `secret-values:read`.
+   */
+  withheld: z.array(
+    z.object({
+      name: z.string(),
+      reason: z.enum(["not_sendable", "permission"]),
+    }),
+  ),
 });
 
 export type ResolveTaskRunEnvironmentInput = z.input<

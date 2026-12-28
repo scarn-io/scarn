@@ -56,6 +56,7 @@ const secretRow = (fixture: Fixture, name = "Example key") => {
     expiresAt: new Date("2099-01-01T00:00:00.000Z"),
     lastUsedAt: null,
     updatedByUserId: null,
+    sendToWorkers: false,
     createdAt: new Date("2026-11-01T00:00:00.000Z"),
     updatedAt: new Date("2026-11-01T00:00:00.000Z"),
   };

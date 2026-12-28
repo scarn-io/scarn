@@ -3,6 +3,7 @@ import type { ProjectRepo } from "@scarn/core/projects/project/application/proje
 import {
   assertProjectAccessPermission,
   assertProjectPermission,
+  resolveProjectAccessPermissionGrant,
 } from "@scarn/core/projects/project/application/project-authorization";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
@@ -37,6 +38,23 @@ export class ProjectAuthorizationService implements UserAuthorizationService {
     }
 
     return assertProjectAccessPermission(access, this.actorId, permission);
+  }
+
+  public async hasProjectPermission({
+    projectId,
+    permission,
+    dbExecutor,
+  }: RequireProjectPermissionInput): Promise<boolean> {
+    const access = await this.projectRepo.loadAccess(
+      projectId,
+      this.actorId,
+      dbExecutor,
+    );
+
+    return (
+      access !== null &&
+      resolveProjectAccessPermissionGrant(access, permission) !== null
+    );
   }
 
   public requirePermissionOnProject(

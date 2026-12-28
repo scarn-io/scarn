@@ -6,19 +6,20 @@ import type { ProjectAccess } from "../domain/project-access";
 import type { ProjectEntity } from "../domain/project-entity";
 import {
   hasProjectPermission,
-  isReadProjectPermission,
   type ProjectPermission,
 } from "../domain/project-permission";
+import { PUBLIC_PROJECT_PERMISSIONS } from "../domain/project-role";
 
 /**
  * The grant-resolution rules shared by `assertProjectPermission` and
  * `resolveProjectPermissionGrant`:
  *
  * 1. An explicit membership grant always wins (member + has the permission).
- * 2. Failing that, a `:read` permission on a `visibility: "public"` project
- *    is granted to ANY actor — member or not, anonymous or authenticated —
- *    without a membership row. Write permissions never fall back this way,
- *    even on a public project.
+ * 2. Failing that, a permission in `PUBLIC_PROJECT_PERMISSIONS` on a
+ *    `visibility: "public"` project is granted to ANY actor — member or not,
+ *    anonymous or authenticated — without a membership row. Nothing else
+ *    falls back: not secrets, settings, integrations, files, store, pipelines,
+ *    members or code reads, and never a write.
  */
 const resolvePermissionGrant = (
   { orgId, visibility, membership }: ProjectAccess,
@@ -28,7 +29,10 @@ const resolvePermissionGrant = (
     return { orgId, membership, isPublicNonMemberGrant: false };
   }
 
-  if (visibility === "public" && isReadProjectPermission(permission)) {
+  if (
+    visibility === "public" &&
+    PUBLIC_PROJECT_PERMISSIONS.includes(permission)
+  ) {
     // A real member (even one lacking this exact permission) is granted here
     // too, but is deliberately NEVER flagged as a public non-member grant:
     // their reads are real project activity from an actual team member and
@@ -56,6 +60,12 @@ export const resolveProjectPermissionGrant = (
   permission: ProjectPermission,
 ): ProjectPermissionGrant | null =>
   resolvePermissionGrant(project.accessFor(userId), permission);
+
+/** `resolveProjectPermissionGrant` on the actor's already loaded `ProjectAccess`. */
+export const resolveProjectAccessPermissionGrant = (
+  access: ProjectAccess,
+  permission: ProjectPermission,
+): ProjectPermissionGrant | null => resolvePermissionGrant(access, permission);
 
 /**
  * The single choke point every project-scoped permission check runs through,

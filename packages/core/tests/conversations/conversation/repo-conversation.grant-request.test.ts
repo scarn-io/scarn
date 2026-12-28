@@ -45,6 +45,7 @@ describe("repo conversations: asking for the repo grant", () => {
     };
     return {
       actorId: ownerId,
+      hasProjectPermission: () => Promise.resolve(false),
       requireProjectPermission: () => Promise.resolve(grant),
       requirePermissionOnProject: () => grant,
       requireProjectMember: () => Promise.resolve(grant.membership),

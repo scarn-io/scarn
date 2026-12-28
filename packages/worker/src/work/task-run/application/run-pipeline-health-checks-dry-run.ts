@@ -26,7 +26,10 @@ import {
 } from "./dry-run-environment";
 import type { HealthCheckReport } from "./run-health-checks";
 import { planDryRunStepEnv } from "./plan-step-env-with-secrets";
-import { fetchProjectGitUrl, fetchStepDefinition } from "./run-work-dry-run";
+import {
+  fetchProjectGitUrl,
+  fetchStepDefinition,
+} from "./fetch-dry-run-definitions";
 import {
   describeHealthCheckRuntime,
   planHealthCheckLaunches,
@@ -374,16 +377,16 @@ export async function runPipelineHealthChecksDryRun(
           turnsRemaining: null,
         },
         taskRunId,
-        resolveEnvironmentEnv: (environment) =>
-          Promise.resolve(
-            planDryRunStepEnv({
+        resolveEnvironmentEnv: async (environment) =>
+          (
+            await planDryRunStepEnv({
               envVars: environment.envVars,
               inputJson: null,
               workerEnv: { ...process.env, ...localEnvVars },
               localEnvVars,
               opencodeMcpJson: launch.opencodeMcpJson,
-            }).plan,
-          ),
+            })
+          ).plan,
         repo: repoForLaunch(),
       },
       run: async (server, environment) => {

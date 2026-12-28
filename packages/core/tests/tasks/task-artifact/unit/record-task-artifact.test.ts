@@ -60,6 +60,7 @@ const fakeAuthz = (
   orgId: UuidV7 = createUuidV7(),
 ): UserAuthorizationService => ({
   actorId: createUuidV7(),
+  hasProjectPermission: () => Promise.resolve(false),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
   requirePermissionOnProject: () => {

@@ -85,7 +85,7 @@ describe("task run environment secrets: MCP workerVars", () => {
       apiClient.api
         .projects({ projectId })
         .secrets.post(
-          { name: "JIRA_TOKEN", value },
+          { name: "JIRA_TOKEN", value, sendToWorkers: true },
           { headers: owner.authHeaders },
         ),
     );
@@ -121,6 +121,7 @@ describe("task run environment secrets: MCP workerVars", () => {
     expect(environment).toEqual({
       secrets: { JIRA_TOKEN: { value, expiresAt: null } },
       missing: [],
+      withheld: [],
     });
   });
 

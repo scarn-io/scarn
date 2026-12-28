@@ -35,6 +35,7 @@ const runningStep = (): TaskRunEntity =>
 
 const fakeAuthz = (): UserAuthorizationService => ({
   actorId: createUuidV7(),
+  hasProjectPermission: () => Promise.resolve(false),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
   requirePermissionOnProject: () => {
@@ -123,6 +124,7 @@ describe("listTaskArtifacts", () => {
     const authzError = new Error("forbidden");
     const userAuthz: UserAuthorizationService = {
       actorId: createUuidV7(),
+      hasProjectPermission: () => Promise.resolve(false),
       requireProjectMember: () =>
         Promise.reject(new Error("requireProjectMember is not used here")),
       requirePermissionOnProject: () => {

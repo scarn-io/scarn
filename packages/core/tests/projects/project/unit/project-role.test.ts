@@ -3,6 +3,7 @@ import { concurrentTest } from "tests/utils";
 import { PROJECT_PERMISSIONS } from "@/projects/project/domain/project-permission";
 import {
   PROJECT_ROLES,
+  PUBLIC_PROJECT_PERMISSIONS,
   isProjectRole,
   permissionsForRole,
   projectRoleSchema,
@@ -36,6 +37,7 @@ const WRITE_ROLE_PERMISSIONS = [
   "integrations:read",
   "members:read",
   "pipelines:read",
+  "secret-values:read",
   "secrets:read",
   "settings:read",
   "store:read",
@@ -61,6 +63,8 @@ const ADMIN_ROLE_PERMISSIONS = [
   "members:write",
   "pipelines:read",
   "pipelines:write",
+  "secret-values:read",
+  "secret-values:write",
   "secrets:read",
   "secrets:write",
   "settings:read",
@@ -82,9 +86,21 @@ describe("project roles", () => {
     ]);
   });
 
-  concurrentTest("read grants every :read permission and nothing else", () => {
+  concurrentTest("read grants its explicit list of reads and nothing else", () => {
     expect(permissionsForRole("read")).toEqual(READ_ROLE_PERMISSIONS);
   });
+
+  concurrentTest(
+    "a public project lets anyone read work items, comments, tracker comments and pipeline runs",
+    () => {
+      expect([...PUBLIC_PROJECT_PERMISSIONS].sort()).toEqual([
+        "comments:read",
+        "executions:read",
+        "work-item-platform-comment:read",
+        "work-items:read",
+      ]);
+    },
+  );
 
   concurrentTest(
     "write adds work items, comments, running pipelines, tracker comments, code, store and files",
@@ -129,6 +145,11 @@ describe("project roles", () => {
     expect(rolesGrantingPermission("files:write")).toEqual(["write", "admin"]);
     expect(rolesGrantingPermission("secrets:write")).toEqual(["admin"]);
     expect(rolesGrantingPermission("pipelines:write")).toEqual(["admin"]);
+    expect(rolesGrantingPermission("secret-values:read")).toEqual([
+      "write",
+      "admin",
+    ]);
+    expect(rolesGrantingPermission("secret-values:write")).toEqual(["admin"]);
     expect(rolesGrantingPermission("unknown:read")).toEqual([]);
   });
 });

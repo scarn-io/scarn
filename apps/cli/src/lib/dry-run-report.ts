@@ -62,6 +62,41 @@ function describeHealthCheckOutcome(report: HealthCheckReport): {
 }
 
 /**
+ * One `secret` var's line: where a real run gets its value, or, when Scarn
+ * would withhold it, why and how to fix it (worded like the real run's
+ * `SCARN_SECRET_WITHHELD` failure). Never a value.
+ */
+function describeSecret(secret: WorkDryRunReport["secrets"][number]): {
+  line: string;
+  severity: "info" | "warn";
+} {
+  const target =
+    secret.name === secret.secretName
+      ? secret.name
+      : `${secret.name} (${secret.secretName})`;
+  if (secret.source === "worker") {
+    return { line: `Secret ${target}: from .scarn/.env`, severity: "info" };
+  }
+  switch (secret.wouldBeWithheld) {
+    case null:
+      return {
+        line: `Secret ${target}: will request from Scarn`,
+        severity: "info",
+      };
+    case "not_sendable":
+      return {
+        line: `Secret ${target}: not sent to workers; set ${secret.secretName} in .scarn/.env or turn on "Can be sent to workers" in Settings → Secrets`,
+        severity: "warn",
+      };
+    case "permission":
+      return {
+        line: `Secret ${target}: your project role can't receive secret values; set ${secret.secretName} in .scarn/.env or ask an admin`,
+        severity: "warn",
+      };
+  }
+}
+
+/**
  * The run-offer gate's {@link PipelineHealthDryRunReport} as the offer shows
  * it: one finding per check (or launch problem) per step, and a one-line
  * summary of the blocking ones for the marker the next `pipelines design`
@@ -153,16 +188,10 @@ export function renderDryRunReport(
   }
 
   for (const secret of report.secrets) {
-    const target =
-      secret.name === secret.secretName
-        ? secret.name
-        : `${secret.name} (${secret.secretName})`;
-    reporter.info(
-      secret.source === "worker"
-        ? `Secret ${target}: from .scarn/.env`
-        : `Secret ${target}: will request from Scarn`,
-    );
+    const { line, severity } = describeSecret(secret);
+    reporter[severity](line);
   }
+  if (report.secretsNote) reporter.warn(`Secrets: ${report.secretsNote}`);
 
   if (report.mcpServers.length === 0) {
     reporter.info("MCP servers: no step MCP servers");

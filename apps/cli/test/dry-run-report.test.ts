@@ -116,24 +116,6 @@ describe("renderDryRunReport", () => {
     expect(render({}).some((line) => line.includes("Base branch"))).toBe(false);
   });
 
-  test("reports each secret's source without values", () => {
-    const calls: string[] = [];
-    renderDryRunReport(
-      {
-        ...reportWith({}),
-        secrets: [
-          { name: "DD_API_KEY", secretName: "DD_KEY", source: "scarn" },
-          { name: "TOKEN", secretName: "TOKEN", source: "worker" },
-        ],
-      },
-      createSpyReporter(calls),
-    );
-    expect(calls).toContain(
-      "info:Secret DD_API_KEY (DD_KEY): will request from Scarn",
-    );
-    expect(calls).toContain("info:Secret TOKEN: from .scarn/.env");
-  });
-
   test("disabled and missing servers fail the MCP startup gate", () => {
     const lines = render({
       mcpServers: [

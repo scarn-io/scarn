@@ -177730,6 +177730,7 @@
         "tags": [
           "ProjectSecrets"
         ],
+        "description": "Lists the project's secrets, never their values. Each secret carries `sendToWorkers` (whether workers may receive its value) and `lastSent`: the most recent delivery to a worker in the last 90 days (`at`, `userId`, `machineId`, `machineName`), or null when there is none. Requires `secrets:read`.",
         "parameters": [
           {
             "name": "projectId",
@@ -177763,6 +177764,9 @@
                       "lastFour": {
                         "type": "string"
                       },
+                      "sendToWorkers": {
+                        "type": "boolean"
+                      },
                       "updatedBy": {
                         "type": [
                           "object",
@@ -177793,6 +177797,41 @@
                         "format": "date-time",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                       },
+                      "lastSent": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "userId": {
+                            "type": "string"
+                          },
+                          "machineId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "machineName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "userId",
+                          "machineId",
+                          "machineName"
+                        ],
+                        "additionalProperties": false
+                      },
                       "createdAt": {
                         "type": "string",
                         "format": "date-time",
@@ -177809,8 +177848,10 @@
                       "projectId",
                       "name",
                       "lastFour",
+                      "sendToWorkers",
                       "updatedBy",
                       "lastUsedAt",
+                      "lastSent",
                       "createdAt",
                       "updatedAt"
                     ],
@@ -178262,6 +178303,7 @@
         "tags": [
           "ProjectSecrets"
         ],
+        "description": "Creates a project secret. `sendToWorkers` (default false) controls whether workers may receive its value through the task-run environment route. Requires `secrets:write`.",
         "parameters": [
           {
             "name": "projectId",
@@ -178289,6 +178331,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4096
+                  },
+                  "sendToWorkers": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -178312,6 +178357,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4096
+                  },
+                  "sendToWorkers": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -178335,6 +178383,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4096
+                  },
+                  "sendToWorkers": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -178367,6 +178418,9 @@
                     "lastFour": {
                       "type": "string"
                     },
+                    "sendToWorkers": {
+                      "type": "boolean"
+                    },
                     "updatedBy": {
                       "type": [
                         "object",
@@ -178397,6 +178451,41 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "lastSent": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "userId": {
+                          "type": "string"
+                        },
+                        "machineId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "machineName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "userId",
+                        "machineId",
+                        "machineName"
+                      ],
+                      "additionalProperties": false
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -178413,8 +178502,10 @@
                     "projectId",
                     "name",
                     "lastFour",
+                    "sendToWorkers",
                     "updatedBy",
                     "lastUsedAt",
+                    "lastSent",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -178954,6 +179045,7 @@
         "tags": [
           "ProjectSecrets"
         ],
+        "description": "Updates a project secret's name, description, value or `sendToWorkers`. The response includes `lastSent`, as in the list. Requires `secrets:write`.",
         "parameters": [
           {
             "name": "projectId",
@@ -178989,6 +179081,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4096
+                  },
+                  "sendToWorkers": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -179008,6 +179103,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4096
+                  },
+                  "sendToWorkers": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -179027,6 +179125,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4096
+                  },
+                  "sendToWorkers": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -179054,6 +179155,9 @@
                     },
                     "lastFour": {
                       "type": "string"
+                    },
+                    "sendToWorkers": {
+                      "type": "boolean"
                     },
                     "updatedBy": {
                       "type": [
@@ -179085,6 +179189,41 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "lastSent": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "userId": {
+                          "type": "string"
+                        },
+                        "machineId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "machineName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "userId",
+                        "machineId",
+                        "machineName"
+                      ],
+                      "additionalProperties": false
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -179101,8 +179240,10 @@
                     "projectId",
                     "name",
                     "lastFour",
+                    "sendToWorkers",
                     "updatedBy",
                     "lastUsedAt",
+                    "lastSent",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -207922,7 +208063,7 @@
         "tags": [
           "TaskRuns"
         ],
-        "description": "Returns the values of the named project secrets for the task run's project, and lists the names the project has no secret for. Marks each returned secret used. Requires the claim token and `executions:write`. Only secrets referenced by the run's environment (its inline vars, or its pinned named environment version) or by the step's MCP servers' worker vars may be asked for; any other name returns 403 `SECRET_NOT_REFERENCED`.",
+        "description": "Returns the values of the named project secrets for the task run's project, lists the names the project has no secret for in `missing`, and lists the secrets it holds back in `withheld` with a reason: `not_sendable` when the secret is not marked `sendToWorkers`, `permission` when the claiming user lacks `secret-values:read`. A secret is delivered only when it is marked `sendToWorkers` and the claiming user holds `secret-values:read`. Each delivered secret is marked used and its delivery recorded (kept 90 days, shown as `lastSent` on the project secret list); withheld secrets are neither marked used nor fail the request. Requires the claim token and `executions:write`. Only secrets referenced by the run's environment (its inline vars, or its pinned named environment version) or by the step's MCP servers' worker vars may be asked for; any other name returns 403 `SECRET_NOT_REFERENCED`.",
         "parameters": [
           {
             "name": "taskRunId",
@@ -208057,11 +208198,35 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "withheld": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "not_sendable",
+                              "permission"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
                     "secrets",
-                    "missing"
+                    "missing",
+                    "withheld"
                   ],
                   "additionalProperties": false
                 }

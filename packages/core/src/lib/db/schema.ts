@@ -2899,6 +2899,8 @@ export const secretValueKindEnum = pgEnum("secret_value_kind", ["static"]);
 // `identity.user.id` by value the same way.
 // `metadata_json` is per-kind, non-secret metadata; the secret material lives
 // only in the encrypted `ciphertext`/`iv`/`auth_tag` columns.
+// `send_to_workers` marks a project secret as deliverable to workers; only a
+// `project_secret` may set it.
 export const secrets = appSchema.table(
   "secrets",
   {
@@ -2920,6 +2922,7 @@ export const secrets = appSchema.table(
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
     updatedByUserId: uuid("updated_by_user_id"),
+    sendToWorkers: boolean("send_to_workers").notNull().default(false),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
@@ -2939,6 +2942,41 @@ export const secrets = appSchema.table(
       sql`num_nonnulls(${table.ownerUserId}, ${table.ownerProjectId}) = 1`,
     ),
     check("secrets_schema_version_check", sql`${table.schemaVersion} >= 1`),
+    check(
+      "secrets_send_to_workers_kind_check",
+      sql`${table.kind} = 'project_secret' or ${table.sendToWorkers} = false`,
+    ),
+  ],
+);
+
+// One row per project secret per delivery to a worker, written with the
+// reveal. `secret_name` is the name at delivery time. `user_id` (the claiming
+// user) references `identity.user.id` by value; `machine_id` is the claim's
+// `machines.machine_id` of that user, by value, null when the worker sent none.
+export const secretDeliveries = appSchema.table(
+  "secret_deliveries",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    secretId: uuid("secret_id")
+      .references(() => secrets.id, { onDelete: "cascade" })
+      .notNull(),
+    secretName: text("secret_name").notNull(),
+    taskRunId: uuid("task_run_id")
+      .references(() => taskRuns.id, { onDelete: "cascade" })
+      .notNull(),
+    userId: uuid("user_id").notNull(),
+    machineId: text("machine_id"),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("secret_deliveries_secret_id_delivered_at_idx").on(
+      table.secretId,
+      table.deliveredAt.desc(),
+    ),
+    index("secret_deliveries_delivered_at_idx").on(table.deliveredAt),
   ],
 );
 

@@ -4,6 +4,7 @@ import type {
   UsernameReader,
 } from "@scarn/core/organizations/organization/application/username-reader";
 import { InvariantViolationError } from "@scarn/core/lib/errors";
+import type { LastSecretDelivery } from "@scarn/core/secrets/secret-delivery/domain/secret-delivery";
 import type { ProjectSecretContract } from "../contracts/project-secret-contracts";
 import type {
   ProjectSecretEntity,
@@ -27,11 +28,13 @@ export const asProjectSecret = (secret: SecretEntity): ProjectSecretEntity => {
 const toContract = (
   secret: ProjectSecretEntity,
   usernames: Map<UuidV7, UserDisplay>,
+  lastSent: LastSecretDelivery | undefined,
 ): ProjectSecretContract => ({
   id: secret.id,
   projectId: secret.owner.projectId,
   name: secret.name,
   lastFour: secret.lastFour,
+  sendToWorkers: secret.sendToWorkers,
   updatedBy:
     secret.updatedByUserId === null
       ? null
@@ -40,14 +43,28 @@ const toContract = (
           username: usernames.get(secret.updatedByUserId)?.username ?? null,
         },
   lastUsedAt: secret.lastUsedAt?.toISOString() ?? null,
+  lastSent:
+    lastSent === undefined
+      ? null
+      : {
+          at: lastSent.deliveredAt.toISOString(),
+          userId: lastSent.userId,
+          machineId: lastSent.machineId,
+          machineName: lastSent.machineName,
+        },
   createdAt: secret.createdAt.toISOString(),
   updatedAt: secret.updatedAt.toISOString(),
 });
 
-/** Maps project secrets to their value-free contract, resolving `updatedBy` usernames in one batch. */
+/**
+ * Maps project secrets to their value-free contract, resolving `updatedBy`
+ * usernames in one batch. `lastSent` is keyed by secret ID; a secret absent
+ * from it was never sent.
+ */
 export const projectSecretsToContracts = async (
   secrets: readonly SecretEntity[],
   deps: ProjectSecretContractMapperDeps,
+  lastSent: ReadonlyMap<UuidV7, LastSecretDelivery> = new Map(),
 ): Promise<ProjectSecretContract[]> => {
   const projectSecrets = secrets.map(asProjectSecret);
   const userIds = projectSecrets.flatMap((secret) =>
@@ -57,14 +74,17 @@ export const projectSecretsToContracts = async (
     userIds.length === 0
       ? new Map<UuidV7, UserDisplay>()
       : await deps.usernameReader.loadUsernamesByUserId(userIds);
-  return projectSecrets.map((secret) => toContract(secret, usernames));
+  return projectSecrets.map((secret) =>
+    toContract(secret, usernames, lastSent.get(secret.id)),
+  );
 };
 
 export const projectSecretToContract = async (
   secret: SecretEntity,
   deps: ProjectSecretContractMapperDeps,
+  lastSent: ReadonlyMap<UuidV7, LastSecretDelivery> = new Map(),
 ): Promise<ProjectSecretContract> => {
-  const [contract] = await projectSecretsToContracts([secret], deps);
+  const [contract] = await projectSecretsToContracts([secret], deps, lastSent);
   if (!contract) {
     throw new InvariantViolationError("Expected one mapped project secret");
   }

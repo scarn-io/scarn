@@ -243,6 +243,8 @@ import type { SecretCipher } from "@scarn/core/secrets/secret/application/secret
 import { LazySecretCipher } from "@scarn/core/secrets/secret/infra/load-secret-cipher-from-env";
 import type { SecretRepo } from "@scarn/core/secrets/secret/application/secret-repo";
 import { DrizzleSecretRepo } from "@scarn/core/secrets/secret/infra/drizzle-secret-repo";
+import type { SecretDeliveryRepo } from "@scarn/core/secrets/secret-delivery/application/secret-delivery-repo";
+import { DrizzleSecretDeliveryRepo } from "@scarn/core/secrets/secret-delivery/infra/drizzle-secret-delivery-repo";
 import type { ManagedConnectionRepo } from "@scarn/core/connections/managed-mcp-connection/application/managed-connection-repo";
 import type { ManagedOAuthAttemptRepo } from "@scarn/core/connections/managed-mcp-connection/application/managed-oauth-attempt-repo";
 import type { ManagedOAuthGrantRepo } from "@scarn/core/connections/managed-mcp-connection/application/managed-oauth-grant-repo";
@@ -405,6 +407,7 @@ export type CreateAppContextOverrides = {
   objectStorageBucket?: string | null;
   secretCipher?: SecretCipher;
   secretRepo?: SecretRepo;
+  secretDeliveryRepo?: SecretDeliveryRepo;
   managedConnectionRepo?: ManagedConnectionRepo;
   managedOAuthAttemptRepo?: ManagedOAuthAttemptRepo;
   managedOAuthGrantRepo?: ManagedOAuthGrantRepo;
@@ -665,6 +668,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const secretCipher: SecretCipher =
     overrides?.secretCipher ?? new LazySecretCipher();
   const secretRepo = overrides?.secretRepo ?? new DrizzleSecretRepo(logger);
+  const secretDeliveryRepo =
+    overrides?.secretDeliveryRepo ?? new DrizzleSecretDeliveryRepo();
   const managedConnectionRepo =
     overrides?.managedConnectionRepo ??
     new DrizzleManagedConnectionRepo(logger);
@@ -1146,6 +1151,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     objectStorageBucket,
     secretCipher,
     secretRepo,
+    secretDeliveryRepo,
     managedConnectionRepo,
     managedOAuthAttemptRepo,
     managedOAuthGrantRepo,

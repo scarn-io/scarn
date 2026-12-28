@@ -1,21 +1,13 @@
 import { beforeAll, describe, expect } from "bun:test";
-import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { EnvironmentRef } from "@scarn/core/common/contracts/environment";
-import { eq } from "drizzle-orm";
-import { getDb } from "@/lib/db";
-import { secrets } from "@/lib/db/schema";
 import type { TimeProvider } from "@/lib/time-provider";
-import { serialTest, unwrapAsync, unwrapStartedTaskAsync } from "tests/utils";
-import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
-import { createSecretsTestClient } from "tests/secrets/secret/integration/secret-test-support";
+import { serialTest, unwrapAsync } from "tests/utils";
 import {
   addProjectMember,
   createProjectSecretsTestProject,
   createProjectSecretsTestUser,
-  projectSecretValue,
   type ProjectSecretsTestUser,
 } from "tests/secrets/secret/integration/project-secret-test-support";
-import { buildStepDefinitionPayload } from "./task-run-test-support";
+import { createTaskRunEnvironmentFixture } from "./task-run-environment-test-support";
 
 describe("task run environment secrets", () => {
   let currentTime = new Date("2026-05-01T12:00:00.000Z");
@@ -23,137 +15,21 @@ describe("task run environment secrets", () => {
     now: () => currentTime,
     nowIso: () => currentTime.toISOString(),
   };
-  const apiClient = createSecretsTestClient(timeProvider);
   let owner: ProjectSecretsTestUser;
   let reviewer: ProjectSecretsTestUser;
 
-  const environmentOf = (taskRunId: UuidV7) =>
-    apiClient.api["task-runs"]({ taskRunId }).environment;
-
-  const saveSecret = async (projectId: UuidV7, name: string) => {
-    const value = projectSecretValue();
-    const secret = await unwrapAsync(
-      apiClient.api
-        .projects({ projectId })
-        .secrets.post({ name, value }, { headers: owner.authHeaders }),
-    );
-    return { id: parseUuidV7(secret.id), value };
-  };
-
-  const secretVar = (name: string, secretName: string) => ({
-    name,
-    source: "secret" as const,
-    secretName,
-    applies: "agent" as const,
-  });
-
-  const inlineEnvironment: EnvironmentRef = {
-    kind: "inline",
-    envJson: [
-      secretVar("API_TOKEN", "API_KEY"),
-      secretVar("NOT_SAVED", "NOT_SAVED"),
-      secretVar("SHARED_NAME", "SHARED_NAME"),
-    ],
-  };
-
-  const startTask = async (
-    projectId: UuidV7,
-    environment: EnvironmentRef = inlineEnvironment,
-  ) => {
-    const stepDefinition = await unwrapAsync(
-      apiClient.api["step-definitions"].post(
-        {
-          ...buildStepDefinitionPayload(
-            projectId,
-            `env_step_${crypto.randomUUID()}`,
-          ),
-          environment,
-        },
-        { headers: owner.authHeaders },
-      ),
-    );
-    const { run } = await unwrapStartedTaskAsync(
-      apiClient.api.tasks.post(
-        {
-          projectId,
-          workItemId: await seedWorkItem(projectId),
-          stepDefinitionId: stepDefinition.id,
-          stepDefinitionVersion: 1,
-          inputJson: {},
-          executionTimeoutSeconds: 600,
-        },
-        { headers: owner.authHeaders },
-      ),
-    );
-    return parseUuidV7(run.id);
-  };
-
-  const claimTask = async (projectId: UuidV7) => {
-    const claims = await unwrapAsync(
-      apiClient.api["task-runs"].claims.post(
-        {
-          projectId,
-          workerId: "env-worker",
-          batchSize: 1,
-          leaseDurationSeconds: 30,
-        },
-        { headers: owner.authHeaders },
-      ),
-    );
-    const claim = claims[0];
-    if (!claim) {
-      throw new Error("Expected a claim");
-    }
-    return {
-      taskRunId: parseUuidV7(claim.task.id),
-      claimToken: claim.claimToken,
-    };
-  };
-
-  const newProjectWithClaimedTask = async () => {
-    const projectId = await createProjectSecretsTestProject(apiClient, owner);
-    await startTask(projectId);
-    return { projectId, ...(await claimTask(projectId)) };
-  };
-
-  const claimedTaskUsing = async (
-    projectId: UuidV7,
-    environment: EnvironmentRef,
-  ) => {
-    await startTask(projectId, environment);
-    return await claimTask(projectId);
-  };
-
-  const publishEnvironment = async (
-    projectId: UuidV7,
-    name: string,
-    vars: ReturnType<typeof secretVar>[],
-  ) =>
-    await unwrapAsync(
-      apiClient.api
-        .projects({ projectId })
-        .environments({ name })
-        .put(
-          { content: { runtime: { kind: "devcontainer" }, vars } },
-          { headers: owner.authHeaders },
-        ),
-    );
-
-  const buildWorkerContext = async (taskRunId: UuidV7, claimToken: string) =>
-    await unwrapAsync(
-      apiClient.api["task-runs"]({ taskRunId })["worker-context"].post(
-        { claimToken },
-        { headers: owner.authHeaders },
-      ),
-    );
-
-  const lastUsedAtOf = async (secretId: UuidV7) => {
-    const [row] = await getDb()
-      .select({ lastUsedAt: secrets.lastUsedAt })
-      .from(secrets)
-      .where(eq(secrets.id, secretId));
-    return row?.lastUsedAt ?? null;
-  };
+  const {
+    apiClient,
+    environmentOf,
+    saveSecret,
+    secretVar,
+    startTask,
+    newProjectWithClaimedTask,
+    claimedTaskUsing,
+    publishEnvironment,
+    buildWorkerContext,
+    lastUsedAtOf,
+  } = createTaskRunEnvironmentFixture(timeProvider, () => owner);
 
   beforeAll(async () => {
     owner = await createProjectSecretsTestUser("env-owner");
@@ -180,6 +56,7 @@ describe("task run environment secrets", () => {
       expect(environment).toEqual({
         secrets: { API_KEY: { value: apiKey.value, expiresAt: null } },
         missing: ["NOT_SAVED"],
+        withheld: [],
       });
       expect((await lastUsedAtOf(apiKey.id))?.toISOString()).toBe(
         "2026-05-01T12:00:05.000Z",
@@ -206,7 +83,11 @@ describe("task run environment secrets", () => {
         ),
       );
 
-      expect(environment).toEqual({ secrets: {}, missing: ["SHARED_NAME"] });
+      expect(environment).toEqual({
+        secrets: {},
+        missing: ["SHARED_NAME"],
+        withheld: [],
+      });
       expect(await lastUsedAtOf(otherSecret.id)).toBeNull();
     },
   );
@@ -322,6 +203,7 @@ describe("task run environment secrets", () => {
         expect(environment).toEqual({
           secrets: { DEPLOY_KEY: { value: secret.value, expiresAt: null } },
           missing: [],
+          withheld: [],
         });
       },
     );
@@ -354,6 +236,7 @@ describe("task run environment secrets", () => {
         expect(environment).toEqual({
           secrets: { NPM_TOKEN: { value: secret.value, expiresAt: null } },
           missing: [],
+          withheld: [],
         });
       },
     );

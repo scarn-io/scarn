@@ -237,6 +237,7 @@ const readWrittenTaskRunRow = (
       evaluatedAt,
       claimedBy: row.claimedBy,
       claimedByUserId: row.claimedByUserId,
+      claimedByMachineId: row.claimedByMachineId,
       claimToken: row.claimToken,
       claimedAt: row.claimedAt,
       runtimeReadyAt: row.runtimeReadyAt,

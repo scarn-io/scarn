@@ -1,10 +1,17 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ProjectSecretContract } from "@scarn/core/secrets/secret/contracts/project-secret-contracts";
 import {
   parseUuidV7,
   type ProjectSecretUsageContract,
 } from "@scarn/api/frontend-contracts";
 import { installDom } from "@/tests/support/install-dom";
+import {
+  apiState,
+  buildSecret,
+  installProjectSecretsApiMock,
+  PROJECT_ID,
+  resetApiState,
+} from "./project-secrets-panel-test-support";
 
 /**
  * DOM globals go in before React DOM loads: it decides at import time whether
@@ -12,75 +19,13 @@ import { installDom } from "@/tests/support/install-dom";
  * controlled field's `onChange`.
  */
 installDom();
-
-type ApiResult = { data: unknown; error: unknown };
-type UpdateBody = { name?: string; value?: string };
-
-const PROJECT_ID = "01966a2c-9494-7db5-aa46-0f8f5cbbe000";
-
-const apiState = {
-  createResult: { data: null, error: null } as ApiResult,
-  updateResult: { data: null, error: null } as ApiResult,
-  deleteResult: { data: { deleted: true }, error: null } as ApiResult,
-  createCalls: [] as {
-    projectId: string;
-    body: { name: string; value: string };
-  }[],
-  updateCalls: [] as { secretId: string; body: UpdateBody }[],
-  deleteCalls: [] as string[],
-};
-
-void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
-  getBrowserScarnApiClient: () => ({
-    api: {
-      projects: ({ projectId }: { projectId: string }) => ({
-        secrets: Object.assign(
-          ({ secretId }: { secretId: string }) => ({
-            patch: (body: UpdateBody) => {
-              apiState.updateCalls.push({ secretId, body });
-              return Promise.resolve(apiState.updateResult);
-            },
-            delete: () => {
-              apiState.deleteCalls.push(secretId);
-              return Promise.resolve(apiState.deleteResult);
-            },
-          }),
-          {
-            post: (body: { name: string; value: string }) => {
-              apiState.createCalls.push({ projectId, body });
-              return Promise.resolve(apiState.createResult);
-            },
-          },
-        ),
-      }),
-    },
-  }),
-}));
+installProjectSecretsApiMock();
 
 const { cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
 const { ProjectSecretsPanel } = await import("./project-secrets-panel");
 const { ProjectRouteProvider } =
   await import("@/components/project-route-context");
-
-const SECRET_ID = "0198f2c4-0000-7000-8000-000000000001";
-
-const buildSecret = (
-  overrides: Partial<Omit<ProjectSecretContract, "id">> & { id?: string } = {},
-): ProjectSecretContract => ({
-  projectId: parseUuidV7(PROJECT_ID),
-  name: "DATADOG_API_KEY",
-  lastFour: "ab12",
-  updatedBy: {
-    userId: parseUuidV7("0198f2c4-0000-7000-8000-0000000000aa"),
-    username: "ada",
-  },
-  lastUsedAt: null,
-  createdAt: "2026-06-01T00:00:00.000Z",
-  updatedAt: "2026-06-01T00:00:00.000Z",
-  ...overrides,
-  id: parseUuidV7(overrides.id ?? SECRET_ID),
-});
 
 const problem = (status: number, code: string, detail: string) => ({
   status,
@@ -143,14 +88,7 @@ const typeInto = (
 const WARNING = /will fail to start on any worker that doesn.t set it/;
 
 describe("ProjectSecretsPanel", () => {
-  beforeEach(() => {
-    apiState.createResult = { data: null, error: null };
-    apiState.updateResult = { data: null, error: null };
-    apiState.deleteResult = { data: { deleted: true }, error: null };
-    apiState.createCalls.length = 0;
-    apiState.updateCalls.length = 0;
-    apiState.deleteCalls.length = 0;
-  });
+  beforeEach(resetApiState);
 
   afterEach(() => {
     cleanup();

@@ -21,13 +21,21 @@ import {
 export type ProjectSecretEntityProps =
   SecretEntityBaseProps<ProjectSecretOwner> & {
     valueKind: SecretValueKind;
+    /** Whether workers may receive this secret's value. */
+    sendToWorkers: boolean;
   };
 
 export type CreateProjectSecretEntityProps = Omit<
   ProjectSecretEntityProps,
-  "id" | "lastUsedAt" | "createdAt" | "updatedAt" | "valueKind"
+  | "id"
+  | "lastUsedAt"
+  | "createdAt"
+  | "updatedAt"
+  | "valueKind"
+  | "sendToWorkers"
 > & {
   id?: UuidV7 | undefined;
+  sendToWorkers?: boolean | undefined;
   now: Date;
 };
 
@@ -57,26 +65,30 @@ export const normalizeProjectSecretName = (name: string): string => {
  * A named value saved on a project, referenced by name from its
  * environments. Only a project may own one, it never expires, and it carries
  * no metadata beyond how its value is obtained (`valueKind`, always
- * `"static"` for now).
+ * `"static"` for now). `sendToWorkers` is the opt-in that lets workers
+ * receive its value; it starts off.
  */
 export class ProjectSecretEntity extends SecretEntityBase<ProjectSecretOwner> {
   public readonly kind = "project_secret" as const;
   public readonly expiresAt = null;
   public readonly valueKind: SecretValueKind;
+  public readonly sendToWorkers: boolean;
 
   private constructor(props: ProjectSecretEntityProps) {
-    const { valueKind, ...baseProps } = props;
+    const { valueKind, sendToWorkers, ...baseProps } = props;
     super(baseProps, "project_secret");
     this.valueKind = valueKind;
+    this.sendToWorkers = sendToWorkers;
   }
 
   static create(props: CreateProjectSecretEntityProps): ProjectSecretEntity {
-    const { now, id, ...rest } = props;
+    const { now, id, sendToWorkers, ...rest } = props;
     return new ProjectSecretEntity({
       ...rest,
       name: normalizeProjectSecretName(rest.name),
       id: id ?? createUuidV7(),
       valueKind: "static",
+      sendToWorkers: sendToWorkers ?? false,
       lastUsedAt: null,
       createdAt: now,
       updatedAt: now,
@@ -97,7 +109,22 @@ export class ProjectSecretEntity extends SecretEntityBase<ProjectSecretOwner> {
     return new ProjectSecretEntity({
       ...props,
       valueKind: this.valueKind,
+      sendToWorkers: this.sendToWorkers,
     }) as this;
+  }
+
+  withSendToWorkers(
+    value: boolean,
+    now: Date,
+    by: UuidV7 | null = null,
+  ): ProjectSecretEntity {
+    return new ProjectSecretEntity({
+      ...this.baseJSON(),
+      valueKind: this.valueKind,
+      sendToWorkers: value,
+      updatedByUserId: by ?? this.updatedByUserId,
+      updatedAt: now,
+    });
   }
 
   toJSON(): SecretRowProps {
@@ -105,6 +132,7 @@ export class ProjectSecretEntity extends SecretEntityBase<ProjectSecretOwner> {
       ...this.baseJSON(),
       kind: this.kind,
       valueKind: this.valueKind,
+      sendToWorkers: this.sendToWorkers,
       metadataJson: {},
       expiresAt: null,
     };

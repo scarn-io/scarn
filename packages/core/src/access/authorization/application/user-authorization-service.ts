@@ -32,6 +32,13 @@ export interface UserAuthorizationService {
     input: RequireProjectPermissionInput,
   ): Promise<ProjectPermissionGrant>;
   /**
+   * Whether the actor holds the permission on the project, by the same rules
+   * as `requireProjectPermission`, for callers that gate behavior on it
+   * rather than reject the request. Never throws for a denied permission; a
+   * missing project is `false`.
+   */
+  hasProjectPermission(input: RequireProjectPermissionInput): Promise<boolean>;
+  /**
    * The same check as `requireProjectPermission`, on a project the caller
    * already loaded, so the project and its memberships aren't read twice.
    * The caller handles a missing project itself.

@@ -82,6 +82,7 @@ const setup = (
     },
     userAuthz: {
       actorId: createUuidV7(),
+      hasProjectPermission: () => Promise.resolve(false),
       requireProjectPermission,
       requireProjectMember: () =>
         Promise.reject(new Error("requireProjectMember is not used here")),

@@ -4,6 +4,7 @@ import { getDb } from "@scarn/core/lib/db";
 import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
+import type { SecretDeliveryRepo } from "@scarn/core/secrets/secret-delivery/application/secret-delivery-repo";
 import {
   updateProjectSecretSchema,
   type ProjectSecretContract,
@@ -29,13 +30,16 @@ export type UpdateProjectSecretArgs = {
 export type UpdateProjectSecretDeps = ProjectSecretContractMapperDeps & {
   userAuthz: UserAuthorizationService;
   secretRepo: SecretRepo;
+  secretDeliveryRepo: Pick<SecretDeliveryRepo, "lastPerSecret">;
   secretCipher: SecretCipher;
   timeProvider: TimeProvider;
   domainEventDispatcher: InMemoryDomainEventDispatcher;
 };
 
 /**
- * Renames a project secret, replaces its value, or both in one save.
+ * Renames a project secret, replaces its value, changes `sendToWorkers`, or
+ * any mix in one save. Setting `sendToWorkers` to its current value is a
+ * no-op for that field.
  * Requires `secrets:write`. A secret of another project is a 404; a name the
  * project already uses is `SECRET_NAME_TAKEN` (409). A rename publishes
  * {@link ProjectSecretRemovedDomainEvent} for the old name in the same
@@ -49,7 +53,9 @@ export const updateProjectSecret = async (
     projectId: input.projectId,
     permission: "secrets:write",
   });
-  const { name, value } = updateProjectSecretSchema.parse(input.update);
+  const { name, value, sendToWorkers } = updateProjectSecretSchema.parse(
+    input.update,
+  );
   const now = deps.timeProvider.now();
   const actorId = deps.userAuthz.actorId;
   const owner = projectSecretOwner(input.projectId);
@@ -76,6 +82,9 @@ export const updateProjectSecret = async (
       actorId,
     );
   }
+  if (sendToWorkers !== undefined && sendToWorkers !== secret.sendToWorkers) {
+    secret = secret.withSendToWorkers(sendToWorkers, now, actorId);
+  }
 
   const renamedFrom = secret.name === found.name ? null : found.name;
   const saved = await getDb().transaction(async (tx) => {
@@ -97,5 +106,9 @@ export const updateProjectSecret = async (
     }
     return written;
   });
-  return await projectSecretToContract(saved, deps);
+  return await projectSecretToContract(
+    saved,
+    deps,
+    await deps.secretDeliveryRepo.lastPerSecret(input.projectId),
+  );
 };

@@ -40,11 +40,13 @@ describe("project secret lifecycle", () => {
       projectId,
       name: "STRIPE_KEY",
       lastFour: "1234",
+      sendToWorkers: false,
       updatedBy: {
         userId: parseUuidV7(owner.userId),
         username: owner.username,
       },
       lastUsedAt: null,
+      lastSent: null,
       createdAt: SECRETS_TEST_NOW.toISOString(),
       updatedAt: SECRETS_TEST_NOW.toISOString(),
     });
@@ -94,6 +96,36 @@ describe("project secret lifecycle", () => {
 
     expect(updated.name).toBe("STRIPE_SECRET");
     expect(updated.lastFour).toBe("5555");
+  });
+
+  test("turns on sendToWorkers without touching name or value", async () => {
+    const updated = await unwrapAsync(
+      oneSecret().patch(
+        { sendToWorkers: true },
+        { headers: owner.authHeaders },
+      ),
+    );
+
+    expect(updated).toMatchObject({
+      name: "STRIPE_SECRET",
+      lastFour: "5555",
+      sendToWorkers: true,
+    });
+    const listed = await unwrapAsync(
+      secrets().get({ headers: owner.authHeaders }),
+    );
+    expect(listed).toEqual([updated]);
+  });
+
+  test("turns sendToWorkers back off", async () => {
+    const updated = await unwrapAsync(
+      oneSecret().patch(
+        { sendToWorkers: false },
+        { headers: owner.authHeaders },
+      ),
+    );
+
+    expect(updated.sendToWorkers).toBe(false);
   });
 
   test("deletes it", async () => {

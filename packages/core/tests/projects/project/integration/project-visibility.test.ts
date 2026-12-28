@@ -19,9 +19,10 @@ import {
 } from "tests/pipeline-definitions/pipeline-test-support";
 
 /**
- * Issue #149: a `visibility: "public"` project can be read by any actor —
- * anonymous or a logged-in non-member — without a membership row, while
- * writes and private-project reads are denied exactly as before.
+ * Issue #149: a `visibility: "public"` project's work items, comments and
+ * pipeline runs can be read by any actor — anonymous or a logged-in
+ * non-member — without a membership row, while its other reads (secrets,
+ * settings, ...), writes and private-project reads are denied.
  *
  * There is no HTTP route that sets a project's visibility (see issue #151 —
  * the demo-project seed script is the only intended way this data comes into
@@ -276,6 +277,43 @@ describe("project visibility", () => {
 
       expect(error).toBeNull();
       expect(data?.id).toBe(definition.id);
+    },
+  );
+
+  concurrentTest(
+    "an anonymous caller cannot list a public project's secrets (401)",
+    async () => {
+      const { project } = await createPublicProject(
+        "anon-secrets-denied",
+        "Public Project Secrets Denied Anon",
+      );
+
+      const { data, error } = await apiClient.api
+        .projects({ projectId: project.id })
+        .secrets.get();
+
+      expect(data).toBeNull();
+      expect(error?.status).toBe(401);
+    },
+  );
+
+  concurrentTest(
+    "a logged-in non-member cannot list a public project's secrets (403)",
+    async () => {
+      const { project } = await createPublicProject(
+        "outsider-secrets-denied",
+        "Public Project Secrets Denied Outsider",
+      );
+      const outsider = await createTestUserAndSession({
+        email: `outsider-secrets-${crypto.randomUUID()}@example.com`,
+      });
+
+      const { data, error } = await apiClient.api
+        .projects({ projectId: project.id })
+        .secrets.get({ headers: { ...outsider.authHeaders } });
+
+      expect(data).toBeNull();
+      expect(error?.status).toBe(403);
     },
   );
 

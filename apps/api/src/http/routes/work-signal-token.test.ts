@@ -62,6 +62,7 @@ const fakeUsageMeterRepo = {
 /** Grants `executions:write` on `projectId` to `memberId` only. */
 const fakeUserAuthz = (actorId: UuidV7): UserAuthorizationService => ({
   actorId,
+  hasProjectPermission: () => Promise.resolve(false),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
   requirePermissionOnProject: () => {

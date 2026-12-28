@@ -323,6 +323,9 @@ export type TaskRunWorkerClient = TaskRunArtifactClient & {
       }) => Promise<{
         secrets: Record<string, { value: string; expiresAt: string | null }>;
         missing: string[];
+        /** Secrets Scarn holds but won't send this run, and why. */
+        withheld?:
+          { name: string; reason: "not_sendable" | "permission" }[] | undefined;
       }>)
     | undefined;
   /**

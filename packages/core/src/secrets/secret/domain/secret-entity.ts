@@ -197,7 +197,7 @@ export const SecretEntity = {
    * already parsed. Write-time rules (name, email, login) are not re-applied.
    */
   fromStored(row: StoredSecretRowProps): SecretEntity {
-    const { valueKind, expiresAt, owner, ...stored } = row;
+    const { valueKind, expiresAt, owner, sendToWorkers, ...stored } = row;
     switch (stored.kind) {
       case "jira_api_key": {
         const { kind, ...props } = stored;
@@ -229,6 +229,7 @@ export const SecretEntity = {
           ...props,
           owner: projectOwner(owner, kind),
           valueKind,
+          sendToWorkers: sendToWorkers ?? false,
         });
       }
       case "user_secret": {

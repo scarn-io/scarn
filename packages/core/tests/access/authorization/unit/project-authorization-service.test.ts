@@ -208,3 +208,65 @@ describe("requireProjectPermission", () => {
     expect((error as CoreError).status).toBe(401);
   });
 });
+
+describe("hasProjectPermission", () => {
+  const writeMemberId = parseUuidV7("0196917c-532c-75aa-b7d5-0a84b71a1f0f");
+  const privateProject = ProjectEntity.create({
+    id: projectId,
+    name: "Private project",
+    slug: "private-project",
+    gitUrl: "https://github.com/acme/private-project.git",
+    createdByUserId: memberId,
+    orgId,
+    memberships: [
+      { projectId, userId: memberId, role: "read" },
+      { projectId, userId: writeMemberId, role: "write" },
+    ],
+  });
+
+  test("is true when the role grants the permission", async () => {
+    const service = new ProjectAuthorizationService(
+      writeMemberId,
+      makeFakeRepo(privateProject),
+    );
+
+    expect(
+      await service.hasProjectPermission({
+        projectId,
+        permission: "secret-values:read",
+      }),
+    ).toBe(true);
+  });
+
+  test("is false, without throwing, when the role lacks it", async () => {
+    const service = new ProjectAuthorizationService(
+      memberId,
+      makeFakeRepo(privateProject),
+    );
+
+    expect(
+      await service.hasProjectPermission({
+        projectId,
+        permission: "secret-values:read",
+      }),
+    ).toBe(false);
+  });
+
+  test("is false for a non-member, the anonymous actor and a missing project", async () => {
+    for (const service of [
+      new ProjectAuthorizationService(outsiderId, makeFakeRepo(privateProject)),
+      new ProjectAuthorizationService(
+        ANONYMOUS_ACTOR_ID,
+        makeFakeRepo(privateProject),
+      ),
+      new ProjectAuthorizationService(memberId, makeFakeRepo(null)),
+    ]) {
+      expect(
+        await service.hasProjectPermission({
+          projectId,
+          permission: "work-items:read",
+        }),
+      ).toBe(false);
+    }
+  });
+});

@@ -45,6 +45,7 @@ export const grantingAuthz = (
   actorId: UuidV7 = createUuidV7(),
 ): UserAuthorizationService => ({
   actorId,
+  hasProjectPermission: () => Promise.resolve(false),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
   requirePermissionOnProject: () => {
@@ -60,6 +61,7 @@ export const denyingAuthz = (
   deniedPermission: string,
 ): UserAuthorizationService => ({
   actorId,
+  hasProjectPermission: () => Promise.resolve(false),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
   requirePermissionOnProject: () => {

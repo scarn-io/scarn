@@ -1,6 +1,9 @@
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { ResourceNotFoundError } from "@scarn/core/lib/errors";
+import {
+  InvariantViolationError,
+  ResourceNotFoundError,
+} from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
@@ -9,6 +12,11 @@ import { inlineConfigFieldsFromTaskExecutionConfig } from "@scarn/core/pipeline-
 import { revealProjectSecrets } from "@scarn/core/secrets/secret/application/reveal-project-secrets";
 import type { SecretCipher } from "@scarn/core/secrets/secret/application/secret-cipher";
 import type { SecretRepo } from "@scarn/core/secrets/secret/application/secret-repo";
+import type { SecretDeliveryRepo } from "@scarn/core/secrets/secret-delivery/application/secret-delivery-repo";
+import { createSecretDelivery } from "@scarn/core/secrets/secret-delivery/domain/secret-delivery";
+import { ProjectSecretEntity } from "@scarn/core/secrets/secret/domain/secret-entity";
+import { projectSecretOwner } from "@scarn/core/secrets/secret/domain/secret-owner";
+import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import {
   getTaskRunInputSchema,
@@ -67,10 +75,7 @@ const mcpSecretNamesOf = (servers: McpServers): Set<string> =>
  */
 const loadEnvironmentSecretNames = async (
   task: TaskRunEntity,
-  {
-    taskExecutionConfigRepo,
-    environmentRepo,
-  }: ReferencedSecretDeps,
+  { taskExecutionConfigRepo, environmentRepo }: ReferencedSecretDeps,
   tx: DbExecutor,
 ): Promise<Set<string>> => {
   const config = task.taskExecutionConfigId
@@ -110,13 +115,111 @@ const loadOwnEnvironmentSecretNames = async (
     : new Set();
 };
 
+type SortedSecrets = {
+  deliver: ProjectSecretEntity[];
+  missing: string[];
+  withheld: TaskRunEnvironmentContract["withheld"];
+};
+
+/**
+ * Sorts the referenced names, in request order, into the project secrets to
+ * deliver, the names the project has no secret for, and the secrets withheld:
+ * `not_sendable` unless marked `sendToWorkers`, else `permission` unless the
+ * caller holds `secret-values:read`. The permission is checked once, and only
+ * when some secret is sendable.
+ */
+const sortRequestedSecrets = async (
+  projectId: UuidV7,
+  names: readonly string[],
+  {
+    userAuthz,
+    secretRepo,
+  }: { userAuthz: UserAuthorizationService; secretRepo: SecretRepo },
+  tx: DbExecutor,
+): Promise<SortedSecrets> => {
+  const saved = await secretRepo.listByOwner(
+    projectSecretOwner(projectId),
+    { kind: "project_secret" },
+    tx,
+  );
+  const byName = new Map(
+    saved.flatMap((secret) =>
+      secret instanceof ProjectSecretEntity ? [[secret.name, secret]] : [],
+    ),
+  );
+  const found = names.flatMap((name) => byName.get(name) ?? []);
+  const canReadValues =
+    found.some((secret) => secret.sendToWorkers) &&
+    (await userAuthz.hasProjectPermission({
+      projectId,
+      permission: "secret-values:read",
+      dbExecutor: tx,
+    }));
+
+  const sorted: SortedSecrets = { deliver: [], missing: [], withheld: [] };
+  for (const name of names) {
+    const secret = byName.get(name);
+    if (secret === undefined) {
+      sorted.missing.push(name);
+    } else if (!secret.sendToWorkers) {
+      sorted.withheld.push({ name, reason: "not_sendable" });
+    } else if (!canReadValues) {
+      sorted.withheld.push({ name, reason: "permission" });
+    } else {
+      sorted.deliver.push(secret);
+    }
+  }
+  return sorted;
+};
+
+const recordDeliveries = async (
+  task: TaskRunEntity,
+  delivered: readonly ProjectSecretEntity[],
+  {
+    secretDeliveryRepo,
+    timeProvider,
+    tx,
+  }: {
+    secretDeliveryRepo: SecretDeliveryRepo;
+    timeProvider: TimeProvider;
+    tx: DbExecutor;
+  },
+): Promise<void> => {
+  if (delivered.length === 0) return;
+  const userId = task.claimedByUserId;
+  if (userId === null) {
+    throw new InvariantViolationError(
+      `Task run ${task.id} delivered secrets without a claiming user`,
+    );
+  }
+  const deliveredAt = timeProvider.now();
+  await secretDeliveryRepo.record(
+    delivered.map((secret) =>
+      createSecretDelivery({
+        projectId: task.projectId,
+        secretId: secret.id,
+        secretName: secret.name,
+        taskRunId: task.id,
+        userId,
+        machineId: task.claimedByMachineId,
+        deliveredAt,
+      }),
+    ),
+    tx,
+  );
+};
+
 /**
  * Gives the worker holding a Task's claim the values of the named project
  * secrets, from the Task's own project only, and lists the names that
- * project doesn't have. Requires the claim and `executions:write`. Only the
- * secrets the run's environment or its step's MCP servers reference may be
- * asked for; any other name fails the whole request with
- * `SECRET_NOT_REFERENCED` (ADR 0007).
+ * project doesn't have and those it withholds. Requires the claim and
+ * `executions:write`. Only the secrets the run's environment or its step's
+ * MCP servers reference may be asked for; any other name fails the whole
+ * request with `SECRET_NOT_REFERENCED` (ADR 0007). A secret is delivered
+ * only when marked `sendToWorkers` and the claiming user holds
+ * `secret-values:read`; otherwise it is withheld, without failing the
+ * request, and not marked used. Each delivered secret is recorded in the
+ * same transaction, with the claim's user and machine.
  */
 export const resolveTaskRunEnvironmentSecrets = async (
   taskIdInput: GetTaskRunInput,
@@ -127,6 +230,7 @@ export const resolveTaskRunEnvironmentSecrets = async (
     taskExecutionConfigRepo,
     environmentRepo,
     secretRepo,
+    secretDeliveryRepo,
     secretCipher,
     timeProvider,
     dbExecutor,
@@ -136,6 +240,7 @@ export const resolveTaskRunEnvironmentSecrets = async (
     taskExecutionConfigRepo: Pick<TaskExecutionConfigRepo, "load">;
     environmentRepo: Pick<EnvironmentRepo, "findVersionById">;
     secretRepo: SecretRepo;
+    secretDeliveryRepo: SecretDeliveryRepo;
     secretCipher: SecretCipher;
     timeProvider: TimeProvider;
     dbExecutor?: DbExecutor | undefined;
@@ -167,17 +272,30 @@ export const resolveTaskRunEnvironmentSecrets = async (
       throw new SecretNotReferencedError(rejected, [...referenced]);
     }
 
-    const { values, missing } = await revealProjectSecrets(
+    const { deliver, missing, withheld } = await sortRequestedSecrets(
       task.projectId,
       secretNames,
-      { secretRepo, secretCipher, timeProvider, dbExecutor: tx },
+      { userAuthz, secretRepo },
+      tx,
     );
+    const values = await revealProjectSecrets(deliver, {
+      secretRepo,
+      secretCipher,
+      timeProvider,
+      dbExecutor: tx,
+    });
+    await recordDeliveries(task, deliver, {
+      secretDeliveryRepo,
+      timeProvider,
+      tx,
+    });
 
     return Result.ok({
       secrets: Object.fromEntries(
         [...values].map(([name, value]) => [name, { value, expiresAt: null }]),
       ),
       missing,
+      withheld,
     });
   });
 };

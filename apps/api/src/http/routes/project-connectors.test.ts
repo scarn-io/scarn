@@ -43,6 +43,7 @@ const outsiderId = createUuidV7();
 
 const fakeUserAuthz = (actorId: UuidV7): UserAuthorizationService => ({
   actorId,
+  hasProjectPermission: () => Promise.resolve(false),
   requireProjectMember: (requested) =>
     requested === projectId && actorId === memberId
       ? Promise.resolve(

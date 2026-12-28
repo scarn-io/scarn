@@ -1,13 +1,7 @@
 import type { DestinationStream } from "pino";
-import type { createScarnClient } from "@scarn/sdk";
-import type {
-  EnvironmentRef,
-  ResolvedEnvironment,
-} from "@scarn/sdk/environment";
-import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { ResolvedEnvironment } from "@scarn/sdk/environment";
 import { resolveRepoConfig, type RepoConfig } from "@scarn/sdk/repo-config";
 import { createUuidV7, parseUuidV7 } from "../../../common/contracts/uuid-v7";
-import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
 import { ConfigurationError } from "../../../lib/errors";
 import { createLogger } from "@scarn/observability/logging/host";
 import { resolveScarnBaseUrl } from "../../../auth/session/infra/auth-config";
@@ -30,12 +24,17 @@ import {
   dryRunAgentLaunchFields,
   dryRunStepUsesAgent,
   runDryRunStepChecks,
-  type DryRunStepKind,
 } from "./dry-run-step-checks";
+import {
+  fetchProjectGitUrl,
+  fetchStepDefinition,
+  type StepDefinitionForDryRun,
+} from "./fetch-dry-run-definitions";
 import { computeDryRunOk } from "./compute-dry-run-ok";
 import { dryRunBaseBranch, environmentRefVars } from "./render-base-branch";
 import { planDryRunStepEnv } from "./plan-step-env-with-secrets";
 import type { DryRunSecretReport } from "./resolve-secret-env";
+import { createDryRunSecretAccessLoader } from "./fetch-dry-run-secret-access";
 import type { LaunchedRuntimeOrchestrator } from "../contracts/process-project-work-types";
 import { describeHealthCheckRuntime } from "./plan-pipeline-health-check-launches";
 import {
@@ -49,6 +48,11 @@ import {
 } from "./resolve-step-environment-ref";
 
 export type { McpHandshakeReport } from "./run-work-dry-run-health-checks";
+export {
+  fetchProjectGitUrl,
+  fetchStepDefinition,
+  type StepDefinitionForDryRun,
+} from "./fetch-dry-run-definitions";
 export type {
   HealthCheckOutcome,
   HealthCheckReport,
@@ -92,9 +96,12 @@ export type WorkDryRunReport = {
   healthChecks: HealthCheckReport[];
   /**
    * Each `secret` var's source: `worker` when `.scarn/.env` holds it, else
-   * `scarn` (a real run requests it from Scarn; a dry run never fetches it).
+   * `scarn` (a real run requests it from Scarn; a dry run never fetches it),
+   * with whether a real run would get it withheld.
    */
   secrets: DryRunSecretReport[];
+  /** Set when the dry run could not check which secrets Scarn would withhold. */
+  secretsNote?: string | undefined;
   /**
    * Set when the step's `baseBranch` could not be rendered without a run
    * (see `renderEnvOnlyBaseBranch`), so the dry run checked out the
@@ -127,18 +134,6 @@ export type WorkDryRunOptions = {
   reporter?: WorkReporter | undefined;
   /** Builds a code step's MCP connection pool; defaults to the SDK pool. */
   mcpPoolFactory?: McpConnectionPoolFactory | undefined;
-};
-
-export type StepDefinitionForDryRun = {
-  id: string;
-  key: string;
-  name: string;
-  kind: DryRunStepKind;
-  environment: EnvironmentRef;
-  repo: RepoConfig;
-  resultSchemaJson: Record<string, unknown> | null;
-  opencodeMcpJson: OpenCodeMcpServers | null;
-  healthChecksJson: HealthCheck[] | null;
 };
 
 /** A global-only dry run has no step, so it commits nothing: read-only. */
@@ -183,48 +178,6 @@ export function buildWorkDryRunScope(
     ...(step.environment?.kind === "named"
       ? { environmentName: step.environment.name }
       : {}),
-  };
-}
-
-export async function fetchProjectGitUrl(
-  client: ReturnType<typeof createScarnClient>,
-  projectId: string,
-): Promise<string> {
-  const result = await client.projects.getProject({
-    path: { projectId },
-  });
-  const gitUrl = (result.data as { gitUrl?: string } | undefined)?.gitUrl;
-  if (!gitUrl) {
-    throw new ConfigurationError(
-      `Could not resolve the git URL for project ${projectId}.`,
-    );
-  }
-  return gitUrl;
-}
-
-export async function fetchStepDefinition(
-  client: ReturnType<typeof createScarnClient>,
-  stepDefinitionId: string,
-): Promise<StepDefinitionForDryRun> {
-  const result = await client.stepDefinitions.getStepDefinition({
-    path: { stepDefinitionId },
-  });
-  const data = result.data as StepDefinitionForDryRun | undefined;
-  if (!data) {
-    throw new ConfigurationError(
-      `Step definition ${stepDefinitionId} was not found.`,
-    );
-  }
-  return {
-    id: data.id,
-    key: data.key,
-    name: data.name,
-    kind: data.kind,
-    environment: data.environment,
-    repo: data.repo,
-    resultSchemaJson: data.resultSchemaJson,
-    opencodeMcpJson: data.opencodeMcpJson,
-    healthChecksJson: data.healthChecksJson,
   };
 }
 
@@ -336,6 +289,12 @@ export async function runWorkDryRun(
 
   const keep = options.keep ?? false;
   let secrets: DryRunSecretReport[] = [];
+  let secretsNote: string | undefined;
+  const loadSecretAccess = createDryRunSecretAccessLoader({
+    client,
+    projectId: options.projectId,
+    userId: authenticated.session.user.id,
+  });
   try {
     const outcome = await runInDryRunEnvironment({
       orchestrator,
@@ -361,16 +320,18 @@ export async function runWorkDryRun(
         },
         reporter,
         taskRunId,
-        resolveEnvironmentEnv: (environment) => {
-          const dryRun = planDryRunStepEnv({
+        resolveEnvironmentEnv: async (environment) => {
+          const dryRun = await planDryRunStepEnv({
             envVars: environment.envVars,
             inputJson: null,
             workerEnv: { ...process.env, ...options.localEnvVars },
             localEnvVars: options.localEnvVars,
             opencodeMcpJson: checks.opencodeMcpJson,
+            loadSecretAccess,
           });
           secrets = dryRun.secrets;
-          return Promise.resolve(dryRun.plan);
+          secretsNote = dryRun.secretsNote;
+          return dryRun.plan;
         },
       },
       // Same runners the real-execution gate uses (#119; a code step's direct
@@ -416,6 +377,7 @@ export async function runWorkDryRun(
         providerCredentials,
         ...checks.mergeReports({ mcpServers: [], healthChecks: [] }),
         secrets,
+        ...(secretsNote ? { secretsNote } : {}),
         ...note,
         launchError: reason,
       };
@@ -474,6 +436,7 @@ export async function runWorkDryRun(
       mcpServers,
       healthChecks,
       secrets,
+      ...(secretsNote ? { secretsNote } : {}),
       ...note,
     };
   } finally {

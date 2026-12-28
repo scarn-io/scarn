@@ -12,6 +12,7 @@ import type {
   OpenCodeMcpServers,
 } from "../../../common/contracts/opencode-mcp";
 import type { TaskKind } from "../contracts/task-run-contracts";
+import type { SecretWithheldReason } from "./resolve-secret-env";
 
 /**
  * Resolves an environment's declared vars against a run's input and the worker's
@@ -28,7 +29,9 @@ import type { TaskKind } from "../contracts/task-run-contracts";
  *
  * Every missing required name, tagged with an `mcp` key or not, is collected
  * into a single {@link MissingStepEnvError}; its message names variables (and
- * their MCP), never values.
+ * their MCP), never values. When Scarn withheld a secret, the error is a
+ * {@link SecretWithheldError} naming the withheld secrets beside the missing
+ * names.
  */
 
 /** One planned MCP server ref: the variables its repo definition reads (`{env:X}`). */
@@ -70,6 +73,19 @@ export function runnerStepEnv(
   );
 }
 
+function describeMissingStepEnv(
+  missing: readonly string[],
+  options: { includesSecrets?: boolean },
+): string {
+  return (
+    `Step declares required environment variables that are not set on the worker: ${missing.join(", ")}. ` +
+    "Set them in .scarn/.env or the worker's environment, or mark them optional." +
+    (options.includesSecrets
+      ? " For a project secret, set it in .scarn/.env or save it as a project secret."
+      : "")
+  );
+}
+
 export class MissingStepEnvError extends Error {
   readonly missing: readonly string[];
 
@@ -77,15 +93,51 @@ export class MissingStepEnvError extends Error {
     missing: readonly string[],
     options: { includesSecrets?: boolean } = {},
   ) {
-    super(
-      `Step declares required environment variables that are not set on the worker: ${missing.join(", ")}. ` +
-        "Set them in .scarn/.env or the worker's environment, or mark them optional." +
-        (options.includesSecrets
-          ? " For a project secret, set it in .scarn/.env or save it as a project secret."
-          : ""),
-    );
+    super(describeMissingStepEnv(missing, options));
     this.name = "MissingStepEnvError";
     this.missing = missing;
+  }
+}
+
+export const SECRET_WITHHELD_ERROR_CODE = "SCARN_SECRET_WITHHELD";
+export const SECRET_WITHHELD_ERROR_NAME = "Scarn.SecretWithheld";
+
+/** A project secret Scarn holds but held back from this run, and why. */
+export type WithheldSecret = {
+  secretName: string;
+  reason: SecretWithheldReason;
+};
+
+function describeWithheldFix({ secretName, reason }: WithheldSecret): string {
+  return reason === "not_sendable"
+    ? `Turn on "Can be sent to workers" for ${secretName} in Settings → Secrets, or set ${secretName} in this machine's .scarn/.env.`
+    : `Your project role can't receive secret values. Ask an admin, or set ${secretName} in .scarn/.env.`;
+}
+
+/**
+ * Scarn withheld project secrets the run needs (decision 9). Names each
+ * secret with its fix, and any other missing variable beside them. A
+ * {@link MissingStepEnvError}, so callers that catch missing variables
+ * catch this too; the failure code is `SCARN_SECRET_WITHHELD`.
+ */
+export class SecretWithheldError extends MissingStepEnvError {
+  readonly code = SECRET_WITHHELD_ERROR_CODE;
+  readonly withheld: readonly WithheldSecret[];
+
+  constructor(
+    withheld: readonly WithheldSecret[],
+    missing: readonly string[] = [],
+    options: { includesSecrets?: boolean } = {},
+  ) {
+    super(missing, options);
+    const fixes = withheld
+      .map((secret) => `${secret.secretName}: ${describeWithheldFix(secret)}`)
+      .join(" ");
+    const missingMessage =
+      missing.length > 0 ? ` ${describeMissingStepEnv(missing, options)}` : "";
+    this.message = `Scarn withheld project secrets this step needs: ${withheld.map(({ secretName }) => secretName).join(", ")}. ${fixes}${missingMessage}`;
+    this.name = "SecretWithheldError";
+    this.withheld = withheld;
   }
 }
 
@@ -114,6 +166,8 @@ export type StepEnvSources = {
   workerEnv: Readonly<Record<string, string | undefined>>;
   /** Project secret values by secret name (see `resolveSecretEnv`); never `workerEnv`. */
   projectSecrets?: Readonly<Record<string, string>> | undefined;
+  /** Secret name → why Scarn held it back (see `resolveSecretEnv`). */
+  withheldSecrets?: Readonly<Record<string, SecretWithheldReason>> | undefined;
 };
 
 /** The parts of a declared var {@link resolveEnvVarValue} reads. */
@@ -132,7 +186,12 @@ export type ResolvableEnvVar =
 export type ResolvedEnvVarValue =
   | { kind: "resolved"; value: string }
   | { kind: "omitted" }
-  | { kind: "missing"; description: string; secret: boolean };
+  | {
+      kind: "missing";
+      description: string;
+      secret: boolean;
+      withheld?: WithheldSecret | undefined;
+    };
 
 /**
  * One declared var's value, as the agent would get it. `omitted`: an
@@ -145,13 +204,17 @@ export function resolveEnvVarValue(
 ): ResolvedEnvVarValue {
   if (entry.source === "secret") {
     const value = sources.projectSecrets?.[entry.secretName];
-    return value === undefined
-      ? {
-          kind: "missing",
-          description: describeMissingSecret(entry),
-          secret: true,
-        }
-      : { kind: "resolved", value };
+    if (value !== undefined) return { kind: "resolved", value };
+    const reason = sources.withheldSecrets?.[entry.secretName];
+    return {
+      kind: "missing",
+      description: describeMissingSecret(entry),
+      secret: true,
+      withheld:
+        reason === undefined
+          ? undefined
+          : { secretName: entry.secretName, reason },
+    };
   }
   if (entry.source === "value") {
     return {
@@ -181,12 +244,17 @@ export function resolveStepEnv(
   const promptEnv: Record<string, string> = {};
   const secretValues: string[] = [];
   const missing: string[] = [];
+  const withheld = new Map<string, WithheldSecret>();
   let missingSecret = false;
 
   for (const entry of input.envVars ?? []) {
     const outcome = resolveEnvVarValue(entry, input);
     if (outcome.kind === "omitted") continue;
     if (outcome.kind === "missing") {
+      if (outcome.withheld) {
+        withheld.set(outcome.withheld.secretName, outcome.withheld);
+        continue;
+      }
       missing.push(outcome.description);
       missingSecret ||= outcome.secret;
       continue;
@@ -203,6 +271,11 @@ export function resolveStepEnv(
     }
   }
 
+  if (withheld.size > 0) {
+    throw new SecretWithheldError([...withheld.values()], missing, {
+      includesSecrets: missingSecret,
+    });
+  }
   if (missing.length > 0) {
     throw new MissingStepEnvError(missing, { includesSecrets: missingSecret });
   }
@@ -377,6 +450,7 @@ export function planStepEnv(input: {
   inputJson: unknown;
   workerEnv: Readonly<Record<string, string | undefined>>;
   projectSecrets?: Readonly<Record<string, string>> | undefined;
+  withheldSecrets?: Readonly<Record<string, SecretWithheldReason>> | undefined;
   opencodeMcpJson: OpenCodeMcpServers | null | undefined;
 }): {
   resolved: ResolvedStepEnv;
@@ -389,6 +463,7 @@ export function planStepEnv(input: {
       inputJson: input.inputJson,
       workerEnv: input.workerEnv,
       projectSecrets: input.projectSecrets,
+      withheldSecrets: input.withheldSecrets,
     }),
     mcpOnlyEnvNames: envVars.slice(declaredCount).map((entry) => entry.name),
   });

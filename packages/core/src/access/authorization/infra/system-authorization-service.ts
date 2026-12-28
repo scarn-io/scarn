@@ -52,6 +52,20 @@ export class SystemAuthorizationService implements UserAuthorizationService {
     return this.grantAllowedPermission(access.orgId, permission);
   }
 
+  public async hasProjectPermission({
+    projectId,
+    permission,
+    dbExecutor,
+  }: RequireProjectPermissionInput): Promise<boolean> {
+    const access = await this.projectRepo.loadAccess(
+      projectId,
+      this.actorId,
+      dbExecutor,
+    );
+
+    return access !== null && SYSTEM_ACTOR_ALLOWED_PERMISSIONS.has(permission);
+  }
+
   public requirePermissionOnProject(
     project: ProjectEntity,
     permission: ProjectPermission,

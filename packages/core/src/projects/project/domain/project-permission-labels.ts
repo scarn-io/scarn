@@ -13,6 +13,7 @@ export const RESOURCE_LABELS: Readonly<Record<string, string>> = {
   comments: "comments",
   "work-item-platform-comment": "tracker comments",
   secrets: "project secrets",
+  "secret-values": "secret values on workers",
   pipelines: "pipelines",
   settings: "project settings",
   integrations: "integrations",
@@ -27,7 +28,16 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   write: "Edit",
 };
 
+/** Permissions whose meaning doesn't read as "<action> <resource>". */
+const PERMISSION_LABELS: Readonly<Record<string, string>> = {
+  "secret-values:read": "Receive secret values on workers",
+};
+
 export function formatProjectPermission(permission: string): string {
+  const override = PERMISSION_LABELS[permission];
+  if (override !== undefined) {
+    return override;
+  }
   const [resource, action, ...rest] = permission.split(":");
   if (resource === undefined || action === undefined || rest.length > 0) {
     return permission;

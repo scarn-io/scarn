@@ -78,6 +78,7 @@ export const createResolverHarness = (now: Date = RESOLVER_TEST_NOW) => {
     secretCipher,
     userAuthz: {
       actorId,
+      hasProjectPermission: () => Promise.resolve(false),
       requireProjectMember: () =>
         Promise.reject(new Error("requireProjectMember is not used here")),
       requirePermissionOnProject: () => {

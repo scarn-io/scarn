@@ -66,6 +66,7 @@ const createHarness = (status = 200) => {
         ...credentialDeps,
         userAuthz: {
           actorId: owner.userId,
+          hasProjectPermission: () => Promise.resolve(false),
           requireProjectMember: () =>
             Promise.reject(new Error("requireProjectMember is not used here")),
           requirePermissionOnProject: () => {

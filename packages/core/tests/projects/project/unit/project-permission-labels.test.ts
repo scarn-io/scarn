@@ -38,6 +38,12 @@ describe("formatProjectPermission", () => {
     expect(formatProjectPermission("code:write")).toBe("Edit repository code");
   });
 
+  concurrentTest("secret-values:read reads as receiving values on workers", () => {
+    expect(formatProjectPermission("secret-values:read")).toBe(
+      "Receive secret values on workers",
+    );
+  });
+
   concurrentTest("falls back to the raw string outside the vocabulary", () => {
     expect(formatProjectPermission("future-thing:read")).toBe(
       "future-thing:read",

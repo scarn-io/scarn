@@ -63,6 +63,8 @@ export type SecretEntityBaseProps<O extends SecretOwner = SecretOwner> = {
 export type SecretRowProps = SecretEntityBaseProps & {
   kind: SecretKind;
   valueKind: SecretValueKind;
+  /** Only a project secret sets it; absent reads as `false`. */
+  sendToWorkers?: boolean | undefined;
   metadataJson: AnyJsonValue;
   expiresAt: Date | null;
 };

@@ -955,7 +955,10 @@ is also visible to the server, and wins over the server's own entry — for
 example `environment: { vars: () => ({ DATABASE_URI: Env.inherit({ from: "REPLICA_URI", secret: true }) }) }`
 renames a worker variable for the server. To share a credential across
 workers, save it as a [project secret](/scarn/guides/secrets/) and declare it
-with `Env.secret("NAME")`, inline or in a named environment.
+with `Env.secret("NAME")`, inline or in a named environment. Unless the
+worker sets the name in its own `.scarn/.env`, the secret must be marked
+**Can be sent to workers**; see
+[Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers).
 
 `.scarn/.env` is a plain dotenv file at your repository root that you create
 and manage yourself; Scarn never writes it and never uploads it. Commit

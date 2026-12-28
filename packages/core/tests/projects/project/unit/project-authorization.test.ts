@@ -171,6 +171,88 @@ describe("assertProjectPermission", () => {
     },
   );
 
+  for (const permission of [
+    "work-items:read",
+    "comments:read",
+    "work-item-platform-comment:read",
+    "executions:read",
+  ]) {
+    concurrentTest(
+      `grants a public-project visitor ${permission} without a membership`,
+      () => {
+        const project = aProject({ visibility: "public" });
+
+        const anonymousGrant = assertProjectPermission(
+          project,
+          ANONYMOUS_ACTOR_ID,
+          permission,
+        );
+        const outsiderGrant = assertProjectPermission(
+          project,
+          createUuidV7(),
+          permission,
+        );
+
+        expect(anonymousGrant.isPublicNonMemberGrant).toBe(true);
+        expect(outsiderGrant.isPublicNonMemberGrant).toBe(true);
+      },
+    );
+  }
+
+  for (const permission of [
+    "secrets:read",
+    "secret-values:read",
+    "settings:read",
+    "integrations:read",
+    "files:read",
+    "store:read",
+  ]) {
+    concurrentTest(
+      `refuses a public-project visitor ${permission}: 401 anonymous, 403 signed in`,
+      () => {
+        const project = aProject({ visibility: "public" });
+
+        const statusFor = (userId: UuidV7): number | null => {
+          try {
+            assertProjectPermission(project, userId, permission);
+            return null;
+          } catch (caught) {
+            return (caught as CoreError).status;
+          }
+        };
+
+        expect(statusFor(ANONYMOUS_ACTOR_ID)).toBe(401);
+        expect(statusFor(createUuidV7())).toBe(403);
+      },
+    );
+  }
+
+  concurrentTest(
+    "a read member still gets every read on the read role's list",
+    () => {
+      const memberUserId = createUuidV7();
+      const project = aProject({ memberUserId, memberRole: "read" });
+
+      for (const permission of [
+        "code:read",
+        "comments:read",
+        "executions:read",
+        "files:read",
+        "integrations:read",
+        "members:read",
+        "pipelines:read",
+        "secrets:read",
+        "settings:read",
+        "store:read",
+        "work-item-platform-comment:read",
+        "work-items:read",
+      ]) {
+        const grant = assertProjectPermission(project, memberUserId, permission);
+        expect(grant.membership?.userId).toBe(memberUserId);
+      }
+    },
+  );
+
   concurrentTest(
     "denies a logged-in non-member with 403 (not 401) writing to a public project",
     () => {

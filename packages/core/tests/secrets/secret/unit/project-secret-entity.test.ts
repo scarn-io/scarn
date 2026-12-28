@@ -131,6 +131,56 @@ describe("ProjectSecretEntity.create", () => {
     expect(replaced.updatedAt).toEqual(later);
   });
 
+  concurrentTest("is not sent to workers unless created that way", () => {
+    expect(createProjectSecret().sendToWorkers).toBe(false);
+    expect(createProjectSecret().toJSON().sendToWorkers).toBe(false);
+    expect(
+      ProjectSecretEntity.create({
+        owner: projectOwner,
+        name: "API_KEY",
+        encryptedValue,
+        lastFour: "abcd",
+        sendToWorkers: true,
+        now,
+      }).sendToWorkers,
+    ).toBe(true);
+  });
+
+  concurrentTest(
+    "withSendToWorkers records the change like a rename",
+    () => {
+      const editor = parseUuidV7("019a0000-0000-7000-8000-000000000009");
+      const secret = createProjectSecret();
+
+      const marked = secret.withSendToWorkers(true, later, editor);
+
+      expect(marked.sendToWorkers).toBe(true);
+      expect(marked.updatedAt).toEqual(later);
+      expect(marked.updatedByUserId).toBe(editor);
+      expect(marked.name).toBe(secret.name);
+      expect(marked.createdAt).toEqual(secret.createdAt);
+      expect(secret.sendToWorkers).toBe(false);
+      expect(marked.withSendToWorkers(false, later).sendToWorkers).toBe(false);
+      expect(marked.withSendToWorkers(false, later).updatedByUserId).toBe(
+        editor,
+      );
+    },
+  );
+
+  concurrentTest("keeps sendToWorkers across rename and replace", () => {
+    const marked = createProjectSecret().withSendToWorkers(true, now);
+
+    expect(marked.rename("NEW_NAME", later).sendToWorkers).toBe(true);
+    expect(
+      marked.replaceValue(
+        { encryptedValue, lastFour: "wxyz" },
+        later,
+        parseUuidV7("019a0000-0000-7000-8000-000000000009"),
+      ).sendToWorkers,
+    ).toBe(true);
+    expect(marked.markUsed(later).sendToWorkers).toBe(true);
+  });
+
   concurrentTest("may not be owned by a user", () => {
     expectCoreError(
       () =>
@@ -183,6 +233,15 @@ describe("owner and kind pairing", () => {
 
     expect(secret).toBeInstanceOf(ProjectSecretEntity);
     expect(secret.toJSON()).toEqual(row);
+  });
+
+  concurrentTest("rehydrates sendToWorkers, defaulting to false", () => {
+    expect(
+      SecretEntity.rehydrate(projectSecretRow({ sendToWorkers: true })),
+    ).toMatchObject({ sendToWorkers: true });
+    expect(
+      SecretEntity.rehydrate(projectSecretRow({ sendToWorkers: undefined })),
+    ).toMatchObject({ sendToWorkers: false });
   });
 
   concurrentTest("rehydrate rejects a mismatched owner and kind", () => {

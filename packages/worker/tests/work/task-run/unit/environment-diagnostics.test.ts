@@ -14,6 +14,7 @@ import { RepoBranchInvalidError } from "../../../../src/work/task-run/applicatio
 import {
   MissingStepEnvError,
   planStepEnv,
+  SecretWithheldError,
 } from "../../../../src/work/task-run/application/resolve-step-env";
 import { ProjectSecretsRequestError } from "../../../../src/work/task-run/application/resolve-secret-env";
 import { RepoContextCommitUnavailableError } from "../../../../src/work/task-run/application/repo-context-commit-unavailable-error";
@@ -52,6 +53,12 @@ describe("environment failure identities", () => {
     [
       new ProjectSecretsRequestError(["DD_KEY"], { cause: new Error("409") }),
       "SCARN_ENVIRONMENT_UNRESOLVED",
+    ],
+    [
+      new SecretWithheldError([
+        { secretName: "DD_KEY", reason: "not_sendable" },
+      ]),
+      "SCARN_SECRET_WITHHELD",
     ],
   ] as const) {
     test(code, () => {

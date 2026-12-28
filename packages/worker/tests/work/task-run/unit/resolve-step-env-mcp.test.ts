@@ -5,8 +5,10 @@ import {
   planStepEnv,
   resolveStepEnv,
   runnerStepEnv,
+  SecretWithheldError,
   withInferredMcpEnv,
 } from "../../../../src/work/task-run/application/resolve-step-env";
+import { planClaimedStepEnv } from "../../../../src/work/task-run/application/plan-step-env-with-secrets";
 
 const inherit = (
   name: string,
@@ -295,5 +297,45 @@ describe("planStepEnv", () => {
       secretValues: ["dd-api-key-value"],
       mcpOnlyEnvNames: ["DATADOG_API_KEY"],
     });
+  });
+});
+
+describe("planClaimedStepEnv: withheld MCP secrets", () => {
+  test("a withheld secret an MCP server's workerVars read fails like a step's own", async () => {
+    let error: unknown;
+    try {
+      await planClaimedStepEnv({
+        envVars: null,
+        inputJson: {},
+        workerEnv: {},
+        localEnvVars: {},
+        opencodeMcpJson: {
+          datadog: {
+            type: "remote",
+            url: "https://example.com",
+            workerVars: [
+              {
+                name: "DD_API_KEY",
+                source: "secret",
+                secretName: "DD_KEY",
+                applies: "agent",
+              },
+            ],
+          },
+        },
+        requestSecrets: () =>
+          Promise.resolve({
+            secrets: {},
+            missing: [],
+            withheld: [{ name: "DD_KEY", reason: "not_sendable" }],
+          }),
+      });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(SecretWithheldError);
+    expect((error as SecretWithheldError).withheld).toEqual([
+      { secretName: "DD_KEY", reason: "not_sendable" },
+    ]);
   });
 });

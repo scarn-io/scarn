@@ -1,6 +1,7 @@
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
+import { assertPositiveIntegers } from "./assert-positive-integers";
 import { effectiveTaskRunStatus } from "./effective-task-run-status";
 import type { TaskEntrypoint } from "./task-entrypoint";
 import type { TaskRunYield, TaskToolCall } from "./task-run-value-types";
@@ -106,6 +107,11 @@ export type TaskRunEntityBaseProps = {
   claimedBy?: string | null | undefined;
   /** The user whose credentials claimed the run; cleared with the claim. */
   claimedByUserId?: string | null | undefined;
+  /**
+   * The claiming worker's machine, when it sent one. Read-only here: the
+   * claim writes the column, and saving the entity never does.
+   */
+  claimedByMachineId?: string | null | undefined;
   claimToken?: string | null | undefined;
   claimedAt?: Date | string | null | undefined;
   /** When the worker's runtime was ready under the current claim. */
@@ -171,26 +177,6 @@ export const taskRunStatusForResult = (
 ): Extract<TaskRunStatus, "succeeded" | "failed"> =>
   resultStatus === "succeeded" ? "succeeded" : "failed";
 
-const POSITIVE_INTEGER_FIELDS = [
-  ["executionTimeoutSeconds", "Task", "TASK_TIMEOUT_INVALID"],
-  ["heartbeatSeconds", "Task", "TASK_HEARTBEAT_INVALID"],
-  ["turn", "TaskRun", "TASK_RUN_TURN_INVALID"],
-  ["attempt", "TaskRun", "TASK_RUN_ATTEMPT_INVALID"],
-] as const;
-
-/** Throws unless each of these props that is set is a positive integer. */
-const assertPositiveIntegers = (props: TaskRunEntityBaseProps): void => {
-  for (const [field, owner, code] of POSITIVE_INTEGER_FIELDS) {
-    const value = props[field];
-    if (value != null && (!Number.isInteger(value) || value <= 0)) {
-      throw new CoreValidationError(
-        `${owner} ${field} must be a positive integer`,
-        code,
-      );
-    }
-  }
-};
-
 /**
  * Shared base for every `TaskRunEntity` leaf class (see `domain/task-entity.ts`
  * for the union these classes make up): the claim/lease, liveness, status
@@ -225,6 +211,7 @@ export abstract class TaskRunEntityBase {
   public readonly inputJson: AnyJsonValue | null;
   public readonly claimedBy: string | null;
   public readonly claimedByUserId: UuidV7 | null;
+  public readonly claimedByMachineId: string | null;
   public readonly claimToken: string | null;
   public readonly claimedAt: Date | null | undefined;
   public readonly runtimeReadyAt: Date | null | undefined;
@@ -279,6 +266,7 @@ export abstract class TaskRunEntityBase {
     this.claimedBy = props.claimedBy?.trim() || null;
     this.claimedByUserId =
       props.claimedByUserId == null ? null : parseUuidV7(props.claimedByUserId);
+    this.claimedByMachineId = props.claimedByMachineId ?? null;
     this.claimToken = props.claimToken?.trim() || null;
     this.claimedAt = normalizeDate(props.claimedAt);
     this.runtimeReadyAt = normalizeDate(props.runtimeReadyAt);
@@ -390,6 +378,9 @@ export abstract class TaskRunEntityBase {
       status,
       claimedBy: overrides?.clearClaim ? null : this.claimedBy,
       claimedByUserId: overrides?.clearClaim ? null : this.claimedByUserId,
+      claimedByMachineId: overrides?.clearClaim
+        ? null
+        : this.claimedByMachineId,
       claimToken: overrides?.clearClaim ? null : this.claimToken,
       claimedAt: overrides?.clearClaim ? null : this.claimedAt,
       lastHeartbeatAt: overrides?.clearClaim ? null : this.lastHeartbeatAt,
@@ -516,6 +507,7 @@ export abstract class TaskRunEntityBase {
       inputJson: this.inputJson,
       claimedBy: this.claimedBy,
       claimedByUserId: this.claimedByUserId,
+      claimedByMachineId: this.claimedByMachineId,
       claimToken: this.claimToken,
       claimedAt: this.claimedAt,
       runtimeReadyAt: this.runtimeReadyAt,

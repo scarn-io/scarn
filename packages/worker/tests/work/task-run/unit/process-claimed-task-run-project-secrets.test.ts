@@ -176,4 +176,27 @@ describe("startProcessClaimedTaskRun project secrets", () => {
       "set it in .scarn/.env or save it as a project secret",
     );
   });
+
+  test("a secret Scarn withholds fails the run with SCARN_SECRET_WITHHELD", async () => {
+    const resolveTaskRunEnvironment = vi.fn(() =>
+      Promise.resolve({
+        secrets: {},
+        missing: [],
+        withheld: [{ name: "DD_KEY", reason: "permission" as const }],
+      }),
+    );
+    const { run } = await runWithSecrets(resolveTaskRunEnvironment);
+    let error: unknown;
+    try {
+      await run;
+    } catch (caught) {
+      error = caught;
+    }
+
+    const payload = buildTaskRunFailurePayload(error as Error);
+    expect(payload.errorJson.code).toBe("SCARN_SECRET_WITHHELD");
+    expect(payload.errorJson.message).toContain(
+      "Your project role can't receive secret values. Ask an admin, or set DD_KEY in .scarn/.env.",
+    );
+  });
 });

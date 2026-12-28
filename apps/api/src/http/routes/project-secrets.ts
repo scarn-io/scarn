@@ -43,12 +43,18 @@ export const createProjectSecretRoutes = (appContext: AppContext) =>
           404: apiErrorResponseSchema,
           ...stdErrors,
         }),
-        detail: { operationId: "listProjectSecrets", tags: ["ProjectSecrets"] },
+        detail: {
+          operationId: "listProjectSecrets",
+          tags: ["ProjectSecrets"],
+          description:
+            "Lists the project's secrets, never their values. Each secret carries `sendToWorkers` (whether workers may receive its value) and `lastSent`: the most recent delivery to a worker in the last 90 days (`at`, `userId`, `machineId`, `machineName`), or null when there is none. Requires `secrets:read`.",
+        },
       },
       async ({ params, auth }) =>
         await listProjectSecrets(projectParamsSchema.parse(params), {
           userAuthz: auth.userAuthz,
           secretRepo: appContext.secretRepo,
+          secretDeliveryRepo: appContext.secretDeliveryRepo,
           usernameReader: appContext.usernameReader,
         }),
     )
@@ -66,6 +72,8 @@ export const createProjectSecretRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "createProjectSecret",
           tags: ["ProjectSecrets"],
+          description:
+            "Creates a project secret. `sendToWorkers` (default false) controls whether workers may receive its value through the task-run environment route. Requires `secrets:write`.",
         },
       },
       async ({ params, body, auth, set }) => {
@@ -98,6 +106,8 @@ export const createProjectSecretRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "updateProjectSecret",
           tags: ["ProjectSecrets"],
+          description:
+            "Updates a project secret's name, description, value or `sendToWorkers`. The response includes `lastSent`, as in the list. Requires `secrets:write`.",
         },
       },
       async ({ params, body, auth }) =>
@@ -109,6 +119,7 @@ export const createProjectSecretRoutes = (appContext: AppContext) =>
           {
             userAuthz: auth.userAuthz,
             secretRepo: appContext.secretRepo,
+            secretDeliveryRepo: appContext.secretDeliveryRepo,
             secretCipher: appContext.secretCipher,
             timeProvider: appContext.timeProvider,
             usernameReader: appContext.usernameReader,

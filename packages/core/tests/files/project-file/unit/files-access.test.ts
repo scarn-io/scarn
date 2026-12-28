@@ -16,6 +16,7 @@ const fakeAuthz = (
   checked: string[] = [],
 ): UserAuthorizationService => ({
   actorId,
+  hasProjectPermission: () => Promise.resolve(false),
   requireProjectPermission: ({ permission }) => {
     checked.push(permission);
     if (!permissions.includes(permission)) {

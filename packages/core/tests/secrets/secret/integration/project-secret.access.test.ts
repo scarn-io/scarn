@@ -84,6 +84,24 @@ describe("project secret access", () => {
   });
 
   concurrentTest(
+    "a writer cannot mark a secret to send to workers",
+    async () => {
+      const secret = await createSecret();
+
+      const { data, error } = await secretsOf(projectId)({
+        secretId: parseUuidV7(secret.id),
+      }).patch({ sendToWorkers: true }, { headers: writer.authHeaders });
+      const listed = await unwrapAsync(
+        secretsOf(projectId).get({ headers: owner.authHeaders }),
+      );
+
+      expect(data).toBeNull();
+      expect(error?.status).toBe(403);
+      expect(listed.find((s) => s.id === secret.id)?.sendToWorkers).toBe(false);
+    },
+  );
+
+  concurrentTest(
     "a secret of another project is a 404 through this project's id",
     async () => {
       const foreign = await createSecret(otherProjectId);

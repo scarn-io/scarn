@@ -238,6 +238,7 @@ describe("deciding a grant request", () => {
     );
     const userAuthz: typeof owner = {
       actorId: owner.actorId,
+      hasProjectPermission: (input) => owner.hasProjectPermission(input),
       requireProjectMember: (...args) => owner.requireProjectMember(...args),
       requirePermissionOnProject: (...args) =>
         owner.requirePermissionOnProject(...args),

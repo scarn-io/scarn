@@ -16,6 +16,10 @@ export const PROJECT_RESOURCES = [
   "comments",
   "work-item-platform-comment",
   "secrets",
+  // `secret-values:read` lets a run started by this principal receive project
+  // secret values on a worker. Only `:read` is checked; `:write` exists because
+  // every resource has both actions, and nothing grants or checks it.
+  "secret-values",
   "pipelines",
   "settings",
   "integrations",
@@ -121,11 +125,3 @@ export const hasProjectPermission = (
   permissions: readonly ProjectPermission[],
   permission: ProjectPermission,
 ): boolean => permissions.includes(permission);
-
-// True for any `<resource>:read` permission, regardless of resource. Used to
-// decide whether a permission is eligible for the public-project visibility
-// fallback in `assertProjectPermission` — only reads ever fall back that way,
-// never `write`, even on a public project.
-export const isReadProjectPermission = (
-  permission: ProjectPermission,
-): boolean => permission.endsWith(":read");

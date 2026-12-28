@@ -15,6 +15,7 @@ import { createAppContext } from "@/lib/di";
 import { DrizzlePipelineRunRepo } from "@/pipeline-executions/pipeline-run/infra/drizzle-pipeline-run-repo";
 import { DrizzleInboundEventRepo } from "@/integrations/inbound-events/infra/drizzle-inbound-event-repo";
 import { DrizzleSlackInstallStateNonceStore } from "@/integrations/slack-installation/infra/drizzle-slack-installation-repo";
+import { DrizzleSecretDeliveryRepo } from "@/secrets/secret-delivery/infra/drizzle-secret-delivery-repo";
 import { AutomationScheduleEntity } from "@/pipeline-definitions/automation/domain/automation-schedule-entity";
 import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
 import {
@@ -44,9 +45,10 @@ describe("prune-scheduled-tasks endpoint", () => {
     timeProvider: fixedTimeProvider(NOW),
     objectStore: new InMemoryObjectStore(),
   });
-  // At 2090 a real outbox, Slack or pipeline-run prune would delete every
-  // other test's finished messages, events and runs; prune-outbox.test.ts,
-  // prune-slack-events.test.ts and prune-pipeline-runs.test.ts cover them.
+  // At 2090 a real outbox, Slack, pipeline-run or secret-delivery prune would
+  // delete every other test's finished messages, events, runs and deliveries;
+  // prune-outbox.test.ts, prune-slack-events.test.ts,
+  // prune-pipeline-runs.test.ts and prune-secret-deliveries.test.ts cover them.
   const appContext = {
     ...baseContext,
     outbox: {
@@ -67,6 +69,11 @@ describe("prune-scheduled-tasks endpoint", () => {
     pipelineRunRepo: new (class extends DrizzlePipelineRunRepo {
       override listPrunable() {
         return Promise.resolve([]);
+      }
+    })(),
+    secretDeliveryRepo: new (class extends DrizzleSecretDeliveryRepo {
+      override deleteOlderThan() {
+        return Promise.resolve(0);
       }
     })(),
   };
@@ -293,6 +300,7 @@ describe("prune-scheduled-tasks endpoint", () => {
         outbox: OUTBOX_PRUNED,
         slack: { events: 0, nonces: 0, batches: 0 },
         pipelineRuns: { deleted: 0, batches: 0 },
+        secretDeliveries: { deleted: 0 },
       });
       expect(again.data?.storeEntries).toBeDefined();
       const afterSecond = await existingTaskIds(

@@ -41,6 +41,7 @@ const withoutCodeWrite = (
   };
   return {
     actorId: h.ownerId,
+    hasProjectPermission: () => Promise.resolve(false),
     requireProjectPermission: () => Promise.resolve(grant),
     requirePermissionOnProject: () => grant,
     requireProjectMember: () => Promise.resolve(grant.membership),

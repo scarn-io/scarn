@@ -149,4 +149,93 @@ describe("DrizzleSecretRepo with a project owner", () => {
       }
     },
   );
+
+  const rawRow = {
+    name: "API_KEY",
+    metadataJson: {},
+    schemaVersion: 1,
+    ciphertext: Buffer.from("ciphertext"),
+    iv: Buffer.from("iv"),
+    authTag: Buffer.from("tag"),
+    keyVersion: 1,
+    lastFour: "wxyz",
+  };
+
+  concurrentTest(
+    "reads a row written without send_to_workers as not sent to workers",
+    async () => {
+      const projectId = await insertProject();
+      const owner = projectSecretOwner(projectId);
+      try {
+        const id = createUuidV7();
+        await getDb()
+          .insert(secrets)
+          .values({
+            ...rawRow,
+            id,
+            kind: "project_secret",
+            ownerProjectId: projectId,
+          });
+
+        const secret = await repo.findByIdForOwner(id, owner);
+
+        expect(secret).toBeInstanceOf(ProjectSecretEntity);
+        expect((secret as ProjectSecretEntity).sendToWorkers).toBe(false);
+      } finally {
+        await getDb().delete(projects).where(eq(projects.id, projectId));
+      }
+    },
+  );
+
+  concurrentTest("saves and reloads sendToWorkers", async () => {
+    const projectId = await insertProject();
+    const owner = projectSecretOwner(projectId);
+    try {
+      const saved = await repo.save(projectSecret(projectId, "API_KEY"));
+      expect(saved).toMatchObject({ sendToWorkers: false });
+
+      await repo.save(
+        (saved as ProjectSecretEntity).withSendToWorkers(
+          true,
+          new Date("2026-10-21T12:00:00.000Z"),
+        ),
+      );
+
+      expect(await repo.findByIdForOwner(saved.id, owner)).toMatchObject({
+        sendToWorkers: true,
+      });
+    } finally {
+      await getDb().delete(projects).where(eq(projects.id, projectId));
+    }
+  });
+
+  concurrentTest(
+    "the database rejects send_to_workers on a user secret",
+    async () => {
+      const allowedId = createUuidV7();
+      const rejectedId = createUuidV7();
+      const insertUserSecret = (id: string, sendToWorkers: boolean) =>
+        getDb()
+          .insert(secrets)
+          .values({
+            ...rawRow,
+            id,
+            kind: "user_secret",
+            ownerUserId: createUuidV7(),
+            sendToWorkers,
+          })
+          .then(
+            () => "inserted",
+            () => "rejected",
+          );
+      try {
+        expect(await insertUserSecret(allowedId, false)).toBe("inserted");
+        expect(await insertUserSecret(rejectedId, true)).toBe("rejected");
+      } finally {
+        await getDb()
+          .delete(secrets)
+          .where(inArray(secrets.id, [allowedId, rejectedId]));
+      }
+    },
+  );
 });

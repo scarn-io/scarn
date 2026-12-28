@@ -77,6 +77,7 @@ const toRow = (entity: SecretEntity): typeof secrets.$inferInsert => {
     expiresAt: row.expiresAt,
     lastUsedAt: row.lastUsedAt,
     updatedByUserId: row.updatedByUserId ?? null,
+    sendToWorkers: row.sendToWorkers ?? false,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -115,6 +116,7 @@ export const readSecretRow = (
           row.updatedByUserId === null
             ? null
             : parseUuidV7(row.updatedByUserId),
+        sendToWorkers: row.sendToWorkers,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       }),

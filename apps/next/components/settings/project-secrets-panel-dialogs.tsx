@@ -4,11 +4,13 @@ import { useState, type ReactNode } from "react";
 import {
   Alert,
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
+  FormControlLabel,
   Stack,
 } from "@mui/material";
 import type { ProjectSecretContract } from "@scarn/core/secrets/secret/contracts/project-secret-contracts";
@@ -117,19 +119,65 @@ export function SecretFormDialog({
 }
 
 /**
+ * The "Can be sent to workers" checkbox, with the warning shown while it is
+ * on. Shared by the add dialog and "Change worker access".
+ */
+export function SendToWorkersField({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <>
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={checked}
+            onChange={(event) => {
+              onChange(event.target.checked);
+            }}
+          />
+        }
+        label="Can be sent to workers"
+      />
+      {checked ? (
+        <Alert severity="warning">
+          Workers of anyone with the Write or Admin role can receive this value
+          when a step uses it, and an agent on that worker can read it. Prefer a
+          connection when the service has one.
+        </Alert>
+      ) : null}
+    </>
+  );
+}
+
+export type AddProjectSecretBody = {
+  name: string;
+  value: string;
+  sendToWorkers?: boolean;
+};
+
+/**
  * The value field is cleared as the request starts, so a value never outlives
  * the request in form state (the same rule as the account API key forms).
+ * `allowSendToWorkers` shows the worker access checkbox (project secrets only);
+ * the body carries `sendToWorkers` only when it is checked.
  */
 export function AddProjectSecretDialog({
   initialName = "",
+  allowSendToWorkers = false,
   onConfirm,
   ...props
 }: DialogStateProps & {
   initialName?: string;
-  onConfirm: (body: { name: string; value: string }) => void;
+  allowSendToWorkers?: boolean;
+  onConfirm: (body: AddProjectSecretBody) => void;
 }) {
   const [name, setName] = useState(initialName);
   const [value, setValue] = useState("");
+  const [sendToWorkers, setSendToWorkers] = useState(false);
   const canSubmit = name.trim().length > 0 && value.trim().length > 0;
 
   return (
@@ -139,7 +187,8 @@ export function AddProjectSecretDialog({
       submitLabel="Save secret"
       canSubmit={canSubmit}
       onSubmit={() => {
-        const body = { name: name.trim(), value };
+        const body: AddProjectSecretBody = { name: name.trim(), value };
+        if (sendToWorkers) body.sendToWorkers = true;
         setValue("");
         onConfirm(body);
       }}
@@ -152,6 +201,12 @@ export function AddProjectSecretDialog({
         autoFocus
       />
       <TokenField label="Value" value={value} onChange={setValue} />
+      {allowSendToWorkers ? (
+        <SendToWorkersField
+          checked={sendToWorkers}
+          onChange={setSendToWorkers}
+        />
+      ) : null}
     </SecretFormDialog>
   );
 }

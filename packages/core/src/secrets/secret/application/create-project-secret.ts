@@ -43,7 +43,9 @@ export const createProjectSecret = async (
     projectId: input.projectId,
     permission: "secrets:write",
   });
-  const { name, value } = createProjectSecretSchema.parse(input.secret);
+  const { name, value, sendToWorkers } = createProjectSecretSchema.parse(
+    input.secret,
+  );
   const now = deps.timeProvider.now();
   const id = createUuidV7();
   const owner = projectSecretOwner(input.projectId);
@@ -54,6 +56,7 @@ export const createProjectSecret = async (
     name,
     encryptedValue: deps.secretCipher.encrypt(value, secretAad({ id, owner })),
     lastFour: value.slice(-4),
+    sendToWorkers,
     updatedByUserId: deps.userAuthz.actorId,
     now,
   });

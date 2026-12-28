@@ -43,25 +43,38 @@ export const createProjectSecretSchema = z
   .object({
     name: projectSecretNameSchema,
     value: projectSecretValueSchema,
+    sendToWorkers: z.boolean().optional(),
   })
   .strict();
 
-/** Rename, replace the value, or both. At least one field is required. */
+/**
+ * Rename, replace the value, change `sendToWorkers`, or any mix. At least one
+ * field is required.
+ */
 export const updateProjectSecretSchema = z
   .object({
     name: projectSecretNameSchema.optional(),
     value: projectSecretValueSchema.optional(),
+    sendToWorkers: z.boolean().optional(),
   })
   .strict()
-  .refine((body) => body.name !== undefined || body.value !== undefined, {
-    message: "Provide a name, a value, or both",
-  });
+  .refine(
+    (body) =>
+      body.name !== undefined ||
+      body.value !== undefined ||
+      body.sendToWorkers !== undefined,
+    {
+      message: "Provide a name, a value, or sendToWorkers",
+    },
+  );
 
 export const projectSecretSchema = z.object({
   id: uuidV7Schema,
   projectId: uuidV7Schema,
   name: z.string(),
   lastFour: z.string(),
+  /** Whether workers may read the value while running this project's Tasks. */
+  sendToWorkers: z.boolean(),
   /** Who last created, renamed or replaced it; `null` when unrecorded. */
   updatedBy: z
     .object({
@@ -71,6 +84,19 @@ export const projectSecretSchema = z.object({
     })
     .nullable(),
   lastUsedAt: z.iso.datetime().nullable(),
+  /**
+   * The newest delivery of the value to a worker: when, the claiming user,
+   * and their machine (`machineName` null when the machine is unknown or
+   * removed). `null` when never sent.
+   */
+  lastSent: z
+    .object({
+      at: z.iso.datetime(),
+      userId: uuidV7Schema,
+      machineId: z.string().nullable(),
+      machineName: z.string().nullable(),
+    })
+    .nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

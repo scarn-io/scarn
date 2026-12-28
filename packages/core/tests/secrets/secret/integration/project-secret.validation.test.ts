@@ -85,6 +85,35 @@ describe("project secret validation", () => {
     },
   );
 
+  concurrentTest("a secret can be created with sendToWorkers on", async () => {
+    const created = await unwrapAsync(
+      secrets().post(
+        {
+          name: uniqueName(),
+          value: projectSecretValue(),
+          sendToWorkers: true,
+        },
+        { headers: owner.authHeaders },
+      ),
+    );
+
+    expect(created.sendToWorkers).toBe(true);
+  });
+
+  concurrentTest("a non-boolean sendToWorkers is rejected", async () => {
+    const { error } = await secrets().post(
+      {
+        name: uniqueName(),
+        value: projectSecretValue(),
+        // @ts-expect-error sendToWorkers must be a boolean
+        sendToWorkers: "yes",
+      },
+      { headers: owner.authHeaders },
+    );
+
+    expect(error?.status).toBe(422);
+  });
+
   concurrentTest("an empty patch is rejected", async () => {
     const secret = await unwrapAsync(
       secrets().post(

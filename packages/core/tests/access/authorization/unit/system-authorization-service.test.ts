@@ -108,6 +108,23 @@ describe("SystemAuthorizationService", () => {
     expect((error as CoreError).status).toBe(403);
   });
 
+  test("throws for a permission outside the allowlist (secret-values:read)", async () => {
+    const service = new SystemAuthorizationService(makeFakeRepo());
+
+    let error: unknown = null;
+    try {
+      await service.requireProjectPermission({
+        projectId,
+        permission: "secret-values:read",
+      });
+    } catch (caught: unknown) {
+      error = caught;
+    }
+
+    expect(error).toBeInstanceOf(CoreError);
+    expect((error as CoreError).status).toBe(403);
+  });
+
   test("throws ResourceNotFoundError for a nonexistent project", async () => {
     const service = new SystemAuthorizationService(makeFakeRepo(null));
 
@@ -122,5 +139,35 @@ describe("SystemAuthorizationService", () => {
     }
 
     expect(error).toBeInstanceOf(ResourceNotFoundError);
+  });
+
+  describe("hasProjectPermission", () => {
+    test("is true for an allowlisted permission and false otherwise", async () => {
+      const service = new SystemAuthorizationService(makeFakeRepo());
+
+      expect(
+        await service.hasProjectPermission({
+          projectId,
+          permission: "executions:write",
+        }),
+      ).toBe(true);
+      expect(
+        await service.hasProjectPermission({
+          projectId,
+          permission: "secret-values:read",
+        }),
+      ).toBe(false);
+    });
+
+    test("is false for a nonexistent project", async () => {
+      const service = new SystemAuthorizationService(makeFakeRepo(null));
+
+      expect(
+        await service.hasProjectPermission({
+          projectId,
+          permission: "executions:write",
+        }),
+      ).toBe(false);
+    });
   });
 });

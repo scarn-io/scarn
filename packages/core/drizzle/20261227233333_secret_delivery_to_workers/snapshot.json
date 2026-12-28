@@ -1,0 +1,471 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "2639c5e8-e2b4-4262-ae40-da181dc12dfe",
+  "prevIds": [
+    "16a8ea31-7760-4344-8913-815240b28ae5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "secret_deliveries"
+      ],
+      "writes": [
+        "s|tbl|app.secret_deliveries",
+        "n|tbl|app.secret_deliveries",
+        "e|tbl|app.secret_deliveries",
+        "n|rel|app.secret_deliveries",
+        "n|type|app.secret_deliveries",
+        "n|rel|app.secret_deliveries_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "secrets",
+        "send_to_workers"
+      ],
+      "writes": [
+        "s|col|app.secrets.send_to_workers",
+        "n|col|app.secrets.send_to_workers",
+        "e|col|app.secrets.send_to_workers"
+      ],
+      "reads": [
+        "n|tbl|app.secrets",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "secret_deliveries",
+        "secret_deliveries_secret_id_delivered_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.secret_deliveries_secret_id_delivered_at_idx",
+        "n|idx|app.secret_deliveries_secret_id_delivered_at_idx",
+        "e|idx|app.secret_deliveries_secret_id_delivered_at_idx",
+        "n|rel|app.secret_deliveries_secret_id_delivered_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.secret_deliveries",
+        "n|sch|app",
+        "n|col|app.secret_deliveries.secret_id",
+        "n|col|app.secret_deliveries.delivered_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "secret_deliveries",
+        "secret_deliveries_delivered_at_idx"
+      ],
+      "writes": [
+        "s|idx|app.secret_deliveries_delivered_at_idx",
+        "n|idx|app.secret_deliveries_delivered_at_idx",
+        "e|idx|app.secret_deliveries_delivered_at_idx",
+        "n|rel|app.secret_deliveries_delivered_at_idx"
+      ],
+      "reads": [
+        "n|tbl|app.secret_deliveries",
+        "n|sch|app",
+        "n|col|app.secret_deliveries.delivered_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "secret_deliveries"
+      ],
+      "writes": [
+        "s|fk|app.secret_deliveries.secret_deliveries_project_id_projects_id_fkey",
+        "n|fk|app.secret_deliveries.secret_deliveries_project_id_projects_id_fkey",
+        "e|fk|app.secret_deliveries.secret_deliveries_project_id_projects_id_fkey",
+        "n|con|app.secret_deliveries.secret_deliveries_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.secret_deliveries",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.secret_deliveries.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "secret_deliveries"
+      ],
+      "writes": [
+        "s|fk|app.secret_deliveries.secret_deliveries_secret_id_secrets_id_fkey",
+        "n|fk|app.secret_deliveries.secret_deliveries_secret_id_secrets_id_fkey",
+        "e|fk|app.secret_deliveries.secret_deliveries_secret_id_secrets_id_fkey",
+        "n|con|app.secret_deliveries.secret_deliveries_secret_id_secrets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.secret_deliveries",
+        "n|sch|app",
+        "n|tbl|app.secrets",
+        "n|sch|app",
+        "n|col|app.secret_deliveries.secret_id",
+        "n|col|app.secrets.id",
+        "e|uniqueness|app.secrets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "secret_deliveries"
+      ],
+      "writes": [
+        "s|fk|app.secret_deliveries.secret_deliveries_task_run_id_task_runs_id_fkey",
+        "n|fk|app.secret_deliveries.secret_deliveries_task_run_id_task_runs_id_fkey",
+        "e|fk|app.secret_deliveries.secret_deliveries_task_run_id_task_runs_id_fkey",
+        "n|con|app.secret_deliveries.secret_deliveries_task_run_id_task_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.secret_deliveries",
+        "n|sch|app",
+        "n|tbl|app.task_runs",
+        "n|sch|app",
+        "n|col|app.secret_deliveries.task_run_id",
+        "n|col|app.task_runs.id",
+        "e|uniqueness|app.task_runs.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "secrets"
+      ],
+      "writes": [
+        "s|ck|app.secrets.secrets_send_to_workers_kind_check",
+        "n|ck|app.secrets.secrets_send_to_workers_kind_check",
+        "e|ck|app.secrets.secrets_send_to_workers_kind_check",
+        "n|con|app.secrets.secrets_send_to_workers_kind_check"
+      ],
+      "reads": [
+        "n|tbl|app.secrets",
+        "n|sch|app",
+        "n|col|app.secrets.kind",
+        "n|col|app.secrets.send_to_workers"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "secret_deliveries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "secret_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "secret_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "task_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "machine_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "delivered_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secrets",
+        "name": "send_to_workers",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "secret_deliveries_secret_id_delivered_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "secret_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "delivered_at",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "secret_deliveries_delivered_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "delivered_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "secret_deliveries_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "secret_deliveries_secret_id_secrets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "secret_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "secrets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "secret_deliveries_task_run_id_task_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "task_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "task_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secret_deliveries",
+        "name": "secret_deliveries_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "secrets",
+        "name": "secrets_send_to_workers_kind_check",
+        "value": "\"kind\" = 'project_secret' or \"send_to_workers\" = false",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

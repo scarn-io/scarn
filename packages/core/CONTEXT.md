@@ -110,8 +110,16 @@ A runtime that is an OCI image, written `Runtime.image(ref)` and stored as `{ ki
 _Avoid_: container runtime, custom image, sandbox
 
 **Project secret**:
-A named value saved in a project's settings that an environment refers to by name. A worker's own `.scarn/.env` value for that name wins; Scarn's saved value is used otherwise. Proposed in `docs/adr/0034-secret-values-never-reach-workers.md`: Scarn stops sending saved values to workers, and a project secret only authenticates a **Key connection**.
+A named value saved in a project's settings that an environment refers to by name. A worker's own `.scarn/.env` value for that name wins. Otherwise Scarn sends its saved value to the worker only when the secret is a **Sendable secret**, the step references it and the claiming user holds `secret-values:read`; a **Key connection** can use any project secret through the relay, sendable or not. Proposed in `docs/adr/0034-secret-values-reach-workers-only-when-sendable.md`.
 _Avoid_: token, credential (credential means a user's integration secret)
+
+**Sendable secret**:
+A **Project secret** marked "Can be sent to workers" (`sendToWorkers`). Secrets start unmarked, shown as "Relay only"; changing the mark needs `secrets:write`. Proposed in `docs/adr/0034-secret-values-reach-workers-only-when-sendable.md`.
+_Avoid_: shared secret, exposed secret, deliverable
+
+**Secret delivery**:
+One **Sendable secret**'s value sent to one worker for one run, recorded in the delivery record (`app.secret_deliveries`: secret, run, user, machine, time). A value the worker reads from its own `.scarn/.env` is not a delivery. Proposed in `docs/adr/0034-secret-values-reach-workers-only-when-sendable.md`.
+_Avoid_: reveal (that's the server-side read), secret fetch
 
 **Connector**:
 A catalog entry for a service, such as `datadog` or `jira`: its id, label, **Sign-in methods**, **Connector options** and, when the service has one, its MCP server and tool catalog. A connector with an MCP server exports a ready-made MCP handle from `@scarn/sdk/connectors`, mounted like any handle the user defines; one without still gets connected the same way, and library code uses its connection. See `docs/adr/0032-steps-declare-repo-and-mcp-handles.md` and `docs/adr/0035-connections-sign-in-and-lending.md`. Environments no longer turn connectors on by id; a stored environment that did reads without them and logs a warning naming the import that replaces them.
@@ -288,15 +296,19 @@ _Avoid_: CDN, artifact domain, user-content domain (in prose), bucket (bytes are
 ### Projects
 
 **Project permission**:
-A `<resource>:<action>` string that a check asks for on a project. Every resource has exactly two actions, `read` and `write`; there is no `create`, `update` or `delete`. A finer permission is added only when a role needs it. On a public project, only `:read` permissions fall back to anyone. See `docs/adr/0017-project-permissions-read-write.md`.
+A `<resource>:<action>` string that a check asks for on a project. Every resource has exactly two actions, `read` and `write`; there is no `create`, `update` or `delete`. A finer permission is added only when a role needs it. Roles and public projects grant explicit lists, so a new permission reaches only admins until someone adds it to another list. `secret-values:read` is the permission to receive secret values on a worker (a **Secret delivery**); the `write` role and `admin` have it. See `docs/adr/0017-project-permissions-read-write.md`.
 _Avoid_: scope (that's a step grant's), grant (that's a step's or a managed connection's)
+
+**Public project permissions**:
+The four reads anyone gets on a public project, member or not: `work-items:read`, `comments:read`, `work-item-platform-comment:read` and `executions:read` (`PUBLIC_PROJECT_PERMISSIONS`). Nothing else falls back. See `docs/adr/0017-project-permissions-read-write.md`.
+_Avoid_: public read, anonymous access
 
 **`code:write`**:
 The project permission to hold or approve a **Repo grant**, and to claim a run whose Task holds one: "may get code written to the repo". The `write` role and `admin` have it. Starting a `readWrite` step needs it; a chat started without it starts read-only. See `docs/adr/0031-repo-write-is-a-task-grant.md`.
 _Avoid_: push permission
 
 **Project role**:
-The name a membership or invite stores (`read`, `write` or `admin`); its project permissions are resolved from it at read time. `read` grants every `:read`; `write` adds `work-items:write`, `comments:write`, `executions:write`, `work-item-platform-comment:write` and `code:write`; `admin` grants everything. A step's grants only narrow what the claiming user's role allows.
+The name a membership or invite stores (`read`, `write` or `admin`); its project permissions are resolved from it at read time. Each role is an explicit list: `read` names its reads (every resource's `:read` except `secret-values:read`); `write` adds `work-items:write`, `comments:write`, `executions:write`, `work-item-platform-comment:write`, `code:write` and `secret-values:read`; `admin` grants every permission in the vocabulary. A step's grants only narrow what the claiming user's role allows.
 _Avoid_: access level, permission set
 
 **Step feature**:

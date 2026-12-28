@@ -20,7 +20,6 @@ import {
   managedOAuthGrants,
   secrets,
 } from "@/lib/db/schema";
-import { revealProjectSecrets } from "@/secrets/secret/application/reveal-project-secrets";
 import { projectSecretOwner } from "@/secrets/secret/domain/secret-owner";
 import {
   createSealTestClient,
@@ -450,9 +449,8 @@ describe("managed connection redaction", () => {
     }
   });
 
-  test("a connection creates no secret and revealProjectSecrets can't see it", async () => {
-    const { projectId, connectionId } =
-      await harness.connectToReady("redaction-secrets");
+  test("a connection creates no secret, so no project secret reveals it", async () => {
+    const { projectId } = await harness.connectToReady("redaction-secrets");
 
     const rows = await getDb()
       .select({ id: secrets.id })
@@ -462,13 +460,5 @@ describe("managed connection redaction", () => {
     expect(
       await appContext.secretRepo.listByOwner(projectSecretOwner(projectId)),
     ).toEqual([]);
-    const names = ["notion", "NOTION", "Notion", connectionId];
-    const revealed = await revealProjectSecrets(projectId, names, {
-      secretRepo: appContext.secretRepo,
-      secretCipher: appContext.secretCipher,
-      timeProvider: appContext.timeProvider,
-    });
-    expect(revealed.values.size).toBe(0);
-    expect(revealed.missing).toEqual(names);
   });
 });

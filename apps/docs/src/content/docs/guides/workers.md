@@ -269,11 +269,11 @@ If a required `inherit` variable (not `optional`, no `default`) is undefined on 
 Step declares required environment variables that are not set on the worker: WAREHOUSE_TOKEN, STAGING_DB_PASSWORD (project secret for DB_PASSWORD). Set them in .scarn/.env or the worker's environment, or mark them optional. For a project secret, set it in .scarn/.env or save it as a project secret.
 ```
 
-Set the variables, or mark them `optional` or give them a `default`, and re-run. If the request to Scarn for secrets fails, the run fails with the same code and a message naming the secrets; set them in `.scarn/.env` or retry once Scarn is reachable. See [Failure codes](/scarn/guides/environments/#failure-codes). `inherit` also cannot read `SCARN_*` variables; such a definition is rejected when you push, by the server, and by the worker.
+Set the variables, or mark them `optional` or give them a `default`, and re-run. If the request to Scarn for secrets fails, the run fails with the same code and a message naming the secrets; set them in `.scarn/.env` or retry once Scarn is reachable. If the project has the secret but Scarn won't send it to the worker, the run fails instead with `SCARN_SECRET_WITHHELD`; see [Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers). See [Failure codes](/scarn/guides/environments/#failure-codes). `inherit` also cannot read `SCARN_*` variables; such a definition is rejected when you push, by the server, and by the worker.
 
 ### Dry runs
 
-`scarn work --dry-run --step-id <id>` (or `--pipeline-id <id>`) resolves and injects the step's env into the rehearsal environment, so a missing variable shows up as a launch error in the dry-run report. It never fetches project secrets: it prints `Secret NAME: from .scarn/.env` or `Secret NAME: will request from Scarn` for each one. A dry run has no run input, so `{{input.…}}` templates render as empty strings. With `--global-only` there is no step, hence no step env.
+`scarn work --dry-run --step-id <id>` (or `--pipeline-id <id>`) resolves and injects the step's env into the rehearsal environment, so a missing variable shows up as a launch error in the dry-run report. It never fetches project secrets: it prints `Secret NAME: from .scarn/.env` or `Secret NAME: will request from Scarn` for each one, or a warning when Scarn would withhold it (see [What a dry run tests](/scarn/reference/cli/#what-a-dry-run-tests)). A dry run has no run input, so `{{input.…}}` templates render as empty strings. With `--global-only` there is no step, hence no step env.
 
 ## Environment requirements
 

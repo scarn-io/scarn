@@ -824,7 +824,7 @@ export class TaskRuns extends HeyApiClient {
     }
     
     /**
-     * Returns the values of the named project secrets for the task run's project, and lists the names the project has no secret for. Marks each returned secret used. Requires the claim token and `executions:write`. Only secrets referenced by the run's environment (its inline vars, or its pinned named environment version) or by the step's MCP servers' worker vars may be asked for; any other name returns 403 `SECRET_NOT_REFERENCED`.
+     * Returns the values of the named project secrets for the task run's project, lists the names the project has no secret for in `missing`, and lists the secrets it holds back in `withheld` with a reason: `not_sendable` when the secret is not marked `sendToWorkers`, `permission` when the claiming user lacks `secret-values:read`. A secret is delivered only when it is marked `sendToWorkers` and the claiming user holds `secret-values:read`. Each delivered secret is marked used and its delivery recorded (kept 90 days, shown as `lastSent` on the project secret list); withheld secrets are neither marked used nor fail the request. Requires the claim token and `executions:write`. Only secrets referenced by the run's environment (its inline vars, or its pinned named environment version) or by the step's MCP servers' worker vars may be asked for; any other name returns 403 `SECRET_NOT_REFERENCED`.
      */
     public resolveTaskRunEnvironment<ThrowOnError extends boolean = false>(options: Options<PostApiTaskRunsByTaskRunIdEnvironmentData, ThrowOnError>) {
         return (options.client ?? this.client).post<PostApiTaskRunsByTaskRunIdEnvironmentResponses, PostApiTaskRunsByTaskRunIdEnvironmentErrors, ThrowOnError>({
@@ -1839,10 +1839,16 @@ export class Secrets extends HeyApiClient {
 }
 
 export class ProjectSecrets extends HeyApiClient {
+    /**
+     * Lists the project's secrets, never their values. Each secret carries `sendToWorkers` (whether workers may receive its value) and `lastSent`: the most recent delivery to a worker in the last 90 days (`at`, `userId`, `machineId`, `machineName`), or null when there is none. Requires `secrets:read`.
+     */
     public listProjectSecrets<ThrowOnError extends boolean = false>(options: Options<GetApiProjectsByProjectIdSecretsData, ThrowOnError>) {
         return (options.client ?? this.client).get<GetApiProjectsByProjectIdSecretsResponses, GetApiProjectsByProjectIdSecretsErrors, ThrowOnError>({ url: '/api/projects/{projectId}/secrets', ...options });
     }
     
+    /**
+     * Creates a project secret. `sendToWorkers` (default false) controls whether workers may receive its value through the task-run environment route. Requires `secrets:write`.
+     */
     public createProjectSecret<ThrowOnError extends boolean = false>(options: Options<PostApiProjectsByProjectIdSecretsData, ThrowOnError>) {
         return (options.client ?? this.client).post<PostApiProjectsByProjectIdSecretsResponses, PostApiProjectsByProjectIdSecretsErrors, ThrowOnError>({
             url: '/api/projects/{projectId}/secrets',
@@ -1858,6 +1864,9 @@ export class ProjectSecrets extends HeyApiClient {
         return (options.client ?? this.client).delete<DeleteApiProjectsByProjectIdSecretsBySecretIdResponses, DeleteApiProjectsByProjectIdSecretsBySecretIdErrors, ThrowOnError>({ url: '/api/projects/{projectId}/secrets/{secretId}', ...options });
     }
     
+    /**
+     * Updates a project secret's name, description, value or `sendToWorkers`. The response includes `lastSent`, as in the list. Requires `secrets:write`.
+     */
     public updateProjectSecret<ThrowOnError extends boolean = false>(options: Options<PatchApiProjectsByProjectIdSecretsBySecretIdData, ThrowOnError>) {
         return (options.client ?? this.client).patch<PatchApiProjectsByProjectIdSecretsBySecretIdResponses, PatchApiProjectsByProjectIdSecretsBySecretIdErrors, ThrowOnError>({
             url: '/api/projects/{projectId}/secrets/{secretId}',

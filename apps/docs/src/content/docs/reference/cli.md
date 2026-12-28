@@ -1489,6 +1489,19 @@ MCP datadog: connected
 MCP playwright: failed — <OpenCode's error>
 ```
 
+It also predicts whether Scarn would withhold a secret it would request, and
+prints a warning instead:
+
+```
+Secret NPM_TOKEN: not sent to workers; set NPM_TOKEN in .scarn/.env or turn on "Can be sent to workers" in Settings → Secrets
+Secret DD_API_KEY: your project role can't receive secret values; set DD_API_KEY in .scarn/.env or ask an admin
+```
+
+A real run fails on such a secret with `SCARN_SECRET_WITHHELD`. If the dry run
+can't check, it warns `Secrets: Could not check which secrets Scarn would
+withhold (<reason>); a real run may still withhold some.` and prints those
+secrets as `will request from Scarn`. Neither warning changes the exit code.
+
 A server that isn't `connected` is an error line; in a real run it fails with
 `SCARN_CONNECTOR_UNAVAILABLE` (see
 [Startup gate](/scarn/guides/environments/#startup-gate)). With no step MCP
@@ -1785,5 +1798,7 @@ These are the CLI's own failures. A Task run the worker aborts has its own error
 aborted by [`scarn worker stop --force`](#scarn-worker-stop) fails with `WORKER_STOPPED`. A run whose base
 branch isn't on `origin` fails with `SCARN_REPO_BRANCH_NOT_FOUND`; one whose `baseBranch` renders empty or to an
 invalid branch name, names a secret variable, or uses `WorkBranch.base()` on a base the step didn't name fails
-with `SCARN_REPO_BRANCH_INVALID` — see [Base branch](/scarn/guides/workers/#base-branch). The environment codes
+with `SCARN_REPO_BRANCH_INVALID` — see [Base branch](/scarn/guides/workers/#base-branch). A run that needs a
+project secret Scarn won't send to the worker fails before launch with `SCARN_SECRET_WITHHELD` — see
+[Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers). The environment codes
 are in [Failure codes](/scarn/guides/environments/#failure-codes).

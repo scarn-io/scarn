@@ -3,7 +3,12 @@ import {
   EnvironmentInvalid,
   BrokenDevcontainerReference,
 } from "@scarn/sdk/environment";
-import { MissingStepEnvError } from "./resolve-step-env";
+import {
+  MissingStepEnvError,
+  SECRET_WITHHELD_ERROR_CODE,
+  SECRET_WITHHELD_ERROR_NAME,
+  SecretWithheldError,
+} from "./resolve-step-env";
 import { EnvironmentInputError } from "./resolve-environment-inputs";
 import { ProjectSecretsRequestError } from "./resolve-secret-env";
 import { RepoBranchNotFoundError } from "./repo-branch-not-found-error";
@@ -111,6 +116,12 @@ function failureIdentity(error: TaskRunFailureInputError): {
   }
   if (error instanceof EnvironmentInputError) {
     return { name: error.name, code: error.code };
+  }
+  if (error instanceof SecretWithheldError) {
+    return {
+      name: SECRET_WITHHELD_ERROR_NAME,
+      code: SECRET_WITHHELD_ERROR_CODE,
+    };
   }
   if (
     error instanceof MissingStepEnvError ||

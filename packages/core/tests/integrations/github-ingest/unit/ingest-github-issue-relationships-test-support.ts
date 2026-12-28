@@ -295,6 +295,7 @@ export const makeGithubRelationshipPendingRefRepo = (
 
 export const makeUserAuthz = (): UserAuthorizationService => ({
   actorId,
+  hasProjectPermission: () => Promise.resolve(false),
   requireProjectMember: () =>
     Promise.reject(new Error("requireProjectMember is not used here")),
   requirePermissionOnProject: () => {

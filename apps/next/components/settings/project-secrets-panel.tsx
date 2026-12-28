@@ -21,6 +21,7 @@ import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DriveFileRenameOutlineIcon from "@mui/icons-material/DriveFileRenameOutline";
 import KeyIcon from "@mui/icons-material/Key";
+import LanIcon from "@mui/icons-material/Lan";
 import type { ProjectSecretContract } from "@scarn/core/secrets/secret/contracts/project-secret-contracts";
 import {
   parseUuidV7,
@@ -29,63 +30,43 @@ import {
 } from "@scarn/api/frontend-contracts";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { apiErrorStatus, parseApiError } from "@/app/_lib/api-error";
-import { useHasProjectPermission } from "@/components/project-route-context";
 import {
-  formatAbsoluteTime,
-  formatRelativeTime,
-} from "@/components/work-items/comment-presentation";
+  useHasProjectPermission,
+  useIsProjectMember,
+} from "@/components/project-route-context";
+import { useProjectMembers } from "@/components/work-items/use-project-members";
 import {
   AddProjectSecretDialog,
   DeleteProjectSecretDialog,
   RenameProjectSecretDialog,
   ReplaceProjectSecretValueDialog,
+  type AddProjectSecretBody,
 } from "./project-secrets-panel-dialogs";
+import { ChangeWorkerAccessDialog } from "./project-secret-worker-access-dialog";
+import {
+  LastSent,
+  RelativeTime,
+  UsedBy,
+  WorkerAccess,
+} from "./project-secrets-panel-cells";
 
 type OpenDialog =
   | { kind: "add" }
-  | { kind: "replace" | "rename" | "delete"; secret: ProjectSecretContract };
+  | {
+      kind: "replace" | "rename" | "delete" | "workers";
+      secret: ProjectSecretContract;
+    };
 
 const GONE_MESSAGE = "That secret no longer exists. It may have been deleted.";
-
-function RelativeTime({ iso }: { iso: string }) {
-  return (
-    <Tooltip title={formatAbsoluteTime(iso)}>
-      <span>{formatRelativeTime(iso)}</span>
-    </Tooltip>
-  );
-}
-
-function UsedBy({ users }: { users: ProjectSecretUserContract[] }) {
-  if (users.length === 0) {
-    return (
-      <Typography variant="body2" color="text.secondary">
-        —
-      </Typography>
-    );
-  }
-  return (
-    <Stack spacing={0.25}>
-      {users.map((user) => (
-        <Tooltip key={user.connectionId} title={user.url}>
-          <Typography variant="body2">
-            {user.connectorId === null
-              ? `${user.label} connection (${user.url})`
-              : user.name === user.connectorId
-                ? `${user.label} connection`
-                : `${user.label} connection (${user.name})`}
-          </Typography>
-        </Tooltip>
-      ))}
-    </Stack>
-  );
-}
 
 /**
  * Project settings "Secrets": named values the project's environments
  * reference by name. Values are write-only — the table only ever shows the
  * last four characters. Members without `secrets:write` see a read-only list.
  * `usages` lists what else reads each secret (key connections), shown as
- * "Used by" and named again before a rename or delete.
+ * "Used by" and named again before a rename, delete or worker access change.
+ * "Workers" and "Last sent" show whether the value may go to workers and when
+ * it last did; the sender's name comes from the project's member list.
  */
 export function ProjectSecretsPanel({
   projectId,
@@ -99,7 +80,14 @@ export function ProjectSecretsPanel({
   const usersOf = (name: string): ProjectSecretUserContract[] =>
     usages.find((usage) => usage.secretName === name)?.usedBy ?? [];
   const canManage = useHasProjectPermission("secrets:write");
+  const isMember = useIsProjectMember();
   const [secrets, setSecrets] = useState(initialSecrets);
+  const { members } = useProjectMembers(
+    projectId,
+    isMember && secrets.some((secret) => secret.lastSent !== null),
+  );
+  const nameOf = (userId: string) =>
+    members.find((member) => member.userId === userId)?.username ?? "Someone";
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -162,7 +150,7 @@ export function ProjectSecretsPanel({
     );
   };
 
-  const handleAdd = (body: { name: string; value: string }) => {
+  const handleAdd = (body: AddProjectSecretBody) => {
     run(
       () => secretsApi().post(body),
       "Couldn't save that secret. Try again.",
@@ -175,7 +163,7 @@ export function ProjectSecretsPanel({
 
   const handleUpdate = (
     target: ProjectSecretContract,
-    body: { name: string } | { value: string },
+    body: { name: string } | { value: string } | { sendToWorkers: boolean },
     fallback: string,
     success: (updated: ProjectSecretContract) => string,
   ) => {
@@ -252,6 +240,8 @@ export function ProjectSecretsPanel({
                 <TableCell>Updated</TableCell>
                 <TableCell>Last used</TableCell>
                 <TableCell>Used by</TableCell>
+                <TableCell>Workers</TableCell>
+                <TableCell>Last sent</TableCell>
                 {canManage ? (
                   <TableCell align="right">Actions</TableCell>
                 ) : null}
@@ -294,8 +284,25 @@ export function ProjectSecretsPanel({
                   <TableCell>
                     <UsedBy users={usersOf(secret.name)} />
                   </TableCell>
+                  <TableCell>
+                    <WorkerAccess sendToWorkers={secret.sendToWorkers} />
+                  </TableCell>
+                  <TableCell>
+                    <LastSent lastSent={secret.lastSent} nameOf={nameOf} />
+                  </TableCell>
                   {canManage ? (
                     <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                      <Tooltip title="Change worker access">
+                        <IconButton
+                          size="small"
+                          aria-label={`Change worker access for ${secret.name}`}
+                          onClick={() => {
+                            open({ kind: "workers", secret });
+                          }}
+                        >
+                          <LanIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       <Tooltip title="Replace value">
                         <IconButton
                           size="small"
@@ -341,10 +348,32 @@ export function ProjectSecretsPanel({
 
       {dialog?.kind === "add" ? (
         <AddProjectSecretDialog
+          allowSendToWorkers
           isSaving={isSaving}
           errorMessage={dialogError}
           onClose={close}
           onConfirm={handleAdd}
+        />
+      ) : null}
+      {dialog?.kind === "workers" ? (
+        <ChangeWorkerAccessDialog
+          key={dialog.secret.id}
+          secret={dialog.secret}
+          usedBy={usersOf(dialog.secret.name)}
+          isSaving={isSaving}
+          errorMessage={dialogError}
+          onClose={close}
+          onConfirm={(sendToWorkers) => {
+            handleUpdate(
+              dialog.secret,
+              { sendToWorkers },
+              "Couldn't change worker access. Try again.",
+              (updated) =>
+                updated.sendToWorkers
+                  ? `${updated.name} can now be sent to workers.`
+                  : `${updated.name} is now relay only.`,
+            );
+          }}
         />
       ) : null}
       {dialog?.kind === "replace" ? (

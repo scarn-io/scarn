@@ -156,6 +156,7 @@ export class FakeTaskRunWorkerClient implements TaskRunWorkerClient {
   }): Promise<{
     secrets: Record<string, { value: string; expiresAt: string | null }>;
     missing: string[];
+    withheld: { name: string; reason: "not_sendable" | "permission" }[];
   }> {
     this.resolveEnvironmentCalls.push({ ...input });
     const secrets: Record<string, { value: string; expiresAt: null }> = {};
@@ -165,7 +166,7 @@ export class FakeTaskRunWorkerClient implements TaskRunWorkerClient {
       if (value === undefined) missing.push(name);
       else secrets[name] = { value, expiresAt: null };
     }
-    return Promise.resolve({ secrets, missing });
+    return Promise.resolve({ secrets, missing, withheld: [] });
   }
 
   /** First report wins, like the server. */

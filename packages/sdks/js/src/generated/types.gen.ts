@@ -38538,11 +38538,18 @@ export type GetApiProjectsByProjectIdSecretsResponses = {
         projectId: string;
         name: string;
         lastFour: string;
+        sendToWorkers: boolean;
         updatedBy: {
             userId: string;
             username: string | null;
         } | null;
         lastUsedAt: string | null;
+        lastSent: {
+            at: string;
+            userId: string;
+            machineId: string | null;
+            machineName: string | null;
+        } | null;
         createdAt: string;
         updatedAt: string;
     }>;
@@ -38554,6 +38561,7 @@ export type PostApiProjectsByProjectIdSecretsData = {
     body: {
         name: string;
         value: string;
+        sendToWorkers?: boolean;
     };
     path: {
         projectId: string;
@@ -38714,11 +38722,18 @@ export type PostApiProjectsByProjectIdSecretsResponses = {
         projectId: string;
         name: string;
         lastFour: string;
+        sendToWorkers: boolean;
         updatedBy: {
             userId: string;
             username: string | null;
         } | null;
         lastUsedAt: string | null;
+        lastSent: {
+            at: string;
+            userId: string;
+            machineId: string | null;
+            machineName: string | null;
+        } | null;
         createdAt: string;
         updatedAt: string;
     };
@@ -38871,6 +38886,7 @@ export type PatchApiProjectsByProjectIdSecretsBySecretIdData = {
     body: {
         name?: string;
         value?: string;
+        sendToWorkers?: boolean;
     };
     path: {
         projectId: string;
@@ -39032,11 +39048,18 @@ export type PatchApiProjectsByProjectIdSecretsBySecretIdResponses = {
         projectId: string;
         name: string;
         lastFour: string;
+        sendToWorkers: boolean;
         updatedBy: {
             userId: string;
             username: string | null;
         } | null;
         lastUsedAt: string | null;
+        lastSent: {
+            at: string;
+            userId: string;
+            machineId: string | null;
+            machineName: string | null;
+        } | null;
         createdAt: string;
         updatedAt: string;
     };
@@ -46272,6 +46295,10 @@ export type PostApiTaskRunsByTaskRunIdEnvironmentResponses = {
             };
         };
         missing: Array<string>;
+        withheld: Array<{
+            name: string;
+            reason: 'not_sendable' | 'permission';
+        }>;
     };
 };
 
