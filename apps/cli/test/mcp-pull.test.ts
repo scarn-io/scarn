@@ -67,6 +67,7 @@ function ports(overrides: Partial<McpPullPorts> = {}): McpPullPorts {
       Promise.resolve({ ok: true, connections: [] }),
     listManagedConnectionTools: () =>
       Promise.reject(new Error("no connection to list")),
+    listProjectConnectors: () => Promise.resolve([]),
     ...overrides,
   };
 }
@@ -200,22 +201,22 @@ describe("scarn mcp pull <server> against a stdio server", () => {
 
 describe("scarn mcp pull --handle", () => {
   test("parses <file>#<export>", () => {
-    expect(parseHandleSpecifier("mcps.ts#notion")).toEqual({
-      file: "mcps.ts",
+    expect(parseHandleSpecifier("connectors.ts#notion")).toEqual({
+      file: "connectors.ts",
       exportName: "notion",
     });
-    expect(parseHandleSpecifier("mcps.ts")).toEqual({
-      file: "mcps.ts",
+    expect(parseHandleSpecifier("connectors.ts")).toEqual({
+      file: "connectors.ts",
       exportName: undefined,
     });
-    expect(() => parseHandleSpecifier("mcps.ts#")).toThrow(CliError);
+    expect(() => parseHandleSpecifier("connectors.ts#")).toThrow(CliError);
   });
 
-  test("lists an inline local handle under the handle's name", async () => {
-    writeFileSync(join(builderDir, "mcps.ts"), "");
+  test("lists a local connector under its id", async () => {
+    writeFileSync(join(builderDir, "connectors.ts"), "");
     const requests: unknown[] = [];
     const { error, result } = await pull({
-      selection: { kind: "handle", file: "mcps.ts", exportName: "local" },
+      selection: { kind: "handle", file: "connectors.ts", exportName: "local" },
       ports: ports({
         discoverServers: () => Promise.resolve([]),
         importHandles: (request) => {
@@ -228,18 +229,22 @@ describe("scarn mcp pull --handle", () => {
       }),
     });
     expect(error).toBeUndefined();
-    expect(requests).toEqual([{ file: "mcps.ts", exportName: "local" }]);
+    expect(requests).toEqual([{ file: "connectors.ts", exportName: "local" }]);
     expect(result?.pulled).toEqual(["inline-docs"]);
     expect(
       parseMcpToolLock(readMcpFile("inline-docs.lock.json")).tools,
     ).toEqual([SEARCH_TOOL]);
   });
 
-  test("a handle with a managed connection is listed through the API", async () => {
-    writeFileSync(join(builderDir, "mcps.ts"), "");
+  test("a connector with a managed connection is listed through the API", async () => {
+    writeFileSync(join(builderDir, "connectors.ts"), "");
     const toolCalls: string[] = [];
     const { error } = await pull({
-      selection: { kind: "handle", file: "mcps.ts", exportName: "notion" },
+      selection: {
+        kind: "handle",
+        file: "connectors.ts",
+        exportName: "notion",
+      },
       ports: ports({
         mcpToolLister: {
           listTools: () => Promise.reject(new Error("must not connect")),
@@ -358,7 +363,7 @@ describe("scarn mcp pull --check", () => {
     expect(error?.message).toContain("missing DOCS_API_KEY");
   });
 
-  test("warns when a handle's name differs from its catalog's server", async () => {
+  test("warns when a connector's id differs from its catalog's server", async () => {
     await pull({ selection: { kind: "server", server: "docs" } });
     const { error, recorder } = await pull({
       check: true,
@@ -381,7 +386,7 @@ describe("scarn mcp pull --check", () => {
     const warnings = recorder.calls.filter((call) => call.method === "warn");
     expect(warnings).toHaveLength(1);
     expect(warnings[0]?.message).toContain(
-      'mcps.ts#prodDocs: the handle "docs-prod" uses the catalog pulled from "docs"',
+      'connectors.ts#prodDocs: the connector "docs-prod" uses the catalog pulled from "docs"',
     );
   });
 });

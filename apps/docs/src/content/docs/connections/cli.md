@@ -9,8 +9,8 @@ redirect on `127.0.0.1` or `localhost`, and passes it to Scarn. Scarn finishes
 the sign-in and keeps the access on its servers, as it does for a connection
 made in settings. The CLI never sees a token.
 
-The result is an ordinary connection. It has a card in **MCP connections**,
-steps use it with `auth: { connection: "<name>" }`, and runs reach it through
+The result is an ordinary connection. It has a card in **Connections**,
+steps use it through a connector whose `id` is its name, and runs reach it through
 Scarn. See [MCP connections](/scarn/connections/) for names, labels and the
 one-connection-per-URL rule, and
 [`scarn connections`](/scarn/reference/cli/#scarn-connections) for every flag.

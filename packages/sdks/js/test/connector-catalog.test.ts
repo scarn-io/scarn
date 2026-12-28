@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  connectionAuthHint,
   connectorById,
+  connectorCatalog,
   connectorConfigProblems,
   connectorServerUrls,
   connectorTemplateNames,
@@ -15,20 +17,20 @@ import {
   healthchecksConnector,
   isSetOnEachMachine,
   listConnectors,
+  Mcp,
   notion,
-  offeredSignInMethods,
+  notionConnector,
+  connectorSignInMethods,
+  connectorSignsIn,
   playwright,
+  playwrightConnector,
   resolveConnectorUrl,
+  type Connector,
   type DefineConnectorConfig,
 } from "../src/connectors";
-import {
-  isMcpHandle,
-  mcpHandleCatalog,
-  type McpHandle,
-  mcpTool,
-  mcpToolCatalog,
-  z,
-} from "../src/definitions/steps";
+import { connectorUrlTemplate } from "../src/connectors/connector-urls";
+import { mcpTool, mcpToolCatalog, z } from "../src/definitions/steps";
+import { compileConnector } from "../src/definitions/steps/compile-connectors";
 import {
   mcpToolCatalogFileName,
   parseMcpToolLock,
@@ -62,9 +64,8 @@ const NOT_PULLED_YET = new Set([
   "vercel",
 ]);
 
-function remoteServer(handle: McpHandle) {
-  if (handle.type !== "remote") throw new Error(`${handle.name} is not remote`);
-  return handle.server;
+function server(connector: Connector) {
+  return compileConnector(connector.id, connector).server;
 }
 
 const emptyTools = mcpToolCatalog({ source: { server: "acme" }, tools: {} });
@@ -81,8 +82,8 @@ const acme = (overrides: Record<string, unknown> = {}) =>
         choices: { us: "US", eu: "EU" },
       },
     },
-    server: { type: "remote", url: "https://{region}.acme.test/mcp" },
-    methods: {
+    backend: Mcp.remote("https://{region}.acme.test/mcp"),
+    auth: {
       key: {
         type: "apiKey",
         label: "API key",
@@ -92,7 +93,10 @@ const acme = (overrides: Record<string, unknown> = {}) =>
     },
     tools: emptyTools,
     ...overrides,
-  }) as DefineConnectorConfig & { server: { type: "remote"; url: string } };
+  }) as DefineConnectorConfig & {
+    backend: ReturnType<typeof Mcp.remote>;
+    tools: typeof emptyTools;
+  };
 
 describe("the connector catalog", () => {
   test("lists the managed presets plus datadog, playwright, github and slack", () => {
@@ -135,17 +139,11 @@ describe("the connector catalog", () => {
 
       test("its URL and header templates name only its options and fields", () => {
         const options = new Set(Object.keys(connector.options));
-        const server = connector.server;
-        const template =
-          server?.type === "remote"
-            ? server.url
-            : server?.type === "http"
-              ? server.baseUrl
-              : undefined;
+        const template = connectorUrlTemplate(connector);
         for (const name of connectorTemplateNames(template ?? "")) {
           expect(options.has(name)).toBe(true);
         }
-        for (const method of Object.values(connector.methods)) {
+        for (const method of Object.values(connector.auth ?? {})) {
           if (method.type !== "apiKey") continue;
           const allowed = new Set([...options, ...Object.keys(method.fields)]);
           for (const template of Object.values(method.headers)) {
@@ -156,9 +154,9 @@ describe("the connector catalog", () => {
         }
       });
 
-      if (connector.server !== undefined) {
+      if (connector.backend !== undefined) {
         test("has pulled tools, or is listed as not pulled yet", () => {
-          const tools = Object.keys(connector.tools?.tools ?? {});
+          const tools = Object.keys(connectorCatalog(connector)?.tools ?? {});
           const lockPath = join(TOOLS_DIR, mcpToolLockFileName(connector.id));
           if (NOT_PULLED_YET.has(connector.id)) {
             expect(tools).toEqual([]);
@@ -173,25 +171,17 @@ describe("the connector catalog", () => {
           }
           expect(tools.length).toBeGreaterThan(0);
           const lock = parseMcpToolLock(readFileSync(lockPath, "utf8"));
-          expect(connector.tools?.source).toEqual({
+          expect(connectorCatalog(connector)?.source).toEqual({
             server: connector.id,
             lockHash: lock.hash,
           });
         });
 
-        test("exports a handle with its tools and, when it signs in, its connection", () => {
-          const handle = connector.mcp;
-          expect(handle === undefined ? false : isMcpHandle(handle)).toBe(true);
-          if (handle === undefined) return;
-          expect(handle.name).toBe(connector.id);
-          expect(Object.keys(mcpHandleCatalog(handle)?.tools ?? {})).toEqual(
-            Object.keys(connector.tools?.tools ?? {}),
-          );
-          if (handle.type === "remote") {
-            expect(handle.server.auth).toEqual({ connection: connector.id });
-            expect(handle.server.url).toBe(
-              resolveConnectorUrl(connector) ?? "",
-            );
+        test("compiles to its server and, when it signs in, its connection", () => {
+          const compiled = server(connector);
+          if (compiled.type === "remote") {
+            expect(compiled.auth).toEqual({ connection: connector.id });
+            expect(compiled.url).toBe(resolveConnectorUrl(connector) ?? "");
           } else {
             expect(isSetOnEachMachine(connector)).toBe(true);
           }
@@ -200,19 +190,26 @@ describe("the connector catalog", () => {
     });
   }
 
-  test("datadog offers its key methods, not oauth yet", () => {
-    expect(offeredSignInMethods(datadogConnector).map(([id]) => id)).toEqual([
+  test("datadog lists oauth first, then its key methods", () => {
+    expect(connectorSignInMethods(datadogConnector).map(([id]) => id)).toEqual([
+      "oauth",
       "token",
       "keys",
     ]);
-    expect(datadogConnector.methods.oauth).toEqual({
-      type: "oauth",
-      offered: false,
-    });
+    expect(datadogConnector.auth?.oauth).toEqual({ type: "oauth" });
+  });
+
+  test("a local connector has no auth and doesn't sign in", () => {
+    expect(playwrightConnector.auth).toBeUndefined();
+    expect(connectorSignsIn(playwrightConnector)).toBe(false);
+    expect(connectorSignInMethods(playwrightConnector)).toEqual([]);
   });
 
   test("datadog's site picks its server URL", () => {
-    expect(remoteServer(datadog).url).toBe("https://mcp.datadoghq.com/v1/mcp");
+    expect(server(datadog)).toHaveProperty(
+      "url",
+      "https://mcp.datadoghq.com/v1/mcp",
+    );
     expect(
       resolveConnectorUrl(datadogConnector, { site: "us5.datadoghq.com" }),
     ).toBe("https://mcp.us5.datadoghq.com/v1/mcp");
@@ -223,11 +220,12 @@ describe("the connector catalog", () => {
   });
 
   test("healthchecks is an http connector on Healthchecks.io's API", () => {
-    expect(healthchecksConnector.server).toMatchObject({
-      type: "http",
+    expect(healthchecksConnector.backend).toMatchObject({
+      type: "http-api",
       baseUrl: "https://healthchecks.io/api/v3",
     });
-    expect(remoteServer(healthchecks)).toEqual({
+    expect(server(healthchecks)).toEqual({
+      type: "remote",
       url: "https://healthchecks.io/api/v3",
       auth: { connection: "healthchecks" },
     });
@@ -238,13 +236,15 @@ describe("the connector catalog", () => {
     expect(healthchecks.tools.listChecks.tool.name).toBe("list_checks");
   });
 
-  test("handles are importable by id", () => {
-    expect(remoteServer(notion)).toEqual({
+  test("connectors are importable by short name", () => {
+    expect(notion).toBe(notionConnector);
+    expect(server(notion)).toEqual({
+      type: "remote",
       url: "https://mcp.notion.com/mcp",
       auth: { connection: "notion" },
     });
-    expect(remoteServer(github).auth).toEqual({ connection: "github" });
-    expect(playwright.type).toBe("local");
+    expect(server(github)).toMatchObject({ auth: { connection: "github" } });
+    expect(server(playwright).type).toBe("local");
     expect(playwright.tools.browserNavigate.tool.name).toBe("browser_navigate");
   });
 });
@@ -252,33 +252,34 @@ describe("the connector catalog", () => {
 describe("defineConnector", () => {
   test("accepts a valid connector", () => {
     const connector = defineConnector(acme());
-    expect(connector.mcp.type).toBe("remote");
+    expect(server(connector).type).toBe("remote");
     expect(connectorServerUrls(connector)).toEqual([
       "https://us.acme.test/mcp",
       "https://eu.acme.test/mcp",
     ]);
   });
 
-  test("a connector without a server has no handle", () => {
+  test("a connector without a backend can't be compiled", () => {
     const connector = defineConnector({
       id: "jira",
       label: "Jira",
       description: "Jira",
-      methods: { oauth: { type: "oauth" } },
+      auth: { oauth: { type: "oauth" } },
     });
-    expect(connector.mcp).toBeUndefined();
+    expect("mcp" in connector).toBe(false);
+    expect(() => server(connector)).toThrow("has no backend");
   });
 
   test.each([
     [
       "a URL template that isn't an option",
-      acme({ server: { type: "remote", url: "https://{zone}.acme.test/mcp" } }),
-      "server.url: {zone} is not an option",
+      acme({ backend: Mcp.remote("https://{zone}.acme.test/mcp") }),
+      "backend.url: {zone} is not an option",
     ],
     [
       "a header template that isn't a field or option",
       acme({
-        methods: {
+        auth: {
           key: {
             type: "apiKey",
             label: "Key",
@@ -292,7 +293,7 @@ describe("defineConnector", () => {
     [
       "an option and a field sharing a name",
       acme({
-        methods: {
+        auth: {
           key: {
             type: "apiKey",
             label: "Key",
@@ -313,38 +314,64 @@ describe("defineConnector", () => {
       'default "ap" is not a choice',
     ],
     [
-      "a local server with a sign-in",
+      "a local backend with a sign-in",
       acme({
         options: {},
-        server: { type: "local", command: ["acme-mcp"] },
-        methods: { oauth: { type: "oauth" } },
+        backend: Mcp.local(["acme-mcp"]),
+        auth: { oauth: { type: "oauth" } },
       }),
-      "a local server can't use a connection",
+      "an mcp-local backend can't use a connection",
     ],
     [
-      "no offered method",
-      acme({ methods: { oauth: { type: "oauth", offered: false } } }),
-      "methods must offer at least one",
+      "a local backend with an apiKey method",
+      acme({
+        options: {},
+        backend: Mcp.local(["acme-mcp"]),
+        auth: {
+          key: {
+            type: "apiKey",
+            label: "Key",
+            fields: { token: { label: "Token", env: "ACME_TOKEN" } },
+            headers: { Authorization: "Bearer {token}" },
+          },
+        },
+      }),
+      "auth.key: an mcp-local backend can't use a connection",
     ],
+    ["an empty auth", acme({ auth: {} }), "auth must list at least one method"],
     [
-      "a server without tools",
-      acme({ tools: undefined }),
-      "needs its tool catalog",
+      "tools without a backend",
+      acme({ backend: undefined }),
+      "tools need a backend",
     ],
   ])("rejects %s", (_, config, message) => {
     expect(() => defineConnector(config as never)).toThrow(message);
   });
 
-  test("tools bind to the handle", () => {
+  test("tools bind to the connector", () => {
     const tools = mcpToolCatalog({
       source: { server: "acme" },
       tools: { ping: mcpTool({ name: "ping", input: z.object({}) }) },
     });
     const connector = defineConnector({
       ...acme(),
-      server: { type: "remote", url: "https://{region}.acme.test/mcp" },
       tools,
     });
-    expect(connector.mcp.tools.ping.tool.name).toBe("ping");
+    expect(connector.tools.ping.tool.name).toBe("ping");
+    expect(connector.tools.ping.handle).toBe(connector);
+  });
+});
+
+describe("connectionAuthHint", () => {
+  test("names the catalog connector's handle for a catalog id", () => {
+    expect(connectionAuthHint("google-docs", "https://docs.example/mcp")).toBe(
+      'Add the catalog connector googleDocs (from "@scarn/sdk/connectors") to the step\'s connectors instead.',
+    );
+  });
+
+  test("suggests a defineConnector with the connection's id and URL otherwise", () => {
+    expect(connectionAuthHint("acme-docs", "https://acme.test/mcp")).toBe(
+      'Add defineConnector({ id: "acme-docs", backend: Mcp.remote("https://acme.test/mcp"), auth: { … } }) to the step\'s connectors instead.',
+    );
   });
 });

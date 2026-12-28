@@ -6,6 +6,11 @@ the launches that use it and the relay that forwards a run's calls. See
 `docs/adr/0013-managed-mcp-connections.md`, decisions 35–46 for how
 connections own their server. User docs: `apps/docs/src/content/docs/connections/`.
 
+`project-connector/` holds a project's project connectors: the connectors its
+builder files define, stored as the last push sent them, with the ones a push
+no longer contains kept as orphaned. See
+`docs/adr/0041-connectors-replace-define-mcp.md`.
+
 ## Adding a preset
 
 A preset fills in a new connection's server for a well-known service and adds

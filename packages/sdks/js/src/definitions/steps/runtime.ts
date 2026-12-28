@@ -84,7 +84,7 @@ export type InlineStepEnvironment<
   runtime?: RuntimeSpec;
   vars?: EnvFn<TInput, TEnv> | TEnv;
   /**
-   * @deprecated Removed: mount the connector's handle in the step's `mcps`
+   * @deprecated Removed: mount the connector in the step's `connectors`
    * (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the
    * project.
    */

@@ -1,6 +1,6 @@
 /**
  * The health check runner for a step with no agent (ADR 0016 decision 8): a
- * code step's `defineMcp` checks are plain MCP tool calls made from the
+ * code step's connector checks are plain MCP tool calls made from the
  * worker through the run's connection pool, so they also warm the
  * connections `fn` reuses afterwards.
  *

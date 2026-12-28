@@ -1,6 +1,13 @@
-/** A shared tool catalog and handle for the MCP tool step tests. */
+/** A shared tool catalog and connector for the MCP tool step tests. */
 import { z } from "zod";
-import { defineMcp, mcpTool, mcpToolCatalog } from "../src/definitions/steps";
+import {
+  Auth,
+  defineConnector,
+  Mcp,
+  type ConnectorBackend,
+} from "../src/connectors";
+import type { McpCheckInput } from "../src/connectors/connector-checks";
+import { mcpTool, mcpToolCatalog } from "../src/definitions/steps";
 
 export const searchInputJsonSchema = {
   type: "object",
@@ -36,8 +43,27 @@ export const notionTools = mcpToolCatalog({
   },
 });
 
-export const notion = defineMcp({
-  type: "ref",
-  name: "notion",
-  auth: { connection: "notion" },
-}).withTools(notionTools);
+export const notion = defineConnector({
+  id: "notion",
+  label: "Notion",
+  description: "The Notion workspace.",
+  backend: Mcp.ref("notion"),
+  auth: { oauth: Auth.oauth() },
+  tools: notionTools,
+});
+
+/** A connector serving `notionTools` from `backend`, for tests that need another server. */
+export function notionToolsConnector(
+  id: string,
+  backend: ConnectorBackend,
+  healthChecks?: Record<string, McpCheckInput>,
+) {
+  return defineConnector({
+    id,
+    label: id,
+    description: `The ${id} server.`,
+    backend,
+    ...(healthChecks === undefined ? {} : { healthChecks }),
+    tools: notionTools,
+  });
+}

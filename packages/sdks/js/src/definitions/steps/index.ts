@@ -4,7 +4,6 @@ export * from "./define-step";
 export * from "./define-code-step";
 export * from "./step-handle";
 export * from "./step-ref";
-export * from "./define-mcp";
 export {
   defaultMcpToolStepKey,
   MCP_TOOL_STEP_DEFAULT_KEY_MAX_LENGTH,
@@ -15,7 +14,12 @@ export {
   type McpToolRefs,
   type McpToolStepResult,
 } from "./define-mcp-tool-step";
-export { compileMcps, type CompiledMcps } from "./compile-mcps";
+export {
+  compileConnector,
+  compileConnectors,
+  type CompiledConnector,
+  type CompiledConnectors,
+} from "./compile-connectors";
 export {
   failStep,
   isStepError,
@@ -35,16 +39,17 @@ export {
   type CodeStepMcpClientOptions,
   type McpBridgeFetch,
   type McpCallOptions,
-  type McpClient,
-  type McpClients,
+  type ConnectorClient,
+  type ConnectorClients,
+  type ConnectorToolsOf,
   type McpToolMethod,
   type McpUntypedCall,
 } from "./code-step-mcp-client";
 export {
-  createFakeMcpClients,
+  createFakeConnectorClients,
+  type FakeConnectorClient,
+  type FakeConnectorClients,
   type FakeMcpCall,
-  type FakeMcpClient,
-  type FakeMcpClients,
   type FakeMcpTool,
 } from "./fake-mcp-clients";
 export {

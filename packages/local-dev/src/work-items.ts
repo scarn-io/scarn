@@ -233,7 +233,7 @@ export const WORK_ITEMS: LocalWorkItem[] = [
   {
     key: "codestep-with-mcp-reserved",
     title: "Reserve 2 Acme mugs",
-    note: "ld-codestep-with-mcp: the lookup-sku tool step finds MUG-01 and reserve-order reserves 2 of its 12 through context.mcp.",
+    note: "ld-codestep-with-mcp: the lookup-sku tool step finds MUG-01 and reserve-order reserves 2 of its 12 through context.connectors.",
     description: "A customer ordered 2 Acme mugs (MUG-01). Reserve the stock.",
     fields: { demo: "codestep-with-mcp", sku: "MUG-01", quantity: 2 },
     expect: "succeed: reserved",

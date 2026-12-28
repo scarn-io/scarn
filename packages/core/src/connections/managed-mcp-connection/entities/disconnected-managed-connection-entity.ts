@@ -50,6 +50,7 @@ export class DisconnectedManagedConnectionEntity extends ManagedConnectionEntity
       name: props.name,
       label: props.label,
       preset: props.preset,
+      projectConnectorId: props.projectConnectorId ?? null,
       optionChoices: props.optionChoices ?? {},
       server: props.server,
       generation: 0,

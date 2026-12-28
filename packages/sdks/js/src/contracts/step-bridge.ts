@@ -3,7 +3,7 @@
  * the SDK and the worker (store and files routes: see "Store" and "Files"
  * below). A code step's
  * `context.workItems` posts to the same bridge as
- * `context.mcp` (`mcp-bridge.ts`: same base URL and bearer token env vars);
+ * `context.connectors` (`mcp-bridge.ts`: same base URL and bearer token env vars);
  * the worker forwards each call to the API's code-step work-item routes with
  * the run's claim token, which never enters the container.
  *

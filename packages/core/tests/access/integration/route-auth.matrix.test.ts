@@ -715,6 +715,9 @@ const matrix: readonly MatrixEntry[] = [
   route("GET", "/api/projects/:projectId/connectors", 404, {
     anonymous: 404,
   }),
+  route("PUT", "/api/projects/:projectId/connectors", 403, {
+    body: () => ({ connectors: [] }),
+  }),
   route("GET", "/api/projects/:projectId/mcp-connections/:connectionId", 404, {
     anonymous: 404,
   }),
@@ -727,6 +730,12 @@ const matrix: readonly MatrixEntry[] = [
   route(
     "GET",
     "/api/projects/:projectId/mcp-connections/:connectionId/tools",
+    404,
+    { anonymous: 404 },
+  ),
+  route(
+    "GET",
+    "/api/projects/:projectId/mcp-connections/:connectionId/definition-change",
     404,
     { anonymous: 404 },
   ),

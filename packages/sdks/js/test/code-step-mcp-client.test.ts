@@ -8,7 +8,6 @@ import {
 } from "../src/contracts/mcp-bridge";
 import {
   createCodeStepMcpClient,
-  defineMcp,
   isStepError,
   McpArgsError,
   McpOutputInvalidError,
@@ -17,9 +16,10 @@ import {
   McpUnavailableError,
   StepError,
   type McpBridgeFetch,
-  type McpClients,
+  type ConnectorClients,
 } from "../src/definitions/steps";
 import type { McpToolContentResult } from "../src/pipelines";
+import { defineConnector, Mcp } from "../src/connectors";
 import { notion } from "./mcp-tool-step-fixtures";
 
 async function failure(promise: Promise<unknown>): Promise<Error> {
@@ -75,7 +75,9 @@ function client(respond: () => Response | Promise<Response>) {
 describe("createCodeStepMcpClient: types", () => {
   test("catalog tools are typed from the catalog, call is untyped", () => {
     const mcp = createCodeStepMcpClient({ notion }, { env: ENV });
-    expectTypeOf(mcp).toEqualTypeOf<McpClients<{ notion: typeof notion }>>();
+    expectTypeOf(mcp).toEqualTypeOf<
+      ConnectorClients<{ notion: typeof notion }>
+    >();
     type Notion = typeof mcp.notion;
     expectTypeOf<Parameters<Notion["search"]>[0]>().toEqualTypeOf<{
       query: string;
@@ -92,11 +94,12 @@ describe("createCodeStepMcpClient: types", () => {
     >().toEqualTypeOf<McpToolContentResult>();
   });
 
-  test("a handle with no catalog only has call", () => {
-    const plain = defineMcp({
-      type: "remote",
-      name: "plain",
-      url: "https://x",
+  test("a connector with no catalog only has call", () => {
+    const plain = defineConnector({
+      id: "plain",
+      label: "Plain",
+      description: "Plain.",
+      backend: Mcp.remote("https://x"),
     });
     const mcp = createCodeStepMcpClient({ plain }, { env: ENV });
     expectTypeOf<keyof typeof mcp.plain>().toEqualTypeOf<"call">();
@@ -318,7 +321,7 @@ describe("createCodeStepMcpClient: outcomes", () => {
 });
 
 describe("createCodeStepMcpClient: outside a run", () => {
-  test("every call throws McpUnavailableError pointing at createFakeMcpClients", async () => {
+  test("every call throws McpUnavailableError pointing at createFakeConnectorClients", async () => {
     const mcp = createCodeStepMcpClient(
       { notion },
       {
@@ -335,7 +338,7 @@ describe("createCodeStepMcpClient: outside a run", () => {
       const error = await failure(pending);
       expect(error).toBeInstanceOf(McpUnavailableError);
       expect((error as McpUnavailableError).reason).toBe("no_bridge");
-      expect(error.message).toContain("createFakeMcpClients");
+      expect(error.message).toContain("createFakeConnectorClients");
     }
   });
 });

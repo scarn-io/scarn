@@ -17,6 +17,7 @@ import {
   DRY_RUN_CLAIM_TOKEN,
 } from "./run-work-dry-run-orchestrators";
 import type { McpHandshakeReport } from "./run-work-dry-run-health-checks";
+import type { DryRunCredentialSource } from "./dry-run-credentials";
 import { runInDryRunEnvironment } from "./dry-run-environment";
 import type { HealthCheckReport } from "./run-health-checks";
 import {
@@ -48,6 +49,7 @@ import {
 } from "./resolve-step-environment-ref";
 
 export type { McpHandshakeReport } from "./run-work-dry-run-health-checks";
+export type { DryRunCredentialSource } from "./dry-run-credentials";
 export {
   fetchProjectGitUrl,
   fetchStepDefinition,
@@ -84,6 +86,11 @@ export type WorkDryRunReport = {
   containerHealth: { status: string; healthy: boolean } | null;
   opencodeHealth: { healthy: boolean; detail?: string | undefined } | null;
   providerCredentials: { ok: boolean; detail: string };
+  /**
+   * Where each connection-auth server gets its credentials: this machine's
+   * own key, the project connection, or neither (with both fixes).
+   */
+  credentials?: DryRunCredentialSource[] | undefined;
   /** Handshake status only — whether each server's declared health checks (if any) passed lives in {@link WorkDryRunReport.healthChecks}. */
   mcpServers: McpHandshakeReport[];
   /**
@@ -241,6 +248,7 @@ export async function runWorkDryRun(
     projectId: options.projectId,
     opencodeMcpJson: stepDefinition?.opencodeMcpJson,
     healthChecks: stepDefinition?.healthChecksJson ?? [],
+    hostEnv: options.localEnvVars,
   });
   if (!checks.needsRuntime) {
     return managedOnlyWorkDryRunReport({
@@ -384,7 +392,7 @@ export async function runWorkDryRun(
     }
 
     const { health } = outcome;
-    const { mcpServers, healthChecks } = checks.mergeReports({
+    const { credentials, mcpServers, healthChecks } = checks.mergeReports({
       mcpServers: health.mcpServers,
       healthChecks: outcome.result,
     });
@@ -433,6 +441,7 @@ export async function runWorkDryRun(
       containerHealth: health.containerHealth,
       opencodeHealth: health.opencodeHealth,
       providerCredentials,
+      credentials,
       mcpServers,
       healthChecks,
       secrets,

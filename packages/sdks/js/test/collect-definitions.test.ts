@@ -347,33 +347,41 @@ const STEPS_INDEX_PATH = join(
   "../src/definitions/steps/index",
 );
 
+const CONNECTORS_INDEX_PATH = join(import.meta.dir, "../src/connectors/index");
+
 describe("collectDefinitionsFromDirectory — MCP tool steps", () => {
   test("collects an exported tool step with its tool call and no entrypoint", async () => {
     const dir = makeTempDir();
     try {
       const rel = relative(dir, STEPS_INDEX_PATH);
+      const connectorsRel = relative(dir, CONNECTORS_INDEX_PATH);
       writeFileSync(
         join(dir, "notion-steps.ts"),
         `
-import { defineMcp, mcpTool, mcpToolCatalog, z } from "${rel.startsWith(".") ? rel : `./${rel}`}";
+import { mcpTool, mcpToolCatalog, z } from "${rel.startsWith(".") ? rel : `./${rel}`}";
+import { defineConnector, Mcp } from "${connectorsRel.startsWith(".") ? connectorsRel : `./${connectorsRel}`}";
 
 const tools = mcpToolCatalog({
-  source: { server: "notion" },
+  source: { server: "wiki" },
   tools: { search: mcpTool({ name: "search", input: z.object({ query: z.string() }) }) },
 });
 
-export const notionSearch = defineMcp({ type: "ref", name: "notion" })
-  .withTools(tools)
-  .tools.search.step();
+export const notionSearch = defineConnector({
+  id: "wiki",
+  label: "Notion",
+  description: "Notion.",
+  backend: Mcp.ref("notion"),
+  tools,
+}).tools.search.step();
 `,
       );
 
       const collected = await collectDefinitionsFromDirectory(dir);
-      const step = collected.steps.find((s) => s.key === "notion-search");
+      const step = collected.steps.find((s) => s.key === "wiki-search");
 
       expect(step?.kind).toBe("mcp_tool");
       expect(step?.toolCall).toMatchObject({
-        server: "notion",
+        server: "wiki",
         tool: "search",
       });
       expect(step?.entrypointJson).toBeUndefined();

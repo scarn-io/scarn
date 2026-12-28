@@ -102,6 +102,14 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
       "option_choices, key_fields, key_headers and http_definition are versioned; discovery is a provider cache read by the tolerant managed-connection-discovery-stored.ts, unreadable rows re-discovered",
   },
   {
+    table: "project_connectors",
+    columns: ["definition"],
+    status: "versioned",
+    reader:
+      "connections/project-connector/contracts/project-connector-definition-stored.ts",
+    fixtures: "connections/project-connector/fixtures",
+  },
+  {
     table: "conversation_messages",
     columns: ["author_external_json"],
     status: "tolerant",

@@ -10,7 +10,8 @@ secret or an OAuth 2 sign-in. The key stays on Scarn's servers, like every other
 [MCP connection](/scarn/connections/). Workers never see it.
 
 To the agent, an HTTP connection looks like any other MCP server. A step
-mounts it with `auth: { connection: "<name>" }`, as it would Notion.
+mounts it through a connector; see
+[Use the connection in a step](#use-the-connection-in-a-step).
 
 ## When to use it
 
@@ -322,52 +323,32 @@ Some providers issue no refresh token, or no `expires_in`:
 
 ## Use the connection in a step
 
-Mount it like any connection, with `auth: { connection: "<name>" }` in its
-[`defineMcp`](/scarn/reference/sdk/#definemcp). The server's URL must be the
-connection's base URL. If your repository's MCP config defines the server
-(see [repository references](/scarn/guides/steps/#referencing-a-server-from-your-repository)),
-for example in `.opencode/opencode.json`:
-
-```json
-{
-  "mcp": {
-    "acme-billing": {
-      "type": "remote",
-      "url": "https://api.acme.example/v1"
-    }
-  }
-}
-```
-
-reuse it:
+A step reaches the connection through a
+[`defineConnector`](/scarn/reference/sdk/#defineconnector) with `auth`, whose
+`id` is the connection's name and whose URL is the connection's base URL:
 
 ```typescript
-const acme = defineMcp({
-  type: "ref",
-  name: "acme-billing",
-  auth: { connection: "acme-billing" },
-});
-```
+import { Auth, defineConnector, Mcp } from "@scarn/sdk/connectors";
 
-Otherwise, write it inline:
-
-```typescript
-const acme = defineMcp({
-  type: "remote",
-  name: "acme-billing",
-  url: "https://api.acme.example/v1",
-  auth: { connection: "acme-billing" },
+export const acme = defineConnector({
+  id: "acme-billing",
+  label: "Acme billing",
+  description: "Look up and refund Acme invoices.",
+  backend: Mcp.remote("https://api.acme.example/v1"),
+  auth: {
+    token: Auth.apiKey({
+      label: "API key",
+      fields: { token: { label: "Token", env: "ACME_TOKEN" } },
+      headers: { Authorization: "Bearer {token}" },
+    }),
+  },
 });
 ```
 
 The base URL isn't an MCP server itself: only runs, through Scarn, see it as
-one. An MCP client outside Scarn that reads the same config entry can't use
-it, so the inline form is usually simpler.
-
-Scarn checks the URL against the connection's base URL when a run starts, as
-it does for other connections. See
-[Use the connection in a step](/scarn/connections/notion/#use-the-connection-in-a-step)
-for the rules.
+one. Scarn checks the URL against the connection's base URL when a run
+starts, and fails the run with `SCARN_MCP_CONNECTION_AUTH_INVALID` if it
+differs.
 
 ## What the agent sees
 

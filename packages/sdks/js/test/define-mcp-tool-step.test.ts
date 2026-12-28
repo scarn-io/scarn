@@ -1,8 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
 import {
-  defineMcp,
-  mcpHandleCatalog,
   mcpTool,
   mcpToolCatalog,
   Runtime,
@@ -11,14 +9,24 @@ import {
 } from "../src/definitions/steps";
 import { MCP_TOOL_CONTENT_RESULT_SCHEMA } from "../src/contracts/pipeline-document/built-ins";
 import { isStepDefinitionSpec } from "../src/push/code-step-lookup";
+import { connectorCatalog, defineConnector, Mcp } from "../src/connectors";
 import { validateDefinitionSpecs } from "../src/definitions/validation";
 import { definePipeline, type McpToolContentResult } from "../src/pipelines";
 import {
   notion,
   notionTools,
+  notionToolsConnector,
   searchInputJsonSchema,
   searchOutputJsonSchema,
 } from "./mcp-tool-step-fixtures";
+
+const bareConnector = (id: string) =>
+  defineConnector({
+    id,
+    label: id,
+    description: `The ${id} server.`,
+    backend: Mcp.ref(id),
+  });
 
 describe("withTools", () => {
   test("binds every catalog entry as a tool reference", () => {
@@ -29,12 +37,9 @@ describe("withTools", () => {
   });
 
   test("a builder method keeps the tools; withTools again replaces them", () => {
-    const local = defineMcp({
-      type: "local",
-      name: "ops",
-      command: ["ops-mcp"],
-      healthChecks: { ping: { tool: "ping" } },
-    }).withTools(notionTools);
+    const local = notionToolsConnector("ops", Mcp.local(["ops-mcp"]), {
+      ping: { tool: "ping" },
+    });
     const disabled = local.disableAllChecks();
     expect(Object.keys(disabled.tools)).toEqual(["search", "createPages"]);
     expect(disabled.tools.search.handle).toBe(disabled);
@@ -50,16 +55,14 @@ describe("withTools", () => {
     void replaced.tools.search;
   });
 
-  test("mcpHandleCatalog reads the bound catalog, through builder methods", () => {
-    expect(mcpHandleCatalog(notion)).toBe(notionTools);
-    expect(mcpHandleCatalog(notion.disableAllChecks())).toBe(notionTools);
-    expect(mcpHandleCatalog(defineMcp({ type: "ref", name: "bare" }))).toBe(
-      undefined,
-    );
+  test("connectorCatalog reads the bound catalog, through builder methods", () => {
+    expect(connectorCatalog(notion)).toBe(notionTools);
+    expect(connectorCatalog(notion.disableAllChecks())).toBe(notionTools);
+    expect(connectorCatalog(bareConnector("bare"))).toBe(undefined);
   });
 
-  test("a handle without tools has no tools property", () => {
-    const bare = defineMcp({ type: "ref", name: "bare" });
+  test("a connector without tools has no tools property", () => {
+    const bare = bareConnector("bare");
     expect("tools" in bare).toBe(false);
     // @ts-expect-error no catalog bound yet
     void bare.tools;
@@ -67,7 +70,7 @@ describe("withTools", () => {
 
   test("rejects a value that isn't a catalog", () => {
     expect(() =>
-      defineMcp({ type: "ref", name: "x" }).withTools(
+      bareConnector("x").withTools(
         // @ts-expect-error not a catalog
         { tools: {} },
       ),
@@ -244,17 +247,12 @@ describe("toolRef.step() specs", () => {
   });
 
   test("the runtime defaults by transport and an explicit one wins", () => {
-    const local = defineMcp({
-      type: "local",
-      name: "files",
-      command: ["files-mcp"],
-    }).withTools(notionTools);
-    const remote = defineMcp({
-      type: "remote",
-      name: "api",
-      url: "https://mcp.example.com",
-    }).withTools(notionTools);
-    const ref = defineMcp({ type: "ref", name: "repo" }).withTools(notionTools);
+    const local = notionToolsConnector("files", Mcp.local(["files-mcp"]));
+    const remote = notionToolsConnector(
+      "api",
+      Mcp.remote("https://mcp.example.com"),
+    );
+    const ref = notionToolsConnector("repo", Mcp.ref("repo"));
     const runtimeOf = (env: StepDefinitionSpec["environment"]) =>
       env?.kind === "inline" ? env.runtime : undefined;
     expect(runtimeOf(local.tools.search.step().environment)).toEqual({
@@ -275,12 +273,8 @@ describe("toolRef.step() specs", () => {
     ).toEqual({ kind: "host" });
   });
 
-  test("one catalog bound to two handles makes two independent steps", () => {
-    const dev = defineMcp({
-      type: "local",
-      name: "notion-dev",
-      command: ["notion-mcp"],
-    }).withTools(notionTools);
+  test("one catalog bound to two connectors makes two independent steps", () => {
+    const dev = notionToolsConnector("notion-dev", Mcp.local(["notion-mcp"]));
     const devSearch = dev.tools.search.step();
     const prodSearch = notion.tools.search.step();
     expect(devSearch.key).toBe("notion-dev-notion-search");

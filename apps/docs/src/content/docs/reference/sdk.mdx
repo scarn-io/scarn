@@ -54,11 +54,11 @@ Return a summary and quality score.
 | `retry`        | `{ on: string[]; maxAttempts: number }[]`                                                                                                | No       | How a standalone Task of this step retries: a failure named in `on` (built-in or in `errors`) gets up to `maxAttempts` attempts per turn, the first included (`1` never retries). In a pipeline, the node's `.retry` applies instead. Compiled onto the handle as `retryJson`                                                                                                                                                                                                   |
 | `turns`        | `{ until: "finished"; max: number }`                                                                                                     | No       | Makes the step's Task pause for a person on each hand-over, a reply being its next turn, until the agent calls `scarn-finish-task` or submits findings, a person presses **Finish**, or it hands over more than `max` times (`Scarn.MaxTurnsExceeded`). Omitted: a hand-over ends the Task. A node may change `max` with `.settings({ maxTurns })`. `Features.grantRequests()` needs it. See [Conversations and turns](/scarn/guides/steps/#conversations-and-turns)            |
 | `concurrency`  | `{ max: number; waiting: number; per?: "workItem" \| "project" } \| ConcurrencyGroupHandle \| (…)[]`                                     | No       | The step's own concurrency group (`per` defaults to `"workItem"`): at most `max` (≥ 1) live Tasks, and up to `waiting` (≥ 0) more waiting for a place; a Task past both is dropped. A [`defineConcurrencyGroup`](#defineconcurrencygroupoptions) handle joins a shared group; an array holds at most one inline limit and two handles. Applies however the step starts; pipeline nodes can't override it. See [Limiting concurrency](/scarn/guides/steps/#limiting-concurrency) |
-| `mcps`         | `Record<string, McpHandle>`                                                                                                              | No       | MCP servers defined with [`defineMcp`](#definemcp), keyed by the name the step runs them under. The only way to give a step an MCP server                                                                                                                                                                                                                                                                                                                                       |
+| `connectors`   | `Record<string, Connector>`                                                                                                              | No       | Connectors defined with [`defineConnector`](#defineconnector), keyed by the name the step runs them under. The only way to give a step an MCP server                                                                                                                                                                                                                                                                                                                            |
 | `healthChecks` | `StepHealthCheck[]`                                                                                                                      | No       | `cli` checks and non-MCP `tool` checks forced against the environment before the agent is prompted. See [`healthChecks`](#healthchecks)                                                                                                                                                                                                                                                                                                                                         |
 | `features`     | `StepFeature[]`                                                                                                                          | No       | Built-in feature plugins (e.g. `Features.notifications()`)                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `status`       | `"draft" \| "active"`                                                                                                                    | No       | Draft steps are skipped by workers                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `environment`  | `string \| EnvironmentHandle \| { runtime?: RuntimeSpec; vars?: Record<string, EnvEntry> \| (({ input }) => Record<string, EnvEntry>) }` | No       | A named environment, by name or by [`defineEnvironment`](#defineenvironmentoptions) handle, or inline runtime and variables; declare before `agentPrompt` and `repo`. Environments have no connectors: mount a [connector](#scarnsdkconnectors) in `mcps`. See [Environments](/scarn/guides/environments/)                                                                                                                                                                      |
+| `environment`  | `string \| EnvironmentHandle \| { runtime?: RuntimeSpec; vars?: Record<string, EnvEntry> \| (({ input }) => Record<string, EnvEntry>) }` | No       | A named environment, by name or by [`defineEnvironment`](#defineenvironmentoptions) handle, or inline runtime and variables; declare before `agentPrompt` and `repo`. Environments have no connectors: mount a [connector](#defineconnector) in `connectors`. See [Environments](/scarn/guides/environments/)                                                                                                                                                                   |
 | `repo`         | `RepoSpec \| (({ input, result, env }) => RepoSpec)`                                                                                     | No       | Repository write policy, separate from `environment`; defaults to `Repo.readWrite()`. See [`Repo`](#repo)                                                                                                                                                                                                                                                                                                                                                                       |
 
 ### `agentPrompt`
@@ -232,7 +232,13 @@ Env.secret(
   secretName: string,          // project secret to read; the record key is the variable name
   opts?: { applies?: "agent" | "setup" | "both" }, // default "agent"
 ): EnvSecret;
+
+// Connector headers only; each value is an Env.value, Env.inherit or Env.secret.
+Env.template`Bearer ${Env.secret("VENDOR_TOKEN")}`; // EnvTemplate
+Env.basic(user, pass); // EnvBasic: the whole value `Basic base64(user:pass)`
 ```
+
+`Env.template` and `Env.basic` are accepted only in a connector backend's `headers`; see [`Mcp` and `Http`](#mcp-and-http) for what each value compiles to.
 
 `Env.secret` reads a [project secret](/scarn/guides/secrets/) at run time: the worker's `.scarn/.env` (keyed by the secret name) first, then Scarn; never `process.env`. Scarn sends the value only if the secret is marked **Can be sent to workers** and the user whose worker claimed the run holds `secret-values:read`; otherwise the run fails with `SCARN_SECRET_WITHHELD`. A value in `.scarn/.env` needs neither. See [Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers). Only the secret's name is stored. It is always masked and has no `default`.
 
@@ -366,68 +372,49 @@ Artifact.link(target, { label }); // [label](artifact:...)
 
 See [Embedding and linking in a comment](/scarn/guides/steps/#embedding-and-linking-in-a-comment) for the marker rules and what each platform shows.
 
-### `defineMcp`
+### `defineConnector`
 
-`defineMcp`, from `@scarn/sdk/definitions/steps` or `@scarn/sdk`, defines an MCP server once with its environment variables and health checks. It is the only way to give a step an MCP server or an MCP health check. A step mounts the returned `McpHandle` under `mcps`; the key is the name the step runs it under.
+`defineConnector`, from `@scarn/sdk/connectors`, defines a connector once: what serves it (`backend`), how it signs in (`auth`), the values it reads on the worker, and its health checks. It is the only way to give a step an MCP server or an MCP health check. A step mounts the connector under `connectors`; the key is the name the step runs it under. See [Connectors](/scarn/guides/steps/#connectors) for examples and the credential order at run time.
 
 ```typescript
-function defineMcp(config: DefineMcpConfig): McpHandle;
+import { Auth, defineConnector, Mcp } from "@scarn/sdk/connectors";
 
-type DefineMcpConfig = (RefServer | LocalServer | RemoteServer) & {
-  env?: string[]; // worker variables the server needs
-  optionalEnv?: string[]; // worker variables passed through when set
-  vars?: Record<string, EnvEntry>; // the server's own variables, e.g. Env.secret("NAME")
-  healthChecks?: Record<string, McpCheckInput>;
-};
+export const tracker = defineConnector({
+  id: "tracker",
+  label: "Tracker",
+  description: "Read and file tickets in the internal tracker.",
+  backend: Mcp.remote("https://mcp.internal.example/tracker"),
+  auth: {
+    token: Auth.apiKey({
+      label: "API token",
+      fields: { token: { label: "Token", env: "TRACKER_TOKEN" } },
+      headers: { Authorization: "Bearer {token}" },
+    }),
+  },
+  healthChecks: { whoami: { tool: "whoami" } },
+});
+```
 
-type SharedFields = {
-  timeout?: { startup?: number; catalog?: number; execution?: number }; // milliseconds
-  codemode?: boolean; // Scarn defaults step servers to false
-  protocol?: "legacy" | "auto" | "2026-07-28";
-};
+| Field          | Type                                                | Required | Description                                                                                                                                                                                                          |
+| -------------- | --------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | `string`                                            | Yes      | Lowercase kebab-case, at most 63 characters. Names the project connector and its connection, and prefixes its tool steps' keys. A [catalog](/scarn/reference/connectors/) id fails push with `CONNECTOR_ID_RESERVED` |
+| `label`        | `string`                                            | Yes      | What people see in Settings → Connections; must not be empty                                                                                                                                                         |
+| `description`  | `string`                                            | Yes      | One line about what the connector does                                                                                                                                                                               |
+| `backend`      | `ConnectorBackend`                                  | Yes¹     | What serves it: [`Mcp.remote`, `Mcp.local`, `Mcp.ref` or `Http.api`](#mcp-and-http)                                                                                                                                  |
+| `auth`         | `Record<string, SignInMethod>`                      | No       | Sign-in methods keyed by method id, built with [`Auth`](#auth); the first is the one the connect dialog suggests. Leave it out when there is nothing to sign in to; an empty record is an error                      |
+| `options`      | `Record<string, { label; env?; default; choices }>` | No       | Fixed choices (value → label) a connection picks, used as `{name}` in `url`, `baseUrl` and `auth` header templates. `env` lets a machine pick a choice. Names are letters, digits and underscores                    |
+| `healthChecks` | `Record<string, McpCheckInput>`                     | No       | Checks on the connector's tools, keyed by check name; see below                                                                                                                                                      |
+| `tools`        | `McpToolCatalog`                                    | No       | A catalog from [`scarn mcp pull`](/scarn/reference/cli/#scarn-mcp-pull-server); gives the connector `tools.<tool>.step()` and typed `context.connectors` calls. Needs a `backend`                                    |
+| `apiHosts`     | `string[]`                                          | No       | Host names of the service's own REST API (e.g. `api.github.com`); a custom HTTP connection to one of them is pointed at this connector                                                                               |
 
-// A server defined in the repository's MCP config files, resolved by the
-// worker before launch, including from a host step's checkout.
-type RefServer = SharedFields & {
-  type: "ref";
-  name: string; // the server's name in the repository's MCP config
-  auth?: McpConnectionAuth;
-};
+¹ A connector without a `backend` can't be mounted on a step.
 
-// Authenticate the server with the project's managed connection.
-type McpConnectionAuth = { connection: string }; // the connection's name, e.g. "notion"
+`defineConnector` throws, listing every problem, on an invalid `id`, an empty `label`, an unknown option in a template, an `auth` method the backend can't use, `backend.headers` together with `auth`, two values compiling to the same variable name, `healthChecks` on an `Http.api` backend, `tools` without a `backend`, and `server`, the old name for `backend`. See [Migrating from `defineMcp`](#migrating-from-definemcp).
 
-// A subprocess server. `command` is [executable, ...args]; `name` labels errors.
-type LocalServer = SharedFields & {
-  type: "local";
-  name: string;
-  command: string[];
-  cwd?: string;
-  environment?: Record<string, string>; // every value written as {env:VAR}
-};
-
-// An HTTP server; `name` labels errors.
-type RemoteServer = SharedFields & {
-  type: "remote";
-  name: string;
-  url: string;
-  headers?: Record<string, string>; // every value {env:VAR}, optionally "Bearer {env:VAR}"
-  oauth?:
-    | {
-        client_id?: string;
-        client_secret?: string;
-        scope?: string;
-        callback_port?: number;
-        redirect_uri?: string;
-        auth_server_metadata_url?: string;
-      }
-    | false;
-  auth?: McpConnectionAuth;
-};
-
+```typescript
 // A tool check without `kind`, `mcp` or `name`, plus `enabled` (default: true).
 type McpCheckInput = {
-  tool: string; // bare tool name; the mcps key supplies the qualifier
+  tool: string; // bare tool name; the connectors key supplies the qualifier
   args?: Record<string, unknown>;
   severity?: "required" | "warn";
   timeoutSeconds?: number;
@@ -444,51 +431,109 @@ type McpCheckPatch = Partial<
 >;
 ```
 
-`defineMcp` throws on an empty `name`, an unknown `type` or field, a literal (non-`{env:VAR}`) `environment` or `headers` value, a check name that is empty or contains `.`, and a variable name that is invalid, declared twice, or reserved (`SCARN_*`), including one read by a `{env:VAR}` placeholder.
+Every connector method returns a new connector and leaves its receiver unchanged:
 
-`auth` authenticates a `ref` or `remote` server with one of the project's [MCP connections](/scarn/connections/). `connection` is the connection's name: lowercase letters, digits and hyphens, at most 63 characters. A `local` server can't have `auth`. With `auth`, `defineMcp` also throws on:
+| Method                       | Effect                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| `overrideCheck(name, patch)` | Patches a check with an `McpCheckPatch`; `args` is replaced whole                                 |
+| `disableCheck(name)`         | Turns a check off; wins over `overrideCheck` in either order                                      |
+| `enableCheck(name)`          | Turns a check on; the last of `enableCheck`/`disableCheck` wins                                   |
+| `addCheck(name, check)`      | Adds an `McpCheckInput` under a new name                                                          |
+| `disableAllChecks()`         | Turns off every check defined so far                                                              |
+| `withTools(catalog)`         | Binds a tool catalog, replacing any earlier one; the same as passing `tools` to `defineConnector` |
 
-- `env`, `optionalEnv` or `vars`;
-- on a `remote` server, a missing `url` (it is never filled in from the connection), a `url` that isn't an absolute `http(s)` URL or has a query string, fragment or credentials, and `headers` or `oauth`.
+A connector has no severity of its own: each check has its own `severity` (default `"required"`), changed for one step with `overrideCheck(name, { severity })`. `isConnector(value)` tells a connector from any other value, and `compileConnectors(connectors, stepKey)` compiles a step's `connectors` to the wire fields (`opencodeMcpJson` and health checks) the way `defineStep` does.
 
-`defineMcp` doesn't know which URL a connection has. When a run starts, Scarn checks each server's URL, resolved from the repository for a `ref`, against its connection's after normalizing scheme and host case, a default port and a trailing slash, and fails the run with `SCARN_MCP_CONNECTION_AUTH_INVALID` on a mismatch. A `ref` must resolve to a `remote` definition, whose own `headers` and `oauth` are dropped. See [Use the connection in a step](/scarn/connections/notion/#use-the-connection-in-a-step).
+#### `Mcp` and `Http`
 
-Every `{env:VAR}` in a `local` server's `command`, `cwd` or `environment`, or a `remote` server's `url` or `headers`, compiles to a required worker variable tagged with the server's `mcps` key, unless it is listed in `optionalEnv` or `vars`. See [Variables in inline servers](/scarn/guides/steps/#variables-in-inline-servers).
+The `backend` builders, from `@scarn/sdk/connectors`. Each checks its own fields when called; `defineConnector` checks the rest.
 
-`vars` gives a placeholder's variable a source other than a same-named worker variable: a project secret (`Env.secret`), a renamed worker variable (`Env.inherit`), or a non-secret value (`Env.value` or a literal). The rules match a step's `environment.vars`, except every entry applies to the agent only. The worker resolves `vars` for that server alone. A code step's own process never gets them; its MCP calls go through the worker. Read a value in your own code by declaring it on the step's `environment.vars` as well.
+| Builder                             | `type`       | Options                                                 | `auth` it can use |
+| ----------------------------------- | ------------ | ------------------------------------------------------- | ----------------- |
+| `Mcp.remote(url, options?)`         | `mcp-remote` | `headers`, `timeout`, `protocol`, `codemode`            | `oauth`, `apiKey` |
+| `Mcp.local(command, options?)`      | `mcp-local`  | `environment`, `cwd`, `timeout`, `protocol`, `codemode` | None              |
+| `Mcp.ref(name, options?)`           | `mcp-ref`    | `timeout`, `protocol`, `codemode`, `disabled`           | `oauth`           |
+| `Http.api({ baseUrl, operations })` | `http-api`   | None                                                    | `apiKey`          |
 
-Every `McpHandle` method returns a new handle and leaves its receiver unchanged:
+- `url` (`Mcp.remote`) and `baseUrl` (`Http.api`) may use `{option}` templates. `command` is `[executable, ...args]`, resolved inside the step's runtime. `name` (`Mcp.ref`) is the server's name in the repository's MCP config, looked up as described in [Referencing a server from your repository](/scarn/guides/steps/#referencing-a-server-from-your-repository).
+- `timeout` is `{ startup?, catalog?, execution? }` in milliseconds. `codemode` defaults to `false` for step servers. `protocol` is `"legacy" | "auto" | "2026-07-28"`.
+- `Http.api` serves a REST API as MCP tools through the relay. `operations` is usually generated; see [HTTP APIs](/scarn/connections/http-apis/).
 
-| Method                       | Returns     | Effect                                                            |
-| ---------------------------- | ----------- | ----------------------------------------------------------------- |
-| `overrideCheck(name, patch)` | `McpHandle` | Patches a check with an `McpCheckPatch`; `args` is replaced whole |
-| `disableCheck(name)`         | `McpHandle` | Turns a check off; wins over `overrideCheck` in either order      |
-| `enableCheck(name)`          | `McpHandle` | Turns a check on; the last of `enableCheck`/`disableCheck` wins   |
-| `addCheck(name, check)`      | `McpHandle` | Adds an `McpCheckInput` under a new name                          |
-| `disableAllChecks()`         | `McpHandle` | Turns off every check defined so far                              |
+`environment` and `headers` values are written inline with [`Env`](#env), never as raw `{env:VAR}` or `{basic:A:B}` strings, `{{input.…}}` tokens or `applies`:
 
-`name` is typed from the handle's check names. A server has no severity of its own: each check has its own `severity` (default `"required"`), changed for one step with `overrideCheck(name, { severity })`. A handle also exposes its state as readonly fields: `type`, `name`, `server` (the OpenCode fields), `env`, `optionalEnv`, `vars` (in the wire shape), `checks` and `overrides` (the builder calls, in order). `isMcpHandle(value)` tells a handle from any other value, and `compileMcps(mcps, stepKey)` compiles a record of handles to the wire fields (`opencodeMcpJson`, health checks and env entries) the way `defineStep` does.
+| Where         | Accepts                                                                   | Variable name it compiles to                                                                                                              |
+| ------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `environment` | A string, `Env.value`, `Env.inherit`, `Env.secret`                        | The `environment` key                                                                                                                     |
+| `headers`     | The same, plus `Env.template` and `Env.basic`; `Env.inherit` needs `from` | `Env.secret`: its secret name. `Env.inherit`: its `from`. A literal or `Env.value`: the header name (`Notion-Version` → `NOTION_VERSION`) |
 
-See [MCP servers](/scarn/guides/steps/#mcp-servers) for examples of each type, where refs are looked up, how checks are named and serialized, check severity, and what happens when a variable is missing, and [Secrets](/scarn/guides/steps/#secrets) for where the real values live.
+Inside `Env.template`, literal text becomes `<HEADER>_TEXT_n`, except a leading `Bearer `, `Basic ` or `Token `, which stays literal. `Env.basic` value parts become `<HEADER>_USER` and `<HEADER>_PASS`. Every variable is required unless it is `Env.inherit({ optional: true })`. A constant on a credential-looking name needs `Env.value({ value, unsafeAllowStatic: true })`.
+
+#### `Auth`
+
+The sign-in method builders, from `@scarn/sdk/connectors`:
+
+```typescript
+Auth.oauth(opts?: {
+  label?: string;
+  scopes?: string[];
+  client?: { id: string; redirectUri?: string }; // a supplied OAuth client
+}): OAuthSignInMethod;
+
+Auth.apiKey(opts: {
+  label: string;
+  fields: Record<string, { label: string; env: string }>; // env: the machine's own key
+  headers: Record<string, string>; // header → template over {field} and {option} names
+}): ApiKeySignInMethod;
+```
+
+- Every `apiKey` field must be used by a header, and its `env` must be unique in the method. A machine that sets every field's `env` in `.scarn/.env` or its environment uses its own key instead of the connection; see [Credentials at run time](/scarn/guides/steps/#credentials-at-run-time).
+- A project connector can be connected with its first `oauth` method only. A supplied `client` works only from [`scarn connections connect`](/scarn/reference/cli/#scarn-connections).
+- There is no `none` method: leave `auth` out instead.
+
+#### Migrating from `defineMcp`
+
+`defineMcp` and a step's `mcps` are gone; defining a step with `mcps` throws. Rewrite each server as a connector:
+
+| `defineMcp`                                             | `defineConnector`                                                                                  |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `defineMcp({ type: "remote", name, url, headers })`     | `defineConnector({ id, label, description, backend: Mcp.remote(url, { headers }) })`               |
+| `type: "local", command, environment, cwd`              | `backend: Mcp.local(command, { environment, cwd })`                                                |
+| `type: "ref", name`                                     | `backend: Mcp.ref(name)`                                                                           |
+| `name`                                                  | `id` (plus a `label` and `description`)                                                            |
+| `"{env:X}"` with `vars: { X: Env.secret("X") }`         | `Env.secret("X")` inline                                                                           |
+| `"{env:X}"` read from the worker (`env`, `optionalEnv`) | `Env.inherit({ secret: true })`, or `Env.inherit({ optional: true })`; in a header add `from: "X"` |
+| `"Bearer {env:X}"`                                      | ``Env.template`Bearer ${Env.secret("X")}` ``                                                       |
+| `"Basic {basic:A:B}"`                                   | `Env.basic(Env.inherit({ from: "A" }), Env.secret("B"))`                                           |
+| `auth: { connection: "notion" }`                        | `id: "notion"` with `auth: { oauth: Auth.oauth() }` or `Auth.apiKey(...)`                          |
+| `.withTools(catalog)`                                   | `tools: catalog` (or `.withTools(catalog)`)                                                        |
+| `handle.tools.x.step()`                                 | `connector.tools.x.step()`                                                                         |
+| `mcps: { … }` on a step                                 | `connectors: { … }`                                                                                |
+| `context.mcp`, `createFakeMcpClients`, `McpClients`     | `context.connectors`, `createFakeConnectorClients`, `ConnectorClients`                             |
+| `isMcpHandle`, `compileMcps`                            | `isConnector`, `compileConnectors`                                                                 |
+| A catalog connector's `server`, `methods`, `http`       | `backend`, `auth`, `Http.api`                                                                      |
+
+:::caution[Variable names can change]
+A header's variable is now named after its `Env.*` source. The GitHub library connector with `Env.secret("ACME_GITHUB_PAT")` reads `ACME_GITHUB_PAT` (it read `GITHUB_TOKEN`), and the Jira one with a literal email reads `AUTHORIZATION_USER` (it read `JIRA_EMAIL`). `Env.inherit` without `from` still defaults to `GITHUB_TOKEN`, `JIRA_EMAIL` and `JIRA_API_TOKEN`.
+:::
 
 ### `@scarn/sdk/connectors`
 
-`@scarn/sdk/connectors` exports a ready-made `McpHandle` for each service in the [connector catalog](/scarn/reference/connectors/): `airtable`, `atlassian`, `cloudflareObservability`, `datadog`, `discord`, `github`, `gitlab`, `googleDocs`, `googleSheets`, `googleSlides`, `grafana`, `healthchecks`, `linear`, `neon`, `netlify`, `notion`, `pagerduty`, `playwright`, `posthog`, `sentry`, `slack`, `stripe`, `supabase` and `vercel`. Mount one in a step's `mcps` like any other handle:
+`@scarn/sdk/connectors` exports `defineConnector`, `Mcp`, `Http` and `Auth`, and a ready-made connector for each service in the [connector catalog](/scarn/reference/connectors/): `airtable`, `atlassian`, `cloudflareObservability`, `datadog`, `discord`, `github`, `gitlab`, `googleDocs`, `googleSheets`, `googleSlides`, `grafana`, `healthchecks`, `linear`, `neon`, `netlify`, `notion`, `pagerduty`, `playwright`, `posthog`, `sentry`, `slack`, `stripe`, `supabase` and `vercel`. Mount one in a step's `connectors` like your own:
 
 ```typescript
 import { datadog } from "@scarn/sdk/connectors";
 
 defineStep({
   // …
-  mcps: { datadog },
+  connectors: { datadog },
 });
 ```
 
-A handle carries the connector's tool catalog and, when the service signs in, `auth: { connection: "<id>" }`, so the step uses the project's connection; a machine whose `.scarn/.env` holds its own key uses that instead. It also exports `listConnectors()`, `connectorById(id)` and `CONNECTORS`, the catalog itself. See [Connectors](/scarn/reference/connectors/).
+A catalog connector carries its tool catalog and its sign-in methods, so the step uses the project's connection, or a machine's own key when its `.scarn/.env` holds one. It also exports `listConnectors()`, `connectorById(id)` and `CONNECTORS`, the catalog itself. See [Connectors](/scarn/reference/connectors/).
 
 ### `healthChecks`
 
-A step's own checks: `cli` checks and `tool` checks on plugin, standalone and built-in tools. MCP checks are declared on the server, in [`defineMcp`](#definemcp)'s `healthChecks`; a step check has no `mcp` field.
+A step's own checks: `cli` checks and `tool` checks on plugin, standalone and built-in tools. MCP checks are declared on the connector, in [`defineConnector`](#defineconnector)'s `healthChecks`; a step check has no `mcp` field.
 
 ```typescript
 type StepHealthCheck = StepToolHealthCheck | CliHealthCheck;
@@ -513,7 +558,7 @@ type CliHealthCheck = Shared & {
 };
 ```
 
-The schema is `stepHealthChecksInputSchema` from `@scarn/sdk/health-checks`. The stored wire shape (`healthChecksSchema`) also allows `mcp` on a tool check: that is what `defineMcp` checks compile to.
+The schema is `stepHealthChecksInputSchema` from `@scarn/sdk/health-checks`. The stored wire shape (`healthChecksSchema`) also allows `mcp` on a tool check: that is what a connector's `healthChecks` compile to.
 
 Every check runs in parallel by default, each in its own lane. Give two or more checks the same `serialGroup` to force them to run one at a time, in declaration order, against each other — while still running concurrently with every other check/group. `required` checks all run before any `warn` check; the first `required` failure stops every check that hasn't started yet, but one already in flight still finishes and reports its real outcome.
 
@@ -629,7 +674,7 @@ export const frontend = defineEnvironment({
 | `runtime`     | `RuntimeSpec`              | No       | Where steps run; see [`Runtime`](#runtime). Omitted means [repository discovery](/scarn/guides/environments/#defaults) |
 | `vars`        | `Record<string, EnvEntry>` | No       | Variables, as [`Env`](#env) entries. A record only: no function form and no `{{input.…}}` templates                    |
 
-It returns an `EnvironmentHandle`. Pass it as a step's `environment` instead of the name: the stored step is the same, but the prompt's `env` is typed from the handle's non-secret `vars`, and a host runtime on a `codeStep()` throws when the step is defined. An environment has no `branch`; set the step's [`repo` `baseBranch`](#repo) instead. `defineEnvironment` itself throws on an invalid name, a static secret, `setup` variables on `Runtime.host()`, or `connectors`, which environments no longer take (mount a [connector](#scarnsdkconnectors) in the step's `mcps` instead).
+It returns an `EnvironmentHandle`. Pass it as a step's `environment` instead of the name: the stored step is the same, but the prompt's `env` is typed from the handle's non-secret `vars`, and a host runtime on a `codeStep()` throws when the step is defined. An environment has no `branch`; set the step's [`repo` `baseBranch`](#repo) instead. `defineEnvironment` itself throws on an invalid name, a static secret, `setup` variables on `Runtime.host()`, or `connectors`, which environments no longer take (mount a [connector](#defineconnector) in the step's `connectors` instead).
 
 See [Environments](/scarn/guides/environments/#use-a-named-environment) for the guide.
 
@@ -693,7 +738,7 @@ export const sumScores = codeStep({
 | `fn`           | `(input, context: CodeStepContext) => result \| Promise<result>`                                                                                                           | Yes      | The step's implementation; may be inline. The worker imports the module and finds the step by `key`, so export the step by name. See [Code steps](/scarn/guides/steps/#code-steps)                                                                                                                |
 | `inputSchema`  | `ZodType`                                                                                                                                                                  | No       | Zod schema for `fn`'s input                                                                                                                                                                                                                                                                       |
 | `resultSchema` | `ZodType`                                                                                                                                                                  | No       | Zod schema for `fn`'s return value                                                                                                                                                                                                                                                                |
-| `mcps`         | `Record<string, McpHandle>`                                                                                                                                                | No       | MCP servers `fn` calls through `context.mcp`, keyed by server key. Their `defineMcp` health checks run before `fn`. See [Calling MCP tools from a code step](/scarn/guides/steps/#calling-mcp-tools-from-a-code-step)                                                                             |
+| `connectors`   | `Record<string, Connector>`                                                                                                                                                | No       | Connectors `fn` calls through `context.connectors`, keyed by the step's name for each. Their health checks run before `fn`. See [Calling connector tools from a code step](/scarn/guides/steps/#calling-connector-tools-from-a-code-step)                                                         |
 | `errors`       | `string[]`                                                                                                                                                                 | No       | Error names the step can fail with; a pipeline can `.retry`/`.catch` them by name. Fail with one through `StepError` or `context.fail`                                                                                                                                                            |
 | `retry`        | `{ on: string[]; maxAttempts: number }[]`                                                                                                                                  | No       | As `defineStep`'s `retry`: how a standalone Task of this step retries                                                                                                                                                                                                                             |
 | `concurrency`  | As `defineStep`'s                                                                                                                                                          | No       | As `defineStep`'s `concurrency`                                                                                                                                                                                                                                                                   |
@@ -704,31 +749,31 @@ export const sumScores = codeStep({
 
 `CodeStepContext` has:
 
-| Field          | Type                                     | Description                                                                                                                                                                                                                                                                                      |
-| -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `artifactsDir` | `string`                                 | The absolute path of the step's artifacts folder, which already exists. Write a file there and return `Artifact.path(<relative path>)` in a [`z.artifact`](#zartifactoptions) field. The worker checks that the path stays inside the folder, exists, is non-empty and has an accepted extension |
-| `fail`         | `(name, message, options?) => never`     | Throws a [`StepError`](#steperror). `name` is typed as a built-in error or one of the step's `errors`                                                                                                                                                                                            |
-| `mcp`          | [`McpClients<typeof mcps>`](#mcpclients) | Only when the step declares `mcps`: one client per server key                                                                                                                                                                                                                                    |
-| `workItems`    | [`WorkItemsClient`](#workitemsclient)    | Only when the step has `Features.workItems.read`, `create` or `update` on `project`                                                                                                                                                                                                              |
-| `store`        | [`StoreClient`](#storeclient)            | Only when the step has a `Features.store.read` or `write` grant                                                                                                                                                                                                                                  |
-| `files`        | [`FilesClient`](#filesclient)            | Only when the step has a `Features.files.read`, `write` or `delete` grant                                                                                                                                                                                                                        |
+| Field          | Type                                                       | Description                                                                                                                                                                                                                                                                                      |
+| -------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `artifactsDir` | `string`                                                   | The absolute path of the step's artifacts folder, which already exists. Write a file there and return `Artifact.path(<relative path>)` in a [`z.artifact`](#zartifactoptions) field. The worker checks that the path stays inside the folder, exists, is non-empty and has an accepted extension |
+| `fail`         | `(name, message, options?) => never`                       | Throws a [`StepError`](#steperror). `name` is typed as a built-in error or one of the step's `errors`                                                                                                                                                                                            |
+| `connectors`   | [`ConnectorClients<typeof connectors>`](#connectorclients) | Only when the step declares `connectors`: one client per key                                                                                                                                                                                                                                     |
+| `workItems`    | [`WorkItemsClient`](#workitemsclient)                      | Only when the step has `Features.workItems.read`, `create` or `update` on `project`                                                                                                                                                                                                              |
+| `store`        | [`StoreClient`](#storeclient)                              | Only when the step has a `Features.store.read` or `write` grant                                                                                                                                                                                                                                  |
+| `files`        | [`FilesClient`](#filesclient)                              | Only when the step has a `Features.files.read`, `write` or `delete` grant                                                                                                                                                                                                                        |
 
-### `McpClients`
+### `ConnectorClients`
 
-`context.mcp` of a code step with `mcps`. For each server key, an `McpClient` with:
+`context.connectors` of a code step with `connectors`. For each key, a `ConnectorClient` with:
 
-| Member                            | Returns                         | Description                                                                                                                                                |
-| --------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<tool>(args, options?)`          | `Promise<McpToolStepResult<T>>` | One method per tool of the catalog bound with `withTools`. `args` is `McpToolArgs<T>`, parsed with the tool's input schema; the result is as for `.step()` |
-| `call(toolName, args?, options?)` | `Promise<McpToolContentResult>` | Untyped call to any tool on the server. A catalog tool keyed `call` is only reachable this way                                                             |
+| Member                            | Returns                         | Description                                                                                                                                             |
+| --------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<tool>(args, options?)`          | `Promise<McpToolStepResult<T>>` | One method per tool of the connector's `tools` catalog. `args` is `McpToolArgs<T>`, parsed with the tool's input schema; the result is as for `.step()` |
+| `call(toolName, args?, options?)` | `Promise<McpToolContentResult>` | Untyped call to any tool on the connector. A catalog tool keyed `call` is only reachable this way                                                       |
 
 `options` is `McpCallOptions`: `{ timeoutMs?: number; signal?: AbortSignal }`. The worker also applies the server's `timeout.execution` and a 10-minute cap.
 
-`createCodeStepMcpClient(handles, { env?, fetch? })` builds the real clients; `codeStep` calls it for you. Outside a run every call throws `McpUnavailableError` (`no_bridge`).
+`createCodeStepMcpClient(connectors, { env?, fetch? })` builds the real clients; `codeStep` calls it for you. Outside a run every call throws `McpUnavailableError` (`no_bridge`).
 
-### `createFakeMcpClients(handles, fakes?)`
+### `createFakeConnectorClients(connectors, fakes?)`
 
-Returns `McpClients` for unit-testing `fn`, typed from the handles' catalogs. `fakes` is `FakeMcpClients<typeof handles>`: per server key, a function per catalog tool that gets the parsed arguments and returns the tool's result, plus an optional `call(toolName, args)` fake for the untyped call. Arguments and results are validated as by the real client. A tool with no fake throws `McpUnavailableError` (`no_fake`). See [Testing with fake clients](/scarn/guides/steps/#testing-with-fake-clients).
+Returns `ConnectorClients` for unit-testing `fn`, typed from the connectors' catalogs. `fakes` is `FakeConnectorClients<typeof connectors>`: per key, a function per catalog tool that gets the parsed arguments and returns the tool's result, plus an optional `call(toolName, args)` fake for the untyped call. Arguments and results are validated as by the real client. A tool with no fake throws `McpUnavailableError` (`no_fake`). See [Testing with fake clients](/scarn/guides/steps/#testing-with-fake-clients).
 
 ### `WorkItemsClient`
 
@@ -850,7 +895,7 @@ Returns a `FilesClient` for unit-testing `fn`, typed from the same `features` ar
 | `isStepError(value)`                | `true` for any `StepError`, including one from another copy of the SDK (checked by brand) |
 | `StepErrorOptions`                  | `{ code?: string; cause?: unknown }`                                                      |
 
-The errors `context.mcp` calls throw are `StepError`s with built-in names:
+The errors `context.connectors` calls throw are `StepError`s with built-in names:
 
 | Class                   | `name`                   | Extra fields                                                                                                                                                                |
 | ----------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -860,7 +905,7 @@ The errors `context.mcp` calls throw are `StepError`s with built-in names:
 | `McpOutputInvalidError` | `Scarn.McpOutputInvalid` |                                                                                                                                                                             |
 | `McpTimeoutError`       | `Scarn.Timeout`          |                                                                                                                                                                             |
 
-The classes and functions in this section are exported from both `@scarn/sdk/definitions/steps` and `@scarn/sdk/pipelines`. The fake-client types other than `FakeMcpClients` (`FakeMcpClient`, `FakeMcpTool`, `FakeMcpCall`) and `McpToolMethod`/`McpUntypedCall` are exported from `@scarn/sdk/definitions/steps` only.
+The classes and functions in this section are exported from both `@scarn/sdk/definitions/steps` and `@scarn/sdk/pipelines`. The fake-client types other than `FakeConnectorClients` (`FakeConnectorClient`, `FakeMcpTool`, `FakeMcpCall`) and `McpToolMethod`/`McpUntypedCall` are exported from `@scarn/sdk/definitions/steps` only.
 
 ---
 

@@ -186,7 +186,7 @@ describe("pushConnectionReport URL checks", () => {
       server({ url: "https://mcp.notion.test/mcp" }),
     ]);
     expect(problems).toEqual([
-      `Step "read" MCP server "docs" uses the project's Notion connection (auth: { connection: "notion" }), ` +
+      `Step "read" MCP server "docs" uses the project's Notion connection ("notion"), ` +
         `but its URL is not the connection's. Point it at ${NOTION_URL}.`,
     ]);
   });
@@ -233,7 +233,7 @@ describe("pushConnectionReport URL checks", () => {
     expect(result.problems).toEqual([]);
     expect(result.warnings).toEqual([
       `Step "read" MCP server "docs" points at the project's Notion connection (${NOTION_URL}) but has no auth, ` +
-        `so it won't use the connection's credentials. Add auth: { connection: "notion" } to it.`,
+        `so it won't use the connection's credentials. Add the catalog connector notion (from "@scarn/sdk/connectors") to the step's connectors instead.`,
     ]);
   });
 

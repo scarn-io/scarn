@@ -187,7 +187,9 @@ export function ConnectionDialog({
                 </Button>
               ))
             ) : (
-              <Alert severity="info">Not available on this server</Alert>
+              <Alert severity="info">
+                {capability?.unavailableText ?? "Not available on this server"}
+              </Alert>
             )}
             <Button color="inherit" onClick={onBack}>
               Back

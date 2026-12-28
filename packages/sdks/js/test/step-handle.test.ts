@@ -387,10 +387,20 @@ export const shout = codeStep({
     const builderDir = writeStepsModule();
     const bodies: Array<Record<string, unknown>> = [];
     globalThis.fetch = (async (input: Request) => {
-      if (input.method === "PUT") {
+      const connectors = input.url.endsWith("/connectors");
+      if (input.method === "PUT" && !connectors) {
         bodies.push((await input.clone().json()) as Record<string, unknown>);
       }
-      return new Response(JSON.stringify({ id: "x" }), {
+      const answer = connectors
+        ? {
+            published: [],
+            created: [],
+            unchanged: [],
+            orphaned: [],
+            reconnectRequired: [],
+          }
+        : { id: "x" };
+      return new Response(JSON.stringify(answer), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });

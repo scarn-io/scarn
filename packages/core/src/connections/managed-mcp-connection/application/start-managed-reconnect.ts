@@ -15,11 +15,23 @@ import type { ManagedGrantCrypto } from "./managed-grant-crypto";
 import type { ManagedOAuthAttemptRepo } from "./managed-oauth-attempt-repo";
 import type { ManagedOAuthClientRegistry } from "./managed-oauth-client-registry";
 import type { ManagedOAuthGrantRepo } from "./managed-oauth-grant-repo";
-import { oauthServerScopesOf } from "../domain/managed-connection-server";
+import {
+  oauthServerScopesOf,
+  type ManagedMcpConnectionServer,
+} from "../domain/managed-connection-server";
+import {
+  redefineManagedConnection,
+  type ManagedConnectionEntity,
+} from "../domain/managed-connection-entity";
 import {
   managedOAuthTargetOf,
+  sameManagedConnectionTarget,
   type ManagedOAuthProviders,
 } from "./managed-oauth-providers";
+import {
+  projectConnectorReconnectServer,
+  type ProjectConnectorOAuthDeps,
+} from "./start-project-connector-connection";
 import {
   cancelOpenManagedOAuthAttempts,
   openManagedOAuthAttempt,
@@ -46,6 +58,29 @@ type StartManagedReconnectDeps = {
   managedOAuthProviders: ManagedOAuthProviders;
   managedOAuthClientRegistry: ManagedOAuthClientRegistry;
   timeProvider: TimeProvider;
+} & Partial<ProjectConnectorOAuthDeps>;
+
+/**
+ * The server a reconnect signs in to: for a `reconnect_required` OAuth
+ * connection made from a project connector, the connector's current
+ * definition (so reconnecting approves it); else the stored one.
+ */
+const reconnectServerOf = async (
+  connection: ManagedConnectionEntity,
+  deps: StartManagedReconnectDeps,
+): Promise<ManagedMcpConnectionServer | null> => {
+  if (
+    connection.state !== "reconnect_required" ||
+    connection.isKeyConnection ||
+    deps.projectConnectorRepo === undefined ||
+    deps.managedMcpServerProber === undefined
+  ) {
+    return null;
+  }
+  return await projectConnectorReconnectServer(connection, {
+    projectConnectorRepo: deps.projectConnectorRepo,
+    managedMcpServerProber: deps.managedMcpServerProber,
+  });
 };
 
 /**
@@ -54,7 +89,10 @@ type StartManagedReconnectDeps = {
  * the callback stores is confirmed (decision 5). A reconnect already in
  * flight is replaced, and a lapsed candidate is expired first; a connection
  * with an unconfirmed candidate, or without a grant, is
- * `MANAGED_CONNECTION_STATE_CONFLICT` (409). Requires `secrets:write`.
+ * `MANAGED_CONNECTION_STATE_CONFLICT` (409). A `reconnect_required`
+ * connection made from a project connector still in the project's code
+ * signs in to the connector's current definition, run through the custom
+ * flow again, and stores it. Requires `secrets:write`.
  */
 export const startManagedReconnect = async <B extends ManagedOAuthStartBinding>(
   input: StartManagedReconnectInput<B>,
@@ -68,7 +106,16 @@ export const startManagedReconnect = async <B extends ManagedOAuthStartBinding>(
   if (!target) {
     throw managedConnectionNotFound(input.connectionId);
   }
-  const oauthTarget = managedOAuthTargetOf(target);
+  const redefined = await reconnectServerOf(target, deps);
+  const oauthTarget = managedOAuthTargetOf(
+    redefined === null
+      ? target
+      : {
+          server: redefined,
+          preset: target.preset,
+          optionChoices: target.optionChoices,
+        },
+  );
   const prepared = prepareManagedOAuthBinding(
     input.binding,
     { name: target.name, server: oauthTarget.server },
@@ -99,7 +146,12 @@ export const startManagedReconnect = async <B extends ManagedOAuthStartBinding>(
     const current =
       (await expireLapsedManagedConnection(existing, now, deps, tx))
         ?.connection ?? existing;
-    const connection = current.startReconnect(now);
+    const from =
+      redefined !== null &&
+      !sameManagedConnectionTarget(managedOAuthTargetOf(current), oauthTarget)
+        ? redefineManagedConnection(current, oauthTarget.server, now)
+        : current;
+    const connection = from.startReconnect(now);
     if (
       !(await deps.managedConnectionRepo.saveIfVersion(
         connection,

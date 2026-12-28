@@ -123,7 +123,7 @@ describe("buildLocalStepCatalog", () => {
     const fix = codeStep({
       key: "fix",
       name: "Fix",
-      mcps: { playwright },
+      connectors: { playwright },
       fn: () => ({}),
     });
 

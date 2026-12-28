@@ -5,9 +5,9 @@
   connectors the SDK, API and worker know. Used by reference/connectors.mdx.
 */
 import {
+  connectorSignInMethods,
   isSetOnEachMachine,
   listConnectors,
-  offeredSignInMethods,
   type SignInMethod,
 } from "@scarn/sdk/connectors";
 
@@ -16,7 +16,6 @@ const connectors = listConnectors().sort((a, b) => a.id.localeCompare(b.id));
 const METHOD_TYPE_LABELS: Record<SignInMethod["type"], string> = {
   oauth: "OAuth",
   apiKey: "API key",
-  none: "None",
 };
 
 const methodLabel = (method: SignInMethod): string =>
@@ -45,7 +44,7 @@ const methodLabel = (method: SignInMethod): string =>
                 "Set on each machine"
               ) : (
                 <ul>
-                  {offeredSignInMethods(connector).map(([, method]) => (
+                  {connectorSignInMethods(connector).map(([, method]) => (
                     <li>{methodLabel(method)}</li>
                   ))}
                 </ul>

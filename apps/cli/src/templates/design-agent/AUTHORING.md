@@ -117,8 +117,8 @@ Adapting `investigateAndReproduce` to what the agent can reach:
   exactly how to obtain credentials (a named tool, named env vars, or a
   documented test account), and if it cannot, it must report auth as blocked
   rather than guess.
-- **No reachable app.** There is no trace. Remove the Playwright `defineMcp`
-  and its `mcps` entry, `APP_URL`, the `appUrl` arg and the browser procedure;
+- **No reachable app.** There is no trace. Remove the Playwright connector
+  and its `connectors` entry, `APP_URL`, the `appUrl` arg and the browser procedure;
   have it reproduce from the code, the tests and the other tools, and remove
   `reproVideo`, `reportReproduction` and its chain, and the first route of
   `investigateAndReproduce`'s chain, leaving the confidence check that goes
@@ -126,13 +126,14 @@ Adapting `investigateAndReproduce` to what the agent can reach:
   above 0.8 for this case (a code path the evidence pins down, a test it could
   run), or nothing will ever reach `failingTest`.
 - **Other tools the user picked** (a read-only database, logs, an internal
-  API). Define each once with `defineMcp` next to `playwright`, mount it in
-  the `mcps` of every step that uses it, and name in the prompt what it is
-  for and when to use it.
+  API). Define each once with `defineConnector` in `connectors.ts`, mount it
+  in the `connectors` of every step that uses it, and name in the prompt what
+  it is for and when to use it. Write its credentials inline as
+  `Env.secret("NAME")` unless the user says they're machine-only.
 - **Off-limits systems.** Write what must never be touched into every step's
   prompt, not just this one.
 
-Health checks, per §10's rules: every `defineMcp` gets a `tool` check calling
+Health checks, per §10's rules: every connector gets a `tool` check calling
 the tool the user chose. Keep a server's checks `required` when the step
 cannot work without it, and set its checks to `warn` when it only helps;
 change a check for one step with the builder, never by copying the server.

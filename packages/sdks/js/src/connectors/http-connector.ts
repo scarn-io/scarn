@@ -1,43 +1,40 @@
 /**
- * Catalog HTTP connectors (plan decision 15): a connector whose server is a
- * REST API described by `HttpOperation`s, served as MCP by the relay. Its
- * `baseUrl` may use `{option}` templates like a remote server's URL; each
- * filled URL is the connection's `resource`.
+ * Catalog HTTP connectors (plan decision 15): a connector whose backend is
+ * an `Http.api` REST API described by `HttpOperation`s, served as MCP by the
+ * relay. Its `baseUrl` may use `{option}` templates like a remote server's
+ * URL; each filled URL is the connection's `resource`.
  */
-import { httpOperationsProblems, type HttpOperation } from "./http-operations";
+import type { HttpApiBackend } from "./backend";
+import { httpOperationsProblems } from "./http-operations";
 import { httpBaseUrlProblems } from "./http-urls";
 
-/** The `http` connector server: a base URL (may use `{option}` templates) and its operations. */
-export type HttpConnectorServer = {
-  readonly type: "http";
-  readonly baseUrl: string;
-  readonly operations: readonly HttpOperation[];
-};
-
 type HttpConnectorMethod =
-  | { readonly type: "oauth" | "none" }
+  | { readonly type: "oauth" }
   | {
       readonly type: "apiKey";
       readonly headers: Readonly<Record<string, string>>;
     };
 
 /**
- * Problems specific to an `http` server: every method must be `apiKey`
- * (OAuth comes in phase 5), each filled base URL must be a public `https`
- * URL, and the operations must be valid without declaring a header any
- * method sets. `baseUrls` are the base URL under every option combination.
+ * Problems specific to an `http-api` backend: every `auth` method must be
+ * `apiKey` (OAuth comes in phase 5), each filled base URL must be a public
+ * `https` URL, and the operations must be valid without declaring a header
+ * any method sets. `baseUrls` are the base URL under every option combination.
  */
-export function httpConnectorServerProblems(input: {
-  readonly server: HttpConnectorServer;
-  readonly methods: Readonly<Record<string, HttpConnectorMethod>>;
+export function httpApiBackendProblems(input: {
+  readonly backend: Pick<HttpApiBackend, "baseUrl" | "operations">;
+  readonly auth: Readonly<Record<string, HttpConnectorMethod>>;
   readonly baseUrls: readonly string[];
+  /** The field the backend is written under, prefixing each problem. */
+  readonly at?: string;
 }): string[] {
+  const at = input.at ?? "backend";
   const problems: string[] = [];
   const reservedHeaders = new Set<string>();
-  for (const [id, method] of Object.entries(input.methods)) {
+  for (const [id, method] of Object.entries(input.auth)) {
     if (method.type !== "apiKey") {
       problems.push(
-        `methods.${id}: an http server signs in with apiKey only for now`,
+        `auth.${id}: an http server signs in with apiKey only for now`,
       );
       continue;
     }
@@ -47,13 +44,13 @@ export function httpConnectorServerProblems(input: {
   }
   for (const url of input.baseUrls) {
     for (const problem of httpBaseUrlProblems(url)) {
-      problems.push(`server.baseUrl: ${problem}`);
+      problems.push(`${at}.baseUrl: ${problem}`);
     }
   }
-  for (const problem of httpOperationsProblems(input.server.operations, {
+  for (const problem of httpOperationsProblems(input.backend.operations, {
     reservedHeaders: [...reservedHeaders],
   })) {
-    problems.push(`server.${problem}`);
+    problems.push(`${at}.${problem}`);
   }
   return problems;
 }

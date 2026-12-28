@@ -19,7 +19,7 @@ import { isV3BaseBranchTemplate } from "./task-execution-config-stored-v3-base-b
  *
  * v3 and v4 inline environments could turn on catalog connectors by id
  * (`connectors`); v5 has none (a step mounts a connector's handle from
- * `@scarn/sdk/connectors` in its `mcps`), and a v3/v4 row's connectors are
+ * `@scarn/sdk/connectors` in its `connectors`), and a v3/v4 row's connectors are
  * dropped on read (`task-execution-config-dropped-connectors.ts` names them
  * for a warning).
  */

@@ -1,3 +1,4 @@
+import { Http } from "../backend";
 import { defineConnector } from "../define-connector";
 import { discordTools } from "../tools/discord.tools";
 import { operations } from "./discord.operations";
@@ -15,13 +16,9 @@ export const discordConnector = defineConnector({
   label: "Discord",
   description:
     "Read Discord channels, threads and messages as a bot, and send messages and thread replies.",
-  server: {
-    type: "http",
-    baseUrl: "https://discord.com/api/v10",
-    operations,
-  },
+  backend: Http.api({ baseUrl: "https://discord.com/api/v10", operations }),
   apiHosts: ["discord.com"],
-  methods: {
+  auth: {
     bot: {
       type: "apiKey",
       label: "Bot token",

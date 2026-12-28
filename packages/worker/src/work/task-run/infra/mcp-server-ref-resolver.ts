@@ -1,6 +1,7 @@
 import type { ManagedConnectionName } from "@scarn/sdk/managed-connections";
 import {
   collectEnvPlaceholderNames,
+  type McpMachineKey,
   type OpenCodeMcpRefConfig,
   type OpenCodeMcpServers,
   type ResolvedOpenCodeMcpServerConfig,
@@ -24,7 +25,7 @@ import type {
  *     dropped. A ref never reaches OpenCode. One that matches nothing throws
  *     {@link McpServerRefNotFoundError}.
  *   - Inline `local`/`remote` entries pass through without their Scarn-only
- *     `workerVars` and `auth`.
+ *     `workerVars`, `auth` and `machineKeys` (kept on its `connectionAuth`).
  *   - An entry with `auth: { connection }` must resolve to a `remote`
  *     ({@link McpConnectionAuthNotRemoteError}). Its definition's `headers`
  *     and `oauth` are dropped, so neither the repository's credentials nor
@@ -75,7 +76,7 @@ export class McpServerRefNotFoundError extends Error {
         (searched.length > 0 ? searched.join(", ") : "no files") +
         "." +
         skippedNote +
-        ' Define it in one of these files at the repository root, or declare it inline with defineMcp({ type: "local" | "remote" }).',
+        " Define it in one of these files at the repository root, or declare it with defineConnector({ backend: Mcp.local(...) | Mcp.remote(...) }).",
     );
     this.name = "McpServerRefNotFoundError";
     this.ref = input.ref;
@@ -114,7 +115,7 @@ export class McpConnectionAuthNotRemoteError extends Error {
       `MCP server "${input.key}" uses the project's "${input.connection}" connection (${authSnippet(input.connection)}), ` +
         `but its definition in ${input.source} is a ${input.type} server. A connection can only authenticate a remote server. ` +
         `Change the definition in ${input.source} to a remote server with the connection's URL, ` +
-        `or declare it inline with defineMcp({ type: "remote", url: "<connection URL>", ${authSnippet(input.connection)} }).`,
+        `or declare it with defineConnector({ id: "${input.connection}", backend: Mcp.remote("<connection URL>"), auth: { oauth: Auth.oauth() } }).`,
     );
     this.name = "McpConnectionAuthNotRemoteError";
     this.key = input.key;
@@ -174,6 +175,8 @@ export type ResolvedConnectionAuth = {
   droppedHeaders: string[];
   /** Whether the definition set `oauth`, dropped in favour of the connection. */
   droppedOAuth: boolean;
+  /** The connector's compiled machine keys (templates and names only), if any. */
+  machineKeys?: McpMachineKey[] | undefined;
 };
 
 export type ResolveStepMcpServersResult = {
@@ -251,10 +254,11 @@ export function resolveStepMcpServers(input: {
     }
 
     if (entry.type === "remote") {
-      const { auth } = entry;
+      const { auth, machineKeys } = entry;
       const native = { ...entry };
       delete native.workerVars;
       delete native.auth;
+      delete native.machineKeys;
       if (auth === undefined) {
         servers[key] = native;
         recordWithoutAuth(key, native);
@@ -267,7 +271,13 @@ export function resolveStepMcpServers(input: {
         resolved: native,
       });
       servers[key] = applied.server;
-      if (applied.server.disabled !== true) connectionAuth.push(applied.auth);
+      if (applied.server.disabled !== true) {
+        connectionAuth.push(
+          machineKeys === undefined
+            ? applied.auth
+            : { ...applied.auth, machineKeys },
+        );
+      }
       continue;
     }
 

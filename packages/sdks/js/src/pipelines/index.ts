@@ -106,12 +106,12 @@ export {
 export {
   createCodeStepMcpClient,
   type McpCallOptions,
-  type McpClient,
-  type McpClients,
+  type ConnectorClient,
+  type ConnectorClients,
 } from "../definitions/steps/code-step-mcp-client";
 export {
-  createFakeMcpClients,
-  type FakeMcpClients,
+  createFakeConnectorClients,
+  type FakeConnectorClients,
 } from "../definitions/steps/fake-mcp-clients";
 export type {
   Catch,

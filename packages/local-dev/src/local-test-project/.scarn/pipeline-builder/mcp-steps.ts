@@ -6,7 +6,7 @@
  *   and its result the tool's typed output, so the pipeline routes on
  *   `r.result.found`.
  * - `reserveOrder` is a code step that calls the same server through
- *   `context.mcp`: it re-reads the stock, fails with its declared
+ *   `context.connectors`: it re-reads the stock, fails with its declared
  *   `Order.OutOfStock` when the order doesn't fit, and otherwise reserves it.
  */
 import {
@@ -16,10 +16,10 @@ import {
 } from "@scarn/sdk/definitions/steps";
 import { z } from "zod";
 
-import { inventory } from "./inventory";
+import { inventory } from "./connectors";
 
 const environment = { runtime: Runtime.managed.bun1() };
-const mcps = { inventory };
+const stepConnectors = { inventory };
 
 export const lookupSku = inventory.tools.lookupSku.step({
   key: "lookup-sku",
@@ -28,28 +28,31 @@ export const lookupSku = inventory.tools.lookupSku.step({
 
 /**
  * `reserve-order`'s `fn`, exported so a unit test can pass
- * `createFakeMcpClients({ inventory }, ...)` as `mcp` and `failStep` as
+ * `createFakeConnectorClients({ inventory }, ...)` as `connectors` and `failStep` as
  * `fail`.
  */
 export async function reserveOrderFn(
   { sku, quantity }: { sku: string; quantity: number },
-  { mcp, fail }: CodeStepContext<typeof mcps, "Order.OutOfStock">,
+  {
+    connectors,
+    fail,
+  }: CodeStepContext<typeof stepConnectors, "Order.OutOfStock">,
 ) {
-  const { inStock } = await mcp.inventory.lookupSku({ sku });
+  const { inStock } = await connectors.inventory.lookupSku({ sku });
   if (inStock < quantity) {
     fail(
       "Order.OutOfStock",
       `${sku}: ${String(inStock)} in stock, ordered ${String(quantity)}`,
     );
   }
-  return mcp.inventory.reserveStock({ sku, quantity });
+  return connectors.inventory.reserveStock({ sku, quantity });
 }
 
 export const reserveOrder = codeStep({
   key: "reserve-order",
   name: "Reserve the order",
   environment,
-  mcps,
+  connectors: stepConnectors,
   errors: ["Order.OutOfStock"],
   inputSchema: z.object({ sku: z.string(), quantity: z.number().int() }),
   resultSchema: z.object({

@@ -60,7 +60,7 @@ export const taskEnvironmentInputSchema = z.strictObject(
     error: (issue) =>
       issue.code === "unrecognized_keys" &&
       issue.keys.includes("extraConnectors")
-        ? 'Extra connectors were removed: mount the connector in the step\'s `mcps` (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the project'
+        ? 'Extra connectors were removed: mount the connector in the step\'s `connectors` (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the project'
         : undefined,
   },
 );

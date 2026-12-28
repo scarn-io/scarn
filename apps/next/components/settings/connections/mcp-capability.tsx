@@ -18,7 +18,8 @@ import { ProjectMcpConnectionUsage } from "../project-mcp-connection-usage";
 import { MachineOverridesNote } from "../project-mcp-machine-overrides-note";
 import type { CapabilityDetailsContext } from "./manage-step";
 import { loadMcpConnection, mcpConnection } from "./mcp-connection-client";
-import { keyRejected } from "./tools-capability";
+import { ConnectorDefinitionChange } from "./connector-definition-change";
+import { definitionChanged, keyRejected } from "./tools-capability";
 
 /** Safe in the always-rendered details slot: no mutation controls. */
 export function McpCapabilityDetails({
@@ -50,11 +51,21 @@ export function McpCapabilityDetails({
                 </Typography>
                 {target.connection.reasonCode ? (
                   <Alert severity="warning">
+                    {definitionChanged(target.connection) ? (
+                      <strong>Needs approval. </strong>
+                    ) : null}
                     {managedConnectionReasonMessage(
                       target.connection.reasonCode,
                       target.connection.label,
                     )}
                   </Alert>
+                ) : null}
+                {definitionChanged(target.connection) &&
+                target.connection.projectConnectorId ? (
+                  <ConnectorDefinitionChange
+                    projectId={projectId}
+                    connectionId={target.connection.id}
+                  />
                 ) : null}
                 {keyRejected(target.connection) ? (
                   <Alert severity="error">
@@ -245,7 +256,9 @@ export function McpConnectionActions({
                 onReconnect(current);
               }}
             >
-              Reconnect {current.name}
+              {definitionChanged(current)
+                ? `Approve and reconnect ${current.name}`
+                : `Reconnect ${current.name}`}
             </Button>
           ) : null}
           {current.state !== "disconnected" ? (

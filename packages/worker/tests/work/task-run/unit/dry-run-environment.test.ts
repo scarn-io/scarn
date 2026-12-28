@@ -90,7 +90,7 @@ describe("runInDryRunEnvironment", () => {
     expect(state.cleanups).toBe(1);
   });
 
-  test("probes the MCP startup gate's servers: the step mcps keys", async () => {
+  test("probes the MCP startup gate's servers: the step connectors keys", async () => {
     const { orchestrator } = fakeOrchestrator();
     const gateProbe = vi.fn(() => Promise.resolve(HEALTHY));
     await runInDryRunEnvironment({

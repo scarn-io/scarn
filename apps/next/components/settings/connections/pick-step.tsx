@@ -16,6 +16,7 @@ import type { Capability, ServiceRow } from "./connections-model";
 import {
   DialogHeader,
   KindBadge,
+  RowBadges,
   ServiceIcon,
   StateDot,
 } from "./dialog-chrome";
@@ -149,6 +150,9 @@ export function PickStep({
                     kind={capability.key}
                     disabled={capability.state === "disabled"}
                   />
+                  {row.source === "catalog" && !row.flags.length ? null : (
+                    <RowBadges row={row} />
+                  )}
                 </Stack>
                 {row.accounts.length ? (
                   <Typography variant="caption" color="text.secondary">
@@ -156,8 +160,13 @@ export function PickStep({
                   </Typography>
                 ) : null}
                 {unavailable ? (
-                  <Typography variant="caption" color="text.secondary">
-                    Not available on this server
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: "block" }}
+                  >
+                    {capability.unavailableText ??
+                      "Not available on this server"}
                   </Typography>
                 ) : null}
               </Box>

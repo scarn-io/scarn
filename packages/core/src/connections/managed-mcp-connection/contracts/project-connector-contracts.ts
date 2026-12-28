@@ -6,10 +6,11 @@ import {
 } from "../domain/managed-connection-entity";
 
 /**
- * The connector catalog as one project sees it (`GET
- * /projects/:projectId/connectors`): every catalog connector, the sign-in
- * methods it offers and the project's connection to it. No contract carries
- * secrets: an `apiKey` method lists only its fields' labels and env names.
+ * The connectors one project can use (`GET /projects/:projectId/connectors`):
+ * every catalog connector, then every project connector its pushes stored,
+ * with its `auth` sign-in methods and the project's connection to it.
+ * No contract carries secrets: an `apiKey` method lists only its fields'
+ * labels and env names.
  */
 
 export const projectConnectorOptionSchema = z.object({
@@ -23,7 +24,7 @@ export const projectConnectorOptionSchema = z.object({
 });
 
 export const projectConnectorMethodUnavailableReasonValues = [
-  /** OAuth can't be started: it isn't offered yet, has no preset, or no verified issuer. */
+  /** OAuth can't be started: its preset holds it back, it has no preset, or no verified issuer. */
   "oauth_unavailable",
   /** OAuth needs a confidential client and Scarn's operator hasn't set one. */
   "oauth_not_configured",
@@ -32,7 +33,7 @@ export const projectConnectorMethodUnavailableReasonValues = [
 export const projectConnectorMethodSchema = z.object({
   /** The method's id in the connector (`oauth`, `token`, `keys`). */
   id: z.string(),
-  type: z.enum(["oauth", "apiKey", "none"]),
+  type: z.enum(["oauth", "apiKey"]),
   label: z.string().nullable(),
   /** An `apiKey` method's fields (empty for other types). */
   fields: z.array(
@@ -41,7 +42,7 @@ export const projectConnectorMethodSchema = z.object({
   /**
    * Whether a connection can be made with this method now, at the
    * connector's default option choices. `oauth` is available when the start
-   * route would accept it; `apiKey` and `none` always are.
+   * route would accept it; `apiKey` always is.
    */
   available: z.boolean(),
   unavailableReason: z
@@ -49,6 +50,12 @@ export const projectConnectorMethodSchema = z.object({
     .nullable(),
   /** Why the method is unavailable, for display; null when available. */
   unavailableMessage: z.string().nullable(),
+  /**
+   * A project connector's `oauth` method with a supplied client: the one
+   * loopback redirect that client accepts, which the CLI must listen on.
+   * Absent otherwise.
+   */
+  suppliedRedirectUri: z.string().optional(),
 });
 
 /** The project's connection to a connector: the preset connection named after it. */
@@ -65,16 +72,22 @@ export const projectConnectorConnectionSchema = z.object({
   fields: z.record(z.string(), z.object({ project: z.string() })).nullable(),
 });
 
+export const projectConnectorSourceValues = ["catalog", "project"] as const;
+
 export const projectConnectorSchema = z.object({
   id: z.string(),
+  /** `catalog` for a connector from `@scarn/sdk/connectors`; `project` for one the project's builder files define, as last pushed. */
+  source: z.enum(projectConnectorSourceValues),
+  /** True for a project connector no pushed file contains any more ("No longer in code"); always false for a catalog connector. */
+  orphaned: z.boolean(),
   label: z.string(),
   description: z.string(),
   options: z.array(projectConnectorOptionSchema),
-  /** Offered methods in catalog order; the first is the one to suggest. */
-  methods: z.array(projectConnectorMethodSchema),
-  /** True when the connector signs in with a connection (any method but `none`). */
+  /** The connector's `auth` methods in catalog order; the first is the one to suggest. Empty when it has no `auth`. */
+  auth: z.array(projectConnectorMethodSchema),
+  /** True when the connector signs in with a connection (it has `auth`). */
   signsIn: z.boolean(),
-  /** A local server can't use a connection: each machine sets it up itself. */
+  /** A connector with no `auth` has no connection: each machine sets it up itself. */
   isSetOnEachMachine: z.boolean(),
   /** Whether OAuth can be started at the default choices (the `oauth` method's `available`). */
   oauthStartable: z.boolean(),

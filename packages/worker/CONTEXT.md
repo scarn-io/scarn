@@ -54,7 +54,7 @@ _Avoid_: `work --once` (the old command)
 
 **MCP bridge**:
 The small HTTP server the worker opens for one run of a `code` step that
-declares `mcps`. The step's code reaches it at `host.docker.internal:<port>`
+declares `connectors`. The step's code reaches it at `host.docker.internal:<port>`
 with a per-run bearer token, and the worker makes each call with its own MCP
 client over one pooled connection per server, then stops the bridge when the
 run ends. It's the same pattern as the git credential relay. It's not the

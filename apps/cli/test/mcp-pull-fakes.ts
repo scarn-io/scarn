@@ -1,11 +1,14 @@
 import { join } from "node:path";
 import type { DiscoveredMcpServer } from "@scarn/worker";
-import type { ImportedMcpHandle } from "../src/lib/mcp-pull";
+import type {
+  ImportedConnector,
+  ProjectConnectorSummary,
+} from "../src/lib/mcp-pull";
 
 /**
  * Fixtures for the `scarn mcp pull` tests: tools for the fake stdio MCP
  * server, the server as the repo's MCP config would define it, and an
- * imported `defineMcp` handle pointing at the same server.
+ * imported `defineConnector` connector pointing at the same server.
  */
 
 export const FAKE_SERVER = join(
@@ -58,10 +61,10 @@ export function stdioServer(name = "docs"): DiscoveredMcpServer {
 }
 
 export function handle(
-  overrides: Partial<ImportedMcpHandle> = {},
-): ImportedMcpHandle {
+  overrides: Partial<ImportedConnector> = {},
+): ImportedConnector {
   return {
-    file: "mcps.ts",
+    file: "connectors.ts",
     exportName: "docs",
     name: "docs",
     connection: {
@@ -70,6 +73,18 @@ export function handle(
       environment: { FAKE_MCP_TOOLS_FILE: "{env:FAKE_TOOLS}" },
     },
     catalogServer: null,
+    ...overrides,
+  };
+}
+
+export function projectConnector(
+  overrides: Partial<ProjectConnectorSummary> = {},
+): ProjectConnectorSummary {
+  return {
+    id: "acme-docs",
+    source: "project",
+    isSetOnEachMachine: false,
+    connection: null,
     ...overrides,
   };
 }

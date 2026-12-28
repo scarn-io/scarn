@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 5,
+  "environmentJson": null,
+  "gitJson": null,
+  "mcpJson": {
+    "billing": {
+      "type": "remote",
+      "url": "https://mcp.eu.acme-billing.test/mcp",
+      "auth": {
+        "connection": "acme-billing"
+      },
+      "machineKeys": [
+        {
+          "method": "token",
+          "url": "https://mcp.{region}.acme-billing.test/mcp",
+          "headers": {
+            "Authorization": "Bearer {token}"
+          },
+          "envNames": {
+            "token": "ACME_BILLING_TOKEN"
+          },
+          "options": {
+            "region": {
+              "env": "ACME_BILLING_REGION",
+              "default": "eu",
+              "choices": ["eu", "us"]
+            }
+          }
+        },
+        {
+          "method": "keys",
+          "url": "https://mcp.{region}.acme-billing.test/mcp",
+          "headers": {
+            "X-Api-Key": "{apiKey}",
+            "X-App-Key": "{appKey}"
+          },
+          "envNames": {
+            "apiKey": "ACME_BILLING_API_KEY",
+            "appKey": "ACME_BILLING_APP_KEY"
+          },
+          "options": {
+            "region": {
+              "env": "ACME_BILLING_REGION",
+              "default": "eu",
+              "choices": ["eu", "us"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "healthChecksJson": null
+}

@@ -1,8 +1,8 @@
 /**
- * A code step with `mcps` end to end in the managed `bun1` container: the
+ * A code step with `connectors` end to end in the managed `bun1` container: the
  * launch resolves its server and patches the host-gateway run args, the
  * claimed-run branch opens the MCP bridge and hands its URL and token to the
- * runner, and the step's `context.mcp` calls the dependency-free fixture
+ * runner, and the step's `context.connectors` calls the dependency-free fixture
  * server (`e2e-tool-mcp.mjs`, started by the bridge with `docker exec -i` in
  * the same container) three times. Platform responses are fake; the bridge,
  * container and code execution are real.

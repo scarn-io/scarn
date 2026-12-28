@@ -182,7 +182,7 @@ describe("codeStep with work item features", () => {
     ]);
   });
 
-  test("the entrypoint is fn itself without project grants or mcps", () => {
+  test("the entrypoint is fn itself without project grants or connectors", () => {
     const fn = () => ({});
     const step = codeStep({ key: "plain", name: "Plain", fn });
     expect(step.entrypoint?.fn === fn).toBe(true);

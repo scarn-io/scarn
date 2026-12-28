@@ -15,9 +15,50 @@ import BuildOutlinedIcon from "@mui/icons-material/BuildOutlined";
 import WebhookIcon from "@mui/icons-material/Webhook";
 import {
   CAPABILITY_LABELS,
+  FLAG_LABELS,
+  SOURCE_LABELS,
   type CapabilityKey,
   type CapabilityState,
+  type RowFlag,
+  type ServiceRow,
 } from "./connections-model";
+
+const BADGE_SX = {
+  height: 22,
+  fontSize: 11,
+  fontWeight: 600,
+  borderRadius: 1,
+} as const;
+
+const FLAG_COLOR: Record<RowFlag, "warning" | "default"> = {
+  needs_approval: "warning",
+  orphaned: "warning",
+  set_on_each_machine: "default",
+};
+
+/** Where a row comes from, then what's unusual about it. */
+export function RowBadges({ row }: { row: ServiceRow }) {
+  return (
+    <>
+      <Chip
+        label={SOURCE_LABELS[row.source]}
+        size="small"
+        variant="outlined"
+        sx={BADGE_SX}
+      />
+      {[...new Set(row.flags)].map((flag) => (
+        <Chip
+          key={flag}
+          label={FLAG_LABELS[flag]}
+          size="small"
+          variant={FLAG_COLOR[flag] === "warning" ? "filled" : "outlined"}
+          color={FLAG_COLOR[flag]}
+          sx={BADGE_SX}
+        />
+      ))}
+    </>
+  );
+}
 
 export function ServiceIcon({
   serviceKey,
@@ -88,10 +129,7 @@ export function KindBadge({
       variant="outlined"
       color={disabled ? "error" : "default"}
       sx={{
-        height: 22,
-        fontSize: 11,
-        fontWeight: 600,
-        borderRadius: 1,
+        ...BADGE_SX,
         "& .MuiChip-icon": { fontSize: 14, ml: 0.75, mr: -0.25 },
       }}
     />

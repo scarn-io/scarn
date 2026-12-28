@@ -1,14 +1,17 @@
 /**
  * The MCP adapter of `JiraSourceClient`: Atlassian's remote MCP server
- * (`/v2/mcp`), for both auth types. It builds the server definition from
+ * (`/v2/mcp`), for both auth types. It builds the connector from
  * `auth`, and searches with `searchJiraIssuesUsingJql`, validating every
  * result with zod so a changed output fails with `Scarn.McpOutputInvalid`
  * instead of saving bad data.
  */
 import { prettifyError, z } from "zod";
-import { defineMcp } from "../../definitions/steps/define-mcp";
-import { Env, type EnvEntry } from "../../definitions/steps/env";
-import type { McpClient } from "../../definitions/steps/code-step-mcp-client";
+import { Auth } from "../../connectors/auth";
+import { Mcp } from "../../connectors/backend";
+import { markBuiltInConnector } from "../../connectors/connector-handle";
+import { defineConnector } from "../../connectors/define-connector";
+import { Env, type EnvEntry, type EnvPart } from "../../definitions/steps/env";
+import type { ConnectorClient } from "../../definitions/steps/code-step-mcp-client";
 import {
   McpOutputInvalidError,
   McpUnavailableError,
@@ -23,7 +26,7 @@ import type {
 } from "./source-client";
 
 export const ATLASSIAN_MCP_URL = "https://mcp.atlassian.com/v2/mcp";
-/** The step's server key for the Atlassian MCP server. */
+/** The step's connector key for the Atlassian MCP server. */
 export const ATLASSIAN_MCP_KEY = "atlassian";
 export const JIRA_EMAIL_VAR = "JIRA_EMAIL";
 export const JIRA_API_TOKEN_VAR = "JIRA_API_TOKEN";
@@ -43,70 +46,80 @@ export const JIRA_SEARCH_FIELDS = [
   "updated",
 ];
 
-function atlassianServer(
-  headers?: Record<string, string>,
-  vars?: Record<string, EnvEntry>,
-) {
-  return defineMcp({
-    type: "remote",
-    name: ATLASSIAN_MCP_KEY,
-    url: ATLASSIAN_MCP_URL,
-    ...(headers ? { headers } : {}),
-    ...(vars && Object.keys(vars).length > 0 ? { vars } : {}),
-  }).withTools(atlassianTools);
-}
-
-export type AtlassianMcpHandle = ReturnType<typeof atlassianServer>;
-
-export type AtlassianServer = {
-  readonly handle: AtlassianMcpHandle;
+const connectorBase = {
+  label: "Atlassian",
+  description: "Atlassian's remote MCP server.",
+  tools: atlassianTools,
 };
 
-/**
- * The variable a `{basic:…}` half reads, and the server variable to declare
- * for it, if any: a project secret or a literal email. A worker variable
- * (`Env.inherit`) is read by the header directly. Either way it stays on
- * the worker side of the MCP bridge, out of the step's container.
- */
-function credentialVar(
-  fallbackName: string,
-  ref: string | EnvEntry,
-): { name: string; declare?: EnvEntry } {
-  if (typeof ref === "string") {
-    return { name: fallbackName, declare: Env.value({ value: ref }) };
-  }
-  if (ref.kind === "inherit") return { name: ref.from ?? fallbackName };
-  return { name: fallbackName, declare: ref };
+export type AtlassianConnector = ReturnType<typeof atlassianKeyConnector>;
+
+export type AtlassianServer = {
+  readonly connector: AtlassianConnector;
+};
+
+function atlassianConnectionConnector(connection: string) {
+  return markBuiltInConnector(
+    defineConnector({
+      ...connectorBase,
+      id: connection,
+      backend: Mcp.remote(ATLASSIAN_MCP_URL),
+      auth: { oauth: Auth.oauth() },
+    }),
+  );
 }
 
-/** The Atlassian MCP server for `auth`, with the variables its header reads. */
+function atlassianKeyConnector(email: EnvPart, token: EnvPart) {
+  return markBuiltInConnector(
+    defineConnector({
+      ...connectorBase,
+      id: ATLASSIAN_MCP_KEY,
+      backend: Mcp.remote(ATLASSIAN_MCP_URL, {
+        headers: { Authorization: Env.basic(email, token) },
+      }),
+    }),
+  );
+}
+
+/**
+ * A `Basic` half: a literal email as a value, a worker variable read under
+ * `from` (defaulting to `fallbackName`), or a project secret. Either way it
+ * stays on the worker side of the MCP bridge, out of the step's container.
+ */
+function credentialPart(fallbackName: string, ref: string | EnvEntry): EnvPart {
+  if (typeof ref === "string") {
+    return Env.value({ value: ref, unsafeAllowStatic: true });
+  }
+  if (ref.kind === "inherit") {
+    return Env.inherit({ secret: true, from: ref.from ?? fallbackName });
+  }
+  return ref;
+}
+
+function readName(part: EnvPart): string | undefined {
+  if (part.kind === "secret") return part.secretName;
+  if (part.kind === "inherit") return part.from;
+  return undefined;
+}
+
+/** The Atlassian MCP connector for `auth`, with the variables its header reads. */
 export function atlassianServerFor(auth: JiraAuth): AtlassianServer {
   if (auth.type === "oauth" || "connection" in auth) {
     return {
-      handle: defineMcp({
-        type: "remote",
-        name: ATLASSIAN_MCP_KEY,
-        url: ATLASSIAN_MCP_URL,
-        auth: { connection: auth.connection ?? DEFAULT_ATLASSIAN_CONNECTION },
-      }).withTools(atlassianTools),
+      connector: atlassianConnectionConnector(
+        auth.connection ?? DEFAULT_ATLASSIAN_CONNECTION,
+      ),
     };
   }
-  const email = credentialVar(JIRA_EMAIL_VAR, auth.email);
-  const token = credentialVar(JIRA_API_TOKEN_VAR, auth.token);
-  if (email.name === token.name) {
+  const email = credentialPart(JIRA_EMAIL_VAR, auth.email);
+  const token = credentialPart(JIRA_API_TOKEN_VAR, auth.token);
+  const emailName = readName(email);
+  if (emailName !== undefined && emailName === readName(token)) {
     throw new Error(
-      `auth: email and token both read the variable ${email.name}; give them different names.`,
+      `auth: email and token both read the variable ${emailName}; give them different names.`,
     );
   }
-  const vars: Record<string, EnvEntry> = {};
-  if (email.declare) vars[email.name] = email.declare;
-  if (token.declare) vars[token.name] = token.declare;
-  return {
-    handle: atlassianServer(
-      { Authorization: `Basic {basic:${email.name}:${token.name}}` },
-      vars,
-    ),
-  };
+  return { connector: atlassianKeyConnector(email, token) };
 }
 
 /**
@@ -271,7 +284,7 @@ function withToolHint(error: unknown): unknown {
 
 /** A `JiraSourceClient` over the step's Atlassian MCP client. */
 export function createJiraMcpSourceClient(options: {
-  readonly mcp: McpClient<AtlassianMcpHandle>;
+  readonly mcp: ConnectorClient<AtlassianConnector>;
   readonly site: string;
   readonly now?: () => Date;
 }): JiraSourceClient {

@@ -122,6 +122,17 @@ your steps and stored in Scarn by `scarn pipelines push`, or declare inline
 settings. Repository read/write policy is a separate step
 option. See [Environments](/scarn/guides/environments/).
 
+## Connector
+
+A connector is one MCP server or HTTP API a step can use, defined once with
+its backend, its sign-in (`auth`) and its health checks. Import a ready-made
+one from the [catalog](/scarn/reference/connectors/) in `@scarn/sdk/connectors`,
+or write your own with `defineConnector`; a step mounts it under `connectors`,
+and its agent gets only the connectors it lists. A connector with `auth` uses
+the machine's own key when it has one, otherwise the project's connection,
+made once in **Settings** → **Connections**. See
+[Connectors](/scarn/guides/steps/#connectors).
+
 ## The designer
 
 The designer is `scarn pipelines design`: an agent session that interviews

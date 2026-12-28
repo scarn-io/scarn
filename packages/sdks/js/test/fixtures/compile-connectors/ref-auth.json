@@ -1,0 +1,12 @@
+{
+  "opencodeMcpJson": {
+    "gh": {
+      "type": "ref",
+      "name": "github",
+      "auth": {
+        "connection": "gh"
+      }
+    }
+  },
+  "healthChecks": []
+}

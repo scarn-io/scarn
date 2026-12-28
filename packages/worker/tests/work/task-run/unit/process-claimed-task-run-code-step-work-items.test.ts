@@ -1,6 +1,6 @@
 /**
  * Coverage for a code step that uses only work-item features (ADR 0018) in
- * `startProcessClaimedTaskRun`: with a `project` grant and no `mcps`, the run
+ * `startProcessClaimedTaskRun`: with a `project` grant and no `connectors`, the run
  * still opens a step bridge, the step's `/work-items/upsert` call reaches the
  * API through it with the run's claim token, the bridge token is masked and
  * the claim token never reaches the runner.
@@ -194,7 +194,7 @@ describe("startProcessClaimedTaskRun code step with only work-item features", ()
     expect(JSON.stringify(lines)).not.toContain(bridgeToken);
   });
 
-  test("opens no bridge for a code step with neither mcps nor a project grant", async () => {
+  test("opens no bridge for a code step with neither connectors nor a project grant", async () => {
     const runCodeStepCommand = vi.fn<RunCodeStepCommand>(() =>
       Promise.resolve({ exitCode: 0, stdout: "", stderr: "" }),
     );

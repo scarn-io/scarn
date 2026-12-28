@@ -241,17 +241,23 @@ export function compileStepLogs(
  * `environmentHandle` is the `defineEnvironment` handle the step was given,
  * kept as a non-enumerable `environmentHandle` property so push can find
  * environments that aren't exported. `concurrencyGroupHandles` are the
- * `defineConcurrencyGroup` handles from its `concurrency`, kept the same way.
- * `toStepSpec` drops both.
+ * `defineConcurrencyGroup` handles from its `concurrency`, kept the same way,
+ * and `connectors` are the connectors it mounts (`mountedConnectors`), so
+ * push can find project connectors no file exports. `toStepSpec` drops them.
  */
 export function toStepHandle(
   spec: StepDefinitionSpec,
   reached: {
     environmentHandle?: AnyEnvironmentHandle | undefined;
     concurrencyGroupHandles?: readonly ConcurrencyGroupHandle[];
+    connectors?: readonly object[];
   } = {},
 ): StepHandle {
-  const { environmentHandle, concurrencyGroupHandles = [] } = reached;
+  const {
+    environmentHandle,
+    concurrencyGroupHandles = [],
+    connectors = [],
+  } = reached;
   const node = stepNode(spec);
   const call = stepCall(node);
   const { name, ...rest } = spec;
@@ -267,6 +273,12 @@ export function toStepHandle(
     });
   }
   attachConcurrencyGroupHandles(call, concurrencyGroupHandles);
+  if (connectors.length > 0) {
+    Object.defineProperty(call, "mountedConnectors", {
+      value: Object.freeze([...connectors]),
+      enumerable: false,
+    });
+  }
   registerStepSource(node, call);
   return makeHandle(call, node) as unknown as StepHandle;
 }
@@ -280,6 +292,18 @@ export function stepEnvironmentHandle(
   if (step === null) return undefined;
   const handle = (step as { environmentHandle?: unknown }).environmentHandle;
   return isEnvironmentHandle(handle) ? handle : undefined;
+}
+
+/** The connectors a step handle mounts, as its `connectors` gave them. */
+export function stepMountedConnectors(
+  // eslint-disable-next-line local/no-unknown-parameter-type
+  step: unknown,
+): readonly object[] {
+  if (typeof step !== "function" && typeof step !== "object") return [];
+  if (step === null) return [];
+  const connectors = (step as { mountedConnectors?: unknown })
+    .mountedConnectors;
+  return Array.isArray(connectors) ? (connectors as object[]) : [];
 }
 
 /**

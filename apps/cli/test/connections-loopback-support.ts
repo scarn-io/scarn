@@ -92,6 +92,9 @@ export function fakeApi(
   const api: ConnectionsApi = {
     list: () => Promise.resolve([pending]),
     listPresets: () => Promise.resolve([]),
+    listConnectors: () => Promise.resolve([]),
+    definitionChange: () =>
+      Promise.reject(new Error("no definition change in this fake")),
     probe: (input) => {
       record("probe", input);
       return Promise.resolve({

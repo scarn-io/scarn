@@ -159,7 +159,7 @@ describe("the health check catalog section", () => {
 
   test("states the per-server check severity rule and the cli checks for Playwright and the test runner", () => {
     expect(section).toContain(
-      "Every server a step mounts under `mcps` gets a `tool` check",
+      "Every connector a step mounts under `connectors` gets a `tool`\n   check**",
     );
     expectPhrase(section, "Keep the server's checks `required` (the default)");
     expectPhrase(section, "set its checks to `warn` when it only helps");
@@ -178,10 +178,10 @@ describe("the health check catalog section", () => {
     }
   });
 
-  test("every example declares its server with defineMcp, not an mcpServers + healthChecks pair", () => {
+  test("every example declares its server with defineConnector, not an mcpServers + healthChecks pair", () => {
     for (const example of HEALTH_CHECK_CATALOG_EXAMPLES) {
-      expect(example.source, example.id).toContain("defineMcp({");
-      expect(example.source, example.id).toContain("mcps: {");
+      expect(example.source, example.id).toContain("defineConnector({");
+      expect(example.source, example.id).toContain("connectors: {");
       expect(example.source, example.id).not.toContain("mcpServers");
       expect(example.source, example.id).not.toContain("healthChecks: [");
     }
@@ -350,14 +350,15 @@ describe("the default pipeline builds to the scaffolded JSON", () => {
     });
   });
 
-  test("the defineMcp server compiles to a plain required ref", () => {
+  test("the connector compiles to a plain required ref", () => {
     const investigate = collected.steps.find(
       (step) => step.key === "investigate-and-reproduce",
     );
     expect(investigate?.opencodeMcpJson).toEqual({
       playwright: { type: "ref" },
     });
-    expect(source).toContain("defineMcp({");
+    expect(source).toContain("defineConnector({");
+    expect(source).not.toContain("defineMcp");
     expect(source).not.toContain("mcpServers");
   });
 

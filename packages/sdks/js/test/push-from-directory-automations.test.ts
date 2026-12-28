@@ -81,6 +81,7 @@ describe("pushFromDirectory publishing built automations", () => {
       .filter((r) => r.method !== "GET")
       .map((r) => `${r.method} ${new URL(r.url).pathname}`);
     expect(order).toEqual([
+      "PUT /api/projects/proj-7/connectors",
       "PUT /api/step-definitions",
       "POST /api/pipeline-definitions",
       "PUT /api/projects/proj-7/automations/wayfinder",

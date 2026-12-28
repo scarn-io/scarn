@@ -261,7 +261,7 @@ describe("code step launch with MCP servers", () => {
 
     expect(error).toBeInstanceOf(ConfigurationError);
     expect((error as Error).message).toContain(
-      "compose devcontainers aren't supported for code steps with `mcps` or work-item features yet",
+      "compose devcontainers aren't supported for code steps with `connectors` or work-item features yet",
     );
     expect(log).not.toContain("launchDevcontainer");
   });

@@ -30,7 +30,7 @@ const DATADOG = {
       choices: { "datadoghq.com": "US1", "datadoghq.eu": "EU1" },
     },
   ],
-  methods: [
+  auth: [
     {
       id: "oauth",
       type: "oauth",
@@ -64,7 +64,7 @@ const NOTION = {
   id: "notion",
   label: "Notion",
   options: [],
-  methods: [
+  auth: [
     {
       id: "oauth",
       type: "oauth",
@@ -243,7 +243,9 @@ describe("scarn connections set-key", () => {
       }),
     );
 
-    expect(error.message).toContain("Connectors: datadog, notion.");
+    expect(error.message).toContain(
+      "Catalog connectors: datadog, notion. This project's code defines no connectors.",
+    );
   });
 
   test("a flag without name=value or given twice is refused", () => {

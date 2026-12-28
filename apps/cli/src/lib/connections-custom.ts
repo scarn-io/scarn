@@ -10,12 +10,15 @@ import {
   sharedAuthorityDisclosure,
   type LoopbackSignInTarget,
 } from "./connections-loopback";
+import { projectConnectorConnectTarget } from "./connections-project-connectors";
 import type { BaseReporter } from "./reporter-types";
 
 /**
  * What `scarn connections connect <name>` signs in to (decisions 6 and 12).
  *
- * Resolution: `--preset` names a preset outright. Otherwise a remote entry
+ * Resolution: a project connector's id (from `--preset`, else `<name>`)
+ * signs that connector in (see `connections-project-connectors.ts`).
+ * `--preset` names a preset outright. Otherwise a remote entry
  * named `<name>` in the project's MCP config is a custom server, except that
  * an entry with no `oauth.clientId` whose URL is a preset's resource uses
  * that preset. Otherwise `<name>` must be a preset key.
@@ -42,6 +45,8 @@ export interface ConnectTargetInput {
   preset: string | undefined;
   /** From `--scope`; empty to use the config's `oauth.scope`, if any. */
   scopes: readonly string[];
+  /** From `--option name=choice`, for a service's or project connector's options. */
+  choices?: Readonly<Record<string, string>>;
   /** The project's MCP config, as `discoverRepoAgentTools` found it. */
   servers: readonly DiscoveredMcpServer[];
   skipped: readonly SkippedAgentTool[];
@@ -229,6 +234,18 @@ export async function resolveConnectTarget(
   input: ConnectTargetInput,
 ): Promise<LoopbackSignInTarget | null> {
   const { api, projectId, name } = input;
+  const choices = input.choices ?? {};
+  const connectors = await api.listConnectors(projectId);
+  const projectConnector = connectors.find(
+    (each) => each.source === "project" && each.id === (input.preset ?? name),
+  );
+  if (projectConnector !== undefined) {
+    return projectConnectorConnectTarget(projectConnector, {
+      name,
+      scopes: input.scopes,
+      choices,
+    });
+  }
   const presetTarget = async (
     preset: string,
   ): Promise<LoopbackSignInTarget> => {
@@ -242,8 +259,17 @@ export async function resolveConnectTarget(
       kind: "connect",
       preset,
       name,
+      ...(Object.keys(choices).length > 0 ? { choices: { ...choices } } : {}),
       suppliedRedirectUri: await existingSuppliedRedirect(input),
     };
+  };
+  const noChoices = (what: string) => {
+    if (Object.keys(choices).length > 0) {
+      throw new CliError(
+        "invalid_usage",
+        `"${name}" is ${what}, which has no options. --option only applies to a known service or a connector defined in this project's code.`,
+      );
+    }
   };
   if (input.preset !== undefined) return presetTarget(input.preset);
 
@@ -263,6 +289,7 @@ export async function resolveConnectTarget(
         `"${name}" is an HTTP connection, which asks for the scopes saved in its oauth settings. --scope only applies to a remote server from your MCP config.`,
       );
     }
+    noChoices("an HTTP connection");
     return { kind: "http", name };
   }
 
@@ -289,6 +316,7 @@ export async function resolveConnectTarget(
     ) {
       return presetTarget(samePreset.key);
     }
+    noChoices("a server from your MCP config");
     return confirmCustomServer(input, entry);
   }
   if (isPreset) return presetTarget(name);
@@ -297,10 +325,17 @@ export async function resolveConnectTarget(
     (item) => item.kind === "server" && item.name === name,
   );
   const keys = presets.map((preset) => preset.key).join(", ");
+  const projectIds = connectors
+    .filter((each) => each.source === "project" && !each.orphaned)
+    .map((each) => each.id);
+  const fromCode =
+    projectIds.length > 0
+      ? ` Connectors defined in this project's code: ${projectIds.join(", ")}.`
+      : "";
   throw new CliError(
     "invalid_usage",
     skipped === undefined
-      ? `"${name}" isn't a server in this project's MCP config or a known service. Add it to your MCP config, or pass --preset <key> (one of: ${keys}).`
+      ? `"${name}" isn't a server in this project's MCP config, a known service or a connector defined in this project's code. Add it to your MCP config, or pass --preset <key> (one of: ${keys}).${fromCode}`
       : `"${name}" in ${skipped.source} can't be used: ${skipped.reason}.`,
   );
 }

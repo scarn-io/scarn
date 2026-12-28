@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import {
   defaultMcpToolStepKey,
-  defineMcp,
   Env,
   toStepSpec,
 } from "../src/definitions/steps";
 import { defineEnvironment } from "../src/definitions/environments/define-environment";
 import { validateDefinitionSpecs } from "../src/definitions/validation";
-import { notion, notionTools } from "./mcp-tool-step-fixtures";
+import { Mcp } from "../src/connectors";
+import { notion, notionToolsConnector } from "./mcp-tool-step-fixtures";
 
 describe("default keys", () => {
   test("kebab-cases the handle and tool names", () => {
@@ -28,21 +28,18 @@ describe("default keys", () => {
   });
 
   test("an explicit key skips the default", () => {
-    const long = defineMcp({ type: "ref", name: "x".repeat(80) }).withTools(
-      notionTools,
-    );
+    const id = "x".repeat(60);
+    const long = notionToolsConnector(id, Mcp.ref(id));
     expect(() => long.tools.search.step()).toThrow(/\.step\(\{ key/);
     expect(long.tools.search.step({ key: "short" }).key).toBe("short");
   });
 });
 
 describe("define-time rejections", () => {
-  test("a handle with health checks", () => {
-    const checked = defineMcp({
-      type: "ref",
-      name: "checked",
-      healthChecks: { ping: { tool: "ping" } },
-    }).withTools(notionTools);
+  test("a connector with health checks", () => {
+    const checked = notionToolsConnector("checked", Mcp.ref("checked"), {
+      ping: { tool: "ping" },
+    });
     expect(() => checked.tools.search.step()).toThrow(
       /run no health checks.*"ping"/,
     );

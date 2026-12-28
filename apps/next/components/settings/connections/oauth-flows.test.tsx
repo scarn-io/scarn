@@ -54,6 +54,8 @@ const row: ServiceRow = {
   label: "Notion",
   accounts: [],
   capabilities: [capability],
+  source: "catalog",
+  flags: [],
 };
 const context = {
   row,

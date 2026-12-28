@@ -15,7 +15,14 @@ import type { ConnectContext } from "./connection-dialog";
 
 const { McpOAuthConnectStep } = await import("./mcp-oauth-connect-step");
 const context: ConnectContext = {
-  row: { key: "notion", label: "Notion", accounts: [], capabilities: [] },
+  row: {
+    key: "notion",
+    label: "Notion",
+    accounts: [],
+    capabilities: [],
+    source: "catalog",
+    flags: [],
+  },
   capability: {
     key: "tools",
     purpose: "",

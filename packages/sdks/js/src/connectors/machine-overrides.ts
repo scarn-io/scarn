@@ -50,16 +50,16 @@ const isSet = (value: string | undefined): value is string =>
   value !== undefined && value.trim() !== "";
 
 /**
- * The first `apiKey` method, in catalog order and whether or not it is
- * offered, whose every field's `env` is set (non-empty) in `env`. None for
- * an `http` connector: only the relay serves its operations as MCP.
+ * The first `apiKey` method in `auth`, in catalog order, whose every
+ * field's `env` is set (non-empty) in `env`. None for an `http` connector:
+ * only the relay serves its operations as MCP.
  */
 export function machineOverrideMethod(
-  connector: Pick<Connector, "methods"> & Partial<Pick<Connector, "server">>,
+  connector: Pick<Connector, "auth"> & Partial<Pick<Connector, "backend">>,
   env: Readonly<Record<string, string | undefined>>,
 ): [methodId: string, method: ApiKeySignInMethod] | undefined {
-  if (connector.server?.type === "http") return undefined;
-  for (const [methodId, method] of Object.entries(connector.methods)) {
+  if (connector.backend?.type === "http-api") return undefined;
+  for (const [methodId, method] of Object.entries(connector.auth ?? {})) {
     if (method.type !== "apiKey") continue;
     const fields = Object.values(method.fields);
     if (fields.length > 0 && fields.every((field) => isSet(env[field.env]))) {
@@ -77,7 +77,7 @@ export function machineOverrideMethod(
  * the option doesn't list.
  */
 export function machineOverrideFor(
-  connector: Pick<Connector, "id" | "methods" | "options" | "server">,
+  connector: Pick<Connector, "id" | "auth" | "options" | "backend">,
   env: Readonly<Record<string, string | undefined>>,
   connectionChoices: Readonly<Record<string, string>> = {},
 ): MachineOverride | undefined {
@@ -137,8 +137,8 @@ export function machineOverrideFor(
  * reports its method's field names.
  */
 export function machineOverrideNames(
-  connectors: readonly (Pick<Connector, "id" | "methods" | "options"> &
-    Partial<Pick<Connector, "server">>)[],
+  connectors: readonly (Pick<Connector, "id" | "auth" | "options"> &
+    Partial<Pick<Connector, "backend">>)[],
   env: Readonly<Record<string, string | undefined>>,
 ): MachineOverrideNames[] {
   return connectors.flatMap((connector) => {

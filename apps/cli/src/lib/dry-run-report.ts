@@ -1,5 +1,6 @@
 import {
   listStepHealthCheckFindings,
+  type DryRunCredentialSource,
   type HealthCheckReport,
   type PipelineHealthDryRunReport,
   type WorkDryRunReport,
@@ -91,6 +92,35 @@ function describeSecret(secret: WorkDryRunReport["secrets"][number]): {
     case "permission":
       return {
         line: `Secret ${target}: your project role can't receive secret values; set ${secret.secretName} in .scarn/.env or ask an admin`,
+        severity: "warn",
+      };
+  }
+}
+
+/**
+ * Where a connection-auth server gets its credentials (plan decision 18):
+ * this machine's own key, the project connection, or neither, with both
+ * fixes. Variable names only, never values.
+ */
+function describeCredentialSource(credential: DryRunCredentialSource): {
+  line: string;
+  severity: "info" | "warn";
+} {
+  const label = `Credentials for ${credential.name}`;
+  switch (credential.source) {
+    case "machine-key":
+      return {
+        line: `${label}: machine key (${credential.method}, from ${credential.envNames.join(", ")})`,
+        severity: "info",
+      };
+    case "connection":
+      return {
+        line: `${label}: project connection (${credential.connection})`,
+        severity: "info",
+      };
+    case "missing":
+      return {
+        line: `${label}: missing; ${credential.fix}`,
         severity: "warn",
       };
   }
@@ -192,6 +222,11 @@ export function renderDryRunReport(
     reporter[severity](line);
   }
   if (report.secretsNote) reporter.warn(`Secrets: ${report.secretsNote}`);
+
+  for (const credential of report.credentials ?? []) {
+    const { line, severity } = describeCredentialSource(credential);
+    reporter[severity](line);
+  }
 
   if (report.mcpServers.length === 0) {
     reporter.info("MCP servers: no step MCP servers");

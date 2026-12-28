@@ -13,12 +13,12 @@ import {
   summarizeStep,
   type SummarizableStep,
 } from "../src/contracts/pipeline-document";
-import { compileMcps } from "../src/definitions/steps/compile-mcps";
+import { compileConnectors } from "../src/definitions/steps/compile-connectors";
 import type { OpenCodeMcpServers } from "../src/opencode-mcp";
 import type { StepDefinitionSpec } from "../src/definitions/steps/define-step";
 
-const mcpJson = (mcps: Parameters<typeof compileMcps>[0]) =>
-  compileMcps(mcps, "s").opencodeMcpJson;
+const mcpJson = (connectors: Parameters<typeof compileConnectors>[0]) =>
+  compileConnectors(connectors, "s").opencodeMcpJson;
 
 const step = (overrides: Partial<SummarizableStep> = {}): SummarizableStep => ({
   key: "fix-bug",
@@ -279,12 +279,6 @@ describe("catalog connector ids", () => {
     expect<string[]>([...CATALOG_CONNECTOR_IDS].sort()).toEqual(
       Object.keys(CONNECTORS).sort(),
     );
-  });
-
-  test.concurrent("each handle's server name is its connector id", () => {
-    for (const [id, connector] of Object.entries(CONNECTORS)) {
-      expect(connector.mcp.name).toBe(id);
-    }
   });
 });
 

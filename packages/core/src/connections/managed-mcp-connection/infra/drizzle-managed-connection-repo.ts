@@ -76,6 +76,38 @@ export class DrizzleManagedConnectionRepo implements ManagedConnectionRepo {
     );
   }
 
+  async listByProjectConnectorIds(
+    projectId: UuidV7,
+    projectConnectorIds: readonly UuidV7[],
+    dbExecutor?: DbExecutor,
+  ): Promise<ManagedConnectionEntity[]> {
+    if (projectConnectorIds.length === 0) {
+      return [];
+    }
+    const rows = await (dbExecutor ?? getDb())
+      .select()
+      .from(managedMcpConnections)
+      .where(
+        and(
+          eq(managedMcpConnections.projectId, projectId),
+          inArray(managedMcpConnections.projectConnectorId, [
+            ...projectConnectorIds,
+          ]),
+        ),
+      )
+      .orderBy(asc(managedMcpConnections.createdAt));
+    return readRowsSkippingUnreadable(
+      rows,
+      (row) => readManagedConnectionRow(row, this.logger),
+      this.logger,
+      (row) => ({
+        table: "managed_mcp_connections",
+        projectId: row.projectId,
+        connectionId: row.id,
+      }),
+    );
+  }
+
   async loadForUpdate(
     projectId: UuidV7,
     connectionId: UuidV7,

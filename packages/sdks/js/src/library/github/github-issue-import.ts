@@ -16,7 +16,7 @@ import { workItems as workItemFeatures } from "../../definitions/steps/work-item
 import { z } from "zod";
 import { tagStepPackageFactory } from "../package-factory";
 import { parseGitHubAuth, type GitHubAuth } from "./auth";
-import type { McpClient } from "../../definitions/steps/code-step-mcp-client";
+import type { ConnectorClient } from "../../definitions/steps/code-step-mcp-client";
 import {
   DEFAULT_FIRST_SYNC_HORIZON_DAYS,
   githubKeyPrefix,
@@ -27,7 +27,7 @@ import {
   createGitHubMcpSourceClient,
   GITHUB_MCP_KEY,
   githubServerFor,
-  type GitHubMcpHandle,
+  type GitHubConnector,
 } from "./mcp-adapter";
 
 export const DEFAULT_GITHUB_IMPORT_LABELS = ["github"] as const;
@@ -91,7 +91,7 @@ function assertOptions(options: GitHubIssueImportOptions): void {
 }
 
 type ImportContext = {
-  readonly mcp: { readonly github: McpClient<GitHubMcpHandle> };
+  readonly connectors: { readonly github: ConnectorClient<GitHubConnector> };
   readonly workItems: GitHubImportOptions["workItems"];
 };
 
@@ -105,7 +105,7 @@ export function githubImportFn(
   // eslint-disable-next-line local/no-unknown-parameter-type -- the step takes no input
   return (_input: unknown, context: ImportContext) =>
     runGitHubIssueImport({
-      source: createGitHubMcpSourceClient({ mcp: context.mcp.github }),
+      source: createGitHubMcpSourceClient({ mcp: context.connectors.github }),
       workItems: context.workItems,
       repos: options.repos,
       labels: options.labels,
@@ -141,12 +141,12 @@ function buildStep(options: GitHubIssueImportOptions) {
     name: options.name ?? `Import GitHub issues (${options.repos.join(", ")})`,
     status: options.status ?? "active",
     logs: options.logs ?? { archive: "on-failure" },
-    mcps: { [GITHUB_MCP_KEY]: server.handle },
+    connectors: { [GITHUB_MCP_KEY]: server.connector },
     features,
     resultSchema,
     fn: (input, context) =>
       run(input, {
-        mcp: context.mcp,
+        connectors: context.connectors,
         workItems: context.workItems,
       }),
   });

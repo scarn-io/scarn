@@ -1,0 +1,30 @@
+{
+  "opencodeMcpJson": {
+    "vendor": {
+      "type": "remote",
+      "url": "https://eu.mcp.vendor.test/mcp",
+      "auth": {
+        "connection": "vendor"
+      }
+    }
+  },
+  "healthChecks": [
+    {
+      "kind": "tool",
+      "mcp": "vendor",
+      "name": "vendor.ping",
+      "tool": "ping",
+      "timeoutSeconds": 5,
+      "serialGroup": "vendor",
+      "severity": "required"
+    },
+    {
+      "kind": "tool",
+      "mcp": "vendor",
+      "name": "vendor.whoami",
+      "tool": "whoami",
+      "serialGroup": "auth",
+      "severity": "required"
+    }
+  ]
+}

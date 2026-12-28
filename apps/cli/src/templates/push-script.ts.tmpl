@@ -11,7 +11,8 @@
 // baseUrl from SCARN_BASE_URL. When SCARN_PUSH_RESULT_PATH is set, writes the
 // pushed steps' remote and ref MCP servers there as JSON, for
 // `scarn pipelines push` to check against the project's connections, with
-// the warnings the server returned for the automations, for it to print.
+// the warnings the server returned for the automations and what happened to
+// the project's connectors, for it to print.
 
 import { writeFileSync } from "node:fs";
 import { loadPushDefaults } from "@scarn/sdk/defaults";
@@ -32,10 +33,13 @@ if (!defaults.projectId) {
   );
 }
 
+const resultPath = process.env["SCARN_PUSH_RESULT_PATH"];
+
 const result = await pushFromDirectory(dir, {
   baseUrl: defaults.baseUrl,
   projectId: defaults.projectId,
   fetch: defaults.fetch,
+  logConnectors: !resultPath,
 });
 
 if (
@@ -64,13 +68,19 @@ if (
   );
 }
 
-const resultPath = process.env["SCARN_PUSH_RESULT_PATH"];
 if (resultPath) {
   writeFileSync(
     resultPath,
     JSON.stringify({
       mcpServers: result.mcpServers,
       warnings: result.automationWarnings,
+      connectors: {
+        published: result.publishedConnectors,
+        created: result.createdConnectors,
+        unchanged: result.unchangedConnectors,
+        orphaned: result.orphanedConnectors,
+        reconnectRequired: result.reconnectRequiredConnections,
+      },
     }),
     "utf8",
   );

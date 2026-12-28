@@ -4,13 +4,17 @@ import {
   machineOverrideMethod,
   machineOverrideNames,
   MachineOverrideOptionError,
-  type Connector,
 } from "@scarn/sdk/connectors";
+import type { ProjectConnector } from "./connections-key";
+import {
+  projectOverrideConnectors,
+  type OverrideConnector,
+} from "./connections-project-connectors";
 
 /**
- * `scarn connections overrides`: the catalog connectors this machine calls
- * directly with keys from its `.scarn/.env` (machine overrides, plan decision
- * 21), skipping the project's connection. Prints variable names and option
+ * `scarn connections overrides`: the catalog and project connectors this
+ * machine calls directly with keys from its `.scarn/.env` (machine overrides,
+ * plan decision 21), skipping the project's connection. Prints variable names and option
  * choices only, never a key value.
  */
 
@@ -40,7 +44,7 @@ const sourceText = (
 };
 
 function overrideLines(
-  connector: Connector,
+  connector: OverrideConnector,
   env: Readonly<Record<string, string>>,
   project: ProjectConnectorView | undefined,
 ): string[] {
@@ -74,21 +78,46 @@ function overrideLines(
   return lines;
 }
 
+/**
+ * What `overrides` reports from the project's connector list: the view of
+ * each connector, and the catalog followed by the project's own connectors.
+ */
+export function projectOverrideInputs(
+  connectors: readonly ProjectConnector[],
+): {
+  project: Map<string, ProjectConnectorView>;
+  connectors: OverrideConnector[];
+} {
+  return {
+    project: new Map(
+      connectors.map((connector) => [
+        connector.id,
+        {
+          connectionChoices: connector.connection?.optionChoices ?? {},
+          machineOverrides: connector.machineOverrides,
+        },
+      ]),
+    ),
+    connectors: [...listConnectors(), ...projectOverrideConnectors(connectors)],
+  };
+}
+
 export const hasMachineOverrides = (
   env: Readonly<Record<string, string>>,
-  connectors: readonly Connector[] = listConnectors(),
+  connectors: readonly OverrideConnector[] = listConnectors(),
 ): boolean => machineOverrideNames(connectors, env).length > 0;
 
 /**
  * The lines `scarn connections overrides` prints for `env` (the project's
  * `.scarn/.env`). `project` maps connector id to what the project says, or
  * is undefined when it couldn't be read; options then skip the connection's
- * choices.
+ * choices. `connectors` defaults to the catalog; pass the project's
+ * connectors after it to report theirs too.
  */
 export function machineOverrideReport(
   env: Readonly<Record<string, string>>,
   project: ReadonlyMap<string, ProjectConnectorView> | undefined,
-  connectors: readonly Connector[] = listConnectors(),
+  connectors: readonly OverrideConnector[] = listConnectors(),
 ): string[] {
   const lines = connectors.flatMap((connector) =>
     overrideLines(connector, env, project?.get(connector.id)),

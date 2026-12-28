@@ -28,7 +28,7 @@ to give to every step in the project.
 
 ## Who can manage the connection
 
-Open the project's **Settings** and go to **MCP connections**. The Notion
+Open the project's **Settings** and go to **Connections**. The Notion
 connection has its own card there.
 
 | Who                                                                                        | Sees the connection | Connects, confirms, reconnects or disconnects |
@@ -79,67 +79,32 @@ can reach in your workspace.
 
 ## Use the connection in a step
 
-A step uses the connection only when one of its MCP servers says so with
-`auth: { connection: "notion" }` in its
-[`defineMcp`](/scarn/reference/sdk/#definemcp). `scarn pipelines design`
-writes it for you, and lists the server's tools through the connection
-instead of starting the server on your machine.
-
-If your repository already defines the Notion server (in `.mcp.json`,
-`.cursor/mcp.json` or another
-[repository MCP config](/scarn/guides/steps/#referencing-a-server-from-your-repository)),
-reuse it:
+A step uses the connection when it mounts the catalog's Notion connector,
+which carries Notion's MCP URL and its `auth`:
 
 ```typescript
-const notion = defineMcp({
-  type: "ref",
-  name: "notion",
-  auth: { connection: "notion" },
+import { notion } from "@scarn/sdk/connectors";
+
+defineStep({
+  // …
+  connectors: { notion },
 });
 ```
 
-Otherwise, write it inline:
-
-```typescript
-const notion = defineMcp({
-  type: "remote",
-  name: "notion",
-  url: "https://mcp.notion.com/mcp",
-  auth: { connection: "notion" },
-});
-```
-
-- **The URL must be Notion's MCP URL,** `https://mcp.notion.com/mcp`. Case in
-  the scheme and host, a default port and a trailing slash don't matter; a
-  query string or fragment is rejected. Write `url` yourself on an inline
-  server: Scarn never fills it in from the connection.
-- **Scarn checks the URL when a run starts.** `defineMcp` only checks that the
-  URL is well formed, because which URL a connection has is known only to
-  Scarn. When a run starts, the worker sends Scarn each server's URL, read
-  from the repository for a `ref`. If it isn't the connection's, the run fails
-  before the agent starts with `SCARN_MCP_CONNECTION_AUTH_INVALID`, naming the
-  URL to use. `scarn pipelines push` reports the same mismatch earlier when
-  the project already has the connection, and exits with
-  `push_connection_url_mismatch` after publishing; see
-  [`scarn pipelines push`](/scarn/reference/cli/#scarn-pipelines-push-project).
-- **A referenced server must be remote.** If your repository runs Notion
-  locally, for example with `npx mcp-remote …`, the step fails before launch.
-  Switch the repository definition to the URL, or write the server inline.
-- **The connection is the only credential.** The repository definition's own
-  `headers` and `oauth` are ignored (only their names are logged), and the
-  `{env:VAR}` variables they read aren't required. An inline server with
-  `auth` can't set `headers`, `oauth`, `env` or `optionalEnv`.
-- **Health checks can call tools.** A server with `auth` can declare
-  `healthChecks`. Choose a read-only tool: in a real run, the check makes a real
-  Notion call through Scarn before the agent's first prompt. See
+- **Use the catalog connector.** A `defineConnector` of your own can't take
+  the id `notion` (push fails with `CONNECTOR_ID_RESERVED`), and a connector
+  of your own at Notion's URL is a separate
+  [project connector](/scarn/reference/connectors/#project-connectors) with
+  its own connection.
+- **Health checks can call tools.** Add one with
+  `notion.addCheck(name, { tool, args })`. Choose a read-only tool: in a real
+  run, the check makes a real Notion call through Scarn before the agent's
+  first prompt. See
   [Check it connects](/scarn/how-to/connect-a-tool-to-a-step/#check-it-connects)
   for what dry runs check instead.
-- **Nothing is attached on its own.** A server at Notion's URL without `auth`
-  never uses the connection. `scarn pipelines push` warns about it and
-  suggests `auth: { connection: "notion" }`. If the step also has another
-  server that uses a connection, its runs fail at launch with
-  `SCARN_MCP_CONNECTION_AUTH_INVALID`; otherwise they start, and the server
-  reaches Notion without the connection's access.
+- **Nothing is attached on its own.** A server at Notion's URL that isn't a
+  connector with `auth`, such as a repository server mounted with `Mcp.ref`,
+  never uses the connection. `scarn pipelines push` warns about it.
 
 Referencing the connection needs only the permission any step save needs,
 not `secrets:write`. You can push the step before Notion is connected:

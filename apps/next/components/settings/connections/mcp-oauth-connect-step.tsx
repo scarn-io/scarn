@@ -47,6 +47,7 @@ export function McpOAuthConnectStep({
   const target =
     connection ??
     capability.targets.find((item) => item.type === "mcp")?.connection;
+  const fromRepo = connector?.source === "project";
   const [name, setName] = useState(target?.name ?? connector?.id ?? "");
   const [choices, setChoices] = useState(() => ({
     ...defaultChoices(connector?.options ?? []),
@@ -58,7 +59,7 @@ export function McpOAuthConnectStep({
     id: string;
     before: ManagedConnectionContract | null;
   } | null>(null);
-  const selected = connector?.methods.find((item) => item.id === methodId);
+  const selected = connector?.auth.find((item) => item.id === methodId);
   const allowed =
     !target?.key &&
     !target?.suppliedClient &&
@@ -84,7 +85,9 @@ export function McpOAuthConnectStep({
         throw new Error("No sign-in preset is available.");
       const result = await startMcpSignIn(
         projectId,
-        target && (before?.state !== "disconnected" || target.preset === null)
+        target &&
+          (before?.state !== "disconnected" ||
+            (target.preset === null && !target.projectConnectorId))
           ? { connectionId: target.id }
           : { preset: preset ?? "", name: name.trim(), choices },
       );
@@ -106,25 +109,27 @@ export function McpOAuthConnectStep({
       <DialogHeader title={`Connect ${row.label}`} onClose={onClose} />
       <Stack spacing={2} sx={{ p: 3 }}>
         <Alert severity="warning">{sharedAuthorityDisclosure(row.label)}</Alert>
-        {isGoogleWorkspaceConnector(target?.preset ?? connector?.id) ? (
+        {isGoogleWorkspaceConnector(
+          target?.preset ?? (fromRepo ? null : connector?.id),
+        ) ? (
           <Alert severity="info">{promptInjectionNote(row.label)}</Alert>
         ) : null}
         {!target && flow.status === "idle" ? (
           <>
-            <TextField
-              label="Connection name"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
+            {fromRepo ? null : (
+              <TextField
+                label="Connection name"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                }}
+              />
+            )}
             {connector ? (
               <ConnectorChoiceFields
                 connector={{
                   ...connector,
-                  methods: connector.methods.filter(
-                    (item) => item.type === "oauth",
-                  ),
+                  auth: connector.auth.filter((item) => item.type === "oauth"),
                 }}
                 choices={choices}
                 onChoicesChange={setChoices}

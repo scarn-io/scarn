@@ -39,15 +39,24 @@ export type Capability = {
   details: string[];
   action: string | null;
   disabledReason?: string;
+  /** Why the capability can't be connected when it has no methods. */
+  unavailableText?: string;
   targets: ConnectionTarget[];
   connector?: ProjectConnectorContract;
 };
+
+/** Where a row comes from: Scarn's catalog, the project's code, or a URL saved in the app. */
+export type RowSource = "catalog" | "project" | "custom";
+
+export type RowFlag = "needs_approval" | "orphaned" | "set_on_each_machine";
 
 export type ServiceRow = {
   key: string;
   label: string;
   accounts: string[];
   capabilities: Capability[];
+  source: RowSource;
+  flags: RowFlag[];
 };
 
 export type ConnectionsInput = {

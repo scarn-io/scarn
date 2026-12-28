@@ -15,7 +15,7 @@ import {
 } from "./helpers/claimed-task-fixtures";
 
 /**
- * Decision 10: before the first prompt, every connector and step `mcps`
+ * Decision 10: before the first prompt, every step connector's
  * server must report `connected`. Exercises the real `pollMcpStatus` against
  * a stubbed `GET /api/mcp`, with a short window so the timeout case is fast.
  */

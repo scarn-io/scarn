@@ -3,11 +3,11 @@ import { z } from "zod";
 import { createApp } from "@scarn/api/app";
 import {
   createStepDefinitionsClient,
-  defineMcp,
   mcpTool,
   mcpToolCatalog,
   toStepSpec,
 } from "@scarn/sdk/definitions/steps";
+import { defineConnector, Mcp } from "@scarn/sdk/connectors";
 import { createScarnApiClient } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
@@ -40,11 +40,13 @@ const docsTools = mcpToolCatalog({
   },
 });
 
-const docs = defineMcp({
-  type: "remote",
-  name: "docs",
-  url: "https://docs.example.test/mcp",
-}).withTools(docsTools);
+const docs = defineConnector({
+  id: "docs",
+  label: "Docs",
+  description: "The docs search server.",
+  backend: Mcp.remote("https://docs.example.test/mcp"),
+  tools: docsTools,
+});
 
 /**
  * Pushes an `mcp_tool` step through the SDK's `upsertFromSpec` against the

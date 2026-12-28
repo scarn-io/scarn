@@ -1,6 +1,6 @@
 /**
- * `context.mcp` for code steps (ADR 0016): one client per server in the
- * step's `mcps`, with a method per catalog tool (`withTools`) and an untyped
+ * `context.connectors` for code steps (ADR 0016): one client per connector
+ * in the step's `connectors`, with a method per catalog tool and an untyped
  * `call(toolName, args)` escape hatch.
  *
  * The real client posts each call to the worker's per-run MCP bridge
@@ -11,8 +11,7 @@
  * `mcp_tool` step's result. Failures become the MCP error classes of
  * `mcp-errors.ts`.
  */
-import type { ZodType } from "zod";
-import { prettifyError, z } from "zod";
+import { prettifyError, z, type ZodType } from "zod";
 import {
   MCP_BRIDGE_CALL_METHOD,
   MCP_BRIDGE_CALL_PATH,
@@ -27,7 +26,14 @@ import type {
   McpToolContentResult,
 } from "../../pipelines/types";
 import type { McpTool } from "../mcp-tools/catalog";
-import { mcpHandleCatalog, type McpHandle } from "./define-mcp";
+import { connectorCatalog } from "../../connectors/connector-handle";
+import { noBackendError } from "../../connectors/connector-server";
+import type {
+  Connector,
+  ConnectorMethods,
+  ConnectorShape,
+  MountableConnector,
+} from "../../connectors/define-connector";
 import type { McpToolArgs, McpToolStepResult } from "./define-mcp-tool-step";
 import {
   McpArgsError,
@@ -38,7 +44,7 @@ import {
 } from "./mcp-errors";
 import type { StepError } from "./step-error";
 
-/** Per-call options for a `context.mcp` call. */
+/** Per-call options for a `context.connectors` call. */
 export type McpCallOptions = {
   /** Caps this call; the worker also applies the server's own limit. */
   readonly timeoutMs?: number;
@@ -46,34 +52,36 @@ export type McpCallOptions = {
   readonly signal?: AbortSignal;
 };
 
-/** The method `context.mcp.<server>.<tool>` for one catalog tool. */
+/** The method `context.connectors.<key>.<tool>` for one catalog tool. */
 export type McpToolMethod<TTool extends McpTool> = (
   args: McpToolArgs<TTool>,
   options?: McpCallOptions,
 ) => Promise<McpToolStepResult<TTool>>;
 
-/** The untyped `context.mcp.<server>.call(toolName, args)` escape hatch. */
+/** The untyped `context.connectors.<key>.call(toolName, args)` escape hatch. */
 export type McpUntypedCall = (
   tool: string,
   args?: Record<string, unknown>,
   options?: McpCallOptions,
 ) => Promise<McpToolContentResult>;
 
-/** A handle's catalog tools by catalog key; empty before `withTools`. */
-export type McpHandleToolsOf<THandle> =
-  THandle extends McpHandle<string, infer TTools>
-    ? TTools extends Record<string, McpTool>
-      ? TTools
-      : Record<never, never>
+type CatalogTools<TTools> =
+  TTools extends Record<string, McpTool> ? TTools : Record<never, never>;
+
+/** A connector's catalog tools by catalog key; empty without a catalog. */
+export type ConnectorToolsOf<TConnector> =
+  TConnector extends ConnectorMethods<ConnectorShape, infer TTools>
+    ? CatalogTools<TTools>
     : Record<never, never>;
 
 /**
- * One server's client. A catalog tool keyed `call` is reachable only through
- * the escape hatch, since `call` itself is reserved for it.
+ * One connector's client. A catalog tool keyed `call` is reachable only
+ * through the escape hatch, since `call` itself is reserved for it.
  */
-export type McpClient<THandle extends McpHandle> = McpToolMethods<
-  McpHandleToolsOf<THandle>
-> & { readonly call: McpUntypedCall };
+export type ConnectorClient<TConnector extends MountableConnector> =
+  McpToolMethods<ConnectorToolsOf<TConnector>> & {
+    readonly call: McpUntypedCall;
+  };
 
 type McpToolMethods<TTools extends Record<string, McpTool>> = {
   readonly [K in keyof TTools as K extends "call" ? never : K]: McpToolMethod<
@@ -81,14 +89,16 @@ type McpToolMethods<TTools extends Record<string, McpTool>> = {
   >;
 };
 
-/** `context.mcp`: one client per server key in the step's `mcps`. */
-export type McpClients<TMcps extends Record<string, McpHandle>> = {
-  readonly [K in keyof TMcps]: McpClient<TMcps[K]>;
+/** `context.connectors`: one client per key in the step's `connectors`. */
+export type ConnectorClients<
+  TConnectors extends Record<string, MountableConnector>,
+> = {
+  readonly [K in keyof TConnectors]: ConnectorClient<TConnectors[K]>;
 };
 
 /** One call as the client sees it once the tool is resolved. */
 export type McpInvocation = {
-  /** The server key in `mcps`. */
+  /** The connector's key in the step's `connectors`. */
   readonly server: string;
   /** The tool's name on the server. */
   readonly toolName: string;
@@ -224,11 +234,13 @@ function untypedResult(
 
 function buildClient(
   server: string,
-  handle: McpHandle,
+  connector: Connector,
   invoke: McpInvoker,
 ): Record<string, unknown> {
+  if (connector.backend === undefined)
+    throw noBackendError(server, connector.id);
   const client: Record<string, unknown> = {};
-  const tools = mcpHandleCatalog(handle)?.tools ?? {};
+  const tools = connectorCatalog(connector)?.tools ?? {};
   for (const [catalogKey, tool] of Object.entries(tools)) {
     if (catalogKey === "call") continue;
     client[catalogKey] = async (
@@ -263,16 +275,15 @@ function buildClient(
   return Object.freeze(client);
 }
 
-/** Builds `McpClients` over any invoker; the real and the fake clients share it. */
-export function buildMcpClients<TMcps extends Record<string, McpHandle>>(
-  handles: TMcps,
-  invoke: McpInvoker,
-): McpClients<TMcps> {
+/** Builds `ConnectorClients` over any invoker; the real and the fake clients share it. */
+export function buildConnectorClients<
+  TConnectors extends Record<string, MountableConnector>,
+>(connectors: TConnectors, invoke: McpInvoker): ConnectorClients<TConnectors> {
   const clients: Record<string, unknown> = {};
-  for (const [server, handle] of Object.entries(handles)) {
-    clients[server] = buildClient(server, handle, invoke);
+  for (const [server, connector] of Object.entries(connectors)) {
+    clients[server] = buildClient(server, connector, invoke);
   }
-  return Object.freeze(clients) as McpClients<TMcps>;
+  return Object.freeze(clients) as ConnectorClients<TConnectors>;
 }
 
 export type McpBridgeFetch = (
@@ -394,7 +405,7 @@ function bridgeInvoker(options: CodeStepMcpClientOptions): McpInvoker {
     const token = env[MCP_BRIDGE_TOKEN_ENV]?.trim();
     if (!url || !token) {
       throw new McpUnavailableError(
-        `${label(call.server, call.toolName)} can't be called: ${MCP_BRIDGE_URL_ENV} and ${MCP_BRIDGE_TOKEN_ENV} aren't set, so this code isn't running inside a Scarn run. In a unit test, pass createFakeMcpClients(...) as context.mcp.`,
+        `${label(call.server, call.toolName)} can't be called: ${MCP_BRIDGE_URL_ENV} and ${MCP_BRIDGE_TOKEN_ENV} aren't set, so this code isn't running inside a Scarn run. In a unit test, pass createFakeConnectorClients(...) as context.connectors.`,
         "no_bridge",
         `missing ${[!url ? MCP_BRIDGE_URL_ENV : null, !token ? MCP_BRIDGE_TOKEN_ENV : null].filter((name) => name !== null).join(", ")}`,
       );
@@ -450,12 +461,15 @@ function bridgeInvoker(options: CodeStepMcpClientOptions): McpInvoker {
 }
 
 /**
- * The real `context.mcp` of a code step: calls go through the worker's MCP
- * bridge. Outside a run (no bridge env) every call throws
- * `McpUnavailableError`; use `createFakeMcpClients` in unit tests.
+ * The real `context.connectors` of a code step: calls go through the
+ * worker's MCP bridge. Outside a run (no bridge env) every call throws
+ * `McpUnavailableError`; use `createFakeConnectorClients` in unit tests.
  */
 export function createCodeStepMcpClient<
-  TMcps extends Record<string, McpHandle>,
->(handles: TMcps, options: CodeStepMcpClientOptions = {}): McpClients<TMcps> {
-  return buildMcpClients(handles, bridgeInvoker(options));
+  TConnectors extends Record<string, MountableConnector>,
+>(
+  connectors: TConnectors,
+  options: CodeStepMcpClientOptions = {},
+): ConnectorClients<TConnectors> {
+  return buildConnectorClients(connectors, bridgeInvoker(options));
 }

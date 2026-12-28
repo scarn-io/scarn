@@ -27,7 +27,11 @@ import {
 import type { EnvRecord, PromptEnvContext } from "./env";
 import type { CodeStepFeature, FeatureGrants, Grant } from "./step-features";
 import { hasGrantRequests } from "./step-features";
-import { collectGrants, saveOutputsField } from "./define-step";
+import {
+  assertNoLegacyMcpFields,
+  collectGrants,
+  saveOutputsField,
+} from "./define-step";
 import {
   createCodeStepWorkItemsClient,
   grantsHaveWorkItemsClient,
@@ -53,16 +57,19 @@ import {
   type RepoSpec,
 } from "./repo";
 import { isEnvironmentHandle } from "../../push/code-step-lookup";
-import { mergeStepMcps } from "./compile-mcps";
-import type { McpHandle } from "./define-mcp";
+import { mergeStepConnectors } from "./compile-connectors";
+import type { MountableConnector } from "../../connectors/define-connector";
 import {
   createCodeStepMcpClient,
-  type McpClients,
+  type ConnectorClients,
 } from "./code-step-mcp-client";
 import type { StepErrorOptions } from "./step-error";
 
-/** A code step's `mcps`: `defineMcp` handles keyed by the step's server key. */
-export type CodeStepMcps = Record<string, McpHandle>;
+/**
+ * A code step's `connectors`: connectors with a backend, keyed by the step's
+ * own name for each.
+ */
+export type CodeStepConnectors = Record<string, MountableConnector>;
 
 /**
  * Fails the step with a pipeline error name: a built-in one or one the step
@@ -76,8 +83,8 @@ export type CodeStepFail<TErrors extends string = never> = (
 ) => never;
 
 /**
- * What a code step's `fn` gets besides its input. `mcp` is present only when
- * the step declares `mcps`: one client per server key. `workItems` is present
+ * What a code step's `fn` gets besides its input. `connectors` is present
+ * only when the step declares `connectors`: one client per key. `workItems` is present
  * only when its features grant `read`, `create` or `update` on `project`, with
  * the methods those grants allow. `store` is present only when its features
  * include `Features.store.*`: reads with `read`, writes too with `write`.
@@ -85,7 +92,7 @@ export type CodeStepFail<TErrors extends string = never> = (
  * any, `write` with `write` or `delete`, `delete` and `move` with `delete`.
  */
 export type CodeStepContext<
-  TMcps extends CodeStepMcps = Record<never, never>,
+  TConnectors extends CodeStepConnectors = Record<never, never>,
   TErrors extends string = never,
   TGrants extends Grant = never,
 > = {
@@ -102,7 +109,9 @@ export type CodeStepContext<
    * name as `Scarn.StepFailed`. In a unit test, pass `failStep`.
    */
   fail: CodeStepFail<TErrors>;
-} & ([keyof TMcps] extends [never] ? unknown : { mcp: McpClients<TMcps> }) &
+} & ([keyof TConnectors] extends [never]
+  ? unknown
+  : { connectors: ConnectorClients<TConnectors> }) &
   (HasWorkItemsClient<TGrants> extends true
     ? { workItems: WorkItemsClient<TGrants> }
     : unknown) &
@@ -116,12 +125,12 @@ export type CodeStepContext<
 export type CodeStepFn<
   TInput,
   TResult,
-  TMcps extends CodeStepMcps = Record<never, never>,
+  TConnectors extends CodeStepConnectors = Record<never, never>,
   TErrors extends string = never,
   TGrants extends Grant = never,
 > = (
   input: TInput,
-  context: CodeStepContext<TMcps, TErrors, TGrants>,
+  context: CodeStepContext<TConnectors, TErrors, TGrants>,
 ) => TResult | Promise<TResult>;
 
 export type DefineCodeStepInput<
@@ -131,7 +140,7 @@ export type DefineCodeStepInput<
   TEnv extends EnvRecord = EnvRecord,
   TNamed extends NamedStepEnvironment | undefined =
     NamedStepEnvironment | undefined,
-  TMcps extends CodeStepMcps = Record<never, never>,
+  TConnectors extends CodeStepConnectors = Record<never, never>,
   TErrors extends string = never,
 > = {
   key: string;
@@ -155,9 +164,9 @@ export type DefineCodeStepInput<
    * `$scarn_notifications_v1` field (e.g. via `Notify.inApp(...)`)
    * without a type error.
    *
-   * With `mcps`, the context also carries `mcp`, whose clients call the
-   * servers' tools through the worker during a run. In a unit test, pass
-   * `createFakeMcpClients(...)` as `mcp` instead.
+   * With `connectors`, the context also carries `connectors`, whose clients
+   * call the connectors' tools through the worker during a run. In a unit test, pass `createFakeConnectorClients(...)`
+   * instead.
    *
    * `context.fail(name, message)` fails the step with a named error.
    *
@@ -175,18 +184,19 @@ export type DefineCodeStepInput<
   fn: CodeStepFn<
     TInput["_output"],
     EffectiveResult<TResult["_output"], TFeatures>,
-    TMcps,
+    TConnectors,
     NoInfer<TErrors>,
     FeatureGrants<TFeatures>
   >;
   inputSchema?: TInput;
   resultSchema?: TResult;
   /**
-   * The MCP servers `fn` calls, built with `defineMcp` (add a catalog with
-   * `withTools` for typed methods) and keyed by the step's server key. Each
-   * server's health checks run before `fn`.
+   * The connectors `fn` calls, built with `defineConnector` (with a `backend`)
+   * and keyed by the step's own name for each (a connector with a tool
+   * catalog gets typed methods). Each connector's health checks run
+   * before `fn`.
    */
-  mcps?: TMcps;
+  connectors?: TConnectors;
   /**
    * Step features to attach — unlike `defineStep()`, only each feature's
    * `_resultExtension` applies here (there is no prompt to append
@@ -251,21 +261,21 @@ export type DefineCodeStepInput<
 type EntrypointFn = NonNullable<StepDefinitionSpec["entrypoint"]>["fn"];
 
 /**
- * The function the worker runs. With `mcps` it wraps `fn` to add `mcp` to the
- * worker's context, and with work item grants on `project` to add
+ * The function the worker runs. With `connectors` it wraps `fn` to add
+ * `connectors` to the worker's context, and with work item grants on `project` to add
  * `workItems`; the clients read the bridge env on their first call, so the
  * runner script stays unaware of them. Otherwise it is `fn` itself. The
  * runner supplies `artifactsDir` and `fail`.
  */
 function entrypointFn(
   fn: (input: never, context: never) => unknown,
-  mcps: CodeStepMcps | undefined,
+  connectors: CodeStepConnectors | undefined,
   grants: readonly Grant[],
 ): EntrypointFn {
   const run = fn as unknown as EntrypointFn;
   const extras: Record<string, unknown> = {};
-  if (mcps !== undefined && Object.keys(mcps).length > 0) {
-    extras["mcp"] = createCodeStepMcpClient(mcps);
+  if (connectors !== undefined && Object.keys(connectors).length > 0) {
+    extras["connectors"] = createCodeStepMcpClient(connectors);
   }
   if (grantsHaveWorkItemsClient(grants)) {
     extras["workItems"] = createCodeStepWorkItemsClient(grants);
@@ -310,7 +320,7 @@ export function codeStep<
   const TErrors extends string = never,
   TEnv extends EnvRecord = EnvRecord,
   TNamed extends NamedStepEnvironment | undefined = undefined,
-  TMcps extends CodeStepMcps = Record<never, never>,
+  TConnectors extends CodeStepConnectors = Record<never, never>,
 >(
   config: Omit<
     DefineCodeStepInput<
@@ -319,7 +329,7 @@ export function codeStep<
       TFeatures,
       TEnv,
       TNamed,
-      TMcps,
+      TConnectors,
       TErrors
     >,
     "retry"
@@ -334,6 +344,7 @@ export function codeStep<
   EffectiveResult<TResult["_output"], TFeatures>,
   TErrors
 > {
+  assertNoLegacyMcpFields(config);
   const features = (config.features ?? []) as CodeStepFeature[];
   if (hasGrantRequests(features)) {
     throw new Error(
@@ -383,8 +394,8 @@ export function codeStep<
     knownEnvironmentVars(config.environment, environment),
     { stepKey: config.key },
   );
-  const mcpFields = mergeStepMcps(config.key, {
-    mcps: config.mcps,
+  const mcpFields = mergeStepConnectors(config.key, {
+    connectors: config.connectors,
     healthChecks: null,
     envJson: null,
   });
@@ -411,12 +422,15 @@ export function codeStep<
     ...compileStepLogs(config.key, config.logs),
     ...(grants.length > 0 ? { grants } : {}),
     ...saveOutputsField(config.key, features, grants),
-    entrypoint: { fn: entrypointFn(config.fn, config.mcps, grants) },
+    entrypoint: {
+      fn: entrypointFn(config.fn, config.connectors, grants),
+    },
   };
 
   return toStepHandle(spec, {
     environmentHandle,
     concurrencyGroupHandles: concurrency.handles,
+    connectors: Object.values(config.connectors ?? {}),
   }) as StepHandle<
     TInput["_output"],
     EffectiveResult<TResult["_output"], TFeatures>,

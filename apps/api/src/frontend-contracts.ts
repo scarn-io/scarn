@@ -165,6 +165,10 @@ export type {
   ProjectConnectorOptionContract,
 } from "@scarn/core/connections/managed-mcp-connection/contracts/project-connector-contracts";
 export type {
+  ConnectorDefinitionChangeContract,
+  ConnectorDefinitionCopyContract,
+} from "@scarn/core/connections/managed-mcp-connection/contracts/connector-definition-change-contracts";
+export type {
   ProjectSecretUsageContract,
   ProjectSecretUserContract,
 } from "@scarn/core/connections/managed-mcp-connection/contracts/project-secret-usage-contracts";

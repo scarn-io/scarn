@@ -120,20 +120,20 @@ before you approve.
 
 ## Use the connection in a step
 
-Point the step's server at Slack's MCP URL and name the connection:
+Mount the catalog's Slack connector, which carries Slack's MCP URL and its
+`auth`:
 
 ```typescript
-const slack = defineMcp({
-  type: "remote",
-  name: "slack",
-  url: "https://mcp.slack.com/mcp",
-  auth: { connection: "slack" },
+import { slack } from "@scarn/sdk/connectors";
+
+defineStep({
+  // …
+  connectors: { slack },
 });
 ```
 
-A `ref` to the entry in your MCP config works too: its `oauth` settings are
-ignored in runs, and the connection is the only credential. The rules are the
-same as for Notion; see
+The connection is the only credential. The rules are the same as for Notion;
+see
 [Use the connection in a step](/scarn/connections/notion/#use-the-connection-in-a-step).
 
 ## Keep it working
@@ -159,7 +159,7 @@ scarn connections reconnect slack
 
 ## Disconnect
 
-Click **Disconnect** on the card in **MCP connections**. Scarn deletes its copy
+Click **Disconnect** on the card in **Connections**. Scarn deletes its copy
 of the access straight away. Slack names no endpoint to revoke access, so Scarn
 sends Slack nothing, and the card reports the outcome as **Unconfirmed**.
 

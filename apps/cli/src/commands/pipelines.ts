@@ -37,11 +37,15 @@ import {
 } from "../templates/push-script";
 import { CliError } from "../lib/cli-error";
 import { createManagedConnectionsAdapters } from "../lib/design-managed-connections-adapters";
+import { connectApi } from "../lib/cli-api-client";
+import { createConnectionsApi } from "../lib/connections-api";
+import { pushConnectorsSection } from "../lib/push-connectors-report";
 import {
   assertNoPushConnectionProblems,
   pushConnectionReport,
 } from "../lib/push-connection-status";
 import {
+  readPushedConnectors,
   readPushedMcpServers,
   readPushWarnings,
   resolvePushedMcpServerUrlsInRepo,
@@ -199,6 +203,7 @@ const runPush = (args: ArgumentsCamelCase<PushArguments>): Promise<void> =>
     });
     const pushedMcpServers = readPushedMcpServers(resultPath);
     const pushWarnings = readPushWarnings(resultPath);
+    const pushedConnectors = readPushedConnectors(resultPath);
     rmSync(resultDir, { recursive: true, force: true });
 
     if (exitCode !== 0) {
@@ -218,6 +223,14 @@ const runPush = (args: ArgumentsCamelCase<PushArguments>): Promise<void> =>
     task.succeed("Pushed environments, steps, built pipelines and automations");
     captureMilestone(AnalyticsEvents.CliPipelinePushed);
     for (const warning of pushWarnings) reporter.warn(warning);
+    if (pushedConnectors !== null) {
+      const section = await pushConnectorsSection(pushedConnectors, async () =>
+        createConnectionsApi((await connectApi(baseUrl)).client).listConnectors(
+          projectId,
+        ),
+      );
+      if (section.length > 0) reporter.info(section.join("\n"));
+    }
 
     const report = await pushConnectionReport({
       baseUrl,

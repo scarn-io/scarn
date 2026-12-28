@@ -30,6 +30,9 @@ async function collectionError(dir: string): Promise<string> {
 const STEPS_URL = JSON.stringify(
   new URL("../src/definitions/steps/index.ts", import.meta.url).href,
 );
+const CONNECTORS_URL = JSON.stringify(
+  new URL("../src/connectors/index.ts", import.meta.url).href,
+);
 const PIPELINES_URL = JSON.stringify(
   new URL("../src/pipelines/index.ts", import.meta.url).href,
 );
@@ -40,17 +43,22 @@ const CONCURRENCY_GROUPS_URL = JSON.stringify(
 );
 
 const NOTION_TOOLS_SOURCE = `
-import { defineMcp, mcpTool, mcpToolCatalog, z } from ${STEPS_URL};
+import { mcpTool, mcpToolCatalog, z } from ${STEPS_URL};
+import { defineConnector, Mcp } from ${CONNECTORS_URL};
 
-export const notion = defineMcp({ type: "ref", name: "notion" }).withTools(
-  mcpToolCatalog({
-    source: { server: "notion" },
+export const notion = defineConnector({
+  id: "wiki",
+  label: "Notion",
+  description: "Notion.",
+  backend: Mcp.ref("notion"),
+  tools: mcpToolCatalog({
+    source: { server: "wiki" },
     tools: {
       search: mcpTool({ name: "search", input: z.object({ query: z.string() }) }),
       fetch: mcpTool({ name: "fetch", input: z.object({ id: z.string() }) }),
     },
   }),
-);
+});
 `;
 
 function searchPipelineSource(
@@ -97,15 +105,15 @@ describe("collectDefinitionsFromDirectory — steps referenced by pipelines", ()
       const collected = await collectDefinitionsFromDirectory(dir);
       const tolerant = await collectDefinitionsFromDirectoryTolerant(dir);
 
-      expect(collected.steps.map((s) => s.key)).toEqual(["notion-search"]);
+      expect(collected.steps.map((s) => s.key)).toEqual(["wiki-search"]);
       expect(collected.steps[0]).toMatchObject({
         kind: "mcp_tool",
-        toolCall: { server: "notion", tool: "search" },
+        toolCall: { server: "wiki", tool: "search" },
       });
       expect(JSON.parse(JSON.stringify(collected.steps))).toEqual(
         collected.steps,
       );
-      expect(tolerant.steps.map((s) => s.key)).toEqual(["notion-search"]);
+      expect(tolerant.steps.map((s) => s.key)).toEqual(["wiki-search"]);
       expect(tolerant.brokenPipelines).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -142,7 +150,7 @@ describe("collectDefinitionsFromDirectory — steps referenced by pipelines", ()
 
       const collected = await collectDefinitionsFromDirectory(builderDir);
 
-      expect(collected.steps.map((s) => s.key)).toEqual(["notion-search"]);
+      expect(collected.steps.map((s) => s.key)).toEqual(["wiki-search"]);
       expect(collected.steps[0]?.kind).toBe("mcp_tool");
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -167,7 +175,7 @@ describe("collectDefinitionsFromDirectory — steps referenced by pipelines", ()
 
       const collected = await collectDefinitionsFromDirectory(dir);
 
-      expect(collected.steps.map((s) => s.key)).toEqual(["notion-search"]);
+      expect(collected.steps.map((s) => s.key)).toEqual(["wiki-search"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -193,11 +201,11 @@ describe("collectDefinitionsFromDirectory — steps referenced by pipelines", ()
       const tolerant = await collectDefinitionsFromDirectoryTolerant(dir);
 
       expect(message).toContain(
-        'Step "notion-search" is defined twice with different specs',
+        'Step "wiki-search" is defined twice with different specs',
       );
       expect(message).toContain('notion.ts (export "notionSearch")');
       expect(message).toContain('search.ts (pipeline "search")');
-      expect(tolerant.steps.map((s) => s.key)).toEqual(["notion-search"]);
+      expect(tolerant.steps.map((s) => s.key)).toEqual(["wiki-search"]);
       expect(tolerant.brokenPipelines).toEqual([{ key: "search", message }]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -134,23 +134,23 @@ exercise engine mechanics (`attempt`, `flaky`, `recover`, `edit-file`,
 `collect-edits`, `grill-stopped` and everything in `merges-steps.ts` and
 `concurrency-steps.ts`) stay code steps, so those branches are exact.
 
-| Pipeline               | Mechanics                                                                         | Branch driven by                                                   |
-| ---------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `ld-linear`            | Linear chain, `succeed`. Also the default automation's `otherwise`                | —                                                                  |
-| `ld-choice`            | Conditional `next`, `otherwise`, several terminals including `fail`               | `severity`: `critical`, `minor`, `invalid`                         |
-| `ld-decision`          | `decision` wait (approve / revise / reject), revise loops back with `feedback`    | `requiresApproval`, then you pick an action                        |
-| `ld-reply`             | `reply` wait, loop back with the answer, `maxRuns`                                | `detail`: `thin` asks, `full` skips the question                   |
-| `ld-loop`              | Self-loop carrying input, `maxRuns`, `catch(Scarn.MaxRunsExceeded)`               | `passOnAttempt`: `3` passes, `99` gives up                         |
-| `ld-errors`            | `retry`, `timeoutSeconds` → `Scarn.Timeout`, `catch(Scarn.StepFailed)`            | `failMode`: `throw`, `sleep`, `none`                               |
-| `ld-lanes-merge`       | `each` with `maxConcurrency`, `toleratedFailures`, `.partial()` merge, `decision` | `files` (lane count), `failFiles` (lanes that throw)               |
-| `ld-routes-all`        | `match: "all"`, always + conditional routes, partial and closing merges           | `category`, `affectedPages`                                        |
-| `ld-merges`            | `.partial()` partial merge, closing merge, conditional and `each` lanes filtered  | `services`, `unhealthy`, `failingSuite`, `scan`, `advisories`      |
-| `ld-grill`             | Agent conversation, `maxTurns`, `catch(Scarn.MaxTurnsExceeded)`                   | The work item title is the topic; you answer in the UI             |
-| `ld-secrets`           | Named environment (`local-secrets`) with a `secret` var, log masking              | The `LOCAL_DEV_API_KEY` project secret seed saves                  |
-| `ld-codestep-with-mcp` | Typed MCP tool step, code step calling `context.mcp`, declared error caught       | `sku`: `MUG-01`, `TEE-02` (short), `SCARF-09` (unknown)            |
-| `ld-bundles`           | Auto-shared bundle field, undeclared agent bundle, comment linking both           | —                                                                  |
-| `ld-concurrency`       | Named, stacked and project-wide concurrency groups, `catch(ConcurrencyGroupFull)` | `holdSeconds`, and how many items run at once                      |
-| `ld-slack-request`     | No work item; conversation keys shared by two steps, `output`                     | Started by `ld-slack` for an `@scarn` mention; see [Slack](#slack) |
+| Pipeline               | Mechanics                                                                          | Branch driven by                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `ld-linear`            | Linear chain, `succeed`. Also the default automation's `otherwise`                 | —                                                                  |
+| `ld-choice`            | Conditional `next`, `otherwise`, several terminals including `fail`                | `severity`: `critical`, `minor`, `invalid`                         |
+| `ld-decision`          | `decision` wait (approve / revise / reject), revise loops back with `feedback`     | `requiresApproval`, then you pick an action                        |
+| `ld-reply`             | `reply` wait, loop back with the answer, `maxRuns`                                 | `detail`: `thin` asks, `full` skips the question                   |
+| `ld-loop`              | Self-loop carrying input, `maxRuns`, `catch(Scarn.MaxRunsExceeded)`                | `passOnAttempt`: `3` passes, `99` gives up                         |
+| `ld-errors`            | `retry`, `timeoutSeconds` → `Scarn.Timeout`, `catch(Scarn.StepFailed)`             | `failMode`: `throw`, `sleep`, `none`                               |
+| `ld-lanes-merge`       | `each` with `maxConcurrency`, `toleratedFailures`, `.partial()` merge, `decision`  | `files` (lane count), `failFiles` (lanes that throw)               |
+| `ld-routes-all`        | `match: "all"`, always + conditional routes, partial and closing merges            | `category`, `affectedPages`                                        |
+| `ld-merges`            | `.partial()` partial merge, closing merge, conditional and `each` lanes filtered   | `services`, `unhealthy`, `failingSuite`, `scan`, `advisories`      |
+| `ld-grill`             | Agent conversation, `maxTurns`, `catch(Scarn.MaxTurnsExceeded)`                    | The work item title is the topic; you answer in the UI             |
+| `ld-secrets`           | Named environment (`local-secrets`) with a `secret` var, log masking               | The `LOCAL_DEV_API_KEY` project secret seed saves                  |
+| `ld-codestep-with-mcp` | Typed MCP tool step, code step calling `context.connectors`, declared error caught | `sku`: `MUG-01`, `TEE-02` (short), `SCARF-09` (unknown)            |
+| `ld-bundles`           | Auto-shared bundle field, undeclared agent bundle, comment linking both            | —                                                                  |
+| `ld-concurrency`       | Named, stacked and project-wide concurrency groups, `catch(ConcurrencyGroupFull)`  | `holdSeconds`, and how many items run at once                      |
+| `ld-slack-request`     | No work item; conversation keys shared by two steps, `output`                      | Started by `ld-slack` for an `@scarn` mention; see [Slack](#slack) |
 
 `ld-schedule.ts`, `ld-slack.ts`, `ld-concurrency-sync.ts` and
 `ld-github-import.ts` are project automations rather than pipelines; see
@@ -161,17 +161,18 @@ exercise engine mechanics (`attempt`, `flaky`, `recover`, `edit-file`,
 
 `ld-codestep-with-mcp` (`fields.demo: "codestep-with-mcp"`) calls the shop's
 inventory, a dependency-free stdio MCP server in `.scarn/inventory-mcp.mjs`
-that the worker starts with `bun` inside the `bun1` container. `inventory.ts` binds it to the typed catalog in
+that the worker starts with `bun` inside the `bun1` container. `connectors.ts` binds it to the typed catalog in
 `mcp/inventory.tools.ts`, so tool names, arguments and results are
 type-checked:
 
 - `lookup-sku` is an MCP tool step (`inventory.tools.lookupSku.step()`). Its
   input is the tool's arguments, and the pipeline routes on its typed
   `found`.
-- `reserve-order` is a code step with `mcps: { inventory }`. Its `fn`
-  (`reserveOrderFn`) re-reads the stock with `mcp.inventory.lookupSku`, fails
-  with its declared `Order.OutOfStock` when the order doesn't fit, and
-  otherwise calls `mcp.inventory.reserveStock`. The pipeline catches
+- `reserve-order` is a code step with `connectors: { inventory }`. Its `fn`
+  (`reserveOrderFn`) re-reads the stock with
+  `connectors.inventory.lookupSku`, fails with its declared
+  `Order.OutOfStock` when the order doesn't fit, and otherwise calls
+  `connectors.inventory.reserveStock`. The pipeline catches
   `Order.OutOfStock` into `backordered`.
 
 The catalog and `mcp/inventory.lock.json` are generated; don't edit them.

@@ -1,8 +1,8 @@
 /**
  * MCP tool steps (ADR 0014): `kind: "mcp_tool"` steps that call one tool on
  * one MCP server, with no LLM. A tool reference is one catalog entry bound to
- * a `defineMcp` handle by `.withTools(catalog)`; `toolRef.step(options?)`
- * builds the step.
+ * a connector by its catalog or `.withTools(catalog)`; `toolRef.step(options?)`
+ * builds the step, mounting the connector under its id.
  *
  * Without `args`, the step passes its input straight to the tool, so its
  * input schema is the tool's. With `args`, the step declares its own
@@ -17,6 +17,10 @@ import { NODE_ID_PATTERN } from "../../contracts/pipeline-document/schema";
 import { AuthoringError } from "../../pipelines/errors";
 import type { BuiltInError, McpToolContentResult } from "../../pipelines/types";
 import { isEnvironmentHandle } from "../../push/code-step-lookup";
+import {
+  resolveConnectorChecks,
+  type Connector,
+} from "../../connectors/define-connector";
 import type { McpTool } from "../mcp-tools/catalog";
 import {
   assertArgsTemplateFitsEnvironment,
@@ -24,8 +28,7 @@ import {
   type ArgsTemplate,
   type ArgsTemplateContext,
 } from "./args-template";
-import { compileMcps } from "./compile-mcps";
-import { resolveMcpChecks, type McpHandle } from "./define-mcp";
+import { compileConnectors } from "./compile-connectors";
 import { schemaToJson } from "./json-schema";
 import type { StepConcurrencySetting, StepDefinitionSpec } from "./define-step";
 import type { EnvRecord, PromptEnvContext } from "./env";
@@ -76,7 +79,7 @@ type McpToolStepCommonOptions<
   TEnv extends EnvRecord,
   TNamed extends NamedStepEnvironment | undefined,
 > = {
-  /** Defaults to `<server>-<tool>` in kebab case, from the handle's name and the tool's name. */
+  /** Defaults to `<server>-<tool>` in kebab case, from the connector's id and the tool's name. */
   key?: string;
   /** Defaults to the tool's title, else the step key. */
   name?: string;
@@ -162,13 +165,14 @@ export type McpToolAdaptedStepOptions<
   ) => McpToolArgs<TTool>;
 };
 
-/** One catalog entry bound to a `defineMcp` handle. */
+/** One catalog entry bound to a connector. */
 export interface McpToolRef<TTool extends McpTool = McpTool> {
   readonly kind: "mcpToolRef";
   /** The tool's key in the catalog. */
   readonly catalogKey: string;
   readonly tool: TTool;
-  readonly handle: McpHandle;
+  /** The connector the tool belongs to. */
+  readonly handle: Connector;
   step<
     const TErrors extends string = never,
     TEnv extends EnvRecord = EnvRecord,
@@ -186,7 +190,7 @@ export interface McpToolRef<TTool extends McpTool = McpTool> {
   ): StepHandle<TInput["_output"], McpToolStepResult<TTool>, TErrors>;
 }
 
-/** The `tools` record of a handle with a catalog. */
+/** The `tools` record of a connector with a catalog. */
 export type McpToolRefs<TTools extends Record<string, McpTool>> = {
   readonly [K in keyof TTools]: McpToolRef<TTools[K]>;
 };
@@ -202,8 +206,9 @@ type AnyMcpToolStepOptions = McpToolStepCommonOptions<
   args?: (context: ArgsTemplateContext<unknown, unknown>) => unknown;
 };
 
+/** A tool reference owned by `connector`. */
 export function createMcpToolRef<TTool extends McpTool>(
-  handle: McpHandle,
+  connector: Connector,
   catalogKey: string,
   tool: TTool,
 ): McpToolRef<TTool> {
@@ -211,9 +216,9 @@ export function createMcpToolRef<TTool extends McpTool>(
     kind: "mcpToolRef",
     catalogKey,
     tool,
-    handle,
+    handle: connector,
     step: (options: AnyMcpToolStepOptions = {}) =>
-      defineMcpToolStep(handle, tool, options),
+      defineMcpToolStep(connector, tool, options),
   };
   return Object.freeze(ref) as unknown as McpToolRef<TTool>;
 }
@@ -254,25 +259,28 @@ export function defaultMcpToolStepKey(server: string, tool: string): string {
  * devcontainer for a `ref` whose transport isn't known at define time.
  */
 export function defaultMcpToolStepRuntime(
-  handle: McpHandle,
+  connector: Connector,
 ): ManagedRuntimeSpec | DevcontainerRuntimeSpec {
-  switch (handle.type) {
-    case "local":
+  switch (connector.backend?.type) {
+    case "mcp-local":
       return Runtime.devcontainer();
-    case "remote":
+    case "mcp-remote":
+    case "http-api":
       return Runtime.managed.bun1();
-    case "ref":
-      return handle.server.auth !== undefined
+    default:
+      return Object.keys(connector.auth ?? {}).length > 0
         ? Runtime.managed.bun1()
         : Runtime.devcontainer();
   }
 }
 
-function assertNoHealthChecks(stepKey: string, handle: McpHandle): void {
-  const enabled = resolveMcpChecks(handle).filter((check) => check.enabled);
+function assertNoHealthChecks(stepKey: string, connector: Connector): void {
+  const enabled = resolveConnectorChecks(connector).filter(
+    (check) => check.enabled,
+  );
   if (enabled.length === 0) return;
   throw new AuthoringError(
-    `Step "${stepKey}": MCP tool steps run no health checks (connecting is the check), but MCP server "${handle.name}" has ${enabled.map((check) => `"${check.name}"`).join(", ")}. Call .disableAllChecks() on the handle before .withTools().`,
+    `Step "${stepKey}": MCP tool steps run no health checks (connecting is the check), but connector "${connector.id}" has ${enabled.map((check) => `"${check.name}"`).join(", ")}. Call .disableAllChecks() on the connector before taking its tools.`,
   );
 }
 
@@ -319,14 +327,15 @@ function schemaObject(
 }
 
 function defineMcpToolStep(
-  handle: McpHandle,
+  connector: Connector,
   tool: McpTool,
   options: AnyMcpToolStepOptions,
 ): StepHandle {
-  const key = options.key ?? defaultMcpToolStepKey(handle.name, tool.name);
+  const server = connector.id;
+  const key = options.key ?? defaultMcpToolStepKey(server, tool.name);
   assertSchemaOptions(key, options);
   assertNoGrantRequests(key, options);
-  assertNoHealthChecks(key, handle);
+  assertNoHealthChecks(key, connector);
 
   const environmentHandle = isEnvironmentHandle(options.environment)
     ? options.environment
@@ -338,7 +347,7 @@ function defineMcpToolStep(
   const environment = compileEnvironment(options.environment, {
     stepKey: key,
     inputSchemaJson,
-    defaultRuntime: defaultMcpToolStepRuntime(handle),
+    defaultRuntime: defaultMcpToolStepRuntime(connector),
   });
   const knownVars = knownEnvironmentVars(options.environment, environment);
   const repo = compileRepo(options.repo, { stepKey: key });
@@ -350,8 +359,7 @@ function defineMcpToolStep(
       : compileArgsTemplate(options.args, { stepKey: key });
   assertArgsTemplateFitsEnvironment(argsTemplate, knownVars, { stepKey: key });
 
-  const mcps = { [handle.name]: handle };
-  const compiled = compileMcps(mcps, key);
+  const compiled = compileConnectors({ [server]: connector }, key);
   const concurrency = compileStepConcurrency(key, options.concurrency);
 
   const spec: StepDefinitionSpec = {
@@ -377,7 +385,7 @@ function defineMcpToolStep(
     retryJson: compileStepRetry(key, options.retry, options.errors ?? []),
     ...concurrency.fields,
     toolCall: {
-      server: handle.name,
+      server,
       tool: tool.name,
       argsTemplate,
       toolSchemas: {
@@ -392,5 +400,6 @@ function defineMcpToolStep(
   return toStepHandle(spec, {
     environmentHandle,
     concurrencyGroupHandles: concurrency.handles,
+    connectors: [connector],
   });
 }

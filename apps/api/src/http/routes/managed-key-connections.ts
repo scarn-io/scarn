@@ -53,6 +53,8 @@ const saveDepsOf = (
   managedConnectionEventRepo: appContext.managedConnectionEventRepo,
   managedConnectionPresets: appContext.managedConnectionPresets,
   managedKeySecrets: appContext.managedKeySecrets,
+  managedConnectionReach: appContext.managedConnectionGuards,
+  projectConnectorRepo: appContext.projectConnectorRepo,
   timeProvider: appContext.timeProvider,
 });
 
@@ -159,7 +161,7 @@ export const createManagedKeyConnectionRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "saveManagedKeyConnection",
           description:
-            "Creates or replaces the project's key connection for a catalog connector: one per connector, named after it. `method` is an offered `apiKey` sign-in method; `fields` maps every one of its fields to a project secret by name (`{ project: NAME }`), never a value; `optionChoices` must come from the connector's lists. The connection is `ready` once saved; saving again replaces the key and bumps `generation`. Deleting or renaming a referenced secret moves it to `reconnect_required` (`secret_missing`) until it is saved again. 422 codes: `MANAGED_CONNECTION_PRESET_UNKNOWN`, `MANAGED_CONNECTION_METHOD_INVALID`, `MANAGED_CONNECTION_OPTION_INVALID`, `MANAGED_CONNECTION_KEY_FIELDS_INVALID`, `MANAGED_CONNECTION_SECRET_MISSING`. A connection serving OAuth must be disconnected first (409). Needs `secrets:write`.",
+            "Creates or replaces the project's key connection for a catalog connector: one per connector, named after it. `method` is an offered `apiKey` sign-in method; `fields` maps every one of its fields to a project secret by name (`{ project: NAME }`), never a value; `optionChoices` must come from the connector's lists. The connection is `ready` once saved; saving again replaces the key and bumps `generation`. Deleting or renaming a referenced secret moves it to `reconnect_required` (`secret_missing`) until it is saved again. 422 codes: `MANAGED_CONNECTION_PRESET_UNKNOWN`, `MANAGED_CONNECTION_METHOD_INVALID`, `MANAGED_CONNECTION_OPTION_INVALID`, `MANAGED_CONNECTION_KEY_FIELDS_INVALID`, `MANAGED_CONNECTION_SECRET_MISSING`. A connection serving OAuth must be disconnected first (409). Needs `secrets:write`. A `connectorId` that isn't a catalog connector's names the project's connector with that id: the connection copies its backend URL for the choices (an `http-api` backend's base URL and operations), its method's header templates and fields, and points `projectConnectorId` at it; saving again copies the current definition. That also needs `settings:write`; an orphaned project connector is 422 `PROJECT_CONNECTOR_ORPHANED`, one set up on each machine (an `mcp-local` or `mcp-ref` backend) 422 `MANAGED_CONNECTION_METHOD_INVALID`, and a URL Scarn can't reach 422 `MANAGED_CONNECTION_RESOURCE_INVALID`.",
           tags: ["Connections"],
         },
       },

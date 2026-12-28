@@ -6,6 +6,7 @@ import {
   machineOverrideFor,
   machineOverrideNames,
   MachineOverrideOptionError,
+  Mcp,
 } from "../src/connectors";
 import { mcpToolCatalog } from "../src/definitions/steps";
 
@@ -96,8 +97,8 @@ describe("machineOverrideFor", () => {
           choices: { us: "US", eu: "EU" },
         },
       },
-      server: { type: "remote", url: "https://{region}.acme.test/mcp" },
-      methods: {
+      backend: Mcp.remote("https://{region}.acme.test/mcp"),
+      auth: {
         key: {
           type: "apiKey",
           label: "Key",
@@ -131,6 +132,6 @@ describe("machineOverrideNames", () => {
         envNames: ["DD_API_KEY", "DD_APPLICATION_KEY", "DD_SITE"],
       },
     ]);
-    expect(JSON.stringify(names)).not.toContain("\"api\"");
+    expect(JSON.stringify(names)).not.toContain('"api"');
   });
 });

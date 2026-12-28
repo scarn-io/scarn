@@ -76,7 +76,7 @@ describe("validateDefinitionSpecs — health checks", () => {
     ).toEqual([]);
   });
 
-  test("rejects a check naming an MCP server not declared in mcps", () => {
+  test("rejects a check naming an MCP server the step does not mount", () => {
     const issues = validateDefinitionSpecs([
       withMcp([
         {
@@ -93,9 +93,9 @@ describe("validateDefinitionSpecs — health checks", () => {
       'Step "browser-step" health check #1 ("browser_navigate")',
     );
     expect(issues[0]?.message).toContain(
-      'names MCP server "typo", but the step declares no such server in mcps.',
+      'names MCP server "typo", but the step mounts no such connector.',
     );
-    expect(issues[0]?.message).toContain("Declared servers: playwright.");
+    expect(issues[0]?.message).toContain("Mounted connectors: playwright.");
   });
 
   // Microsoft's PostgreSQL MCP server's own tools are named `postgres_mcp_*`,

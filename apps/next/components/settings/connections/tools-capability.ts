@@ -2,7 +2,10 @@ import type {
   ManagedConnectionContract,
   ProjectConnectorContract,
 } from "@scarn/api/frontend-contracts";
-import { STATE_LABELS } from "../project-mcp-connection-messages";
+import {
+  cliConnectCommand,
+  STATE_LABELS,
+} from "../project-mcp-connection-messages";
 import type {
   Capability,
   CapabilityState,
@@ -72,15 +75,38 @@ export function customToolsCapability(
   };
 }
 
+/** A catalog connector's connections share its preset; a project connector's is the one it points at. */
+export const connectionOfConnector = (
+  connection: ManagedConnectionContract,
+  connector: ProjectConnectorContract,
+) =>
+  connector.source === "catalog"
+    ? connection.preset === connector.id ||
+      connection.id === connector.connection?.id
+    : connection.id === connector.connection?.id;
+
+/** A connection the project's code changed under, which must be connected again to approve the new definition. */
+export const definitionChanged = (connection: {
+  state: ManagedConnectionContract["state"];
+  reasonCode: ManagedConnectionContract["reasonCode"];
+}) =>
+  connection.state === "reconnect_required" &&
+  connection.reasonCode === "connector_definition_changed";
+
+export const needsApproval = (
+  connector: ProjectConnectorContract,
+  connections: readonly ManagedConnectionContract[],
+) =>
+  connections.some(definitionChanged) ||
+  (connector.connection !== null && definitionChanged(connector.connection));
+
 export function agentToolsCapability(
   connector: ProjectConnectorContract | undefined,
   mcpConnections: readonly ManagedConnectionContract[],
 ): Capability | null {
   if (!connector) return null;
-  const connections = mcpConnections.filter(
-    (connection) =>
-      connection.preset === connector.id ||
-      connection.id === connector.connection?.id,
+  const connections = mcpConnections.filter((connection) =>
+    connectionOfConnector(connection, connector),
   );
   const fallback =
     connector.connection &&
@@ -97,30 +123,49 @@ export function agentToolsCapability(
     (state) => managedCapabilityState(state) === "attention",
   );
   const serving = states.includes("ready");
-  const methods = connector.methods.flatMap((method): ConnectMethod[] => {
-    if (!method.available) return [];
-    if (method.type === "oauth") return [{ type: "popup", id: method.id }];
-    if (method.type === "apiKey")
-      return [
-        {
-          type: "apiKey",
-          id: method.id,
-          label: method.label ?? "API key",
-          fields: method.fields,
-        },
-      ];
-    return [];
-  });
+  const approval = needsApproval(connector, connections);
+  const methods = connector.orphaned
+    ? []
+    : connector.auth.flatMap((method): ConnectMethod[] => {
+        if (!method.available) return [];
+        if (method.type === "oauth")
+          return method.suppliedRedirectUri === undefined
+            ? [{ type: "popup", id: method.id }]
+            : [];
+        return [
+          {
+            type: "apiKey",
+            id: method.id,
+            label: method.label ?? "API key",
+            fields: method.fields,
+          },
+        ];
+      });
+  const unavailableText = connector.orphaned
+    ? "No longer in code. Push a builder file that defines it to connect it again."
+    : connector.isSetOnEachMachine
+      ? "Set on each machine. It has no sign-in: each machine sets it up from its own environment."
+      : connector.auth.some(
+            (method) =>
+              method.type === "oauth" &&
+              method.available &&
+              method.suppliedRedirectUri !== undefined,
+          )
+        ? `${connector.label} signs in with a supplied client from the CLI: ${cliConnectCommand(connector.id)}`
+        : undefined;
   return {
     key: "tools",
     purpose: toolsPurpose(connector.label),
     methods,
+    ...(unavailableText === undefined ? {} : { unavailableText }),
     state: attention ? "attention" : serving ? "on" : "off",
-    summary: attention
-      ? "Needs attention"
-      : serving
-        ? "Connected"
-        : "Not set up",
+    summary: approval
+      ? "Needs approval"
+      : attention
+        ? "Needs attention"
+        : serving
+          ? "Connected"
+          : "Not set up",
     signsInWith: methods.length
       ? methods
           .map((method) =>

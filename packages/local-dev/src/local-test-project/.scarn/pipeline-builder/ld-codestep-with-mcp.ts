@@ -1,7 +1,7 @@
 /**
  * Typed MCP calls with no agent: the `lookup-sku` tool step routes on the
  * catalog-typed `found`, then the `reserve-order` code step calls the
- * inventory server through `context.mcp`. A short stock fails it with the
+ * inventory server through `context.connectors`. A short stock fails it with the
  * declared `Order.OutOfStock`, which the pipeline catches. Its input's `sku`
  * and `quantity` are bound from the work item's fields by the default
  * automation.

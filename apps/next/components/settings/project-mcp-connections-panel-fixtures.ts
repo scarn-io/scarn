@@ -57,10 +57,12 @@ export const buildConnector = (
   overrides: Partial<ProjectConnectorContract> = {},
 ): ProjectConnectorContract => ({
   id: "notion",
+  source: "catalog",
+  orphaned: false,
   label: "Notion",
   description: "Search and edit Notion pages.",
   options: [],
-  methods: [OAUTH_METHOD],
+  auth: [OAUTH_METHOD],
   signsIn: true,
   isSetOnEachMachine: false,
   oauthStartable: true,
@@ -90,7 +92,7 @@ export const DATADOG_CONNECTOR = buildConnector({
       choices: { "datadoghq.com": "US1", "datadoghq.eu": "EU1" },
     },
   ],
-  methods: [DATADOG_TOKEN_METHOD, DATADOG_KEYS_METHOD],
+  auth: [DATADOG_TOKEN_METHOD, DATADOG_KEYS_METHOD],
   oauthStartable: false,
 });
 
@@ -98,17 +100,7 @@ export const PLAYWRIGHT_CONNECTOR = buildConnector({
   id: "playwright",
   label: "Playwright",
   description: "Drive a browser.",
-  methods: [
-    {
-      id: "none",
-      type: "none",
-      label: null,
-      fields: [],
-      available: true,
-      unavailableReason: null,
-      unavailableMessage: null,
-    },
-  ],
+  auth: [],
   signsIn: false,
   isSetOnEachMachine: true,
   oauthStartable: false,

@@ -35,7 +35,7 @@ export function KeyConnectStep({
 }) {
   const router = useRouter();
   const connector = capability.connector;
-  const method = connector?.methods.find(
+  const method = connector?.auth.find(
     (candidate) => candidate.id === selected.id && candidate.type === "apiKey",
   );
   const available = selected.type === "apiKey" && method?.available === true;
@@ -98,7 +98,7 @@ export function KeyConnectStep({
         {available && connector ? (
           <>
             <ConnectorChoiceFields
-              connector={{ ...connector, methods: [] }}
+              connector={{ ...connector, auth: [] }}
               choices={choices}
               onChoicesChange={setChoices}
               methodId={method.id}

@@ -31,7 +31,7 @@ export type DryRunEnvironmentHealth = {
   /** Null for a launch without an agent: there is no OpenCode to check. */
   opencodeHealth: { healthy: boolean; detail?: string | undefined } | null;
   /**
-   * The MCP startup gate's result per step `mcps` server and connector.
+   * The MCP startup gate's result per step connector.
    * Empty without an agent: the gate asks OpenCode, and a code step's checks
    * call its servers directly instead.
    */
@@ -59,7 +59,7 @@ export type ProbeDryRunEnvironment = (input: {
   environment: LaunchedRuntime;
   /** Null for a launch without an agent. */
   agent: { server: OpencodeServerHandle; version: string } | null;
-  /** The MCP startup gate's servers: the step `mcps` keys. */
+  /** The MCP startup gate's servers: the step `connectors` keys. */
   mcpServerNames: readonly string[];
 }) => Promise<DryRunEnvironmentHealth>;
 

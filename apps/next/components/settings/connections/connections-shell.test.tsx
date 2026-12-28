@@ -7,7 +7,7 @@ import type {
 } from "./manage-step";
 import type { PickerEntry } from "./pick-step";
 import { buildAllServices } from "./connections-model";
-import { input, integration } from "./connections-model.fixtures";
+import { connector, input, integration } from "./connections-model.fixtures";
 
 installDom();
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
@@ -93,6 +93,44 @@ describe("connections shell", () => {
     expect(
       view.getByRole("link", { name: "Add connection" }).getAttribute("href"),
     ).toContain("service=add");
+  });
+
+  test("project connectors are listed from your repo with their state badges", () => {
+    const view = render(
+      <ConnectionsList
+        {...input({
+          connectors: [
+            connector({
+              id: "acme-docs",
+              label: "Acme Docs",
+              source: "project",
+            }),
+            connector({
+              id: "old-docs",
+              label: "Old Docs",
+              source: "project",
+              orphaned: true,
+            }),
+            connector({
+              id: "local-docs",
+              label: "Local Docs",
+              source: "project",
+              auth: [],
+              signsIn: false,
+              isSetOnEachMachine: true,
+            }),
+          ],
+        })}
+        {...slots}
+        canWrite
+      />,
+    );
+    expect(view.getAllByText("From your repo")).toHaveLength(3);
+    expect(view.getByText("No longer in code")).toBeTruthy();
+    expect(view.getByText("Set on each machine")).toBeTruthy();
+    expect(
+      view.getByRole("link", { name: /Acme Docs/ }).getAttribute("href"),
+    ).toContain("service=project-acme-docs");
   });
 
   test("empty state and read-only list omit Add", () => {

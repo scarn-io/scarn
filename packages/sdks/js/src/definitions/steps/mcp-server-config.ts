@@ -13,21 +13,58 @@ import {
 } from "../../opencode-mcp";
 
 /**
- * The server half of a `defineMcp` config: which server it is (`type` +
- * `name`) and, for `local`/`remote`, how OpenCode launches it. `type` and
- * `disabled` belong to `defineMcp`, so they are not authored here.
+ * The OpenCode server a connector's MCP backend compiles to (internal to the
+ * SDK): which server it is (`type` + `name`) and, for `local`/`remote`, how
+ * OpenCode launches it. `compile-connectors.ts` turns it into the wire
+ * `opencodeMcpJson` entry. A `ref` may set `disabled`; for `local` and
+ * `remote` it is not authored.
  */
 
 const ownedFields = { type: true, disabled: true } as const;
 
 const refFieldsSchema = openCodeMcpRefConfigSchema.omit({
-  ...ownedFields,
+  type: true,
   name: true,
+  workerVars: true,
 });
 const localFieldsSchema = openCodeMcpLocalConfigSchema.omit(ownedFields);
 const remoteFieldsSchema = openCodeMcpRemoteConfigSchema
   .omit(ownedFields)
   .extend({ auth: mcpConnectionAuthSchema.optional() });
+
+const backendFieldSchemas = {
+  remote: openCodeMcpRemoteConfigSchema.omit({
+    ...ownedFields,
+    headers: true,
+    oauth: true,
+  }),
+  local: localFieldsSchema.omit({ environment: true }),
+  ref: openCodeMcpRefConfigSchema.omit({
+    type: true,
+    name: true,
+    workerVars: true,
+    auth: true,
+  }),
+};
+
+/**
+ * Problems with a connector backend's OpenCode fields, as `.path: message`
+ * (or `: message` for the whole backend), to follow where it is written.
+ * `fields` leaves out what the connector checks itself: the backend's type,
+ * a ref's `name`, `headers` and `environment`. A ref may set `disabled`.
+ */
+export function mcpBackendFieldProblems(
+  type: McpServerType,
+  fields: Readonly<Record<string, unknown>>,
+): string[] {
+  const parsed = backendFieldSchemas[type].safeParse(fields);
+  if (parsed.success) return [];
+  return parsed.error.issues.map((issue) =>
+    issue.path.length > 0
+      ? `.${issue.path.map(String).join(".")}: ${issue.message}`
+      : `: ${issue.message}`,
+  );
+}
 
 /** The shared OpenCode fields a `ref` applies on top of the repo's definition. */
 export type McpRefServerFields = z.output<typeof refFieldsSchema>;
@@ -42,9 +79,9 @@ export type McpRemoteServerFields = z.output<typeof remoteFieldsSchema>;
 export type McpServerType = "ref" | "local" | "remote";
 
 /**
- * A `defineMcp` server. For `ref`, `name` is the server's name in the repo's
- * MCP config. For `local`/`remote`, `name` only labels the server in errors;
- * the step's `mcps` key names it at runtime.
+ * A compiled MCP server. For `ref`, `name` is the server's name in the repo's
+ * MCP config. For `local`/`remote`, `name` is the connector's id; the step's
+ * `connectors` key names it at runtime.
  */
 export type McpServerDefinition =
   | {
@@ -68,14 +105,7 @@ export type McpServerConfig =
   | ({ type: "local"; name: string } & z.input<typeof localFieldsSchema>)
   | ({ type: "remote"; name: string } & z.input<typeof remoteFieldsSchema>);
 
-const commonConfigKeys = new Set([
-  "type",
-  "name",
-  "env",
-  "optionalEnv",
-  "vars",
-  "healthChecks",
-]);
+const commonConfigKeys = new Set(["type", "name"]);
 
 function formatIssues(error: z.ZodError): string {
   return error.issues
@@ -88,7 +118,7 @@ function formatIssues(error: z.ZodError): string {
 }
 
 function parseFields<T>(
-  name: string,
+  label: string,
   schema: z.ZodType<T>,
   config: McpServerConfig,
 ): T {
@@ -97,18 +127,18 @@ function parseFields<T>(
   );
   const parsed = schema.safeParse(fields);
   if (!parsed.success) {
-    throw new Error(`defineMcp "${name}": ${formatIssues(parsed.error)}`);
+    throw new Error(`${label}: ${formatIssues(parsed.error)}`);
   }
   return parsed.data;
 }
 
 function assertConnectionAuth(
-  name: string,
+  label: string,
   issues: readonly { path: string; message: string }[],
 ): void {
   if (issues.length === 0) return;
   throw new Error(
-    `defineMcp "${name}": ${issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`,
+    `${label}: ${issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`,
   );
 }
 
@@ -118,24 +148,19 @@ function assertConnectionAuth(
  * "unrecognized key". An invalid `auth` is left to the parse.
  */
 function assertRemoteConnectionAuth(
-  name: string,
+  label: string,
   config: Extract<McpServerConfig, { type: "remote" }>,
 ): void {
   const auth = mcpConnectionAuthSchema.safeParse(config.auth);
   if (!auth.success) return;
-  if (typeof config.url !== "string") {
-    throw new Error(
-      `defineMcp "${name}": url is required with auth; write the ${auth.data.connection} connection's resource URL explicitly.`,
-    );
-  }
   assertConnectionAuth(
-    name,
+    label,
     remoteConnectionAuthIssues({ ...config, auth: auth.data }),
   );
 }
 
 function assertPlaceholders(
-  name: string,
+  label: string,
   field: "environment" | "headers",
   values: Readonly<Record<string, string>> | undefined,
 ): void {
@@ -146,80 +171,68 @@ function assertPlaceholders(
         ? "{env:VAR} or {basic:USER_VAR:PASS_VAR}"
         : "{env:VAR}";
     throw new Error(
-      `defineMcp "${name}": ${field}.${key} must be written as ${forms}; a literal ${field} value would be stored in plaintext.`,
+      `${label}: ${field}.${key} must be written as ${forms}; a literal ${field} value would be stored in plaintext.`,
     );
   }
 }
 
-/**
- * The `{env:VAR}` and `{basic:USER_VAR:PASS_VAR}` names an inline server
- * reads, which compile into required
- * env entries tagged with the server's key. Empty for a `ref`: the worker
- * infers those from the repo's definition.
- */
-export function inferredMcpEnv(definition: McpServerDefinition): string[] {
-  return definition.type === "ref"
-    ? []
-    : collectEnvPlaceholderNames(definition.server);
-}
-
-function assertInferredEnv(definition: McpServerDefinition): void {
-  for (const variable of inferredMcpEnv(definition)) {
+function assertPlaceholderNames(
+  label: string,
+  definition: McpServerDefinition,
+): void {
+  if (definition.type === "ref") return;
+  for (const variable of collectEnvPlaceholderNames(definition.server)) {
     if (!ENV_VAR_NAME_PATTERN.test(variable)) {
       throw new Error(
-        `defineMcp "${definition.name}": {env:${variable}} must name a variable matching ${String(ENV_VAR_NAME_PATTERN)}.`,
+        `${label}: {env:${variable}} must name a variable matching ${String(ENV_VAR_NAME_PATTERN)}.`,
       );
     }
     if (isReservedEnvVarName(variable)) {
       throw new Error(
-        `defineMcp "${definition.name}": {env:${variable}} reads a variable reserved for Scarn.`,
+        `${label}: {env:${variable}} reads a variable reserved for Scarn.`,
       );
     }
   }
 }
 
 /**
- * Validates a `defineMcp` config's server half and returns it with its
- * OpenCode fields parsed. Throws on an unknown `type`, an invalid field, a
- * literal (non-`{env:VAR}`) `environment` or `headers` value, a
- * placeholder naming an invalid or reserved variable, or an `auth` the
- * server can't carry (see `remoteConnectionAuthIssues`).
+ * Validates a compiled server config and returns it with its OpenCode fields
+ * parsed. Throws, prefixed with `label`, on an invalid field, a literal
+ * (non-`{env:VAR}`) `environment` or `headers` value, a placeholder naming
+ * an invalid or reserved variable, or an `auth` the server can't carry (see
+ * `remoteConnectionAuthIssues`).
  */
-export function parseMcpServer(config: McpServerConfig): McpServerDefinition {
-  if (typeof config.name !== "string" || config.name.trim().length === 0) {
-    throw new Error("defineMcp: name must be a non-empty string.");
-  }
+export function parseMcpServer(
+  label: string,
+  config: McpServerConfig,
+): McpServerDefinition {
   const { name } = config;
   let definition: McpServerDefinition;
   switch (config.type) {
     case "ref": {
-      const server = parseFields(name, refFieldsSchema, config);
-      assertConnectionAuth(name, refConnectionAuthIssues(server));
+      const server = parseFields(label, refFieldsSchema, config);
+      assertConnectionAuth(label, refConnectionAuthIssues(server));
       definition = { type: "ref", name, server };
       break;
     }
     case "local": {
-      const server = parseFields(name, localFieldsSchema, config);
-      assertPlaceholders(name, "environment", server.environment);
+      const server = parseFields(label, localFieldsSchema, config);
+      assertPlaceholders(label, "environment", server.environment);
       definition = { type: "local", name, server };
       break;
     }
     case "remote": {
-      assertRemoteConnectionAuth(name, config);
-      const server = parseFields(name, remoteFieldsSchema, config);
-      assertPlaceholders(name, "headers", server.headers);
+      assertRemoteConnectionAuth(label, config);
+      const server = parseFields(label, remoteFieldsSchema, config);
+      assertPlaceholders(label, "headers", server.headers);
       definition = { type: "remote", name, server };
       break;
     }
-    default:
-      throw new Error(
-        `defineMcp "${name}": type must be "ref", "local" or "remote".`,
-      );
   }
   assertConnectionAuth(
-    name,
+    label,
     basicPlaceholderIssues({ ...definition.server, type: definition.type }),
   );
-  assertInferredEnv(definition);
+  assertPlaceholderNames(label, definition);
   return definition;
 }

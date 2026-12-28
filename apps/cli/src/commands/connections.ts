@@ -24,11 +24,16 @@ import {
   type ManagedConnection,
 } from "../lib/connections-api";
 import { resolveConnectTarget } from "../lib/connections-custom";
-import { addKeyConnection, setKeyConnection } from "../lib/connections-key";
+import {
+  addKeyConnection,
+  parseAssignments,
+  setKeyConnection,
+} from "../lib/connections-key";
+import { resolveReconnectTarget } from "../lib/connections-reconnect";
 import {
   hasMachineOverrides,
   machineOverrideReport,
-  type ProjectConnectorView,
+  projectOverrideInputs,
 } from "../lib/connections-overrides";
 import {
   accountLine,
@@ -58,6 +63,7 @@ type SignInArguments = CommonArguments & {
 type ConnectArguments = SignInArguments & {
   preset: string | undefined;
   scope: string[] | undefined;
+  option: string[] | undefined;
 };
 
 type SetKeyArguments = CommonArguments & {
@@ -136,23 +142,6 @@ function statusLine(connection: ManagedConnection): string {
     : connection.state.replaceAll("_", " ");
 }
 
-async function findConnection(
-  api: ConnectionsApi,
-  projectId: string,
-  name: string,
-): Promise<ManagedConnection> {
-  const connection = (await api.list(projectId)).find(
-    (candidate) => candidate.name === name,
-  );
-  if (connection === undefined) {
-    throw new CliError(
-      "connection_not_found",
-      `This project has no connection named "${name}". Run \`scarn connections list\` to see its connections.`,
-    );
-  }
-  return connection;
-}
-
 async function connectTarget(
   api: ConnectionsApi,
   projectId: string,
@@ -169,6 +158,7 @@ async function connectTarget(
     scopes: (args.scope ?? []).flatMap((scope) =>
       scope.split(/\s+/u).filter(Boolean),
     ),
+    choices: parseAssignments("option", args.option ?? []),
     servers,
     skipped,
     yes: args.yes,
@@ -231,7 +221,7 @@ const listCommand: CommandModule<object, CommonArguments> = {
 const connectCommand: CommandModule<object, ConnectArguments> = {
   command: "connect <name>",
   describe:
-    "Sign a managed MCP connection in through your browser: the project's HTTP connection <name> when it was saved with oauth settings, else the remote server named <name> in the project's MCP config, else the service <name>. A config entry without oauth.clientId whose url is a service's uses that service.",
+    "Sign a managed MCP connection in through your browser: the project's HTTP connection <name> when it was saved with oauth settings, else the remote server named <name> in the project's MCP config, else the connector <name> defined in the project's code, else the service <name>. A config entry without oauth.clientId whose url is a service's uses that service.",
   builder: (argv) =>
     withSignInOptions(argv)
       .option("preset", {
@@ -244,6 +234,12 @@ const connectCommand: CommandModule<object, ConnectArguments> = {
         array: true,
         describe:
           "A scope for a server from the MCP config to ask for, instead of its oauth.scope (repeat for more). Not for services.",
+      })
+      .option("option", {
+        type: "string",
+        array: true,
+        describe:
+          "name=choice for one of a service's or project connector's options (repeat for more)",
       }),
   handler: (args: ArgumentsCamelCase<ConnectArguments>) =>
     withReporter("connections", ({ reporter }) =>
@@ -255,25 +251,21 @@ const connectCommand: CommandModule<object, ConnectArguments> = {
 
 const reconnectCommand: CommandModule<object, SignInArguments> = {
   command: "reconnect <name>",
-  describe: "Sign an existing managed MCP connection in again",
+  describe:
+    "Sign an existing managed MCP connection in again, by its name or its project connector's id. When the connector's definition changed since the connection was approved, shows what changed first.",
   builder: (argv) => withSignInOptions(argv),
   handler: (args: ArgumentsCamelCase<SignInArguments>) =>
     withReporter("connections", ({ reporter }) =>
-      signIn(args, reporter, async (api, projectId) => {
-        const connection = await findConnection(api, projectId, args.name);
-        return {
-          kind: "reconnect",
-          connectionId: connection.id,
-          suppliedRedirectUri: connection.suppliedClient?.redirectUri ?? null,
-        };
-      }),
+      signIn(args, reporter, (api, projectId) =>
+        resolveReconnectTarget({ api, projectId, name: args.name, reporter }),
+      ),
     ),
 };
 
 const setKeyCommand: CommandModule<object, SetKeyArguments> = {
   command: "set-key <connector>",
   describe:
-    "Connect a service that signs in with a key (such as datadog): each of the method's fields reads a project secret by name. Save the secret first in project settings; the CLI never takes a value. Saving again replaces the key.",
+    "Connect a service or project connector that signs in with a key (such as datadog): each of the method's fields reads a project secret by name. Save the secret first in project settings; the CLI never takes a value. Saving again replaces the key.",
   builder: (argv) =>
     withCommonOptions(argv)
       .positional("connector", {
@@ -364,27 +356,22 @@ const addKeyCommand: CommandModule<object, AddKeyArguments> = {
     }),
 };
 
-async function projectConnectorViews(
+async function overridesLines(
   args: CommonArguments,
+  env: Readonly<Record<string, string>>,
   reporter: BaseReporter,
-): Promise<Map<string, ProjectConnectorView> | undefined> {
+): Promise<string[]> {
   try {
     const { projectId, api } = await openProject(args);
-    const connectors = await api.listConnectors(projectId);
-    return new Map(
-      connectors.map((connector) => [
-        connector.id,
-        {
-          connectionChoices: connector.connection?.optionChoices ?? {},
-          machineOverrides: connector.machineOverrides,
-        },
-      ]),
-    );
+    const inputs = projectOverrideInputs(await api.listConnectors(projectId));
+    return machineOverrideReport(env, inputs.project, inputs.connectors);
   } catch (error) {
-    reporter.warn(
-      `Couldn't read the project's connections, so options skip their choices: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return undefined;
+    if (hasMachineOverrides(env)) {
+      reporter.warn(
+        `Couldn't read the project's connectors, so its own connectors and options' choices are skipped: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    return machineOverrideReport(env, undefined);
   }
 }
 
@@ -397,12 +384,8 @@ const overridesCommand: CommandModule<object, CommonArguments> = {
     withReporter("connections", async ({ reporter }) => {
       const projectRoot = (await findGitRoot(process.cwd())) ?? process.cwd();
       const env = await readLocalEnvVars(projectRoot);
-      const project = hasMachineOverrides(env)
-        ? await projectConnectorViews(args, reporter)
-        : undefined;
-      process.stdout.write(
-        `${machineOverrideReport(env, project).join("\n")}\n`,
-      );
+      const lines = await overridesLines(args, env, reporter);
+      process.stdout.write(`${lines.join("\n")}\n`);
     }),
 };
 

@@ -4,10 +4,14 @@ import type {
   PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponse,
 } from "@scarn/sdk";
 import { CliError } from "./cli-error";
+import {
+  assertNotOrphaned,
+  knownConnectorIds,
+} from "./connections-project-connectors";
 
 /**
- * `scarn connections set-key`: save a catalog connector's key connection
- * whose fields point at project secrets by name (ADR 0035, decision 10). The
+ * `scarn connections set-key`: save a catalog or project connector's key
+ * connection whose fields point at project secrets by name (ADR 0035, decision 10). The
  * CLI only names secrets; it never reads or sends a value. Save the value
  * first in project settings → Secrets.
  *
@@ -79,10 +83,10 @@ export function parseAssignments(
   return parsed;
 }
 
-type KeyMethod = ProjectConnector["methods"][number];
+type KeyMethod = ProjectConnector["auth"][number];
 
 const keyMethods = (connector: ProjectConnector): KeyMethod[] =>
-  connector.methods.filter(
+  connector.auth.filter(
     (method) => method.type === "apiKey" && method.available,
   );
 
@@ -112,9 +116,10 @@ export function keyConnectionBody(
   if (connector === undefined) {
     throw new CliError(
       "connection_key_invalid",
-      `There's no connector named "${input.connectorId}". Connectors: ${connectors.map((each) => each.id).join(", ")}.`,
+      `There's no connector named "${input.connectorId}". ${knownConnectorIds(connectors)}`,
     );
   }
+  assertNotOrphaned(connector);
   const methods = keyMethods(connector);
   if (methods.length === 0) {
     throw new CliError(

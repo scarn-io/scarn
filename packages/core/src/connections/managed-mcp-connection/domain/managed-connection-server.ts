@@ -1,3 +1,4 @@
+import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { InvariantViolationError } from "@scarn/core/lib/errors";
 import { z } from "zod";
 import type {
@@ -165,6 +166,8 @@ export type ManagedConnectionDefinition<
   label: string;
   /** The preset key (the connector id) the connection was created from, if any. */
   preset: string | null;
+  /** The project connector it was created from, if any; never with `preset`. */
+  projectConnectorId?: UuidV7 | null;
   /** The option choices its server was resolved from; none when absent. */
   optionChoices?: ManagedConnectionOptionChoices;
   server: Server;

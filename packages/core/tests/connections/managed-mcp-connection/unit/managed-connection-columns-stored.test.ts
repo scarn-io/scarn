@@ -98,6 +98,7 @@ const row = (
     discovery: {},
     scopes: null,
     preset: columns.preset === undefined ? "datadog" : columns.preset,
+    projectConnectorId: null,
     method: columns.method ?? "oauth",
     optionChoices: columns.optionChoices,
     keyFields: columns.keyFields ?? null,

@@ -129,10 +129,12 @@ export const connector = (
   overrides: Partial<ProjectConnectorContract> = {},
 ): ProjectConnectorContract => ({
   id: "github",
+  source: "catalog",
+  orphaned: false,
   label: "GitHub",
   description: "GitHub tools",
   options: [],
-  methods: [
+  auth: [
     {
       id: "oauth",
       type: "oauth",

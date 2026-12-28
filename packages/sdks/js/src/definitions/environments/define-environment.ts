@@ -41,7 +41,7 @@ type DefineEnvironmentBase = {
   /** Defaults to the repository's runtime. */
   runtime?: RuntimeSpec;
   /**
-   * @deprecated Removed: mount the connector's handle in each step's `mcps`
+   * @deprecated Removed: mount the connector in each step's `connectors`
    * (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the
    * project.
    */

@@ -27,8 +27,8 @@ import type { BaseReporter } from "./reporter-types";
 
 export const MCP_TOOLS_DIR = "mcp";
 
-/** A handle's connection fields as written, with `{env:VAR}` placeholders. */
-export type McpHandleConnection =
+/** The MCP server a connector mounts, as compiled, with `{env:VAR}` placeholders. */
+export type ConnectorMcpConnection =
   | {
       type: "local";
       command: string[];
@@ -43,20 +43,20 @@ export type McpHandleConnection =
     }
   | { type: "ref"; auth?: { connection: ManagedConnectionName } };
 
-/** A `defineMcp` handle exported by a builder file. */
-export type ImportedMcpHandle = {
+/** A `defineConnector` connector exported by a builder file. */
+export type ImportedConnector = {
   /** Builder-directory-relative file. */
   file: string;
   exportName: string;
-  /** The handle's `name`: the server's name for a `ref`, a label otherwise. */
+  /** The server's name for an `Mcp.ref` backend, the connector's `id` otherwise. */
   name: string;
-  connection: McpHandleConnection;
-  /** `source.server` of the catalog bound with `withTools`, if any. */
+  connection: ConnectorMcpConnection;
+  /** `source.server` of the connector's bound tool catalog, if any. */
   catalogServer: string | null;
 };
 
-export type ImportedMcpHandles = {
-  handles: ImportedMcpHandle[];
+export type ImportedConnectors = {
+  handles: ImportedConnector[];
   /** Builder files that failed to import. */
   errors: { file: string; message: string }[];
 };
@@ -68,16 +68,29 @@ export interface McpPullPorts extends ManagedConnectionsPorts {
   readToolEnv(): Promise<Record<string, string>>;
   mcpToolLister: McpToolLister;
   /**
-   * Imports the builder directory's handles: one file (optionally one
+   * Imports the builder directory's connectors: one file (optionally one
    * export) when `request` is set, every top-level file otherwise.
    */
   importHandles(request?: {
     file: string;
     exportName?: string | undefined;
-  }): Promise<ImportedMcpHandles>;
+  }): Promise<ImportedConnectors>;
   /** The signed-in project, needed only for a managed connection. */
   resolveProject(): Promise<{ baseUrl: string; projectId: string }>;
+  /** The project's connectors (`GET /projects/:projectId/connectors`). */
+  listProjectConnectors(input: {
+    baseUrl: string;
+    projectId: string;
+  }): Promise<readonly ProjectConnectorSummary[]>;
 }
+
+/** What `scarn mcp pull` reads from one entry of the project's connectors list. */
+export type ProjectConnectorSummary = {
+  id: string;
+  source: "catalog" | "project";
+  isSetOnEachMachine: boolean;
+  connection: { name: string } | null;
+};
 
 export type McpPullSelection =
   | { kind: "server"; server: string }
@@ -107,7 +120,7 @@ export type Context = {
   ports: McpPullPorts;
   now: () => Date;
   timeoutMs: number | undefined;
-  handles(): Promise<ImportedMcpHandles>;
+  handles(): Promise<ImportedConnectors>;
   repoServers(): Promise<DiscoveredMcpServer[]>;
   list(target: PullTarget): Promise<Listing>;
 };
@@ -120,7 +133,7 @@ export function createContext(input: {
   timeoutMs?: number;
 }): Context {
   const { ports } = input;
-  let handles: Promise<ImportedMcpHandles> | undefined;
+  let handles: Promise<ImportedConnectors> | undefined;
   let repoServers: Promise<DiscoveredMcpServer[]> | undefined;
   let env: Promise<Record<string, string>> | undefined;
   let managed: Promise<ResolvedManagedConnections> | undefined;

@@ -11,7 +11,7 @@ export const CONNECTOR_UNAVAILABLE_ERROR_CODE = "SCARN_CONNECTOR_UNAVAILABLE";
 export const CONNECTOR_UNAVAILABLE_ERROR_NAME = "Scarn.ConnectorUnavailable";
 
 /**
- * Thrown before the first prompt when a step `mcps` server is not
+ * Thrown before the first prompt when a step connector's server is not
  * `connected` (see `mcp-startup-gate.ts`). The message lists every failing
  * server with its status and OpenCode's error.
  */

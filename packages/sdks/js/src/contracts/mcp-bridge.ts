@@ -1,6 +1,6 @@
 /**
  * MCP bridge contract shared by the SDK and the worker (ADR 0016). A code
- * step's `context.mcp` client posts one tool call to the per-run bridge the
+ * step's `context.connectors` client posts one tool call to the per-run bridge the
  * worker serves; the worker makes the call on the step's own MCP server and
  * answers with the raw outcome. Argument and output validation happen in the
  * SDK, so the bridge needs no tool schemas.
@@ -22,7 +22,7 @@ export const MCP_BRIDGE_CALL_PATH = "/mcp/call";
 
 export const mcpBridgeCallRequestSchema = z
   .object({
-    /** The server key in the step's `mcps`. */
+    /** The connector key in the step's `connectors`. */
     server: z.string().min(1),
     /** The tool's name on the server, as in `tools/call`. */
     tool: z.string().min(1),

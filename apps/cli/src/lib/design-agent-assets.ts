@@ -179,7 +179,7 @@ export function buildPipelineAuthoringReference(): string {
  * runner fails on it in milliseconds — but a guessed *argument set* on a
  * *real* tool would run automatically forever with nothing to catch it.
  */
-const HEALTH_CHECK_RULES = `1. Add a catalogued server's health check to its \`defineMcp\` **without
+const HEALTH_CHECK_RULES = `1. Add a catalogued server's health check to its \`defineConnector\` **without
    asking** — every call below is safe by construction (it navigates to a
    blank page or lists schema names), so there is nothing to confirm.
 2. Add a health check for any other tool **only if the user supplied the
@@ -188,12 +188,12 @@ const HEALTH_CHECK_RULES = `1. Add a catalogued server's health check to its \`d
    to catch — the runner fails on it in milliseconds. A guessed argument set
    on a real tool is not: it runs automatically, at \`required\` severity by
    default, with nothing to catch it.
-4. **Every server a step mounts under \`mcps\` gets a \`tool\` check** calling
-   the tool the user chose for it, defined once in its \`defineMcp\`. Keep the
-   server's checks \`required\` (the default) when the step cannot do its job
-   without it, and set its checks to \`warn\` when it only helps. A missing
-   env var the server needs fails the step either way, unless it is listed in
-   \`optionalEnv\`.
+4. **Every connector a step mounts under \`connectors\` gets a \`tool\`
+   check** calling the tool the user chose for it, defined once in its
+   \`defineConnector\`. Keep the server's checks \`required\` (the default)
+   when the step cannot do its job without it, and set its checks to \`warn\`
+   when it only helps. A missing env var the server needs fails the step
+   either way, unless it is \`Env.inherit({ optional: true })\`.
 5. **Playwright and the test runner get \`cli\` checks** in the step's own
    \`healthChecks\` — a command that proves the binary is installed without
    doing any work, such as
@@ -206,10 +206,11 @@ const HEALTH_CHECK_RULES = `1. Add a catalogued server's health check to its \`d
 const HEALTH_CHECK_GUIDANCE = `- **No secrets in check arguments.** There is no interpolation mechanism, and
   the values are persisted in the database, returned by the API, and rendered
   in the UI. A secret belongs in the server's definition (the repository's,
-  or an inline \`local\`/\`remote\` \`defineMcp\`'s \`environment\`/\`headers\`),
-  referenced as \`{env:VAR}\` (or in \`defineMcp\`'s \`env\` when the server
-  reads \`process.env\` itself), with the variable name recorded in
-  \`.scarn/.env.example\` per §1's "Secrets" note.
+  referenced as \`{env:VAR}\`, or an \`Mcp.local\`/\`Mcp.remote\` backend's
+  \`environment\`/\`headers\`, read with \`Env.secret("VAR")\`, or
+  \`Env.inherit({ secret: true })\` when the user says it's machine-only),
+  with the variable name recorded in \`.scarn/.env.example\` per §1's
+  "Secrets" note.
 - **Prefer tools whose output is trivial.** Health check output is logged in
   full.`;
 
@@ -230,9 +231,10 @@ function buildHealthCheckCatalogTable(): string {
 
 /**
  * A complete, compilable step file demonstrating one catalog entry as a
- * `defineMcp` with its health check, mounted on a step under `mcps`.
+ * `defineConnector` with its health check, mounted on a step under
+ * `connectors`.
  *
- * The server itself is a `ref` to the repository's own definition, so the
+ * The server itself is an `Mcp.ref` to the repository's own definition, so the
  * example never builds a launch command from `packageHint` — writing one would
  * be exactly the literal the catalog exists to avoid (see
  * `HealthCheckCatalogEntry.packageHint`'s doc comment).
@@ -243,13 +245,16 @@ export function buildHealthCheckExampleSource(
   const stepKey = `${entry.id}-health-check-example`;
   const varName = `${entry.id}HealthCheckExample`;
   const argsLiteral = JSON.stringify(entry.args);
-  return `import { defineMcp, defineStep, z } from "@scarn/sdk/definitions/steps";
+  return `import { defineConnector, Mcp } from "@scarn/sdk/connectors";
+import { defineStep, z } from "@scarn/sdk/definitions/steps";
 
 // The repository's "${entry.ref}" server launches "${entry.packageHint}". See
 // the caveats above for what its definition needs.
-const ${entry.ref} = defineMcp({
-  type: "ref",
-  name: "${entry.ref}",
+const ${entry.ref} = defineConnector({
+  id: "${entry.connectorId}",
+  label: "${entry.connectorLabel}",
+  description: "${entry.connectorDescription}",
+  backend: Mcp.ref("${entry.ref}"),
   healthChecks: {
     ${entry.checkName}: { tool: "${entry.tool}", args: ${argsLiteral} },
   },
@@ -260,7 +265,7 @@ export const ${varName} = defineStep({
   name: "${entry.label}",
   status: "active",
   agentPrompt: "Use the ${entry.ref} MCP tools.",
-  mcps: { ${entry.ref} },
+  connectors: { ${entry.ref} },
   result: z.object({ ok: z.boolean() }),
 });
 `;
@@ -323,7 +328,7 @@ export function buildHealthCheckCatalogSection(): string {
       "this feature; just apply the rules below.",
     HEALTH_CHECK_RULES,
     HEALTH_CHECK_GUIDANCE,
-    "If a step mounts one of these servers, its `defineMcp` carries the row's " +
+    "If a step mounts one of these servers, its `defineConnector` carries the row's " +
       "health check:",
     buildHealthCheckCatalogTable(),
     "### The catalog examples",

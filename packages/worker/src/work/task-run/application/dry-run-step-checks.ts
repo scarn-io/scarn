@@ -2,7 +2,7 @@
  * How a dry run runs one step's declared health checks, shared by `work
  * --dry-run` and the run-offer gate. An agent step's checks are forced tool
  * calls through OpenCode and the fake-AI harness (`run-health-checks.ts`). A
- * code step launches no agent, as in a real run, and its `defineMcp` checks are
+ * code step launches no agent, as in a real run, and its connector checks are
  * direct MCP tool calls through a connection pool over the launch's
  * `mcpCalls` (`run-direct-mcp-health-checks.ts`, ADR 0016 decision 8).
  */

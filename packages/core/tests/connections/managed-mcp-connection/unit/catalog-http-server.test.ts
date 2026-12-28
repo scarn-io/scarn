@@ -33,8 +33,8 @@ describe("servedHttpServerOf", () => {
         definition: {
           ...STORED.definition,
           operations:
-            healthchecksConnector.server.type === "http"
-              ? healthchecksConnector.server.operations
+            healthchecksConnector.backend.type === "http-api"
+              ? healthchecksConnector.backend.operations
               : [],
         },
       });

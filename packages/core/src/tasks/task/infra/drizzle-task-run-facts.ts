@@ -19,7 +19,7 @@ const warnDroppedExtraConnectors = (
   if (connectorIds.length === 0) return;
   logger.warn(
     { taskId, connectorIds },
-    `Task ${taskId} adds extra connectors (${connectorIds.join(", ")}), which were removed and are ignored; mount them in the step's \`mcps\` with \`${connectorImportStatement(connectorIds)}\`, or connect them to the project`,
+    `Task ${taskId} adds extra connectors (${connectorIds.join(", ")}), which were removed and are ignored; mount them in the step's \`connectors\` with \`${connectorImportStatement(connectorIds)}\`, or connect them to the project`,
   );
 };
 

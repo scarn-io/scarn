@@ -1,6 +1,7 @@
 /**
  * Renders the `.ts` module that sets up a custom setup in a project: its
- * steps in full (`defineStep`, MCP tool steps via `defineMcp(...).withTools`,
+ * steps in full (`defineStep` with `defineConnector` connectors, MCP tool
+ * steps via `connector.tools.<tool>.step()`,
  * and package code steps as their `@scarn/sdk` factory call), and its
  * pipeline and automation as `pipelineFromDocument` / `automationFromDocument`
  * over the stored documents (there is no compiler from a document back to

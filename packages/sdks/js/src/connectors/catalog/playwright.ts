@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { playwrightTools } from "../tools/playwright.tools";
 
@@ -7,10 +8,6 @@ export const playwrightConnector = defineConnector({
   label: "Playwright",
   description:
     "Drive a headless browser: open pages, click, type, read the page and take screenshots.",
-  server: {
-    type: "local",
-    command: ["npx", "-y", "@playwright/mcp@0.0.68", "--headless"],
-  },
-  methods: { none: { type: "none" } },
+  backend: Mcp.local(["npx", "-y", "@playwright/mcp@0.0.68", "--headless"]),
   tools: playwrightTools,
 });

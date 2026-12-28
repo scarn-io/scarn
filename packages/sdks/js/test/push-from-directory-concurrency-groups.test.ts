@@ -70,6 +70,7 @@ describe("pushFromDirectory concurrency groups", () => {
       "PUT /api/projects/proj-cg/environments/frontend",
       "PUT /api/projects/proj-cg/concurrency-groups/branch",
       "PUT /api/projects/proj-cg/concurrency-groups/jira",
+      "PUT /api/projects/proj-cg/connectors",
       "PUT /api/step-definitions",
       "PUT /api/step-definitions",
     ]);
@@ -94,7 +95,7 @@ describe("pushFromDirectory concurrency groups", () => {
       },
     ]);
     expect(messages).toContain(
-      "Found 1 environment(s), 2 concurrency group(s), 2 step(s), 0 pipeline document(s) and 0 automation document(s).",
+      "Found 1 environment(s), 2 concurrency group(s), 0 connector(s), 2 step(s), 0 pipeline document(s) and 0 automation document(s).",
     );
     expect(messages).toContain(
       "✓ concurrency group branch → published (concurrency.js)",

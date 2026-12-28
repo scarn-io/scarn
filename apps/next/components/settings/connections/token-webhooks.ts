@@ -88,5 +88,7 @@ export function bitbucketRow(input: ConnectionsInput): ServiceRow {
       ),
     ],
     capabilities: [keyOnlyWebhooks("Bitbucket", integrations)],
+    source: "catalog",
+    flags: [],
   };
 }

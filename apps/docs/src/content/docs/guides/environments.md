@@ -4,7 +4,7 @@ description: Share runtime and variable configuration across steps
 ---
 
 An environment selects a runtime and environment variables. It has no
-connectors: a step mounts those in its `mcps` (see
+connectors: a step mounts those in its `connectors` (see
 [Connectors](#connectors)). It has no branch: see [Branches](#branches). Use a **named environment** for configuration shared across steps, or
 an **inline environment** for step-specific settings and input-dependent values.
 Repository write policy is separate: set `repo` on the step, not inside
@@ -175,9 +175,9 @@ the value from `.scarn/.env` or its environment.
 ## Connectors
 
 Environments no longer take `connectors`. To give a step a service from the
-[connector catalog](/scarn/reference/connectors/), import its handle and mount
-it in the step's `mcps` (`import { datadog } from "@scarn/sdk/connectors"`,
-then `mcps: { datadog }`), and connect the service to the project. Pushing an
+[connector catalog](/scarn/reference/connectors/), import its connector and
+mount it in the step's `connectors` (`import { datadog } from "@scarn/sdk/connectors"`,
+then `connectors: { datadog }`), and connect the service to the project. Pushing an
 environment with `connectors` is rejected with a `422`; one stored with
 `connectors` still loads, without them, and Scarn logs a warning naming the
 import to use. See
@@ -186,7 +186,7 @@ import to use. See
 ## Startup gate
 
 Before the first prompt, the worker waits up to 60 seconds for every server in
-the step's `mcps`, connectors included, to report `connected`. A server that
+the step's `connectors` to report `connected`. A server that
 reports `failed`, `needs_auth` or `disabled`, is still `pending`, or never
 registers with OpenCode fails the run with `SCARN_CONNECTOR_UNAVAILABLE`. The
 failure lists each server, its status and OpenCode's error. This runs whether
@@ -215,11 +215,11 @@ it. Retries and replies keep the Task's environment.
 :::note
 Tasks used to accept `environment.extraConnectors` to add connectors for one
 Task. That was removed, and sending it is a `422`. To give a step a connector,
-mount its handle in the step's `mcps`
-(`import { datadog } from "@scarn/sdk/connectors"`), or
-[connect the service to the project](/scarn/how-to/connect-a-tool-to-a-step/#use-a-project-connection).
+mount it in the step's `connectors`
+(`import { datadog } from "@scarn/sdk/connectors"`) and
+[connect the service to the project](/scarn/how-to/connect-a-tool-to-a-step/#connect-it).
 A Task saved with extra connectors still runs, without them, and its run logs
-a warning naming the handles to use.
+a warning naming the imports to use.
 :::
 
 ### Run in another named environment
@@ -227,7 +227,7 @@ a warning naming the handles to use.
 `environment.name` replaces the step's own environment, named or inline, or the
 repo default for a prompt Task. Replacing an inline environment drops its
 variables, so the named one must provide any the step's prompt reads. The
-step's own `mcps`, `healthChecks` and `repo` always apply.
+step's own `connectors`, `healthChecks` and `repo` always apply.
 
 The environment must fit the step:
 
@@ -332,11 +332,11 @@ gated MCP server's status. It never fetches secret values.
 These codes stop a run before the agent gets its prompt. The run's failure
 message names the variables or servers involved, never values.
 
-| Code                           | What happened                                                                                                                                                                                                                                                                   | How to fix it                                                                                                                                                                                                                                                                            |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SCARN_ENVIRONMENT_NOT_FOUND`  | The step names an environment that isn't in Scarn, for example because it was deleted after the step was published                                                                                                                                                              | Define the environment with `defineEnvironment` and run `scarn pipelines push`, or point the step at another environment and push again                                                                                                                                                  |
-| `SCARN_ENVIRONMENT_UNRESOLVED` | A required `worker` variable is not set on the worker, or a `secret` variable's name is in neither `.scarn/.env` nor the project's secrets, or the request to Scarn for secrets failed, or a `{{env.X}}` in the step's `baseBranch` names a variable that isn't declared or set | Set the `worker` variable in `.scarn/.env` or the worker's environment, or mark it `optional`. Save the secret in [project settings](/scarn/guides/secrets/#save-a-secret) or set it in `.scarn/.env`. If Scarn was unreachable, retry the run                                           |
-| `SCARN_SECRET_WITHHELD`        | The project has a `secret` variable's secret, but Scarn held it back: it isn't marked "Can be sent to workers", or the user who claimed the run lacks `secret-values:read`. The message names each secret and its fix, plus any other missing variables                         | Set the name in the worker's `.scarn/.env`, or turn on "Can be sent to workers" for the secret in Settings → Secrets, or ask an admin for a role that can receive values. See [Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers)                              |
-| `SCARN_REPO_BRANCH_INVALID`    | The step's `baseBranch` rendered empty or to an invalid branch name, or names a secret variable, or `WorkBranch.base()` would commit onto a base the step didn't name                                                                                                           | Fix the template or the variable it reads. For `WorkBranch.base()`, set an explicit `baseBranch` such as `"main"`. See [Base branch](/scarn/guides/workers/#base-branch)                                                                                                                 |
-| `SCARN_ENVIRONMENT_INVALID`    | The environment has an invalid field, such as `connectors`, which environments no longer take                                                                                                                                                                                   | Fix the field the message names. To replace `connectors`, mount each connector's handle in the step's `mcps`; see [Connectors](#connectors). Inline environments and environment handles report this when you define or publish the step; names when you publish and when the run starts |
-| `SCARN_CONNECTOR_UNAVAILABLE`  | A step `mcps` server, connector or not, didn't report `connected` within 60 seconds of startup                                                                                                                                                                                  | Read each server's status and error in the message. Check its variables hold valid credentials, that its command or URL works from the runtime, and that it doesn't need interactive auth. Run `scarn work --dry-run` to see the status                                                  |
+| Code                           | What happened                                                                                                                                                                                                                                                                   | How to fix it                                                                                                                                                                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SCARN_ENVIRONMENT_NOT_FOUND`  | The step names an environment that isn't in Scarn, for example because it was deleted after the step was published                                                                                                                                                              | Define the environment with `defineEnvironment` and run `scarn pipelines push`, or point the step at another environment and push again                                                                                                                                               |
+| `SCARN_ENVIRONMENT_UNRESOLVED` | A required `worker` variable is not set on the worker, or a `secret` variable's name is in neither `.scarn/.env` nor the project's secrets, or the request to Scarn for secrets failed, or a `{{env.X}}` in the step's `baseBranch` names a variable that isn't declared or set | Set the `worker` variable in `.scarn/.env` or the worker's environment, or mark it `optional`. Save the secret in [project settings](/scarn/guides/secrets/#save-a-secret) or set it in `.scarn/.env`. If Scarn was unreachable, retry the run                                        |
+| `SCARN_SECRET_WITHHELD`        | The project has a `secret` variable's secret, but Scarn held it back: it isn't marked "Can be sent to workers", or the user who claimed the run lacks `secret-values:read`. The message names each secret and its fix, plus any other missing variables                         | Set the name in the worker's `.scarn/.env`, or turn on "Can be sent to workers" for the secret in Settings → Secrets, or ask an admin for a role that can receive values. See [Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers)                           |
+| `SCARN_REPO_BRANCH_INVALID`    | The step's `baseBranch` rendered empty or to an invalid branch name, or names a secret variable, or `WorkBranch.base()` would commit onto a base the step didn't name                                                                                                           | Fix the template or the variable it reads. For `WorkBranch.base()`, set an explicit `baseBranch` such as `"main"`. See [Base branch](/scarn/guides/workers/#base-branch)                                                                                                              |
+| `SCARN_ENVIRONMENT_INVALID`    | The environment has an invalid field, such as `connectors`, which environments no longer take                                                                                                                                                                                   | Fix the field the message names. To replace `connectors`, mount each connector in the step's `connectors`; see [Connectors](#connectors). Inline environments and environment handles report this when you define or publish the step; names when you publish and when the run starts |
+| `SCARN_CONNECTOR_UNAVAILABLE`  | A server in the step's `connectors` didn't report `connected` within 60 seconds of startup                                                                                                                                                                                      | Read each server's status and error in the message. Check its variables hold valid credentials, that its command or URL works from the runtime, and that it doesn't need interactive auth. Run `scarn work --dry-run` to see the status                                               |

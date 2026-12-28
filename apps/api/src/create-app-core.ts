@@ -60,6 +60,7 @@ import { createTaskRunStoreRoutes } from "./http/routes/task-run-store";
 import { createManagedMcpOAuthRoutes } from "./http/routes/managed-mcp-oauth";
 import { createManagedMcpConnectionRoutes } from "./http/routes/managed-mcp-connections";
 import {
+  createProjectConnectorPushRoutes,
   createProjectConnectorRoutes,
   createProjectSecretUsageRoutes,
 } from "./http/routes/project-connectors";
@@ -174,6 +175,7 @@ const createSecretAndConnectionRoutes = (appContext: CoreAppContext) =>
         .use(createManagedMcpOAuthRoutes(appContext))
         .use(createManagedMcpConnectionRoutes(appContext))
         .use(createProjectConnectorRoutes(appContext))
+        .use(createProjectConnectorPushRoutes(appContext))
         .use(createProjectSecretUsageRoutes(appContext))
         .use(createManagedKeyConnectionRoutes(appContext))
         .use(createManagedMcpConnectionCliRoutes(appContext))

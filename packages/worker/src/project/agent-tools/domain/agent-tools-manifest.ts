@@ -139,7 +139,7 @@ export type AgentToolsManifest = {
   connections?: ManifestManagedConnection[];
   /**
    * Every MCP tool lock in the builder's `mcp/`, including locks for servers
-   * that are not in the repository's MCP config (a `defineMcp` handle's own
+   * that are not in the repository's MCP config (a connector's own
    * server, or a managed connection). Absent when they could not be read.
    */
   locks?: ManifestMcpToolLock[];

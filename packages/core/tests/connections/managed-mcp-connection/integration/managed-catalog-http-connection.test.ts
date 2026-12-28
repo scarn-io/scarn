@@ -8,7 +8,11 @@
  * standing in for `healthchecks.io` behind the guards' transport.
  */
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import { healthchecks, healthchecksConnector } from "@scarn/sdk/connectors";
+import {
+  healthchecks,
+  healthchecksConnector,
+  resolveConnectorUrl,
+} from "@scarn/sdk/connectors";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { GuardedHttpMcpAdapter } from "@/connections/managed-mcp-connection/infra/guarded-http-mcp-adapter";
 import { getDb } from "@/lib/db";
@@ -27,11 +31,8 @@ import {
 
 const BASE_URL = "https://healthchecks.io/api/v3";
 
-/** The URL the catalog handle mounts, as a step would resolve it. */
-const handleUrl = () => {
-  if (healthchecks.type !== "remote") throw new Error("expected remote");
-  return healthchecks.server.url;
-};
+/** The URL the catalog connector mounts, as a step would resolve it. */
+const handleUrl = (): string => resolveConnectorUrl(healthchecks) ?? "";
 
 type ApiCall = { method: string; url: string; apiKey: string | null };
 
@@ -165,8 +166,8 @@ describe("a catalog HTTP API connector's key connection", () => {
     expect(
       "definition" in server && server.definition.operations.map((o) => o.name),
     ).toEqual(
-      healthchecksConnector.server.type === "http" &&
-        healthchecksConnector.server.operations.map((o) => o.name),
+      healthchecksConnector.backend.type === "http-api" &&
+        healthchecksConnector.backend.operations.map((o) => o.name),
     );
   });
 

@@ -15,7 +15,14 @@ const { KeyConnectStep, CustomKeyConnectStep } =
   await import("./key-connect-step");
 const onConnected = mock(() => undefined);
 const context = (): ConnectContext => ({
-  row: { key: "datadog", label: "Datadog", accounts: [], capabilities: [] },
+  row: {
+    key: "datadog",
+    label: "Datadog",
+    accounts: [],
+    capabilities: [],
+    source: "catalog",
+    flags: [],
+  },
   capability: {
     key: "tools",
     purpose: "",

@@ -109,7 +109,7 @@ export const createManagedMcpConnectionCliRoutes = (appContext: AppContext) => {
         response: loopbackStartResponses,
         detail: {
           operationId: "startManagedMcpConnectionLoopback",
-          description: `Starts connecting the project to an MCP server for the CLI to complete: a preset's, as \`startManagedMcpConnection\` does, or a custom one from \`custom\`. A custom start probes the server again, as \`probeManagedMcpServer\` does, and stores the connection only when the issuer origin found is \`confirmIssuerOrigin\`, else 409 \`MANAGED_CONNECTION_ISSUER_CHANGED\` with the one found in \`meta.issuerOrigin\`. With a supplied \`client\`, \`redirectUri\` must be \`client.redirectUri\`. ${LOOPBACK_START_NOTE}`,
+          description: `Starts connecting the project to an MCP server for the CLI to complete: a preset's, as \`startManagedMcpConnection\` does, or a custom one from \`custom\`. A custom start probes the server again, as \`probeManagedMcpServer\` does, and stores the connection only when the issuer origin found is \`confirmIssuerOrigin\`, else 409 \`MANAGED_CONNECTION_ISSUER_CHANGED\` with the one found in \`meta.issuerOrigin\`. With a supplied \`client\`, \`redirectUri\` must be \`client.redirectUri\`. A \`preset\` that isn't a catalog connector names the project's connector with that id, as for \`startManagedMcpConnection\`; its supplied client, if any, needs \`redirectUri\` to be the client's. ${LOOPBACK_START_NOTE}`,
           tags: ["Connections"],
         },
       },
@@ -124,7 +124,6 @@ export const createManagedMcpConnectionCliRoutes = (appContext: AppContext) => {
           ...startDeps,
           managedConnectionPresets: appContext.managedConnectionPresets,
           managedConfidentialClients: appContext.managedConfidentialClients,
-          managedMcpServerProber: appContext.managedMcpServerProber,
           userAuthz: auth.userAuthz,
         };
         const response =
@@ -137,6 +136,9 @@ export const createManagedMcpConnectionCliRoutes = (appContext: AppContext) => {
                 {
                   preset: parsed.preset,
                   ...(parsed.name === undefined ? {} : { name: parsed.name }),
+                  ...(parsed.choices === undefined
+                    ? {}
+                    : { choices: parsed.choices }),
                   projectId,
                   binding,
                 },

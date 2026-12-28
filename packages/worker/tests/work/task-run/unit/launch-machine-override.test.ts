@@ -260,8 +260,8 @@ describe("launch with a machine override", () => {
       id: "acme-billing",
       label: "Acme Billing",
       description: "Acme's billing API.",
-      server: {
-        type: "http",
+      backend: {
+        type: "http-api",
         baseUrl: ACME_BILLING_URL,
         operations: [
           {
@@ -272,7 +272,7 @@ describe("launch with a machine override", () => {
           },
         ],
       },
-      methods: {
+      auth: {
         key: {
           type: "apiKey",
           label: "API key",

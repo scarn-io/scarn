@@ -135,18 +135,24 @@ Commands:
                                          HTTP connection <name> when it was
                                          saved with oauth settings, else the
                                          remote server named <name> in the
-                                         project's MCP config, else the service
+                                         project's MCP config, else the
+                                         connector <name> defined in the
+                                         project's code, else the service
                                          <name>. A config entry without
                                          oauth.clientId whose url is a service's
                                          uses that service.
   scarn connections reconnect <name>     Sign an existing managed MCP connection
-                                         in again
-  scarn connections set-key <connector>  Connect a service that signs in with a
-                                         key (such as datadog): each of the
-                                         method's fields reads a project secret
-                                         by name. Save the secret first in
-                                         project settings; the CLI never takes a
-                                         value. Saving again replaces the key.
+                                         in again, by its name or its project
+                                         connector's id. When the connector's
+                                         definition changed since the connection
+                                         was approved, shows what changed first.
+  scarn connections set-key <connector>  Connect a service or project connector
+                                         that signs in with a key (such as
+                                         datadog): each of the method's fields
+                                         reads a project secret by name. Save
+                                         the secret first in project settings;
+                                         the CLI never takes a value. Saving
+                                         again replaces the key.
   scarn connections add-key <name>       Connect an MCP server outside the
                                          catalog that signs in with a key: give
                                          its URL and header templates whose

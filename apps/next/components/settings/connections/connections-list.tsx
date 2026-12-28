@@ -24,7 +24,7 @@ import {
   type ConnectionDialogSlots,
   type DialogStep,
 } from "./connection-dialog";
-import { KindBadge, ServiceIcon, StateDot } from "./dialog-chrome";
+import { KindBadge, RowBadges, ServiceIcon, StateDot } from "./dialog-chrome";
 import type { ConnectionFilter } from "./pick-step";
 import { keyRejected } from "./tools-capability";
 import { shallowPush, shallowReplace } from "./shallow-url";
@@ -136,7 +136,13 @@ function ConnectionRow({ row, href }: { row: ServiceRow; href: string }) {
             {row.accounts.join(" · ")}
           </Typography>
         </Stack>
-        <Stack direction="row" spacing={0.75} sx={{ mt: 0.75 }}>
+        <Stack
+          direction="row"
+          spacing={0.75}
+          useFlexGap
+          sx={{ mt: 0.75, flexWrap: "wrap" }}
+        >
+          <RowBadges row={row} />
           {row.capabilities
             .filter((capability) => capability.state !== "off")
             .map((capability) => (
@@ -160,7 +166,11 @@ function ConnectionRow({ row, href }: { row: ServiceRow; href: string }) {
           color="text.secondary"
           sx={{ display: { xs: "none", sm: "block" } }}
         >
-          {rejected ? "Key rejected" : STATUS_TEXT[status]}
+          {rejected
+            ? "Key rejected"
+            : row.flags.includes("needs_approval")
+              ? "Needs approval"
+              : STATUS_TEXT[status]}
         </Typography>
       </Stack>
       <ChevronRightIcon fontSize="small" sx={{ color: "text.secondary" }} />

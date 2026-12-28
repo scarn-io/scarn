@@ -15,7 +15,12 @@ import {
   type ConnectMethod,
   type ServiceRow,
 } from "./connections-model";
-import { DialogHeader, ServiceIcon, StateDot } from "./dialog-chrome";
+import {
+  DialogHeader,
+  RowBadges,
+  ServiceIcon,
+  StateDot,
+} from "./dialog-chrome";
 
 export type CapabilityDetailsContext = {
   row: ServiceRow;
@@ -61,6 +66,14 @@ export function ManageStep({
         onClose={onClose}
       />
       <Stack spacing={1.5} sx={{ px: 3, py: 1.5, overflowY: "auto" }}>
+        <Stack
+          direction="row"
+          spacing={0.75}
+          useFlexGap
+          sx={{ flexWrap: "wrap" }}
+        >
+          <RowBadges row={row} />
+        </Stack>
         {row.capabilities.map((capability) => (
           <Box
             key={capability.key}
@@ -119,7 +132,8 @@ export function ManageStep({
                     ))
                   ) : (
                     <Typography variant="caption" color="text.secondary">
-                      Not available on this server
+                      {capability.unavailableText ??
+                        "Not available on this server"}
                     </Typography>
                   )
                 ) : null}

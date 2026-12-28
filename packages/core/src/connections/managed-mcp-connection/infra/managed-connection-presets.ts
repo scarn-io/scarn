@@ -1,5 +1,6 @@
 import {
   connectorById,
+  connectorSignInMethods,
   defaultConnectorChoices,
   resolveConnectorUrl,
   type CatalogConnectorId,
@@ -148,7 +149,7 @@ export const MANAGED_CONNECTION_PRESETS = {
   /**
    * Each site's issuer is `https://mcp.<site>/v1/mcp`, as its
    * protected-resource and authorization-server metadata name it (checked
-   * 2026-12-15). Datadog doesn't offer `oauth` yet (see the connector).
+   * 2026-12-15).
    */
   datadog: {
     issuer: {
@@ -165,6 +166,8 @@ export const MANAGED_CONNECTION_PRESETS = {
       unverified: [],
     },
     clientRegistration: "dcr",
+    unavailable:
+      "Datadog sign-in isn't available yet: Datadog may need Scarn's redirect URL allow-listed in each org, or a partner registration",
     requireIssParameter: false,
     revokeReplacedGrants: false,
   },
@@ -288,12 +291,15 @@ export const MANAGED_CONNECTION_PRESETS = {
     revokeReplacedGrants: false,
   },
   /**
-   * Airtable's metadata names `https://mcp.airtable.com` as the resource.
-   * Airtable doesn't offer `oauth` yet (see the connector).
+   * Airtable's metadata names `https://mcp.airtable.com` as the resource
+   * but lists no `grant_types_supported`, which discovery requires (checked
+   * 2026-12-27).
    */
   airtable: {
     issuer: { origin: "https://airtable.com" },
     clientRegistration: "dcr",
+    unavailable:
+      "Airtable sign-in isn't available yet: its authorization server metadata lists no supported grant types",
     discovery: { advertisedResource: "https://mcp.airtable.com" },
     requireIssParameter: false,
     revokeReplacedGrants: false,
@@ -348,8 +354,8 @@ function resolveServer(
     throw new Error(`Preset ${key}'s connector has no remote server`);
   }
   const optionChoices = { ...defaultConnectorChoices(connector), ...choices };
-  const oauthOffered = Object.values(connector.methods).some(
-    (method) => method.type === "oauth" && method.offered !== false,
+  const oauthOffered = connectorSignInMethods(connector).some(
+    ([, method]) => method.type === "oauth",
   );
   const issuerOrigin = presetIssuerOrigin(entry, optionChoices);
   if (issuerOrigin === null) {

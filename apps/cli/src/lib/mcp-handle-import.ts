@@ -6,19 +6,19 @@ import {
   MCP_HANDLES_SCRIPT_FILENAME,
   MCP_HANDLES_SCRIPT_TEMPLATE,
 } from "../templates/mcp-handles-script";
-import type { ImportedMcpHandles } from "./mcp-pull";
+import type { ImportedConnectors } from "./mcp-pull";
 
 /**
- * Imports `defineMcp` handles from the pipeline-builder directory in a real
- * bun/tsx/deno subprocess, as `scarn pipelines studio` collects definitions:
- * the compiled `scarn` binary cannot resolve `@scarn/sdk` for external files.
- * The script only reports each handle's connection fields as written (still
- * `{env:VAR}` placeholders), so no value is ever resolved here.
+ * Imports `defineConnector` connectors from the pipeline-builder directory in
+ * a real bun/tsx/deno subprocess, as `scarn pipelines studio` collects
+ * definitions: the compiled `scarn` binary cannot resolve `@scarn/sdk` for
+ * external files. The script only reports the MCP server each connector
+ * mounts (still `{env:VAR}` placeholders), so no value is ever resolved here.
  */
-export async function importMcpHandlesViaSubprocess(input: {
+export async function importConnectorsViaSubprocess(input: {
   builderDir: string;
   request?: { file: string; exportName?: string | undefined } | undefined;
-}): Promise<ImportedMcpHandles> {
+}): Promise<ImportedConnectors> {
   const detected = detectPipelineRuntime(input.builderDir);
   if (!detected.ok) throw new Error(detected.message);
   const { runtime } = detected;
@@ -47,11 +47,11 @@ export async function importMcpHandlesViaSubprocess(input: {
       .find((candidate) => candidate.startsWith(MCP_HANDLES_OUTPUT_MARKER));
     if (line === undefined) {
       throw new Error(
-        `Could not read the MCP handles in ${input.builderDir} with ${runtime.kind} (exit code ${String(exitCode)}).`,
+        `Could not read the connectors in ${input.builderDir} with ${runtime.kind} (exit code ${String(exitCode)}).`,
       );
     }
     const result = JSON.parse(line.slice(MCP_HANDLES_OUTPUT_MARKER.length)) as
-      ({ ok: true } & ImportedMcpHandles) | { ok: false; message: string };
+      ({ ok: true } & ImportedConnectors) | { ok: false; message: string };
     if (!result.ok) throw new Error(result.message);
     return { handles: result.handles, errors: result.errors };
   } finally {

@@ -98,17 +98,20 @@ describe("pushFromDirectory", () => {
       writeFileSync(
         join(dir3, "steps.js"),
         `
-import { defineMcp, defineStep } from ${JSON.stringify(new URL("../src/definitions/steps/index.ts", import.meta.url).href)};
-const notion = defineMcp({
-  type: "ref", name: "notion", auth: { connection: "notion" },
+import { defineStep } from ${JSON.stringify(new URL("../src/definitions/steps/index.ts", import.meta.url).href)};
+import { Auth, defineConnector, Mcp } from ${JSON.stringify(new URL("../src/connectors/index.ts", import.meta.url).href)};
+const notion = defineConnector({
+  id: "wiki", label: "Wiki", description: "Wiki.",
+  backend: Mcp.ref("notion"), auth: { oauth: Auth.oauth() },
   healthChecks: { search: { tool: "notion_search", args: { query: "docs" } } },
+});
+const search = defineConnector({
+  id: "search", label: "Search", description: "Search.",
+  backend: Mcp.remote("https://search.acme.test/mcp"),
 });
 export const step = defineStep({
   key: "step-a", name: "Auth check", agentPrompt: "Read docs.",
-  mcps: {
-    docs: notion,
-    search: defineMcp({ type: "remote", name: "search", url: "https://search.acme.test/mcp" }),
-  },
+  connectors: { docs: notion, search },
 });
 `,
       );
@@ -124,11 +127,45 @@ export const step = defineStep({
       });
       expect(result.pushedSteps).toBe(1);
       expect(result.publishedPipelines).toEqual(["triage"]);
+      expect(result.publishedConnectors).toEqual(["wiki", "search"]);
+      expect(
+        requests.find((request) =>
+          request.url.endsWith("/api/projects/proj-3/connectors"),
+        )?.body,
+      ).toEqual({
+        connectors: [
+          {
+            id: "wiki",
+            label: "Wiki",
+            description: "Wiki.",
+            options: [],
+            backend: { type: "mcp-ref", name: "notion" },
+            auth: [{ id: "oauth", type: "oauth" }],
+            healthChecks: [
+              {
+                name: "search",
+                tool: "notion_search",
+                args: { query: "docs" },
+              },
+            ],
+          },
+          {
+            id: "search",
+            label: "Search",
+            description: "Search.",
+            options: [],
+            backend: {
+              type: "mcp-remote",
+              url: "https://search.acme.test/mcp",
+            },
+          },
+        ],
+      });
       expect(result.mcpServers).toEqual([
         {
           step: "step-a",
           key: "docs",
-          connection: "notion",
+          connection: "wiki",
           type: "ref",
           name: "notion",
         },
@@ -148,7 +185,7 @@ export const step = defineStep({
         )?.body,
       ).toMatchObject({
         opencodeMcpJson: {
-          docs: { type: "ref", name: "notion", auth: { connection: "notion" } },
+          docs: { type: "ref", name: "notion", auth: { connection: "wiki" } },
         },
         healthChecksJson: [
           {
@@ -213,6 +250,11 @@ describe("pushFromDirectory publishing built pipelines", () => {
       unchangedEnvironments: [],
       publishedConcurrencyGroups: [],
       unchangedConcurrencyGroups: [],
+      publishedConnectors: [],
+      createdConnectors: [],
+      unchangedConnectors: [],
+      orphanedConnectors: [],
+      reconnectRequiredConnections: [],
       pushedSteps: 1,
       publishedPipelines: ["escalate", "triage"],
       unchangedPipelines: [],
@@ -226,6 +268,7 @@ describe("pushFromDirectory publishing built pipelines", () => {
       .filter((r) => r.method !== "GET")
       .map((r) => `${r.method} ${new URL(r.url).pathname}`);
     expect(order).toEqual([
+      "PUT /api/projects/proj-5/connectors",
       "PUT /api/step-definitions",
       "POST /api/pipeline-definitions",
       "POST /api/pipeline-definitions",

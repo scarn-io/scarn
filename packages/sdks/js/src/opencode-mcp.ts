@@ -18,6 +18,14 @@ import {
   managedConnectionNameSchema,
   normalizeMcpResourceUrl,
 } from "./managed-connections";
+import { mcpMachineKeysSchema } from "./mcp-machine-keys";
+
+export {
+  mcpMachineKeySchema,
+  mcpMachineKeysSchema,
+  type McpMachineKey,
+  type McpMachineKeyOption,
+} from "./mcp-machine-keys";
 
 /**
  * Scarn-only: the server is authenticated by the project's managed
@@ -172,6 +180,21 @@ export function remoteConnectionAuthIssues(entry: {
   return issues;
 }
 
+/** Why an authored `remote` entry can't carry its `machineKeys`: they stand in for its `auth`. */
+export function machineKeysIssues(entry: {
+  auth?: McpConnectionAuth | undefined;
+  machineKeys?: readonly unknown[] | undefined;
+}): { path: string; message: string }[] {
+  if (entry.machineKeys === undefined || entry.auth !== undefined) return [];
+  return [
+    {
+      path: "machineKeys",
+      message:
+        "must be absent when auth isn't set; a machine key stands in for the connection",
+    },
+  ];
+}
+
 /** Why an authored `ref` entry can't carry its `auth`, or an empty list. */
 export function refConnectionAuthIssues(entry: {
   auth?: McpConnectionAuth | undefined;
@@ -216,9 +239,11 @@ export const openCodeMcpServerConfigSchema = z.discriminatedUnion("type", [
     .extend({
       workerVars: workerVarsSchema.optional(),
       auth: mcpConnectionAuthSchema.optional(),
+      machineKeys: mcpMachineKeysSchema.optional(),
     })
     .superRefine((entry, ctx) => {
       addIssues(remoteConnectionAuthIssues(entry), ctx);
+      addIssues(machineKeysIssues(entry), ctx);
       addIssues(basicPlaceholderIssues(entry), ctx);
     }),
   openCodeMcpRefConfigSchema.superRefine((entry, ctx) => {

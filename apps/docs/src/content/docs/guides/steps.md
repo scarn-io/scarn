@@ -42,7 +42,7 @@ The agent is automatically given the step's input as default context — the ful
 | `retry`        | `{ on: string[]; maxAttempts: number }[]`                                        | No       | How a standalone Task of the step retries a named failure. `maxAttempts` counts every attempt of a turn, the first included, so `1` never retries                       |
 | `turns`        | `{ until: "finished", max: number }`                                             | No       | Lets the step's Task pause for a person and take up to `max` more turns. Without it, a hand-over ends the Task. See [Conversations and turns](#conversations-and-turns) |
 | `concurrency`  | `{ max, waiting, per? }`, a `defineConcurrencyGroup` handle, or an array of them | No       | How many Tasks of this step may be live at once, and how many more may wait. See [Limiting concurrency](#limiting-concurrency)                                          |
-| `mcps`         | `Record<string, McpHandle>`                                                      | No       | The MCP servers the step runs with, each built with `defineMcp` together with its env vars and health checks. See [MCP servers](#mcp-servers)                           |
+| `connectors`   | `Record<string, Connector>`                                                      | No       | The MCP servers the step runs with, each built with `defineConnector` together with its values and health checks. See [Connectors](#connectors)                         |
 | `healthChecks` | `StepHealthCheck[]`                                                              | No       | `cli` checks and non-MCP `tool` checks forced against the environment before the agent is prompted. See [Health checks](#health-checks)                                 |
 | `features`     | `StepFeature[]`                                                                  | No       | Built-in feature plugins that extend the result schema and prompt                                                                                                       |
 | `status`       | `"draft" \| "active"`                                                            | No       | Draft steps are not executed; defaults to `"active"`                                                                                                                    |
@@ -664,7 +664,7 @@ You can change `per` only while no live Task is in the group; publishing otherwi
 
 ```typescript
 import { defineConcurrencyGroup } from "@scarn/sdk/definitions/concurrency-groups";
-import { jiraMcp } from "./mcps";
+import { jiraMcp } from "./connectors";
 
 export const branchWriter = defineConcurrencyGroup({
   key: "branch",
@@ -734,24 +734,28 @@ A dropped Task is reported where it was started:
 
 Retries and later turns are more runs of a Task that already holds its places, so the groups don't see them. A reply that starts a [follow-up](#conversations-and-turns) joins the groups of the Task it follows; if one is full, the reply is refused with `409 Scarn.ConcurrencyGroupFull`, naming the Tasks holding it ("Grilling #412 is running and Plan #415 is waiting in plan on SCARN-88. Try again when one of them ends."), and nothing is sent. Retrying an ended Task by hand takes a place in every group again, or fails with 409 if one is full. A rerun starts a new Task, which joins its groups like any other. Prompt Tasks (no step) and steps without `concurrency` have no limit. Chats take their limits from the project's [chat defaults](/scarn/how-to/chats/#limits).
 
-## MCP servers
+## Connectors
 
-Steps can be given access to MCP (Model Context Protocol) servers, giving the agent tools like database access, browser automation, or custom APIs. Every server is declared with `defineMcp`, together with the environment variables it needs and its health checks, and mounted on a step under `mcps`. The `mcps` key is the name the step runs the server under: a server mounted as `postgres` exposes its tools as `postgres_<tool>`, and only the step's agent may call them. To call one tool as a step of its own, with no agent, see [MCP tool steps](/scarn/guides/mcp-tool-steps/).
+Steps can be given MCP (Model Context Protocol) servers, which give the agent tools such as database access, browser automation or your own APIs. Each server is a **connector**, defined once with `defineConnector` from `@scarn/sdk/connectors`, together with what serves it, how it signs in, the values it reads and its health checks. A step mounts it under `connectors`. The `connectors` key is the name the step runs the server under: a connector mounted as `postgres` exposes its tools as `postgres_<tool>`, and only the step's agent may call them. To call one tool as a step of its own, with no agent, see [MCP tool steps](/scarn/guides/mcp-tool-steps/). Every field is in the [SDK reference](/scarn/reference/sdk/#defineconnector).
 
-`defineMcp` takes a `type`:
+A connector's `backend` says what serves it:
 
-| `type`     | The server                                                                                                                       |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `"ref"`    | One your repository already defines. See [Referencing a server from your repository](#referencing-a-server-from-your-repository) |
-| `"local"`  | Written in TypeScript and launched as a subprocess. See [Local servers](#local-servers)                                          |
-| `"remote"` | Written in TypeScript and reached over HTTP. See [Remote servers](#remote-servers)                                               |
+| `backend`                  | The server                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `Mcp.ref(name)`            | One your repository already defines. See [Referencing a server from your repository](#referencing-a-server-from-your-repository) |
+| `Mcp.local(command, opts)` | Launched as a subprocess. See [Local servers](#local-servers)                                                                    |
+| `Mcp.remote(url, opts)`    | Reached over HTTP. See [Remote servers](#remote-servers)                                                                         |
+| `Http.api(...)`            | A REST API the relay serves as MCP tools. See [HTTP APIs](/scarn/connections/http-apis/)                                         |
 
 ```typescript
-import { defineMcp, defineStep } from "@scarn/sdk/definitions/steps";
+// connectors.ts
+import { defineConnector, Mcp } from "@scarn/sdk/connectors";
 
-const postgres = defineMcp({
-  type: "ref",
-  name: "postgres",
+export const postgres = defineConnector({
+  id: "postgres",
+  label: "Postgres",
+  description: "Query the application database read-only.",
+  backend: Mcp.ref("postgres"),
   healthChecks: {
     listSchemas: { tool: "list_schemas" },
     listTables: {
@@ -761,42 +765,32 @@ const postgres = defineMcp({
     },
   },
 });
+```
+
+```typescript
+import { defineStep } from "@scarn/sdk/definitions/steps";
+import { postgres } from "./connectors";
 
 export const triage = defineStep({
   key: "triage",
   name: "Triage",
   agentPrompt: "Find the rows behind this report.",
-  mcps: { postgres },
+  connectors: { postgres },
 });
 ```
 
-### The definition
+Push sends every connector you define to Scarn as a [project connector](/scarn/reference/connectors/#project-connectors). The `id` must not be a catalog connector's id, such as `github` or `notion`; mount the catalog's own connector instead.
 
-| Field          | Type                                 | Required | Description                                                                                                                                                                     |
-| -------------- | ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`         | `"ref" \| "local" \| "remote"`       | Yes      | Which kind of server, as above                                                                                                                                                  |
-| `name`         | `string`                             | Yes      | For a `ref`, the server's name in your repository's MCP config. For `local` and `remote`, a label used in error messages; the `mcps` key names the server at runtime            |
-| `env`          | `string[]`                           | No       | Worker variables the server needs. Only for a server that reads `process.env` itself: every `{env:VAR}` in the server's definition is required automatically                    |
-| `optionalEnv`  | `string[]`                           | No       | Worker variables passed to the server when they are set. A `{env:VAR}` listed here is not made required                                                                         |
-| `healthChecks` | `Record<string, McpCheck>`           | No       | Checks keyed by name: `{ tool, args?, timeoutSeconds?, severity?, serialGroup?, enabled? }`, as in [Health checks](#health-checks) but without `mcp` or `name`                  |
-| `timeout`      | `{ startup?, catalog?, execution? }` | No       | Timeouts in milliseconds: connecting, listing tools, and each tool call                                                                                                         |
-| `codemode`     | `boolean`                            | No       | Defaults to `false` for step servers, so the agent and [health checks](#health-checks) can call each tool by name. `true` routes the tools through OpenCode's Code Mode instead |
-| `protocol`     | `"legacy" \| "auto" \| "2026-07-28"` | No       | MCP protocol version to negotiate                                                                                                                                               |
-
-`local` and `remote` add the fields in their sections below. A `ref` or `remote` server can instead be authenticated by one of the project's [MCP connections](/scarn/connections/) with `auth: { connection: "<name>" }`, for example `auth: { connection: "notion" }`; see [Use the connection in a step](/scarn/connections/notion/#use-the-connection-in-a-step). `defineMcp` throws on an unknown field, so OpenCode v1 keys (`enabled`, a numeric `timeout`, camelCase `oauth` fields) are rejected. There is no `disabled`: a step that shouldn't run a server doesn't mount it.
-
-A compiled check is named `<mcpsKey>.<checkName>` (`postgres.listSchemas`). Checks on the same server run one at a time, as if they shared `serialGroup: <mcpsKey>`; give one an explicit `serialGroup` to change that. Different servers still run in parallel. `enabled: false` defines a check that only runs on steps that call `.enableCheck()`. Variable names follow the [environment variable rules](#rules-and-limits); a `SCARN_*` name is rejected because the worker never passes its own credentials on.
+A compiled check is named `<connectorsKey>.<checkName>` (`postgres.listSchemas`). Checks on the same server run one at a time, as if they shared `serialGroup: <connectorsKey>`; give one an explicit `serialGroup` to change that. Different servers still run in parallel. `enabled: false` defines a check that only runs on steps that call `.enableCheck()`. A step that shouldn't run a server doesn't mount it.
 
 ### Referencing a server from your repository
 
-A `ref` uses a server your repository already defines, by name, without repeating its definition. Mounting it under a different key aliases it:
+`Mcp.ref` uses a server your repository already defines, by name, without repeating its definition. Mounting it under a different key aliases it:
 
 ```typescript
-const postgres = defineMcp({ type: "ref", name: "postgres" });
-
 defineStep({
   // ...
-  mcps: { db: postgres },
+  connectors: { db: postgres },
 });
 ```
 
@@ -811,7 +805,7 @@ The worker resolves each ref just before it launches the step, on the machine ru
 7. `.vscode/mcp.json`
 8. `.codex/config.toml`
 
-Each definition is converted to OpenCode's shape. OpenCode configs may use the v2 `mcp.servers.<name>` shape or the v1 `mcp.<name>` shape. `${VAR}` and `${env:VAR}` become `{env:VAR}`, and every such variable is required on the worker (see [Secrets](#secrets)). A relative `cwd` is resolved against the agent's workspace. `timeout`, `codemode` and `protocol` on the `defineMcp` are applied on top of the resolved definition. These definitions can't be used:
+Each definition is converted to OpenCode's shape. OpenCode configs may use the v2 `mcp.servers.<name>` shape or the v1 `mcp.<name>` shape. `${VAR}` and `${env:VAR}` become `{env:VAR}`, and every such variable is required on the worker (see [Secrets](#secrets)). A relative `cwd` is resolved against the agent's workspace. The `timeout`, `codemode` and `protocol` given to `Mcp.ref` are applied on top of the resolved definition. `Mcp.ref` takes no `environment` or `headers`. These definitions can't be used:
 
 - a `.vscode/mcp.json` server that reads an `${input:…}` prompt
 - a server using an editor variable such as `${workspaceFolder}`
@@ -825,61 +819,88 @@ Push does not check that a ref exists, because the server can't see your machine
 
 ### Local servers
 
-A server your repository doesn't define can be written inline. A `local` server is launched as a subprocess:
+A server your repository doesn't define is written with `Mcp.local` or `Mcp.remote`. `Mcp.local` launches it as a subprocess; write each value it reads inline with [`Env`](/scarn/reference/sdk/#env):
 
 ```typescript
-const postgres = defineMcp({
-  type: "local",
-  name: "postgres",
-  command: ["uvx", "postgres-mcp", "--access-mode=restricted"],
-  environment: { DATABASE_URI: "{env:DATABASE_URI}" },
+import { defineConnector, Mcp } from "@scarn/sdk/connectors";
+import { Env } from "@scarn/sdk/definitions/steps";
+
+export const warehouse = defineConnector({
+  id: "warehouse",
+  label: "Warehouse",
+  description: "Query the analytics warehouse.",
+  backend: Mcp.local(["uvx", "postgres-mcp", "--access-mode=restricted"], {
+    environment: { DATABASE_URI: Env.secret("WAREHOUSE_URL") },
+  }),
   healthChecks: { listSchemas: { tool: "list_schemas" } },
 });
 ```
 
-| Field         | Type                     | Required | Description                                                                                |
-| ------------- | ------------------------ | -------- | ------------------------------------------------------------------------------------------ |
-| `command`     | `string[]`               | Yes      | Executable plus arguments; must have at least one entry. There is no separate `args` field |
-| `cwd`         | `string`                 | No       | Working directory for the subprocess                                                       |
-| `environment` | `Record<string, string>` | No       | Environment variables. Every value must be written as `{env:VAR}`                          |
-
-The command must be resolvable where the step runs: inside the devcontainer for a `Runtime.devcontainer()` step, on the worker host for a `Runtime.host()` step.
+`command` is the executable plus its arguments; there is no separate `args`. It must be resolvable where the step runs: inside the devcontainer for a `Runtime.devcontainer()` step, on the worker host for a `Runtime.host()` step. A local server can't have `auth`: put its credentials in `environment`.
 
 ### Remote servers
 
-A `remote` server is reached over HTTP:
+`Mcp.remote` reaches a server over HTTP. When the service has its own sign-in, give it `auth`, so people connect it once in Settings → Connections and the relay adds the credentials to each call:
 
 ```typescript
-const linear = defineMcp({
-  type: "remote",
-  name: "linear",
-  url: "https://mcp.linear.app/mcp",
-  headers: { Authorization: "Bearer {env:LINEAR_API_KEY}" },
+import { Auth, defineConnector, Mcp } from "@scarn/sdk/connectors";
+
+export const tracker = defineConnector({
+  id: "tracker",
+  label: "Tracker",
+  description: "Read and file tickets in the internal tracker.",
+  backend: Mcp.remote("https://mcp.internal.example/tracker"),
+  auth: {
+    token: Auth.apiKey({
+      label: "API token",
+      fields: { token: { label: "Token", env: "TRACKER_TOKEN" } },
+      headers: { Authorization: "Bearer {token}" },
+    }),
+  },
 });
 ```
 
-| Field     | Type                     | Required | Description                                                                                                                              |
-| --------- | ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`     | `string`                 | Yes      | Server URL                                                                                                                               |
-| `headers` | `Record<string, string>` | No       | Extra request headers. Every value must be written as `{env:VAR}`, optionally after an auth scheme (`Bearer {env:TOKEN}`)                |
-| `oauth`   | `object \| false`        | No       | OAuth config (`client_id`, `client_secret`, `scope`, `callback_port`, `redirect_uri`, `auth_server_metadata_url`), or `false` to disable |
+Without `auth`, send the credential as a header built with `Env.template` or `Env.basic`. A connector with `auth` can't also set `headers`.
 
-### Variables in inline servers
+```typescript
+export const statusPage = defineConnector({
+  id: "status-page",
+  label: "Status page",
+  description: "Read incidents from the status page.",
+  backend: Mcp.remote("https://mcp.status.example/mcp", {
+    headers: {
+      Authorization: Env.template`Bearer ${Env.secret("STATUS_PAGE_TOKEN")}`,
+    },
+  }),
+});
+```
 
-`defineMcp` rejects a literal `environment` or `headers` value, because it would be pushed to the server and shown in the UI. Write each one as `{env:VAR}`.
+### Variables in connectors
 
-Every `{env:VAR}` in a `local` server's `command`, `cwd` or `environment`, or a `remote` server's `url` or `headers`, becomes a **required** worker variable for that server, the same way the worker infers them for a ref. The worker reads it from `.scarn/.env`, then its own `process.env`, before launch. If it's missing, the step fails before launch, even on a `Runtime.devcontainer()` step whose container would have set it (for example in `containerEnv`). When the server can run without the variable, list it in `optionalEnv`, so the server launches without it (see [Missing environment variables](#missing-environment-variables)).
+`environment` and `headers` take only literals and `Env.*` values; a raw `{env:VAR}` string is rejected. Every `Env.*` value becomes a **required** worker variable for that connector, unless it is `Env.inherit({ optional: true })`. The worker resolves it before launch: an `Env.secret` from `.scarn/.env`, then the project secret; an `Env.inherit` from `.scarn/.env`, then its own `process.env`. If a required one is missing, the step fails before launch, even on a `Runtime.devcontainer()` step whose container would have set it. The [SDK reference](/scarn/reference/sdk/#mcp-and-http) lists what each value accepts and the variable name it compiles to.
 
-### Reusing an MCP server across steps
+### Credentials at run time
 
-Define each server once and mount it on every step that uses it. Each step adjusts it with builder methods, so the checks and variables can't drift between copies.
+A connector with `auth` gets its credentials for each run in this order:
+
+| Order | Source                 | When                                                                                                                                                                                                        |
+| ----- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | The machine's own key  | The first `Auth.apiKey` method, in `auth` order, whose every field's `env` is set in the worker's `.scarn/.env` or environment. The worker calls the server directly, without the relay. Not for `Http.api` |
+| 2     | The project connection | The connection named by the connector's `id`, through the relay                                                                                                                                             |
+| 3     | None                   | The run fails before launch with `MANAGED_CONNECTION_NOT_READY`, naming both fixes                                                                                                                          |
+
+`scarn work --dry-run` prints which one each connector will use, for example `Credentials for tracker: machine key (token, from TRACKER_TOKEN)`, `Credentials for tracker: project connection (tracker)`, or `Credentials for tracker: missing; set TRACKER_TOKEN in .scarn/.env, or connect "tracker" in Settings → Connections`.
+
+### Reusing a connector across steps
+
+Define each connector once and mount it on every step that uses it. Each step adjusts it with builder methods, so the checks and variables can't drift between copies.
 
 ```typescript
 export const explain = defineStep({
   key: "explain",
   name: "Explain",
   agentPrompt: "Explain the data problem.",
-  mcps: {
+  connectors: {
     db: postgres
       .enableCheck("listTables")
       .overrideCheck("listSchemas", { timeoutSeconds: 30, severity: "warn" }),
@@ -889,7 +910,7 @@ export const explain = defineStep({
 
 #### The builder
 
-Every method returns a new handle and leaves the one it was called on unchanged, so any number of steps can chain off one definition.
+Every method returns a new connector and leaves the one it was called on unchanged, so any number of steps can chain off one definition.
 
 | Method                        | Effect                                                                                                                                           |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -899,66 +920,42 @@ Every method returns a new handle and leaves the one it was called on unchanged,
 | `.addCheck(name, check)`      | Adds a check for this step. The name must be new                                                                                                 |
 | `.disableAllChecks()`         | Turns off every check defined so far; a later `enableCheck` or `addCheck` turns one back on                                                      |
 
-`name` is typed from the definition's check names (plus any added earlier in the chain), so a typo is a type error; an unknown name also throws at runtime.
+An unknown check name throws.
 
 #### Severity
 
-Severity belongs to each check, not to the server. A check is `required` unless it sets `severity: "warn"`, either in `defineMcp`'s `healthChecks` or for one step with `.overrideCheck(name, { severity: "warn" })`:
-
-```typescript
-const datadog = defineMcp({
-  type: "ref",
-  name: "datadog",
-  env: ["DATADOG_API_KEY", "DATADOG_APP_KEY"],
-  healthChecks: { monitors: { tool: "get_monitors", severity: "warn" } },
-});
-
-// or, on one step only:
-mcps: {
-  datadog: datadog.overrideCheck("monitors", { severity: "warn" });
-}
-```
-
-A failed `warn` check is reported, and the step still runs with the server.
+Severity belongs to each check, not to the connector. A check is `required` unless it sets `severity: "warn"`, either in `defineConnector`'s `healthChecks` or for one step with `.overrideCheck(name, { severity: "warn" })`. A failed `warn` check is reported, and the step still runs with the server.
 
 #### Missing environment variables
 
-The worker checks a server's variables before it launches the step. A variable in `env`, or read by a `{env:VAR}` in the server's definition, is required: if it's missing, the step fails before launch, naming the variable and the server: `DATABASE_URI (for MCP "postgres")`. A variable listed in `optionalEnv` is passed when set and otherwise left out, without an error. A check's severity doesn't change this.
+The worker checks a connector's variables before it launches the step. A required variable that is missing fails the step before launch, naming the variable and the connector. An `Env.inherit({ optional: true })` value is passed when set and otherwise left out, without an error. A check's severity doesn't change this.
 
-A step's own agent variable entry with the same name wins over the server's, whether declared in inline [`environment.vars`](#environment-variables) or a [named environment](/scarn/guides/environments/). MCP declarations are merged at launch even for named environments. Two servers that need the same variable share one entry; required and secret declarations win when servers disagree.
+A step's own agent variable entry with the same name wins over the connector's, whether declared in inline [`environment.vars`](#environment-variables) or a [named environment](/scarn/guides/environments/). Connector declarations are merged at launch even for named environments. Two connectors that need the same variable share one entry; required and secret declarations win when they disagree.
 
 :::note[Code steps in the same file]
-A step file that also exports a [`codeStep`](#code-steps) must keep its `defineMcp`s in that file. The code-step container can't resolve an extensionless relative import such as `./mcps`, so share definitions across files only between files with no code steps.
+A step file that also exports a [`codeStep`](#code-steps) must keep its connectors in that file. The code-step container can't resolve an extensionless relative import such as `./connectors`, so share definitions across files only between files with no code steps.
 :::
 
 ### Servers a step doesn't list are turned off
 
-A step runs with only the servers in its `mcps`. Every other server defined in the files above is passed to OpenCode with `disabled: true`, including servers in `.opencode/opencode.json` that OpenCode would otherwise load on its own. With an alias (`mcps: { db: postgres }`), the server runs as `db` only.
+A step runs with only the servers in its `connectors`. Every other server defined in the files above is passed to OpenCode with `disabled: true`, including servers in `.opencode/opencode.json` that OpenCode would otherwise load on its own. With an alias (`connectors: { db: postgres }`), the server runs as `db` only.
 
 ### Secrets
 
 Never put a secret value directly in a step definition — it's pushed to the
-server and rendered in the UI. Reference it as `{env:VAR}` in an inline
-server's `environment` or `headers` instead, as shown above; `defineMcp`
-rejects a literal value there.
+server and rendered in the UI. Read it with an `Env.*` value in a connector's
+`environment` or `headers` instead, as shown above, and prefer `auth` for a
+remote server's sign-in.
 
-A `defineMcp` server's variables (its `env`, its `optionalEnv`, and every
-`{env:VAR}` in its definition, inline or in your repository) are read from the
-**worker** — `.scarn/.env` first, then the worker's `process.env` — and
-passed to the server with either [runtime](#runtime). They are always treated
-as secrets: masked in logs and never added to the prompt's `env`. A required
-one that is missing fails the step before launch; see
-[Variables in inline servers](#variables-in-inline-servers).
-
-A variable the step declares in [`environment.vars`](#environment-variables)
-is also visible to the server, and wins over the server's own entry — for
-example `environment: { vars: () => ({ DATABASE_URI: Env.inherit({ from: "REPLICA_URI", secret: true }) }) }`
-renames a worker variable for the server. To share a credential across
-workers, save it as a [project secret](/scarn/guides/secrets/) and declare it
-with `Env.secret("NAME")`, inline or in a named environment. Unless the
-worker sets the name in its own `.scarn/.env`, the secret must be marked
-**Can be sent to workers**; see
+Write a credential as `Env.secret("NAME")`: the
+[project secret](/scarn/guides/secrets/) `NAME`, which the worker takes from
+its own `.scarn/.env` when set there and otherwise from Scarn, if the secret is
+marked **Can be sent to workers**; see
 [Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers).
+Write `Env.inherit({ secret: true })` only for a value each machine sets
+itself. Either is masked in logs and never added to the prompt's `env`. A
+variable the step declares in [`environment.vars`](#environment-variables) is
+also visible to the server, and wins over the connector's own entry.
 
 `.scarn/.env` is a plain dotenv file at your repository root that you create
 and manage yourself; Scarn never writes it and never uploads it. Commit
@@ -966,7 +963,7 @@ and manage yourself; Scarn never writes it and never uploads it. Commit
 to set, and make sure `.scarn/.env` itself stays out of version control.
 
 If a `pipeline-designer` session (see the [Quickstart](/scarn/getting-started/quickstart/))
-adds an MCP server that needs a secret, it writes the variable name to
+adds a connector that needs a secret, it writes the variable name to
 `.scarn/.env.example` for you and tells you which ones to fill in — it never
 asks for or writes the real value.
 
@@ -974,20 +971,21 @@ asks for or writes the real value.
 
 Custom tools in `.opencode/tools/` at the repository root load for every
 devcontainer step automatically. MCP servers don't: a step gets only the
-servers it lists, so a server your repository already defines is pulled in
-with a [`ref`](#referencing-a-server-from-your-repository), not repeated.
+connectors it lists, so a server your repository already defines is pulled in
+with an [`Mcp.ref`](#referencing-a-server-from-your-repository), not repeated.
 
 ## Health checks
 
 Health checks are real calls Scarn forces against the launched environment **before the agent is prompted**. A broken tool fails the step immediately instead of quietly wasting an agent turn discovering it.
 
-A check on an MCP tool is declared on its server, in the `defineMcp`'s `healthChecks` (see [The definition](#the-definition)); every step that mounts the server gets it. A step's own `healthChecks` holds everything else: `cli` checks, which run a command, and `tool` checks on plugin, standalone and built-in tools. It runs after the server checks.
+A check on an MCP tool is declared on its connector, in `defineConnector`'s `healthChecks` (see [Connectors](#connectors)); every step that mounts the server gets it. A step's own `healthChecks` holds everything else: `cli` checks, which run a command, and `tool` checks on plugin, standalone and built-in tools. It runs after the server checks.
 
 ```typescript
-const playwright = defineMcp({
-  type: "local",
-  name: "playwright",
-  command: ["npx", "-y", "@playwright/mcp@0.0.68", "--headless"],
+const playwright = defineConnector({
+  id: "browser",
+  label: "Browser",
+  description: "Drive a headless browser.",
+  backend: Mcp.local(["npx", "-y", "@playwright/mcp@0.0.68", "--headless"]),
   healthChecks: {
     navigate: { tool: "browser_navigate", args: { url: "about:blank" } },
   },
@@ -996,7 +994,7 @@ const playwright = defineMcp({
 export const browserStep = defineStep({
   key: "browser-repro",
   name: "Browser Repro",
-  mcps: { playwright },
+  connectors: { playwright },
   healthChecks: [
     {
       kind: "cli",
@@ -1008,9 +1006,9 @@ export const browserStep = defineStep({
 });
 ```
 
-A `tool` check's `tool` is a flat plugin/standalone/built-in tool id. A step's `healthChecks` doesn't accept `mcp`; on a `defineMcp` check, `tool` is the bare tool name, resolved to `<mcpsKey>_<tool>` at runtime (OpenCode's MCP tool-naming convention).
+A `tool` check's `tool` is a flat plugin/standalone/built-in tool id. A step's `healthChecks` doesn't accept `mcp`; on a connector's check, `tool` is the bare tool name, resolved to `<connectorsKey>_<tool>` at runtime (OpenCode's MCP tool-naming convention).
 
-Checks run after the [MCP startup gate](/scarn/guides/environments/#startup-gate): every server in the step's `mcps` must report `connected` within 60 seconds first, or the run fails with `SCARN_CONNECTOR_UNAVAILABLE`. A check doesn't wait for a server the step doesn't list in `mcps`.
+Checks run after the [MCP startup gate](/scarn/guides/environments/#startup-gate): every server in the step's `connectors` must report `connected` within 60 seconds first, or the run fails with `SCARN_CONNECTOR_UNAVAILABLE`. A check doesn't wait for a server the step doesn't list in `connectors`.
 
 | Field            | Type                      | Required | Description                                                                                                                                   |
 | ---------------- | ------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1028,7 +1026,7 @@ Checks run after the [MCP startup gate](/scarn/guides/environments/#startup-gate
 
 By default, every declared check runs in its own parallel lane — a step with several health checks isn't slowed down by running them one after another. `required` checks all run before any `warn` check, and the first `required` failure stops every check that hasn't started yet (a check already in flight still finishes and reports its real outcome).
 
-Give two or more checks the same `serialGroup` value to force them to run one at a time, in declaration order, when they contend over the same underlying resource. Checks on one `defineMcp` server already share a `serialGroup` (its `mcps` key); set it explicitly to serialize across servers, or across a step's own checks:
+Give two or more checks the same `serialGroup` value to force them to run one at a time, in declaration order, when they contend over the same underlying resource. Checks on one connector already share a `serialGroup` (its `connectors` key); set it explicitly to serialize across servers, or across a step's own checks:
 
 ```typescript
 healthChecks: [
@@ -1444,7 +1442,7 @@ The worker resolves the step with `@scarn/sdk/code-step-lookup` from the SDK ins
 
 During a run the worker writes a temporary `.code-step-runner-<uuid>.mjs` next to `sourceFile` and removes it afterwards.
 
-`fn(input, { artifactsDir, fail })` also gets the absolute path of the step's artifacts folder. Write files there and return `Artifact.path("<relative path>")` in a `z.artifact` field to declare them (see [Returning a file from a code step](#returning-a-file-from-a-code-step)). `fail` fails the step with a named error (see [Failing with a named error](#failing-with-a-named-error)). A step that declares `mcps` also gets `mcp` (see [Calling MCP tools from a code step](#calling-mcp-tools-from-a-code-step)), and one with work item features on `project` gets `workItems` (see [Writing work items from a code step](#writing-work-items-from-a-code-step)). Store features add `store` (see [Keep data between runs](#keep-data-between-runs)) and files features add `files` (see [Keep files between runs](#keep-files-between-runs)).
+`fn(input, { artifactsDir, fail })` also gets the absolute path of the step's artifacts folder. Write files there and return `Artifact.path("<relative path>")` in a `z.artifact` field to declare them (see [Returning a file from a code step](#returning-a-file-from-a-code-step)). `fail` fails the step with a named error (see [Failing with a named error](#failing-with-a-named-error)). A step that declares `connectors` also gets `connectors` (see [Calling connector tools from a code step](#calling-connector-tools-from-a-code-step)), and one with work item features on `project` gets `workItems` (see [Writing work items from a code step](#writing-work-items-from-a-code-step)). Store features add `store` (see [Keep data between runs](#keep-data-between-runs)) and files features add `files` (see [Keep files between runs](#keep-files-between-runs)).
 
 See [`codeStep(options)`](/scarn/reference/sdk/#codestepoptions) for the full option table, including `errors`.
 
@@ -1452,26 +1450,26 @@ See [`codeStep(options)`](/scarn/reference/sdk/#codestepoptions) for the full op
 
 `codeStep()` also accepts [`environment`](#environment), with the same `vars` forms and rules as `defineStep()` and a `runtime` of `Runtime.managed.<id>()` (the default, `bun1`) or `Runtime.devcontainer()` (see [Runtime for code steps](#runtime-for-code-steps)). It takes `repo` with the same rules too (see [Repo access](#repo-access)): a code step that edits files is committed and pushed like an agent step, unless it uses `Repo.readOnly()`. There is no typed env argument to `fn`: the function reads the resolved variables from `process.env`.
 
-A code step never starts OpenCode. The worker launches the step's container (a managed runtime, or your devcontainer), runs the entrypoint, and reads the findings file the runner wrote, so a code step needs no AI provider credentials, and Scarn neither exports nor injects any for it. Scarn does not inject the OpenCode runtime mount, published port or host-gateway run args into its devcontainer, and writes no `.opencode/` files into the workspace. Those injections are what reject `docker-compose`-based devcontainer configs for AI steps, so a code step is not subject to that restriction, unless it declares `mcps` (see [Where the servers run](#where-the-servers-run)). If the runner finishes without writing its findings file, the step fails immediately.
+A code step never starts OpenCode. The worker launches the step's container (a managed runtime, or your devcontainer), runs the entrypoint, and reads the findings file the runner wrote, so a code step needs no AI provider credentials, and Scarn neither exports nor injects any for it. Scarn does not inject the OpenCode runtime mount, published port or host-gateway run args into its devcontainer, and writes no `.opencode/` files into the workspace. Those injections are what reject `docker-compose`-based devcontainer configs for AI steps, so a code step is not subject to that restriction, unless it declares `connectors` (see [Where the servers run](#where-the-servers-run)). If the runner finishes without writing its findings file, the step fails immediately.
 
-### Calling MCP tools from a code step
+### Calling connector tools from a code step
 
-A code step can call tools on MCP servers from inside `fn`, as often as it needs, with no agent: search, then create if missing; page through results; call one tool per item in a loop. Declare the servers under `mcps`, the same `defineMcp` handles an agent step mounts, and call them through `context.mcp`:
+A code step can call a connector's tools from inside `fn`, as often as it needs, with no agent: search, then create if missing; page through results; call one tool per item in a loop. Declare them under `connectors`, the same connectors an agent step mounts, and call them through `context.connectors`:
 
 ```typescript
 import { codeStep, z } from "@scarn/sdk/definitions/steps";
-import { notion } from "./mcps"; // defineMcp(...).withTools(notionTools)
+import { notion } from "./connectors"; // defineConnector({ ..., tools: notionTools })
 
 export const fileReport = codeStep({
   key: "file-report",
   name: "File report",
-  mcps: { notion },
+  connectors: { notion },
   inputSchema: z.object({ title: z.string(), body: z.string() }),
   resultSchema: z.object({ pageId: z.string() }),
-  fn: async (input, { mcp }) => {
-    const found = await mcp.notion.search({ query: input.title });
+  fn: async (input, { connectors }) => {
+    const found = await connectors.notion.search({ query: input.title });
     if (found.results.length > 0) return { pageId: found.results[0].id };
-    const page = await mcp.notion.createPage({
+    const page = await connectors.notion.createPage({
       title: input.title,
       body: input.body,
     });
@@ -1480,12 +1478,12 @@ export const fileReport = codeStep({
 });
 ```
 
-- The `mcps` key is the server's name: `mcp.notion` calls the server mounted as `notion`.
-- `mcp.<server>.<tool>(args)` exists for each tool of a catalog bound with `.withTools()` (see [Build a library of MCP tool steps](/scarn/guides/mcp-tool-steps/#bind-the-catalog-to-a-server)). Arguments are typed and parsed with the tool's input schema before the call is sent. The result is the tool's `structuredContent`, parsed with its output schema, or the MCP content result `{ content, structuredContent }` when it declares none: the same result an MCP tool step has.
-- `mcp.<server>.call(toolName, args)` is the untyped escape hatch, for a handle with no catalog or a tool missing from it. It returns the MCP content result. A catalog tool keyed `call` is only reachable this way.
+- The `connectors` key is the server's name: `connectors.notion` calls the connector mounted as `notion`.
+- `connectors.<key>.<tool>(args)` exists for each tool of the connector's `tools` catalog (see [Build a library of MCP tool steps](/scarn/guides/mcp-tool-steps/#bind-the-catalog-to-a-connector)). Arguments are typed and parsed with the tool's input schema before the call is sent. The result is the tool's `structuredContent`, parsed with its output schema, or the MCP content result `{ content, structuredContent }` when it declares none: the same result an MCP tool step has.
+- `connectors.<key>.call(toolName, args)` is the untyped escape hatch, for a connector with no catalog or a tool missing from it. It returns the MCP content result. A catalog tool keyed `call` is only reachable this way.
 - Each call takes an optional second argument `{ timeoutMs, signal }`. A call is bounded by the smallest of `timeoutMs`, the server's `timeout.execution` and 10 minutes. The step's own timeout still bounds the whole run.
 
-The MCP client runs in the worker, not in the step's container. `fn`'s calls go to a per-run MCP bridge on the worker host, which calls the server with the same server resolution as an agent step: repository refs, project connections, env vars and log masking. Server secrets (env, headers, connection credentials) never reach `fn`'s `process.env`. Each server keeps one connection for the whole run, so calls in a loop don't restart it. A connection that dies before a call is sent is reopened once; a call that reached the server is never retried.
+The MCP client runs in the worker, not in the step's container. `fn`'s calls go to a per-run MCP bridge on the worker host, which calls the server with the same server resolution as an agent step: repository refs, machine keys, project connections, env vars and log masking. Server secrets (env, headers, connection credentials) never reach `fn`'s `process.env`. Each server keeps one connection for the whole run, so calls in a loop don't restart it. A connection that dies before a call is sent is reopened once; a call that reached the server is never retried.
 
 The task log gets one line per call, as for an MCP tool step, without argument values or content:
 
@@ -1510,14 +1508,14 @@ A failed call throws one of these classes, exported from `@scarn/sdk/definitions
 `McpUnavailableError` carries `reason` and `detail`. `reason` is one of `start`, `connect`, `initialize`, `tool_not_found` and `output_too_large` from the server, or:
 
 - `no_bridge`: the bridge env vars aren't set, so the code isn't running inside a Scarn run, such as in a unit test without fakes.
-- `not_declared`: the server isn't one of the step's `mcps`.
+- `not_declared`: the server isn't one of the step's `connectors`.
 - `bridge`: the bridge couldn't be reached, rejected the run's token, or sent a response the SDK doesn't understand.
 - `no_fake`: a [fake client](#testing-with-fake-clients) has no fake for the tool.
 
 ```typescript
-fn: async (input, { mcp }) => {
+fn: async (input, { connectors }) => {
   try {
-    return await mcp.notion.search({ query: input.title });
+    return await connectors.notion.search({ query: input.title });
   } catch (error) {
     if (error instanceof McpToolError) return { results: [] };
     throw error;
@@ -1527,32 +1525,32 @@ fn: async (input, { mcp }) => {
 
 #### Health checks before `fn`
 
-The `defineMcp` [health checks](#health-checks) of every server in `mcps` run before `fn` starts, as plain tool calls from the worker; no agent is involved. The rules are an agent step's: `required` checks run before `warn` checks, `serialGroup` is respected, a failed `required` check fails the step with `Scarn.HealthCheckFailed` without running `fn`, and a failed `warn` check is only logged. The checks open the connections `fn` then reuses. Only `defineMcp` checks apply: `codeStep` has no `healthChecks` option, and a code step has no MCP startup gate.
+The [health checks](#health-checks) of every connector in `connectors` run before `fn` starts, as plain tool calls from the worker; no agent is involved. The rules are an agent step's: `required` checks run before `warn` checks, `serialGroup` is respected, a failed `required` check fails the step with `Scarn.HealthCheckFailed` without running `fn`, and a failed `warn` check is only logged. The checks open the connections `fn` then reuses. Only connector checks apply: `codeStep` has no `healthChecks` option, and a code step has no MCP startup gate.
 
 A dry run (`scarn work --dry-run`, and the post-push dry run of `scarn pipelines design`) launches a code step's runtime without OpenCode and runs the same checks the same way.
 
 #### Where the servers run
 
-A code step's runtime doesn't change because it declares `mcps`: it is still `Runtime.managed.bun1()` unless the step or its environment says otherwise. A `local` (stdio) server is started inside the step's container, so its command must exist there. `bun1` has no `npx`, for example, and such a server fails at its first call or check with `Scarn.McpUnavailable` (`start`). Remote servers and servers authenticated by a project connection are called from the worker host and work in any runtime.
+A code step's runtime doesn't change because it declares `connectors`: it is still `Runtime.managed.bun1()` unless the step or its environment says otherwise. An `Mcp.local` (stdio) server is started inside the step's container, so its command must exist there. `bun1` has no `npx`, for example, and such a server fails at its first call or check with `Scarn.McpUnavailable` (`start`). Remote servers and servers authenticated by a project connection are called from the worker host and work in any runtime.
 
-The container reaches the bridge at `host.docker.internal`. The worker adds the run args that resolve it on Linux to managed runtimes and to `image` or Dockerfile devcontainers. A compose-based devcontainer ignores those run args, so a code step that declares `mcps` fails its launch there with "compose devcontainers aren't supported for code steps with `mcps` yet". Use an `image` or Dockerfile devcontainer, or a managed runtime. Code steps without `mcps` are unaffected.
+The container reaches the bridge at `host.docker.internal`. The worker adds the run args that resolve it on Linux to managed runtimes and to `image` or Dockerfile devcontainers. A compose-based devcontainer ignores those run args, so a code step that declares `connectors` or work-item features fails its launch there with "compose devcontainers aren't supported for code steps with `connectors` or work-item features yet". Use an `image` or Dockerfile devcontainer, or a managed runtime. Other code steps are unaffected.
 
 The bridge URL and token reach only the runner process, in `SCARN_MCP_BRIDGE_URL` and `SCARN_MCP_BRIDGE_TOKEN`. The token is masked in logs. Anything `fn` launches can call the bridge while the run is live, but only for the step's own servers.
 
 #### Testing with fake clients
 
-Outside a run there is no bridge, so every `context.mcp` call throws `McpUnavailableError` (`no_bridge`). To unit test `fn`, pass `createFakeMcpClients` as `mcp`. It is typed from the same catalogs, and arguments and results go through the same validation as the real client:
+Outside a run there is no bridge, so every `context.connectors` call throws `McpUnavailableError` (`no_bridge`). To unit test `fn`, pass `createFakeConnectorClients` as `connectors`. It is typed from the same catalogs, and arguments and results go through the same validation as the real client:
 
 ```typescript
 import {
-  createFakeMcpClients,
+  createFakeConnectorClients,
   failStep,
   McpToolError,
 } from "@scarn/sdk/definitions/steps";
-import { notion } from "./mcps";
+import { notion } from "./connectors";
 import { fileReportFn } from "./file-report";
 
-const mcp = createFakeMcpClients(
+const connectors = createFakeConnectorClients(
   { notion },
   {
     notion: {
@@ -1564,12 +1562,12 @@ const mcp = createFakeMcpClients(
 
 const result = await fileReportFn(
   { title: "Crash", body: "…" },
-  { artifactsDir: "/tmp/artifacts", fail: failStep, mcp },
+  { artifactsDir: "/tmp/artifacts", fail: failStep, connectors },
 );
 ```
 
 - A fake for a tool with an output schema returns that output; one for a tool without returns an MCP content result.
-- The untyped `call(toolName, args)` goes to the server's `call` fake.
+- The untyped `call(toolName, args)` goes to the connector's `call` fake.
 - A tool with no fake throws `McpUnavailableError` (`no_fake`).
 - A fake can throw any of the MCP error classes, such as `new McpToolError("not found", [])`, to test an error path.
 
@@ -1619,7 +1617,7 @@ An upserted item needs `platform` (`custom`, `jira` or `github`), `platformKey`,
 
 Each call is checked twice: against the step's grants and against the project role of the user whose worker runs the step. A feature never lets the step do more than that user can. See [Importing work items](/scarn/guides/automations/#importing-work-items) for using these in a schedule, including the cursor and the ascending-order rule.
 
-Calls go through the same per-run bridge as `context.mcp`, and the task log gets one line per call:
+Calls go through the same per-run bridge as `context.connectors`, and the task log gets one line per call:
 
 ```text
 work-items: upsert 37 (12 created, 20 updated, 5 unchanged) in 0.4s
@@ -1655,12 +1653,12 @@ Declare each namespace the step uses with `Features.store.read({ namespace })` o
 ```typescript
 import { codeStep, Features, z } from "@scarn/sdk/definitions/steps";
 import { formatDigest } from "./format-digest";
-import { github, slack } from "./mcps";
+import { github, slack } from "./connectors";
 
 export const closedDigest = codeStep({
   key: "closed-digest",
   name: "Post issues closed since the last digest",
-  mcps: { github, slack },
+  connectors: { github, slack },
   features: [Features.store.write({ namespace: "closed-digest" })],
   fn: async (_input, ctx) => {
     const entry = await ctx.store.get("last-sent");
@@ -1669,10 +1667,10 @@ export const closedDigest = codeStep({
       : new Date(Date.now() - 7 * 86_400_000).toISOString();
     const now = new Date().toISOString();
 
-    const closed = await ctx.mcp.github.search_issues({
+    const closed = await ctx.connectors.github.search_issues({
       query: `repo:acme/app is:issue is:closed closed:>${since}`,
     });
-    await ctx.mcp.slack.post_message({
+    await ctx.connectors.slack.post_message({
       channel: "#eng",
       text: formatDigest(closed),
     });
@@ -1821,16 +1819,16 @@ An agent step takes the same features and uses the folders through Scarn tools i
 ```typescript
 import { codeStep, Features } from "@scarn/sdk/definitions/steps";
 import { renderReport } from "./render-report";
-import { github } from "./mcps";
+import { github } from "./connectors";
 
 export const weeklyReport = codeStep({
   key: "weekly-report",
   name: "Write the weekly report",
-  mcps: { github },
+  connectors: { github },
   features: [Features.files.write({ path: "/reports/weekly" })],
   fn: async (_input, ctx) => {
     const day = new Date().toISOString().slice(0, 10);
-    const closed = await ctx.mcp.github.search_issues({
+    const closed = await ctx.connectors.github.search_issues({
       query: "repo:acme/app is:issue is:closed",
     });
     const file = await ctx.files.write(

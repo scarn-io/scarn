@@ -17,7 +17,7 @@ import type { McpHandshakeReport } from "./poll-mcp-status";
  * - an environment that failed to launch, or came up with an unhealthy
  *   container or OpenCode, blocks every step it was launched for: a real run
  *   of that step would fail the same way, before any check;
- * - a step `mcps` server or connector that is not `connected` blocks: a
+ * - a step connector that is not `connected` blocks: a
  *   real run's MCP startup gate (`mcp-startup-gate.ts`) stops on it;
  * - an auth tool check explicitly skipped as `real-runs-only` does not
  *   block; its server's startup failure still blocks independently;
@@ -39,7 +39,7 @@ export type StepHealthCheckReport = {
   notRunnable?: string | null | undefined;
   /** Container/OpenCode problems in the launch this step shared. */
   environmentProblems: string[];
-  /** MCP startup gate result for this step's `mcps` servers, in the launch it shared. */
+  /** MCP startup gate result for this step's connectors, in the launch it shared. */
   mcpServers: McpHandshakeReport[];
   healthChecks: HealthCheckReport[];
   /**

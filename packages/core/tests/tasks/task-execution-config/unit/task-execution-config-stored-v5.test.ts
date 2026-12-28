@@ -15,6 +15,7 @@ import v4ConnectorsFixture from "../fixtures/v4-connectors.json";
 import v4Fixture from "../fixtures/v4.json";
 import v5ImageFixture from "../fixtures/v5-image.json";
 import v5Fixture from "../fixtures/v5.json";
+import v5MachineKeysFixture from "../fixtures/v5-machine-keys.json";
 
 const v4EnvironmentWithoutConnectors: Partial<
   typeof v4ConnectorsFixture.environmentJson
@@ -63,6 +64,35 @@ describe("task execution config stored v5 (no inline connectors)", () => {
         mcp: v5ImageFixture.mcpJson,
         healthChecks: v5ImageFixture.healthChecksJson,
       },
+    });
+  });
+
+  concurrentTest("reads a v5 server's machine keys as stored", () => {
+    expect<object>(
+      readStoredTaskExecutionConfig(5, v5MachineKeysFixture),
+    ).toEqual({
+      success: true,
+      content: {
+        environment: null,
+        git: null,
+        mcp: v5MachineKeysFixture.mcpJson,
+        healthChecks: null,
+      },
+    });
+  });
+
+  concurrentTest("reads a v5 server without machine keys", () => {
+    const billing: Partial<typeof v5MachineKeysFixture.mcpJson.billing> = {
+      ...v5MachineKeysFixture.mcpJson.billing,
+    };
+    delete billing.machineKeys;
+    const read = readStoredTaskExecutionConfig(5, {
+      ...v5MachineKeysFixture,
+      mcpJson: { billing },
+    });
+    expect<object>(read).toMatchObject({
+      success: true,
+      content: { mcp: { billing } },
     });
   });
 

@@ -1,0 +1,21 @@
+{
+  "opencodeMcpJson": {
+    "acme-billing": {
+      "type": "remote",
+      "url": "https://us.acme-billing.test/v1",
+      "auth": {
+        "connection": "acme-billing"
+      }
+    }
+  },
+  "healthChecks": [
+    {
+      "kind": "tool",
+      "mcp": "acme-billing",
+      "name": "acme-billing.invoices",
+      "tool": "list_invoices",
+      "serialGroup": "acme-billing",
+      "severity": "required"
+    }
+  ]
+}

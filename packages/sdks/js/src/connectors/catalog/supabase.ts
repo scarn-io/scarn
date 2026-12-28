@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { supabaseTools } from "../tools/supabase.tools";
 
@@ -18,9 +19,9 @@ export const supabaseConnector = defineConnector({
   label: "Supabase",
   description:
     "Read Supabase projects, tables, logs and edge functions, and run read-only SQL.",
-  server: { type: "remote", url: "https://mcp.supabase.com/mcp" },
+  backend: Mcp.remote("https://mcp.supabase.com/mcp"),
   apiHosts: ["api.supabase.com"],
-  methods: {
+  auth: {
     oauth: { type: "oauth" },
     token: {
       type: "apiKey",

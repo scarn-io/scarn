@@ -2,7 +2,7 @@
  * The well-known-server health check catalog.
  *
  * A user designing a pipeline with a Playwright or Postgres MCP server gets a
- * `defineMcp` health check written into their own step file — without knowing
+ * connector health check written into their own builder files — without knowing
  * this feature exists, and without being asked. `design-agent-assets.ts`
  * renders this catalog into the composed authoring reference as a generated
  * section, the same way `DEFAULT_PIPELINE_TEMPLATE` is spliced in.
@@ -37,14 +37,23 @@ export type HealthCheckCatalogEntry = {
   readonly packageHint: string;
   /**
    * The server's conventional name in the repository's MCP config: the
-   * rendered example's `defineMcp` `name` and the step's `mcps` key. The
-   * example is a `ref`; `caveats` says how to write the server inline as
-   * `local` when the repository does not define it.
+   * rendered example's `Mcp.ref` name and the step's `connectors` key. The
+   * example is an `Mcp.ref`; `caveats` says how to write the server as
+   * `Mcp.local` when the repository does not define it.
    */
   readonly ref: string;
-  /** The key of the check in the rendered `defineMcp` `healthChecks` record. */
+  /**
+   * The rendered example's connector `id`. Not a catalog connector id, which
+   * a project connector can't use.
+   */
+  readonly connectorId: string;
+  /** The rendered example's connector `label`. */
+  readonly connectorLabel: string;
+  /** The rendered example's connector `description`. */
+  readonly connectorDescription: string;
+  /** The key of the check in the rendered `defineConnector` `healthChecks` record. */
   readonly checkName: string;
-  /** Bare tool name (unqualified; the `mcps` key supplies the qualifier at runtime). */
+  /** Bare tool name (unqualified; the `connectors` key supplies the qualifier at runtime). */
   readonly tool: string;
   /** Arguments for the safe-by-construction call this entry proves works. */
   readonly args: Record<string, unknown>;
@@ -64,6 +73,9 @@ export const HEALTH_CHECK_CATALOG: readonly HealthCheckCatalogEntry[] = [
     label: "Playwright (browser automation)",
     packageHint: "@playwright/mcp",
     ref: "playwright",
+    connectorId: "browser",
+    connectorLabel: "Browser",
+    connectorDescription: "Drive a headless browser against the app.",
     checkName: "navigate",
     tool: "browser_navigate",
     args: { url: "about:blank" },
@@ -74,7 +86,7 @@ export const HEALTH_CHECK_CATALOG: readonly HealthCheckCatalogEntry[] = [
       "verbatim; the server's definition must match both to whatever image " +
       "this step actually runs in, and add `--headless` for a `workspace` " +
       "step with no display. If the repository does not define the server, " +
-      'write it inline as `type: "local"` with a command the user confirms ' +
+      "write it with `Mcp.local` and a command the user confirms " +
       "for that environment, keeping the same check.",
   },
   {
@@ -82,6 +94,9 @@ export const HEALTH_CHECK_CATALOG: readonly HealthCheckCatalogEntry[] = [
     label: "Postgres (read-only database access)",
     packageHint: "postgres-mcp",
     ref: "postgres",
+    connectorId: "postgres",
+    connectorLabel: "Postgres",
+    connectorDescription: "Query the application database read-only.",
     checkName: "listSchemas",
     tool: "list_schemas",
     args: {},
@@ -90,8 +105,8 @@ export const HEALTH_CHECK_CATALOG: readonly HealthCheckCatalogEntry[] = [
       "server's definition must read its connection string from the " +
       "environment as `{env:VAR}`; that variable is then required " +
       "automatically. If the repository does not define the server, write " +
-      'it inline as `type: "local"` with the connection string in ' +
-      "`environment` as `{env:VAR}`, keeping the same check. Never inline a " +
+      "it with `Mcp.local` and the connection string in `environment` as " +
+      '`Env.secret("VAR")`, keeping the same check. Never inline a ' +
       "connection string as a health check argument or write it into the " +
       "command.",
   },

@@ -18,11 +18,12 @@ import {
   stepEnvironmentHandle,
   toStepSpec,
 } from "../definitions/steps/step-handle";
+import { isStepDefinitionSpec, stepsInModule } from "./code-step-lookup";
 import {
-  isEnvironmentHandle,
-  isStepDefinitionSpec,
-  stepsInModule,
-} from "./code-step-lookup";
+  environmentEntriesForFile,
+  environmentHandlesInModule,
+  type CollectedEnvironmentEntry,
+} from "./collect-environments";
 import {
   collectedConcurrencyGroups,
   concurrencyGroupEntriesForFile,
@@ -33,7 +34,17 @@ import {
   type FoundConcurrencyGroup,
 } from "./collect-concurrency-groups";
 
+import {
+  collectedProjectConnectors,
+  connectorEntriesForFile,
+  connectorsInModule,
+  mountedProjectConnectors,
+  type CollectedProjectConnector,
+  type ConnectorEntries,
+} from "./collect-connectors";
+
 export type { CollectedConcurrencyGroup } from "./collect-concurrency-groups";
+export type { CollectedProjectConnector } from "./collect-connectors";
 
 /**
  * Files that drive a push or the pipeline-builder studio rather than
@@ -81,6 +92,11 @@ export type CollectedDefinitions = {
    * step or automation reaches, deduped by key.
    */
   readonly concurrencyGroups: readonly CollectedConcurrencyGroup[];
+  /**
+   * Exported `defineConnector` values plus any connector a collected step
+   * mounts, except the SDK's own, deduped by id.
+   */
+  readonly connectors: readonly CollectedProjectConnector[];
 };
 
 /**
@@ -124,14 +140,8 @@ type CollectionState = {
   readonly codeSteps: Map<string, RegisteredCodeStep>;
   readonly environments: Map<string, CollectedEnvironmentEntry>;
   readonly concurrencyGroups: ConcurrencyGroupEntries;
+  readonly connectors: ConnectorEntries;
   readonly referenced: ReferencedSteps[];
-};
-
-type CollectedEnvironmentEntry = {
-  readonly handle: AnyEnvironmentHandle;
-  readonly sourceFile: string;
-  /** False when only a step reached it; an exporting file then takes over `sourceFile`. */
-  readonly exported: boolean;
 };
 
 function createCollectionState(): CollectionState {
@@ -142,68 +152,13 @@ function createCollectionState(): CollectionState {
     codeSteps: new Map(),
     environments: new Map(),
     concurrencyGroups: new Map(),
+    connectors: new Map(),
     referenced: [],
   };
 }
 
 function stepMapKey(spec: StepDefinitionSpec): string {
   return spec.key;
-}
-
-/**
- * Every environment handle a module reaches: its exported handles, then the
- * handles its exported steps were given and that it doesn't export.
- */
-function environmentHandlesInModule(
-  mod: Readonly<Record<string, unknown>>,
-): { handle: AnyEnvironmentHandle; exported: boolean }[] {
-  const found = new Map<AnyEnvironmentHandle, boolean>();
-  for (const [exportName, value] of Object.entries(mod)) {
-    if (exportName !== "default" && isEnvironmentHandle(value)) {
-      found.set(value, true);
-    }
-  }
-  for (const step of stepsInModule(mod)) {
-    const handle = stepEnvironmentHandle(step);
-    if (handle && !found.has(handle)) found.set(handle, false);
-  }
-  return [...found].map(([handle, exported]) => ({ handle, exported }));
-}
-
-/**
- * The environment entries one file adds or updates. Throws when a name is
- * already taken by different content; the same handle, or another handle
- * with equal content, seen again is fine. Reads `state` without changing it,
- * so a conflict rejects the whole file.
- */
-function environmentEntriesForFile(
-  state: CollectionState,
-  found: readonly { handle: AnyEnvironmentHandle; exported: boolean }[],
-  sourceFile: string,
-): CollectedEnvironmentEntry[] {
-  const entries = new Map<string, CollectedEnvironmentEntry>();
-  for (const { handle, exported } of found) {
-    const existing =
-      entries.get(handle.name) ?? state.environments.get(handle.name);
-    if (existing === undefined) {
-      entries.set(handle.name, { handle, sourceFile, exported });
-      continue;
-    }
-    if (
-      existing.handle !== handle &&
-      !isDeepStrictEqual(existing.handle.content, handle.content)
-    ) {
-      throw new Error(
-        `Environment "${handle.name}" is defined twice with different content ` +
-          `(${existing.sourceFile} and ${sourceFile}). ` +
-          `Give each environment a unique name, or define it once and import it.`,
-      );
-    }
-    if (exported && !existing.exported) {
-      entries.set(handle.name, { handle, sourceFile, exported });
-    }
-  }
-  return [...entries.values()];
 }
 
 /**
@@ -309,16 +264,22 @@ async function collectFile(
   state: CollectionState,
 ): Promise<void> {
   const mod = await importModule(absoluteFilePath);
+  const sourceFile = relative(absDir, absoluteFilePath);
 
   const environmentEntries = environmentEntriesForFile(
     state,
     environmentHandlesInModule(mod),
-    relative(absDir, absoluteFilePath),
+    sourceFile,
   );
   const concurrencyGroupEntries = concurrencyGroupEntriesForFile(
     state.concurrencyGroups,
     concurrencyGroupHandlesInModule(mod, stepsInModule(mod)),
-    relative(absDir, absoluteFilePath),
+    sourceFile,
+  );
+  const connectorEntries = connectorEntriesForFile(
+    state.connectors,
+    connectorsInModule(mod, stepsInModule(mod)),
+    sourceFile,
   );
 
   for (const step of stepsInModule(mod)) {
@@ -331,8 +292,10 @@ async function collectFile(
   for (const entry of concurrencyGroupEntries) {
     state.concurrencyGroups.set(entry.handle.key, entry);
   }
+  for (const entry of connectorEntries) {
+    state.connectors.set(entry.id, entry);
+  }
 
-  const sourceFile = relative(absDir, absoluteFilePath);
   for (const [exportName, value] of Object.entries(mod)) {
     if (exportName === "default" || !isStepDefinitionSpec(value)) continue;
     state.exportedSteps.add(value);
@@ -400,6 +363,7 @@ function mergeReferencedSteps(
     exported: boolean;
   }[] = [];
   const groupHandles: FoundConcurrencyGroup[] = [];
+  const reachedSteps: StepDefinitionSpec[] = [];
 
   for (const step of steps) {
     if (state.exportedSteps.has(step)) continue;
@@ -428,6 +392,7 @@ function mergeReferencedSteps(
     }
     if (state.stepMap.has(mapKey)) continue;
     additions.set(mapKey, resolved);
+    reachedSteps.push(step);
     const handle = stepEnvironmentHandle(step);
     if (handle) environmentHandles.push({ handle, exported: false });
     for (const group of reachedConcurrencyGroupHandles(step)) {
@@ -445,6 +410,14 @@ function mergeReferencedSteps(
     groupHandles,
     sourceFile,
   );
+  const connectorEntries = connectorEntriesForFile(
+    state.connectors,
+    mountedProjectConnectors(reachedSteps).map((connector) => ({
+      connector,
+      exported: false,
+    })),
+    sourceFile,
+  );
 
   for (const [mapKey, spec] of additions) {
     state.stepMap.set(mapKey, spec);
@@ -455,6 +428,9 @@ function mergeReferencedSteps(
   }
   for (const entry of concurrencyGroupEntries) {
     state.concurrencyGroups.set(entry.handle.key, entry);
+  }
+  for (const entry of connectorEntries) {
+    state.connectors.set(entry.id, entry);
   }
 }
 
@@ -511,6 +487,7 @@ export async function collectDefinitionsFromDirectory(
     steps: [...state.stepMap.values()],
     environments: collectedEnvironments(state),
     concurrencyGroups: collectedConcurrencyGroups(state.concurrencyGroups),
+    connectors: collectedProjectConnectors(state.connectors),
   };
 }
 
@@ -558,6 +535,7 @@ export async function collectDefinitionsFromDirectoryTolerant(
     steps: [...state.stepMap.values()],
     environments: collectedEnvironments(state),
     concurrencyGroups: collectedConcurrencyGroups(state.concurrencyGroups),
+    connectors: collectedProjectConnectors(state.connectors),
     brokenPipelines,
   };
 }

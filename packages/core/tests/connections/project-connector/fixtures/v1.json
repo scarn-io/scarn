@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "definition": {
+    "id": "acme-incidents",
+    "label": "Acme Incidents",
+    "description": "Read and update incidents in Acme.",
+    "options": [
+      {
+        "name": "region",
+        "label": "Region",
+        "env": "ACME_REGION",
+        "default": "us",
+        "choices": [
+          { "value": "us", "label": "United States" },
+          { "value": "eu", "label": "Europe" }
+        ]
+      }
+    ],
+    "backend": {
+      "type": "mcp-remote",
+      "url": "https://{region}.acme.example/mcp",
+      "timeout": { "execution": 30000 }
+    },
+    "auth": [
+      {
+        "id": "token",
+        "type": "apiKey",
+        "label": "API token",
+        "fields": [{ "name": "token", "label": "Token", "env": "ACME_TOKEN" }],
+        "headers": { "Authorization": "Bearer {token}" }
+      },
+      {
+        "id": "oauth",
+        "type": "oauth",
+        "label": "Sign in with Acme",
+        "scopes": ["incidents:read", "incidents:write"],
+        "client": {
+          "id": "acme-client-id",
+          "redirectUri": "https://app.example.com/oauth/callback"
+        }
+      }
+    ],
+    "healthChecks": [
+      { "name": "whoami", "tool": "whoami", "timeoutSeconds": 20 }
+    ]
+  }
+}

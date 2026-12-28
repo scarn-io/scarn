@@ -3,7 +3,7 @@ import { connectorById } from "@scarn/sdk/connectors";
 /**
  * What replaces a connector an environment (or a Task) used to turn on by
  * id: the connector's handle from `@scarn/sdk/connectors`, mounted in the
- * step's `mcps`, or a connection on the project. Used by the warnings logged
+ * step's `connectors`, or a connection on the project. Used by the warnings logged
  * when stored rows that still name connectors are read.
  */
 
@@ -31,12 +31,12 @@ export const connectorReplacementHint = (
   const hints = [
     ...(known.length > 0
       ? [
-          `mount them in the step's \`mcps\` with \`${connectorImportStatement(known)}\`, or connect them to the project`,
+          `mount them in the step's \`connectors\` with \`${connectorImportStatement(known)}\`, or connect them to the project`,
         ]
       : []),
     ...(unknown.length > 0
       ? [
-          `${unknown.join(", ")} ${unknown.length === 1 ? "is" : "are"} not in the connector catalog; declare the MCP server in the step's \`mcps\` instead`,
+          `${unknown.join(", ")} ${unknown.length === 1 ? "is" : "are"} not in the connector catalog; declare it with \`defineConnector\` in the step's \`connectors\` instead`,
         ]
       : []),
   ];

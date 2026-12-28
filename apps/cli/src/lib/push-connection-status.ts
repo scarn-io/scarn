@@ -1,7 +1,5 @@
-import {
-  normalizeMcpResourceUrl,
-  type ManagedConnectionName,
-} from "@scarn/sdk/managed-connections";
+import { connectionAuthHint } from "@scarn/sdk/connectors";
+import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
 import type {
   ManagedConnectionSummary,
   ManagedConnectionsPorts,
@@ -37,9 +35,6 @@ export type PushConnectionReport = {
   warnings: string[];
   problems: string[];
 };
-
-const authSnippet = (name: ManagedConnectionName) =>
-  `auth: { connection: "${name}" }`;
 
 const describeServer = (server: PushedMcpServerUrl) =>
   `Step "${server.step}" MCP server "${server.key}"`;
@@ -100,7 +95,7 @@ export async function pushConnectionReport(input: {
     const expected = normalizeMcpResourceUrl(connection.resource);
     if (normalizeMcpResourceUrl(server.url) === expected) continue;
     report.problems.push(
-      `${describeServer(server)} uses the project's ${connection.label} connection (${authSnippet(server.connection)}), ` +
+      `${describeServer(server)} uses the project's ${connection.label} connection ("${server.connection}"), ` +
         `but its URL is not the connection's. Point it at ${connection.resource}.`,
     );
   }
@@ -111,7 +106,7 @@ export async function pushConnectionReport(input: {
     if (connection === undefined) continue;
     report.warnings.push(
       `${describeServer(server)} points at the project's ${connection.label} connection (${connection.resource}) but has no auth, ` +
-        `so it won't use the connection's credentials. Add ${authSnippet(connection.name)} to it.`,
+        `so it won't use the connection's credentials. ${connectionAuthHint(connection.name, connection.resource)}`,
     );
   }
 

@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
-import { codeStep, defineMcp, defineStep, Runtime, toStepSpec } from "../src";
+import { codeStep, defineStep, Env, Runtime, toStepSpec } from "../src";
+import { defineConnector, Mcp } from "../src/connectors";
 import { compileEnvironment } from "../src/definitions/steps/runtime";
 import { validateDefinitionSpecs } from "../src/definitions/validation";
 
@@ -90,20 +91,25 @@ describe("named environment authoring", () => {
       name: "MCP",
       environment: "build",
       agentPrompt: "go",
-      mcps: {
-        db: defineMcp({
-          type: "ref",
-          name: "postgres",
-          env: ["DATABASE_URL"],
-          optionalEnv: ["PGOPTIONS"],
+      connectors: {
+        db: defineConnector({
+          id: "postgres",
+          label: "Postgres",
+          description: "The database.",
+          backend: Mcp.local(["postgres-mcp"], {
+            environment: {
+              DATABASE_URL: Env.inherit({ secret: true }),
+              PGOPTIONS: Env.inherit({ secret: true, optional: true }),
+            },
+          }),
           healthChecks: { query: { tool: "query", args: { sql: "select 1" } } },
         }),
       },
     });
     expect(step.environment).toEqual({ kind: "named", name: "build" });
     expect(step.opencodeMcpJson?.db).toMatchObject({
-      type: "ref",
-      name: "postgres",
+      type: "local",
+      command: ["postgres-mcp"],
       workerVars: [
         {
           name: "DATABASE_URL",

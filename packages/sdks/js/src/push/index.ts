@@ -6,6 +6,7 @@ export {
 export type {
   BrokenPipeline,
   CollectedDefinitions,
+  CollectedProjectConnector,
   TolerantCollectedDefinitions,
 } from "./collect-definitions";
 export {

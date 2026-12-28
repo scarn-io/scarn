@@ -27,7 +27,7 @@ type LaunchInput = Parameters<LaunchedRuntimeOrchestrator["launch"]>[0];
 
 /**
  * A resolved step whose worker calls its MCP servers (an `mcp_tool` step, or
- * a code step with `mcps`), waiting only for its runtime's placement.
+ * a code step with `connectors`), waiting only for its runtime's placement.
  */
 export type McpCallLaunchPlan = {
   /** The relay capabilities and inferred secret values, for the log masker. */
@@ -169,7 +169,7 @@ export async function prepareMcpBridgeDevcontainer(input: {
   const parsed = parseDevcontainerConfigContent(raw) as Record<string, unknown>;
   if ("dockerComposeFile" in parsed) {
     throw new ConfigurationError(
-      "compose devcontainers aren't supported for code steps with `mcps` or work-item features yet. " +
+      "compose devcontainers aren't supported for code steps with `connectors` or work-item features yet. " +
         "Use an `image` or Dockerfile (`build`) devcontainer, or a managed runtime.",
       "DEVCONTAINER_COMPOSE_MCP_BRIDGE_UNSUPPORTED",
     );

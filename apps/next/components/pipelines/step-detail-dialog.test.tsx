@@ -133,14 +133,12 @@ describe("StepDetailDialog", () => {
     expect(view.getByText("Image: ghcr.io/acme/agent:1")).toBeTruthy();
   });
 
-  test("shows a code step's entrypoint, runtime and MCP servers", () => {
+  test("shows a code step's entrypoint, runtime and connectors", () => {
     const view = renderDetail(codeStep);
 
     expect(view.getByText("steps/sync-db.ts")).toBeTruthy();
     expect(view.getByText("Managed: bun1")).toBeTruthy();
-    const card = view.baseElement.querySelector(
-      '[data-testid="mcp-server-db"]',
-    );
+    const card = view.baseElement.querySelector('[data-testid="connector-db"]');
     expect(card?.textContent).toContain("db-mcp --readonly");
     expect(card?.textContent).toContain("db.ping → ping");
     expectNoEditing(view);

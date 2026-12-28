@@ -2751,6 +2751,23 @@ export type GetApiStepDefinitionsResponses = {
                 auth?: {
                     connection: string;
                 };
+                machineKeys?: Array<{
+                    method: string;
+                    url: string;
+                    headers: {
+                        [key: string]: string;
+                    };
+                    envNames: {
+                        [key: string]: string;
+                    };
+                    options?: {
+                        [key: string]: {
+                            env?: string;
+                            default: string;
+                            choices: Array<string>;
+                        };
+                    };
+                }>;
             } | {
                 type: 'ref';
                 name?: string;
@@ -3090,6 +3107,23 @@ export type PostApiStepDefinitionsData = {
                 auth?: {
                     connection: string;
                 };
+                machineKeys?: Array<{
+                    method: string;
+                    url: string;
+                    headers: {
+                        [key: string]: string;
+                    };
+                    envNames: {
+                        [key: string]: string;
+                    };
+                    options?: {
+                        [key: string]: {
+                            env?: string;
+                            default: string;
+                            choices: Array<string>;
+                        };
+                    };
+                }>;
             } | {
                 type: 'ref';
                 name?: string;
@@ -3596,6 +3630,23 @@ export type PostApiStepDefinitionsResponses = {
                 auth?: {
                     connection: string;
                 };
+                machineKeys?: Array<{
+                    method: string;
+                    url: string;
+                    headers: {
+                        [key: string]: string;
+                    };
+                    envNames: {
+                        [key: string]: string;
+                    };
+                    options?: {
+                        [key: string]: {
+                            env?: string;
+                            default: string;
+                            choices: Array<string>;
+                        };
+                    };
+                }>;
             } | {
                 type: 'ref';
                 name?: string;
@@ -3935,6 +3986,23 @@ export type PutApiStepDefinitionsData = {
                 auth?: {
                     connection: string;
                 };
+                machineKeys?: Array<{
+                    method: string;
+                    url: string;
+                    headers: {
+                        [key: string]: string;
+                    };
+                    envNames: {
+                        [key: string]: string;
+                    };
+                    options?: {
+                        [key: string]: {
+                            env?: string;
+                            default: string;
+                            choices: Array<string>;
+                        };
+                    };
+                }>;
             } | {
                 type: 'ref';
                 name?: string;
@@ -4420,6 +4488,23 @@ export type PutApiStepDefinitionsResponses = {
                 auth?: {
                     connection: string;
                 };
+                machineKeys?: Array<{
+                    method: string;
+                    url: string;
+                    headers: {
+                        [key: string]: string;
+                    };
+                    envNames: {
+                        [key: string]: string;
+                    };
+                    options?: {
+                        [key: string]: {
+                            env?: string;
+                            default: string;
+                            choices: Array<string>;
+                        };
+                    };
+                }>;
             } | {
                 type: 'ref';
                 name?: string;
@@ -4898,6 +4983,23 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
                 auth?: {
                     connection: string;
                 };
+                machineKeys?: Array<{
+                    method: string;
+                    url: string;
+                    headers: {
+                        [key: string]: string;
+                    };
+                    envNames: {
+                        [key: string]: string;
+                    };
+                    options?: {
+                        [key: string]: {
+                            env?: string;
+                            default: string;
+                            choices: Array<string>;
+                        };
+                    };
+                }>;
             } | {
                 type: 'ref';
                 name?: string;
@@ -5394,6 +5496,23 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
                 auth?: {
                     connection: string;
                 };
+                machineKeys?: Array<{
+                    method: string;
+                    url: string;
+                    headers: {
+                        [key: string]: string;
+                    };
+                    envNames: {
+                        [key: string]: string;
+                    };
+                    options?: {
+                        [key: string]: {
+                            env?: string;
+                            default: string;
+                            choices: Array<string>;
+                        };
+                    };
+                }>;
             } | {
                 type: 'ref';
                 name?: string;
@@ -8230,6 +8349,23 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                     auth?: {
                         connection: string;
                     };
+                    machineKeys?: Array<{
+                        method: string;
+                        url: string;
+                        headers: {
+                            [key: string]: string;
+                        };
+                        envNames: {
+                            [key: string]: string;
+                        };
+                        options?: {
+                            [key: string]: {
+                                env?: string;
+                                default: string;
+                                choices: Array<string>;
+                            };
+                        };
+                    }>;
                 } | {
                     type: 'ref';
                     name?: string;
@@ -46659,6 +46795,7 @@ export type GetApiProjectsByProjectIdMcpConnectionsResponses = {
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -46735,7 +46872,7 @@ export type GetApiProjectsByProjectIdMcpConnectionsResponses = {
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -47274,6 +47411,7 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = 
             name: string;
             label: string;
             preset: string | null;
+            projectConnectorId?: string | null;
             kind?: 'mcp' | 'http';
             http?: {
                 baseUrl: string;
@@ -47350,7 +47488,7 @@ export type DeleteApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = 
                 };
             } | null;
             state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-            reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+            reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
             generation: number;
             version: number;
             connectedBy: {
@@ -47532,6 +47670,7 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = {
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -47608,7 +47747,7 @@ export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdResponses = {
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -48376,6 +48515,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -48452,7 +48592,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -48656,6 +48796,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -48732,7 +48873,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -48906,6 +49047,8 @@ export type GetApiProjectsByProjectIdConnectorsResponses = {
      */
     200: Array<{
         id: string;
+        source: 'catalog' | 'project';
+        orphaned: boolean;
         label: string;
         description: string;
         options: Array<{
@@ -48917,9 +49060,9 @@ export type GetApiProjectsByProjectIdConnectorsResponses = {
                 [key: string]: string;
             };
         }>;
-        methods: Array<{
+        auth: Array<{
             id: string;
-            type: 'oauth' | 'apiKey' | 'none';
+            type: 'oauth' | 'apiKey';
             label: string | null;
             fields: Array<{
                 name: string;
@@ -48929,6 +49072,7 @@ export type GetApiProjectsByProjectIdConnectorsResponses = {
             available: boolean;
             unavailableReason: 'oauth_unavailable' | 'oauth_not_configured' | null;
             unavailableMessage: string | null;
+            suppliedRedirectUri?: string;
         }>;
         signsIn: boolean;
         isSetOnEachMachine: boolean;
@@ -48937,7 +49081,7 @@ export type GetApiProjectsByProjectIdConnectorsResponses = {
             id: string;
             name: string;
             state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-            reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+            reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
             method: string;
             optionChoices: {
                 [key: string]: string;
@@ -48953,6 +49097,351 @@ export type GetApiProjectsByProjectIdConnectorsResponses = {
 };
 
 export type GetApiProjectsByProjectIdConnectorsResponse = GetApiProjectsByProjectIdConnectorsResponses[keyof GetApiProjectsByProjectIdConnectorsResponses];
+
+export type PutApiProjectsByProjectIdConnectorsData = {
+    body: {
+        connectors: Array<{
+            [key: string]: unknown;
+        }>;
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/connectors';
+};
+
+export type PutApiProjectsByProjectIdConnectorsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PutApiProjectsByProjectIdConnectorsError = PutApiProjectsByProjectIdConnectorsErrors[keyof PutApiProjectsByProjectIdConnectorsErrors];
+
+export type PutApiProjectsByProjectIdConnectorsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        published: Array<string>;
+        created: Array<string>;
+        unchanged: Array<string>;
+        orphaned: Array<string>;
+        reconnectRequired: Array<{
+            connectionId: string;
+            connectorId: string;
+        }>;
+    };
+};
+
+export type PutApiProjectsByProjectIdConnectorsResponse = PutApiProjectsByProjectIdConnectorsResponses[keyof PutApiProjectsByProjectIdConnectorsResponses];
+
+export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeData = {
+    body?: never;
+    path: {
+        projectId: string;
+        connectionId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/mcp-connections/{connectionId}/definition-change';
+};
+
+export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeError = GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeErrors[keyof GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeErrors];
+
+export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        connectionId: string;
+        connectorId: string;
+        orphaned: boolean;
+        signIn: 'key' | 'oauth';
+        method: string;
+        changed: boolean;
+        before: {
+            url: string;
+            headers: {
+                [key: string]: string;
+            } | null;
+            fields: Array<string> | null;
+            scopes: Array<string> | null;
+            client: {
+                clientId: string;
+                redirectUri: string;
+            } | null;
+        };
+        after: {
+            url: string;
+            headers: {
+                [key: string]: string;
+            } | null;
+            fields: Array<string> | null;
+            scopes: Array<string> | null;
+            client: {
+                clientId: string;
+                redirectUri: string;
+            } | null;
+        } | null;
+        afterProblem: string | null;
+    };
+};
+
+export type GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeResponse = GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeResponses[keyof GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeResponses];
 
 export type GetApiProjectsByProjectIdSecretUsagesData = {
     body?: never;
@@ -49277,6 +49766,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionRespons
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -49353,7 +49843,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionRespons
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -49576,6 +50066,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliResp
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -49652,7 +50143,7 @@ export type PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliResp
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -49875,6 +50366,7 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameResponses = {
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -49951,7 +50443,7 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameResponses = {
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -50173,6 +50665,7 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponses = {
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -50249,7 +50742,7 @@ export type PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponses = {
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -50524,6 +51017,7 @@ export type PutApiProjectsByProjectIdHttpConnectionsByNameResponses = {
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -50600,7 +51094,7 @@ export type PutApiProjectsByProjectIdHttpConnectionsByNameResponses = {
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -50883,6 +51377,7 @@ export type PutApiProjectsByProjectIdHttpConnectionsByNameCliResponses = {
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -50959,7 +51454,7 @@ export type PutApiProjectsByProjectIdHttpConnectionsByNameCliResponses = {
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -51711,6 +52206,9 @@ export type PostApiProjectsByProjectIdMcpConnectionsLoopbackData = {
     body: {
         preset: string;
         name?: string;
+        choices?: {
+            [key: string]: string;
+        };
         redirectUri: string;
     } | {
         custom: {
@@ -52275,6 +52773,7 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteResponses = {
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -52351,7 +52850,7 @@ export type PostApiMcpConnectionAttemptsByAttemptIdCompleteResponses = {
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -52557,6 +53056,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -52633,7 +53133,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateConfi
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {
@@ -52837,6 +53337,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
         name: string;
         label: string;
         preset: string | null;
+        projectConnectorId?: string | null;
         kind?: 'mcp' | 'http';
         http?: {
             baseUrl: string;
@@ -52913,7 +53414,7 @@ export type PostApiProjectsByProjectIdMcpConnectionsByConnectionIdCandidateCance
             };
         } | null;
         state: 'disconnected' | 'connecting' | 'awaiting_confirmation' | 'ready' | 'ready_with_pending_reconnect' | 'reconnect_required';
-        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | null;
+        reasonCode: 'attempt_expired' | 'candidate_expired' | 'candidate_cancelled' | 'refresh_failed' | 'grant_expired' | 'client_configuration' | 'secret_missing' | 'token_rejected' | 'connector_definition_changed' | null;
         generation: number;
         version: number;
         connectedBy: {

@@ -214,6 +214,7 @@ export const managedConnectionFromRow = (
     name: row.name,
     label: row.label,
     preset: row.preset,
+    projectConnectorId: optionalUuid(row.projectConnectorId),
     method: row.method,
     optionChoices,
     keyFields,

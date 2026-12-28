@@ -25,7 +25,7 @@ access that account approved. It isn't limited to the person who runs a step.
 
 You need `secrets:write` in the project.
 
-1. Open the project's **Settings** and go to **MCP connections**.
+1. Open the project's **Settings** and go to **Connections**.
 2. Click **Add connection** and choose **Cloudflare Observability**. Read the
    disclosure, then click **Continue to Cloudflare Observability**.
 3. Sign in to Cloudflare and approve access. You have 10 minutes.
@@ -59,24 +59,20 @@ Check which Cloudflare account you're signed in to before you approve access.
 
 ## Use the connection in a step
 
-Name the connection `cloudflare-observability` and point the server at
-Cloudflare's URL:
+Mount the catalog's Cloudflare Observability connector, which carries
+Cloudflare's URL and its `auth`:
 
 ```typescript
-const observability = defineMcp({
-  type: "remote",
-  name: "cloudflare-observability",
-  url: "https://observability.mcp.cloudflare.com/mcp",
-  auth: { connection: "cloudflare-observability" },
+import { cloudflareObservability } from "@scarn/sdk/connectors";
+
+defineStep({
+  // …
+  connectors: { cloudflareObservability },
 });
 ```
 
-A repository `ref` works too, as long as the repository's definition is remote
-and its URL is Cloudflare's. The rules are the same as for Notion; see
+The rules are the same as for Notion; see
 [Use the connection in a step](/scarn/connections/notion/#use-the-connection-in-a-step).
-A run whose URL isn't the connection's fails at launch with
-`SCARN_MCP_CONNECTION_AUTH_INVALID`, and `scarn pipelines push` reports it
-first when the project already has the connection.
 
 ## Disconnect
 

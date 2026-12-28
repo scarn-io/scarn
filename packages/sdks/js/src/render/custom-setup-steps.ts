@@ -21,11 +21,10 @@ import {
   sdk,
   type BodyView,
   type HealthCheckWire,
-  type McpServerWire,
   type PackageEntrypointWire,
 } from "./custom-setup-model";
+import { connectorExpr } from "./custom-setup-connectors";
 import {
-  envVars,
   environmentExpr,
   nonEmpty,
   optionsExpr,
@@ -93,7 +92,7 @@ function grantExpr(key: string, grant: BodyView["grants"][number]): Expr {
   return call(member(sdk("Features"), "workItems", action), json(options));
 }
 
-/** Splits the leading MCP checks off onto their servers, as `defineMcp` puts them first. */
+/** Splits the leading MCP checks off onto their connectors, as compiling puts them first. */
 function splitHealthChecks(body: BodyView): {
   serverChecks: Map<string, Record<string, Record<string, unknown>>>;
   own: HealthCheckWire[];
@@ -131,31 +130,6 @@ function splitHealthChecks(body: BodyView): {
   return { serverChecks, own: checks.slice(index) };
 }
 
-function mcpExpr(
-  key: string,
-  server: McpServerWire,
-  checks: Record<string, Record<string, unknown>> | undefined,
-): Expr {
-  const { type, name, workerVars, ...fields } = server;
-  const config: Record<string, Expr | undefined> = {
-    type: json(type),
-    name: json(type === "ref" ? (name ?? key) : key),
-  };
-  for (const [field, value] of Object.entries(fields)) {
-    config[field] = json(value);
-  }
-  config["vars"] = envVars(workerVars, true);
-  config["healthChecks"] =
-    checks === undefined
-      ? undefined
-      : object(
-          Object.fromEntries(
-            Object.entries(checks).map(([n, c]) => [n, json(c)]),
-          ),
-        );
-  return call(sdk("defineMcp"), object(config));
-}
-
 function agentStepExpr(body: BodyView): Expr {
   const { serverChecks, own } = splitHealthChecks(body);
   const servers = Object.entries(body.opencodeMcpJson ?? {});
@@ -181,13 +155,15 @@ function agentStepExpr(body: BodyView): Expr {
           ? undefined
           : schemaExpr(body.resultSchemaJson),
       features: features.length > 0 ? array(features) : undefined,
-      mcps:
+      connectors:
         servers.length > 0
           ? object(
               Object.fromEntries(
                 servers.map(([key, server]) => [
                   key,
-                  mcpExpr(key, server, serverChecks.get(key)),
+                  connectorExpr(key, server, {
+                    checks: serverChecks.get(key),
+                  }),
                 ]),
               ),
             )
@@ -232,12 +208,9 @@ function mcpToolStepExpr(body: BodyView): Expr {
       }),
     }),
   );
-  const handle = call(
-    member(mcpExpr(toolCall.server, server, undefined), "withTools"),
-    catalog,
-  );
+  const connector = connectorExpr(toolCall.server, server, { tools: catalog });
   return call(
-    member(handle, "tools", "tool", "step"),
+    member(connector, "tools", "tool", "step"),
     object({
       ...commonOptions(body),
       inputSchema: passThrough ? undefined : schemaExpr(body.inputSchemaJson),

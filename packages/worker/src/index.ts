@@ -278,6 +278,7 @@ export type {
 export { runWorkDryRun } from "./work/task-run/application/run-work-dry-run";
 export { listProjectStepDefinitionsForDryRun } from "./work/task-run/application/list-dry-run-step-definitions";
 export type {
+  DryRunCredentialSource,
   HealthCheckOutcome,
   HealthCheckReport,
   McpHandshakeReport,

@@ -1,19 +1,22 @@
 /**
  * The MCP adapter of `GitHubSourceClient`: GitHub's remote MCP server, issues
- * toolset, read-only. It builds the server definition from `auth`, and lists
+ * toolset, read-only. It builds the connector from `auth`, and lists
  * issues with `list_issues` (`UPDATED_AT` ascending, `since`, cursor paging),
  * validating every result with zod so a changed output fails with
  * `Scarn.McpOutputInvalid` instead of saving bad data.
  */
 import { prettifyError, z } from "zod";
-import { defineMcp } from "../../definitions/steps/define-mcp";
-import type { EnvEntry } from "../../definitions/steps/env";
-import type { McpClient } from "../../definitions/steps/code-step-mcp-client";
+import { Auth } from "../../connectors/auth";
+import { Mcp } from "../../connectors/backend";
+import { markBuiltInConnector } from "../../connectors/connector-handle";
+import { defineConnector } from "../../connectors/define-connector";
+import { Env } from "../../definitions/steps/env";
+import type { ConnectorClient } from "../../definitions/steps/code-step-mcp-client";
 import {
   McpOutputInvalidError,
   McpUnavailableError,
 } from "../../definitions/steps/mcp-errors";
-import type { GitHubAuth } from "./auth";
+import type { GitHubAuth, GitHubSecretRef } from "./auth";
 import { githubTools } from "./github-tools";
 import { gitHubIssueSchema } from "./map-github-issue";
 import type { GitHubListPage, GitHubSourceClient } from "./source-client";
@@ -21,56 +24,69 @@ import type { GitHubListPage, GitHubSourceClient } from "./source-client";
 /** Issues toolset, read-only. Not `X-MCP-Insiders`: it turns lists into CSV. */
 export const GITHUB_MCP_URL =
   "https://api.githubcopilot.com/mcp/x/issues/readonly";
-/** The step's server key for GitHub's MCP server. */
+/** The step's connector key for GitHub's MCP server. */
 export const GITHUB_MCP_KEY = "github";
 export const GITHUB_TOKEN_VAR = "GITHUB_TOKEN";
 export const GITHUB_PAGE_SIZE = 100;
 
-function githubServer(
-  auth:
-    | { tokenVar: string; vars?: Record<string, EnvEntry> }
-    | { connection: string },
+function githubConnector(
+  auth: { token: GitHubSecretRef } | { connection: string },
 ) {
-  return defineMcp({
-    type: "remote",
-    name: GITHUB_MCP_KEY,
-    url: GITHUB_MCP_URL,
-    ...("connection" in auth
-      ? { auth: { connection: auth.connection } }
-      : {
-          headers: { Authorization: `Bearer {env:${auth.tokenVar}}` },
-          ...(auth.vars ? { vars: auth.vars } : {}),
-        }),
-  }).withTools(githubTools);
+  const base = {
+    label: "GitHub issues",
+    description: "GitHub's MCP server, issues toolset, read-only.",
+    tools: githubTools,
+  };
+  if ("connection" in auth) {
+    return markBuiltInConnector(
+      defineConnector({
+        ...base,
+        id: auth.connection,
+        backend: Mcp.remote(GITHUB_MCP_URL),
+        auth: {
+          token: Auth.apiKey({
+            label: "Personal access token",
+            fields: { token: { label: "Token", env: GITHUB_TOKEN_VAR } },
+            headers: { Authorization: "Bearer {token}" },
+          }),
+        },
+      }),
+    );
+  }
+  return markBuiltInConnector(
+    defineConnector({
+      ...base,
+      id: GITHUB_MCP_KEY,
+      backend: Mcp.remote(GITHUB_MCP_URL, {
+        headers: { Authorization: Env.template`Bearer ${auth.token}` },
+      }),
+    }),
+  );
 }
 
-export type GitHubMcpHandle = ReturnType<typeof githubServer>;
+export type GitHubConnector = ReturnType<typeof githubConnector>;
 
 export type GitHubServer = {
-  readonly handle: GitHubMcpHandle;
+  readonly connector: GitHubConnector;
 };
 
 /**
- * GitHub's MCP server for `auth`. A key connection fills the header on the
- * server. Otherwise the token is read by the server's header,
- * from a worker variable directly or a project secret declared on the
- * server, so it stays on the worker side of the MCP bridge, out of the
- * step's container.
+ * GitHub's MCP connector for `auth`. A key connection fills the header on the
+ * server. Otherwise the header reads the token from a worker variable or a
+ * project secret, so it stays on the worker side of the MCP bridge, out of
+ * the step's container.
  */
 export function githubServerFor(auth: GitHubAuth): GitHubServer {
   if ("connection" in auth) {
-    return { handle: githubServer({ connection: auth.connection }) };
+    return { connector: githubConnector({ connection: auth.connection }) };
   }
   const { token } = auth;
-  if (token.kind === "inherit") {
-    return {
-      handle: githubServer({ tokenVar: token.from ?? GITHUB_TOKEN_VAR }),
-    };
-  }
   return {
-    handle: githubServer({
-      tokenVar: GITHUB_TOKEN_VAR,
-      vars: { [GITHUB_TOKEN_VAR]: token },
+    connector: githubConnector({
+      token:
+        token.kind === "inherit"
+          ? Env.inherit({ secret: true, from: token.from ?? GITHUB_TOKEN_VAR })
+          : token,
     }),
   };
 }
@@ -157,7 +173,7 @@ function withToolHint(error: unknown): unknown {
 
 /** A `GitHubSourceClient` over the step's GitHub MCP client. */
 export function createGitHubMcpSourceClient(options: {
-  readonly mcp: McpClient<GitHubMcpHandle>;
+  readonly mcp: ConnectorClient<GitHubConnector>;
 }): GitHubSourceClient {
   return {
     listIssuesUpdatedSince: async ({ repo, since, cursor }) => {

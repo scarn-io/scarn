@@ -75,6 +75,11 @@ export const managedConnectionSchema = z.object({
   label: z.string(),
   preset: z.string().nullable(),
   /**
+   * The project connector the connection was created from; null for a
+   * catalog or custom connection. Absent from older responses.
+   */
+  projectConnectorId: uuidV7Schema.nullable().optional(),
+  /**
    * `mcp` for an MCP server, `http` for a plain HTTP API the relay serves as
    * MCP. Absent means `mcp`.
    */
@@ -209,6 +214,10 @@ export const startManagedLoopbackConnectionSchema = z.union([
     .object({
       preset: z.string().min(1).max(63),
       name: managedConnectionNameSchema.optional(),
+      /** Option name → choice, as `startManagedConnectionFromPresetSchema` takes; defaults fill the rest. */
+      choices: z
+        .record(z.string().min(1).max(63), z.string().min(1).max(253))
+        .optional(),
       redirectUri: loopbackRedirectUriSchema,
     })
     .strict(),

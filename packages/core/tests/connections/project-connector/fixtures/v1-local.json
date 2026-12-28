@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "definition": {
+    "id": "team-tracker",
+    "label": "Team tracker",
+    "description": "The team's tracker, started on the worker.",
+    "options": [],
+    "backend": {
+      "type": "mcp-local",
+      "command": ["npx", "-y", "team-tracker-mcp"],
+      "environment": {
+        "TRACKER_TOKEN": {
+          "kind": "secret",
+          "secretName": "TRACKER_TOKEN",
+          "applies": "agent"
+        },
+        "TRACKER_HOME": {
+          "kind": "inherit",
+          "from": "HOME",
+          "secret": false,
+          "optional": false,
+          "applies": "agent"
+        },
+        "TRACKER_MODE": "read-only"
+      }
+    }
+  }
+}

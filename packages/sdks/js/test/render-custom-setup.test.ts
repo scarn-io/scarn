@@ -9,8 +9,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { defineConnector, Mcp } from "../src/connectors";
 import {
-  defineMcp,
   defineStep,
   Env,
   Features,
@@ -183,16 +183,17 @@ describe("renderCustomSetup", () => {
           to: "/reports/weekly",
         }),
       ],
-      mcps: {
-        browser: defineMcp({
-          type: "local",
-          name: "browser",
-          command: ["npx", "-y", "@playwright/mcp@0.0.68"],
-          environment: { TOKEN: "{env:BROWSER_TOKEN}" },
-          vars: {
-            BROWSER_TOKEN: Env.secret("browser-token"),
-            MODE: "headless",
-          },
+      connectors: {
+        browser: defineConnector({
+          id: "browser",
+          label: "Browser",
+          description: "Playwright.",
+          backend: Mcp.local(["npx", "-y", "@playwright/mcp@0.0.68"], {
+            environment: {
+              TOKEN: Env.secret("BROWSER_TOKEN"),
+              MODE: "headless",
+            },
+          }),
           healthChecks: {
             navigate: {
               tool: "browser_navigate",
@@ -200,12 +201,26 @@ describe("renderCustomSetup", () => {
             },
           },
         }),
-        tracker: defineMcp({
-          type: "remote",
-          name: "tracker",
-          url: "https://mcp.example.test/mcp",
-          headers: { Authorization: "Bearer {env:TRACKER_TOKEN}" },
-          optionalEnv: ["TRACKER_TOKEN"],
+        tracker: defineConnector({
+          id: "tracker",
+          label: "Tracker",
+          description: "The tracker.",
+          backend: Mcp.remote("https://mcp.example.test/mcp", {
+            headers: {
+              Authorization: Env.template`Bearer ${Env.inherit({
+                from: "TRACKER_TOKEN",
+                secret: true,
+                optional: true,
+              })}`,
+            },
+          }),
+        }),
+        docs: defineConnector({
+          id: "wiki",
+          label: "Notion",
+          description: "Notion.",
+          backend: Mcp.ref("notion", { timeout: { startup: 30_000 } }),
+          auth: { oauth: { type: "oauth" } },
         }),
       },
       errors: ["NotReproducible"],
@@ -223,29 +238,36 @@ describe("renderCustomSetup", () => {
         }),
       },
     });
-    const search = defineMcp({
-      type: "remote",
-      name: "docs",
-      url: "https://docs.example.test/mcp",
-      vars: { DOCS_KEY: Env.inherit({ secret: true }) },
-      headers: { "X-Key": "{env:DOCS_KEY}" },
-    })
-      .withTools(docs)
-      .tools.search.step({
-        key: "rt-search",
-        inputSchema: jsonSchema({
-          type: "object",
-          properties: { q: { $ref: "#/$defs/q" } },
-          $defs: { q: { type: "string" } },
-        }),
-        args: ({ input }) => ({ query: (input as { q: string }).q }),
-      });
-    await roundTrip({
+    const search = defineConnector({
+      id: "docs",
+      label: "Docs",
+      description: "The docs.",
+      backend: Mcp.remote("https://docs.example.test/mcp", {
+        headers: { "X-Key": Env.inherit({ from: "DOCS_KEY", secret: true }) },
+      }),
+      tools: docs,
+    }).tools.search.step({
+      key: "rt-search",
+      inputSchema: jsonSchema({
+        type: "object",
+        properties: { q: { $ref: "#/$defs/q" } },
+        $defs: { q: { type: "string" } },
+      }),
+      args: ({ input }) => ({ query: (input as { q: string }).q }),
+    });
+    const { files } = await roundTrip({
       baseKey: BASE_KEY,
       steps: [storedBody(step), storedBody(search)],
       pipeline: null,
       automation: null,
     });
+    const contents = files.map((file) => file.contents).join("\n");
+    expect(contents).toContain(
+      'import { Auth, defineConnector, Mcp } from "@scarn/sdk/connectors";',
+    );
+    expect(contents).toContain("connectors: {");
+    expect(contents).not.toContain("defineMcp");
+    expect(contents).not.toContain("{env:");
   }, 30_000);
 
   test("renders an image runtime as Runtime.image(ref)", async () => {

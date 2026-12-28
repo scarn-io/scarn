@@ -1,7 +1,7 @@
 /**
  * `StepError`: an error a code step throws with a pipeline error name, so a
  * pipeline can `retry` or `catch` it by that name. The SDK's own errors (the
- * MCP errors of `context.mcp`) extend it with built-in names; authors throw
+ * MCP errors of `context.connectors`) extend it with built-in names; authors throw
  * it with the names their step declares in `errors`.
  *
  * Errors are recognised by the `Symbol.for("scarn.stepError")` brand rather

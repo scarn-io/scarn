@@ -1,6 +1,6 @@
 /**
  * Coverage for a code step that uses only store features (ADR 0036) in
- * `startProcessClaimedTaskRun`: with a `Features.store` grant and no `mcps`
+ * `startProcessClaimedTaskRun`: with a `Features.store` grant and no `connectors`
  * or work-item grant, the run still opens a step bridge, and the step's
  * `/store/apply` call reaches the API through it with the run's claim token,
  * which never reaches the runner.

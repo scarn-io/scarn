@@ -130,6 +130,10 @@ export function makeMockFetch(
      * takes it over and says so in `takenOverFrom`.
      */
     setupOwnedKeys?: Readonly<Record<string, string>>;
+    /** Project connector ids already stored; omitted from a push, they're orphaned. */
+    serverConnectors?: readonly string[];
+    /** Answer the connectors route with 404, like a server without it. */
+    connectorsRouteMissing?: boolean;
   } = {},
 ): typeof globalThis.fetch {
   const upsertedSteps: Array<{ id: string; key: string; version: number }> = [];
@@ -139,6 +143,9 @@ export function makeMockFetch(
     (options.serverEnvironments ?? []).map((name) => [name, ["{}"]]),
   );
   const concurrencyGroups = new Map<string, ServerConcurrencyGroup>();
+  const projectConnectors = new Map<string, string>(
+    (options.serverConnectors ?? []).map((id) => [id, "{}"]),
+  );
   let nextId = 1;
   const setupOwned = new Map(Object.entries(options.setupOwnedKeys ?? {}));
   const takeOver = (key: string) => {
@@ -184,7 +191,12 @@ export function makeMockFetch(
       const version =
         upsertedSteps.filter((step) => step.key === body.key).length + 1;
       upsertedSteps.push({ id, key: body.key, version });
-      return json({ id, key: body.key, version, takenOverFrom: takeOver(body.key) });
+      return json({
+        id,
+        key: body.key,
+        version,
+        takenOverFrom: takeOver(body.key),
+      });
     }
     if (req.method === "GET" && path.endsWith("/pipeline-definitions")) {
       return json(pipelines.map(pipelineContract));
@@ -273,6 +285,15 @@ export function makeMockFetch(
         published,
       });
     }
+    if (
+      req.method === "PUT" &&
+      /^\/api\/projects\/[^/]+\/connectors$/.test(path)
+    ) {
+      if (options.connectorsRouteMissing) {
+        return json({ title: "Not Found", code: "NOT_FOUND" }, 404);
+      }
+      return json(putConnectors(projectConnectors, req.body));
+    }
     const groupResponse = concurrencyGroupResponse(
       req,
       path,
@@ -284,6 +305,28 @@ export function makeMockFetch(
     }
     return json({ id: "x" });
   }) as unknown as typeof globalThis.fetch;
+}
+
+/** The mock connectors route: replaces what it's sent, orphans the rest. */
+function putConnectors(
+  stored: Map<string, string>,
+  body: CapturedRequest["body"],
+) {
+  const sent = (body as { connectors: { id: string }[] }).connectors;
+  const published: string[] = [];
+  const created: string[] = [];
+  const unchanged: string[] = [];
+  for (const connector of sent) {
+    const serialized = JSON.stringify(connector);
+    if (!stored.has(connector.id)) created.push(connector.id);
+    (stored.get(connector.id) === serialized ? unchanged : published).push(
+      connector.id,
+    );
+    stored.set(connector.id, serialized);
+  }
+  const sentIds = new Set(sent.map((connector) => connector.id));
+  const orphaned = [...stored.keys()].filter((id) => !sentIds.has(id));
+  return { published, created, unchanged, orphaned, reconnectRequired: [] };
 }
 
 type ServerConcurrencyGroup = {

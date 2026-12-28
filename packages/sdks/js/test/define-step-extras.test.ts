@@ -32,11 +32,11 @@ describe("defineStep — healthChecks", () => {
         key: "my-step",
         name: "My Step",
         agentPrompt: "Do the work.",
-        // @ts-expect-error MCP checks are declared with defineMcp
+        // @ts-expect-error MCP checks are declared with defineConnector
         healthChecks: [{ mcp: "x", tool: "y" }],
       }),
     ).toThrow(
-      /Step "my-step" healthChecks: .*mcp.*declared on the server with defineMcp/,
+      /Step "my-step" healthChecks: .*mcp.*declared on the connector with defineConnector/,
     );
   });
 
@@ -46,10 +46,12 @@ describe("defineStep — healthChecks", () => {
         key: "my-step",
         name: "My Step",
         agentPrompt: "Do the work.",
-        // @ts-expect-error mcpServers was replaced by defineMcp + mcps
+        // @ts-expect-error mcpServers was replaced by defineConnector + connectors
         mcpServers: { x: { type: "local", command: ["x"] } },
       }),
-    ).toThrow(/Step "my-step": mcpServers is not supported\. .*defineMcp/);
+    ).toThrow(
+      /Step "my-step": mcpServers is not supported\. .*defineConnector/,
+    );
   });
 
   test("explicit null healthChecks stores null", () => {

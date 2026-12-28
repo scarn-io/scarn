@@ -1,6 +1,6 @@
 /**
  * Dry runs of a code step (ADR 0016 decision 8): launched without an agent,
- * as in a real run, with its `defineMcp` checks run directly through a pool
+ * as in a real run, with its connector checks run directly through a pool
  * over the launch's `mcpCalls`, so the report shows them as it does for an
  * agent step's.
  */

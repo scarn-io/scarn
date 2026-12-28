@@ -1,5 +1,5 @@
 /**
- * The errors a code step's `context.mcp` calls throw (ADR 0016). Each is a
+ * The errors a code step's `context.connectors` calls throw (ADR 0016). Each is a
  * `StepError` carrying the built-in name an `mcp_tool` step fails with, so a
  * pipeline can `retry` or `catch` an uncaught one the same way.
  */

@@ -252,6 +252,7 @@ export const managedConnectionToContract = async (
     name: connection.name,
     label: connection.label,
     preset: connection.preset,
+    projectConnectorId: connection.projectConnectorId,
     resource: connection.server.resource,
     ...serverFieldsOf(
       isHttpConnectionServer(connection.server)

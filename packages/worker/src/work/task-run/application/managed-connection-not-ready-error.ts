@@ -38,20 +38,31 @@ function nonEmptyField(
 /**
  * Names the connection by its `label` from the server's 409, else by the
  * `connection` name `auth` used (the project may not have it), else
- * generically.
+ * generically. A `machineKeyFix` the worker adds (plan decision 18) names
+ * the other fix: the variables that give this machine its own key.
  */
 function notReadyMessage(
   meta: Readonly<Record<string, unknown>> | undefined,
 ): string {
+  const machineKeyFix = nonEmptyField(meta, "machineKeyFix");
+  const message = connectionMessage(meta);
+  return machineKeyFix === null
+    ? `${message} ${NEW_ATTEMPT_GUIDANCE}`
+    : `${message} Or, to use this machine's own key instead, ${machineKeyFix}. ${NEW_ATTEMPT_GUIDANCE}`;
+}
+
+function connectionMessage(
+  meta: Readonly<Record<string, unknown>> | undefined,
+): string {
   const label = nonEmptyField(meta, "label");
   if (label !== null) {
-    return `The project's ${label} connection isn't ready, so the run didn't start; a project admin must reconnect it in project settings. ${NEW_ATTEMPT_GUIDANCE}`;
+    return `The project's ${label} connection isn't ready, so the run didn't start; a project admin must reconnect it in project settings.`;
   }
   const name = nonEmptyField(meta, "connection");
   if (name !== null) {
-    return `The project's "${name}" connection isn't ready or doesn't exist, so the run didn't start; a project admin must connect it in project settings. ${NEW_ATTEMPT_GUIDANCE}`;
+    return `The project's "${name}" connection isn't ready or doesn't exist, so the run didn't start; a project admin must connect it in project settings.`;
   }
-  return `A managed connection this run uses isn't ready, so the run didn't start; a project admin must reconnect it in project settings. ${NEW_ATTEMPT_GUIDANCE}`;
+  return "A managed connection this run uses isn't ready, so the run didn't start; a project admin must reconnect it in project settings.";
 }
 
 /**
@@ -61,14 +72,21 @@ function notReadyMessage(
  */
 export class ManagedConnectionNotReadyError extends Error {
   readonly details: ManagedConnectionNotReadyCause;
+  private readonly meta: Readonly<Record<string, unknown>> | undefined;
 
   constructor(meta?: Readonly<Record<string, unknown>>) {
     super(notReadyMessage(meta));
     this.name = "ManagedConnectionNotReadyError";
+    this.meta = meta;
     this.details = {
       key: stringField(meta, "key"),
       state: stringField(meta, "state"),
       reasonCode: stringField(meta, "reasonCode"),
     };
+  }
+
+  /** The same error, also naming the machine key that would serve the entry instead. */
+  withMachineKeyFix(machineKeyFix: string): ManagedConnectionNotReadyError {
+    return new ManagedConnectionNotReadyError({ ...this.meta, machineKeyFix });
   }
 }

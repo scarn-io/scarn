@@ -48,7 +48,7 @@ function checkHealthChecks(
           issues.push({
             check: "health-check-code-step",
             severity: "error",
-            message: `Step "${step.key}" health check #${String(index + 1)} ("${check.name ?? check.command.join(" ")}") is a cli check, but a code step runs only its MCP servers' tool checks. Declare checks on the server with defineMcp({ healthChecks }).`,
+            message: `Step "${step.key}" health check #${String(index + 1)} ("${check.name ?? check.command.join(" ")}") is a cli check, but a code step runs only its MCP servers' tool checks. Declare checks on the connector with defineConnector({ healthChecks }).`,
           });
         }
         return;
@@ -62,7 +62,7 @@ function checkHealthChecks(
           issues.push({
             check: "health-check-code-step",
             severity: "error",
-            message: `${where} names no MCP server, but a code step has no plugin or built-in tools to check. Declare checks on the server with defineMcp({ healthChecks }).`,
+            message: `${where} names no MCP server, but a code step has no plugin or built-in tools to check. Declare checks on the connector with defineConnector({ healthChecks }).`,
           });
         }
         return;
@@ -73,8 +73,8 @@ function checkHealthChecks(
           check: "health-check-mcp-server",
           severity: "error",
           message:
-            `${where} names MCP server "${check.mcp}", but the step declares no ` +
-            `such server in mcps. Declared servers: ${mcpServerKeys.length > 0 ? listPaths([...mcpServerKeys].sort()) : "(none)"}.`,
+            `${where} names MCP server "${check.mcp}", but the step mounts no ` +
+            `such connector. Mounted connectors: ${mcpServerKeys.length > 0 ? listPaths([...mcpServerKeys].sort()) : "(none)"}.`,
         });
       }
     });

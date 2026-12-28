@@ -98,6 +98,29 @@ export type EnvSecret = {
   readonly applies: EnvVarApplies;
 };
 
+/**
+ * A header value built from `Env.*` values: the literal text between them is
+ * kept, and each `${}` is read on the worker. Written with `Env.template`.
+ */
+export type EnvTemplate = {
+  readonly kind: "template";
+  readonly strings: readonly string[];
+  readonly values: readonly EnvPart[];
+};
+
+/** `Basic base64(user + ":" + pass)`, both read on the worker. Written with `Env.basic`. */
+export type EnvBasic = {
+  readonly kind: "basic";
+  readonly user: EnvPart;
+  readonly pass: EnvPart;
+};
+
+/** The values `Env.template` and `Env.basic` are built from. */
+export type EnvPart = EnvValue | EnvInherit | EnvSecret;
+
+/** Any value an `Env.*` helper returns. */
+export type EnvRef = EnvPart | EnvTemplate | EnvBasic;
+
 export type EnvEntry = string | EnvValue | EnvInherit | EnvSecret;
 export type EnvRecord = Record<string, EnvEntry>;
 
@@ -175,7 +198,7 @@ export type PromptEnvContext<
  */
 const helperEntries = new WeakSet();
 
-function brand<T extends EnvValue | EnvInherit | EnvSecret>(entry: T): T {
+function brand<T extends EnvRef>(entry: T): T {
   helperEntries.add(entry);
   return entry;
 }
@@ -245,12 +268,79 @@ export const Env = {
       applies: opts?.applies ?? "agent",
     });
   },
+
+  /**
+   * A connector header built from text and `Env.*` values, as a tagged
+   * template: ``Env.template`Bearer ${Env.secret("VENDOR_TOKEN")}` ``. Every
+   * `${}` must be an `Env.value`, `Env.inherit` or `Env.secret`.
+   */
+  template(
+    strings: TemplateStringsArray | readonly string[],
+    ...values: readonly EnvPart[]
+  ): EnvTemplate {
+    if (strings.length !== values.length + 1) {
+      throw new Error(
+        "Env.template: expected one more string than values; call it as a tagged template.",
+      );
+    }
+    values.forEach((value, index) => {
+      assertEnvPart(`Env.template: \${} #${String(index + 1)}`, value);
+    });
+    return brand({
+      kind: "template",
+      strings: Object.freeze([...strings]),
+      values: Object.freeze([...values]),
+    });
+  },
+
+  /**
+   * A connector header's HTTP Basic credentials: the whole value
+   * `Basic base64(user + ":" + pass)`, replacing `Basic {basic:USER:PASS}`.
+   * `user` and `pass` are each an `Env.value`, `Env.inherit` or `Env.secret`.
+   */
+  basic(user: EnvPart, pass: EnvPart): EnvBasic {
+    assertEnvPart("Env.basic: user", user);
+    assertEnvPart("Env.basic: pass", pass);
+    return brand({ kind: "basic", user, pass });
+  },
 } as const;
 
-function isHelperEntry(
-  entry: EnvEntry,
-): entry is EnvValue | EnvInherit | EnvSecret {
-  return typeof entry === "object" && helperEntries.has(entry);
+/** True for a value an `Env.*` helper returned (or `reviveEnvRef` rebuilt). */
+// eslint-disable-next-line local/no-unknown-parameter-type -- runtime guard over author-supplied values
+export function isEnvRef(value: unknown): value is EnvRef {
+  return (
+    typeof value === "object" && value !== null && helperEntries.has(value)
+  );
+}
+
+/** True for an `Env.value`, `Env.inherit` or `Env.secret`. */
+// eslint-disable-next-line local/no-unknown-parameter-type -- runtime guard over author-supplied values
+export function isEnvPart(value: unknown): value is EnvPart {
+  return (
+    isEnvRef(value) &&
+    (value.kind === "value" ||
+      value.kind === "inherit" ||
+      value.kind === "secret")
+  );
+}
+
+// eslint-disable-next-line local/no-unknown-parameter-type -- runtime guard over author-supplied values
+function assertEnvPart(at: string, value: unknown): void {
+  if (isEnvPart(value)) return;
+  throw new Error(
+    `${at} must be an Env.value, Env.inherit or Env.secret, not ${describeValue(value)}.`,
+  );
+}
+
+// eslint-disable-next-line local/no-unknown-parameter-type -- describes author-supplied values in errors
+function describeValue(value: unknown): string {
+  if (isEnvRef(value)) return `an Env.${value.kind}`;
+  if (typeof value === "string") return `the string ${JSON.stringify(value)}`;
+  return value === null ? "null" : typeof value;
+}
+
+function isHelperEntry(entry: EnvEntry): entry is EnvPart {
+  return isEnvPart(entry);
 }
 
 /**
@@ -264,6 +354,22 @@ export function reviveEnvRef<T>(value: T): T {
     return value;
   }
   const record = value as Partial<Record<string, unknown>>;
+  if (
+    record["kind"] === "template" &&
+    Array.isArray(record["strings"]) &&
+    Array.isArray(record["values"])
+  ) {
+    return Env.template(
+      record["strings"] as string[],
+      ...(record["values"] as EnvPart[]).map((part) => reviveEnvRef(part)),
+    ) as T;
+  }
+  if (record["kind"] === "basic") {
+    return Env.basic(
+      reviveEnvRef(record["user"] as EnvPart),
+      reviveEnvRef(record["pass"] as EnvPart),
+    ) as T;
+  }
   const applies = record["applies"] as EnvVarApplies | undefined;
   if (record["kind"] === "secret" && typeof record["secretName"] === "string") {
     return Env.secret(record["secretName"], { applies }) as T;
@@ -313,6 +419,12 @@ function appliesField(applies: EnvVarApplies): { applies?: EnvVarApplies } {
 }
 
 function toEnvVarSpec(name: string, entry: EnvEntry): EnvVarSpecInput {
+  const authored = entry as EnvEntry | EnvRef;
+  if (isEnvRef(authored) && !isEnvPart(authored)) {
+    throw new Error(
+      `Env "${name}": Env.${authored.kind} is only for a connector's headers.`,
+    );
+  }
   if (!isHelperEntry(entry)) {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare input reference is an input-proxy object typed as string; the template coerces it to its {{input.…}} token
     const value = `${entry}`;

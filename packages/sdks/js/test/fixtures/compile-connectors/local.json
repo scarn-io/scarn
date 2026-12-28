@@ -1,0 +1,69 @@
+{
+  "opencodeMcpJson": {
+    "pg": {
+      "type": "local",
+      "command": [
+        "pg-mcp",
+        "--readonly"
+      ],
+      "cwd": "/srv",
+      "environment": {
+        "PGAPPNAME": "{env:PGAPPNAME}",
+        "REGION": "{env:REGION}",
+        "HOME_DIR": "{env:HOME_DIR}",
+        "OTHER": "{env:OTHER}",
+        "DATABASE_URI": "{env:DATABASE_URI}"
+      },
+      "workerVars": [
+        {
+          "name": "PGAPPNAME",
+          "source": "value",
+          "value": "scarn",
+          "secret": false,
+          "applies": "agent"
+        },
+        {
+          "name": "REGION",
+          "source": "value",
+          "value": "eu",
+          "secret": false,
+          "applies": "agent"
+        },
+        {
+          "name": "HOME_DIR",
+          "source": "inherit",
+          "from": "HOME_DIR",
+          "secret": false,
+          "optional": false,
+          "mcp": "pg",
+          "applies": "agent"
+        },
+        {
+          "name": "OTHER",
+          "source": "inherit",
+          "from": "HOST_OTHER",
+          "secret": false,
+          "optional": true,
+          "mcp": "pg",
+          "applies": "agent"
+        },
+        {
+          "name": "DATABASE_URI",
+          "source": "secret",
+          "secretName": "DB_URL",
+          "applies": "agent"
+        }
+      ]
+    }
+  },
+  "healthChecks": [
+    {
+      "kind": "tool",
+      "mcp": "pg",
+      "name": "pg.tables",
+      "tool": "list_tables",
+      "serialGroup": "pg",
+      "severity": "required"
+    }
+  ]
+}

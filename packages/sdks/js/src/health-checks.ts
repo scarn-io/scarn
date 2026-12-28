@@ -120,7 +120,7 @@ export type HealthChecksInput = HealthCheckInput[];
 /**
  * A `tool` check as written in `defineStep({ healthChecks })`: a plugin or
  * built-in tool, never an MCP tool. MCP health checks are declared on the
- * server with `defineMcp`, which compiles them to wire checks carrying `mcp`.
+ * connector with `defineConnector`, which compiles them to wire checks carrying `mcp`.
  */
 export const stepToolHealthCheckSchema = toolHealthCheckSchema
   .omit({ mcp: true })

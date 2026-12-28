@@ -18,7 +18,7 @@ Read the one you need before writing:
 - [reference/documents.md](reference/documents.md) — the JSON documents the
   draft tool takes: step definitions, pipeline and automation documents.
 - [reference/sdk.md](reference/sdk.md) — the TypeScript SDK
-  (`defineStep`, `definePipeline`, `defineAutomation`, `defineMcp`) and what
+  (`defineStep`, `definePipeline`, `defineAutomation`, `defineConnector`) and what
   every field, condition, decision, lane and grant means. Read it for the
   concepts even when writing JSON.
 - [reference/agent-prompts.md](reference/agent-prompts.md) — how to write a

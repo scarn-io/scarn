@@ -28,8 +28,6 @@ export const connectorMethodLabel = (
       return `Sign in with ${connectorLabel}`;
     case "apiKey":
       return "API key";
-    case "none":
-      return "No sign-in needed";
   }
 };
 
@@ -82,7 +80,7 @@ export function ConnectorChoiceFields({
           ))}
         </TextField>
       ))}
-      {connector.methods.length > 0 ? (
+      {connector.auth.length > 0 ? (
         <FormControl disabled={disabled}>
           <FormLabel id={`${connector.id}-methods`}>Sign in with</FormLabel>
           <RadioGroup
@@ -92,7 +90,7 @@ export function ConnectorChoiceFields({
               onMethodChange(event.target.value);
             }}
           >
-            {connector.methods.map((method, index) => {
+            {connector.auth.map((method, index) => {
               const unavailable = connectorMethodUnavailableText(method);
               return (
                 <FormControlLabel

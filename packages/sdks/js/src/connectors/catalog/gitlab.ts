@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { gitlabTools } from "../tools/gitlab.tools";
 
@@ -15,9 +16,9 @@ export const gitlabConnector = defineConnector({
   label: "GitLab",
   description:
     "Read and manage GitLab projects, issues, merge requests and pipelines on gitlab.com.",
-  server: { type: "remote", url: "https://gitlab.com/api/v4/mcp" },
+  backend: Mcp.remote("https://gitlab.com/api/v4/mcp"),
   apiHosts: ["gitlab.com"],
-  methods: {
+  auth: {
     oauth: { type: "oauth" },
     token: {
       type: "apiKey",

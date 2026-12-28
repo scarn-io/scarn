@@ -250,6 +250,8 @@ import type { ManagedOAuthAttemptRepo } from "@scarn/core/connections/managed-mc
 import type { ManagedOAuthGrantRepo } from "@scarn/core/connections/managed-mcp-connection/application/managed-oauth-grant-repo";
 import type { ManagedConnectionEventRepo } from "@scarn/core/connections/managed-mcp-connection/application/managed-connection-event-repo";
 import { DrizzleManagedConnectionRepo } from "@scarn/core/connections/managed-mcp-connection/infra/drizzle-managed-connection-repo";
+import type { ProjectConnectorRepo } from "@scarn/core/connections/project-connector/application/project-connector-repo";
+import { DrizzleProjectConnectorRepo } from "@scarn/core/connections/project-connector/infra/drizzle-project-connector-repo";
 import { DrizzleManagedOAuthAttemptRepo } from "@scarn/core/connections/managed-mcp-connection/infra/drizzle-managed-oauth-attempt-repo";
 import { DrizzleManagedOAuthGrantRepo } from "@scarn/core/connections/managed-mcp-connection/infra/drizzle-managed-oauth-grant-repo";
 import { DrizzleManagedConnectionEventRepo } from "@scarn/core/connections/managed-mcp-connection/infra/drizzle-managed-connection-event-repo";
@@ -409,6 +411,7 @@ export type CreateAppContextOverrides = {
   secretRepo?: SecretRepo;
   secretDeliveryRepo?: SecretDeliveryRepo;
   managedConnectionRepo?: ManagedConnectionRepo;
+  projectConnectorRepo?: ProjectConnectorRepo;
   managedOAuthAttemptRepo?: ManagedOAuthAttemptRepo;
   managedOAuthGrantRepo?: ManagedOAuthGrantRepo;
   managedConnectionEventRepo?: ManagedConnectionEventRepo;
@@ -673,6 +676,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
   const managedConnectionRepo =
     overrides?.managedConnectionRepo ??
     new DrizzleManagedConnectionRepo(logger);
+  const projectConnectorRepo =
+    overrides?.projectConnectorRepo ?? new DrizzleProjectConnectorRepo(logger);
   const managedLaunchRepo =
     overrides?.managedLaunchRepo ?? new DrizzleManagedLaunchRepo(logger);
   const managedOAuthAttemptRepo =
@@ -1153,6 +1158,7 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     secretRepo,
     secretDeliveryRepo,
     managedConnectionRepo,
+    projectConnectorRepo,
     managedOAuthAttemptRepo,
     managedOAuthGrantRepo,
     managedConnectionEventRepo,

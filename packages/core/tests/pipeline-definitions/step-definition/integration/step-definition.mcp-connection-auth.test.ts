@@ -7,7 +7,8 @@
  */
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { defineMcp, defineStep } from "@scarn/sdk";
+import { defineStep } from "@scarn/sdk";
+import { Auth, defineConnector, Mcp } from "@scarn/sdk/connectors";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { acquireManagedAccessToken } from "@/connections/managed-mcp-connection/application/acquire-managed-access-token";
 import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
@@ -218,13 +219,14 @@ describe("step definition MCP connection auth", () => {
       key: `mcp_auth_${crypto.randomUUID()}`,
       name: "Auth check",
       agentPrompt: "Read Notion docs.",
-      mcps: {
-        docs: defineMcp({
-          ...(type === "remote"
-            ? { type: "remote" as const, url: NOTION_RESOURCE }
-            : { type: "ref" as const }),
-          name: "notion",
-          auth: { connection: "notion" },
+      connectors: {
+        docs: defineConnector({
+          id: "notion",
+          label: "Notion",
+          description: "The project's Notion connection.",
+          backend:
+            type === "remote" ? Mcp.remote(NOTION_RESOURCE) : Mcp.ref("notion"),
+          auth: { oauth: Auth.oauth() },
           healthChecks: {
             search: { tool: "notion_search", args: { query: "docs" } },
           },

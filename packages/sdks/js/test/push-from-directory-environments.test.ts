@@ -76,6 +76,7 @@ describe("pushFromDirectory environments", () => {
     expect(writes(requests)).toEqual([
       "PUT /api/projects/proj-env/environments/frontend",
       "PUT /api/projects/proj-env/environments/hidden",
+      "PUT /api/projects/proj-env/connectors",
       "PUT /api/step-definitions",
       "PUT /api/step-definitions",
       "PUT /api/step-definitions",
@@ -90,7 +91,7 @@ describe("pushFromDirectory environments", () => {
       }),
     );
     expect(messages).toContain(
-      "Found 2 environment(s), 0 concurrency group(s), 3 step(s), 0 pipeline document(s) and 0 automation document(s).",
+      "Found 2 environment(s), 0 concurrency group(s), 0 connector(s), 3 step(s), 0 pipeline document(s) and 0 automation document(s).",
     );
     expect(messages).toContain(
       "✓ environment frontend v1 → published (environments.js)",
@@ -204,6 +205,8 @@ describe("pushFromDirectory environments", () => {
     );
     expect(error).toBeUndefined();
     expect(result?.pushedSteps).toBe(4);
-    expect(requests.filter((r) => r.method === "PUT")).toHaveLength(4);
+    expect(
+      requests.filter((r) => r.url.endsWith("/api/step-definitions")),
+    ).toHaveLength(4);
   });
 });

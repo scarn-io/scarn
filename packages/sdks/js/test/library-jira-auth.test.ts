@@ -95,10 +95,12 @@ describe("jiraIssueImport auth", () => {
     expect(spec.opencodeMcpJson?.["atlassian"]).toEqual({
       type: "remote",
       url: ATLASSIAN_URL,
-      headers: { Authorization: "Basic {basic:JIRA_EMAIL:JIRA_API_TOKEN}" },
+      headers: {
+        Authorization: "Basic {basic:AUTHORIZATION_USER:JIRA_API_TOKEN}",
+      },
       workerVars: [
         {
-          name: "JIRA_EMAIL",
+          name: "AUTHORIZATION_USER",
           source: "value",
           value: "bot@acme.com",
           secret: false,

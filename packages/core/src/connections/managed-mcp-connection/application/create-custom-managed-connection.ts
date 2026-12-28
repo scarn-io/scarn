@@ -73,7 +73,7 @@ const checkedClient = (
       };
 
 /** How Scarn signs in to the probed server, given the user's client, if any. */
-const serverOf = (
+export const customServerOf = (
   probe: ManagedMcpServerProbe,
   client: SuppliedClient | null,
 ): Exclude<
@@ -113,7 +113,7 @@ const probeCustomServer = async (
   const probe = await deps.managedMcpServerProber.probe(resource, {
     clientSupplied: client !== null,
   });
-  return { probe, server: serverOf(probe, client) };
+  return { probe, server: customServerOf(probe, client) };
 };
 
 /**

@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { slackTools } from "../tools/slack.tools";
 
@@ -12,8 +13,8 @@ export const slackConnector = defineConnector({
   id: "slack",
   label: "Slack",
   description: "Search Slack channels and messages, and send messages.",
-  server: { type: "remote", url: "https://mcp.slack.com/mcp" },
+  backend: Mcp.remote("https://mcp.slack.com/mcp"),
   apiHosts: ["slack.com"],
-  methods: { oauth: { type: "oauth" } },
+  auth: { oauth: { type: "oauth" } },
   tools: slackTools,
 });

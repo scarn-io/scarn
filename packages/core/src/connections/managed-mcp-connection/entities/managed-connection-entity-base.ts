@@ -36,6 +36,7 @@ export const managedConnectionReasonCodeValues = [
   "client_configuration",
   "secret_missing",
   "token_rejected",
+  "connector_definition_changed",
 ] as const;
 
 export type ManagedConnectionReasonCode =
@@ -66,6 +67,11 @@ export type ManagedConnectionEntityBaseProps = {
   label: string;
   /** The preset key (the connector id) the connection was created from, if any. */
   preset: string | null;
+  /**
+   * The project connector the connection was created from; null (or absent)
+   * for a catalog or custom connection. Never set together with `preset`.
+   */
+  projectConnectorId?: UuidV7 | null | undefined;
   /** The choice made for each of the connector's options; none when absent. */
   optionChoices?: ManagedConnectionOptionChoices | undefined;
   /** The connector's sign-in method id; `oauth` when absent. */
@@ -128,6 +134,15 @@ const assertCounter = (name: string, value: number) => {
   }
 };
 
+const assertSingleSource = (props: ManagedConnectionEntityBaseProps) => {
+  if (props.preset !== null && (props.projectConnectorId ?? null) !== null) {
+    throw new CoreValidationError(
+      "A managed connection comes from a preset or a project connector, not both",
+      "MANAGED_CONNECTION_INVALID",
+    );
+  }
+};
+
 export const managedConnectionCandidateMismatch = () =>
   new CoreError({
     code: "MANAGED_CONNECTION_CANDIDATE_MISMATCH",
@@ -150,6 +165,7 @@ export abstract class ManagedConnectionEntityBase {
   public readonly name: string;
   public readonly label: string;
   public readonly preset: string | null;
+  public readonly projectConnectorId: UuidV7 | null;
   public readonly optionChoices: ManagedConnectionOptionChoices;
   public readonly method: string;
   public readonly keyFields: ManagedConnectionKeyFields | null;
@@ -163,11 +179,13 @@ export abstract class ManagedConnectionEntityBase {
   protected constructor(props: ManagedConnectionEntityBaseProps) {
     assertCounter("generation", props.generation);
     assertCounter("version", props.version);
+    assertSingleSource(props);
     this.id = props.id;
     this.projectId = props.projectId;
     this.name = props.name;
     this.label = props.label;
     this.preset = props.preset;
+    this.projectConnectorId = props.projectConnectorId ?? null;
     this.optionChoices = props.optionChoices ?? {};
     this.method = props.method ?? MANAGED_CONNECTION_OAUTH_METHOD;
     this.keyFields = props.keyFields ?? null;
@@ -329,6 +347,7 @@ export abstract class ManagedConnectionEntityBase {
       name: this.name,
       label: this.label,
       preset: this.preset,
+      projectConnectorId: this.projectConnectorId,
       optionChoices: this.optionChoices,
       method: this.method,
       keyFields: this.keyFields,

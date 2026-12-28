@@ -31,6 +31,7 @@ import { McpCapabilityDetails, McpConnectionActions } from "./mcp-capability";
 import { McpOAuthConnectStep } from "./mcp-oauth-connect-step";
 import { OAuthConnectStep } from "./oauth-connect-step";
 import { TokenConnectStep } from "./token-connect-step";
+import { definitionChanged } from "./tools-capability";
 
 export type ProjectConnectionsProps = Omit<ConnectionsInput, "automations"> & {
   projectId: string;
@@ -304,9 +305,11 @@ export function ProjectConnections({
                           onConnect(method);
                         }}
                       >
-                        {target.connection.kind === "http"
-                          ? `Edit ${target.connection.name}`
-                          : `Change key for ${target.connection.name}`}
+                        {definitionChanged(target.connection)
+                          ? `Approve and reconnect ${target.connection.name}`
+                          : target.connection.kind === "http"
+                            ? `Edit ${target.connection.name}`
+                            : `Change key for ${target.connection.name}`}
                       </Button>
                     ) : null}
                   </Stack>

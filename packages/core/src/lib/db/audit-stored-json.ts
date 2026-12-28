@@ -11,6 +11,7 @@ import { readStoredConversationMessageExternalAuthor } from "@scarn/core/convers
 import { readStoredChatDefaults } from "@scarn/core/conversations/chat-config/contracts/chat-config-stored";
 import { readStoredManagedConnectionDiscovery } from "@scarn/core/connections/managed-mcp-connection/contracts/managed-connection-discovery-stored";
 import { readStoredManagedConnectionColumns } from "@scarn/core/connections/managed-mcp-connection/contracts/managed-connection-columns-stored";
+import { readProjectConnectorRow } from "@scarn/core/connections/project-connector/infra/drizzle-project-connector-repo";
 import { readStoredGitHubInstallationGrants } from "@scarn/core/integrations/github-installation/contracts/github-installation-grants-stored";
 import { readStoredInboundEventPayload } from "@scarn/core/integrations/inbound-events/contracts/inbound-event-payload-stored";
 import { readProjectIntegrationRow } from "@scarn/core/integrations/project-integration/infra/drizzle-project-integration-repo";
@@ -138,6 +139,11 @@ const auditors: Record<string, TableAuditor> = {
         ? readStoredManagedConnectionDiscovery(row.discovery)
         : choices;
     },
+  ),
+  project_connectors: auditTable(
+    schema.projectConnectors,
+    "readProjectConnectorRow (readStoredProjectConnectorDefinition)",
+    (row) => readProjectConnectorRow(row),
   ),
   projects: auditTable(schema.projects, "readStoredChatDefaults", (row) =>
     readStoredChatDefaults(row.schemaVersion, row),

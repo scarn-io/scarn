@@ -234,7 +234,7 @@ describe("MCP tools", () => {
         optionChoices: {},
         fields: {},
       },
-      methods: [
+      auth: [
         {
           id: "keys",
           type: "apiKey",
@@ -257,14 +257,14 @@ describe("MCP tools", () => {
     ]);
     expect(tools?.methods[0]).toMatchObject({
       id: "keys",
-      fields: catalog.methods[0]?.fields,
+      fields: catalog.auth[0]?.fields,
     });
   });
 
   test("unavailable OAuth offers no sign-in action; custom supplied clients stay CLI-only", () => {
     const catalog = connector({
       id: "other",
-      methods: [
+      auth: [
         {
           id: "oauth",
           type: "oauth",

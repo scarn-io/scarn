@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  createFakeMcpClients,
+  createFakeConnectorClients,
   Env,
   McpOutputInvalidError,
   McpUnavailableError,
@@ -21,7 +21,7 @@ async function rejection(promise: Promise<object>): Promise<Error> {
   throw new Error("expected the promise to reject");
 }
 
-const { handle } = githubServerFor({
+const { connector: handle } = githubServerFor({
   type: "apiKey",
   token: Env.secret("GITHUB_TOKEN"),
 });
@@ -53,7 +53,7 @@ function page(
 /** `list_issues` answers in text content; the default fake does too. */
 function clientWith(respond: (args: Args) => unknown) {
   const calls: Args[] = [];
-  const mcp = createFakeMcpClients(
+  const mcp = createFakeConnectorClients(
     { github: handle },
     {
       github: {
@@ -115,7 +115,7 @@ describe("GitHub MCP adapter", () => {
   });
 
   test("reads structuredContent when the server sends it", async () => {
-    const mcp = createFakeMcpClients(
+    const mcp = createFakeConnectorClients(
       { github: handle },
       {
         github: {
@@ -154,7 +154,7 @@ describe("GitHub MCP adapter", () => {
   });
 
   test("a missing tool explains the token's scopes", async () => {
-    const mcp = createFakeMcpClients(
+    const mcp = createFakeConnectorClients(
       { github: handle },
       {
         github: {

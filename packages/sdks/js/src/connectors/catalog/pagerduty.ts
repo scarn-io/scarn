@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { pagerdutyTools } from "../tools/pagerduty.tools";
 
@@ -24,8 +25,8 @@ export const pagerdutyConnector = defineConnector({
       },
     },
   },
-  server: { type: "remote", url: "https://mcp.{region}/mcp" },
+  backend: Mcp.remote("https://mcp.{region}/mcp"),
   apiHosts: ["api.pagerduty.com", "api.eu.pagerduty.com"],
-  methods: { oauth: { type: "oauth" } },
+  auth: { oauth: { type: "oauth" } },
   tools: pagerdutyTools,
 });

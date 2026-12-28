@@ -1,0 +1,11 @@
+{
+  "opencodeMcpJson": {
+    "linear": {
+      "type": "ref",
+      "timeout": {
+        "startup": 5
+      }
+    }
+  },
+  "healthChecks": []
+}

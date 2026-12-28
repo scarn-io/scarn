@@ -19,11 +19,16 @@ import {
   startManagedConnection,
   type StartManagedConnectionDeps,
 } from "./start-managed-connection";
+import {
+  startProjectConnectorConnection,
+  type ProjectConnectorOAuthDeps,
+} from "./start-project-connector-connection";
 
-type StartManagedConnectionFromPresetDeps = StartManagedConnectionDeps & {
-  managedConnectionPresets: ManagedConnectionPresets;
-  managedConfidentialClients: Pick<ManagedConfidentialClients, "clientIdFor">;
-};
+type StartManagedConnectionFromPresetDeps = StartManagedConnectionDeps &
+  ProjectConnectorOAuthDeps & {
+    managedConnectionPresets: ManagedConnectionPresets;
+    managedConfidentialClients: Pick<ManagedConfidentialClients, "clientIdFor">;
+  };
 
 /**
  * Starts connecting the project to preset `preset`'s server, as connection
@@ -38,6 +43,9 @@ type StartManagedConnectionFromPresetDeps = StartManagedConnectionDeps & {
  * `MANAGED_CONNECTION_CLIENT_NOT_CONFIGURED` (409), before anything is
  * discovered;
  * name and MCP URL collisions are {@link startManagedConnection}'s.
+ * A `preset` that isn't a catalog connector names the project's connector
+ * with that id instead (ADR 0041): see
+ * {@link startProjectConnectorConnection}.
  * Requires `secrets:write`, checked before the preset so a reader can't
  * probe the catalog through this route.
  */
@@ -57,11 +65,25 @@ export const startManagedConnectionFromPreset = async <
     input.choices ?? {},
   );
   switch (resolved.status) {
-    case "unknown":
-      throw new CoreValidationError(
-        `Unknown connection preset "${input.preset}"`,
-        "MANAGED_CONNECTION_PRESET_UNKNOWN",
+    case "unknown": {
+      const started = await startProjectConnectorConnection(
+        {
+          projectId: input.projectId,
+          connectorId: input.preset,
+          name: input.name,
+          choices: input.choices,
+          binding: input.binding,
+        },
+        deps,
       );
+      if (started === null) {
+        throw new CoreValidationError(
+          `Unknown connection preset "${input.preset}"`,
+          "MANAGED_CONNECTION_PRESET_UNKNOWN",
+        );
+      }
+      return started;
+    }
     case "invalid_choice":
       throw new CoreValidationError(
         resolved.message,

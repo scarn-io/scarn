@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { grafanaTools } from "../tools/grafana.tools";
 
@@ -10,7 +11,7 @@ export const grafanaConnector = defineConnector({
   label: "Grafana",
   description:
     "Search Grafana Cloud dashboards, query data sources and read alerts and incidents.",
-  server: { type: "remote", url: "https://mcp.grafana.com/mcp" },
-  methods: { oauth: { type: "oauth" } },
+  backend: Mcp.remote("https://mcp.grafana.com/mcp"),
+  auth: { oauth: { type: "oauth" } },
   tools: grafanaTools,
 });

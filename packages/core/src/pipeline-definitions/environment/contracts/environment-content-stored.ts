@@ -17,7 +17,7 @@ import { z } from "zod";
  *
  * - v1 could turn on catalog connectors by id (`connectors`).
  * - v2 has no `connectors`: a step mounts a connector's handle from
- *   `@scarn/sdk/connectors` in its `mcps` instead. A v1 row reads as v2
+ *   `@scarn/sdk/connectors` in its `connectors` instead. A v1 row reads as v2
  *   without them (upgraded on read, never rewritten); the row mapper logs a
  *   warning naming the import that replaces them
  *   (`readDroppedEnvironmentConnectorIds`).

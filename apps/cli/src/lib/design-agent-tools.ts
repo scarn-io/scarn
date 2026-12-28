@@ -28,8 +28,8 @@ import type { LockedServer } from "./mcp-pull-context";
  *
  * Servers that `scarn mcp pull` has locked (`mcp/<server>.lock.json` in the
  * builder directory) are marked with their lock, and whether the tools just
- * listed still match it, so the designer can bind the existing catalog with
- * `.withTools()` instead of pulling again.
+ * listed still match it, so the designer can bind the existing catalog as a
+ * connector's `tools` instead of pulling again.
  *
  * Nothing here is fatal. A server missing a `requiredEnv` variable is not
  * started; a server that fails or times out is recorded; and if the step

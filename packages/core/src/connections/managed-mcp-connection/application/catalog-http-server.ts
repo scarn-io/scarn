@@ -16,8 +16,9 @@ export const servedHttpServerOf = (
   preset: string | null,
   server: ManagedHttpConnectionServer,
 ): ManagedHttpConnectionServer => {
-  const catalog = preset === null ? undefined : connectorById(preset)?.server;
-  if (catalog?.type !== "http") {
+  const connector = preset === null ? undefined : connectorById(preset);
+  const catalog = connector?.backend;
+  if (catalog?.type !== "http-api") {
     return server;
   }
   return {

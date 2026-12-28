@@ -1,23 +1,42 @@
 /**
  * `defineConnector`: one entry of the connector catalog (ADR 0035). A
- * connector is a service Scarn knows: its id, label, sign-in methods, its
- * connector options and, when the service has one, its MCP server and tool
- * catalog. A connector with an MCP server carries a ready-made `defineMcp`
- * handle (`connector.mcp`) with the catalog bound and, when it signs in,
- * `auth: { connection: id }`.
+ * connector is a service Scarn knows: its id, label, sign-in methods (`auth`), its
+ * connector options and, when the service has one, its backend, health
+ * checks and tool catalog.
  *
- * Templates (`{name}`) in the server URL may name only options; header
+ * The connector is the handle (plan decision 2): an immutable value, built by
+ * `createHandle` in `connector-handle.ts`, whose `tools` holds one tool
+ * reference per catalog entry (`connector.tools.<tool>.step()` makes a tool
+ * step) and whose health-check methods and `withTools` each return a new
+ * connector. A connector without a `backend` serves nothing and can't be
+ * mounted.
+ *
+ * Templates (`{name}`) in the backend URL may name only options; header
  * templates may name options and the method's fields. Option choices are a
  * fixed list, so every URL a connector can reach is known in code.
  */
-import { ENV_VAR_NAME_PATTERN } from "../env-vars";
-import { normalizeMcpResourceUrl } from "../managed-connections";
 import type { McpTool, McpToolCatalog } from "../definitions/mcp-tools/catalog";
-import { defineMcp, type McpHandle } from "../definitions/steps/define-mcp";
+import { createMcpToolRef } from "../definitions/steps/define-mcp-tool-step";
+import type { McpToolRefs } from "../definitions/steps/define-mcp-tool-step";
 import {
-  httpConnectorServerProblems,
-  type HttpConnectorServer,
-} from "./http-connector";
+  deepFreeze,
+  resolveChecks,
+  type McpCheckInput,
+  type McpCheckPatch,
+  type McpOp,
+  type ResolvedMcpCheck,
+} from "./connector-checks";
+import {
+  CONNECTOR_REGISTRY,
+  createHandle,
+  type HandleKind,
+} from "./connector-handle";
+import { reviveConnectorBackend, type ConnectorBackend } from "./backend";
+import { connectorConfigProblems } from "./connector-config-problems";
+
+export * from "./connector-config-problems";
+export * from "./connector-urls";
+export { connectorCatalog, isConnector } from "./connector-handle";
 
 /** A connector option: a fixed set of choices (value → label) with a default. */
 export type ConnectorOption = {
@@ -35,18 +54,20 @@ export type ApiKeyField = {
   readonly env: string;
 };
 
-type SignInMethodBase = {
-  readonly label?: string;
-  /**
-   * `false` keeps a method in the catalog without offering it: the web app
-   * and API don't list it and it can't be connected. Default `true`.
-   */
-  readonly offered?: boolean;
+/** An OAuth client supplied with the connector, for a project connector. */
+export type OAuthClient = {
+  readonly id: string;
+  readonly redirectUri?: string;
 };
 
-export type OAuthSignInMethod = SignInMethodBase & { readonly type: "oauth" };
+export type OAuthSignInMethod = {
+  readonly type: "oauth";
+  readonly label?: string;
+  readonly scopes?: readonly string[];
+  readonly client?: OAuthClient;
+};
 
-export type ApiKeySignInMethod = SignInMethodBase & {
+export type ApiKeySignInMethod = {
   readonly type: "apiKey";
   readonly label: string;
   readonly fields: Readonly<Record<string, ApiKeyField>>;
@@ -54,399 +75,219 @@ export type ApiKeySignInMethod = SignInMethodBase & {
   readonly headers: Readonly<Record<string, string>>;
 };
 
-export type NoneSignInMethod = SignInMethodBase & { readonly type: "none" };
+export type SignInMethod = OAuthSignInMethod | ApiKeySignInMethod;
 
-export type SignInMethod =
-  OAuthSignInMethod | ApiKeySignInMethod | NoneSignInMethod;
+/** Sign-in methods keyed by method id; the first listed is the one the connect dialog suggests. */
+export type ConnectorAuth = Readonly<Record<string, SignInMethod>>;
 
 export type SignInMethodType = SignInMethod["type"];
 
-/**
- * A remote server URL (may use `{option}` templates), a local command,
- * which can't use a connection and is "Set on each machine", or a REST API
- * the relay serves as MCP from its operations (`http`, plan decision 15).
- */
-export type ConnectorServer =
-  | { readonly type: "remote"; readonly url: string }
-  | { readonly type: "local"; readonly command: readonly string[] }
-  | HttpConnectorServer;
-
-type ConnectorConfigBase = {
+export type ConnectorConfigBase = {
   readonly id: string;
   readonly label: string;
   readonly description: string;
   readonly options?: Readonly<Record<string, ConnectorOption>>;
-  /** Keyed by method id; the first listed is the one the connect dialog suggests. */
-  readonly methods: Readonly<Record<string, SignInMethod>>;
+  /** How to sign in to the service; left out when there's nothing to sign in to. */
+  readonly auth?: ConnectorAuth;
   /**
    * The host names of the service's own REST API (e.g. `api.github.com`).
    * A custom HTTP connection to one of them is pointed at this connector.
    */
   readonly apiHosts?: readonly string[];
+  /** Health checks on the connector's MCP server, keyed by check name. */
+  readonly healthChecks?: Readonly<Record<string, McpCheckInput>>;
 };
 
 export type DefineConnectorConfig<
   TTools extends Record<string, McpTool> = Record<string, McpTool>,
 > = ConnectorConfigBase &
   (
-    | { readonly server?: undefined; readonly tools?: undefined }
     | {
-        readonly server: ConnectorServer;
-        readonly tools: McpToolCatalog<TTools>;
+        readonly backend?: undefined;
+        readonly tools?: undefined;
+      }
+    | {
+        readonly backend: ConnectorBackend;
+        readonly tools?: McpToolCatalog<TTools>;
       }
   );
 
-/** A catalog entry. `mcp` is its handle when it has an MCP server. */
-export type Connector = ConnectorConfigBase & {
+/** The tools a connector has: a catalog's tool map, or `undefined` without one. */
+export type ConnectorTools = Record<string, McpTool> | undefined;
+
+/** Whether a connector has a `backend`, has none, or either. */
+export type ConnectorShape = "backend" | "library" | "any";
+
+type ShapeFields<S extends ConnectorShape> = {
+  backend: { readonly backend: ConnectorBackend };
+  library: { readonly backend?: undefined };
+  any: { readonly backend?: ConnectorBackend };
+}[S];
+
+type ConnectorFields = ConnectorConfigBase & {
   readonly options: Readonly<Record<string, ConnectorOption>>;
-  readonly server: ConnectorServer | undefined;
-  readonly tools: McpToolCatalog | undefined;
-  readonly mcp: McpHandle<never> | undefined;
+  /** The health-check op log the builder methods append to. */
+  readonly overrides: readonly McpOp[];
 };
 
-/** A connector with an MCP server, and its handle with the catalog bound. */
-export type McpConnector<
-  TTools extends Record<string, McpTool> = Record<string, McpTool>,
-> = Connector & {
-  readonly server: ConnectorServer;
-  readonly tools: McpToolCatalog<TTools>;
-  readonly mcp: McpHandle<never, TTools>;
-};
-
-const CONNECTOR_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
-const TEMPLATE_NAME_PATTERN = /\{([^{}]*)\}/gu;
-const TEMPLATE_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/u;
-
-/** The `{name}` placeholders in a template, in order. */
-export function connectorTemplateNames(template: string): string[] {
-  return [...template.matchAll(TEMPLATE_NAME_PATTERN)].map(
-    (match) => match[1] ?? "",
-  );
+export interface ConnectorMethods<
+  S extends ConnectorShape,
+  TTools extends ConnectorTools,
+> {
+  overrideCheck(name: string, patch: McpCheckPatch): ConnectorOf<S, TTools>;
+  disableCheck(name: string): ConnectorOf<S, TTools>;
+  enableCheck(name: string): ConnectorOf<S, TTools>;
+  addCheck(name: string, check: McpCheckInput): ConnectorOf<S, TTools>;
+  disableAllChecks(): ConnectorOf<S, TTools>;
+  /**
+   * Binds `catalog` and returns a new connector whose `tools` has one tool
+   * reference per catalog entry. Replaces any earlier catalog; throws on a
+   * connector with nothing to serve the tools.
+   */
+  withTools<TCatalogTools extends Record<string, McpTool>>(
+    catalog: McpToolCatalog<TCatalogTools>,
+  ): ConnectorOf<S, TCatalogTools>;
 }
 
-/** `template` with each `{name}` replaced from `values`; throws on a missing one. */
-export function fillConnectorTemplate(
-  template: string,
-  values: Readonly<Record<string, string>>,
-): string {
-  return template.replace(TEMPLATE_NAME_PATTERN, (_, name: string) => {
-    const value = values[name];
-    if (value === undefined) {
-      throw new Error(`template "${template}" needs a value for {${name}}`);
-    }
-    return value;
-  });
-}
+type ConnectorToolRefs<TTools extends ConnectorTools> =
+  TTools extends Record<string, McpTool>
+    ? { readonly tools: McpToolRefs<TTools> }
+    : unknown;
 
-/** Every problem with a connector config; empty when it is valid. */
-export function connectorConfigProblems(
-  config: ConnectorConfigBase & {
-    readonly server?: ConnectorServer | undefined;
-    readonly tools?: McpToolCatalog | undefined;
-  },
-): string[] {
-  const problems: string[] = [];
-  const options = config.options ?? {};
-  const optionNames = new Set(Object.keys(options));
-  const envNames = new Map<string, string>();
-  const claimEnv = (env: string, owner: string) => {
-    if (!ENV_VAR_NAME_PATTERN.test(env)) {
-      problems.push(`${owner}: env "${env}" is not a valid variable name`);
-    }
-    const other = envNames.get(env);
-    if (other !== undefined && !other.startsWith("methods.")) {
-      problems.push(`${owner}: env "${env}" is also used by ${other}`);
-    }
-    envNames.set(env, owner);
-  };
-
-  if (!CONNECTOR_ID_PATTERN.test(config.id) || config.id.length > 63) {
-    problems.push("id must be lowercase kebab-case, at most 63 characters");
-  }
-  if (config.label.trim() === "") problems.push("label must not be empty");
-
-  for (const [name, option] of Object.entries(options)) {
-    const at = `options.${name}`;
-    if (!TEMPLATE_KEY_PATTERN.test(name)) {
-      problems.push(`${at}: name must be letters, digits and underscores`);
-    }
-    if (Object.keys(option.choices).length === 0) {
-      problems.push(`${at}: needs at least one choice`);
-    }
-    if (!Object.hasOwn(option.choices, option.default)) {
-      problems.push(`${at}: default "${option.default}" is not a choice`);
-    }
-    if (option.env !== undefined) claimEnv(option.env, at);
-  }
-
-  const methods = Object.entries(config.methods);
-  if (methods.length === 0) problems.push("methods must list at least one");
-  if (!methods.some(([, method]) => method.offered !== false)) {
-    problems.push("methods must offer at least one");
-  }
-  const server = config.server;
-  for (const [id, method] of methods) {
-    const at = `methods.${id}`;
-    if (!TEMPLATE_KEY_PATTERN.test(id)) {
-      problems.push(`${at}: id must be letters, digits and underscores`);
-    }
-    if (method.type === "none") {
-      if (server?.type === "remote") {
-        problems.push(
-          `${at}: a remote server must sign in; use oauth or apiKey`,
-        );
-      }
-      continue;
-    }
-    if (server?.type === "local") {
-      problems.push(
-        `${at}: a local server can't use a connection; list only "none"`,
-      );
-    }
-    if (method.type === "oauth") continue;
-    const fields = Object.entries(method.fields);
-    if (fields.length === 0) problems.push(`${at}: needs at least one field`);
-    const methodEnvs = new Set<string>();
-    for (const [name, field] of fields) {
-      if (!TEMPLATE_KEY_PATTERN.test(name)) {
-        problems.push(
-          `${at}.fields.${name}: name must be letters, digits and underscores`,
-        );
-      }
-      if (optionNames.has(name)) {
-        problems.push(
-          `${at}.fields.${name}: shares its name with option "${name}"`,
-        );
-      }
-      if (methodEnvs.has(field.env)) {
-        problems.push(`${at}.fields.${name}: env "${field.env}" is repeated`);
-      }
-      methodEnvs.add(field.env);
-      claimEnv(field.env, `${at}.fields.${name}`);
-    }
-    if (Object.keys(method.headers).length === 0) {
-      problems.push(`${at}: needs at least one header`);
-    }
-    const fieldNames = new Set(Object.keys(method.fields));
-    const used = new Set<string>();
-    for (const [header, template] of Object.entries(method.headers)) {
-      for (const name of connectorTemplateNames(template)) {
-        used.add(name);
-        if (!fieldNames.has(name) && !optionNames.has(name)) {
-          problems.push(
-            `${at}.headers.${header}: {${name}} is not a field or option`,
-          );
-        }
-      }
-    }
-    for (const name of fieldNames) {
-      if (!used.has(name)) {
-        problems.push(`${at}.fields.${name}: no header uses it`);
-      }
-    }
-  }
-
-  if (server === undefined) {
-    if (config.tools !== undefined) {
-      problems.push("tools need a server");
-    }
-  } else if (server.type === "local") {
-    if (server.command.length === 0) {
-      problems.push("server.command must not be empty");
-    }
-  } else {
-    const field = server.type === "remote" ? "url" : "baseUrl";
-    for (const name of connectorTemplateNames(
-      connectorServerTemplate(server),
-    )) {
-      if (!optionNames.has(name)) {
-        problems.push(`server.${field}: {${name}} is not an option`);
-      }
-    }
-    const urls = connectorServerUrls({ options, server });
-    if (server.type === "http") {
-      problems.push(
-        ...httpConnectorServerProblems({
-          server,
-          methods: config.methods,
-          baseUrls: urls,
-        }),
-      );
-    }
-    for (const url of urls) {
-      if (server.type === "remote" && normalizeMcpResourceUrl(url) === null) {
-        problems.push(
-          `server.url: "${url}" must be an absolute http(s) URL with no query string, fragment or credentials`,
-        );
-      }
-    }
-  }
-  if (server !== undefined && config.tools === undefined) {
-    problems.push("a connector with a server needs its tool catalog");
-  }
-  return problems;
-}
-
-/** The default choice of each option. */
-export function defaultConnectorChoices(
-  connector: Pick<Connector, "options">,
-): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(connector.options).map(([name, option]) => [
-      name,
-      option.default,
-    ]),
-  );
-}
-
-/** The URL template of a remote server, or an http server's `baseUrl`. */
-function connectorServerTemplate(
-  server: Exclude<ConnectorServer, { type: "local" }>,
-): string {
-  return server.type === "remote" ? server.url : server.baseUrl;
-}
+type ConnectorOf<
+  S extends ConnectorShape,
+  TTools extends ConnectorTools,
+> = ConnectorFields &
+  ShapeFields<S> &
+  ConnectorMethods<S, TTools> &
+  ConnectorToolRefs<TTools>;
 
 /**
- * The remote server URL, or an http server's base URL, for `choices` (each
- * missing option takes its default), or `undefined` for a connector without
- * either. Throws on a choice the option doesn't list.
+ * A catalog entry: its fields, health-check op log and builder methods and,
+ * with a catalog bound, its tool references (`tools`). `backend` is
+ * `undefined` for a connector that can't be mounted.
  */
-export function resolveConnectorUrl(
-  connector: Pick<Connector, "id" | "options" | "server">,
-  choices: Readonly<Record<string, string>> = {},
-): string | undefined {
-  const server = connector.server;
-  if (server === undefined || server.type === "local") return undefined;
-  const values = defaultConnectorChoices(connector);
-  for (const [name, choice] of Object.entries(choices)) {
-    const option = connector.options[name];
-    if (option === undefined) {
-      throw new Error(`connector "${connector.id}" has no option "${name}"`);
-    }
-    if (!Object.hasOwn(option.choices, choice)) {
-      throw new Error(
-        `connector "${connector.id}" option "${name}" has no choice "${choice}"`,
-      );
-    }
-    values[name] = choice;
-  }
-  return fillConnectorTemplate(connectorServerTemplate(server), values);
-}
+export type Connector<TTools extends ConnectorTools = ConnectorTools> =
+  ConnectorOf<"any", TTools>;
+
+/** A connector written with `backend`: one a step can mount. */
+export type BackendConnector<TTools extends ConnectorTools = ConnectorTools> =
+  ConnectorOf<"backend", TTools>;
+
+/** A connector without a `backend`: library code only. */
+export type LibraryConnector = ConnectorOf<"library", undefined>;
 
 /**
- * Every URL the remote server (or an http server's base URL) can resolve
- * to, one per combination of the options it uses.
+ * A connector a step can mount under `connectors`: one with a `backend`. A
+ * `LibraryConnector` isn't one.
  */
-export function connectorServerUrls(
-  connector: Pick<Connector, "options" | "server">,
-): string[] {
-  const server = connector.server;
-  if (server === undefined || server.type === "local") return [];
-  const template = connectorServerTemplate(server);
-  let combinations: Record<string, string>[] = [{}];
-  for (const name of new Set(connectorTemplateNames(template))) {
-    const choices = Object.keys(connector.options[name]?.choices ?? {});
-    combinations = combinations.flatMap((values) =>
-      choices.map((choice) => ({ ...values, [name]: choice })),
-    );
-  }
-  return combinations.map((values) => fillConnectorTemplate(template, values));
-}
+export type MountableConnector = BackendConnector;
 
-/** The methods the web app and API offer, in catalog order. */
-export function offeredSignInMethods(
-  connector: Pick<Connector, "methods">,
+/** The connector's sign-in methods in catalog order; empty without `auth`. */
+export function connectorSignInMethods(
+  connector: Pick<Connector, "auth">,
 ): [id: string, method: SignInMethod][] {
-  return Object.entries(connector.methods).filter(
-    ([, method]) => method.offered !== false,
-  );
+  return Object.entries(connector.auth ?? {});
 }
 
-/** True when the connector signs in with a connection (any method but `none`). */
-export function connectorSignsIn(
-  connector: Pick<Connector, "methods">,
-): boolean {
-  return Object.values(connector.methods).some(
-    (method) => method.type !== "none",
-  );
+/** True when the connector signs in with a connection: it has `auth`. */
+export function connectorSignsIn(connector: Pick<Connector, "auth">): boolean {
+  return connectorSignInMethods(connector).length > 0;
 }
 
-/** A local server can't use a connection: each machine sets it up itself. */
+/** A connector with no `auth` has no connection: each machine sets it up itself. */
 export function isSetOnEachMachine(
-  connector: Pick<Connector, "server">,
+  connector: Pick<Connector, "auth">,
 ): boolean {
-  return connector.server?.type === "local";
+  return !connectorSignsIn(connector);
 }
 
-function connectorHandle(
-  config: ConnectorConfigBase & { readonly server: ConnectorServer },
-  tools: McpToolCatalog,
-): McpHandle<never> {
-  if (config.server.type === "local") {
-    return defineMcp({
-      type: "local",
-      name: config.id,
-      command: [...config.server.command],
-    }).withTools(tools);
-  }
-  const url = resolveConnectorUrl({
-    id: config.id,
-    options: config.options ?? {},
-    server: config.server,
-  });
-  if (url === undefined)
-    throw new Error("unreachable: a remote or http server has a URL");
-  return defineMcp({
-    type: "remote",
-    name: config.id,
-    url,
-    ...(connectorSignsIn(config) ? { auth: { connection: config.id } } : {}),
-  }).withTools(tools);
+type ConnectorState = ConnectorFields & {
+  readonly backend?: ConnectorBackend;
+};
+
+function connectorLabel(state: Pick<ConnectorState, "id">): string {
+  return `defineConnector "${state.id}"`;
 }
 
-function deepFreeze<T>(value: T): T {
-  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const child of Object.values(value)) deepFreeze(child);
-  }
-  return value;
+const CONNECTOR_KIND: HandleKind<ConnectorState> = {
+  label: connectorLabel,
+  checks: (state) => state.healthChecks ?? {},
+  registry: CONNECTOR_REGISTRY,
+  assertCanBindTools: (state) => {
+    if (state.backend !== undefined) return;
+    throw new Error(
+      `${connectorLabel(state)}.withTools: the connector has no backend to serve tools.`,
+    );
+  },
+  toolRef: (handle, catalogKey, tool) =>
+    createMcpToolRef(handle as Connector, catalogKey, tool),
+};
+
+/**
+ * Replays a connector's op log over its health checks and returns every
+ * check with its patched fields and whether it is enabled.
+ */
+export function resolveConnectorChecks(
+  connector: Pick<Connector, "healthChecks" | "overrides">,
+): ResolvedMcpCheck[] {
+  return resolveChecks(connector.healthChecks ?? {}, connector.overrides);
 }
 
 /**
  * Defines a catalog connector. Throws when a template names something that
  * isn't an option or field, an option and field share a name, a default
- * isn't a choice, or a server comes without a tool catalog.
+ * isn't a choice, or the backend is invalid or can't be used with `auth`.
  */
 export function defineConnector<TTools extends Record<string, McpTool>>(
-  config: DefineConnectorConfig<TTools> & { readonly server: ConnectorServer },
-): McpConnector<TTools>;
+  config: DefineConnectorConfig<TTools> & {
+    readonly backend: ConnectorBackend;
+    readonly tools: McpToolCatalog<TTools>;
+  },
+): BackendConnector<TTools>;
 export function defineConnector(
-  config: DefineConnectorConfig & { readonly server?: undefined },
-): Connector;
+  config: DefineConnectorConfig & {
+    readonly backend: ConnectorBackend;
+    readonly tools?: undefined;
+  },
+): BackendConnector<undefined>;
+export function defineConnector(
+  config: DefineConnectorConfig & { readonly backend?: undefined },
+): LibraryConnector;
 export function defineConnector(config: DefineConnectorConfig): Connector {
   const problems = connectorConfigProblems(config);
   if (problems.length > 0) {
     throw new Error(`defineConnector "${config.id}": ${problems.join("; ")}`);
   }
   const options = structuredClone(config.options ?? {});
-  const methods = structuredClone(config.methods);
-  const server =
-    config.server === undefined ? undefined : structuredClone(config.server);
-  const mcp =
-    config.server === undefined
+  const auth =
+    config.auth === undefined ? undefined : structuredClone(config.auth);
+  const backend =
+    config.backend === undefined
       ? undefined
-      : connectorHandle(config, config.tools);
-  return Object.freeze({
+      : reviveConnectorBackend(structuredClone(config.backend));
+  const healthChecks =
+    config.healthChecks === undefined
+      ? undefined
+      : structuredClone(config.healthChecks);
+  const state: ConnectorState = {
     id: config.id,
     label: config.label,
     description: config.description,
     options: deepFreeze(options),
-    methods: deepFreeze(methods),
+    ...(auth === undefined ? {} : { auth: deepFreeze(auth) }),
     ...(config.apiHosts === undefined
       ? {}
       : { apiHosts: Object.freeze([...config.apiHosts]) }),
-    server: server === undefined ? undefined : deepFreeze(server),
-    tools: config.tools,
-    mcp,
-  });
+    ...(backend === undefined ? {} : { backend: deepFreeze(backend) }),
+    ...(healthChecks === undefined
+      ? {}
+      : { healthChecks: deepFreeze(healthChecks) }),
+    overrides: Object.freeze([]),
+  };
+  return createHandle(
+    CONNECTOR_KIND,
+    state,
+    config.tools,
+  ) as unknown as Connector;
 }

@@ -16,7 +16,7 @@ import { workItems as workItemFeatures } from "../../definitions/steps/work-item
 import { z } from "zod";
 import { tagStepPackageFactory } from "../package-factory";
 import { parseJiraAuth, type JiraAuth } from "./auth";
-import type { McpClient } from "../../definitions/steps/code-step-mcp-client";
+import type { ConnectorClient } from "../../definitions/steps/code-step-mcp-client";
 import {
   DEFAULT_FIRST_SYNC_HORIZON_DAYS,
   jiraKeyPrefix,
@@ -27,7 +27,7 @@ import {
   ATLASSIAN_MCP_KEY,
   atlassianServerFor,
   createJiraMcpSourceClient,
-  type AtlassianMcpHandle,
+  type AtlassianConnector,
 } from "./mcp-adapter";
 
 export const DEFAULT_JIRA_IMPORT_LABELS = ["jira"] as const;
@@ -103,7 +103,9 @@ function assertOptions(options: JiraIssueImportOptions): void {
 }
 
 type ImportContext = {
-  readonly mcp: { readonly atlassian: McpClient<AtlassianMcpHandle> };
+  readonly connectors: {
+    readonly atlassian: ConnectorClient<AtlassianConnector>;
+  };
   readonly workItems: JiraImportOptions["workItems"];
 };
 
@@ -118,7 +120,7 @@ export function jiraImportFn(
   return (_input: unknown, context: ImportContext) =>
     runJiraIssueImport({
       source: createJiraMcpSourceClient({
-        mcp: context.mcp.atlassian,
+        mcp: context.connectors.atlassian,
         site: options.site,
         ...(options.now ? { now: options.now } : {}),
       }),
@@ -159,12 +161,12 @@ function buildStep(options: JiraIssueImportOptions) {
       options.name ?? `Import Jira issues (${options.projectKeys.join(", ")})`,
     status: options.status ?? "active",
     logs: options.logs ?? { archive: "on-failure" },
-    mcps: { [ATLASSIAN_MCP_KEY]: server.handle },
+    connectors: { [ATLASSIAN_MCP_KEY]: server.connector },
     features,
     resultSchema,
     fn: (input, context) =>
       run(input, {
-        mcp: context.mcp,
+        connectors: context.connectors,
         workItems: context.workItems,
       }),
   });

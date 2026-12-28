@@ -1,0 +1,48 @@
+{
+  "opencodeMcpJson": {
+    "svc": {
+      "type": "remote",
+      "url": "https://mcp.svc.test/mcp",
+      "headers": {
+        "X-Token": "{env:VENDOR_TOKEN}",
+        "Authorization": "Basic {basic:VENDOR_USER:VENDOR_PASS}",
+        "X-Auth": "Bearer {env:VENDOR_TOKEN}",
+        "Notion-Version": "{env:NOTION_VERSION}"
+      },
+      "timeout": {
+        "startup": 10
+      },
+      "workerVars": [
+        {
+          "name": "VENDOR_TOKEN",
+          "source": "secret",
+          "secretName": "VENDOR_TOKEN",
+          "applies": "agent"
+        },
+        {
+          "name": "VENDOR_USER",
+          "source": "inherit",
+          "from": "VENDOR_USER",
+          "secret": false,
+          "optional": false,
+          "mcp": "svc",
+          "applies": "agent"
+        },
+        {
+          "name": "VENDOR_PASS",
+          "source": "secret",
+          "secretName": "VENDOR_PASS",
+          "applies": "agent"
+        },
+        {
+          "name": "NOTION_VERSION",
+          "source": "value",
+          "value": "2022-06-28",
+          "secret": false,
+          "applies": "agent"
+        }
+      ]
+    }
+  },
+  "healthChecks": []
+}

@@ -144,7 +144,7 @@ describe("defineEnvironment", () => {
       // @ts-expect-error environments have no connectors
       defineEnvironment({ name: "obs", connectors: ["datadog"] }),
     ).toThrow(
-      'Environment "obs": environments have no connectors any more: mount the connector in the step\'s `mcps` (`import { datadog } from "@scarn/sdk/connectors"`)',
+      'Environment "obs": environments have no connectors any more: mount the connector in the step\'s `connectors` (`import { datadog } from "@scarn/sdk/connectors"`)',
     );
   });
 

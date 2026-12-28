@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { createApp } from "@scarn/api/app";
-import { codeStep, defineMcp, defineStep } from "@scarn/sdk/definitions/steps";
+import { defineConnector, Mcp } from "@scarn/sdk/connectors";
+import { codeStep, defineStep } from "@scarn/sdk/definitions/steps";
 import { healthChecksSchema } from "@scarn/sdk/health-checks";
 import { z } from "zod";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
@@ -145,11 +146,12 @@ describe("named environment step definitions", () => {
                 input: z.object({}),
                 result: z.object({}),
                 agentPrompt: ({ env }) => `Use ${String(env["SERVICE_URL"])}`,
-                mcps: {
-                  db: defineMcp({
-                    type: "ref",
-                    name: "postgres",
-                    env: ["DATABASE_URL"],
+                connectors: {
+                  db: defineConnector({
+                    id: "db",
+                    label: "Database",
+                    description: "The repo's Postgres MCP server.",
+                    backend: Mcp.ref("postgres"),
                     healthChecks: {
                       query: { tool: "query", args: { sql: "select 1" } },
                     },

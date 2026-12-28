@@ -27,8 +27,9 @@ type RequireReconnectDeps = {
 
 /**
  * Inside the caller's transaction: moves the locked connection to
- * `reconnect_required`, records `events` plus a `reconnect_required` event,
- * and returns the error the caller throws after commit.
+ * `reconnect_required`, records `events` plus a `reconnect_required` event
+ * (by `actorUserId` when a user's action caused it), and returns the error
+ * the caller throws after commit.
  */
 export const requireReconnect = async (
   connection: ServingManagedConnectionEntity,
@@ -40,6 +41,7 @@ export const requireReconnect = async (
   now: Date,
   deps: RequireReconnectDeps,
   tx: DbExecutor,
+  actorUserId: UuidV7 | null = null,
 ): Promise<{ kind: "failed"; error: CoreError }> => {
   const next = connection.requireReconnect(reasonCode, now);
   if (
@@ -59,7 +61,7 @@ export const requireReconnect = async (
       createManagedConnectionEvent({
         projectId: connection.projectId,
         connectionId: connection.id,
-        actorUserId: null,
+        actorUserId,
         type: event.type,
         reasonCode: event.reasonCode,
         generation: next.generation,

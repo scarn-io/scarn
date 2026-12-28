@@ -1,8 +1,8 @@
+import { defineConnector, Mcp } from "@scarn/sdk/connectors";
 import {
   Artifact,
   ArtifactTypes,
   codeStep,
-  defineMcp,
   defineStep,
   Features,
   Notify,
@@ -46,20 +46,22 @@ import {
 // `scarn pipelines build` (writes the JSON), then `scarn pipelines
 // publish bug-pipeline.json`.
 //
-// Replace APP_URL, the sign-in instructions, the `defineMcp` servers and the
+// Replace APP_URL, the sign-in instructions, the connectors and the
 // test runner with this repository's own. `investigateAndReproduce` is the step
 // that matters most: give it every tool that helps it see what happened.
 
 const APP_URL = "https://staging.example.com";
 
-// Each MCP server is defined once, with its health checks, and mounted on the
-// steps that use it under `mcps`. `type: "ref"` with `name` names the server
-// in the repository's own MCP config. Add logs, database, error tracking and
-// internal-API servers next to this one and mount them on
+// Each connector is defined once, with its health checks, and mounted on the
+// steps that use it under `connectors`. `Mcp.ref` names the server in the
+// repository's own MCP config. Add logs, database, error tracking and
+// internal-API connectors next to this one and mount them on
 // `investigateAndReproduce`.
-const playwright = defineMcp({
-  type: "ref",
-  name: "playwright",
+const browser = defineConnector({
+  id: "browser",
+  label: "Browser",
+  description: "Drive the running application in a browser.",
+  backend: Mcp.ref("playwright"),
   healthChecks: {
     navigate: { tool: "browser_navigate", args: { url: "about:blank" } },
   },
@@ -178,9 +180,9 @@ export const investigateAndReproduce = defineStep({
   status: "active",
   repo: Repo.readOnly(),
 
-  // Mount every server that helps the agent see what happened: the browser,
-  // logs, the database (read-only), error tracking, internal APIs.
-  mcps: { playwright },
+  // Mount every connector that helps the agent see what happened: the
+  // browser, logs, the database (read-only), error tracking, internal APIs.
+  connectors: { playwright: browser },
 
   // The Playwright CLI is a `warn`: the trace goes through the MCP server, so
   // a missing CLI is worth seeing but not worth blocking the run.

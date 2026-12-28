@@ -1,19 +1,14 @@
 import {
   connectorById,
   defaultConnectorChoices,
-  normalizeHttpBaseUrl,
-  offeredSignInMethods,
   resolveConnectorUrl,
-  type ApiKeySignInMethod,
   type Connector,
-  type HttpConnectorServer,
 } from "@scarn/sdk/connectors";
 import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import {
   saveManagedKeyConnectionSchema,
@@ -30,7 +25,6 @@ import {
   isHttpConnectionServer,
   type ManagedConnectionOptionChoices,
   type ManagedConnectionServer,
-  type ManagedHttpConnectionServer,
 } from "../domain/managed-connection-server";
 import {
   managedConnectionNameTaken,
@@ -46,6 +40,17 @@ import type { ManagedConnectionEventRepo } from "./managed-connection-event-repo
 import type { ManagedConnectionPresets } from "./managed-connection-preset";
 import type { ManagedConnectionRepo } from "./managed-connection-repo";
 import type { ManagedKeySecrets } from "./managed-key-secrets";
+import {
+  apiKeyMethodOf,
+  httpKeyServerFor,
+  invalidKeyConnection,
+  keyFieldsFor,
+  withReadOnly,
+} from "./managed-key-methods";
+import {
+  saveProjectConnectorKeyConnection,
+  type SaveProjectConnectorKeyConnectionDeps,
+} from "./save-project-connector-key-connection";
 
 export type SaveManagedKeyConnectionDeps =
   ManagedConnectionContractMapperDeps & {
@@ -55,7 +60,7 @@ export type SaveManagedKeyConnectionDeps =
     managedConnectionPresets: ManagedConnectionPresets;
     managedKeySecrets: ManagedKeySecrets;
     timeProvider: TimeProvider;
-  };
+  } & Omit<SaveProjectConnectorKeyConnectionDeps, "userAuthz">;
 
 type ResolvedKeyConnection = {
   connector: Connector;
@@ -67,105 +72,7 @@ type ResolvedKeyConnection = {
   readOnly: boolean | undefined;
 };
 
-const invalid = (
-  message: string,
-  code: string,
-  meta?: Record<string, unknown>,
-) => new CoreValidationError(message, code, meta);
-
-const apiKeyMethodOf = (
-  connector: Connector,
-  methodId: string,
-): ApiKeySignInMethod => {
-  const offered = offeredSignInMethods(connector).find(
-    ([id]) => id === methodId,
-  );
-  const method = offered?.[1];
-  if (method?.type !== "apiKey") {
-    throw invalid(
-      `${connector.label} doesn't offer a key sign-in method "${methodId}"`,
-      "MANAGED_CONNECTION_METHOD_INVALID",
-    );
-  }
-  return method;
-};
-
-const keyFieldsFor = (
-  method: ApiKeySignInMethod,
-  fields: SaveManagedKeyConnectionInput["fields"],
-): ManagedConnectionKeyFields => {
-  const expected = Object.keys(method.fields);
-  const missing = expected.filter((name) => fields[name] === undefined);
-  const unknown = Object.keys(fields).filter(
-    (name) => !expected.includes(name),
-  );
-  if (missing.length > 0 || unknown.length > 0) {
-    throw invalid(
-      `The method's fields are ${expected.join(", ")}; every one needs a secret and no other is accepted`,
-      "MANAGED_CONNECTION_KEY_FIELDS_INVALID",
-      { missing, unknown },
-    );
-  }
-  return Object.fromEntries(
-    expected.map((name) => [name, { project: fields[name]?.project ?? "" }]),
-  );
-};
-
-/**
- * An HTTP API connector's server (ADR 0040): its base URL for the choices,
- * normalized, serving the catalog's operations. It starts read-only; the
- * save decides the switch.
- */
-const httpKeyServerFor = (
-  label: string,
-  server: HttpConnectorServer,
-  url: string | undefined,
-): ManagedHttpConnectionServer => {
-  const baseUrl = url === undefined ? null : normalizeHttpBaseUrl(url);
-  if (baseUrl === null) {
-    throw invalid(
-      `${label} has no public HTTPS API a connection can use`,
-      "MANAGED_CONNECTION_METHOD_INVALID",
-    );
-  }
-  return {
-    kind: "http",
-    resource: baseUrl,
-    definition: {
-      baseUrl,
-      operations: structuredClone(server.operations),
-      requestTool: false,
-      readOnly: true,
-    },
-  };
-};
-
-/**
- * The read-only switch a save leaves an HTTP connection with: the body's
- * when given, else the existing connection's, else on. Sending it for an
- * MCP connector is 422 `MANAGED_CONNECTION_READ_ONLY_UNSUPPORTED`.
- */
-const withReadOnly = (
-  server: ManagedConnectionServer,
-  requested: boolean | undefined,
-  existing: ManagedConnectionServer | undefined,
-): ManagedConnectionServer => {
-  if (!isHttpConnectionServer(server)) {
-    if (requested !== undefined) {
-      throw invalid(
-        "Only an HTTP API connector has a read-only switch",
-        "MANAGED_CONNECTION_READ_ONLY_UNSUPPORTED",
-      );
-    }
-    return server;
-  }
-  const readOnly =
-    requested ??
-    (existing !== undefined && isHttpConnectionServer(existing)
-      ? existing.definition.readOnly
-      : true);
-  return { ...server, definition: { ...server.definition, readOnly } };
-};
+const invalid = invalidKeyConnection;
 
 /**
  * The server a key connection talks to: the connector's URL for the choices,
@@ -187,8 +94,8 @@ const keyServerFor = (
       "MANAGED_CONNECTION_OPTION_INVALID",
     );
   }
-  if (connector.server?.type === "http") {
-    return httpKeyServerFor(connector.label, connector.server, url);
+  if (connector.backend?.type === "http-api") {
+    return httpKeyServerFor(connector.label, connector.backend, url);
   }
   const resource = url === undefined ? null : normalizeMcpResourceUrl(url);
   if (resource === null) {
@@ -212,18 +119,17 @@ const keyServerFor = (
     : { ...base, clientRegistration: preset?.clientRegistration ?? "dcr" };
 };
 
+const unknownConnector = (connectorId: string) =>
+  invalid(
+    `Unknown connector "${connectorId}"`,
+    "MANAGED_CONNECTION_PRESET_UNKNOWN",
+  );
+
 const resolveKeyConnection = (
-  connectorId: string,
+  connector: Connector,
   input: SaveManagedKeyConnectionInput,
   presets: ManagedConnectionPresets,
 ): ResolvedKeyConnection => {
-  const connector = connectorById(connectorId);
-  if (connector === undefined) {
-    throw invalid(
-      `Unknown connector "${connectorId}"`,
-      "MANAGED_CONNECTION_PRESET_UNKNOWN",
-    );
-  }
   const method = apiKeyMethodOf(connector, input.method);
   const keyFields = keyFieldsFor(method, input.fields);
   const server = keyServerFor(connector, input.optionChoices ?? {}, presets);
@@ -262,6 +168,19 @@ const requireSecretsExist = async (
   }
 };
 
+const keyConnectionContract = async (
+  saved: ManagedConnectionEntity,
+  deps: ManagedConnectionContractMapperDeps,
+): Promise<ManagedKeyConnectionContract> => ({
+  ...(await managedConnectionToContract(saved, deps)),
+  method: saved.method,
+  optionChoices: { ...saved.optionChoices },
+  fields: { ...saved.keyFields },
+  readOnly: isHttpConnectionServer(saved.server)
+    ? saved.server.definition.readOnly
+    : null,
+});
+
 /**
  * Creates or replaces the project's key connection for catalog connector
  * `connectorId` (ADR 0035): one per connector per project, named after it
@@ -273,6 +192,10 @@ const requireSecretsExist = async (
  * referenced project secret must exist (422
  * `MANAGED_CONNECTION_SECRET_MISSING`, `meta.missing` names them). An unknown
  * connector is 422 `MANAGED_CONNECTION_PRESET_UNKNOWN`.
+ *
+ * An id that isn't a catalog connector's names the project's connector
+ * with that id instead (ADR 0041): see
+ * {@link saveProjectConnectorKeyConnection}.
  *
  * An HTTP API connector (ADR 0040) is saved as an HTTP connection on its
  * base URL serving the catalog's operations. It starts read-only; `readOnly`
@@ -296,9 +219,19 @@ export const saveManagedKeyConnection = async (
   deps: SaveManagedKeyConnectionDeps,
 ): Promise<ManagedKeyConnectionContract> => {
   await requireConnectionWriter(deps.userAuthz, input.projectId);
+  const body = saveManagedKeyConnectionSchema.parse(input.body);
+  const connector = connectorById(input.connectorId);
+  if (connector === undefined) {
+    const saved = await saveProjectConnectorKeyConnection(
+      { ...input, body },
+      deps,
+    );
+    if (saved === null) throw unknownConnector(input.connectorId);
+    return await keyConnectionContract(saved, deps);
+  }
   const resolved = resolveKeyConnection(
-    input.connectorId,
-    saveManagedKeyConnectionSchema.parse(input.body),
+    connector,
+    body,
     deps.managedConnectionPresets,
   );
   const name = resolved.connector.id;
@@ -379,13 +312,5 @@ export const saveManagedKeyConnection = async (
     return connection;
   });
 
-  return {
-    ...(await managedConnectionToContract(saved, deps)),
-    method: saved.method,
-    optionChoices: { ...saved.optionChoices },
-    fields: { ...saved.keyFields },
-    readOnly: isHttpConnectionServer(saved.server)
-      ? saved.server.definition.readOnly
-      : null,
-  };
+  return await keyConnectionContract(saved, deps);
 };

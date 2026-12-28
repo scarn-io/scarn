@@ -30,6 +30,8 @@ import { managedConnectionDefinitionFromPreset } from "@scarn/core/connections/m
 import type { ProjectConnectorContract } from "@scarn/core/connections/managed-mcp-connection/contracts/project-connector-contracts";
 import type { ManagedConfidentialClients } from "@scarn/core/connections/managed-mcp-connection/application/managed-confidential-clients";
 import type { MachineRepo } from "@scarn/core/machines/machine/application/machine-repo";
+import type { ProjectConnectorRepo } from "@scarn/core/connections/project-connector/application/project-connector-repo";
+import { ProjectConnectorEntity } from "@scarn/core/connections/project-connector/domain/project-connector-entity";
 import { apiErrorHandler } from "../error-handler";
 import { REQUIRED_AUTH_ENV, restoreEnv } from "../../test/fake-session";
 import { createProjectConnectorRoutes } from "./project-connectors";
@@ -76,10 +78,37 @@ const connectingConnection = (
     now: NOW,
   }).startConnect(NOW);
 
+const projectConnector = (
+  definition: ProjectConnectorEntity["definition"],
+  orphanedAt: Date | null = null,
+): ProjectConnectorEntity => {
+  const created = ProjectConnectorEntity.create({
+    projectId,
+    definition,
+    pushedByUserId: memberId,
+    now: NOW,
+  });
+  return orphanedAt === null
+    ? created
+    : ProjectConnectorEntity.rehydrate({
+        id: created.id,
+        projectId: created.projectId,
+        connectorId: created.connectorId,
+        definition: created.definition,
+        contentHash: created.contentHash,
+        pushedAt: created.pushedAt,
+        pushedByUserId: created.pushedByUserId,
+        orphanedAt,
+        createdAt: created.createdAt,
+        updatedAt: created.updatedAt,
+      });
+};
+
 const buildApp = (
   connections: ManagedConnectionEntityType[],
   overrideCounts: Record<string, number> = {},
   confidentialClientIds: Record<string, string> = {},
+  projectConnectors: ProjectConnectorEntity[] = [],
 ) =>
   new Elysia()
     .onError((context) => apiErrorHandler(context))
@@ -106,6 +135,10 @@ const buildApp = (
             countOverridesByProject: (requested: UuidV7) =>
               Promise.resolve(requested === projectId ? overrideCounts : {}),
           } as unknown as MachineRepo,
+          projectConnectorRepo: {
+            listByProject: (requested: UuidV7) =>
+              Promise.resolve(requested === projectId ? projectConnectors : []),
+          } as unknown as ProjectConnectorRepo,
         }),
       ),
     );
@@ -178,6 +211,73 @@ describe("GET /projects/:projectId/connectors", () => {
       body.length,
     );
     expect(body.every((connector) => connector.connection === null)).toBe(true);
+    expect(
+      body.every(
+        (connector) => connector.source === "catalog" && !connector.orphaned,
+      ),
+    ).toBe(true);
+  });
+
+  test("lists project connectors after the catalog, with their machine overrides", async () => {
+    const res = await list(
+      buildApp([], { acme: 3 }, {}, [
+        projectConnector({
+          id: "acme",
+          label: "Acme",
+          description: "Acme tools.",
+          options: [],
+          backend: { type: "mcp-remote", url: "https://acme.example/mcp" },
+          auth: [
+            {
+              id: "token",
+              type: "apiKey",
+              label: "Token",
+              fields: [{ name: "token", label: "Token", env: "ACME_TOKEN" }],
+              headers: { Authorization: "Bearer {token}" },
+            },
+          ],
+        }),
+        projectConnector(
+          {
+            id: "local-tool",
+            label: "Local tool",
+            description: "Runs locally.",
+            options: [],
+            backend: { type: "mcp-local", command: ["local-tool"] },
+          },
+          NOW,
+        ),
+      ]),
+      memberId,
+    );
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as ProjectConnectorContract[];
+    expect(body.slice(-2)).toMatchObject([
+      {
+        id: "acme",
+        source: "project",
+        orphaned: false,
+        signsIn: true,
+        isSetOnEachMachine: false,
+        oauthStartable: false,
+        connection: null,
+        machineOverrides: 3,
+        auth: [{ id: "token", type: "apiKey", available: true }],
+      },
+      {
+        id: "local-tool",
+        source: "project",
+        orphaned: true,
+        signsIn: false,
+        isSetOnEachMachine: true,
+        auth: [],
+        machineOverrides: 0,
+      },
+    ]);
+    expect(
+      body.slice(0, -2).every((connector) => connector.source === "catalog"),
+    ).toBe(true);
   });
 
   test("an OAuth connector with a usable preset can be started", async () => {
@@ -190,7 +290,7 @@ describe("GET /projects/:projectId/connectors", () => {
       oauthStartable: true,
       options: [],
     });
-    expect(connector.methods[0]).toEqual({
+    expect(connector.auth[0]).toEqual({
       id: "oauth",
       type: "oauth",
       label: null,
@@ -201,7 +301,7 @@ describe("GET /projects/:projectId/connectors", () => {
     });
   });
 
-  test("Datadog shows its site option and only key methods, both available", async () => {
+  test("Datadog shows its site option, its OAuth held back and its key methods available", async () => {
     const connector = (await listOk(buildApp([])))("datadog");
 
     expect(connector.oauthStartable).toBe(false);
@@ -212,11 +312,18 @@ describe("GET /projects/:projectId/connectors", () => {
       default: "datadoghq.com",
     });
     expect(connector.options[0]?.choices["datadoghq.eu"]).toBe("EU1");
-    expect(connector.methods.map((method) => method.id)).toEqual([
+    expect(connector.auth.map((method) => method.id)).toEqual([
+      "oauth",
       "token",
       "keys",
     ]);
-    for (const method of connector.methods) {
+    expect(connector.auth[0]).toMatchObject({
+      type: "oauth",
+      available: false,
+      unavailableReason: "oauth_unavailable",
+    });
+    expect(connector.auth[0]?.unavailableMessage).toContain("Datadog");
+    for (const method of connector.auth.slice(1)) {
       expect(method).toMatchObject({
         type: "apiKey",
         available: true,
@@ -224,7 +331,7 @@ describe("GET /projects/:projectId/connectors", () => {
       });
     }
     expect(
-      connector.methods.find((method) => method.id === "keys")?.fields,
+      connector.auth.find((method) => method.id === "keys")?.fields,
     ).toEqual([
       { name: "apiKey", label: "API key", env: "DD_API_KEY" },
       { name: "appKey", label: "Application key", env: "DD_APPLICATION_KEY" },
@@ -236,13 +343,13 @@ describe("GET /projects/:projectId/connectors", () => {
 
     expect(connector.oauthStartable).toBe(false);
     expect(
-      connector.methods.find((method) => method.type === "oauth"),
+      connector.auth.find((method) => method.type === "oauth"),
     ).toMatchObject({
       available: false,
       unavailableReason: "oauth_not_configured",
     });
     expect(
-      connector.methods.find((method) => method.type === "oauth")
+      connector.auth.find((method) => method.type === "oauth")
         ?.unavailableMessage,
     ).toContain("operator hasn't configured");
   });
@@ -254,7 +361,7 @@ describe("GET /projects/:projectId/connectors", () => {
 
     expect(connector.oauthStartable).toBe(true);
     expect(
-      connector.methods.find((method) => method.type === "oauth"),
+      connector.auth.find((method) => method.type === "oauth"),
     ).toMatchObject({
       available: true,
       unavailableReason: null,
@@ -266,8 +373,11 @@ describe("GET /projects/:projectId/connectors", () => {
     const connector = (await listOk(buildApp([])))("slack");
 
     expect(
-      connector.methods.find((method) => method.type === "oauth"),
-    ).toMatchObject({ available: false, unavailableReason: "oauth_unavailable" });
+      connector.auth.find((method) => method.type === "oauth"),
+    ).toMatchObject({
+      available: false,
+      unavailableReason: "oauth_unavailable",
+    });
   });
 
   test("Playwright is set on each machine", async () => {
@@ -279,11 +389,7 @@ describe("GET /projects/:projectId/connectors", () => {
       oauthStartable: false,
       connection: null,
     });
-    expect(connector.methods).toHaveLength(1);
-    expect(connector.methods[0]).toMatchObject({
-      type: "none",
-      available: true,
-    });
+    expect(connector.auth).toEqual([]);
   });
 
   test("shows the project's connection made from a connector", async () => {

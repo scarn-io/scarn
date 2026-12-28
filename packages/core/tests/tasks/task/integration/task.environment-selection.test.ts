@@ -100,7 +100,7 @@ describe("starting a Task in a chosen environment", () => {
     );
 
     concurrentTest(
-      "with an override keep the step's repo and mcps in the derived config",
+      "with an override keep the step's repo and MCP servers in the derived config",
       async () => {
         const stepEnvironment = await publish();
         const override = await publish();
@@ -130,9 +130,7 @@ describe("starting a Task in a chosen environment", () => {
           environment: { kind: "inline", runtime: { kind: "devcontainer" } },
           repo: { mode: "readOnly" },
         });
-        const { task } = await unwrapAsync(
-          postTask(fromStep(step), { name }),
-        );
+        const { task } = await unwrapAsync(postTask(fromStep(step), { name }));
         expect(await configOf(task.taskExecutionConfigId)).toMatchObject({
           environment: { kind: "named", name },
           git: { mode: "readOnly" },

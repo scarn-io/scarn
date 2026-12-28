@@ -44,7 +44,14 @@ void mock.module("@/components/integrations/token-credential-form", () => ({
 const { TokenConnectStep } = await import("./token-connect-step");
 const done = mock(() => undefined);
 const context = (id: string): ConnectContext => ({
-  row: { key: id, label: id, accounts: [], capabilities: [] },
+  row: {
+    key: id,
+    label: id,
+    accounts: [],
+    capabilities: [],
+    source: "catalog",
+    flags: [],
+  },
   capability: {
     key: "webhooks",
     purpose: "",

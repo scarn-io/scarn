@@ -13,6 +13,8 @@ import {
  * into steps with health checks. Split from `design-agent-interview.test.ts`.
  */
 
+const MIGRATION_HEADING = "# Migrating old MCP code";
+
 describe("orientation discovers project tools before the interview asks about them", () => {
   // Phase 1 is "read first, never ask for something you can discover" — the
   // preflight's discovered-tools manifest records every MCP server and skill
@@ -40,14 +42,14 @@ describe("orientation discovers project tools before the interview asks about th
     expectPhrase(orient, "list `.opencode/tools/`");
   });
 
-  test("phase 1 says a step reaches a server only through a defineMcp, never natively", () => {
+  test("phase 1 says a step reaches a server only through a defineConnector, never natively", () => {
     expectPhrase(
       orient,
       "A `workspace` step gets only the MCP servers it lists",
     );
     expectPhrase(
       orient,
-      "a step reaches one with a `defineMcp` mounted under `mcps`",
+      "a step reaches one with a `defineConnector` mounted under `connectors`",
     );
     expect(orient).not.toContain("loads natively");
     expect(orient).not.toContain("do not redeclare");
@@ -85,7 +87,7 @@ describe("orientation discovers project tools before the interview asks about th
   test("phase 6 gives every step mounting a server its check, required or warn by dependence, plus cli checks", () => {
     expectPhrase(
       build,
-      "Define each server once per file and mount it on every step that uses it",
+      "Define each connector once in `connectors.ts` and mount it on every step that uses it",
     );
     expectPhrase(build, "every such step gets that server's check");
     expectPhrase(
@@ -105,21 +107,80 @@ describe("orientation discovers project tools before the interview asks about th
     expectPhrase(build, "`npx --no-install`");
   });
 
-  test("mcps in the authoring reference says a step gets only the servers it lists", () => {
-    expectPhrase(prompt, "A step gets **only** the servers it lists in `mcps`");
+  test("connectors in the authoring reference says a step gets only the servers it lists", () => {
     expectPhrase(
       prompt,
-      "`defineMcp` is the only way to give a step an MCP server or an MCP health check",
+      "A step gets **only** the servers it lists in `connectors`",
     );
+    expectPhrase(
+      prompt,
+      "`defineConnector` is the only way to give a step an MCP server or an MCP health check",
+    );
+    const migration = sectionBetween(
+      prompt,
+      MIGRATION_HEADING,
+      "# How to behave",
+    );
+    const outsideMigration = prompt.replace(migration, "");
+    expectNoPhrase(outsideMigration, "defineMcp");
+    expectNoPhrase(outsideMigration, "mcps:");
+    expectNoPhrase(outsideMigration, "createFakeMcpClients");
     expectNoPhrase(prompt, "mcpServers");
     expectPhrase(
       prompt,
-      "**Define each server once per file, and override it per step.**",
+      "**Define each connector once, and override it per step.**",
     );
     expectPhrase(
       prompt,
       "against the repository only — never the user's global OpenCode config",
     );
+  });
+});
+
+describe("old MCP code found in the repository is migrated first", () => {
+  const prompt = buildPipelineDesignerPrompt();
+  const orient = sectionBetween(prompt, PHASE.orient, PHASE.goal);
+  const migration = sectionBetween(
+    prompt,
+    MIGRATION_HEADING,
+    "# How to behave",
+  );
+
+  test("phase 1 sends the agent to the migration section", () => {
+    expectPhrase(orient, 'rewrite it first, as "Migrating old MCP code" below');
+  });
+
+  test("names every removed form and says to rewrite before anything else", () => {
+    for (const old of [
+      "defineMcp",
+      "mcps:",
+      "context.mcp",
+      "createFakeMcpClients",
+      ".withTools(catalog)",
+      "{basic:",
+    ]) {
+      expectPhrase(migration, old);
+    }
+    expectPhrase(migration, "rewrite them before anything else");
+    expectPhrase(migration, "Keep every mount key as it was");
+  });
+
+  test("maps {env:} placeholders and vars to inline Env values", () => {
+    expectPhrase(
+      migration,
+      'environment: { X: "{env:X}" }` → `environment: { X: Env.secret("X") }` for a credential, unless the user says it\'s machine-only: then `Env.inherit({ secret: true })`',
+    );
+    expectPhrase(
+      migration,
+      '"Bearer {env:TOKEN}" }` → ``Authorization: Env.template`Bearer ${Env.secret("TOKEN")}` ``',
+    );
+    expectPhrase(migration, "`vars` goes away");
+  });
+
+  test("says own connectors are project connectors with non-catalog ids", () => {
+    expectPhrase(migration, "pushed as a project connector");
+    expectPhrase(migration, "`CONNECTOR_ID_RESERVED`");
+    expectPhrase(migration, "Settings → Connections");
   });
 });
 
@@ -140,11 +201,11 @@ describe("a server backed by a project connection is always written with auth", 
   test("phase 3 writes the ref form, the inline remote form, and never omits auth", () => {
     expectPhrase(
       reachability,
-      '`defineMcp({ type: "ref", name, auth: { connection } })`',
+      "`defineConnector({ id: connection, label, backend: Mcp.ref(name), auth: { oauth: Auth.oauth() } })`",
     );
     expectPhrase(
       reachability,
-      '`defineMcp({ type: "remote", name, url, auth: { connection } })`',
+      "`defineConnector({ id: connection, label, backend: Mcp.remote(url), auth: { oauth: Auth.oauth() } })`",
     );
     expectPhrase(
       reachability,
@@ -159,9 +220,9 @@ describe("a server backed by a project connection is always written with auth", 
   test("the authoring reference shows both forms", () => {
     expectPhrase(
       prompt,
-      'defineMcp({ type: "ref", name: "notion", auth: { connection: "notion" } })',
+      'backend: Mcp.ref("notion"),\n  auth: { oauth: Auth.oauth() },',
     );
-    expectPhrase(prompt, 'url: "https://mcp.notion.com/mcp",');
+    expectPhrase(prompt, 'backend: Mcp.remote("https://mcp.notion.com/mcp"),');
     expectPhrase(
       prompt,
       "never write a server at a connection's URL without `auth`",

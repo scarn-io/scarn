@@ -6,18 +6,20 @@ import { CliError } from "./cli-error";
 import {
   lockedServers,
   type Context,
-  type ImportedMcpHandle,
+  type ImportedConnector,
   type LockedServer,
   type McpPullSelection,
+  type ProjectConnectorSummary,
   type PullTarget,
 } from "./mcp-pull-context";
 
 /**
  * Where `scarn mcp pull` finds a server, the way a `ref` is resolved: the
- * repository's MCP config first, then a `defineMcp` handle in the builder
- * directory. A handle with `auth` names its connection and is listed through
- * the API; a remote server at one of the project's connections' resource is
- * too (see `Context.list`).
+ * repository's MCP config first, then a `defineConnector` connector in the
+ * builder directory, then a project connector the project's pushes stored
+ * (listed through the API, matched by id). A connector with `auth` names its
+ * connection and is listed through the API; a remote server at one of the
+ * project's connections' resource is too (see `Context.list`).
  */
 
 export type ResolvedTarget =
@@ -69,8 +71,9 @@ export async function resolveLocked(
 }
 
 /**
- * The repository's MCP config first, then a builder handle with that name.
- * Throws with every known name when neither has it.
+ * The repository's MCP config first, then a builder connector with that name,
+ * then a project connector with that id. Throws with every known name when
+ * none has it.
  */
 async function resolveServer(
   context: Context,
@@ -84,22 +87,79 @@ async function resolveServer(
   const handle = imported.handles.find((candidate) => candidate.name === name);
   if (handle !== undefined) return handleTarget(context, handle);
 
+  const listed = await listProjectConnectors(context);
+  const projectConnector = listed.connectors.find(
+    (connector) => connector.id === name,
+  );
+  if (projectConnector !== undefined) {
+    return projectConnectorTarget(projectConnector);
+  }
+
   const known = [
     ...new Set([
       ...repoServers.map((server) => server.name),
       ...imported.handles.map((candidate) => candidate.name),
+      ...listed.connectors.map((connector) => connector.id),
     ]),
   ].sort();
+  const unlisted =
+    listed.failure === undefined
+      ? ""
+      : ` (couldn't list the project's connectors: ${listed.failure})`;
   const brokenFiles =
     imported.errors.length === 0
       ? ""
       : ` (${String(imported.errors.length)} builder file(s) failed to import: ${imported.errors.map((error) => error.file).join(", ")})`;
   throw new CliError(
     "mcp_server_not_found",
-    `No MCP server named "${name}" in this repository's MCP config or the defineMcp handles in ${PIPELINE_BUILDER_DIR}${brokenFiles}. ` +
+    `No MCP server named "${name}" in this repository's MCP config, the connectors in ${PIPELINE_BUILDER_DIR}${brokenFiles} or the project's connectors${unlisted}. ` +
       (known.length === 0
         ? "No MCP servers were found."
         : `Known servers: ${known.join(", ")}.`),
+  );
+}
+
+async function listProjectConnectors(context: Context): Promise<{
+  connectors: readonly ProjectConnectorSummary[];
+  failure: string | undefined;
+}> {
+  try {
+    const project = await context.ports.resolveProject();
+    const connectors = await context.ports.listProjectConnectors(project);
+    return {
+      connectors: connectors.filter(
+        (connector) => connector.source === "project",
+      ),
+      failure: undefined,
+    };
+  } catch (error) {
+    return {
+      connectors: [],
+      failure: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * A project connector found only in the project's connectors list, not in
+ * this checkout's builder files: its tools come from its connection, listed
+ * through the relay. Without a connection there's nothing to list here.
+ */
+function projectConnectorTarget(
+  connector: ProjectConnectorSummary,
+): PullTarget {
+  if (connector.connection !== null) {
+    return {
+      name: connector.id,
+      kind: "managed",
+      connection: connector.connection.name,
+    };
+  }
+  throw new CliError(
+    "mcp_server_not_found",
+    connector.isSetOnEachMachine
+      ? `The project connector "${connector.id}" runs on each machine and isn't defined in ${PIPELINE_BUILDER_DIR} here. Pull it with --handle <file>#<export> from the file that defines it.`
+      : `The project connector "${connector.id}" isn't connected. Connect it in Settings → Connections (or with scarn connections), then pull again.`,
   );
 }
 
@@ -129,13 +189,13 @@ async function resolveHandleSelection(
   if (handle === undefined) {
     throw new CliError(
       "mcp_server_not_found",
-      `${label} does not export a defineMcp handle.`,
+      `${label} does not export a defineConnector connector with an MCP server.`,
     );
   }
   if (others.length > 0) {
     throw new CliError(
       "invalid_usage",
-      `${selection.file} exports several defineMcp handles; pick one with --handle ${selection.file}#<export> (${imported.handles.map((candidate) => candidate.exportName).join(", ")}).`,
+      `${selection.file} exports several connectors; pick one with --handle ${selection.file}#<export> (${imported.handles.map((candidate) => candidate.exportName).join(", ")}).`,
     );
   }
   return handleTarget(context, handle);
@@ -143,7 +203,7 @@ async function resolveHandleSelection(
 
 async function handleTarget(
   context: Context,
-  handle: ImportedMcpHandle,
+  handle: ImportedConnector,
 ): Promise<PullTarget> {
   const { connection, name } = handle;
   if (connection.type !== "local" && connection.auth !== undefined) {
@@ -156,7 +216,7 @@ async function handleTarget(
     if (repoServer === undefined) {
       throw new CliError(
         "mcp_server_not_found",
-        `${handle.file}#${handle.exportName} is a ref to "${name}", which this repository's MCP config doesn't define.`,
+        `${handle.file}#${handle.exportName} is an Mcp.ref to "${name}", which this repository's MCP config doesn't define.`,
       );
     }
     return repoTarget(name, repoServer);

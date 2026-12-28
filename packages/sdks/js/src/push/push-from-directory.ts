@@ -12,24 +12,25 @@ import {
   EnvironmentsApiError,
   type EnvironmentsClient,
 } from "../definitions/environments/environments-client";
-import {
-  ConcurrencyGroupsApiError,
-  createConcurrencyGroupsClient,
-  type ConcurrencyGroupsClient,
-} from "../definitions/concurrency-groups/concurrency-groups-client";
+import { createConcurrencyGroupsClient } from "../definitions/concurrency-groups/concurrency-groups-client";
+import { createProjectConnectorsClient } from "../connectors/project-connectors-client";
 import { createStepDefinitionsClient } from "../definitions/steps";
 import type { StepDefinitionSpec } from "../definitions/steps";
 import { assertValidDefinitionSpecs } from "../definitions/validation";
 import { z } from "zod";
 import {
   collectDefinitionsFromDirectory,
-  type CollectedConcurrencyGroup,
   type CollectedEnvironment,
 } from "./collect-definitions";
 import {
   collectBuiltDocuments,
   type PipelineDocumentFile,
 } from "./collect-pipeline-documents";
+import { publishConcurrencyGroups } from "./publish-concurrency-groups";
+import {
+  publishProjectConnectors,
+  type PublishedProjectConnectors,
+} from "./publish-project-connectors";
 import { pushedMcpServers, type PushedMcpServer } from "./pushed-mcp-servers";
 import { pushGitBody, readGitInfo, type PushGitInfo } from "./read-git-info";
 import { logTakeover } from "./log-takeover";
@@ -45,13 +46,18 @@ export interface PushFromDirectoryOptions {
   /** Override the logger; defaults to console.log. */
   log?: (message: string) => void;
   /**
+   * Whether to log each project connector's outcome (default true). The CLI
+   * turns it off and prints the result as one "Connectors" section instead.
+   */
+  logConnectors?: boolean;
+  /**
    * The git commit and branch to record on every version the push creates.
    * Defaults to what `git` reads in `dir`; pass `{}` to send none.
    */
   git?: PushGitInfo | undefined;
 }
 
-export interface PushFromDirectoryResult {
+export interface PushFromDirectoryResult extends PublishedProjectConnectors {
   /** Names of the environments that got a new version. */
   publishedEnvironments: string[];
   /** Names of the environments whose content matched their latest version. */
@@ -88,7 +94,10 @@ const latestVersionSchema = z.object({ version: z.number() });
  *    exported `defineEnvironment` handle and each handle a collected step
  *    uses. Content matching the latest version publishes nothing. Then
  *    upserts every named concurrency group collected the same way, skipping
- *    groups whose settings already match the server's.
+ *    groups whose settings already match the server's. Then replaces the
+ *    project's connectors with the collected ones (`connectors`), in one
+ *    request even when there are none, so the server can mark the rest
+ *    orphaned.
  * 1. Upserts every step exported from the `.ts`/`.js` files (except the push
  *    script itself) and every local step their pipelines use. A step naming an environment by string that isn't
  *    collected must already exist on the server; that's checked with one
@@ -122,7 +131,7 @@ export async function pushFromDirectory(
   const clientOptions = { fetch: opts.fetch };
   const git = pushGitBody(opts.git ?? readGitInfo(dir));
 
-  const { steps, environments, concurrencyGroups } =
+  const { steps, environments, concurrencyGroups, connectors } =
     await collectDefinitionsFromDirectory(dir);
   const built = collectBuiltDocuments(dir);
   const documents = built.filter((file) => file.kind === "pipeline");
@@ -135,7 +144,7 @@ export async function pushFromDirectory(
     );
 
   log(
-    `Found ${String(environments.length)} environment(s), ${String(concurrencyGroups.length)} concurrency group(s), ${String(steps.length)} step(s), ${String(documents.length)} pipeline document(s) and ${String(automations.length)} automation document(s).`,
+    `Found ${String(environments.length)} environment(s), ${String(concurrencyGroups.length)} concurrency group(s), ${String(connectors.length)} connector(s), ${String(steps.length)} step(s), ${String(documents.length)} pipeline document(s) and ${String(automations.length)} automation document(s).`,
   );
 
   assertValidDefinitionSpecs(steps);
@@ -172,6 +181,13 @@ export async function pushFromDirectory(
       createConcurrencyGroupsClient(opts.baseUrl, clientOptions),
       log,
     );
+
+  const publishedConnectors = await publishProjectConnectors(
+    connectors,
+    opts.projectId,
+    createProjectConnectorsClient(opts.baseUrl, clientOptions),
+    opts.logConnectors === false ? null : log,
+  );
 
   const stepsClient = createStepDefinitionsClient(opts.baseUrl, clientOptions);
   for (const spec of steps) {
@@ -239,6 +255,7 @@ export async function pushFromDirectory(
     unchangedEnvironments,
     publishedConcurrencyGroups,
     unchangedConcurrencyGroups,
+    ...publishedConnectors,
     pushedSteps: steps.length,
     publishedPipelines,
     unchangedPipelines,
@@ -322,68 +339,6 @@ async function publishEnvironment(
       ].join("\n"),
       { cause: error },
     );
-  }
-}
-
-/**
- * Upserts each group whose settings differ from the server's. Lists the
- * server's named groups once, and only when there is a group to push.
- */
-async function publishConcurrencyGroups(
-  groups: readonly CollectedConcurrencyGroup[],
-  projectId: string,
-  client: ConcurrencyGroupsClient,
-  log: (msg: string) => void,
-): Promise<{
-  publishedConcurrencyGroups: string[];
-  unchangedConcurrencyGroups: string[];
-}> {
-  const publishedConcurrencyGroups: string[] = [];
-  const unchangedConcurrencyGroups: string[] = [];
-  if (groups.length === 0) {
-    return { publishedConcurrencyGroups, unchangedConcurrencyGroups };
-  }
-  const onServer = new Map(
-    (
-      await withConcurrencyGroupError("Could not list concurrency groups", () =>
-        client.listByProjectId(projectId),
-      )
-    ).map((group) => [group.name, group]),
-  );
-  for (const { key, content, sourceFile } of groups) {
-    const current = onServer.get(key);
-    const unchanged =
-      current !== undefined &&
-      current.per === content.per &&
-      current.max === content.max &&
-      current.waiting === content.waiting &&
-      current.description === (content.description ?? null);
-    if (!unchanged) {
-      await withConcurrencyGroupError(
-        `Could not publish concurrency group "${key}" (${sourceFile})`,
-        () => client.upsert(projectId, key, content),
-      );
-    }
-    log(
-      `✓ concurrency group ${key} → ${unchanged ? "unchanged" : "published"} (${sourceFile})`,
-    );
-    (unchanged ? unchangedConcurrencyGroups : publishedConcurrencyGroups).push(
-      key,
-    );
-  }
-  return { publishedConcurrencyGroups, unchangedConcurrencyGroups };
-}
-
-/** Rethrows an API rejection with `context` in front of the server's message. */
-async function withConcurrencyGroupError<T>(
-  context: string,
-  request: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await request();
-  } catch (error) {
-    if (!(error instanceof ConcurrencyGroupsApiError)) throw error;
-    throw new Error(`${context}: ${error.message}`, { cause: error });
   }
 }
 

@@ -63,7 +63,7 @@ _Avoid_: run number, continuation (a later turn is a turn, not a continuation)
 
 **Environment**:
 The runtime and variables a Task run uses. A step can name a shared environment or define one inline; omitted settings use their defaults. It has no branch (see **Base branch**).
-It is the machine; access is the step's: the step's `repo` and `mcps` decide what it may read, write and call, and the worker decides how the run is isolated. See `docs/adr/0038-environments-are-machines.md`.
+It is the machine; access is the step's: the step's `repo` and `connectors` decide what it may read, write and call, and the worker decides how the run is isolated. See `docs/adr/0038-environments-are-machines.md`.
 _Avoid_: instance, profile, sandbox
 
 **Named environment**:
@@ -99,7 +99,7 @@ A named environment chosen in place of a step's own (named or inline) or the rep
 _Avoid_: environment swap
 
 **Environment selection**:
-What a person chooses about a new Task's environment: today only an **Environment override**. It used to also add extra connectors, which were removed; a step mounts a connector's handle from `@scarn/sdk/connectors` in its `mcps` instead.
+What a person chooses about a new Task's environment: today only an **Environment override**. It used to also add extra connectors, which were removed; a step mounts a connector from `@scarn/sdk/connectors` in its `connectors` instead.
 
 **Runtime**:
 Where a Task run executes: a repo devcontainer, a managed runtime, an OCI image or the worker's host. Every runtime runs against a fresh clone of the repo.
@@ -122,27 +122,31 @@ One **Sendable secret**'s value sent to one worker for one run, recorded in the 
 _Avoid_: reveal (that's the server-side read), secret fetch
 
 **Connector**:
-A catalog entry for a service, such as `datadog` or `jira`: its id, label, **Sign-in methods**, **Connector options** and, when the service has one, its MCP server and tool catalog. A connector with an MCP server exports a ready-made MCP handle from `@scarn/sdk/connectors`, mounted like any handle the user defines; one without still gets connected the same way, and library code uses its connection. See `docs/adr/0032-steps-declare-repo-and-mcp-handles.md` and `docs/adr/0035-connections-sign-in-and-lending.md`. Environments no longer turn connectors on by id; a stored environment that did reads without them and logs a warning naming the import that replaces them.
-_Avoid_: integration (that's a project's link to an outside service, such as an issue tracker or Slack), first-party handle (say the connector's handle), MCP connector, preset (that's core's server-only half of a service)
+Anything a step can reach, defined with `defineConnector`: a catalog connector (`@scarn/sdk/connectors`, such as `datadog` or `jira`) or a **Project connector**. It holds its id, label, **Sign-in methods** (under `auth`), **Connector options** and, when it has one, its **Backend**, health checks and tool catalog. A step mounts the connector itself in `connectors`; a code step calls it as `context.connectors.<key>`. A connector without a backend can't be mounted, but still gets connected the same way, and library code uses its connection. It's the unit of tool access: a step gets tools only through the connectors it mounts and Scarn's own work-item tools. Proposed in `docs/adr/0041-connectors-replace-define-mcp.md`; see also `docs/adr/0035-connections-sign-in-and-lending.md`. Environments no longer turn connectors on by id; a stored environment that did reads without them and logs a warning naming the import that replaces them.
+_Avoid_: MCP handle, MCP server (MCP is the protocol underneath, not the name), integration (that's a project's link to an outside service, such as an issue tracker or Slack), MCP connector, preset (that's core's server-only half of a service)
+
+**Backend**:
+What serves a connector, set in its `backend` field: a remote, local or ref MCP server (`Mcp.remote`, `Mcp.local`, `Mcp.ref`), or an HTTP API the relay serves as MCP (`Http.api`). Values it reads from the environment are written inline with `Env.*`. Proposed in `docs/adr/0041-connectors-replace-define-mcp.md`.
+_Avoid_: server (for the HTTP kind), source
+
+**Project connector**:
+A connector a project's builder files define, pushed with its pipelines and stored per project. A person with `settings:write` connects it; a push that changes its URL, `auth` headers, fields or OAuth settings moves its connection to `reconnect_required` until they approve again. One that no pushed file contains any more is kept as "No longer in code". Its id can't be a catalog connector's. Proposed in `docs/adr/0041-connectors-replace-define-mcp.md`.
+_Avoid_: custom connector (that's a database-only custom connection), user connector
 
 **Connector option**:
 A setting a connector declares with a fixed list of choices and a default, such as Datadog's site, that picks its server URL (`https://mcp.{site}/v1/mcp`). A connection stores the choice it made; changing it replaces the credential like switching method. Options never change the tool catalog. Proposed in `docs/adr/0035-connections-sign-in-and-lending.md`.
 _Avoid_: region, variant, connector setting
 
-**MCP handle**:
-What `defineMcp` returns: one MCP server with its auth, variables, health checks and, after `withTools`, its tool catalog. A step mounts it in `mcps`; the same handle serves agent steps, code steps and MCP tool steps. It's the unit of tool access: a step gets tools only through the handles it mounts and Scarn's own work-item tools.
-_Avoid_: tool source, connector (that's a catalog entry for a service, which may export a handle), MCP config (that's OpenCode's)
-
 **Tool allowlist**:
-The tools a step may call on one handle, set with `.allow(...)`. Calls to any other tool are refused. A handle without one exposes every tool. Proposed in `docs/adr/0032-steps-declare-repo-and-mcp-handles.md`.
+The tools a step may call on one connector, set with `.allow(...)`. Calls to any other tool are refused. A connector without one exposes every tool. Proposed in `docs/adr/0032-steps-declare-repo-and-mcp-handles.md`.
 _Avoid_: tool filter, permissions (those are a project's), scopes (those are OAuth's)
 
 **Connector catalog**:
-The fixed list of connectors Scarn ships in code, in `@scarn/sdk/connectors` (`listConnectors()`), shared by the SDK, the API, the CLI, the worker and the web app. It holds every service, with or without an MCP server. See `docs/adr/0032-steps-declare-repo-and-mcp-handles.md` and `docs/adr/0035-connections-sign-in-and-lending.md`.
+The connectors Scarn ships in code, in `@scarn/sdk/connectors` (`listConnectors()`), shared by the SDK, the API, the CLI, the worker and the web app. It holds every service, with or without a backend. It isn't the whole list a project sees: a project may add its own (**Project connector**), whose ids can't be a catalog id. See `docs/adr/0041-connectors-replace-define-mcp.md`, `docs/adr/0032-steps-declare-repo-and-mcp-handles.md` and `docs/adr/0035-connections-sign-in-and-lending.md`.
 _Avoid_: marketplace, registry, MCP catalog
 
 **Extra connector** (retired):
-A catalog connector once added to one Task on top of its environment's. Removed: mount the connector's handle (`import { datadog } from "@scarn/sdk/connectors"`) in the step's `mcps`, or connect it to the project. A Task stored with some runs without them and logs a warning.
+A catalog connector once added to one Task on top of its environment's. Removed: mount the connector (`import { datadog } from "@scarn/sdk/connectors"`) in the step's `connectors`, or connect it to the project. A Task stored with some runs without them and logs a warning.
 _Avoid_: ad-hoc connector
 
 **Startup gate**:
@@ -156,7 +160,7 @@ A project's link to a hosted MCP server that a project admin authorized through 
 _Avoid_: project secret, OAuth secret, secret kind (a managed connection isn't a project secret: it has no name, no value anyone can read and isn't delivered to runs), integration (that's a project's link to an issue tracker or a chat workspace), connector (that's a catalog entry for a service)
 
 **Sign-in method**:
-How a managed connection authenticates to its server: `oauth` (a grant) or `apiKey` (a **Key connection**); a connector that needs no sign-in lists `none`. A connector lists the methods it accepts under its own method ids, possibly several `apiKey` ones (Datadog's access token, or its API and application key pair); a connection uses exactly one. Proposed in `docs/adr/0035-connections-sign-in-and-lending.md`.
+How a managed connection authenticates to its server: `oauth` (a grant) or `apiKey` (a **Key connection**). A connector lists the methods it accepts under `auth`, keyed by its own method ids, possibly several `apiKey` ones (Datadog's access token, or its API and application key pair); a connection uses exactly one. A connector that needs no sign-in omits `auth`. Proposed in `docs/adr/0035-connections-sign-in-and-lending.md`, amended by `docs/adr/0041-connectors-replace-define-mcp.md`.
 _Avoid_: auth type, credential type
 
 **Key connection**:
@@ -171,9 +175,9 @@ _Avoid_: personal connection, user connection (that's a later per-user choice at
 A user letting a project's connection use their account connection or user secret. The project never sees the credential; the lender can take it back, and it ends when they leave the project. Lending, taking back and replacing each move the connection's generation.
 _Avoid_: sharing, delegation (that's acting on someone's behalf at run time), borrowing
 
-**Machine override**:
-A machine using its own key for a key connection: when every field's variable is in its `.scarn/.env`, the worker calls the server directly instead of through the relay. The machine reports which overrides it can serve, never the values.
-_Avoid_: local connection, worker credential
+**Machine key**:
+A worker's own value for every field of one `apiKey` method (each field's `env`, set in its `.scarn/.env`), used instead of the project connection: the worker calls the server directly instead of through the relay. The first matching method in `auth` order wins. The machine reports which machine keys it can serve, never the values. The code still calls it a machine override. Proposed in `docs/adr/0041-connectors-replace-define-mcp.md`.
+_Avoid_: machine override (in user-facing text), local connection, worker credential
 
 **Grant**:
 The tokens, identity and granted scopes a provider issued to a managed connection, stored encrypted. The connection's active grant is the one it uses; it is replaced only when someone confirms a candidate grant, and deleted on disconnect.
@@ -230,11 +234,11 @@ A step of kind `mcp_tool` that calls one tool on one MCP server, with no LLM. Th
 _Avoid_: tool call step, MCP step, direct call, agentless agent step
 
 **Tool catalog**:
-A server's tool names plus their input and output schemas, generated by `scarn mcp pull` as `<server>Tools`. It has no server: how to connect stays in the user's own `defineMcp`, and one catalog can be bound to several servers.
+A server's tool names plus their input and output schemas, generated by `scarn mcp pull` as `<server>Tools`. It has no server: how to connect stays in the user's own `defineConnector`, and one catalog can be bound to several connectors.
 _Avoid_: tool manifest, server bindings, generated MCP (it holds no connection config)
 
 **Tool reference**:
-One catalog entry bound to a server handle with `.withTools(catalog)`, such as `notion.tools.search`. Its `.step()` makes an MCP tool step.
+One catalog entry bound to a connector through its `tools`, such as `notion.tools.search`. Its `.step()` makes an MCP tool step.
 _Avoid_: tool handle, bound tool, tool binding
 
 **Tool lock**:
@@ -254,7 +258,7 @@ The built-in result of an MCP tool step whose tool has no output schema: `{ cont
 _Avoid_: raw result, text result, tool output (that's a tool's declared output schema)
 
 **MCP bridge**:
-The per-run HTTP server the worker opens for a `code` step that declares `mcps`, so the step's `fn` can call tools on those servers through `context.mcp`. It listens on `host.docker.internal:<port>` behind a per-run bearer token, accepts calls only for the step's own servers, and makes each call with the worker's own MCP client, so server secrets never enter the container. It's not the managed MCP relay: the relay is Scarn's API route that forwards calls to a managed connection's provider using a relay capability; the bridge lives on the worker, and a bridged call to a managed server still goes on through the relay. See `docs/adr/0016-mcp-calls-from-code-steps.md`.
+The per-run HTTP server the worker opens for a `code` step that mounts `connectors`, so the step's `fn` can call tools on those servers through `context.connectors`. It listens on `host.docker.internal:<port>` behind a per-run bearer token, accepts calls only for the step's own servers, and makes each call with the worker's own MCP client, so server secrets never enter the container. It's not the managed MCP relay: the relay is Scarn's API route that forwards calls to a managed connection's provider using a relay capability; the bridge lives on the worker, and a bridged call to a managed server still goes on through the relay. See `docs/adr/0016-mcp-calls-from-code-steps.md`.
 _Avoid_: relay, MCP relay, MCP proxy, MCP gateway
 
 ### Branches

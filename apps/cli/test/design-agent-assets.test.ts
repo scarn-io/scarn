@@ -180,8 +180,8 @@ describe("MCP tool steps in the prompt", () => {
     for (const needle of [
       "lock.catalogFile",
       "lock.drift",
-      ".withTools(",
-      ".disableAllChecks().withTools(",
+      "tools: githubTools,",
+      "use `.disableAllChecks()` for tool steps",
       "Truthiness and `===` are not caught",
       "Never branch on `input` or `env`",
       "{ content: ContentBlock[], structuredContent: object | null }",
@@ -243,13 +243,19 @@ describe("composed prompt size", () => {
   // without a work item (§2's `input`, §3's `run.input`, §5's pipeline
   // targets on rules and schedules) to ~119,700, and a decision before every
   // side effect (phase 6, §1's `repo`, §4's decisions, §7 and the template's
-  // read-only steps) to ~122,200
+  // read-only steps) to ~122,200, and connectors replacing `defineMcp` (§1's
+  // "Connectors" with an `id`, `label`, `description` and `backend` per
+  // example, and `connectors.ts` snippets) to ~125,100, and "Migrating old
+  // MCP code" (rewriting `defineMcp`, `mcps` and `{env:}` placeholders into
+  // connectors and inline `Env.*`) to ~127,500, and `Env.secret` for
+  // credentials with `Auth.apiKey` for remote sign-in and project connectors
+  // (§1's "Connectors" and "Secrets") to ~130,000
   // — the lower bound is set just under the current value so any further
   // growth is a deliberate decision rather than a drift.
   test("stays within the expected envelope", () => {
     const length = buildPipelineDesignerPrompt().length;
-    expect(length).toBeGreaterThan(121_900);
-    expect(length).toBeLessThan(123_200);
+    expect(length).toBeGreaterThan(129_700);
+    expect(length).toBeLessThan(131_000);
   });
 
   test("survives a round trip through the injected TUI config", () => {

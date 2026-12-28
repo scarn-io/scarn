@@ -42,12 +42,12 @@ export const environmentRuntimeSchema = environmentRuntimeReadSchema;
 
 /** Why an environment written with `connectors` is rejected, and what replaces it. */
 export const ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE =
-  'environments have no connectors any more: mount the connector in the step\'s `mcps` (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the project';
+  'environments have no connectors any more: mount the connector in the step\'s `connectors` (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the project';
 
 /**
  * Explains fields environments no longer have: no branch (the step's repo
  * `baseBranch` picks the code) and no connectors (a step mounts a
- * connector's handle from `@scarn/sdk/connectors` in its `mcps`).
+ * connector from `@scarn/sdk/connectors` in its `connectors`).
  */
 export const rejectRemovedEnvironmentFields: z.core.$ZodErrorMap = (issue) => {
   if (issue.code !== "unrecognized_keys") return undefined;

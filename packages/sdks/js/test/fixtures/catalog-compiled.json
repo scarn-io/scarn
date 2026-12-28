@@ -1,0 +1,776 @@
+{
+  "airtable": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.airtable.com/mcp",
+        "auth": {
+          "connection": "airtable"
+        },
+        "machineKeys": [
+          {
+            "method": "token",
+            "url": "https://mcp.airtable.com/mcp",
+            "headers": {
+              "Authorization": "Bearer {token}"
+            },
+            "envNames": {
+              "token": "AIRTABLE_PAT"
+            }
+          }
+        ]
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "airtable": {
+          "type": "remote",
+          "url": "https://mcp.airtable.com/mcp",
+          "auth": {
+            "connection": "airtable"
+          },
+          "machineKeys": [
+            {
+              "method": "token",
+              "url": "https://mcp.airtable.com/mcp",
+              "headers": {
+                "Authorization": "Bearer {token}"
+              },
+              "envNames": {
+                "token": "AIRTABLE_PAT"
+              }
+            }
+          ]
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "atlassian": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.atlassian.com/v2/mcp",
+        "auth": {
+          "connection": "atlassian"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "atlassian": {
+          "type": "remote",
+          "url": "https://mcp.atlassian.com/v2/mcp",
+          "auth": {
+            "connection": "atlassian"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "cloudflare-observability": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://observability.mcp.cloudflare.com/mcp",
+        "auth": {
+          "connection": "cloudflare-observability"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "cloudflare-observability": {
+          "type": "remote",
+          "url": "https://observability.mcp.cloudflare.com/mcp",
+          "auth": {
+            "connection": "cloudflare-observability"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "datadog": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.datadoghq.com/v1/mcp",
+        "auth": {
+          "connection": "datadog"
+        },
+        "machineKeys": [
+          {
+            "method": "token",
+            "url": "https://mcp.{site}/v1/mcp",
+            "headers": {
+              "Authorization": "Bearer {token}"
+            },
+            "envNames": {
+              "token": "DD_ACCESS_TOKEN"
+            },
+            "options": {
+              "site": {
+                "env": "DD_SITE",
+                "default": "datadoghq.com",
+                "choices": [
+                  "datadoghq.com",
+                  "us3.datadoghq.com",
+                  "us5.datadoghq.com",
+                  "datadoghq.eu",
+                  "ap1.datadoghq.com",
+                  "ap2.datadoghq.com",
+                  "uk1.datadoghq.com"
+                ]
+              }
+            }
+          },
+          {
+            "method": "keys",
+            "url": "https://mcp.{site}/v1/mcp",
+            "headers": {
+              "DD-API-KEY": "{apiKey}",
+              "DD-APPLICATION-KEY": "{appKey}"
+            },
+            "envNames": {
+              "apiKey": "DD_API_KEY",
+              "appKey": "DD_APPLICATION_KEY"
+            },
+            "options": {
+              "site": {
+                "env": "DD_SITE",
+                "default": "datadoghq.com",
+                "choices": [
+                  "datadoghq.com",
+                  "us3.datadoghq.com",
+                  "us5.datadoghq.com",
+                  "datadoghq.eu",
+                  "ap1.datadoghq.com",
+                  "ap2.datadoghq.com",
+                  "uk1.datadoghq.com"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "datadog": {
+          "type": "remote",
+          "url": "https://mcp.datadoghq.com/v1/mcp",
+          "auth": {
+            "connection": "datadog"
+          },
+          "machineKeys": [
+            {
+              "method": "token",
+              "url": "https://mcp.{site}/v1/mcp",
+              "headers": {
+                "Authorization": "Bearer {token}"
+              },
+              "envNames": {
+                "token": "DD_ACCESS_TOKEN"
+              },
+              "options": {
+                "site": {
+                  "env": "DD_SITE",
+                  "default": "datadoghq.com",
+                  "choices": [
+                    "datadoghq.com",
+                    "us3.datadoghq.com",
+                    "us5.datadoghq.com",
+                    "datadoghq.eu",
+                    "ap1.datadoghq.com",
+                    "ap2.datadoghq.com",
+                    "uk1.datadoghq.com"
+                  ]
+                }
+              }
+            },
+            {
+              "method": "keys",
+              "url": "https://mcp.{site}/v1/mcp",
+              "headers": {
+                "DD-API-KEY": "{apiKey}",
+                "DD-APPLICATION-KEY": "{appKey}"
+              },
+              "envNames": {
+                "apiKey": "DD_API_KEY",
+                "appKey": "DD_APPLICATION_KEY"
+              },
+              "options": {
+                "site": {
+                  "env": "DD_SITE",
+                  "default": "datadoghq.com",
+                  "choices": [
+                    "datadoghq.com",
+                    "us3.datadoghq.com",
+                    "us5.datadoghq.com",
+                    "datadoghq.eu",
+                    "ap1.datadoghq.com",
+                    "ap2.datadoghq.com",
+                    "uk1.datadoghq.com"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "discord": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://discord.com/api/v10",
+        "auth": {
+          "connection": "discord"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "discord": {
+          "type": "remote",
+          "url": "https://discord.com/api/v10",
+          "auth": {
+            "connection": "discord"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "github": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "auth": {
+          "connection": "github"
+        },
+        "machineKeys": [
+          {
+            "method": "token",
+            "url": "https://api.githubcopilot.com/mcp/",
+            "headers": {
+              "Authorization": "Bearer {token}"
+            },
+            "envNames": {
+              "token": "GITHUB_PERSONAL_ACCESS_TOKEN"
+            }
+          }
+        ]
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "github": {
+          "type": "remote",
+          "url": "https://api.githubcopilot.com/mcp/",
+          "auth": {
+            "connection": "github"
+          },
+          "machineKeys": [
+            {
+              "method": "token",
+              "url": "https://api.githubcopilot.com/mcp/",
+              "headers": {
+                "Authorization": "Bearer {token}"
+              },
+              "envNames": {
+                "token": "GITHUB_PERSONAL_ACCESS_TOKEN"
+              }
+            }
+          ]
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "gitlab": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://gitlab.com/api/v4/mcp",
+        "auth": {
+          "connection": "gitlab"
+        },
+        "machineKeys": [
+          {
+            "method": "token",
+            "url": "https://gitlab.com/api/v4/mcp",
+            "headers": {
+              "Authorization": "Bearer {token}"
+            },
+            "envNames": {
+              "token": "GITLAB_PERSONAL_ACCESS_TOKEN"
+            }
+          }
+        ]
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "gitlab": {
+          "type": "remote",
+          "url": "https://gitlab.com/api/v4/mcp",
+          "auth": {
+            "connection": "gitlab"
+          },
+          "machineKeys": [
+            {
+              "method": "token",
+              "url": "https://gitlab.com/api/v4/mcp",
+              "headers": {
+                "Authorization": "Bearer {token}"
+              },
+              "envNames": {
+                "token": "GITLAB_PERSONAL_ACCESS_TOKEN"
+              }
+            }
+          ]
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "google-docs": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://docsmcp.googleapis.com/mcp/v1self",
+        "auth": {
+          "connection": "google-docs"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "google-docs": {
+          "type": "remote",
+          "url": "https://docsmcp.googleapis.com/mcp/v1self",
+          "auth": {
+            "connection": "google-docs"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "google-sheets": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://sheetsmcp.googleapis.com/mcp/v1self",
+        "auth": {
+          "connection": "google-sheets"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "google-sheets": {
+          "type": "remote",
+          "url": "https://sheetsmcp.googleapis.com/mcp/v1self",
+          "auth": {
+            "connection": "google-sheets"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "google-slides": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://slidesmcp.googleapis.com/mcp/v1self",
+        "auth": {
+          "connection": "google-slides"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "google-slides": {
+          "type": "remote",
+          "url": "https://slidesmcp.googleapis.com/mcp/v1self",
+          "auth": {
+            "connection": "google-slides"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "grafana": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.grafana.com/mcp",
+        "auth": {
+          "connection": "grafana"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "grafana": {
+          "type": "remote",
+          "url": "https://mcp.grafana.com/mcp",
+          "auth": {
+            "connection": "grafana"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "healthchecks": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://healthchecks.io/api/v3",
+        "auth": {
+          "connection": "healthchecks"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "healthchecks": {
+          "type": "remote",
+          "url": "https://healthchecks.io/api/v3",
+          "auth": {
+            "connection": "healthchecks"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "linear": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.linear.app/mcp",
+        "auth": {
+          "connection": "linear"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "linear": {
+          "type": "remote",
+          "url": "https://mcp.linear.app/mcp",
+          "auth": {
+            "connection": "linear"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "neon": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.neon.tech/mcp",
+        "auth": {
+          "connection": "neon"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "neon": {
+          "type": "remote",
+          "url": "https://mcp.neon.tech/mcp",
+          "auth": {
+            "connection": "neon"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "netlify": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://netlify-mcp.netlify.app/mcp",
+        "auth": {
+          "connection": "netlify"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "netlify": {
+          "type": "remote",
+          "url": "https://netlify-mcp.netlify.app/mcp",
+          "auth": {
+            "connection": "netlify"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "notion": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.notion.com/mcp",
+        "auth": {
+          "connection": "notion"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "notion": {
+          "type": "remote",
+          "url": "https://mcp.notion.com/mcp",
+          "auth": {
+            "connection": "notion"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "pagerduty": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.pagerduty.com/mcp",
+        "auth": {
+          "connection": "pagerduty"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "pagerduty": {
+          "type": "remote",
+          "url": "https://mcp.pagerduty.com/mcp",
+          "auth": {
+            "connection": "pagerduty"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "playwright": {
+    "connector": {
+      "server": {
+        "type": "local",
+        "command": ["npx", "-y", "@playwright/mcp@0.0.68", "--headless"]
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "playwright": {
+          "type": "local",
+          "command": ["npx", "-y", "@playwright/mcp@0.0.68", "--headless"]
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "posthog": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.posthog.com/mcp",
+        "auth": {
+          "connection": "posthog"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "posthog": {
+          "type": "remote",
+          "url": "https://mcp.posthog.com/mcp",
+          "auth": {
+            "connection": "posthog"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "sentry": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.sentry.dev/mcp",
+        "auth": {
+          "connection": "sentry"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "sentry": {
+          "type": "remote",
+          "url": "https://mcp.sentry.dev/mcp",
+          "auth": {
+            "connection": "sentry"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "slack": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.slack.com/mcp",
+        "auth": {
+          "connection": "slack"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "slack": {
+          "type": "remote",
+          "url": "https://mcp.slack.com/mcp",
+          "auth": {
+            "connection": "slack"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "stripe": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.stripe.com",
+        "auth": {
+          "connection": "stripe"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "stripe": {
+          "type": "remote",
+          "url": "https://mcp.stripe.com",
+          "auth": {
+            "connection": "stripe"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "supabase": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.supabase.com/mcp",
+        "auth": {
+          "connection": "supabase"
+        },
+        "machineKeys": [
+          {
+            "method": "token",
+            "url": "https://mcp.supabase.com/mcp",
+            "headers": {
+              "Authorization": "Bearer {token}"
+            },
+            "envNames": {
+              "token": "SUPABASE_ACCESS_TOKEN"
+            }
+          }
+        ]
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "supabase": {
+          "type": "remote",
+          "url": "https://mcp.supabase.com/mcp",
+          "auth": {
+            "connection": "supabase"
+          },
+          "machineKeys": [
+            {
+              "method": "token",
+              "url": "https://mcp.supabase.com/mcp",
+              "headers": {
+                "Authorization": "Bearer {token}"
+              },
+              "envNames": {
+                "token": "SUPABASE_ACCESS_TOKEN"
+              }
+            }
+          ]
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "vercel": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://mcp.vercel.com",
+        "auth": {
+          "connection": "vercel"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "vercel": {
+          "type": "remote",
+          "url": "https://mcp.vercel.com",
+          "auth": {
+            "connection": "vercel"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  }
+}

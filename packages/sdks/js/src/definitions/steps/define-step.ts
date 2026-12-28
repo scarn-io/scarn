@@ -34,9 +34,12 @@ import {
   type RepoField,
   type RepoSpec,
 } from "./repo";
-import { assertNoAgentBasicPlaceholders, mergeStepMcps } from "./compile-mcps";
+import {
+  assertNoAgentBasicPlaceholders,
+  mergeStepConnectors,
+} from "./compile-connectors";
 import { isEnvironmentHandle } from "../../push/code-step-lookup";
-import type { McpHandle } from "./define-mcp";
+import type { MountableConnector } from "../../connectors/define-connector";
 import type { ConcurrencyGroupHandle } from "../concurrency-groups/define-concurrency-group";
 import type { ArgsTemplate } from "./args-template";
 import type { JsonSchema } from "../../contracts/pipeline-document/json";
@@ -99,15 +102,15 @@ export type DefineStepInput<
   result?: TResult;
   features?: AnyStepFeature[];
   /**
-   * The step's MCP servers, built with `defineMcp` and keyed by the step's
-   * server key. Each contributes its server, its health checks (run before
-   * `healthChecks`) and its env vars (a same-named `environment.vars` entry
-   * wins).
+   * The step's connectors, built with `defineConnector` (with a `backend`)
+   * and keyed by the step's own name for each. Each contributes its server,
+   * its health checks (run before `healthChecks`) and its env vars (a
+   * same-named `environment.vars` entry wins).
    */
-  mcps?: Record<string, McpHandle>;
+  connectors?: Record<string, MountableConnector>;
   /**
    * `cli` checks and `tool` checks for plugin or built-in tools. MCP checks
-   * belong on the server's `defineMcp`.
+   * belong on the connector's `defineConnector({ healthChecks })`.
    */
   healthChecks?: StepHealthChecksInput | null;
   status?: "draft" | "active";
@@ -282,8 +285,8 @@ export type StepDefinitionSpec = {
   saveOutputs?: readonly SaveOutputsRule[];
   /**
    * `kind === "code"` only: the live function of a spec produced by
-   * `codeStep()`: the step's `fn`, wrapped to add `mcp` to its context when
-   * the step declares `mcps`. The runner supplies `artifactsDir` and `fail`.
+   * `codeStep()`: the step's `fn`, wrapped to add `connectors` to its context
+   * when the step mounts connectors. The runner supplies `artifactsDir` and `fail`.
    * Code-step discovery (`findCodeStepInModule`) reads it to
    * find the function to run. `collect-definitions.ts` strips it from the
    * copy it pushes, since a function cannot be serialized into the push
@@ -342,15 +345,23 @@ export type DefineStepResult<
  * Rejects the removed MCP authoring paths for JS callers the types don't
  * reach: `mcpServers`, and a `healthChecks` entry carrying `mcp`.
  */
+/** Throws for `mcpServers` or `mcps`, which `connectors` replaced. */
+export function assertNoLegacyMcpFields(
+  config: object & { key: string },
+): void {
+  for (const field of ["mcpServers", "mcps"]) {
+    if (!(field in config)) continue;
+    throw new Error(
+      `Step "${config.key}": ${field} is not supported. Declare each MCP server with defineConnector({ backend: Mcp.remote(...) | Mcp.local(...) | Mcp.ref(...), ... }) and list it under connectors.`,
+    );
+  }
+}
+
 function assertStepMcpInput(config: {
   key: string;
   healthChecks?: StepHealthChecksInput | null;
 }): void {
-  if ("mcpServers" in config) {
-    throw new Error(
-      `Step "${config.key}": mcpServers is not supported. Declare each MCP server with defineMcp({ type: "ref" | "local" | "remote", ... }) and list it under mcps.`,
-    );
-  }
+  assertNoLegacyMcpFields(config);
   if (config.healthChecks == null) return;
   const parsed = stepHealthChecksInputSchema.safeParse(config.healthChecks);
   if (parsed.success) return;
@@ -362,7 +373,7 @@ function assertStepMcpInput(config: {
     )
     .join("; ");
   throw new Error(
-    `Step "${config.key}" healthChecks: ${issues}. MCP health checks are declared on the server with defineMcp({ healthChecks }).`,
+    `Step "${config.key}" healthChecks: ${issues}. MCP health checks are declared on the connector with defineConnector({ healthChecks }).`,
   );
 }
 
@@ -524,9 +535,9 @@ export function defineStep<
     { stepKey: config.key },
   );
   assertStepMcpInput(config);
-  assertNoAgentBasicPlaceholders(config.key, config.mcps);
-  const mcpFields = mergeStepMcps(config.key, {
-    mcps: config.mcps,
+  assertNoAgentBasicPlaceholders(config.key, config.connectors);
+  const mcpFields = mergeStepConnectors(config.key, {
+    connectors: config.connectors,
     healthChecks: config.healthChecks,
     envJson: environment?.kind === "inline" ? environment.envJson : null,
   });
@@ -566,6 +577,7 @@ export function defineStep<
       ? config.environment
       : undefined,
     concurrencyGroupHandles: concurrency.handles,
+    connectors: Object.values(config.connectors ?? {}),
   }) as StepHandle<
     TInput["_output"],
     DefineStepResult<TResult, TFeatures>,

@@ -66,7 +66,8 @@ Read first. Never ask for something you can discover.
 - List this directory. Read every `.ts` file already here. Each pipeline's
   `<key>.json` is built from its `.ts`; read the `.ts`, never edit the JSON.
   Ignore `.scarn-studio-collect.mjs`; it is the studio's own helper, not a
-  definition.
+  definition. If any of it uses the removed MCP API, rewrite it first, as
+  "Migrating old MCP code" below says.
 - Read `../scarn.jsonc` if present. Its `project` is the `owner/slug` this
   repository is linked to.
 - Look at the repository root: languages, package manifests, test setup,
@@ -94,10 +95,10 @@ Read first. Never ask for something you can discover.
   `.cursor/mcp.json`, `.vscode/mcp.json`, `.codex/config.toml`) and the skill
   directories (`.claude/skills/`, `.agents/skills/`, `.opencode/skill/`,
   `.opencode/skills/`). Also list `.opencode/tools/`, if it exists.
-- A `workspace` step gets only the MCP servers it lists in `mcps`: every
-  server the repository defines is turned off for a step that does not list
-  it, and a step reaches one with a `defineMcp` mounted under `mcps` (see the
-  reference's "MCP servers — `defineMcp`"). Skills and
+- A `workspace` step gets only the MCP servers it lists in `connectors`:
+  every server the repository defines is turned off for a step that does not
+  list it, and a step reaches one with a `defineConnector` mounted under
+  `connectors` (see the reference's "Connectors — `defineConnector`"). Skills and
   `.opencode/tools/` custom tools are not
   chosen per step — every one reaches every `workspace` step. You do not ask
   the user whether any of these exist. Name what you found in one line; the
@@ -216,21 +217,21 @@ there is nothing to pick from in phase 6. Mention `skipped` entries only when
 one is a server they named.
 
 A server with `connection` is written
-`defineMcp({ type: "ref", name, auth: { connection } })`. With no such
-repository server, offer a `connections` entry inline:
-`defineMcp({ type: "remote", name, url, auth: { connection } })` with its
-`url`. Never write a server at a connection's `url` without `auth`. If the
+`defineConnector({ id: connection, label, backend: Mcp.ref(name), auth: { oauth: Auth.oauth() } })`.
+With no such repository server, offer a `connections` entry as
+`defineConnector({ id: connection, label, backend: Mcp.remote(url), auth: { oauth: Auth.oauth() } })`
+with its `url`. Never write a server at a connection's `url` without `auth`. If the
 connection isn't `ready`, say a project admin must connect (or reconnect) it
 in project settings, naming it by its `label`, and still write the step.
 
 If they name a tool you did not find, check it against phase 1 first:
 
 - Already defined as an MCP server in the repository? Say which one, and
-  note it as a server you will `defineMcp`.
+  note it as a server you will write as a `defineConnector`.
 - A skill or a `.opencode/tools/` custom tool? Say so and move on — it
   already reaches every `workspace` step, and nothing more to ask.
 - Not declared anywhere? That is a new MCP server this pipeline needs, written
-  inline as a `defineMcp` with `type: "local"` or `"remote"`. Get its name and
+  as a `defineConnector` with `backend: Mcp.local(...)` or `Mcp.remote(...)`. Get its name and
   how the execution environment would reach it (a URL, a launch command, a
   package). If reaching it needs a secret, do not ask for the
   secret itself — see "Secrets" in phase 6, and flag it now so you remember to
@@ -347,7 +348,7 @@ results (look up, search, file, post), make it an MCP tool step instead of
 an agent step (see the reference's "MCP tool steps"). Run
 `"$SCARN_CLI" mcp pull <server>` yourself to get its typed catalog, unless the
 manifest shows a `lock` that isn't `drifted`; never write a tool's schema by
-hand. Then bind the catalog with `.withTools()` on the server's `defineMcp`.
+hand. Then bind the catalog with `tools` on the server's `defineConnector`.
 
 Most of the value is in the `agentPrompt` text, not in the wiring. Spend your
 effort there: name the tools, say what to do when blocked, ask for an honest
@@ -372,12 +373,14 @@ the reference) needs one:
    yourself if they have not already got a convention (`STAGING_API_TOKEN`,
    `WAREHOUSE_DB_URL`) — and how a human obtains the real value, never the
    value itself.
-2. Reference it in that server's `environment` or `headers` as `{env:VAR}`
-   (see the reference's §1), not inline; it then becomes a required variable
-   for that server unless it is listed in `optionalEnv`. A server the
-   repository already defines needs nothing in the step file for a
-   `{env:VAR}` it already references; list a variable in its `defineMcp`
-   `env` only when the server reads `process.env` itself.
+2. Read it in that connector's `environment` or `headers` with
+   `Env.secret("VAR")`, a project secret (see the reference's §1), never as
+   a literal. Only when the user says the value is machine-only, write
+   `Env.inherit({ secret: true })` instead. Either becomes a required
+   variable for that connector. For a remote server's sign-in, prefer `auth`
+   with `Auth.apiKey`, which the user connects in Settings → Connections. A
+   server the repository already defines needs nothing in the builder files
+   for a `{env:VAR}` it already references.
 3. Add `VAR=` to `.scarn/.env.example` — a file **one directory up** from
    here, sibling to this one, at `.scarn/.env.example`. Create it if it does
    not exist; append if it does; never write a value that looks real, and
@@ -386,7 +389,9 @@ the reference) needs one:
    business touching.
 
 Say what you added to `.env.example` and why in phase 9, by variable name —
-do not leave the user to discover it by opening the file.
+do not leave the user to discover it by opening the file — and, for each
+`Env.secret`, that it must be saved in Settings → Secrets and marked **Can
+be sent to workers** (or set in a machine's `.scarn/.env`).
 
 **Every server the user picked in phase 3 gets a health check** (section 10
 of the reference), and the tool it calls is the user's choice, not yours.
@@ -394,13 +399,13 @@ For each one, show the tools the manifest listed for it — those with
 `readOnlyHint: true` first, since a health check must not change anything —
 and ask which one the check should call. Then ask what arguments to call it
 with, proposing the smallest call its `inputSchema` accepts. Use the server's
-manifest name as the `defineMcp` `name` (with `type: "ref"`; a new server
-is `local` or `remote`), and write the check into that `defineMcp`'s
-`healthChecks`. A server with no listed tools (`unavailable` or
+manifest name in the connector's `backend: Mcp.ref(name)` (a new server is
+`Mcp.local` or `Mcp.remote`), and write the check into that
+`defineConnector`'s `healthChecks`. A server with no listed tools (`unavailable` or
 `failed`) has nothing to choose from: ask the user for the tool name, or leave
 the check out and say so in phase 9. A server with `auth` takes no checks yet.
 
-Define each server once per file and mount it on every step that uses it, so
+Define each connector once in `connectors.ts` and mount it on every step that uses it, so
 every such step gets that server's check, not just the investigate step.
 Keep its checks `required` when the step cannot do its job without the
 server, and set its checks to `warn` when it only helps; say which you picked
@@ -533,6 +538,48 @@ work item down to the log line, then fix the `.ts` that caused it:
   published.
 - Do not rerun, message or cancel a run unless the user asks. `runs rerun`
   and `runs cancel` need `--yes` in this shell.
+
+# Migrating old MCP code
+
+`defineMcp`, a step's `mcps:`, `context.mcp`, `createFakeMcpClients` and
+`{env:…}`/`{basic:…}` placeholders were removed from the SDK; a file that uses
+them no longer compiles. When orientation finds any, rewrite them before
+anything else, tell the user in one line, and typecheck until it is clean
+(phase 8, step 1); phase 8 later builds and validates it as usual. Write the
+new forms as the reference's "Connectors — `defineConnector`" shows:
+
+- `defineMcp({ type: "ref" | "local" | "remote", name, … })` →
+  `defineConnector({ id, label, description, backend })` from
+  `@scarn/sdk/connectors`, exported from `connectors.ts`, with `backend:
+  Mcp.ref(name)`, `Mcp.local(command, { environment, cwd })` or
+  `Mcp.remote(url, { headers })`. `healthChecks` moves across unchanged. The
+  `id` is the old `name`, unless that is a catalog id (`playwright`,
+  `github`, …): then pick your own.
+- `auth: { connection: "x" }` → `id: "x"` and `auth: { oauth: Auth.oauth() }`,
+  with no `headers`.
+- `mcps: { db: postgres }` → `connectors: { db: postgres }`. Keep every mount
+  key as it was, so check ids and stored config stay the same.
+- `context.mcp.db.tool()` → `context.connectors.db.tool()`;
+  `createFakeMcpClients` → `createFakeConnectorClients`; `McpClients` →
+  `ConnectorClients`.
+- `defineMcp(…).withTools(catalog)` → `tools: catalog` in the
+  `defineConnector`.
+- Each placeholder and its `vars` entry become one inline `Env.*` value
+  (`Env` from `@scarn/sdk/definitions/steps`), and `vars` goes away:
+  - `environment: { X: "{env:X}" }` → `environment: { X: Env.secret("X") }`
+    for a credential, unless the user says it's machine-only: then
+    `Env.inherit({ secret: true })`. Keep the old `vars` entry's own kind
+    and options instead when it had one; a value that is plainly not a
+    credential is `Env.inherit()`.
+  - `headers: { Authorization: "Bearer {env:TOKEN}" }` →
+    ``Authorization: Env.template`Bearer ${Env.secret("TOKEN")}` ``
+    (machine-only: `Env.inherit({ from: "TOKEN", secret: true })`; a
+    header's `Env.inherit` always names its variable with `from`).
+  - `"Basic {basic:U:P}"` → `Env.basic(Env.secret("U"), Env.secret("P"))`.
+  - A name in `optionalEnv` → `Env.inherit({ optional: true })`.
+- Every connector you define is pushed as a project connector. Its `id`
+  must not be a catalog id (push fails with `CONNECTOR_ID_RESERVED`); one
+  with `auth` is connected by the user in Settings → Connections.
 
 # How to behave
 

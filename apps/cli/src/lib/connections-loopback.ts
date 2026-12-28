@@ -40,7 +40,12 @@ export const LOOPBACK_CALLBACK_PATH = MANAGED_CONNECTION_LOOPBACK_CALLBACK_PATH;
  * one redirect, which the CLI must listen on exactly.
  */
 export type LoopbackSignInTarget = (
-  | { kind: "connect"; preset: string; name: string }
+  | {
+      kind: "connect";
+      preset: string;
+      name: string;
+      choices?: Record<string, string>;
+    }
   | { kind: "custom"; custom: CustomConnectionStart }
   | { kind: "reconnect"; connectionId: string }
   | { kind: "http"; name: string }
@@ -126,6 +131,7 @@ function startAttempt(
         projectId,
         preset: target.preset,
         name: target.name,
+        ...(target.choices === undefined ? {} : { choices: target.choices }),
         redirectUri,
       });
     case "custom":

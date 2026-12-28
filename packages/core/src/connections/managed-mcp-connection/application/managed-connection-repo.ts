@@ -17,6 +17,15 @@ export interface ManagedConnectionRepo {
     projectId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<ManagedConnectionEntity[]>;
+  /**
+   * The project's connections created from any of these project connectors,
+   * ordered by creation.
+   */
+  listByProjectConnectorIds(
+    projectId: UuidV7,
+    projectConnectorIds: readonly UuidV7[],
+    dbExecutor?: DbExecutor,
+  ): Promise<ManagedConnectionEntity[]>;
   /** Locks the row (`FOR UPDATE`) for the rest of the transaction. */
   loadForUpdate(
     projectId: UuidV7,

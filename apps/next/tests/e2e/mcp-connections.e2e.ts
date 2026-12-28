@@ -113,7 +113,7 @@ test("an admin sees the connector catalog and Notion's connect dialog", async ({
   await datadogDialog.getByRole("button", { name: "Back", exact: true }).click();
 
   const playwright = picker.getByRole("button", { name: /Playwright Tools/u });
-  await expect(playwright).toContainText("Not available on this server");
+  await expect(playwright).toContainText("Set on each machine");
   await expect(playwright).toBeDisabled();
 
   await picker.getByRole("button", { name: /Notion Tools/u }).click();

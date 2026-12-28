@@ -13090,6 +13090,78 @@
                                 "connection"
                               ],
                               "additionalProperties": false
+                            },
+                            "machineKeys": {
+                              "maxItems": 16,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "method": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "envNames": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                    }
+                                  },
+                                  "options": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "env": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                        },
+                                        "default": {
+                                          "type": "string"
+                                        },
+                                        "choices": {
+                                          "minItems": 1,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "default",
+                                        "choices"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "method",
+                                  "url",
+                                  "headers",
+                                  "envNames"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -14940,6 +15012,78 @@
                                 "connection"
                               ],
                               "additionalProperties": false
+                            },
+                            "machineKeys": {
+                              "maxItems": 16,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "method": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "envNames": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                    }
+                                  },
+                                  "options": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "env": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                        },
+                                        "default": {
+                                          "type": "string"
+                                        },
+                                        "choices": {
+                                          "minItems": 1,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "default",
+                                        "choices"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "method",
+                                  "url",
+                                  "headers",
+                                  "envNames"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -16790,6 +16934,78 @@
                                 "connection"
                               ],
                               "additionalProperties": false
+                            },
+                            "machineKeys": {
+                              "maxItems": 16,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "method": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "envNames": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                    }
+                                  },
+                                  "options": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "env": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                        },
+                                        "default": {
+                                          "type": "string"
+                                        },
+                                        "choices": {
+                                          "minItems": 1,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "default",
+                                        "choices"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "method",
+                                  "url",
+                                  "headers",
+                                  "envNames"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -18657,6 +18873,78 @@
                                   "connection"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "machineKeys": {
+                                "maxItems": 16,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "method": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string"
+                                    },
+                                    "headers": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "envNames": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                      }
+                                    },
+                                    "options": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "object",
+                                        "properties": {
+                                          "env": {
+                                            "type": "string",
+                                            "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                          },
+                                          "default": {
+                                            "type": "string"
+                                          },
+                                          "choices": {
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "default",
+                                          "choices"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "method",
+                                    "url",
+                                    "headers",
+                                    "envNames"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -21215,6 +21503,78 @@
                                     "connection"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "machineKeys": {
+                                  "maxItems": 16,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "method": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "url": {
+                                        "type": "string"
+                                      },
+                                      "headers": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "envNames": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                        }
+                                      },
+                                      "options": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "additionalProperties": {
+                                          "type": "object",
+                                          "properties": {
+                                            "env": {
+                                              "type": "string",
+                                              "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                            },
+                                            "default": {
+                                              "type": "string"
+                                            },
+                                            "choices": {
+                                              "minItems": 1,
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "default",
+                                            "choices"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "method",
+                                      "url",
+                                      "headers",
+                                      "envNames"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
@@ -23489,6 +23849,78 @@
                                 "connection"
                               ],
                               "additionalProperties": false
+                            },
+                            "machineKeys": {
+                              "maxItems": 16,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "method": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "envNames": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                    }
+                                  },
+                                  "options": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "env": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                        },
+                                        "default": {
+                                          "type": "string"
+                                        },
+                                        "choices": {
+                                          "minItems": 1,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "default",
+                                        "choices"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "method",
+                                  "url",
+                                  "headers",
+                                  "envNames"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -25346,6 +25778,78 @@
                                 "connection"
                               ],
                               "additionalProperties": false
+                            },
+                            "machineKeys": {
+                              "maxItems": 16,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "method": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "envNames": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                    }
+                                  },
+                                  "options": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "env": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                        },
+                                        "default": {
+                                          "type": "string"
+                                        },
+                                        "choices": {
+                                          "minItems": 1,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "default",
+                                        "choices"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "method",
+                                  "url",
+                                  "headers",
+                                  "envNames"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -27203,6 +27707,78 @@
                                 "connection"
                               ],
                               "additionalProperties": false
+                            },
+                            "machineKeys": {
+                              "maxItems": 16,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "method": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "envNames": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                    }
+                                  },
+                                  "options": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "env": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                        },
+                                        "default": {
+                                          "type": "string"
+                                        },
+                                        "choices": {
+                                          "minItems": 1,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "default",
+                                        "choices"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "method",
+                                  "url",
+                                  "headers",
+                                  "envNames"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [
@@ -29077,6 +29653,78 @@
                                   "connection"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "machineKeys": {
+                                "maxItems": 16,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "method": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string"
+                                    },
+                                    "headers": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "envNames": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                      }
+                                    },
+                                    "options": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "object",
+                                        "properties": {
+                                          "env": {
+                                            "type": "string",
+                                            "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                          },
+                                          "default": {
+                                            "type": "string"
+                                          },
+                                          "choices": {
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "default",
+                                          "choices"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "method",
+                                    "url",
+                                    "headers",
+                                    "envNames"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -31572,6 +32220,78 @@
                                   "connection"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "machineKeys": {
+                                "maxItems": 16,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "method": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string"
+                                    },
+                                    "headers": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "envNames": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                      }
+                                    },
+                                    "options": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "object",
+                                        "properties": {
+                                          "env": {
+                                            "type": "string",
+                                            "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                          },
+                                          "default": {
+                                            "type": "string"
+                                          },
+                                          "choices": {
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "default",
+                                          "choices"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "method",
+                                    "url",
+                                    "headers",
+                                    "envNames"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -33956,6 +34676,78 @@
                                   "connection"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "machineKeys": {
+                                "maxItems": 16,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "method": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string"
+                                    },
+                                    "headers": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "envNames": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                      }
+                                    },
+                                    "options": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {
+                                        "type": "object",
+                                        "properties": {
+                                          "env": {
+                                            "type": "string",
+                                            "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                          },
+                                          "default": {
+                                            "type": "string"
+                                          },
+                                          "choices": {
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "default",
+                                          "choices"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "method",
+                                    "url",
+                                    "headers",
+                                    "envNames"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -34983,7 +35775,7 @@
     "/api/tasks": {
       "post": {
         "operationId": "createTask",
-        "description": "Starts a standalone Task from a step-definition version or a prompt. `environment.name` runs it in that named environment instead of the step's own (named or inline) or the repo default. Responds 422 `ENVIRONMENT_NOT_FOUND`, `ENVIRONMENT_OVERRIDE_INCOMPATIBLE` when the environment doesn't fit the step, and a validation error for `environment.extraConnectors`, which was removed (mount the connector's handle from `@scarn/sdk/connectors` in the step's `mcps`, or connect it to the project). Responds 409 `Scarn.ConcurrencyGroupFull` when a concurrency group of the Task (its step's, or a named group its step joins) is full: no Task is created, `meta.group` (`{ kind: \"step\" | \"named\" | \"schedule\", name, scope }`, `scope` the work item ID or null for a project-wide group) names the first full group, `meta.heldBy` lists the IDs of the Tasks holding it, oldest first, and `meta.stepKey` is set when that group is the step's own.",
+        "description": "Starts a standalone Task from a step-definition version or a prompt. `environment.name` runs it in that named environment instead of the step's own (named or inline) or the repo default. Responds 422 `ENVIRONMENT_NOT_FOUND`, `ENVIRONMENT_OVERRIDE_INCOMPATIBLE` when the environment doesn't fit the step, and a validation error for `environment.extraConnectors`, which was removed (mount the connector's handle from `@scarn/sdk/connectors` in the step's `connectors`, or connect it to the project). Responds 409 `Scarn.ConcurrencyGroupFull` when a concurrency group of the Task (its step's, or a named group its step joins) is full: no Task is created, `meta.group` (`{ kind: \"step\" | \"named\" | \"schedule\", name, scope }`, `scope` the work item ID or null for a project-wide group) names the first full group, `meta.heldBy` lists the IDs of the Tasks holding it, oldest first, and `meta.stepKey` is set when that group is the step's own.",
         "tags": [
           "Tasks"
         ],
@@ -47061,6 +47853,78 @@
                                       "connection"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "machineKeys": {
+                                    "maxItems": 16,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "method": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": "string"
+                                        },
+                                        "headers": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "envNames": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "type": "string",
+                                            "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                          }
+                                        },
+                                        "options": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {
+                                            "type": "object",
+                                            "properties": {
+                                              "env": {
+                                                "type": "string",
+                                                "pattern": "^[A-Z_][A-Z0-9_]*$"
+                                              },
+                                              "default": {
+                                                "type": "string"
+                                              },
+                                              "choices": {
+                                                "minItems": 1,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "default",
+                                              "choices"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "method",
+                                        "url",
+                                        "headers",
+                                        "envNames"
+                                      ],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "required": [
@@ -209762,6 +210626,12 @@
                           "null"
                         ]
                       },
+                      "projectConnectorId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "kind": {
                         "type": "string",
                         "enum": [
@@ -210112,6 +210982,7 @@
                           "client_configuration",
                           "secret_missing",
                           "token_rejected",
+                          "connector_definition_changed",
                           null
                         ]
                       },
@@ -210782,7 +211653,7 @@
       },
       "post": {
         "operationId": "startManagedMcpConnection",
-        "description": "Starts connecting the project to a preset's MCP server, as connection `name` (the preset key when omitted), for `choices` of the connector's options (option name → choice; defaults for the rest). Starting again on a disconnected or still-connecting connection of the same name and preset reuses it. An unknown preset is 422 `MANAGED_CONNECTION_PRESET_UNKNOWN`, a choice the connector doesn't list is 422 `MANAGED_CONNECTION_OPTION_INVALID`, a preset OAuth can't be started from yet (not offered, or no verified issuer for the choice) is 422 `MANAGED_CONNECTION_PRESET_UNAVAILABLE`, and a preset that needs a confidential client Scarn's operator hasn't set (GitHub's) is 409 `MANAGED_CONNECTION_CLIENT_NOT_CONFIGURED`; a name taken by a connection from another preset, or an MCP URL already used by another connection, is 409 `MANAGED_CONNECTION_EXISTS`. A server that uses dynamic client registration is registered with on its first connect: a registration Scarn can't use (a client secret, another auth method or other redirect URIs) is 502 `MANAGED_CONNECTION_CLIENT_CONFIGURATION`, and a failed registration request is 502 `MANAGED_CONNECTION_PROVIDER_UNAVAILABLE`. Open `authorizationUrl` in the same browser session to authorize.",
+        "description": "Starts connecting the project to a preset's MCP server, as connection `name` (the preset key when omitted), for `choices` of the connector's options (option name → choice; defaults for the rest). Starting again on a disconnected or still-connecting connection of the same name and preset reuses it. An unknown preset is 422 `MANAGED_CONNECTION_PRESET_UNKNOWN`, a choice the connector doesn't list is 422 `MANAGED_CONNECTION_OPTION_INVALID`, a preset OAuth can't be started from yet (not offered, or no verified issuer for the choice) is 422 `MANAGED_CONNECTION_PRESET_UNAVAILABLE`, and a preset that needs a confidential client Scarn's operator hasn't set (GitHub's) is 409 `MANAGED_CONNECTION_CLIENT_NOT_CONFIGURED`; a name taken by a connection from another preset, or an MCP URL already used by another connection, is 409 `MANAGED_CONNECTION_EXISTS`. A server that uses dynamic client registration is registered with on its first connect: a registration Scarn can't use (a client secret, another auth method or other redirect URIs) is 502 `MANAGED_CONNECTION_CLIENT_CONFIGURATION`, and a failed registration request is 502 `MANAGED_CONNECTION_PROVIDER_UNAVAILABLE`. A `preset` that isn't a catalog connector names the project's connector with that id: the custom OAuth flow runs on its resolved MCP URL with its first OAuth method's scopes and supplied client, and the connection (named after the connector, so `name` must be omitted or equal it, else 422 `MANAGED_CONNECTION_NAME_INVALID`) copies the definition and points `projectConnectorId` at it. An orphaned project connector is 422 `PROJECT_CONNECTOR_ORPHANED`, one OAuth can't be started for 422 `MANAGED_CONNECTION_METHOD_INVALID`; a supplied client signs in through the CLI only. Open `authorizationUrl` in the same browser session to authorize.",
         "tags": [
           "Connections"
         ],
@@ -212088,6 +212959,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -212438,6 +213315,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -213159,6 +214037,12 @@
                             "null"
                           ]
                         },
+                        "projectConnectorId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "kind": {
                           "type": "string",
                           "enum": [
@@ -213509,6 +214393,7 @@
                             "client_configuration",
                             "secret_missing",
                             "token_rejected",
+                            "connector_definition_changed",
                             null
                           ]
                         },
@@ -215617,7 +216502,7 @@
     "/api/projects/{projectId}/mcp-connections/{connectionId}/reconnect": {
       "post": {
         "operationId": "reconnectManagedMcpConnection",
-        "description": "Starts reconnecting the connection. The current grant keeps serving until the new one is confirmed. Registering a new client with a server that uses dynamic client registration can fail with 502, as when starting a connection. Open `authorizationUrl` in the same browser session to authorize.",
+        "description": "Starts reconnecting the connection. A `reconnect_required` connection made from a project connector still in the project's code signs in to the connector's current definition and stores it. The current grant keeps serving until the new one is confirmed. Registering a new client with a server that uses dynamic client registration can fail with 502, as when starting a connection. Open `authorizationUrl` in the same browser session to authorize.",
         "tags": [
           "Connections"
         ],
@@ -216413,6 +217298,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -216763,6 +217654,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -217619,6 +218511,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -217969,6 +218867,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -218727,7 +219626,7 @@
     "/api/projects/{projectId}/connectors": {
       "get": {
         "operationId": "listProjectConnectors",
-        "description": "Every catalog connector, in catalog order, with its options (`choices` maps each choice to its label), the sign-in methods it offers (an `apiKey` method lists only its fields' labels and env names, never a secret) and the project's connection made from it (with the sign-in `method` id it uses), or null. An `apiKey` method is always available. A method with `available: false` can't be connected yet: `unavailableReason` is `oauth_unavailable` when OAuth can't be started (it isn't offered yet, or has no verified issuer), or `oauth_not_configured` when it needs a confidential client Scarn's operator hasn't set; `oauthStartable` repeats the `oauth` method's `available`. `isSetOnEachMachine` marks a connector whose server runs locally: each machine sets it up and it has no connection. `machineOverrides` counts the project's machines that use their own key for the connector from their `.scarn/.env` and skip the project's connection (names only are reported; never values).",
+        "description": "Every catalog connector, in catalog order, then every project connector the project's pushes stored, by id. `source` is `catalog` or `project`; `orphaned` is true for a project connector no pushed file contains any more (\"No longer in code\"), and always false for a catalog connector. Each comes with its options (`choices` maps each choice to its label), its `auth` sign-in methods, in the order it lists them (an `apiKey` method lists only its fields' labels and env names, never a secret) and the project's connection made from it (with the sign-in `method` id it uses), or null. An `apiKey` method is always available. A method with `available: false` can't be connected yet: `unavailableReason` is `oauth_unavailable` when OAuth can't be started (a catalog connector with no verified issuer for the default choices; for a project connector, when it isn't the connector's first OAuth method, the backend isn't a remote MCP server, or its supplied client has no loopback redirectUri), or `oauth_not_configured` when it needs a confidential client Scarn's operator hasn't set; `oauthStartable` repeats the `oauth` method's `available`. `isSetOnEachMachine` marks a connector with no `auth` (\"Set on each machine\"): each machine sets it up from its own environment and it has no connection. A project connector's `connection` is the one whose `projectConnectorId` points at it. A project connector is connected through the catalog's routes under its id: `PUT .../connectors/:connectorId/key-connection` for a key, and the OAuth start routes with `preset` set to its id. `machineOverrides` counts the project's machines that use their own key for the connector from their `.scarn/.env` and skip the project's connection (names only are reported; never values).",
         "tags": [
           "Connections"
         ],
@@ -218754,6 +219653,16 @@
                     "properties": {
                       "id": {
                         "type": "string"
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "catalog",
+                          "project"
+                        ]
+                      },
+                      "orphaned": {
+                        "type": "boolean"
                       },
                       "label": {
                         "type": "string"
@@ -218801,7 +219710,7 @@
                           "additionalProperties": false
                         }
                       },
-                      "methods": {
+                      "auth": {
                         "type": "array",
                         "items": {
                           "type": "object",
@@ -218813,8 +219722,7 @@
                               "type": "string",
                               "enum": [
                                 "oauth",
-                                "apiKey",
-                                "none"
+                                "apiKey"
                               ]
                             },
                             "label": {
@@ -218865,6 +219773,9 @@
                                 "string",
                                 "null"
                               ]
+                            },
+                            "suppliedRedirectUri": {
+                              "type": "string"
                             }
                           },
                           "required": [
@@ -218925,6 +219836,7 @@
                               "client_configuration",
                               "secret_missing",
                               "token_rejected",
+                              "connector_definition_changed",
                               null
                             ]
                           },
@@ -218981,10 +219893,12 @@
                     },
                     "required": [
                       "id",
+                      "source",
+                      "orphaned",
                       "label",
                       "description",
                       "options",
-                      "methods",
+                      "auth",
                       "signsIn",
                       "isSetOnEachMachine",
                       "oauthStartable",
@@ -218993,6 +219907,1332 @@
                     ],
                     "additionalProperties": false
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Response for status 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Response for status 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Response for status 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Response for status 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Response for status 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putProjectConnectors",
+        "description": "Replaces the project's project connectors with the ones a push collected (every `defineConnector` a builder file exports that isn't a catalog connector), sent as their definitions without tool catalogs. Each is stored by its id, overwriting the one stored before; `published` lists the ones inserted or changed and `created` those of them the project had no connector for before. One whose definition is unchanged is listed in `unchanged` and keeps its push time. A stored connector the push doesn't contain is kept and listed in `orphaned`. `reconnectRequired` lists connections moved to `reconnect_required` (`connector_definition_changed`) because their connector's resolved URL, key header templates or field names, or OAuth scopes or client changed; label, description, tools and health checks don't move a connection, and connections to an orphaned connector are left alone. Connecting again copies the new definition. One bad definition fails the whole push before anything is stored, with a 422: `CONNECTOR_ID_RESERVED` (a catalog connector's id), `PROJECT_CONNECTOR_DUPLICATE` (an id sent twice) or `PROJECT_CONNECTOR_INVALID` (naming each invalid connector and its problems). Needs `pipelines:write`.",
+        "tags": [
+          "Connections"
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "connectors": {
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  }
+                },
+                "required": [
+                  "connectors"
+                ]
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "connectors": {
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  }
+                },
+                "required": [
+                  "connectors"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "connectors": {
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  }
+                },
+                "required": [
+                  "connectors"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "published": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "created": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "unchanged": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "orphaned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "reconnectRequired": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "connectionId": {
+                            "type": "string"
+                          },
+                          "connectorId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "connectionId",
+                          "connectorId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "published",
+                    "created",
+                    "unchanged",
+                    "orphaned",
+                    "reconnectRequired"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Response for status 400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Response for status 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Response for status 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Response for status 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Response for status 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Response for status 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "code"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/mcp-connections/{connectionId}/definition-change": {
+      "get": {
+        "operationId": "getManagedMcpConnectionDefinitionChange",
+        "description": "For a connection made from a project connector: what it was approved for (`before`) and what connecting again would copy from the connector's current definition (`after`), so a person can review a `connector_definition_changed` reconnect. Each side has the URL, a key connection's header templates (with `{field}` placeholders, never values) and field names, and OAuth's scopes and supplied client. `changed` says whether the connection needs approval again; `after` is null, with `afterProblem` saying why, when the current definition can't be resolved for the connection's method and option choices. `orphaned` is true when no pushed file contains the connector any more. A connection not made from a project connector is 422 `MANAGED_CONNECTION_NOT_PROJECT_CONNECTOR`. Needs project membership.",
+        "tags": [
+          "Connections"
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "connectionId": {
+                      "type": "string"
+                    },
+                    "connectorId": {
+                      "type": "string"
+                    },
+                    "orphaned": {
+                      "type": "boolean"
+                    },
+                    "signIn": {
+                      "type": "string",
+                      "enum": [
+                        "key",
+                        "oauth"
+                      ]
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "changed": {
+                      "type": "boolean"
+                    },
+                    "before": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "headers": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "fields": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "scopes": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "client": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "clientId": {
+                              "type": "string"
+                            },
+                            "redirectUri": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "clientId",
+                            "redirectUri"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "headers",
+                        "fields",
+                        "scopes",
+                        "client"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "after": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "headers": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "fields": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "scopes": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "client": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "clientId": {
+                              "type": "string"
+                            },
+                            "redirectUri": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "clientId",
+                            "redirectUri"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "headers",
+                        "fields",
+                        "scopes",
+                        "client"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "afterProblem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "connectionId",
+                    "connectorId",
+                    "orphaned",
+                    "signIn",
+                    "method",
+                    "changed",
+                    "before",
+                    "after",
+                    "afterProblem"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -219964,7 +222204,7 @@
     "/api/projects/{projectId}/connectors/{connectorId}/key-connection": {
       "put": {
         "operationId": "saveManagedKeyConnection",
-        "description": "Creates or replaces the project's key connection for a catalog connector: one per connector, named after it. `method` is an offered `apiKey` sign-in method; `fields` maps every one of its fields to a project secret by name (`{ project: NAME }`), never a value; `optionChoices` must come from the connector's lists. The connection is `ready` once saved; saving again replaces the key and bumps `generation`. Deleting or renaming a referenced secret moves it to `reconnect_required` (`secret_missing`) until it is saved again. 422 codes: `MANAGED_CONNECTION_PRESET_UNKNOWN`, `MANAGED_CONNECTION_METHOD_INVALID`, `MANAGED_CONNECTION_OPTION_INVALID`, `MANAGED_CONNECTION_KEY_FIELDS_INVALID`, `MANAGED_CONNECTION_SECRET_MISSING`. A connection serving OAuth must be disconnected first (409). Needs `secrets:write`.",
+        "description": "Creates or replaces the project's key connection for a catalog connector: one per connector, named after it. `method` is an offered `apiKey` sign-in method; `fields` maps every one of its fields to a project secret by name (`{ project: NAME }`), never a value; `optionChoices` must come from the connector's lists. The connection is `ready` once saved; saving again replaces the key and bumps `generation`. Deleting or renaming a referenced secret moves it to `reconnect_required` (`secret_missing`) until it is saved again. 422 codes: `MANAGED_CONNECTION_PRESET_UNKNOWN`, `MANAGED_CONNECTION_METHOD_INVALID`, `MANAGED_CONNECTION_OPTION_INVALID`, `MANAGED_CONNECTION_KEY_FIELDS_INVALID`, `MANAGED_CONNECTION_SECRET_MISSING`. A connection serving OAuth must be disconnected first (409). Needs `secrets:write`. A `connectorId` that isn't a catalog connector's names the project's connector with that id: the connection copies its backend URL for the choices (an `http-api` backend's base URL and operations), its method's header templates and fields, and points `projectConnectorId` at it; saving again copies the current definition. That also needs `settings:write`; an orphaned project connector is 422 `PROJECT_CONNECTOR_ORPHANED`, one set up on each machine (an `mcp-local` or `mcp-ref` backend) 422 `MANAGED_CONNECTION_METHOD_INVALID`, and a URL Scarn can't reach 422 `MANAGED_CONNECTION_RESOURCE_INVALID`.",
         "tags": [
           "Connections"
         ],
@@ -220183,6 +222423,12 @@
                       "type": "string"
                     },
                     "preset": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "projectConnectorId": {
                       "type": [
                         "string",
                         "null"
@@ -220538,6 +222784,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -221562,6 +223809,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -221912,6 +224165,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -222951,6 +225205,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -223301,6 +225561,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -224333,6 +226594,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -224683,6 +226950,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -226450,6 +228718,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -226800,6 +229074,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -228604,6 +230879,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -228954,6 +231235,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -232478,7 +234760,7 @@
     "/api/projects/{projectId}/mcp-connections/loopback": {
       "post": {
         "operationId": "startManagedMcpConnectionLoopback",
-        "description": "Starts connecting the project to an MCP server for the CLI to complete: a preset's, as `startManagedMcpConnection` does, or a custom one from `custom`. A custom start probes the server again, as `probeManagedMcpServer` does, and stores the connection only when the issuer origin found is `confirmIssuerOrigin`, else 409 `MANAGED_CONNECTION_ISSUER_CHANGED` with the one found in `meta.issuerOrigin`. With a supplied `client`, `redirectUri` must be `client.redirectUri`. `redirectUri` is the CLI's loopback listener, `http://127.0.0.1:<port>/callback` on any port, else 422 `MANAGED_CONNECTION_REDIRECT_INVALID`. The response's `redirectUri` is the redirect the attempt uses; when it differs from the one sent (the server matches redirects exactly), listen there instead. `completionSecret` is returned only here; send it back to `POST /mcp-connection-attempts/{attemptId}/complete` with what the listener caught.",
+        "description": "Starts connecting the project to an MCP server for the CLI to complete: a preset's, as `startManagedMcpConnection` does, or a custom one from `custom`. A custom start probes the server again, as `probeManagedMcpServer` does, and stores the connection only when the issuer origin found is `confirmIssuerOrigin`, else 409 `MANAGED_CONNECTION_ISSUER_CHANGED` with the one found in `meta.issuerOrigin`. With a supplied `client`, `redirectUri` must be `client.redirectUri`. A `preset` that isn't a catalog connector names the project's connector with that id, as for `startManagedMcpConnection`; its supplied client, if any, needs `redirectUri` to be the client's. `redirectUri` is the CLI's loopback listener, `http://127.0.0.1:<port>/callback` on any port, else 422 `MANAGED_CONNECTION_REDIRECT_INVALID`. The response's `redirectUri` is the redirect the attempt uses; when it differs from the one sent (the server matches redirects exactly), listen there instead. `completionSecret` is returned only here; send it back to `POST /mcp-connection-attempts/{attemptId}/complete` with what the listener caught.",
         "tags": [
           "Connections"
         ],
@@ -232511,6 +234793,19 @@
                         "type": "string",
                         "maxLength": 63,
                         "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
+                      "choices": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 63
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 253
+                        }
                       },
                       "redirectUri": {
                         "type": "string",
@@ -232621,6 +234916,19 @@
                         "maxLength": 63,
                         "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
                       },
+                      "choices": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 63
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 253
+                        }
+                      },
                       "redirectUri": {
                         "type": "string",
                         "minLength": 1,
@@ -232729,6 +235037,19 @@
                         "type": "string",
                         "maxLength": 63,
                         "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
+                      "choices": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 63
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 253
+                        }
                       },
                       "redirectUri": {
                         "type": "string",
@@ -234366,6 +236687,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -234716,6 +237043,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -235609,6 +237937,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -235959,6 +238293,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },
@@ -236816,6 +239151,12 @@
                         "null"
                       ]
                     },
+                    "projectConnectorId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -237166,6 +239507,7 @@
                         "client_configuration",
                         "secret_missing",
                         "token_rejected",
+                        "connector_definition_changed",
                         null
                       ]
                     },

@@ -17,7 +17,7 @@ import {
   lockedServers,
   MCP_TOOLS_DIR,
   type Context,
-  type ImportedMcpHandles,
+  type ImportedConnectors,
   type McpPullPorts,
   type McpPullResult,
   type McpPullSelection,
@@ -31,7 +31,9 @@ import type { BaseReporter } from "./reporter-types";
  * `.scarn/pipeline-builder/mcp/`.
  *
  * A server is found the way a `ref` is: in the repository's MCP config first,
- * then among the `defineMcp` handles in the builder directory. Local and
+ * then among the `defineConnector` connectors in the builder directory, then
+ * among the project's project connectors by id (catalog ids can't collide:
+ * a project connector can't use one). Local and
  * remote servers are listed on this machine through the designer's lister;
  * a server backed by a managed connection is listed by the API, never by
  * connecting to the provider. Connection config is only read: `{env:VAR}`
@@ -39,22 +41,23 @@ import type { BaseReporter } from "./reporter-types";
  * metadata is written or printed.
  *
  * `check` re-lists every locked server and fails on a hash change, without
- * writing anything. It also warns when a handle is bound to a catalog pulled
+ * writing anything. It also warns when a connector is bound to a catalog pulled
  * from a differently named server, which is allowed (an alias) but worth a
  * second look.
  */
 
 export {
   MCP_TOOLS_DIR,
-  type ImportedMcpHandle,
-  type ImportedMcpHandles,
-  type McpHandleConnection,
+  type ImportedConnector,
+  type ImportedConnectors,
+  type ConnectorMcpConnection,
   type McpPullPorts,
   type McpPullResult,
   type McpPullSelection,
+  type ProjectConnectorSummary,
 } from "./mcp-pull-context";
 
-/** `mcps.ts#notion` → `{ file: "mcps.ts", exportName: "notion" }`. */
+/** `connectors.ts#notion` → `{ file: "connectors.ts", exportName: "notion" }`. */
 export function parseHandleSpecifier(specifier: string): {
   file: string;
   exportName: string | undefined;
@@ -65,7 +68,7 @@ export function parseHandleSpecifier(specifier: string): {
   if (file.trim() === "" || exportName === "") {
     throw new CliError(
       "invalid_usage",
-      `--handle expects <file>#<export> (e.g. mcps.ts#notion), got "${specifier}".`,
+      `--handle expects <file>#<export> (e.g. connectors.ts#notion), got "${specifier}".`,
     );
   }
   return { file, exportName };
@@ -267,12 +270,12 @@ function describeDrift(
 }
 
 async function warnAboutAliases(context: Context): Promise<void> {
-  let imported: ImportedMcpHandles;
+  let imported: ImportedConnectors;
   try {
     imported = await context.handles();
   } catch (error) {
     context.reporter.warn(
-      `Could not read the defineMcp handles in ${PIPELINE_BUILDER_DIR} to check their catalogs: ${error instanceof Error ? error.message : String(error)}`,
+      `Could not read the connectors in ${PIPELINE_BUILDER_DIR} to check their catalogs: ${error instanceof Error ? error.message : String(error)}`,
     );
     return;
   }
@@ -281,7 +284,7 @@ async function warnAboutAliases(context: Context): Promise<void> {
       continue;
     }
     context.reporter.warn(
-      `${handle.file}#${handle.exportName}: the handle "${handle.name}" uses the catalog pulled from "${handle.catalogServer}". That's fine for an alias; make sure both are the same server.`,
+      `${handle.file}#${handle.exportName}: the connector "${handle.name}" uses the catalog pulled from "${handle.catalogServer}". That's fine for an alias; make sure both are the same server.`,
     );
   }
 }

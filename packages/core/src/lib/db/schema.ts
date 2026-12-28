@@ -3076,6 +3076,10 @@ export const managedMcpConnections = appSchema.table(
     discovery: jsonb("discovery").notNull().default({}),
     scopes: text("scopes").array(),
     preset: text("preset"),
+    projectConnectorId: uuid("project_connector_id").references(
+      (): AnyPgColumn => projectConnectors.id,
+      { onDelete: "set null" },
+    ),
     method: text("method").notNull().default("oauth"),
     optionChoices: jsonb("option_choices").notNull().default({}),
     keyFields: jsonb("key_fields"),
@@ -3103,6 +3107,13 @@ export const managedMcpConnections = appSchema.table(
     uniqueIndex("managed_mcp_connections_project_resource_unique")
       .on(table.projectId, table.resource)
       .where(sql`${table.kind} = 'mcp'`),
+    index("managed_mcp_connections_project_connector_id_idx").on(
+      table.projectConnectorId,
+    ),
+    check(
+      "managed_mcp_connections_source_check",
+      sql`not (${table.preset} is not null and ${table.projectConnectorId} is not null)`,
+    ),
     check(
       "managed_mcp_connections_kind_shape_check",
       sql`(${table.kind} = 'mcp' and ${table.issuerOrigin} is not null and ${table.clientRegistration} is not null and ${table.httpDefinition} is null)
@@ -3136,6 +3147,42 @@ export const managedMcpConnections = appSchema.table(
       "managed_mcp_connections_supplied_client_check",
       sql`(${table.clientRegistration} = 'supplied' and ${table.suppliedClientId} is not null and ${table.suppliedRedirectUri} is not null)
         or (${table.clientRegistration} <> 'supplied' and ${table.suppliedClientId} is null and ${table.suppliedRedirectUri} is null)`,
+    ),
+  ],
+);
+
+// A connector a project's builder files define, as the last push sent it
+// (ADR 0041). `definition` is the connector minus its tool catalog;
+// `content_hash` is the sha256 of its canonical JSON, so a push that sends
+// the same definition leaves the row alone. A connector a later push no
+// longer contains keeps its row with `orphaned_at` set, so a connection to
+// it doesn't break. `pushed_by_user_id` references `identity.user.id` by
+// value, like `created_by_user_id` elsewhere.
+export const projectConnectors = appSchema.table(
+  "project_connectors",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: uuid("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    connectorId: text("connector_id").notNull(),
+    definition: jsonb("definition").notNull(),
+    schemaVersion: integer("schema_version").notNull(),
+    contentHash: text("content_hash").notNull(),
+    pushedAt: timestamp("pushed_at", { withTimezone: true }).notNull(),
+    pushedByUserId: uuid("pushed_by_user_id").notNull(),
+    orphanedAt: timestamp("orphaned_at", { withTimezone: true }),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (table) => [
+    uniqueIndex("project_connectors_project_connector_unique").on(
+      table.projectId,
+      table.connectorId,
+    ),
+    check(
+      "project_connectors_schema_version_check",
+      sql`${table.schemaVersion} >= 1`,
     ),
   ],
 );

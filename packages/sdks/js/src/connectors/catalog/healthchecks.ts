@@ -1,3 +1,4 @@
+import { Http } from "../backend";
 import { defineConnector } from "../define-connector";
 import { healthchecksTools } from "../tools/healthchecks.tools";
 import { operations } from "./healthchecks.operations";
@@ -14,13 +15,9 @@ export const healthchecksConnector = defineConnector({
   label: "Healthchecks.io",
   description:
     "Read Healthchecks.io cron and heartbeat checks, their pings, status changes and integrations.",
-  server: {
-    type: "http",
-    baseUrl: "https://healthchecks.io/api/v3",
-    operations,
-  },
+  backend: Http.api({ baseUrl: "https://healthchecks.io/api/v3", operations }),
   apiHosts: ["healthchecks.io"],
-  methods: {
+  auth: {
     key: {
       type: "apiKey",
       label: "Project API key",

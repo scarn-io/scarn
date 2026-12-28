@@ -31,6 +31,32 @@ const storedConnectionAuthSchema = z
   .object({ connection: managedConnectionNameSchema })
   .optional();
 
+/**
+ * A connector's machine keys (plan decision 18): templates and variable
+ * names, never values. Added to every version without a bump: it is
+ * optional, and a row without it reads as before.
+ */
+const storedMachineKeysSchema = z
+  .array(
+    z.object({
+      method: z.string(),
+      url: z.string(),
+      headers: z.record(z.string(), z.string()),
+      envNames: z.record(z.string(), z.string()),
+      options: z
+        .record(
+          z.string(),
+          z.object({
+            env: z.string().optional(),
+            default: z.string(),
+            choices: z.array(z.string()),
+          }),
+        )
+        .optional(),
+    }),
+  )
+  .optional();
+
 /** Structural MCP reads, independent of authoring caps and secret refinements. */
 export const storedOpenCodeMcpServersSchema = z.record(
   z.string(),
@@ -60,6 +86,7 @@ export const storedOpenCodeMcpServersSchema = z.record(
         ])
         .optional(),
       auth: storedConnectionAuthSchema,
+      machineKeys: storedMachineKeysSchema,
       ...sharedFields,
     }),
     z.object({

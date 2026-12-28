@@ -13,10 +13,12 @@ import {
   resolveScarnBaseUrl,
   SdkMcpToolLister,
 } from "@scarn/worker";
+import { connectApi } from "../../lib/cli-api-client";
 import { CliError } from "../../lib/cli-error";
+import { createConnectionsApi } from "../../lib/connections-api";
 import { withReporter } from "../../lib/command-output";
 import { createManagedConnectionsAdapters } from "../../lib/design-managed-connections-adapters";
-import { importMcpHandlesViaSubprocess } from "../../lib/mcp-handle-import";
+import { importConnectorsViaSubprocess } from "../../lib/mcp-handle-import";
 import {
   parseHandleSpecifier,
   runMcpPull,
@@ -62,7 +64,7 @@ function buildMcpPullPorts(input: {
     }),
     mcpToolLister: new SdkMcpToolLister({ repoRoot: projectRoot }),
     importHandles: (request) =>
-      importMcpHandlesViaSubprocess({ builderDir, request }),
+      importConnectorsViaSubprocess({ builderDir, request }),
     resolveProject: async () => {
       const baseUrl = resolveScarnBaseUrl(args.baseUrl);
       const ref = await pickProjectRef(args.project, projectRoot);
@@ -75,6 +77,10 @@ function buildMcpPullPorts(input: {
         action: PROJECT_ACTIONS.mcp,
       });
       return { baseUrl, projectId };
+    },
+    listProjectConnectors: async ({ baseUrl, projectId }) => {
+      const { client } = await connectApi(baseUrl);
+      return createConnectionsApi(client).listConnectors(projectId);
     },
     ...createManagedConnectionsAdapters(),
   };
@@ -108,13 +114,13 @@ export const mcpPullCommand: CommandModule<object, McpPullArguments> = {
     argv
       .positional("server", {
         describe:
-          "The server's name in this repository's MCP config, or a defineMcp handle's name",
+          "The server's name in this repository's MCP config, or the id of a defineConnector connector in the pipeline builder or of a project connector the project's pushes stored",
         type: "string",
       })
       .option("handle", {
         type: "string",
         describe:
-          "Pull the defineMcp handle exported by a builder file, as <file>#<export> (e.g. mcps.ts#notion)",
+          "Pull the MCP server of the defineConnector connector exported by a builder file, as <file>#<export> (e.g. connectors.ts#notion)",
       })
       .option("all", {
         type: "boolean",

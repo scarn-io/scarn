@@ -1,15 +1,19 @@
 import { z } from "zod";
+import type { ProjectConnectorContract } from "@scarn/api/frontend-contracts";
 import type {
   Capability,
   CapabilityKey,
   CapabilityState,
   ConnectionsInput,
+  RowFlag,
   ServiceRow,
 } from "./connection-types";
 import {
   agentToolsCapability,
   connectionAccounts,
+  connectionOfConnector,
   customToolsCapability,
+  needsApproval,
 } from "./tools-capability";
 import {
   bitbucketRow,
@@ -25,6 +29,8 @@ export type {
   ConnectMethod,
   ConnectionTarget,
   ConnectionsInput,
+  RowFlag,
+  RowSource,
   ServiceRow,
 } from "./connection-types";
 export { toolsPurpose } from "./tools-capability";
@@ -33,6 +39,22 @@ export const CAPABILITY_LABELS: Record<CapabilityKey, string> = {
   webhooks: "Webhooks",
   tools: "Tools",
 };
+
+export const SOURCE_LABELS: Record<ServiceRow["source"], string> = {
+  catalog: "Catalog",
+  project: "From your repo",
+  custom: "Custom",
+};
+
+export const FLAG_LABELS: Record<RowFlag, string> = {
+  needs_approval: "Needs approval",
+  orphaned: "No longer in code",
+  set_on_each_machine: "Set on each machine",
+};
+
+/** A project connector's row key can't collide with a catalog service's. */
+export const connectorRowKey = (connector: ProjectConnectorContract) =>
+  connector.source === "project" ? `project-${connector.id}` : connector.id;
 
 export const plural = (count: number, word: string) =>
   `${String(count)} ${word}${count === 1 ? "" : "s"}`;
@@ -186,6 +208,8 @@ function githubRow(input: ConnectionsInput): ServiceRow {
       ...(tokens.length ? ["Personal access token"] : []),
     ],
     capabilities: [webhooks],
+    source: "catalog",
+    flags: [],
   };
 }
 
@@ -244,7 +268,28 @@ function slackRow(input: ConnectionsInput): ServiceRow {
         })),
       },
     ],
+    source: "catalog",
+    flags: [],
   };
+}
+
+function connectorFlags(
+  connector: ProjectConnectorContract,
+  connections: ConnectionsInput["mcpConnections"],
+) {
+  const flags: RowFlag[] = [];
+  if (
+    needsApproval(
+      connector,
+      connections.filter((connection) =>
+        connectionOfConnector(connection, connector),
+      ),
+    )
+  )
+    flags.push("needs_approval");
+  if (connector.orphaned) flags.push("orphaned");
+  if (connector.isSetOnEachMachine) flags.push("set_on_each_machine");
+  return flags;
 }
 
 /** The complete catalog for the picker, including services not connected yet. */
@@ -267,6 +312,8 @@ export function buildAllServices(input: ConnectionsInput): ServiceRow[] {
         ),
       ],
       capabilities: [keyOnlyWebhooks("Jira", jira)],
+      source: "catalog",
+      flags: [],
     },
     bitbucketRow(input),
   ];
@@ -274,28 +321,28 @@ export function buildAllServices(input: ConnectionsInput): ServiceRow[] {
     if (connector.id === "bitbucket") continue;
     const tools = agentToolsCapability(connector, input.mcpConnections);
     if (!tools) continue;
-    const existing = rows.find((row) => row.key === connector.id);
+    const key = connectorRowKey(connector);
+    const existing = rows.find((row) => row.key === key);
     const accounts = input.mcpConnections
-      .filter(
-        (connection) =>
-          connection.preset === connector.id ||
-          connection.id === connector.connection?.id,
-      )
+      .filter((connection) => connectionOfConnector(connection, connector))
       .flatMap(connectionAccounts);
     if (existing) {
       existing.capabilities.push(tools);
       existing.accounts.push(...accounts);
+      existing.flags.push(...connectorFlags(connector, input.mcpConnections));
     } else {
       rows.push({
-        key: connector.id,
+        key,
         label: connector.label,
         accounts,
         capabilities: [tools],
+        source: connector.source,
+        flags: connectorFlags(connector, input.mcpConnections),
       });
     }
   }
   for (const connection of input.mcpConnections) {
-    if (connection.preset !== null) continue;
+    if (connection.preset !== null || connection.projectConnectorId) continue;
     if (
       rows.some((row) =>
         row.capabilities.some((capability) =>
@@ -312,6 +359,8 @@ export function buildAllServices(input: ConnectionsInput): ServiceRow[] {
       label: connection.label,
       accounts: [...new Set(connectionAccounts(connection))],
       capabilities: [customToolsCapability(connection)],
+      source: "custom",
+      flags: [],
     });
   }
   return rows;
@@ -320,8 +369,12 @@ export function buildAllServices(input: ConnectionsInput): ServiceRow[] {
 export const isConnectedRow = (row: ServiceRow): boolean =>
   row.capabilities.some((capability) => capability.state !== "off");
 
+/** Project connectors stay listed before they're connected: the project's code asks for them. */
+export const isListedRow = (row: ServiceRow): boolean =>
+  row.source === "project" || isConnectedRow(row);
+
 export const buildConnectedRows = (input: ConnectionsInput): ServiceRow[] =>
-  buildAllServices(input).filter(isConnectedRow);
+  buildAllServices(input).filter(isListedRow);
 
 /** Disabled webhooks require attention even while token imports still work. */
 export function rowStatus(

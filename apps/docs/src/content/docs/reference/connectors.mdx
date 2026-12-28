@@ -1,38 +1,41 @@
 ---
 title: Connectors
-description: The services Scarn already knows, and how a step mounts one from @scarn/sdk/connectors
+description: The services Scarn already knows, how a step mounts a connector, and how project connectors are connected and approved
 ---
 
 import ConnectorCatalog from "../../../components/ConnectorCatalog.astro";
 
-A **connector** is a service Scarn already knows: its MCP server, the ways it
-signs in (OAuth, an API key, or nothing) and its options, such as Datadog's
-site. Each connector has a ready-made MCP handle in `@scarn/sdk/connectors`.
+A **connector** is one MCP server or HTTP API a step can use: what serves it,
+the ways it signs in (OAuth, an API key, or nothing), its options and its
+health checks. The connectors on this page are the **catalog**: services
+Scarn already knows, each exported ready-made from `@scarn/sdk/connectors`.
+Anything else you define yourself with
+[`defineConnector`](/scarn/reference/sdk/#defineconnector), and it becomes a
+[project connector](#project-connectors).
 
 ## Mount a connector in a step
 
-Import the handle and mount it in the step's `mcps`, like any other
-[`defineMcp`](/scarn/reference/sdk/#definemcp) server:
+Import the connector and mount it in the step's `connectors`:
 
 ```typescript
 import { datadog } from "@scarn/sdk/connectors";
 
 agentStep({
   // …
-  mcps: { datadog },
+  connectors: { datadog },
 });
 ```
 
-The `mcps` key is the server's name, so the agent sees it as `datadog`. A
-handle's id with a hyphen becomes camelCase: `cloudflare-observability` is
-`cloudflareObservability`. A handle carries the connector's tool catalog, and
-a connector that signs in carries `auth: { connection: "<id>" }`, so the step
-calls the service through the project's connection.
+The `connectors` key is the server's name, so the agent sees it as `datadog`.
+An id with a hyphen becomes camelCase in the import: `cloudflare-observability`
+is `cloudflareObservability`. A catalog connector carries its tool catalog and
+its `auth`, so the step calls the service through the project's connection.
 
 ## Connect it to the project
 
-A connector that signs in needs a connection on the project. Connect it once
-from the project's **Settings** → **MCP connections**, or from the CLI:
+A connector with `auth` needs a connection on the project, unless the machine
+running the step has its own key. Connect it once from the project's
+**Settings** → **Connections**, or from the CLI:
 
 - OAuth services: see [MCP connections](/scarn/connections/) and
   [Connect from the CLI](/scarn/connections/cli/).
@@ -45,21 +48,63 @@ needs a step edit.
 
 ## Use your own key on a machine
 
-A machine whose `.scarn/.env` sets every variable of one of a connector's key
-methods calls the service directly with that key and skips the project's
-connection. Options can be set the same way, such as `DD_SITE` for Datadog.
-Run [`scarn connections overrides`](/scarn/reference/cli/#scarn-connections-overrides)
-to see which connectors a machine overrides; see
-[Use your own key on a machine](/scarn/connections/cli/#use-your-own-key-on-a-machine).
+A machine whose `.scarn/.env` sets every field `env` of one of a connector's
+`Auth.apiKey` methods calls the service directly with that key and skips the
+project's connection. Options can be set the same way, such as `DD_SITE` for
+Datadog. Run
+[`scarn connections overrides`](/scarn/reference/cli/#scarn-connections-overrides)
+to see which connectors a machine overrides, and `scarn work --dry-run` to see
+which source each connector of a step will use. The full order is in
+[Credentials at run time](/scarn/guides/steps/#credentials-at-run-time).
 
 A connector whose server runs locally, such as Playwright, can't use a
 connection. The catalog shows it as "Set on each machine": mount it and the
 worker starts it.
 
+## Project connectors
+
+`scarn pipelines push` sends every connector your pipeline-builder files
+define with `defineConnector` to Scarn as the project's connectors, replacing
+the previous set (at most 200 per push). Catalog connectors aren't sent.
+
+| What happens                         | Result                                                                                                                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A connector is pushed                | It appears in **Settings** → **Connections** with a "From your repo" badge, and can be connected like a catalog connector. Only its first OAuth method can connect there |
+| Its `id` is a catalog connector's id | Push fails with `CONNECTOR_ID_RESERVED`. Import the catalog connector instead, or choose another id                                                                      |
+| It's removed from code               | It shows "No longer in code". An existing connection keeps working and can be disconnected; it can't be newly connected                                                  |
+| A change needs approval              | Its connection shows "Needs approval" and runs that use it fail until it's approved. See [Approval on change](#approval-on-change)                                       |
+
+A connector whose OAuth method supplies its own OAuth client can be connected
+only from the CLI, with
+[`scarn connections connect`](/scarn/reference/cli/#scarn-connections).
+Push prints a **Connectors** section listing the connectors it added, the ones
+that need approval and the ones no longer in code, with the command that
+connects each new one.
+
+### Approval on change
+
+A connection stores what it was approved for. When a push changes something
+that decides where credentials go, the connection needs a person to approve
+it again:
+
+| Change                                                                 | Needs approval |
+| ---------------------------------------------------------------------- | -------------- |
+| The resolved URL                                                       | Yes            |
+| An `Auth.apiKey` method's header templates or field names              | Yes            |
+| An `Auth.oauth` method's scopes or supplied client                     | Yes            |
+| `label`, `description`, `tools`, `healthChecks`, a local `environment` | No             |
+
+Approve it with
+[`scarn connections reconnect <connectorId>`](/scarn/reference/cli/#scarn-connections),
+which shows each change before and after, or with **Approve and reconnect** in
+**Settings** → **Connections**. Until then, runs that use it fail before
+launch with `MANAGED_CONNECTION_NOT_READY` (reason
+`connector_definition_changed`).
+
 ## Startup
 
-Before the first prompt, every server in the step's `mcps`, connectors
-included, must report `connected` within 60 seconds, or the run fails with
+Before the first prompt, every server in the step's `connectors` must report
+`connected` within 60 seconds, or the run fails with
 `SCARN_CONNECTOR_UNAVAILABLE`. See
 [Startup gate](/scarn/guides/environments/#startup-gate).
 
@@ -75,15 +120,15 @@ That field is gone:
   are no longer turned on, and Scarn logs a warning naming the import that
   replaces them.
 
-To migrate, delete `connectors` from the environment, mount each connector's
-handle in the `mcps` of the steps that need it, and connect it to the project.
+To migrate, delete `connectors` from the environment, mount each connector in
+the `connectors` of the steps that need it, and connect it to the project.
 Variables the environment gave a connector, such as `DD_API_KEY`, are no
 longer needed by it; use a [key connection](#connect-it-to-the-project) or a
-[machine override](#use-your-own-key-on-a-machine) instead.
+[machine key](#use-your-own-key-on-a-machine) instead.
 
 ## Google Docs, Sheets and Slides
 
-`google-docs`, `google-sheets` and `google-slides` (handles `googleDocs`,
+`google-docs`, `google-sheets` and `google-slides` (imports `googleDocs`,
 `googleSheets` and `googleSlides`) run on Google's hosted MCP servers. Each
 signs in with OAuth and asks for one Google scope besides `openid` and
 `email`:
@@ -136,7 +181,7 @@ verification of the scopes above.
 
 ## Healthchecks.io
 
-`healthchecks` (handle `healthchecks`) has no MCP server of its own: Scarn
+`healthchecks` (import `healthchecks`) has no MCP server of its own: Scarn
 serves Healthchecks.io's [Management API](https://healthchecks.io/docs/api/)
 as MCP, one tool per endpoint, the way it serves any
 [HTTP API connection](/scarn/connections/http-apis/). It signs in with a
@@ -155,7 +200,7 @@ tools need a read-write key.
 
 ## Discord
 
-`discord` (handle `discord`) has no MCP server of its own: Scarn serves
+`discord` (import `discord`) has no MCP server of its own: Scarn serves
 Discord's [HTTP API](https://docs.discord.com/developers/reference) as MCP, one
 tool per endpoint. It signs in with a bot token, so the agent acts as the bot
 and sees only the servers and channels the bot was added to. Create a bot in

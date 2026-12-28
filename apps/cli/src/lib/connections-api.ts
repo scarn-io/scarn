@@ -1,5 +1,6 @@
 import type {
   GetApiProjectsByProjectIdMcpConnectionPresetsResponse,
+  GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeResponse,
   GetApiProjectsByProjectIdMcpConnectionsByConnectionIdResponse,
   PostApiProjectsByProjectIdMcpConnectionsLoopbackResponse,
   PostApiProjectsByProjectIdMcpConnectionsProbeResponse,
@@ -8,7 +9,7 @@ import type { createScarnClient } from "@scarn/sdk/client";
 import { CliError } from "./cli-error";
 import { describeApiError } from "./cli-api-client";
 import type { HttpConnectionsApi } from "./connections-http";
-import type { KeyConnectionsApi } from "./connections-key";
+import type { KeyConnectionsApi, ProjectConnector } from "./connections-key";
 
 /**
  * The managed-connection API calls `scarn connections` makes, as a port so the
@@ -31,6 +32,10 @@ export type ManagedConnectionPreset =
 export type ManagedMcpServerProbe =
   PostApiProjectsByProjectIdMcpConnectionsProbeResponse;
 
+/** A project connector connection's approved definition beside its connector's current one. */
+export type ConnectorDefinitionChange =
+  GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeResponse;
+
 /** A public client from the user's MCP config and its one redirect. */
 export type SuppliedClient = { clientId: string; redirectUri: string };
 
@@ -46,6 +51,12 @@ export type CustomConnectionStart = {
 export interface ConnectionsApi {
   list(projectId: string): Promise<ManagedConnection[]>;
   listPresets(projectId: string): Promise<ManagedConnectionPreset[]>;
+  /** The catalog's and the project's connectors, with the project's connection to each. */
+  listConnectors(projectId: string): Promise<ProjectConnector[]>;
+  definitionChange(input: {
+    projectId: string;
+    connectionId: string;
+  }): Promise<ConnectorDefinitionChange>;
   probe(input: {
     projectId: string;
     resource: string;
@@ -55,6 +66,8 @@ export interface ConnectionsApi {
     projectId: string;
     preset: string;
     name?: string;
+    /** Option name → choice; the connector's defaults fill the rest. */
+    choices?: Record<string, string>;
     redirectUri: string;
   }): Promise<StartedLoopbackAttempt>;
   startCustomLoopback(input: {
@@ -241,7 +254,15 @@ export function createConnectionsApi(
         await api.listManagedMcpConnectionPresets({ path: { projectId } }),
       );
     },
-    async startLoopback({ projectId, preset, name, redirectUri }) {
+    async definitionChange({ projectId, connectionId }) {
+      return unwrap(
+        "read what the connector's definition changed",
+        await api.getManagedMcpConnectionDefinitionChange({
+          path: { projectId, connectionId },
+        }),
+      );
+    },
+    async startLoopback({ projectId, preset, name, choices, redirectUri }) {
       return unwrap(
         "start connecting",
         await api.startManagedMcpConnectionLoopback({
@@ -250,6 +271,7 @@ export function createConnectionsApi(
             preset,
             redirectUri,
             ...(name === undefined ? {} : { name }),
+            ...(choices === undefined ? {} : { choices }),
           },
         }),
       );

@@ -1,7 +1,8 @@
 /**
  * Tool catalogs: the tool names and schemas of one MCP server, with no
  * connection config (ADR 0014). `scarn mcp pull` generates them; a catalog
- * is bound to a server with `defineMcp(...).withTools(catalog)`.
+ * is bound to a connector with `defineConnector({ ..., tools: catalog })` or
+ * `connector.withTools(catalog)`.
  *
  * Each tool keeps its zod types (for TypeScript inference) next to the JSON
  * Schemas the step compiles to, so compiling never round-trips through zod.

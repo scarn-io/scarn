@@ -258,13 +258,13 @@ describe("a confidential preset the operator hasn't set up", () => {
     );
     const github = listed.find((entry) => entry.id === PRESET);
     expect(
-      github?.methods.find((method) => method.type === "oauth"),
+      github?.auth.find((method) => method.type === "oauth"),
     ).toMatchObject({
       available: false,
       unavailableReason: "oauth_not_configured",
     });
     expect(
-      github?.methods.find((method) => method.type === "oauth")
+      github?.auth.find((method) => method.type === "oauth")
         ?.unavailableMessage,
     ).toContain("GitHub");
 

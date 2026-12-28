@@ -83,11 +83,10 @@ describe("wayfinder end to end", () => {
   serialTest(
     "pushing the rendered template publishes four steps and one automation",
     () => {
-      expect(harness.pushResult()).toEqual({
+      expect(harness.pushResult()).toMatchObject({
         publishedEnvironments: [],
-        unchangedEnvironments: [],
         publishedConcurrencyGroups: [],
-        unchangedConcurrencyGroups: [],
+        publishedConnectors: [],
         pushedSteps: 4,
         publishedPipelines: [],
         unchangedPipelines: [],

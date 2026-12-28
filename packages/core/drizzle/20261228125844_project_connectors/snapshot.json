@@ -1,0 +1,486 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "0efa6d73-6c4b-4d59-ab62-285d24d99521",
+  "prevIds": [
+    "2639c5e8-e2b4-4262-ae40-da181dc12dfe"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_connectors"
+      ],
+      "writes": [
+        "s|tbl|app.project_connectors",
+        "n|tbl|app.project_connectors",
+        "e|tbl|app.project_connectors",
+        "n|rel|app.project_connectors",
+        "n|type|app.project_connectors",
+        "n|rel|app.project_connectors_pkey"
+      ],
+      "reads": [
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_connections",
+        "project_connector_id"
+      ],
+      "writes": [
+        "s|col|app.managed_mcp_connections.project_connector_id",
+        "n|col|app.managed_mcp_connections.project_connector_id",
+        "e|col|app.managed_mcp_connections.project_connector_id"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "managed_mcp_connections",
+        "managed_mcp_connections_project_connector_id_idx"
+      ],
+      "writes": [
+        "s|idx|app.managed_mcp_connections_project_connector_id_idx",
+        "n|idx|app.managed_mcp_connections_project_connector_id_idx",
+        "e|idx|app.managed_mcp_connections_project_connector_id_idx",
+        "n|rel|app.managed_mcp_connections_project_connector_id_idx"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.project_connector_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "app",
+        "project_connectors",
+        "project_connectors_project_connector_unique"
+      ],
+      "writes": [
+        "s|idx|app.project_connectors_project_connector_unique",
+        "n|idx|app.project_connectors_project_connector_unique",
+        "e|idx|app.project_connectors_project_connector_unique",
+        "n|rel|app.project_connectors_project_connector_unique"
+      ],
+      "reads": [
+        "n|tbl|app.project_connectors",
+        "n|sch|app",
+        "n|col|app.project_connectors.project_id",
+        "n|col|app.project_connectors.connector_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "managed_mcp_connections"
+      ],
+      "writes": [
+        "s|fk|app.managed_mcp_connections.managed_mcp_connections_rhzXjJUjW6sn_fkey",
+        "n|fk|app.managed_mcp_connections.managed_mcp_connections_rhzXjJUjW6sn_fkey",
+        "e|fk|app.managed_mcp_connections.managed_mcp_connections_rhzXjJUjW6sn_fkey",
+        "n|con|app.managed_mcp_connections.managed_mcp_connections_rhzXjJUjW6sn_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|tbl|app.project_connectors",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.project_connector_id",
+        "n|col|app.project_connectors.id",
+        "e|uniqueness|app.project_connectors.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "project_connectors"
+      ],
+      "writes": [
+        "s|fk|app.project_connectors.project_connectors_project_id_projects_id_fkey",
+        "n|fk|app.project_connectors.project_connectors_project_id_projects_id_fkey",
+        "e|fk|app.project_connectors.project_connectors_project_id_projects_id_fkey",
+        "n|con|app.project_connectors.project_connectors_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.project_connectors",
+        "n|sch|app",
+        "n|tbl|app.projects",
+        "n|sch|app",
+        "n|col|app.project_connectors.project_id",
+        "n|col|app.projects.id",
+        "e|uniqueness|app.projects.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "managed_mcp_connections"
+      ],
+      "writes": [
+        "s|ck|app.managed_mcp_connections.managed_mcp_connections_source_check",
+        "n|ck|app.managed_mcp_connections.managed_mcp_connections_source_check",
+        "e|ck|app.managed_mcp_connections.managed_mcp_connections_source_check",
+        "n|con|app.managed_mcp_connections.managed_mcp_connections_source_check"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_connections.preset",
+        "n|col|app.managed_mcp_connections.project_connector_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "project_connectors",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "project_connector_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "connector_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "definition",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "content_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "pushed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "pushed_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "orphaned_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "managed_mcp_connections_project_connector_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_connector_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "project_connectors_project_connector_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "connector_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "managed_mcp_connections_rhzXjJUjW6sn_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_connector_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "project_connectors",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "project_connectors_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "project_connectors_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_connections",
+        "name": "managed_mcp_connections_source_check",
+        "value": "not (\"preset\" is not null and \"project_connector_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "project_connectors",
+        "name": "project_connectors_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

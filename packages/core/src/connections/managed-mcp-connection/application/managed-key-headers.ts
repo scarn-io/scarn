@@ -127,7 +127,7 @@ export const managedKeyAuth = async (
     }
   }
   const connector = connectorById(connection.preset);
-  const method = connector?.methods[connection.method];
+  const method = connector?.auth?.[connection.method];
   if (connector === undefined || method?.type !== "apiKey") {
     throw managedKeyCredentialsUnavailable();
   }

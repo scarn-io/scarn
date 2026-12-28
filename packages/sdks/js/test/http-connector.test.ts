@@ -8,7 +8,8 @@ import {
   machineOverrideNames,
   resolveConnectorUrl,
 } from "../src/connectors";
-import { mcpHandleCatalog } from "../src/definitions/steps";
+import { connectorCatalog } from "../src/connectors/connector-handle";
+import { compileConnector } from "../src/definitions/steps/compile-connectors";
 import {
   buildHttpOperationsLock,
   generateMcpToolCatalogSource,
@@ -35,33 +36,33 @@ describe("a catalog http connector", () => {
     );
   });
 
-  test("mounts as a remote handle on its default base URL with its connection", () => {
+  test("mounts as a remote server on its default base URL with its connection", () => {
     const connector = defineConnector(acmeBilling());
-    const handle = connector.mcp;
-    if (handle.type !== "remote") throw new Error("expected a remote handle");
-    expect(handle.name).toBe("acme-billing");
-    expect(handle.server.url).toBe("https://us.acme-billing.test/v1");
-    expect(handle.server.auth).toEqual({ connection: "acme-billing" });
-    expect(mcpHandleCatalog(handle)?.source.server).toBe("acme-billing");
+    expect(compileConnector("acme-billing", connector).server).toEqual({
+      type: "remote",
+      url: "https://us.acme-billing.test/v1",
+      auth: { connection: "acme-billing" },
+    });
+    expect(connectorCatalog(connector)?.source.server).toBe("acme-billing");
   });
 
   test.each([
     [
       "an invalid operation",
       acmeBilling({
-        server: {
-          type: "http",
+        backend: {
+          type: "http-api",
           baseUrl: "https://api.acme-billing.test",
           operations: [{ ...ACME_BILLING_OPERATIONS[0], name: "ListInvoices" }],
         },
       }),
-      'server.operations[0] (ListInvoices): name "ListInvoices" must be snake_case',
+      'backend.operations[0] (ListInvoices): name "ListInvoices" must be snake_case',
     ],
     [
       "an operation declaring the method's key header",
       acmeBilling({
-        server: {
-          type: "http",
+        backend: {
+          type: "http-api",
           baseUrl: "https://api.acme-billing.test",
           operations: [
             {
@@ -71,29 +72,29 @@ describe("a catalog http connector", () => {
           ],
         },
       }),
-      "server.operations[0] (list_invoices): ",
+      "backend.operations[0] (list_invoices): ",
     ],
     [
       "no operations",
       acmeBilling({
-        server: {
-          type: "http",
+        backend: {
+          type: "http-api",
           baseUrl: "https://api.acme-billing.test",
           operations: [],
         },
       }),
-      "server.operations must list at least one",
+      "backend.operations must list at least one",
     ],
     [
       "an http base URL",
       acmeBilling({
-        server: {
-          type: "http",
+        backend: {
+          type: "http-api",
           baseUrl: "http://api.acme-billing.test",
           operations: ACME_BILLING_OPERATIONS,
         },
       }),
-      'server.baseUrl: baseUrl "http://api.acme-billing.test" must be a public https URL',
+      'backend.baseUrl: baseUrl "http://api.acme-billing.test" must be a public https URL',
     ],
     [
       "a private base URL under one option",
@@ -105,8 +106,8 @@ describe("a catalog http connector", () => {
             choices: { us: "US", "10.0.0.7": "Local" },
           },
         },
-        server: {
-          type: "http",
+        backend: {
+          type: "http-api",
           baseUrl: "https://{region}/v1",
           operations: ACME_BILLING_OPERATIONS,
         },
@@ -116,28 +117,23 @@ describe("a catalog http connector", () => {
     [
       "a base URL template that isn't an option",
       acmeBilling({
-        server: {
-          type: "http",
+        backend: {
+          type: "http-api",
           baseUrl: "https://{zone}.acme-billing.test",
           operations: ACME_BILLING_OPERATIONS,
         },
       }),
-      "server.baseUrl: {zone} is not an option",
+      "backend.baseUrl: {zone} is not an option",
     ],
     [
       "an oauth method",
       acmeBilling({
-        methods: {
-          ...acmeBilling().methods,
+        auth: {
+          ...acmeBilling().auth,
           oauth: { type: "oauth" },
         },
       }),
-      "methods.oauth: an http server signs in with apiKey only for now",
-    ],
-    [
-      "a none method",
-      acmeBilling({ methods: { none: { type: "none" } } }),
-      "methods.none: an http server signs in with apiKey only for now",
+      "auth.oauth: an http server signs in with apiKey only for now",
     ],
   ])("refuses %s", (_, config, expected) => {
     const problems = connectorConfigProblems(config);
@@ -148,8 +144,8 @@ describe("a catalog http connector", () => {
   test("an operation can't declare the method's header in another case", () => {
     const problems = connectorConfigProblems(
       acmeBilling({
-        server: {
-          type: "http",
+        backend: {
+          type: "http-api",
           baseUrl: "https://api.acme-billing.test",
           operations: [
             {

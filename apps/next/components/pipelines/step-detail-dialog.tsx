@@ -18,7 +18,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { McpServerList } from "./step-detail-mcp-servers";
+import { StepDetailConnectors } from "./step-detail-connectors";
 import { SectionHeader } from "./step-detail-sections";
 
 const KIND_LABEL: Record<StepDefinitionContract["kind"], string> = {
@@ -244,8 +244,8 @@ export function StepDetailDialog({
 
           {step.kind !== "mcp_tool" && step.opencodeMcpJson ? (
             <>
-              <SectionHeader>MCP Servers</SectionHeader>
-              <McpServerList
+              <SectionHeader>Connectors</SectionHeader>
+              <StepDetailConnectors
                 projectId={step.projectId}
                 servers={step.opencodeMcpJson}
                 healthChecks={step.healthChecksJson}

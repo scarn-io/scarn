@@ -51,9 +51,29 @@ if (snippets.length < 3) {
     `Expected AUTHORING.md to hold at least 3 compilable snippets, found ${String(snippets.length)}.`,
   );
 }
+const connectorFiles: string[] = [];
 snippets.forEach((snippet, index) => {
-  writeFileSync(join(OUT_DIR, `snippet-${String(index)}.ts`), snippet, "utf-8");
+  const named = /^\/\/ ([a-z0-9-]+\.ts)\n/u.exec(snippet)?.[1];
+  if (named === undefined) {
+    writeFileSync(
+      join(OUT_DIR, `snippet-${String(index)}.ts`),
+      snippet,
+      "utf-8",
+    );
+    return;
+  }
+  const stem = `snippet-${String(index)}-${named.replace(/\.ts$/u, "")}`;
+  connectorFiles.push(stem);
+  writeFileSync(join(OUT_DIR, `${stem}.ts`), snippet, "utf-8");
 });
+writeFileSync(
+  join(OUT_DIR, "connectors.ts"),
+  connectorFiles
+    .filter((stem) => stem.endsWith("-connectors"))
+    .map((stem) => `export * from "./${stem}";\n`)
+    .join(""),
+  "utf-8",
+);
 
 writeHarnessTsconfig({
   dir: OUT_DIR,

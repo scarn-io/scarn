@@ -35,10 +35,37 @@ const pushedMcpServerSchema = z.discriminatedUnion("type", [
 
 export type PushedMcpServer = z.infer<typeof pushedMcpServerSchema>;
 
+const pushedConnectorsSchema = z.object({
+  published: z.array(z.string()),
+  /** Absent when the push ran on an SDK older than `created`. */
+  created: z.array(z.string()).optional(),
+  unchanged: z.array(z.string()),
+  orphaned: z.array(z.string()),
+  reconnectRequired: z.array(
+    z.object({ connectionId: z.string(), connectorId: z.string() }),
+  ),
+});
+
+/** What the push did to the project's connectors, as the push script recorded it. */
+export type PushedConnectors = z.infer<typeof pushedConnectorsSchema>;
+
 const pushResultSchema = z.object({
   mcpServers: z.array(pushedMcpServerSchema),
   warnings: z.array(z.string()).optional(),
+  connectors: pushedConnectorsSchema.optional(),
 });
+
+/** The connectors outcome the push script recorded, or null when it recorded none readable. */
+export function readPushedConnectors(path: string): PushedConnectors | null {
+  try {
+    const parsed = pushResultSchema.safeParse(
+      JSON.parse(readFileSync(path, "utf8")),
+    );
+    return parsed.success ? (parsed.data.connectors ?? null) : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The automation warnings the push script recorded, or [] when it recorded nothing readable. */
 export function readPushWarnings(path: string): string[] {

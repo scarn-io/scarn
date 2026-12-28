@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { defineAutomation } from "../src/automations";
 import {
-  createFakeMcpClients,
+  createFakeConnectorClients,
   createFakeWorkItems,
   Env,
 } from "../src/definitions/steps";
@@ -85,8 +85,8 @@ const providers = [
     schedule: (options?: ScheduleOptions) =>
       githubIssueImport.schedule(importGitHub, options),
     runFn: async () => {
-      const mcp = createFakeMcpClients(
-        { github: githubServerFor(githubAuth).handle },
+      const connectors = createFakeConnectorClients(
+        { github: githubServerFor(githubAuth).connector },
         {
           github: {
             listIssues: () => ({
@@ -111,7 +111,7 @@ const providers = [
         labels: ["github"],
         now: () => now,
       });
-      return { result: await fn({}, { mcp, workItems }), workItems };
+      return { result: await fn({}, { connectors, workItems }), workItems };
     },
     expectedResult: {
       upserted: 1,
@@ -136,8 +136,8 @@ const providers = [
     schedule: (options?: ScheduleOptions) =>
       jiraIssueImport.schedule(importJira, options),
     runFn: async () => {
-      const mcp = createFakeMcpClients(
-        { atlassian: atlassianServerFor({ type: "oauth" }).handle },
+      const connectors = createFakeConnectorClients(
+        { atlassian: atlassianServerFor({ type: "oauth" }).connector },
         {
           atlassian: {
             searchJiraIssuesUsingJql: () => ({
@@ -156,7 +156,7 @@ const providers = [
         labels: ["jira"],
         now: () => now,
       });
-      return { result: await fn({}, { mcp, workItems }), workItems };
+      return { result: await fn({}, { connectors, workItems }), workItems };
     },
     expectedResult: {
       upserted: 1,
@@ -181,7 +181,7 @@ describe.each(providers)("$provider issue import step", (provider) => {
     ).toBe(provider.step.entrypoint?.fn);
   });
 
-  test("its fn runs the import over context.mcp and context.workItems", async () => {
+  test("its fn runs the import over context.connectors and context.workItems", async () => {
     const { result, workItems } = await provider.runFn();
     expect(result).toEqual(provider.expectedResult);
     expect(workItems.items()[0]).toMatchObject(provider.expectedItem);

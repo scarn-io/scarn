@@ -41,10 +41,10 @@ describe("githubIssueImport auth", () => {
     expect(spec.opencodeMcpJson?.["github"]).toEqual({
       type: "remote",
       url: GITHUB_URL,
-      headers: { Authorization: "Bearer {env:GITHUB_TOKEN}" },
+      headers: { Authorization: "Bearer {env:ACME_GITHUB_PAT}" },
       workerVars: [
         {
-          name: "GITHUB_TOKEN",
+          name: "ACME_GITHUB_PAT",
           source: "secret",
           secretName: "ACME_GITHUB_PAT",
           applies: "agent",
@@ -60,6 +60,14 @@ describe("githubIssueImport auth", () => {
       type: "remote",
       url: GITHUB_URL,
       auth: { connection: "github-issues" },
+      machineKeys: [
+        {
+          method: "token",
+          url: GITHUB_URL,
+          headers: { Authorization: "Bearer {token}" },
+          envNames: { token: "GITHUB_TOKEN" },
+        },
+      ],
     });
     expect(envJsonOf(spec)).toBeNull();
   });

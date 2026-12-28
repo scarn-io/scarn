@@ -1,7 +1,9 @@
 /** The custom setup renderer's view of a stored step, and the modules its code may use. */
 import { automationFromDocument } from "../automations/from-document";
+import { Auth } from "../connectors/auth";
+import { Mcp } from "../connectors/backend";
+import { defineConnector } from "../connectors/define-connector";
 import { mcpTool, mcpToolCatalog } from "../definitions/mcp-tools/catalog";
-import { defineMcp } from "../definitions/steps/define-mcp";
 import { defineStep } from "../definitions/steps/define-step";
 import { Env } from "../definitions/steps/env";
 import { jsonSchema } from "../definitions/steps/json-schema";
@@ -18,7 +20,6 @@ export const SDK = "@scarn/sdk";
 
 const SDK_ROOT_EXPORTS = {
   automationFromDocument,
-  defineMcp,
   defineStep,
   Env,
   Features,
@@ -35,6 +36,7 @@ export const MODULES: Readonly<
   Record<string, Readonly<Record<string, unknown>>>
 > = {
   [SDK]: SDK_ROOT_EXPORTS,
+  [`${SDK}/connectors`]: { Auth, defineConnector, Mcp },
   [`${SDK}/library/github`]: libraryGithub,
   [`${SDK}/library/jira`]: libraryJira,
 };

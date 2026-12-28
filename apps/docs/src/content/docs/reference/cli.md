@@ -399,10 +399,22 @@ setup "jira-import" graduated: everything it owned is now in git
 
 See [Move a setup into git by hand](/scarn/how-to/move-a-setup-into-git/).
 
+Push also replaces the project's [project connectors](/scarn/reference/connectors/#project-connectors) with every `defineConnector` the builder files define, other than catalog connectors. A connector whose `id` is a catalog connector's fails the push with `CONNECTOR_ID_RESERVED`. When something changed, push prints a **Connectors** section:
+
+```text
+Connectors
+  tracker: new
+  warehouse: needs approval: run `scarn connections reconnect warehouse` or open Settings → Connections
+  old-api: no longer in code
+  connect tracker: run `scarn connections connect tracker`
+```
+
+A connector that needs approval fails its runs until someone approves it; see [Approval on change](/scarn/reference/connectors/#approval-on-change).
+
 After the push, the pushed steps' MCP servers are checked against the project's managed connections. A `ref` server's URL is read from the repository's MCP files in your working tree.
 
 - Each connection a step's `auth` names gets one status line.
-- A server without `auth` whose URL is a connection's gets a warning suggesting `auth: { connection: "<name>" }`.
+- A server without `auth` whose URL is a connection's gets a warning that it won't use the connection.
 - A server whose `auth` names an existing connection but whose URL isn't that connection's fails the command with `push_connection_url_mismatch`. The push is already published; runs of that step would fail at launch, so fix the URL and push again.
 
 A connection that doesn't exist yet is never an error: you can push before connecting.
@@ -519,18 +531,18 @@ Pull MCP servers' tools into typed catalogs for [MCP tool steps](/scarn/guides/m
 
 ### `scarn mcp pull [server]`
 
-List a server's tools and write `<server>.lock.json` and the generated `<server>.tools.ts` into `.scarn/pipeline-builder/mcp/`. The server is a name in your repository's MCP config or a `defineMcp` handle's name. Pass exactly one of `[server]`, `--handle` and `--all`, or `--check` alone.
+List a server's tools and write `<server>.lock.json` and the generated `<server>.tools.ts` into `.scarn/pipeline-builder/mcp/`. `[server]` is looked up as a server in your repository's MCP config, then as the `id` of a `defineConnector` in `.scarn/pipeline-builder/`, then as the `id` of a project connector. Pass exactly one of `[server]`, `--handle` and `--all`, or `--check` alone.
 
 ```bash
 scarn mcp pull notion
-scarn mcp pull --handle mcps.ts#notion
+scarn mcp pull --handle connectors.ts#notion
 scarn mcp pull --all
 scarn mcp pull --check
 ```
 
 | Flag                     | Description                                                                                        |
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `--handle <file#export>` | Pull the `defineMcp` handle a builder file exports, e.g. `mcps.ts#notion`                          |
+| `--handle <file#export>` | Pull the connector a builder file exports, e.g. `connectors.ts#notion`                             |
 | `--all`                  | Re-pull every server that already has a lock                                                       |
 | `--check`                | Write nothing; exit non-zero when a locked server's tools differ from its lock (for CI)            |
 | `--project <owner/slug>` | For a server authenticated by a project connection (defaults to `project` in `.scarn/scarn.jsonc`) |
@@ -567,26 +579,31 @@ scarn connections connect slack --scope users:read --scope channels:history
 
 `<name>` is resolved in this order:
 
-1. With `--preset <key>`, the service `<key>`, ignoring your MCP config. The connection is named `<name>`.
-2. Otherwise, a remote server named `<name>` in the repository's MCP config (the files [repository references](/scarn/guides/steps/#referencing-a-server-from-your-repository) read). An entry with no `oauth.clientId` and no scopes whose URL is a listed service's uses that service.
-3. Otherwise, the service named `<name>`.
+1. The [project connector](/scarn/reference/connectors/#project-connectors) a push stored from your code whose id is `--preset <key>`, or else `<name>`.
+2. Otherwise, with `--preset <key>`, the service `<key>`, ignoring your MCP config. The connection is named `<name>`.
+3. Otherwise, the project's HTTP connection `<name>`, when it was saved with OAuth settings.
+4. Otherwise, a remote server named `<name>` in the repository's MCP config (the files [repository references](/scarn/guides/steps/#referencing-a-server-from-your-repository) read). An entry with no `oauth.clientId` and no scopes whose URL is a listed service's uses that service.
+5. Otherwise, the service named `<name>`.
 
 For a server from your MCP config, Scarn checks the server first and the CLI shows its authorization server, endpoint origins, any discovery adjustments, which client signs in and the scopes, then asks `Continue?`. After signing in, it shows the account and granted scopes, and asks `Make this connection available to every step in <owner/slug>?`.
 
-| Flag                     | Default | Description                                                                                                                               |
-| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `--preset <key>`         | —       | The service to connect, ignoring the MCP config (defaults to `<name>` when it is one)                                                     |
-| `--scope <scope>`        | —       | A scope to ask for, instead of the config's `oauth.scope`; repeat for more. Only for a server from your MCP config; refused for a service |
-| `--yes`, `-y`            | `false` | Continue and confirm without asking (required when not on a terminal)                                                                     |
-| `--no-browser`           | —       | Print the sign-in URL instead of opening a browser                                                                                        |
-| `--project <owner/slug>` | config  | The project                                                                                                                               |
-| `--base-url <url>`       | —       | Override the API server URL                                                                                                               |
+| Flag                       | Default      | Description                                                                                                                               |
+| -------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `--preset <key>`           | —            | The service to connect, ignoring the MCP config (defaults to `<name>` when it is one)                                                     |
+| `--scope <scope>`          | —            | A scope to ask for, instead of the config's `oauth.scope`; repeat for more. Only for a server from your MCP config; refused for a service |
+| `--option <name>=<choice>` | the defaults | One of a service's or project connector's options; repeat for more                                                                        |
+| `--yes`, `-y`              | `false`      | Continue and confirm without asking (required when not on a terminal)                                                                     |
+| `--no-browser`             | —            | Print the sign-in URL instead of opening a browser                                                                                        |
+| `--project <owner/slug>`   | config       | The project                                                                                                                               |
+| `--base-url <url>`         | —            | Override the API server URL                                                                                                               |
 
 Scopes are fixed when the connection is created; a later `connect` or `reconnect` asks for the same ones. The CLI waits 5 minutes for the redirect.
 
 ### `scarn connections reconnect <name>`
 
-Sign an existing connection in again, with its client and scopes, and confirm it as `connect` does. The current connection keeps working until you confirm. A connection whose client ID comes from your MCP config can only be reconnected this way.
+Sign an existing connection in again, with its client and scopes, and confirm it as `connect` does. `<name>` is the connection's name or its project connector's id. The current connection keeps working until you confirm. A connection whose client ID comes from your MCP config can only be reconnected this way.
+
+When the connection needs approval because its connector's definition changed (see [Approval on change](/scarn/reference/connectors/#approval-on-change)), it first prints what the connection was approved for and what connecting again would use: the URL, header templates, field names, scopes and OAuth client, never a value.
 
 ```bash
 scarn connections reconnect slack
@@ -601,7 +618,7 @@ scarn connections reconnect slack
 
 ### `scarn connections set-key <connector>`
 
-Connect a service that signs in with a key, such as Datadog. Each field of the key method reads a project secret by name. Save the secret first in project settings → Secrets: the CLI only names secrets and never takes a value. Saving again replaces the connection's method, options and secrets. A connection signed in with OAuth must be disconnected first.
+Connect a service or [project connector](/scarn/reference/connectors/#project-connectors) that signs in with a key, such as Datadog. Each field of the key method reads a project secret by name. Save the secret first in project settings → Secrets: the CLI only names secrets and never takes a value. Saving again replaces the connection's method, options and secrets. A connection signed in with OAuth must be disconnected first.
 
 ```bash
 scarn connections set-key datadog --method token --field token=DD_ACCESS_TOKEN --option site=datadoghq.eu
@@ -1794,11 +1811,11 @@ unless noted above.
 | `files_request_failed`           | The server rejected another `files` request; its message is on stderr                                                                                                  |
 | `unknown`                        | Anything not classified above                                                                                                                                          |
 
-These are the CLI's own failures. A Task run the worker aborts has its own error code on the server: a run
+These are the CLI's own failures. A push the server rejects fails with `push_failed`; the server's code is in the message, for example `CONNECTOR_ID_RESERVED` when a `defineConnector` uses a catalog connector's id. A Task run the worker aborts has its own error code on the server: a run
 aborted by [`scarn worker stop --force`](#scarn-worker-stop) fails with `WORKER_STOPPED`. A run whose base
 branch isn't on `origin` fails with `SCARN_REPO_BRANCH_NOT_FOUND`; one whose `baseBranch` renders empty or to an
 invalid branch name, names a secret variable, or uses `WorkBranch.base()` on a base the step didn't name fails
 with `SCARN_REPO_BRANCH_INVALID` — see [Base branch](/scarn/guides/workers/#base-branch). A run that needs a
 project secret Scarn won't send to the worker fails before launch with `SCARN_SECRET_WITHHELD` — see
-[Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers). The environment codes
+[Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers). A run whose connector has no machine key and no ready project connection, including one that [needs approval](/scarn/reference/connectors/#approval-on-change), fails before launch with `MANAGED_CONNECTION_NOT_READY`. The environment codes
 are in [Failure codes](/scarn/guides/environments/#failure-codes).

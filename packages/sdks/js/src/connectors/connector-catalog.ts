@@ -1,8 +1,7 @@
 /**
  * The connector catalog (ADR 0035): every service Scarn knows, keyed by
- * connector id, plus the ready-made MCP handle of each connector that has an
- * MCP server. The handles carry their pulled tool catalog and, when the
- * connector signs in, `auth: { connection: id }`.
+ * connector id, plus each connector under a short name (`datadog`) for a step
+ * to mount under `connectors`. Each carries its pulled tool catalog.
  */
 import { airtableConnector } from "./catalog/airtable";
 import { atlassianConnector } from "./catalog/atlassian";
@@ -29,6 +28,7 @@ import { stripeConnector } from "./catalog/stripe";
 import { supabaseConnector } from "./catalog/supabase";
 import { vercelConnector } from "./catalog/vercel";
 import type { CatalogConnectorIdName } from "./catalog-ids";
+import { markBuiltInConnector } from "./connector-handle";
 import type { Connector } from "./define-connector";
 
 export {
@@ -86,6 +86,10 @@ export const CONNECTORS = Object.freeze({
   vercel: vercelConnector,
 } satisfies Record<CatalogConnectorIdName, Connector>);
 
+for (const connector of Object.values(CONNECTORS)) {
+  markBuiltInConnector(connector);
+}
+
 export type CatalogConnectorId = keyof typeof CONNECTORS;
 
 export function isCatalogConnectorId(id: string): id is CatalogConnectorId {
@@ -102,30 +106,30 @@ export function listConnectors(): Connector[] {
   return Object.values(CONNECTORS);
 }
 
-export const airtable = airtableConnector.mcp;
-export const atlassian = atlassianConnector.mcp;
-export const cloudflareObservability = cloudflareObservabilityConnector.mcp;
-export const datadog = datadogConnector.mcp;
-export const discord = discordConnector.mcp;
-export const github = githubConnector.mcp;
-export const gitlab = gitlabConnector.mcp;
-export const googleDocs = googleDocsConnector.mcp;
-export const googleSheets = googleSheetsConnector.mcp;
-export const googleSlides = googleSlidesConnector.mcp;
-export const grafana = grafanaConnector.mcp;
-export const healthchecks = healthchecksConnector.mcp;
-export const linear = linearConnector.mcp;
-export const neon = neonConnector.mcp;
-export const netlify = netlifyConnector.mcp;
-export const notion = notionConnector.mcp;
-export const pagerduty = pagerdutyConnector.mcp;
-export const playwright = playwrightConnector.mcp;
-export const posthog = posthogConnector.mcp;
-export const sentry = sentryConnector.mcp;
-export const slack = slackConnector.mcp;
-export const stripe = stripeConnector.mcp;
-export const supabase = supabaseConnector.mcp;
-export const vercel = vercelConnector.mcp;
+export const airtable = airtableConnector; // gitleaks:allow (identifier, not a key)
+export const atlassian = atlassianConnector;
+export const cloudflareObservability = cloudflareObservabilityConnector;
+export const datadog = datadogConnector;
+export const discord = discordConnector;
+export const github = githubConnector;
+export const gitlab = gitlabConnector;
+export const googleDocs = googleDocsConnector;
+export const googleSheets = googleSheetsConnector;
+export const googleSlides = googleSlidesConnector;
+export const grafana = grafanaConnector;
+export const healthchecks = healthchecksConnector;
+export const linear = linearConnector;
+export const neon = neonConnector;
+export const netlify = netlifyConnector;
+export const notion = notionConnector;
+export const pagerduty = pagerdutyConnector;
+export const playwright = playwrightConnector;
+export const posthog = posthogConnector;
+export const sentry = sentryConnector;
+export const slack = slackConnector;
+export const stripe = stripeConnector;
+export const supabase = supabaseConnector;
+export const vercel = vercelConnector;
 
 /** The catalog connector whose `apiHosts` lists `host` (case-insensitive), or `undefined`. */
 export function connectorForApiHost(host: string): Connector | undefined {
@@ -133,4 +137,19 @@ export function connectorForApiHost(host: string): Connector | undefined {
   return listConnectors().find((connector) =>
     connector.apiHosts?.some((apiHost) => apiHost.toLowerCase() === wanted),
   );
+}
+
+/**
+ * How a step reaches the project connection `name` (at `url`) with its
+ * credentials: the catalog connector of that id, or else a `defineConnector`
+ * with that id and `auth`. One sentence, for error and warning messages.
+ */
+export function connectionAuthHint(name: string, url: string): string {
+  if (!isCatalogConnectorId(name)) {
+    return `Add defineConnector({ id: "${name}", backend: Mcp.remote("${url}"), auth: { … } }) to the step's connectors instead.`;
+  }
+  const handle = name.replace(/-(\w)/gu, (_, letter: string) =>
+    letter.toUpperCase(),
+  );
+  return `Add the catalog connector ${handle} (from "@scarn/sdk/connectors") to the step's connectors instead.`;
 }

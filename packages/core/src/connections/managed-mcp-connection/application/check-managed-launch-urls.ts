@@ -2,6 +2,7 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
 import {
+  connectionAuthHint,
   connectorById,
   connectorServerUrls,
   normalizeHttpBaseUrl,
@@ -17,8 +18,6 @@ export const MCP_CONNECTION_AUTH_INVALID_CODE =
   "SCARN_MCP_CONNECTION_AUTH_INVALID";
 
 type LaunchUrls = RegisterManagedLaunchInput["entries"];
-
-const authSnippet = (name: string) => `auth: { connection: "${name}" }`;
 
 const mcpConnectionAuthInvalid = (
   message: string,
@@ -94,7 +93,7 @@ export const assertEntryUrlMatches = (
     return;
   }
   throw mcpConnectionAuthInvalid(
-    `MCP server "${entry.key}" uses the project's "${entry.name}" connection (${authSnippet(entry.name)}), ` +
+    `MCP server "${entry.key}" uses the project's "${entry.name}" connection, ` +
       `but its URL is not the connection's. Point it at ${expected}.`,
     { key: entry.key, connection: entry.name, expectedUrl: expected },
   );
@@ -120,7 +119,7 @@ export const assertNoUnauthedConnectionRemote = async (
     if (connection) {
       throw mcpConnectionAuthInvalid(
         `MCP server "${key}" points at the project's "${connection.name}" connection (${connection.server.resource}) but has no auth. ` +
-          `Add ${authSnippet(connection.name)} to it.`,
+          connectionAuthHint(connection.name, connection.server.resource),
         { key, connection: connection.name },
       );
     }

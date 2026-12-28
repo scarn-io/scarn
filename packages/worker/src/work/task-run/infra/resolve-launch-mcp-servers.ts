@@ -3,14 +3,13 @@ import type {
   ResolvedOpenCodeMcpServers,
 } from "../../../common/contracts/opencode-mcp";
 import {
-  connectorById,
-  connectorServerUrls,
-  machineOverrideFor,
-  machineOverrideMethod,
-  type Connector,
+  machineKeyNeedsConnectionChoices,
+  resolveMachineKey,
 } from "@scarn/sdk/connectors";
-import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
-import { containsBasicPlaceholder } from "@scarn/sdk/opencode-mcp";
+import {
+  containsBasicPlaceholder,
+  type McpMachineKey,
+} from "@scarn/sdk/opencode-mcp";
 import { ConfigurationError } from "../../../lib/errors";
 import { discoverRepoAgentTools } from "../../../project/agent-tools/infra/discover-repo-agent-tools";
 import type {
@@ -18,6 +17,12 @@ import type {
   ResolvedStepEnv,
 } from "../application/resolve-step-env";
 import { logWork, logWorkWarn } from "../application/work-logger";
+import {
+  availableMachineKey,
+  describeMachineKeyFix,
+  connectionMachineKeys,
+} from "../application/connection-machine-keys";
+import { ManagedConnectionNotReadyError } from "../application/managed-connection-not-ready-error";
 import type {
   ManagedLaunchResult,
   RegisterLaunchServers,
@@ -49,13 +54,15 @@ export type StepMcpServerPlan = {
  * which the server checks against the project's connections, and points at
  * the relay entry it returns (see `pointAtManagedRelay`).
  *
- * A machine override (ADR 0035 decision 9, plan decision 21): an entry whose
- * connection is a catalog connector, pointed at one of that connector's
- * URLs, whose host `.scarn/.env` (`hostEnv`) sets every field variable of
- * one of the connector's `apiKey` methods, calls the server directly with
- * that method's headers instead of the relay (see `applyMachineOverrides`).
- * It is named in the registration's `machineOverrides`, so it needs no
- * project connection. The log names the variables it read, never values.
+ * A machine key (ADR 0041 decision 13, plan decision 18): an entry whose
+ * host `.scarn/.env` (`hostEnv`) sets every field variable of one of its
+ * connector's machine keys (the entry's compiled `machineKeys`, or, for a
+ * row pushed before them, the catalog connector's of the same id), pointed
+ * at one of that key's URLs, calls the server directly with that key's
+ * headers instead of the relay (see `applyMachineOverrides`). It is named
+ * in the registration's `machineOverrides`, so it needs no project
+ * connection. The log names the variables it read, never values. A relayed
+ * entry whose connection isn't ready fails with both fixes named.
  *
  * Throws `McpServerRefNotFoundError`, `McpConnectionAuthNotRemoteError`,
  * whatever `registerManagedLaunch` throws (`ManagedConnectionNotReadyError`,
@@ -134,33 +141,22 @@ const urlsByKey = (entries: readonly { key: string; url: string }[]) =>
 
 type MachineOverrideCandidate = {
   auth: ResolvedConnectionAuth;
-  connector: Connector;
+  key: McpMachineKey;
 };
 
 /**
- * The connection-auth entries this host can serve with its own key: a
- * catalog connector's entry pointed at one of its URLs, with every field
- * variable of one of its `apiKey` methods set in `hostEnv`.
+ * The connection-auth entries this host can serve with its own key: those
+ * with a machine key (compiled onto the entry, or a catalog connector's for
+ * a row pushed before) whose URL reaches the entry's and whose every field
+ * variable is set in `hostEnv`.
  */
 function machineOverrideCandidates(
   connectionAuth: readonly ResolvedConnectionAuth[],
   hostEnv: Readonly<Record<string, string>>,
 ): MachineOverrideCandidate[] {
   return connectionAuth.flatMap((auth) => {
-    const connector = connectorById(auth.connection);
-    if (
-      connector === undefined ||
-      machineOverrideMethod(connector, hostEnv) === undefined
-    ) {
-      return [];
-    }
-    const resource = normalizeMcpResourceUrl(auth.url);
-    const reachable = connectorServerUrls(connector).map((url) =>
-      normalizeMcpResourceUrl(url),
-    );
-    return resource !== null && reachable.includes(resource)
-      ? [{ auth, connector }]
-      : [];
+    const key = availableMachineKey(auth, hostEnv);
+    return key === undefined ? [] : [{ auth, key }];
   });
 }
 
@@ -169,11 +165,7 @@ const needsConnectionChoices = (
   candidates: readonly MachineOverrideCandidate[],
   hostEnv: Readonly<Record<string, string>>,
 ) =>
-  candidates.some(({ connector }) =>
-    Object.values(connector.options).some(
-      (option) => option.env === undefined || !hostEnv[option.env]?.trim(),
-    ),
-  );
+  candidates.some(({ key }) => machineKeyNeedsConnectionChoices(key, hostEnv));
 
 /**
  * Registers the managed launch with the resolved URLs and replaces each
@@ -280,7 +272,16 @@ async function registerLaunch(input: {
       ? { machineOverrides: input.overrides.map(({ auth }) => auth.key) }
       : {}),
   });
-  if (!forChoicesOnly) return await request;
+  if (!forChoicesOnly) {
+    try {
+      return await request;
+    } catch (error) {
+      if (error instanceof ManagedConnectionNotReadyError) {
+        throw withMachineKeyFix(error, input.relayed);
+      }
+      throw error;
+    }
+  }
   try {
     return await request;
   } catch (error) {
@@ -294,6 +295,22 @@ async function registerLaunch(input: {
     );
     return NO_REGISTRATION;
   }
+}
+
+/**
+ * A not-ready connection's error, naming as well the machine key that
+ * would serve its entry (plan decision 18), when the entry has one.
+ */
+function withMachineKeyFix(
+  error: ManagedConnectionNotReadyError,
+  relayed: readonly ResolvedConnectionAuth[],
+): ManagedConnectionNotReadyError {
+  const auth = relayed.find(({ key }) => key === error.details.key);
+  const fix =
+    auth === undefined
+      ? null
+      : describeMachineKeyFix(connectionMachineKeys(auth));
+  return fix === null ? error : error.withMachineKeyFix(fix);
 }
 
 /**
@@ -311,14 +328,15 @@ function applyMachineOverrides(input: {
   sessionId: string;
 }): string[] {
   const secretValues: string[] = [];
-  for (const { auth, connector } of input.overrides) {
-    const override = machineOverrideFor(
-      connector,
+  for (const { auth, key } of input.overrides) {
+    const override = resolveMachineKey(
+      auth.connection,
+      key,
       input.hostEnv,
       input.connectionChoices[auth.key],
     );
     const server = input.servers[auth.key];
-    if (!override?.url || server?.type !== "remote") {
+    if (!override.url || server?.type !== "remote") {
       throw new Error(
         `MCP server "${auth.key}" can't use this machine's own key for "${auth.connection}".`,
       );

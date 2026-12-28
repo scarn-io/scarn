@@ -2,7 +2,10 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { getDb } from "@scarn/core/lib/db";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
-import { ManagedConnectionEntity } from "../domain/managed-connection-entity";
+import {
+  ManagedConnectionEntity,
+  redefineManagedConnection,
+} from "../domain/managed-connection-entity";
 import {
   isHttpConnectionServer,
   oauthServerScopesOf,
@@ -43,6 +46,12 @@ type StartManagedConnectionInput<B extends ManagedOAuthStartBinding> = {
   definition: ManagedConnectionDefinition;
   /** Who finishes the attempt: the starting browser session, or the CLI on a loopback redirect. */
   binding: B;
+  /**
+   * Restart an existing connection on `definition`'s server rather than its
+   * stored one: a project connector's connection copies the connector's
+   * current definition on every connect.
+   */
+  redefine?: boolean;
 };
 
 export type StartManagedConnectionDeps = {
@@ -59,16 +68,17 @@ export type StartManagedConnectionDeps = {
 
 /**
  * Whether `existing`, the project's connection named like `definition`, is
- * the connection `definition` describes: created from the same preset (or
- * both without one) with the same option choices. The server isn't
- * compared: the row is the source of truth, so a preset whose URL changed
- * still restarts its existing row.
+ * the connection `definition` describes: created from the same preset or
+ * project connector (or both from neither) with the same option choices.
+ * The server isn't compared: the row is the source of truth, so a preset
+ * whose URL changed still restarts its existing row.
  */
 const isSameConnection = (
   existing: ManagedConnectionEntity,
   definition: ManagedConnectionDefinition,
 ): boolean =>
   existing.preset === definition.preset &&
+  existing.projectConnectorId === (definition.projectConnectorId ?? null) &&
   managedOptionChoicesKey(existing.optionChoices) ===
     managedOptionChoicesKey(definition.optionChoices);
 
@@ -90,8 +100,8 @@ const isSameConnection = (
  *
  * Discovery and client resolution (which registers a DCR client on the
  * server's first connect) run against the existing row's server when there
- * is one (the row is the source of truth), else the definition's, before the
- * transaction; if the row it then locks or creates has another server it's a
+ * is one (the row is the source of truth) unless `redefine` asks for the
+ * definition's, else the definition's, before the transaction; if the row it then locks or creates has another server it's a
  * version conflict. Requires `secrets:write`.
  */
 export const startManagedConnection = async <
@@ -108,16 +118,22 @@ export const startManagedConnection = async <
   if (named && !isSameConnection(named, input.definition)) {
     throw managedConnectionNameTaken(input.definition.name);
   }
-  if (!named && !isHttpConnectionServer(input.definition.server)) {
+  const redefine = input.redefine === true;
+  if (
+    (!named || redefine) &&
+    !isHttpConnectionServer(input.definition.server)
+  ) {
     const sameResource = await deps.managedConnectionRepo.loadByResource(
       input.projectId,
       input.definition.server.resource,
     );
-    if (sameResource) {
+    if (sameResource && sameResource.id !== named?.id) {
       throw managedConnectionResourceTaken(sameResource.name);
     }
   }
-  const target = managedOAuthTargetOf(named ?? input.definition);
+  const target = managedOAuthTargetOf(
+    named && !redefine ? named : input.definition,
+  );
   const prepared = prepareManagedOAuthBinding(
     input.binding,
     { name: input.definition.name, server: target.server },
@@ -150,7 +166,12 @@ export const startManagedConnection = async <
       const current =
         (await expireLapsedManagedConnection(existing, now, deps, tx))
           ?.connection ?? existing;
-      connection = current.startConnect(now);
+      const from =
+        redefine &&
+        !sameManagedConnectionTarget(managedOAuthTargetOf(current), target)
+          ? redefineManagedConnection(current, target.server, now)
+          : current;
+      connection = from.startConnect(now);
       if (
         !(await deps.managedConnectionRepo.saveIfVersion(
           connection,

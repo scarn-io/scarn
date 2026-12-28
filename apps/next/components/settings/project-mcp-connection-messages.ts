@@ -85,6 +85,7 @@ export const managedConnectionReasonMessage = (
     grant_expired: `This connection's access to ${label} has expired.`,
     secret_missing: `A project secret this ${label} connection reads was deleted or renamed. Save the connection again.`,
     token_rejected: `${label} refused this connection's sign-in. Reconnect to keep using it.`,
+    connector_definition_changed: `The ${label} connector's URL or sign-in changed in the project's code. Connect again to approve the new definition.`,
     client_configuration: `${label} rejected Scarn's app configuration. Ask your Scarn administrator to check the ${label} connection setup.`,
   }[reasonCode];
 };
@@ -145,3 +146,6 @@ export const promptInjectionNote = (label: string) =>
 /** The command that signs a connection with a supplied client in again. */
 export const cliReconnectCommand = (name: string) =>
   `scarn connections reconnect ${name}`;
+
+export const cliConnectCommand = (connectorId: string) =>
+  `scarn connections connect ${connectorId}`;

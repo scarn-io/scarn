@@ -15,7 +15,7 @@ import { playwright } from "@scarn/sdk/connectors";
 export const check = codeStep({
   key: "check",
   name: "Check",
-  mcps: { playwright },
+  connectors: { playwright },
   fn: () => ({}),
 });
 `;

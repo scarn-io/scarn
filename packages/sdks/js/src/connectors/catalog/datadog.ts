@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { datadogTools } from "../tools/datadog.tools";
 
@@ -6,9 +7,10 @@ import { datadogTools } from "../tools/datadog.tools";
  * `DD_ACCESS_TOKEN` is the name Datadog's own `pup` and `datadog-ci` read
  * for a personal or service access token.
  *
- * `oauth` is not offered yet: Datadog may need Scarn's redirect URL
- * allow-listed in each org, or a partner registration. Until that's
- * confirmed, only `token` and `keys` are offered.
+ * `oauth` is held back on the server (core preset `unavailable`) because
+ * Datadog may need Scarn's redirect URL allow-listed in each org, or a
+ * partner registration. Until that's confirmed, only `token` and `keys`
+ * can be connected.
  */
 export const datadogConnector = defineConnector({
   id: "datadog",
@@ -31,9 +33,9 @@ export const datadogConnector = defineConnector({
       },
     },
   },
-  server: { type: "remote", url: "https://mcp.{site}/v1/mcp" },
-  methods: {
-    oauth: { type: "oauth", offered: false },
+  backend: Mcp.remote("https://mcp.{site}/v1/mcp"),
+  auth: {
+    oauth: { type: "oauth" },
     token: {
       type: "apiKey",
       label: "Personal or service access token",

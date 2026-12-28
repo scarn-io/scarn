@@ -136,6 +136,41 @@ describe("dry-run reports for a step that uses a managed connection", () => {
     );
   });
 
+  test("work --dry-run names where each server's credentials come from", () => {
+    const calls: string[] = [];
+    renderDryRunReport(
+      {
+        ...workReport(),
+        credentials: [
+          {
+            name: "billing",
+            connection: "acme-billing",
+            source: "machine-key",
+            method: "token",
+            envNames: ["ACME_BILLING_TOKEN"],
+          },
+          { name: "docs", connection: "notion", source: "connection" },
+          {
+            name: "wiki",
+            connection: "wiki",
+            source: "missing",
+            fix: 'set WIKI_TOKEN in .scarn/.env, or connect "wiki" in Settings → Connections',
+          },
+        ],
+      },
+      createSpyReporter(calls),
+    );
+    expect(calls).toContain(
+      "info:Credentials for billing: machine key (token, from ACME_BILLING_TOKEN)",
+    );
+    expect(calls).toContain(
+      "info:Credentials for docs: project connection (notion)",
+    );
+    expect(calls).toContain(
+      'warn:Credentials for wiki: missing; set WIKI_TOKEN in .scarn/.env, or connect "wiki" in Settings → Connections',
+    );
+  });
+
   test("the run-offer gate allows a ready connection with a required tool skip", () => {
     expect(toDryRunGateResult(pipelineReport())).toEqual({
       ok: true,

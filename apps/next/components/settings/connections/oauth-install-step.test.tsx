@@ -25,6 +25,8 @@ const context = (id: string): ConnectContext => ({
     label: id === "slack" ? "Slack" : "GitHub",
     accounts: [],
     capabilities: [],
+    source: "catalog",
+    flags: [],
   },
   method: { id, type: "popup", install: true },
   capability: {

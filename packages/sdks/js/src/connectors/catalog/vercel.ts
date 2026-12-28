@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { vercelTools } from "../tools/vercel.tools";
 
@@ -7,8 +8,8 @@ export const vercelConnector = defineConnector({
   label: "Vercel",
   description:
     "Read Vercel projects, deployments and build logs, and search Vercel's docs.",
-  server: { type: "remote", url: "https://mcp.vercel.com" },
+  backend: Mcp.remote("https://mcp.vercel.com"),
   apiHosts: ["api.vercel.com"],
-  methods: { oauth: { type: "oauth" } },
+  auth: { oauth: { type: "oauth" } },
   tools: vercelTools,
 });

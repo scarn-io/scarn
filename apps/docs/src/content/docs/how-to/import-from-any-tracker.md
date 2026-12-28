@@ -11,7 +11,7 @@ that reads the source and writes work items, started by a
 ## 1. Reach the source
 
 Call the tracker from `fn` however suits it. An
-[MCP server](/scarn/guides/steps/#calling-mcp-tools-from-a-code-step) keeps
+[MCP server](/scarn/guides/steps/#calling-connector-tools-from-a-code-step) keeps
 its credentials on the worker, out of the step's container. Whatever you use,
 you need a way to list tickets **updated since** a time, **oldest first**, a
 page at a time.

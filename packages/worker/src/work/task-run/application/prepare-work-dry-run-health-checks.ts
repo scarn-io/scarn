@@ -10,20 +10,39 @@ import type { McpHandshakeReport } from "./poll-mcp-status";
 import type { HealthCheckReport } from "./run-health-checks";
 import { computeDryRunOk } from "./compute-dry-run-ok";
 import type { WorkDryRunReport, WorkDryRunScope } from "./run-work-dry-run";
+import {
+  machineKeyServers,
+  relayedCredentialSources,
+  type DryRunCredentialSource,
+} from "./dry-run-credentials";
 
-/** Probes managed startup without a claim and isolates checks that require a runtime. */
+/**
+ * Probes managed startup without a claim and isolates checks that require a
+ * runtime. A connection-auth server this machine serves with its own key
+ * (`hostEnv`, its `.scarn/.env`) launches with the runtime as in a real run
+ * instead; `credentials` names each such server's source.
+ */
 export async function prepareWorkDryRunHealthChecks(input: {
   client: ManagedMcpProbeClient;
   projectId: string;
   opencodeMcpJson: OpenCodeMcpServers | null | undefined;
   healthChecks: readonly HealthCheck[];
+  hostEnv?: Readonly<Record<string, string>> | undefined;
 }) {
-  const entries = stepConnectionAuthEntries(input.opencodeMcpJson);
+  const machineKeys = machineKeyServers(
+    input.opencodeMcpJson,
+    input.hostEnv ?? {},
+  );
+  const served = new Set(machineKeys.map(({ name }) => name));
+  const entries = stepConnectionAuthEntries(input.opencodeMcpJson).filter(
+    ({ key }) => !served.has(key),
+  );
   const aliases = new Set(entries.map((entry) => entry.key));
   const opencodeMcpJson = input.opencodeMcpJson
     ? Object.fromEntries(
         Object.entries(input.opencodeMcpJson).filter(
-          ([, server]) => server.type === "local" || !server.auth,
+          ([name, server]) =>
+            server.type === "local" || !server.auth || served.has(name),
         ),
       )
     : null;
@@ -36,6 +55,17 @@ export async function prepareWorkDryRunHealthChecks(input: {
     projectId: input.projectId,
     entries,
   });
+  const authoredOrder = Object.keys(input.opencodeMcpJson ?? {});
+  const credentials = [
+    ...machineKeys,
+    ...relayedCredentialSources({
+      servers: input.opencodeMcpJson,
+      entries,
+      probes: managed.mcpServers,
+    }),
+  ].sort(
+    (a, b) => authoredOrder.indexOf(a.name) - authoredOrder.indexOf(b.name),
+  );
 
   return {
     opencodeMcpJson,
@@ -61,6 +91,7 @@ export async function prepareWorkDryRunHealthChecks(input: {
       const runnable = [...runtime.healthChecks];
       const skipped = [...skippedChecks];
       return {
+        credentials,
         mcpServers: [...names].flatMap((name) => {
           const server = byName.get(name);
           return server ? [server] : [];
@@ -80,6 +111,7 @@ export async function prepareWorkDryRunHealthChecks(input: {
 /** A managed-only rehearsal reports real server-side startup, not a skipped launch. */
 export function managedOnlyWorkDryRunReport(input: {
   scope: WorkDryRunScope;
+  credentials: DryRunCredentialSource[];
   mcpServers: McpHandshakeReport[];
   healthChecks: HealthCheckReport[];
   note: { baseBranchNote?: string };
@@ -99,6 +131,7 @@ export function managedOnlyWorkDryRunReport(input: {
     containerHealth: null,
     opencodeHealth: null,
     providerCredentials: { ok: true, detail: "not checked" },
+    credentials: input.credentials,
     mcpServers: input.mcpServers,
     healthChecks: input.healthChecks,
     secrets: [],

@@ -1,9 +1,11 @@
 /**
  * `@scarn/sdk/connectors`: the connector catalog (`defineConnector`,
- * `CONNECTORS` and each connector's MCP handle), machine overrides, and the
+ * `CONNECTORS` and each connector under its short name), machine overrides, and the
  * HTTP operation format.
  */
 export * from "./define-connector";
+export * from "./auth";
+export * from "./backend";
 export * from "./http-connector";
 export * from "./http-operations";
 export * from "./http-urls";
@@ -12,3 +14,6 @@ export * from "./openapi-import";
 export * from "./catalog-ids";
 export * from "./connector-catalog";
 export * from "./machine-overrides";
+export * from "./machine-keys";
+export * from "./project-connector-definition";
+export * from "./parse-project-connector";

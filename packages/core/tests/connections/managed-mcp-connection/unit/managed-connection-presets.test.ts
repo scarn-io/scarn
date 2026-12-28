@@ -104,15 +104,23 @@ describe("resolveManagedConnectionPreset", () => {
     });
   });
 
-  concurrentTest("Datadog's OAuth isn't offered, at any site", () => {
-    for (const site of Object.keys(
-      CONNECTORS.datadog.options["site"]?.choices ?? {},
-    )) {
-      expect(resolveManagedConnectionPreset("datadog", { site })).toMatchObject(
-        { status: "unavailable" },
-      );
-    }
-  });
+  concurrentTest(
+    "Datadog's and Airtable's OAuth are held back, at any site",
+    () => {
+      for (const site of Object.keys(
+        CONNECTORS.datadog.options["site"]?.choices ?? {},
+      )) {
+        expect(
+          resolveManagedConnectionPreset("datadog", { site }),
+        ).toMatchObject({ status: "unavailable" });
+      }
+      const airtable = resolveManagedConnectionPreset("airtable");
+      if (airtable.status !== "unavailable") {
+        throw new Error(`airtable resolved as ${airtable.status}`);
+      }
+      expect(airtable.message).toContain("Airtable");
+    },
+  );
 
   concurrentTest("Slack's OAuth is held back; GitHub's resolves", () => {
     const slack = resolveManagedConnectionPreset("slack");
@@ -161,7 +169,7 @@ describe("presetIssuerOrigin", () => {
 
 /**
  * Decision 6: core's presets and the SDK's connectors pair up. Every
- * connector with an `oauth` method (offered or not) has a preset keyed by
+ * connector with an `oauth` method has a preset keyed by
  * its id, and every preset has such a connector. A local connector
  * (Playwright) can't use a connection, lists no `oauth` method and so has no
  * preset.
@@ -184,7 +192,7 @@ describe("connector catalog pairing", () => {
     () => {
       const signsInWithOAuth = listConnectors()
         .filter((connector) =>
-          Object.values(connector.methods).some(
+          Object.values(connector.auth ?? {}).some(
             (method) => method.type === "oauth",
           ),
         )
@@ -208,11 +216,11 @@ describe("connector catalog pairing", () => {
       for (const key of presetKeys) {
         const connector = connectorById(key);
         const entry = presetEntry(key);
-        if (connector?.server?.type !== "remote" || entry === undefined) {
+        if (connector?.backend?.type !== "mcp-remote" || entry === undefined) {
           throw new Error(`${key} needs a remote connector and a preset`);
         }
         const urlOptions = [
-          ...new Set(connectorTemplateNames(connector.server.url)),
+          ...new Set(connectorTemplateNames(connector.backend.url)),
         ];
         if ("origin" in entry.issuer) {
           expect({ key, urlOptions }).toEqual({ key, urlOptions: [] });

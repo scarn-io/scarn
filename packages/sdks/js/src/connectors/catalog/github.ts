@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { githubTools } from "../tools/github.tools";
 
@@ -13,9 +14,9 @@ export const githubConnector = defineConnector({
   label: "GitHub",
   description:
     "Read and manage GitHub repositories, issues, pull requests and Actions.",
-  server: { type: "remote", url: "https://api.githubcopilot.com/mcp/" },
+  backend: Mcp.remote("https://api.githubcopilot.com/mcp/"),
   apiHosts: ["api.github.com"],
-  methods: {
+  auth: {
     oauth: { type: "oauth" },
     token: {
       type: "apiKey",

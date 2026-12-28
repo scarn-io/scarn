@@ -1,16 +1,16 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import {
-  createFakeMcpClients,
-  defineMcp,
+  createFakeConnectorClients,
   McpArgsError,
   McpOutputInvalidError,
   McpTimeoutError,
   McpToolError,
   McpUnavailableError,
-  type FakeMcpClients,
-  type McpClients,
+  type FakeConnectorClients,
+  type ConnectorClients,
 } from "../src/definitions/steps";
 import type { McpToolContentResult } from "../src/pipelines";
+import { defineConnector, Mcp } from "../src/connectors";
 import { notion } from "./mcp-tool-step-fixtures";
 
 async function failure(promise: Promise<unknown>): Promise<Error> {
@@ -23,12 +23,12 @@ async function failure(promise: Promise<unknown>): Promise<Error> {
   throw new Error("expected the call to fail");
 }
 
-const mcps = { notion };
+const connectors = { notion };
 
-describe("createFakeMcpClients: types", () => {
-  test("returns McpClients typed from the same catalog", () => {
-    const mcp = createFakeMcpClients(mcps, {});
-    expectTypeOf(mcp).toEqualTypeOf<McpClients<typeof mcps>>();
+describe("createFakeConnectorClients: types", () => {
+  test("returns ConnectorClients typed from the same catalog", () => {
+    const mcp = createFakeConnectorClients(connectors, {});
+    expectTypeOf(mcp).toEqualTypeOf<ConnectorClients<typeof connectors>>();
     expectTypeOf<
       Awaited<ReturnType<typeof mcp.notion.search>>
     >().toEqualTypeOf<{
@@ -38,19 +38,19 @@ describe("createFakeMcpClients: types", () => {
 
   test("fakes are typed from the catalog", () => {
     type SearchFake = NonNullable<
-      NonNullable<FakeMcpClients<typeof mcps>["notion"]>["search"]
+      NonNullable<FakeConnectorClients<typeof connectors>["notion"]>["search"]
     >;
     expectTypeOf<Parameters<SearchFake>[0]>().toEqualTypeOf<{
       query: string;
       limit?: number | undefined;
     }>();
-    createFakeMcpClients(mcps, {
+    createFakeConnectorClients(connectors, {
       notion: {
         // @ts-expect-error the result must match the catalog's output
         search: () => ({ results: [{ title: 1 }] }),
       },
     });
-    createFakeMcpClients(mcps, {
+    createFakeConnectorClients(connectors, {
       notion: {
         // @ts-expect-error not a catalog tool
         fetch: () => ({ content: [], structuredContent: null }),
@@ -59,10 +59,10 @@ describe("createFakeMcpClients: types", () => {
   });
 });
 
-describe("createFakeMcpClients: calls", () => {
+describe("createFakeConnectorClients: calls", () => {
   test("a fake gets the parsed args and its result is returned", async () => {
     const seen: unknown[] = [];
-    const mcp = createFakeMcpClients(mcps, {
+    const mcp = createFakeConnectorClients(connectors, {
       notion: {
         search: (args) => {
           seen.push(args);
@@ -81,7 +81,7 @@ describe("createFakeMcpClients: calls", () => {
       content: [{ type: "text", text: "ok" }],
       structuredContent: null,
     };
-    const mcp = createFakeMcpClients(mcps, {
+    const mcp = createFakeConnectorClients(connectors, {
       notion: { createPages: () => result },
     });
     expect(
@@ -90,7 +90,7 @@ describe("createFakeMcpClients: calls", () => {
   });
 
   test("call uses the server's call fake", async () => {
-    const mcp = createFakeMcpClients(mcps, {
+    const mcp = createFakeConnectorClients(connectors, {
       notion: {
         call: (tool, args) => ({
           content: [{ type: "text", text: `${tool}:${JSON.stringify(args)}` }],
@@ -105,9 +105,9 @@ describe("createFakeMcpClients: calls", () => {
   });
 });
 
-describe("createFakeMcpClients: validation", () => {
+describe("createFakeConnectorClients: validation", () => {
   test("args that don't match the catalog throw McpArgsError", async () => {
-    const mcp = createFakeMcpClients(mcps, {
+    const mcp = createFakeConnectorClients(connectors, {
       notion: { search: () => ({ results: [] }) },
     });
     expect(
@@ -116,7 +116,7 @@ describe("createFakeMcpClients: validation", () => {
   });
 
   test("a result that doesn't match the output throws McpOutputInvalidError", async () => {
-    const mcp = createFakeMcpClients(mcps, {
+    const mcp = createFakeConnectorClients(connectors, {
       notion: { search: () => ({ results: "nope" }) as never },
     });
     expect(await failure(mcp.notion.search({ query: "q" }))).toBeInstanceOf(
@@ -125,7 +125,7 @@ describe("createFakeMcpClients: validation", () => {
   });
 
   test("a result that isn't a content result throws McpOutputInvalidError", async () => {
-    const mcp = createFakeMcpClients(mcps, {
+    const mcp = createFakeConnectorClients(connectors, {
       notion: { call: () => ({ nope: true }) as never },
     });
     expect(await failure(mcp.notion.call("x"))).toBeInstanceOf(
@@ -134,9 +134,9 @@ describe("createFakeMcpClients: validation", () => {
   });
 });
 
-describe("createFakeMcpClients: missing fakes", () => {
+describe("createFakeConnectorClients: missing fakes", () => {
   test("a tool with no fake throws McpUnavailableError", async () => {
-    const mcp = createFakeMcpClients(mcps, {
+    const mcp = createFakeConnectorClients(connectors, {
       notion: { search: () => ({ results: [] }) },
     });
     const error = await failure(
@@ -148,19 +148,20 @@ describe("createFakeMcpClients: missing fakes", () => {
   });
 
   test("call with no call fake throws McpUnavailableError", async () => {
-    const plain = defineMcp({
-      type: "remote",
-      name: "plain",
-      url: "https://x",
+    const plain = defineConnector({
+      id: "plain",
+      label: "Plain",
+      description: "Plain.",
+      backend: Mcp.remote("https://x"),
     });
-    const mcp = createFakeMcpClients({ plain });
+    const mcp = createFakeConnectorClients({ plain });
     expect(await failure(mcp.plain.call("x"))).toBeInstanceOf(
       McpUnavailableError,
     );
   });
 });
 
-describe("createFakeMcpClients: thrown errors", () => {
+describe("createFakeConnectorClients: thrown errors", () => {
   test.each([
     ["McpToolError", () => new McpToolError("boom", [{ type: "text" }])],
     [
@@ -172,7 +173,7 @@ describe("createFakeMcpClients: thrown errors", () => {
     ["McpArgsError", () => new McpArgsError("bad args")],
   ] as const)("a fake can throw %s", async (_label, make) => {
     const thrown = make();
-    const mcp = createFakeMcpClients(mcps, {
+    const mcp = createFakeConnectorClients(connectors, {
       notion: {
         search: () => {
           throw thrown;

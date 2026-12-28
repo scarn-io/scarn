@@ -144,7 +144,9 @@ describe("resolveStepMcpServers with connection auth", () => {
     expect(error.message).toContain("local server");
     expect(error.message).toContain('the project\'s "notion" connection');
     expect(error.message).toContain("remote server with the connection's URL");
-    expect(error.message).toContain('defineMcp({ type: "remote"');
+    expect(error.message).toContain(
+      'defineConnector({ id: "notion", backend: Mcp.remote(',
+    );
   });
 
   test("a ref with auth to any URL resolves, leaving the URL check to the server", async () => {

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { importMcpHandlesViaSubprocess } from "../src/lib/mcp-handle-import";
+import { importConnectorsViaSubprocess } from "../src/lib/mcp-handle-import";
 import { MCP_HANDLES_SCRIPT_FILENAME } from "../src/templates/mcp-handles-script";
 
 /**
- * Runs the real handle-import script with bun. The builder directory lives
+ * Runs the real connector-import script with bun. The builder directory lives
  * under `apps/cli` so `@scarn/sdk` resolves from the workspace's
  * `node_modules`, as it does from a user's installed builder directory.
  */
@@ -16,30 +16,51 @@ beforeEach(() => {
   builderDir = mkdtempSync(join(import.meta.dir, ".tmp-mcp-handles-"));
   writeFileSync(join(builderDir, "bun.lock"), "");
   writeFileSync(
-    join(builderDir, "mcps.ts"),
-    `import { defineMcp, mcpTool, mcpToolCatalog, z } from "@scarn/sdk/definitions/steps";
+    join(builderDir, "connectors.ts"),
+    `import { Auth, defineConnector, Http, Mcp } from "@scarn/sdk/connectors";
+import { Env, mcpTool, mcpToolCatalog, z } from "@scarn/sdk/definitions/steps";
 
 const docsTools = mcpToolCatalog({
   source: { server: "docs" },
   tools: { search: mcpTool({ name: "search", input: z.object({ q: z.string() }) }) },
 });
 
-export const docs = defineMcp({
-  type: "remote",
-  name: "docs-prod",
-  url: "https://docs.example.com/mcp",
-  headers: { Authorization: "Bearer {env:DOCS_TOKEN}" },
-  oauth: { client_id: "abc", client_secret: "{env:DOCS_SECRET}" },
-}).withTools(docsTools);
-
-export const local = defineMcp({
-  type: "local",
-  name: "local-docs",
-  command: ["node", "server.js"],
-  environment: { KEY: "{env:LOCAL_KEY}" },
+export const docs = defineConnector({
+  id: "docs-prod",
+  label: "Docs",
+  backend: Mcp.remote("https://docs.example.com/mcp", {
+    headers: {
+      Authorization: Env.template\`Bearer \${Env.inherit({ from: "DOCS_TOKEN", secret: true })}\`,
+    },
+  }),
+  tools: docsTools,
 });
 
-export const notAHandle = { name: "x" };
+export const local = defineConnector({
+  id: "local-docs",
+  label: "Local docs",
+  backend: Mcp.local(["node", "server.js"], {
+    environment: { KEY: Env.inherit({ from: "LOCAL_KEY", secret: true }) },
+  }),
+});
+
+export const notion = defineConnector({
+  id: "notion",
+  label: "Notion",
+  backend: Mcp.remote("https://mcp.notion.com/mcp"),
+  auth: { oauth: Auth.oauth() },
+});
+
+export const api = defineConnector({
+  id: "api",
+  label: "API",
+  backend: Http.api({
+    baseUrl: "https://api.example.com",
+    operations: [{ name: "list_items", description: "", method: "GET", path: "/items" }],
+  }),
+});
+
+export const notAConnector = { id: "x" };
 `,
   );
   writeFileSync(join(builderDir, "broken.ts"), "throw new Error('boom');\n");
@@ -49,13 +70,13 @@ afterEach(() => {
   rmSync(builderDir, { recursive: true, force: true });
 });
 
-describe("importMcpHandlesViaSubprocess", () => {
-  test("reads every handle's connection and catalog server, never oauth", async () => {
-    const imported = await importMcpHandlesViaSubprocess({ builderDir });
+describe("importConnectorsViaSubprocess", () => {
+  test("reads the MCP server of every connector that mounts one", async () => {
+    const imported = await importConnectorsViaSubprocess({ builderDir });
 
     expect(imported.handles).toEqual([
       {
-        file: "mcps.ts",
+        file: "connectors.ts",
         exportName: "docs",
         name: "docs-prod",
         connection: {
@@ -66,7 +87,7 @@ describe("importMcpHandlesViaSubprocess", () => {
         catalogServer: "docs",
       },
       {
-        file: "mcps.ts",
+        file: "connectors.ts",
         exportName: "local",
         name: "local-docs",
         connection: {
@@ -76,18 +97,28 @@ describe("importMcpHandlesViaSubprocess", () => {
         },
         catalogServer: null,
       },
+      {
+        file: "connectors.ts",
+        exportName: "notion",
+        name: "notion",
+        connection: {
+          type: "remote",
+          url: "https://mcp.notion.com/mcp",
+          auth: { connection: "notion" },
+        },
+        catalogServer: null,
+      },
     ]);
     expect(imported.errors).toEqual([{ file: "broken.ts", message: "boom" }]);
-    expect(JSON.stringify(imported)).not.toContain("client_secret");
     expect(existsSync(join(builderDir, MCP_HANDLES_SCRIPT_FILENAME))).toBe(
       false,
     );
   });
 
   test("reads one export of one file", async () => {
-    const imported = await importMcpHandlesViaSubprocess({
+    const imported = await importConnectorsViaSubprocess({
       builderDir,
-      request: { file: "mcps.ts", exportName: "local" },
+      request: { file: "connectors.ts", exportName: "local" },
     });
     expect(imported.handles.map((handle) => handle.exportName)).toEqual([
       "local",

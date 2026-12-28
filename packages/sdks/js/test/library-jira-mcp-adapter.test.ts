@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  createFakeMcpClients,
+  createFakeConnectorClients,
   McpOutputInvalidError,
   McpUnavailableError,
 } from "../src/definitions/steps";
@@ -22,7 +22,7 @@ async function rejection(promise: Promise<object>): Promise<Error> {
   throw new Error("expected the promise to reject");
 }
 
-const { handle } = atlassianServerFor({ type: "oauth" });
+const { connector: handle } = atlassianServerFor({ type: "oauth" });
 const now = new Date("2026-11-24T12:00:00.000Z");
 
 type Args = Record<string, unknown>;
@@ -44,7 +44,7 @@ function page(
 
 function clientWith(respond: (args: Args) => unknown) {
   const calls: Args[] = [];
-  const mcp = createFakeMcpClients(
+  const mcp = createFakeConnectorClients(
     { atlassian: handle },
     {
       atlassian: {
@@ -247,7 +247,7 @@ describe("Jira MCP adapter", () => {
   });
 
   test("falls back to JSON in the first text block", async () => {
-    const mcp = createFakeMcpClients(
+    const mcp = createFakeConnectorClients(
       { atlassian: handle },
       {
         atlassian: {
@@ -273,7 +273,7 @@ describe("Jira MCP adapter", () => {
   });
 
   test("a missing tool explains the API-token scopes", async () => {
-    const mcp = createFakeMcpClients(
+    const mcp = createFakeConnectorClients(
       { atlassian: handle },
       {
         atlassian: {

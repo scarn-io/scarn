@@ -1,3 +1,4 @@
+import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
 import { neonTools } from "../tools/neon.tools";
 
@@ -6,7 +7,7 @@ export const neonConnector = defineConnector({
   label: "Neon",
   description:
     "Manage Neon Postgres projects, branches and databases, and run SQL.",
-  server: { type: "remote", url: "https://mcp.neon.tech/mcp" },
-  methods: { oauth: { type: "oauth" } },
+  backend: Mcp.remote("https://mcp.neon.tech/mcp"),
+  auth: { oauth: { type: "oauth" } },
   tools: neonTools,
 });

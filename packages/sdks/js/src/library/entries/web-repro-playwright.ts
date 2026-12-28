@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { defineMcp } from "../../definitions/steps/define-mcp";
+import { Mcp } from "../../connectors/backend";
+import { markBuiltInConnector } from "../../connectors/connector-handle";
+import { defineConnector } from "../../connectors/define-connector";
 import { defineStep } from "../../definitions/steps/define-step";
 import { Runtime } from "../../definitions/steps/runtime";
 import { definePipeline } from "../../pipelines/define-pipeline";
@@ -11,26 +13,29 @@ import { defineLibraryEntry } from "../define-library-entry";
 //
 //   run → done
 
-const playwright = defineMcp({
-  type: "local",
-  name: "playwright",
-  command: [
-    "npx",
-    "-y",
-    "@playwright/mcp@0.0.68",
-    "--headless",
-    "--no-sandbox",
-    "--executable-path",
-    "/ms-playwright/chromium-1212/chrome-linux/chrome",
-  ],
-  healthChecks: {
-    navigate: {
-      tool: "browser_navigate",
-      args: { url: "about:blank" },
-      timeoutSeconds: 15,
+const playwright = markBuiltInConnector(
+  defineConnector({
+    id: "playwright",
+    label: "Playwright",
+    description: "Headless Chromium driven through the Playwright MCP server.",
+    backend: Mcp.local([
+      "npx",
+      "-y",
+      "@playwright/mcp@0.0.68",
+      "--headless",
+      "--no-sandbox",
+      "--executable-path",
+      "/ms-playwright/chromium-1212/chrome-linux/chrome",
+    ]),
+    healthChecks: {
+      navigate: {
+        tool: "browser_navigate",
+        args: { url: "about:blank" },
+        timeoutSeconds: 15,
+      },
     },
-  },
-});
+  }),
+);
 
 /** Reproduces a reported browser issue with Playwright. */
 export const webReproPlaywrightEntry = defineLibraryEntry({
@@ -73,7 +78,7 @@ Tell it how to reach your application in **Application Access Instructions**: th
       status: "active",
       environment: { runtime: Runtime.devcontainer() },
 
-      mcps: { playwright },
+      connectors: { playwright },
 
       agentPrompt: ({ scarn }) => `\
 ## Application Access Instructions

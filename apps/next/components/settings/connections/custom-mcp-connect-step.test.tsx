@@ -202,6 +202,8 @@ const renderDetails = (canListTools = false) => {
           label: "Notion",
           accounts: [],
           capabilities: [cap],
+          source: "catalog",
+          flags: [],
         }}
         capability={cap}
         canListTools={canListTools}

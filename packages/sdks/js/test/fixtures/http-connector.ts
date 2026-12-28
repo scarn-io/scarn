@@ -1,14 +1,17 @@
 /**
  * A test-only catalog HTTP connector (plan decision 15), not in the
- * catalog: a REST API on `https://{region}.acme-billing.test/v1` with a key
- * header and two operations.
+ * catalog: an `Http.api` backend on `https://{region}.acme-billing.test/v1`
+ * with a key header and two operations.
  */
 import type {
   DefineConnectorConfig,
-  HttpConnectorServer,
+  HttpApiBackend,
   HttpOperation,
 } from "../../src/connectors";
-import { mcpToolCatalog } from "../../src/definitions/steps";
+import {
+  mcpToolCatalog,
+  type McpToolCatalog,
+} from "../../src/definitions/steps";
 
 export const ACME_BILLING_OPERATIONS: readonly HttpOperation[] = [
   {
@@ -36,7 +39,8 @@ export const ACME_BILLING_OPERATIONS: readonly HttpOperation[] = [
 ];
 
 export type AcmeBillingConfig = DefineConnectorConfig & {
-  server: HttpConnectorServer;
+  backend: HttpApiBackend;
+  tools: McpToolCatalog;
 };
 
 export const acmeBilling = (
@@ -53,12 +57,12 @@ export const acmeBilling = (
         choices: { us: "US", eu: "EU" },
       },
     },
-    server: {
-      type: "http",
+    backend: {
+      type: "http-api",
       baseUrl: "https://{region}.acme-billing.test/v1",
       operations: ACME_BILLING_OPERATIONS,
     },
-    methods: {
+    auth: {
       key: {
         type: "apiKey",
         label: "API key",

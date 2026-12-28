@@ -4,80 +4,87 @@ import { z } from "zod";
 import {
   McpUnavailableError,
   codeStep,
-  createFakeMcpClients,
+  createFakeConnectorClients,
   failStep,
-  defineMcp,
   toStepSpec,
-  type McpClients,
+  type ConnectorClients,
   type StepDefinitionSpec,
 } from "../src/definitions/steps";
 import type { McpToolContentResult } from "../src/pipelines/types";
 import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { defineConnector, Mcp } from "../src/connectors";
 import { notion } from "./mcp-tool-step-fixtures";
 
-const postgres = defineMcp({
-  type: "ref",
-  name: "postgres",
-  env: ["DATABASE_URL"],
+const postgres = defineConnector({
+  id: "postgres",
+  label: "Postgres",
+  description: "The database.",
+  backend: Mcp.ref("postgres"),
   healthChecks: {
     query: { tool: "query", args: { sql: "select 1" } },
     slow: { tool: "slow", enabled: false },
   },
 });
 
-describe("codeStep — mcps typing", () => {
-  test("context.mcp has a typed method per catalog tool plus call", () => {
+describe("codeStep — connectors typing", () => {
+  test("context.connectors has a typed method per catalog tool plus call", () => {
     codeStep({
       key: "typed",
       name: "Typed",
-      mcps: { docs: notion, db: postgres },
+      connectors: { docs: notion, db: postgres },
       fn: (_input, context) => {
-        expectTypeOf(context.mcp).toEqualTypeOf<
-          McpClients<{ docs: typeof notion; db: typeof postgres }>
+        expectTypeOf(context.connectors).toEqualTypeOf<
+          ConnectorClients<{ docs: typeof notion; db: typeof postgres }>
         >();
-        expectTypeOf(context.mcp.docs.search).parameter(0).toEqualTypeOf<{
-          query: string;
-          limit?: number | undefined;
-        }>();
-        expectTypeOf(context.mcp.docs.search).returns.resolves.toEqualTypeOf<{
+        expectTypeOf(context.connectors.docs.search)
+          .parameter(0)
+          .toEqualTypeOf<{
+            query: string;
+            limit?: number | undefined;
+          }>();
+        expectTypeOf(
+          context.connectors.docs.search,
+        ).returns.resolves.toEqualTypeOf<{
           results: { title: string }[];
         }>();
         expectTypeOf(
-          context.mcp.docs.createPages,
+          context.connectors.docs.createPages,
         ).returns.resolves.toEqualTypeOf<McpToolContentResult>();
-        expectTypeOf(context.mcp.db.call).parameter(0).toEqualTypeOf<string>();
+        expectTypeOf(context.connectors.db.call)
+          .parameter(0)
+          .toEqualTypeOf<string>();
         expectTypeOf(context.artifactsDir).toEqualTypeOf<string>();
         // @ts-expect-error postgres has no catalog, so no typed methods
-        void context.mcp.db.query;
+        void context.connectors.db.query;
         // @ts-expect-error "missing" isn't one of the step's servers
-        void context.mcp.missing;
+        void context.connectors.missing;
         // @ts-expect-error search requires `query`
-        void context.mcp.docs.search({ limit: 1 });
+        void context.connectors.docs.search({ limit: 1 });
         return {};
       },
     });
   });
 
-  test("a step without mcps has no context.mcp", () => {
+  test("a step without connectors has no context.connectors", () => {
     codeStep({
       key: "plain",
       name: "Plain",
       fn: (_input, context) => {
         expectTypeOf(context.artifactsDir).toEqualTypeOf<string>();
-        // @ts-expect-error no mcps, so no mcp
-        void context.mcp;
+        // @ts-expect-error no connectors
+        void context.connectors;
         return {};
       },
     });
   });
 });
 
-describe("codeStep — mcps compile", () => {
+describe("codeStep — connectors compile", () => {
   test("servers and their enabled health checks compile under the step's keys", () => {
     const spec = codeStep({
       key: "sync",
       name: "Sync",
-      mcps: { docs: notion, db: postgres },
+      connectors: { docs: notion, db: postgres },
       fn: () => ({}),
     });
 
@@ -86,17 +93,6 @@ describe("codeStep — mcps compile", () => {
       db: {
         type: "ref",
         name: "postgres",
-        workerVars: [
-          {
-            source: "inherit",
-            name: "DATABASE_URL",
-            from: "DATABASE_URL",
-            secret: true,
-            optional: false,
-            mcp: "db",
-            applies: "agent",
-          },
-        ],
       },
     });
     expect(spec.healthChecksJson).toEqual([
@@ -118,7 +114,7 @@ describe("codeStep — mcps compile", () => {
     expect(validateDefinitionSpecs([spec])).toEqual([]);
   });
 
-  test("a step without mcps compiles no servers and keeps fn as its entrypoint", () => {
+  test("a step without connectors compiles no servers and keeps fn as its entrypoint", () => {
     const fn = () => ({});
     const spec = codeStep({ key: "plain", name: "Plain", fn });
     expect(spec.opencodeMcpJson).toBeNull();
@@ -126,27 +122,27 @@ describe("codeStep — mcps compile", () => {
     expect(spec.entrypoint?.fn).toBe(fn);
   });
 
-  test("empty mcps compile like no mcps", () => {
+  test("empty connectors compile like no connectors", () => {
     const spec = codeStep({
       key: "plain",
       name: "Plain",
-      mcps: {},
+      connectors: {},
       fn: () => 1,
     });
     expect(spec.opencodeMcpJson).toBeNull();
     expect(spec.healthChecksJson).toBeNull();
   });
 
-  test("the entrypoint adds mcp to the worker's context and keeps the rest", async () => {
-    let seen: { artifactsDir: string; hasMcp: boolean } | undefined;
+  test("the entrypoint adds connectors to the worker's context and keeps the rest", async () => {
+    let seen: { artifactsDir: string; hasClient: boolean } | undefined;
     const spec = codeStep({
       key: "ctx",
       name: "Ctx",
-      mcps: { docs: notion },
+      connectors: { docs: notion },
       fn: (_input, context) => {
         seen = {
           artifactsDir: context.artifactsDir,
-          hasMcp: typeof context.mcp.docs.call === "function",
+          hasClient: typeof context.connectors.docs.call === "function",
         };
         return { ok: true };
       },
@@ -156,17 +152,17 @@ describe("codeStep — mcps compile", () => {
       { artifactsDir: "/a", fail: failStep },
     );
     expect(result).toEqual({ ok: true });
-    expect(seen).toEqual({ artifactsDir: "/a", hasMcp: true });
+    expect(seen).toEqual({ artifactsDir: "/a", hasClient: true });
   });
 
   test("outside a run, a call through the entrypoint throws McpUnavailableError", async () => {
     const spec = codeStep({
       key: "find-page",
       name: "Find page",
-      mcps: { docs: notion },
+      connectors: { docs: notion },
       inputSchema: z.object({ title: z.string() }),
-      fn: async (input, { mcp }) => {
-        const found = await mcp.docs.search({ query: input.title });
+      fn: async (input, { connectors }) => {
+        const found = await connectors.docs.search({ query: input.title });
         return { count: found.results.length };
       },
     });
@@ -195,39 +191,41 @@ describe("codeStep — mcps compile", () => {
     }
   });
 
-  test("fn stays unit-testable with fake clients passed as context.mcp", async () => {
-    const mcps = { docs: notion };
+  test("fn stays unit-testable with fake clients passed as context.connectors", async () => {
+    const mounted = { docs: notion };
     const findPage = async (
       input: { title: string },
-      { mcp }: { mcp: McpClients<typeof mcps> },
+      { connectors }: { connectors: ConnectorClients<typeof mounted> },
     ) => {
-      const found = await mcp.docs.search({ query: input.title });
+      const found = await connectors.docs.search({ query: input.title });
       return { count: found.results.length };
     };
     codeStep({
       key: "find-page",
       name: "Find page",
-      mcps,
+      connectors: mounted,
       inputSchema: z.object({ title: z.string() }),
       fn: findPage,
     });
-    const mcp = createFakeMcpClients(mcps, {
+    const fakes = createFakeConnectorClients(mounted, {
       docs: { search: () => Promise.resolve({ results: [{ title: "a" }] }) },
     });
-    expect(await findPage({ title: "a" }, { mcp })).toEqual({ count: 1 });
+    expect(await findPage({ title: "a" }, { connectors: fakes })).toEqual({
+      count: 1,
+    });
   });
 
-  test("a value under mcps that isn't a defineMcp handle throws", () => {
+  test("a value under connectors that isn't a connector throws", () => {
     expect(() =>
       codeStep({
         key: "s",
         name: "S",
-        mcps: {
+        connectors: {
           docs: { type: "ref", name: "notion" } as unknown as typeof notion,
         },
         fn: () => ({}),
       }),
-    ).toThrow('Step "s" mcps.docs: expected a handle from defineMcp().');
+    ).toThrow("connectors.docs: expected a value from defineConnector().");
   });
 });
 
@@ -236,7 +234,7 @@ describe("validateDefinitionSpecs — code steps with MCP servers", () => {
     codeStep({
       key: "sync",
       name: "Sync",
-      mcps: { db: postgres },
+      connectors: { db: postgres },
       fn: () => ({}),
     }),
   );
