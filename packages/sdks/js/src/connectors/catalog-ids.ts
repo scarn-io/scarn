@@ -13,6 +13,7 @@ export const CATALOG_CONNECTOR_IDS = [
   "google-docs",
   "google-sheets",
   "google-slides",
+  "grafana",
   "healthchecks",
   "linear",
   "neon",

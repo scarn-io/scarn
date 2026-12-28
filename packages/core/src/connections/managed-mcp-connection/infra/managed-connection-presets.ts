@@ -248,6 +248,13 @@ export const MANAGED_CONNECTION_PRESETS = {
     requireIssParameter: true,
     revokeReplacedGrants: false,
   },
+  /** Grafana's issuer is `https://mcp.grafana.com/mcp`, the only one on its origin (checked 2026-12-27). */
+  grafana: {
+    issuer: { origin: "https://mcp.grafana.com" },
+    clientRegistration: "cimd",
+    requireIssParameter: false,
+    revokeReplacedGrants: false,
+  },
 } satisfies Partial<Record<CatalogConnectorId, ManagedConnectionPresetEntry>>;
 
 export type ManagedConnectionPresetKey =

@@ -46,6 +46,7 @@ const CONNECTOR_SERVERS = [
   "google-docs",
   "google-sheets",
   "google-slides",
+  "grafana",
   "linear",
   "neon",
   "netlify",

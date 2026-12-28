@@ -28,6 +28,7 @@ with that access.
 | [Healthchecks.io](/scarn/reference/connectors/#healthchecksio)              | `healthchecks`             | `https://healthchecks.io/api/v3` (HTTP API)    |
 | [GitLab](/scarn/reference/connectors/#gitlab)                               | `gitlab`                   | `https://gitlab.com/api/v4/mcp`                |
 | [Supabase](/scarn/reference/connectors/#supabase)                           | `supabase`                 | `https://mcp.supabase.com/mcp`                 |
+| [Grafana](/scarn/reference/connectors/#grafana)                             | `grafana`                  | `https://mcp.grafana.com/mcp`                  |
 
 You can connect these from settings or from the CLI. Any other remote MCP
 server in your repository's MCP config, such as

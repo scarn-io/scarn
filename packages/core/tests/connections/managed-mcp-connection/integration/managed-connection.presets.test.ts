@@ -345,6 +345,12 @@ describe("managed connections from presets", () => {
           removalUrl: null,
         },
         {
+          key: "grafana",
+          label: "Grafana",
+          resource: "https://mcp.grafana.com/mcp",
+          removalUrl: null,
+        },
+        {
           key: FAKE_PRESET_KEY,
           label: "Fake Docs",
           resource: fake.resource,
@@ -359,7 +365,7 @@ describe("managed connections from presets", () => {
       await addWriteMember(apiClient, projectId, owner, writer);
       const stranger = await createProjectSecretsTestUser("presets-stranger");
 
-      expect(await unwrapAsync(presetsOf(writer, projectId))).toHaveLength(16);
+      expect(await unwrapAsync(presetsOf(writer, projectId))).toHaveLength(17);
       expect((await presetsOf(stranger, projectId)).error?.status).toBe(404);
     });
   });
