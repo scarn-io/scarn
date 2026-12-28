@@ -38,6 +38,7 @@ const TOOLS_DIR = fileURLToPath(
 
 /** Every catalog connector with an MCP server. */
 const CONNECTOR_SERVERS = [
+  "airtable",
   "atlassian",
   "cloudflare-observability",
   "datadog",

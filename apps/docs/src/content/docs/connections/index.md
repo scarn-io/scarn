@@ -30,6 +30,7 @@ with that access.
 | [Supabase](/scarn/reference/connectors/#supabase)                           | `supabase`                 | `https://mcp.supabase.com/mcp`                 |
 | [Grafana](/scarn/reference/connectors/#grafana)                             | `grafana`                  | `https://mcp.grafana.com/mcp`                  |
 | [PagerDuty](/scarn/reference/connectors/#pagerduty)                         | `pagerduty`                | `https://mcp.pagerduty.com/mcp`                |
+| [Airtable](/scarn/reference/connectors/#airtable)                           | `airtable`                 | `https://mcp.airtable.com/mcp`                 |
 
 You can connect these from settings or from the CLI. Any other remote MCP
 server in your repository's MCP config, such as

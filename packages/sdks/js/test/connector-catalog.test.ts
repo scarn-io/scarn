@@ -42,6 +42,7 @@ const TOOLS_DIR = join(import.meta.dir, "../src/connectors/tools");
  * are still empty. Remove an id once its tools are pulled.
  */
 const NOT_PULLED_YET = new Set([
+  "airtable",
   "atlassian",
   "cloudflare-observability",
   "datadog",
@@ -96,6 +97,7 @@ const acme = (overrides: Record<string, unknown> = {}) =>
 describe("the connector catalog", () => {
   test("lists the managed presets plus datadog, playwright, github and slack", () => {
     expect(Object.keys(CONNECTORS).sort()).toEqual([
+      "airtable",
       "atlassian",
       "cloudflare-observability",
       "datadog",

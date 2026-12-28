@@ -287,6 +287,17 @@ export const MANAGED_CONNECTION_PRESETS = {
     requireIssParameter: true,
     revokeReplacedGrants: false,
   },
+  /**
+   * Airtable's metadata names `https://mcp.airtable.com` as the resource.
+   * Airtable doesn't offer `oauth` yet (see the connector).
+   */
+  airtable: {
+    issuer: { origin: "https://airtable.com" },
+    clientRegistration: "dcr",
+    discovery: { advertisedResource: "https://mcp.airtable.com" },
+    requireIssParameter: false,
+    revokeReplacedGrants: false,
+  },
 } satisfies Partial<Record<CatalogConnectorId, ManagedConnectionPresetEntry>>;
 
 export type ManagedConnectionPresetKey =

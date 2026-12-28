@@ -4,6 +4,7 @@
  * MCP server. The handles carry their pulled tool catalog and, when the
  * connector signs in, `auth: { connection: id }`.
  */
+import { airtableConnector } from "./catalog/airtable";
 import { atlassianConnector } from "./catalog/atlassian";
 import { cloudflareObservabilityConnector } from "./catalog/cloudflare-observability";
 import { datadogConnector } from "./catalog/datadog";
@@ -30,6 +31,7 @@ import type { CatalogConnectorIdName } from "./catalog-ids";
 import type { Connector } from "./define-connector";
 
 export {
+  airtableConnector,
   atlassianConnector,
   cloudflareObservabilityConnector,
   datadogConnector,
@@ -56,6 +58,7 @@ export {
 
 /** Every catalog connector, by id. */
 export const CONNECTORS = Object.freeze({
+  airtable: airtableConnector,
   atlassian: atlassianConnector,
   "cloudflare-observability": cloudflareObservabilityConnector,
   datadog: datadogConnector,
@@ -96,6 +99,7 @@ export function listConnectors(): Connector[] {
   return Object.values(CONNECTORS);
 }
 
+export const airtable = airtableConnector.mcp;
 export const atlassian = atlassianConnector.mcp;
 export const cloudflareObservability = cloudflareObservabilityConnector.mcp;
 export const datadog = datadogConnector.mcp;

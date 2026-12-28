@@ -200,6 +200,12 @@ OAuth app in PagerDuty with the redirect URI
 OAuth server registers clients on a different host from its issuer, which
 Scarn's checks don't accept yet.
 
+## Airtable
+
+`airtable` signs in with a personal access token for now
+(`--field token=AIRTABLE_PAT`); its OAuth server doesn't yet publish the
+metadata Scarn checks.
+
 ## Catalog
 
 This list is generated from the SDK's `listConnectors()`

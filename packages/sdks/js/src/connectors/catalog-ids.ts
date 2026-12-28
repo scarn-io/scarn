@@ -5,6 +5,7 @@
  * against this list, so the two can't drift.
  */
 export const CATALOG_CONNECTOR_IDS = [
+  "airtable",
   "atlassian",
   "cloudflare-observability",
   "datadog",
