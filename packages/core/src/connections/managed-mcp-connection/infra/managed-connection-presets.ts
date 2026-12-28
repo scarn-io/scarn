@@ -194,6 +194,20 @@ export const MANAGED_CONNECTION_PRESETS = {
   "google-docs": googleWorkspacePreset("documents"),
   "google-sheets": googleWorkspacePreset("spreadsheets"),
   "google-slides": googleWorkspacePreset("presentations"),
+  /**
+   * gitlab.com advertises registration but only `client_secret_basic` and
+   * `client_secret_post` at its token endpoint, no `none`, and no `iss`
+   * (checked 2026-12-27). The operator's client is a gitlab.com OAuth
+   * application with the `mcp` scope.
+   */
+  gitlab: {
+    issuer: { origin: "https://gitlab.com" },
+    clientRegistration: "confidential",
+    scopes: ["mcp"],
+    removalUrl: "https://gitlab.com/-/user_settings/applications",
+    requireIssParameter: false,
+    revokeReplacedGrants: false,
+  },
 } satisfies Partial<Record<CatalogConnectorId, ManagedConnectionPresetEntry>>;
 
 export type ManagedConnectionPresetKey =

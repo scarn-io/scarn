@@ -8,6 +8,7 @@ import { atlassianConnector } from "./catalog/atlassian";
 import { cloudflareObservabilityConnector } from "./catalog/cloudflare-observability";
 import { datadogConnector } from "./catalog/datadog";
 import { githubConnector } from "./catalog/github";
+import { gitlabConnector } from "./catalog/gitlab";
 import { googleDocsConnector } from "./catalog/google-docs";
 import { googleSheetsConnector } from "./catalog/google-sheets";
 import { googleSlidesConnector } from "./catalog/google-slides";
@@ -29,6 +30,7 @@ export {
   cloudflareObservabilityConnector,
   datadogConnector,
   githubConnector,
+  gitlabConnector,
   googleDocsConnector,
   googleSheetsConnector,
   googleSlidesConnector,
@@ -50,6 +52,7 @@ export const CONNECTORS = Object.freeze({
   "cloudflare-observability": cloudflareObservabilityConnector,
   datadog: datadogConnector,
   github: githubConnector,
+  gitlab: gitlabConnector,
   "google-docs": googleDocsConnector,
   "google-sheets": googleSheetsConnector,
   "google-slides": googleSlidesConnector,
@@ -85,6 +88,7 @@ export const atlassian = atlassianConnector.mcp;
 export const cloudflareObservability = cloudflareObservabilityConnector.mcp;
 export const datadog = datadogConnector.mcp;
 export const github = githubConnector.mcp;
+export const gitlab = gitlabConnector.mcp;
 export const googleDocs = googleDocsConnector.mcp;
 export const googleSheets = googleSheetsConnector.mcp;
 export const googleSlides = googleSlidesConnector.mcp;

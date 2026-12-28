@@ -153,6 +153,17 @@ The connection starts read-only. A read-only Healthchecks.io key is enough for
 `list_checks`, `get_check`, `list_check_flips` and `list_badges`; the other
 tools need a read-write key.
 
+## GitLab
+
+`gitlab` covers gitlab.com only. It signs in with OAuth through a
+confidential client, since gitlab.com doesn't let Scarn register its own
+public client. Scarn's hosted service has this client. A self-hosted server
+registers a gitlab.com OAuth application with the `mcp` scope and the
+redirect URI `<APP_URL>/api/oauth/mcp/callback`, and saves it with
+`bun run managed-oauth-client set gitlab <client-id>` in `apps/api` (client
+secret on stdin). A personal access token works too:
+`--field token=GITLAB_PERSONAL_ACCESS_TOKEN`.
+
 ## Catalog
 
 This list is generated from the SDK's `listConnectors()`

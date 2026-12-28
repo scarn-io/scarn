@@ -42,6 +42,7 @@ const CONNECTOR_SERVERS = [
   "cloudflare-observability",
   "datadog",
   "github",
+  "gitlab",
   "google-docs",
   "google-sheets",
   "google-slides",

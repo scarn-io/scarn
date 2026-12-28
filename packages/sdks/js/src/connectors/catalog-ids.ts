@@ -9,6 +9,7 @@ export const CATALOG_CONNECTOR_IDS = [
   "cloudflare-observability",
   "datadog",
   "github",
+  "gitlab",
   "google-docs",
   "google-sheets",
   "google-slides",

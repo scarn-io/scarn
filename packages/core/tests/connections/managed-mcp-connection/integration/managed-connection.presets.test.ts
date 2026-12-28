@@ -333,6 +333,12 @@ describe("managed connections from presets", () => {
           removalUrl: "https://myaccount.google.com/connections",
         })),
         {
+          key: "gitlab",
+          label: "GitLab",
+          resource: "https://gitlab.com/api/v4/mcp",
+          removalUrl: "https://gitlab.com/-/user_settings/applications",
+        },
+        {
           key: FAKE_PRESET_KEY,
           label: "Fake Docs",
           resource: fake.resource,
@@ -347,7 +353,7 @@ describe("managed connections from presets", () => {
       await addWriteMember(apiClient, projectId, owner, writer);
       const stranger = await createProjectSecretsTestUser("presets-stranger");
 
-      expect(await unwrapAsync(presetsOf(writer, projectId))).toHaveLength(14);
+      expect(await unwrapAsync(presetsOf(writer, projectId))).toHaveLength(15);
       expect((await presetsOf(stranger, projectId)).error?.status).toBe(404);
     });
   });

@@ -412,17 +412,10 @@ describe("managedConnectionPresetCatalog", () => {
       expect(
         managedConnectionPresetCatalog.list().map(({ key }) => key),
       ).toEqual([
-        "notion",
-        "cloudflare-observability",
-        "linear",
-        "sentry",
-        "neon",
-        "posthog",
-        "stripe",
-        "netlify",
-        "atlassian",
-        "github",
+        ...["notion", "cloudflare-observability", "linear", "sentry", "neon"],
+        ...["posthog", "stripe", "netlify", "atlassian", "github"],
         ...["google-docs", "google-sheets", "google-slides"],
+        "gitlab",
       ]);
       for (const { key, preset } of managedConnectionPresetCatalog.list()) {
         expect<object | null>(preset).toEqual(managedConnectionPresetFor(key));
