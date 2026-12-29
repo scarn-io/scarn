@@ -2,7 +2,7 @@ import type { StepDefinitionContract } from "@scarn/api/frontend-contracts";
 import {
   summarizeStep,
   type StepSummaryBody,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import type { Grant } from "@scarn/sdk/steps";
 
 /** Each step key's highest active version. */

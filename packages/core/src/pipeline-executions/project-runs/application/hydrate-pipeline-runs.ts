@@ -6,7 +6,7 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
 import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-version-repo";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import {
   deriveDisplayStatus,
   deriveWaitingFor,

@@ -5,7 +5,7 @@ import { runWithWorkNotifyScope } from "@scarn/core/tasks/task-run/application/w
 import {
   latestCronTimeAtOrBefore,
   nextCronTime,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import type { Logger } from "@scarn/observability/logging";
 import type { AutomationScheduleEntity } from "../domain/automation-schedule-entity";
 import type { AutomationRepo } from "./automation-repo";

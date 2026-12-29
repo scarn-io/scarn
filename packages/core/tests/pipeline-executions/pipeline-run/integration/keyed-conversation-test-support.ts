@@ -1,5 +1,5 @@
 import { asc, eq } from "drizzle-orm";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { ObjectStore } from "@/artifacts/object-store";
 import { getDb } from "@/lib/db";
@@ -117,7 +117,11 @@ export const createKeyedConversationHarness = (name: string) => {
     });
   };
 
-  const start = async (pipeline: UuidV7, thread: string, conversationKey?: string) => {
+  const start = async (
+    pipeline: UuidV7,
+    thread: string,
+    conversationKey?: string,
+  ) => {
     const { projectId, userId } = harness.requireSetup();
     const started = await createPipelineRun(
       {

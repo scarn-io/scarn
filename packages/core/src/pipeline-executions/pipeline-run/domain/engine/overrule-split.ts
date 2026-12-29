@@ -7,7 +7,7 @@
  * lane went into it, or an added lane can reach it) is superseded with
  * everything after it, and fires again once its lanes are ready.
  */
-import type { Next } from "@scarn/sdk/contracts/pipeline-document";
+import type { Next } from "@scarn/shared-core/pipelines";
 import { contextFor, descendantsOf, enclosingGroups } from "./chain";
 import { closeVisits } from "./failure";
 import { cancelNestedLanes, NO_ARRIVAL, settleRun, startLane } from "./lanes";

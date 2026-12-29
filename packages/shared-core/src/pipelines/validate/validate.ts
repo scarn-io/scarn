@@ -13,7 +13,7 @@ import {
   type StepCatalog,
   type StepNode,
   type WaitNode,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 import { checkArgs } from "./check-args";
 import { checkCondition, type ConditionContext } from "./check-condition";
 import {

@@ -8,10 +8,10 @@ import { unarchivePipelineGraph as unarchivePipelineDefinition } from "@scarn/co
 import { publishPipelineVersion } from "@scarn/core/pipeline-definitions/pipeline-graph/application/publish-pipeline-graph-version";
 import { activatePipelineGraphVersion } from "@scarn/core/pipeline-definitions/pipeline-graph/application/activate-pipeline-graph-version";
 import {
-  createPipelineDefinitionInputSchema,
+  createPipelineDefinitionBodySchema,
   getPipelineDefinitionInputSchema,
   pipelineDefinitionSchema,
-  publishPipelineVersionInputSchema,
+  publishPipelineVersionBodySchema,
   publishPipelineVersionResultSchema,
 } from "@scarn/core/pipeline-definitions/pipeline-graph/contracts/pipeline-graph-contracts";
 import { apiErrorResponseSchema } from "../../contracts";
@@ -25,9 +25,6 @@ const pipelineDefinitionVersionParamsSchema =
   pipelineDefinitionIdParamsSchema.extend({
     version: z.coerce.number().int().positive(),
   });
-const publishPipelineVersionBodySchema = publishPipelineVersionInputSchema.omit(
-  { pipelineDefinitionId: true },
-);
 
 // The write side of `/pipeline-definitions`: create/publish/activate/archive/unarchive. Always requires a real session; every use
 // case here asserts real membership regardless of the project's visibility.
@@ -39,7 +36,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
     .post(
       "/pipeline-definitions",
       {
-        body: createPipelineDefinitionInputSchema,
+        body: createPipelineDefinitionBodySchema,
         response: responseSchemas({
           200: pipelineDefinitionSchema,
           400: apiErrorResponseSchema,
@@ -59,7 +56,7 @@ export const createPipelineDefinitionRoutes = (appContext: AppContext) =>
         Result.unwrap(
           await createPipelineDefinition(
             {
-              ...createPipelineDefinitionInputSchema.parse(body),
+              ...createPipelineDefinitionBodySchema.parse(body),
               origin: "push",
             },
             {

@@ -4,7 +4,8 @@
  * `partial` route; which nodes run in lanes is worked out by shared-core's
  * split analysis.
  */
-import type { ArgValue, JsonSchema } from "../contracts/pipeline-document";
+import type { ArgValue } from "../generated/types.gen";
+import type { JsonSchema } from "../json";
 import { compileCondition, conditionData } from "./condition-data";
 import { argEntries, compileArg } from "./compile-args";
 import {
@@ -38,10 +39,10 @@ import type { SourceSite } from "./source";
 
 type Json = Record<string, unknown>;
 
-interface Resolved {
+type Resolved = {
   target?: TargetData;
   each?: EachData;
-}
+};
 
 function resolve(spec: TargetSpec, context: object | null): Resolved {
   const node = nodeOf(spec);

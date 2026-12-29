@@ -4,7 +4,7 @@ import type {
   StepSummaryConnector,
   StepSummaryEnvironment,
   StepSummaryRuntime,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { CONNECTOR_MARKS } from "./connector-marks";
 import {
   footerFromStepSummary,

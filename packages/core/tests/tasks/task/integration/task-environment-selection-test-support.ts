@@ -1,7 +1,7 @@
 import { beforeAll, expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import type { EnvironmentContentInput } from "@/common/contracts/environment";
+import type { EnvironmentContentInput } from "@/pipeline-definitions/environment/contracts/environment-format";
 import { getDb } from "@/lib/db";
 import { taskExecutionConfigs } from "@/lib/db/schema";
 import { unwrapAsync } from "tests/utils";

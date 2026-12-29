@@ -2,7 +2,7 @@ import {
   isManagedRuntimeId,
   MANAGED_RUNTIME_IDS,
   type ManagedRuntimeId,
-} from "@scarn/sdk/managed-runtimes";
+} from "@scarn/shared-core/environment";
 import { PIPELINE_BUILDER_DIR } from "@scarn/sdk/push";
 
 /**

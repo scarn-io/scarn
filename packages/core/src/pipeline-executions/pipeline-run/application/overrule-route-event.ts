@@ -10,7 +10,7 @@ import {
   routeEntries,
   type Next,
   type PipelineDocument,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import type { RouteSelector } from "../contracts/overrule-contracts";
 import type {
   EngineEvent,

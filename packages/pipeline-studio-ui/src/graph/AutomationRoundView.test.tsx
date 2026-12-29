@@ -54,7 +54,7 @@ describe("AutomationRoundView", () => {
     expect(html).not.toContain("Rule 1");
   });
 
-  test("renders slack.mention rules as triggers in the no-work-item lane", () => {
+  test("renders Slack mention rules as triggers in the no-work-item lane", () => {
     const html = renderToStaticMarkup(
       <AutomationRoundView
         model={buildAutomationRound(MENTIONS, NO_GRANTS, NO_PIPELINES)}

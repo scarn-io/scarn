@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
+import type { StepSummaryBody } from "@scarn/shared-core/pipelines";
 import {
   MENTIONS,
   NO_GRANTS,

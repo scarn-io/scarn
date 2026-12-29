@@ -2,7 +2,7 @@ import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { AppContext } from "@scarn/core/lib/di";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { upsertWorkItem } from "@scarn/core/work-items/work-item/application/upsert-work-item";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type {
   DemoFlagshipPipelineFixture,
   EnsureDemoFlagshipExecutionInput,

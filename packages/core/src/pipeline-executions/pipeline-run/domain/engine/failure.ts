@@ -2,7 +2,7 @@
  * Error handling: `catch`, then failing the lane or the run.
  * Also finishing the run and cancelling open work.
  */
-import type { JsonObject } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonObject } from "@scarn/shared-core/pipelines";
 import { contextFor } from "./chain";
 import { enterNode } from "./enter";
 import { laneFinished } from "./lanes";

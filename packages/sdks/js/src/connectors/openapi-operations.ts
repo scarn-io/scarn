@@ -4,11 +4,7 @@
  * operation format needs it, JSON request bodies only, and everything left
  * out reported.
  */
-import type {
-  JsonObject,
-  JsonSchema,
-  JsonValue,
-} from "../contracts/pipeline-document/json";
+import type { JsonObject, JsonSchema, JsonValue } from "../json";
 import {
   HTTP_OPERATION_SHORT_DESCRIPTION,
   isConnectionOwnedHeader,

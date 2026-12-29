@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import { assertNever } from "../../../common/assert-never";
 import { createUuidV7, type UuidV7 } from "../../../common/contracts/uuid-v7";
 import { planClaimedStepEnv } from "./plan-step-env-with-secrets";

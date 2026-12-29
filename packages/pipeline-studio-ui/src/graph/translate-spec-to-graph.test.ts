@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type {
   PipelineDocument,
   StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import ROUTES_ALL from "../../../../apps/docs/src/content/catalog-fixtures/pipeline-graph/routes-all.json";
 import type { StudioIssue } from "./studio-graph-types";
 import {

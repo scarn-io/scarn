@@ -1,4 +1,4 @@
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type { DemoStepDefinitionInput } from "./ensure-demo-pipeline-document";
 
 /**

@@ -1,4 +1,4 @@
-import type { ManagedConnectionName } from "@scarn/sdk/managed-connections";
+import type { ManagedConnectionName } from "@scarn/shared-core/connections";
 import {
   collectEnvPlaceholderNames,
   type McpMachineKey,
@@ -6,7 +6,7 @@ import {
   type OpenCodeMcpServers,
   type ResolvedOpenCodeMcpServerConfig,
   type ResolvedOpenCodeMcpServers,
-} from "../../../common/contracts/opencode-mcp";
+} from "@scarn/shared-core/steps";
 import type {
   DiscoveredAgentTools,
   InlineSecret,

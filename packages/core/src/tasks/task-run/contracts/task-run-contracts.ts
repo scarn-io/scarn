@@ -2,10 +2,12 @@ import {
   anyJsonObjectSchema,
   anyJsonValueSchema,
 } from "@scarn/core/common/contracts/json";
-import { resolvedEnvironmentRefSchema } from "@scarn/core/common/contracts/environment";
-import { repoConfigSchema } from "@scarn/core/common/contracts/repo-config";
-import { healthChecksSchema } from "@scarn/core/common/contracts/health-checks";
-import { openCodeMcpServersSchema } from "@scarn/core/common/contracts/opencode-mcp";
+import { resolvedEnvironmentRefSchema } from "@scarn/shared-core/environment";
+import {
+  healthChecksSchema,
+  openCodeMcpServersSchema,
+  repoConfigSchema,
+} from "@scarn/shared-core/steps";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { machineIdSchema } from "@scarn/core/machines/machine/contracts/machine-contracts";
 import { z } from "zod";

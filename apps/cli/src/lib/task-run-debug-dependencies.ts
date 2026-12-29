@@ -1,8 +1,9 @@
 import { open, rm } from "node:fs/promises";
 import type { FullLogSaver, TaskRunDebugClient } from "@scarn/shared-core";
 import { resolveScarnBaseUrl } from "@scarn/worker";
-import { connectApi, type AuthenticatedApi } from "./cli-api-client";
+import { connectApi } from "./cli-api-client";
 import { createFullLogSaver } from "./task-log-cache";
+import { clientView } from "./api-client-views";
 
 /**
  * How `scarn logs` and `scarn artifacts` reach the API, the task-log cache,
@@ -17,14 +18,6 @@ export interface TaskRunDebugDependencies {
   /** Streams `url`'s body to a new file at `outPath`; fails if it exists. */
   download(url: string, outPath: string): Promise<{ bytes: number }>;
 }
-
-/**
- * The generated `ScarnClient` types every nullable field as `unknown`, so it
- * matches {@link TaskRunDebugClient} at runtime but not structurally; this is
- * the one place it is asserted.
- */
-const asDebugClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as TaskRunDebugClient;
 
 /** Fetches `url` and streams it to `outPath`, refusing to overwrite. */
 export async function downloadToNewFile(
@@ -58,7 +51,7 @@ export async function downloadToNewFile(
 export const realTaskRunDebugDependencies: TaskRunDebugDependencies = {
   async connect(args) {
     const api = await connectApi(resolveScarnBaseUrl(args.baseUrl));
-    return { client: asDebugClient(api.client) };
+    return { client: clientView<TaskRunDebugClient>(api.client) };
   },
   saveFullLog: createFullLogSaver(),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

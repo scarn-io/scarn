@@ -1,7 +1,6 @@
 import { expect, expectTypeOf, test } from "bun:test";
 import type { WebhookEventMap } from "@octokit/webhooks-types";
 import { concat, defineAutomation, onEvent, all, equal, skip } from "@scarn/sdk/automations";
-import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
 import { defineConcurrencyGroup } from "@scarn/sdk/concurrency-groups";
 import { onWorkflowFailed } from "@scarn/sdk/library/github";
 import { endsWith, not, startsWith, type Placeholder } from "@scarn/sdk/pipelines";
@@ -30,7 +29,6 @@ test("workflow helper compiles exactly like an ordinary GitHub rule", () => {
     event: "integrations.github.workflow_run",
     concurrency: { max: 3, waiting: 20 },
   });
-  expect(automationDocumentSchema.parse(build(helper))).toEqual(build(helper));
 });
 
 test("helper preserves typed payload refs, explicit self-trigger filters and group handles", () => {
@@ -78,5 +76,4 @@ test("helper preserves typed payload refs, explicit self-trigger filters and gro
     }] },
   });
   expect(reachedConcurrencyGroupHandles(automation)).toEqual([group]);
-  expect(automationDocumentSchema.parse(automation.document)).toEqual(automation.document);
 });

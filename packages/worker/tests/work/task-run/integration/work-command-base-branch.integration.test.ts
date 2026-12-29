@@ -15,7 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { RepoConfigInput } from "@scarn/sdk/repo-config";
+import type { RepoConfigInput } from "@scarn/shared-core/steps";
 import { createUuidV7 } from "../../../../src/common/contracts/uuid-v7";
 import { runProjectWork } from "../../../../src/work/task-run/application/run-project-work";
 import {

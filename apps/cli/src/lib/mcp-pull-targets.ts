@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { collectEnvPlaceholderNames } from "@scarn/sdk/opencode-mcp";
+import { collectEnvPlaceholderNames } from "@scarn/shared-core/steps";
 import { PIPELINE_BUILDER_DIR, type DiscoveredMcpServer } from "@scarn/worker";
 import { CliError } from "./cli-error";
 import {

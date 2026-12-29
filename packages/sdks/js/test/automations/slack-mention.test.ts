@@ -1,9 +1,10 @@
 /**
- * `slack.mention` rules: `onEvent("slack.mention")` compiles `r.event.slack`
+ * Slack mention rules: `onEvent("integrations.slack.mention")` compiles `r.event.slack`
  * and `r.event.payload` refs to step and pipeline args and `when`
  * conditions, takes `conversation` and `concurrency` like GitHub rules, and
- * both `defineAutomation` and `automationDocumentSchema` reject the targets
- * a rule about no work item can't have (`attach`, `on`).
+ * `defineAutomation` rejects the targets a rule about no work item can't
+ * have (`attach`, `on`). shared-core's `document-schema.slack-mention.test.ts`
+ * checks the document schema.
  */
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
@@ -22,11 +23,6 @@ import {
   type AutomationDefinition,
   type EventContext,
 } from "@scarn/sdk/automations";
-import {
-  automationDocumentSchema,
-  eventHasWorkItem,
-  schedulesOf,
-} from "@scarn/sdk/contracts/automation-document";
 import { plan, research, triage, wayfinder } from "./fixtures/wayfinder";
 
 const slackRequest = definePipeline({
@@ -52,7 +48,7 @@ function untyped(config: object): AutomationDefinition {
   return defineAutomation(config as Parameters<typeof defineAutomation>[0]);
 }
 
-describe("slack.mention rules", () => {
+describe("Slack mention rules", () => {
   test("canonical Slack authoring compiles and starts steps", () => {
     const automation = defineAutomation({
       key: "canonical-slack",
@@ -80,15 +76,6 @@ describe("slack.mention rules", () => {
       kind: "step",
       to: "plan",
     });
-    expect(automationDocumentSchema.parse(automation.document)).toEqual(
-      automation.document,
-    );
-  });
-
-  test("is about no work item", () => {
-    expect(eventHasWorkItem("slack.mention")).toBe(false);
-    expect(eventHasWorkItem("schedule")).toBe(false);
-    expect(eventHasWorkItem("workItem.ready")).toBe(true);
   });
 
   test("compiles a pipeline target with r.event.slack args and the default concurrency", () => {
@@ -98,7 +85,7 @@ describe("slack.mention rules", () => {
       rules: [
         onEvent({
           key: "answer-mentions",
-          event: "slack.mention",
+          event: "integrations.slack.mention",
           to: (r) =>
             slackRequest({
               request: r.event.slack.text,
@@ -132,10 +119,6 @@ describe("slack.mention rules", () => {
         },
       ],
     });
-    expect(
-      automationDocumentSchema.safeParse(automation.document).success,
-    ).toBe(true);
-    expect(schedulesOf(automation.document)).toEqual([]);
   });
 
   test("compiles when conditions over r.event.slack, bare pipelines and skip", () => {
@@ -145,7 +128,7 @@ describe("slack.mention rules", () => {
       rules: [
         onEvent({
           key: "answer-mentions",
-          event: "slack.mention",
+          event: "integrations.slack.mention",
           routes: [
             { when: (r) => equal(r.event.slack.channelId, "C1"), to: skip },
             { when: (r) => equal(r.event.slack.ts, "1.0"), to: triage },
@@ -174,9 +157,6 @@ describe("slack.mention rules", () => {
       "pipeline",
     ]);
     expect(rule?.next.otherwise).toEqual({ kind: "skip" });
-    expect(
-      automationDocumentSchema.safeParse(automation.document).success,
-    ).toBe(true);
   });
 
   test("compiles conversation and a keyed concurrency", () => {
@@ -207,9 +187,6 @@ describe("slack.mention rules", () => {
       conversation: { key },
       concurrency: { max: 1, waiting: 10, key },
     });
-    expect(
-      automationDocumentSchema.safeParse(automation.document).success,
-    ).toBe(true);
   });
 
   test("attach and .on(...) are build errors", () => {
@@ -220,7 +197,7 @@ describe("slack.mention rules", () => {
         rules: [
           onEvent({
             key: "m",
-            event: "slack.mention",
+            event: "integrations.slack.mention",
             routes: [
               {
                 when: (r: { event: { slack: { channelId: never } } }) =>
@@ -240,7 +217,7 @@ describe("slack.mention rules", () => {
     );
     expect(errors).toHaveLength(2);
     expect(errors[0]).toContain(
-      "/rules/0/next/routes/0: a slack.mention rule can't attach(...) an automation",
+      "/rules/0/next/routes/0: a integrations.slack.mention rule can't attach(...) an automation",
     );
     expect(errors[1]).toStartWith("/rules/0/next/routes/1: ");
   });
@@ -254,7 +231,7 @@ describe("slack.mention rules", () => {
           rules: [
             onEvent({
               key: "m",
-              event: "slack.mention",
+              event: "integrations.slack.mention",
               cron: "@daily",
               to: skip,
             } as never),
@@ -268,82 +245,10 @@ describe("slack.mention rules", () => {
           key: "x",
           scope: "workItem",
           rules: [
-            onEvent({ key: "m", event: "slack.mention", to: skip } as never),
+            onEvent({ key: "m", event: "integrations.slack.mention", to: skip } as never),
           ],
         }),
       ),
     ).toHaveLength(1);
-  });
-});
-
-describe("automationDocumentSchema slack.mention rules", () => {
-  const project = (rules: object[], scope = "project") => ({
-    kind: "automation",
-    schemaVersion: 1,
-    key: "k",
-    scope,
-    rules,
-  });
-  const mention = (target: object, fields: object = {}) => ({
-    key: "m",
-    event: "slack.mention",
-    ...fields,
-    next: { routes: [target] },
-  });
-  const issues = (input: object) =>
-    automationDocumentSchema
-      .safeParse(input)
-      .error?.issues.map((issue) => issue.path.join("/")) ?? [];
-
-  test("accepts step, pipeline and skip targets", () => {
-    expect(
-      issues(
-        project([
-          mention({
-            kind: "pipeline",
-            to: "slack-request",
-            args: { request: "event.slack.text" },
-          }),
-          { ...mention({ kind: "skip" }), key: "n" },
-          { ...mention({ kind: "step", to: "s" }), key: "o" },
-        ]),
-      ),
-    ).toEqual([]);
-  });
-
-  test("fills in the default concurrency", () => {
-    const parsed = automationDocumentSchema.parse(
-      project([mention({ kind: "skip" })]),
-    );
-    expect(parsed.rules[0]).toMatchObject({
-      event: "integrations.slack.mention",
-      concurrency: { max: 3, waiting: 20 },
-    });
-  });
-
-  test.each([
-    [
-      "an attach",
-      { kind: "attach", automation: "a" },
-      "rules/0/next/routes/0/kind",
-    ],
-    [
-      "a pipeline on a work item",
-      { kind: "pipeline", to: "p", on: "workItem" },
-      "rules/0/next/routes/0",
-    ],
-  ])("rejects %s", (_name, target, path) => {
-    expect(issues(project([mention(target)]))).toEqual([path]);
-  });
-
-  test("rejects schedule fields and a work-item scope", () => {
-    expect(
-      automationDocumentSchema.safeParse(
-        project([mention({ kind: "skip" }, { cron: "@daily" })]),
-      ).success,
-    ).toBe(false);
-    expect(issues(project([mention({ kind: "skip" })], "workItem"))).toEqual([
-      "rules/0/event",
-    ]);
   });
 });

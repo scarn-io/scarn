@@ -13,6 +13,7 @@ import {
   type CapturedRequest,
   viaGlobalFetch,
 } from "./push-from-directory-fixtures";
+import { isWrite } from "./push-from-directory-validate-mock";
 
 describe("pushFromDirectory concurrency groups", () => {
   const withDirectory = async <T>(
@@ -48,7 +49,7 @@ describe("pushFromDirectory concurrency groups", () => {
 
   const writes = (requests: readonly CapturedRequest[]) =>
     requests
-      .filter((r) => r.method !== "GET")
+      .filter(isWrite)
       .map((r) => `${r.method} ${new URL(r.url).pathname}`);
 
   test("publishes exported and step-only groups after environments, before steps", async () => {

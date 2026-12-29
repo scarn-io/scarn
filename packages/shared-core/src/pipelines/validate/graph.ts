@@ -11,7 +11,7 @@ import {
   routeEntries,
   type PipelineDocument,
   type PipelineNode,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 import { closest, quoteList } from "./suggest";
 import type { ValidationError } from "./types";
 

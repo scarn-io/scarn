@@ -1,9 +1,9 @@
-import type { ResolvedEnvironmentRefInput } from "@scarn/sdk/environment";
+import type { ResolvedEnvironmentRefInput } from "@scarn/shared-core/environment";
 import {
   describeBaseBranchEnvProblem,
   findBaseBranchEnvProblems,
   isValidGitBranchName,
-} from "@scarn/sdk/repo-config";
+} from "@scarn/shared-core/steps";
 import { renderPromptTemplate } from "@scarn/sdk/steps";
 import { RepoBranchInvalidError } from "./repo-branch-invalid-error";
 import { dryRunEnvironmentInputVars } from "./resolve-environment-inputs";

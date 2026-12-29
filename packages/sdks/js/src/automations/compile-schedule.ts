@@ -1,17 +1,17 @@
 /**
- * Compiles a rule's `schedule` options (cron, timezone, concurrency),
- * checking them as publishing does.
+ * Compiles a rule's `schedule` options (cron, timezone, concurrency) and
+ * reports how the rule uses them that the builder can see: options its
+ * event doesn't take, more than one inline limit or too many named groups.
+ * The values themselves (cron syntax, timezone names, limits) are the
+ * format's rules, which the server checks at push.
  */
 import {
-  cronExpressionError,
   DEFAULT_INTEGRATION_CONCURRENCY,
   isIntegrationEvent,
   MAX_RULE_CONCURRENCY_GROUPS,
-  scheduleConcurrencySchema,
-  timezoneError,
   type AutomationEvent,
   type ScheduleConcurrency,
-} from "../contracts/automation-document";
+} from "./events";
 import {
   isConcurrencyGroupHandle,
   type ConcurrencyGroupHandle,
@@ -95,18 +95,7 @@ export function compileSchedule(
     return {};
   }
   const out: Record<string, unknown> = { cron: schedule.cron };
-  const cronError = cronExpressionError(schedule.cron);
-  if (cronError !== null) {
-    report("cron", cronError);
-  }
   if (schedule.timezone !== undefined) {
-    const error =
-      typeof schedule.timezone === "string"
-        ? timezoneError(schedule.timezone)
-        : "timezone must be an IANA timezone name";
-    if (error !== null) {
-      report("timezone", error);
-    }
     out["timezone"] = schedule.timezone;
   }
   if (schedule.concurrency !== undefined) {
@@ -130,8 +119,9 @@ const entriesOf = (
 /**
  * Splits a schedule's `concurrency` into its own limit (`concurrency`) and
  * named group keys (`concurrencyGroups`): at most one of each, and the
- * inline limit takes no `per` (a schedule's own group is per project). Only
- * an integration rule's inline limit takes a `key`, compiled by `compileConcurrencyKey`.
+ * inline limit takes no `per` (a schedule's own group is per project). Only an
+ * integration rule's inline limit takes a `key`, compiled by
+ * `compileConcurrencyKey`.
  */
 function compileRuleConcurrency(
   setting: ScheduleConcurrencySetting,
@@ -173,10 +163,6 @@ function compileRuleConcurrency(
     ) {
       report(
         `a ${kind}'s own concurrency is always per project, so it takes no "per"; use a defineConcurrencyGroup handle to share a limit`,
-      );
-    } else if (!scheduleConcurrencySchema.safeParse(limit).success) {
-      report(
-        "concurrency needs max, an integer of at least 1, and waiting, a non-negative integer",
       );
     }
     if (keySpec === undefined) {

@@ -5,7 +5,7 @@ import {
 } from "@/connections/project-connector/contracts/project-connector-definition-stored";
 import { projectConnectorFromRow } from "@/connections/project-connector/infra/drizzle-project-connector-repo";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import { parseProjectConnectorDefinition } from "@scarn/sdk/connectors";
+import { parseProjectConnectorDefinition } from "@/connections/project-connector/application/parse-project-connector-definition";
 import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 import v1LocalFixture from "../fixtures/v1-local.json";

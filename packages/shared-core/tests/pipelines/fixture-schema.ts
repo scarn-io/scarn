@@ -1,4 +1,4 @@
-import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonSchema } from "@scarn/shared-core/pipelines";
 
 /** A closed object schema whose properties are all required unless listed. */
 export const obj = (

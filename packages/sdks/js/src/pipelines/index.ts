@@ -111,18 +111,16 @@ export {
 } from "../steps/code-step-mcp-client";
 export type {
   Catch,
-  Condition as ConditionJson,
+  ConditionDocument,
   DecisionAction,
-  DecisionBody,
   ListArg,
-  JsonSchema,
-  JsonValue,
   PipelineDocument,
   PipelineNode,
-  StepCatalog,
   Next,
   Otherwise,
   Route,
-  StepContract,
   ToleratedFailures,
-} from "../contracts/pipeline-document";
+} from "../generated/types.gen";
+export type { DecisionBody } from "./document-types";
+export type { JsonSchema, JsonValue } from "../json";
+export type { StepCatalog, StepContract } from "./step-contract";

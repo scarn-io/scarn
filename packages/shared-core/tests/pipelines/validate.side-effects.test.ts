@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
-  stepHasSideEffects,
   type StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
-import { validatePipeline, type ValidationWarning } from "../../src/pipelines";
+  stepHasSideEffects,
+  validatePipeline,
+  type ValidationWarning,
+} from "@scarn/shared-core/pipelines";
 import { obj } from "./fixture-schema";
 import { decisionPipeline, decisionSteps } from "./fixtures-decision";
 import { clone, type Doc } from "./fixtures";

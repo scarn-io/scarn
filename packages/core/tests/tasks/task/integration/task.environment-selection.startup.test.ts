@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test";
-import type { EnvironmentContentInput } from "@/common/contracts/environment";
+import type { EnvironmentContentInput } from "@/pipeline-definitions/environment/contracts/environment-format";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import { environmentContent } from "tests/pipeline-definitions/environment/integration/environment-test-support";
 import {

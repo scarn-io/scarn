@@ -9,10 +9,8 @@ import {
   findCodeStepInModule,
   stepsInModule,
 } from "../src/push/code-step-lookup";
-import {
-  PIPELINE_BUILDER_DIR,
-  collectDefinitionsFromDirectory,
-} from "../src/push/collect-definitions";
+import { PIPELINE_BUILDER_DIR } from "../src/push/pipeline-builder-dir";
+import { collectDefinitionsFromDirectory } from "../src/push/collect-definitions";
 
 function userDefinedStep(key: string): StepDefinitionSpec {
   return {
@@ -39,7 +37,11 @@ describe("findCodeStepInModule", () => {
   });
 
   test("returns undefined for an unknown key", () => {
-    const step = defineCodeStep({ key: "exported", name: "Exported", fn: () => 1 });
+    const step = defineCodeStep({
+      key: "exported",
+      name: "Exported",
+      fn: () => 1,
+    });
 
     expect(findCodeStepInModule({ step }, "other")).toBeUndefined();
   });
@@ -85,7 +87,11 @@ describe("stepsInModule", () => {
   });
 
   test("ignores the default export", () => {
-    const step = defineCodeStep({ key: "default", name: "Default", fn: () => 1 });
+    const step = defineCodeStep({
+      key: "default",
+      name: "Default",
+      fn: () => 1,
+    });
 
     expect(stepsInModule({ default: step })).toEqual([]);
   });
@@ -96,10 +102,7 @@ describe("collector parity", () => {
     const dir = realpathSync(
       mkdtempSync(join(tmpdir(), "scarn-code-step-lookup-test-")),
     );
-    const stepModule = join(
-      import.meta.dir,
-      "../src/steps/define-code-step",
-    );
+    const stepModule = join(import.meta.dir, "../src/steps/define-code-step");
     const importSpecifier = relative(dir, stepModule);
     const header = `import { defineCodeStep } from "${importSpecifier}";\n`;
 

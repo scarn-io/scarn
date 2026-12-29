@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import type { PutProjectConnectorsInput } from "@/connections/project-connector/contracts/project-connector-push-contracts";
+import type { ProjectConnectorDefinitionBody } from "@/connections/project-connector/contracts/project-connector-definition-format";
 import type { ProjectConnectorContract } from "@/connections/managed-mcp-connection/contracts/project-connector-contracts";
 import { ManagedConnectionEntity } from "@/connections/managed-mcp-connection/domain/managed-connection-entity";
 import { DrizzleManagedConnectionRepo } from "@/connections/managed-mcp-connection/infra/drizzle-managed-connection-repo";
@@ -21,11 +21,11 @@ import v1Fixture from "../fixtures/v1.json";
  * `GET /api/projects/:projectId/connectors`, through the real app.
  */
 
-type Connectors = PutProjectConnectorsInput["connectors"];
+type Connectors = ProjectConnectorDefinitionBody[];
 
 const acme = v1Fixture.definition;
 const NOTION = managedConnectionDefinitionFromPreset("notion");
-const wiki = {
+const wiki: Connectors[number] = {
   id: "wiki",
   label: "Wiki",
   description: "The team wiki.",

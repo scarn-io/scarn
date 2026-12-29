@@ -1,10 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import { describe, expect, test, vi } from "bun:test";
-import { buildGrantRequestPath } from "@scarn/sdk/contracts/grant-request";
 import {
+  buildGrantRequestPath,
   appendWorkItemChange,
-  type WorkItemChange,
-} from "@scarn/sdk/contracts/work-item-changes";
+} from "@scarn/opencode-plugin";
+import type { WorkItemChange } from "@scarn/shared-core/task-files";
 import { buildFindingsSubmissionPath } from "../../../../src/work/task-run/application/process-project-work-findings";
 import { FINDINGS_LAST_TURN_PROMPT } from "../../../../src/work/task-run/application/process-project-work-turn-end";
 import type { StartedClaimedTask } from "../../../../src/work/task-run/contracts/process-project-work-types";

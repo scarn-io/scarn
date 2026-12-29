@@ -11,8 +11,8 @@ import {
   machineKeyMethod,
   machineKeyUrls,
 } from "@scarn/sdk/connectors";
-import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
-import type { McpMachineKey } from "@scarn/sdk/opencode-mcp";
+import { normalizeMcpResourceUrl } from "@scarn/shared-core/connections";
+import type { McpMachineKey } from "@scarn/shared-core/steps";
 
 export type ConnectionMachineKeySource = {
   connection: string;

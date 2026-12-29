@@ -88,11 +88,6 @@ export type {
   AnyJsonObject,
   AnyJsonValue,
 } from "@scarn/core/common/contracts/json";
-export type { OpenCodeMcpServers } from "@scarn/core/common/contracts/opencode-mcp";
-export type {
-  HealthCheck,
-  HealthChecks,
-} from "@scarn/core/common/contracts/health-checks";
 export type {
   ProjectContract,
   ProjectMemberContract,

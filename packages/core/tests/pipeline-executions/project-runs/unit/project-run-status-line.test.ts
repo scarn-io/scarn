@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import {
   pipelineRunOutcome,
   pipelineRunStatusLine,

@@ -16,7 +16,7 @@ import {
   type VersionProvenanceProps,
 } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 
 /** The step version a pipeline version runs for one step key. */
 export type PinnedStep = {
@@ -26,17 +26,17 @@ export type PinnedStep = {
 
 export type PipelineGraphVersionEntityProps = BuilderDraftProps &
   VersionProvenanceProps & {
-  id: UuidV7;
-  pipelineGraphId: UuidV7;
-  version: number;
-  definitionJson: PipelineDocument;
-  schemaVersion: number;
-  contentHash: string;
-  steps: readonly PinnedStep[];
-  /** Omitted means `active`. */
-  status?: VersionStatus | undefined;
-  createdAt?: Date | string | null | undefined;
-};
+    id: UuidV7;
+    pipelineGraphId: UuidV7;
+    version: number;
+    definitionJson: PipelineDocument;
+    schemaVersion: number;
+    contentHash: string;
+    steps: readonly PinnedStep[];
+    /** Omitted means `active`. */
+    status?: VersionStatus | undefined;
+    createdAt?: Date | string | null | undefined;
+  };
 
 export type CreatePipelineGraphVersionEntityProps = Omit<
   PipelineGraphVersionEntityProps,

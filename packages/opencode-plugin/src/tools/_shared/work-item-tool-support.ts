@@ -1,8 +1,8 @@
 import {
   appendWorkItemChange,
   withWorkItemChangesLock,
-  type WorkItemChange,
-} from "@scarn/sdk/contracts/work-item-changes";
+} from "../../task-files/work-item-changes-file";
+import type { WorkItemChange } from "@scarn/shared-core/task-files";
 import { checkChangeGrants, findGrant } from "./work-item-grants";
 import {
   hasGrantFor,

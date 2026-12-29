@@ -5,7 +5,7 @@ import {
 import { startedBySchema } from "@scarn/core/common/contracts/started-by";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
-import { DECISION_BODY_MODES } from "@scarn/sdk/contracts/pipeline-document";
+import { DECISION_BODY_MODES } from "@scarn/shared-core/pipelines";
 import { taskRunStatusValues } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import { conversationMessageSchema } from "@scarn/core/conversations/conversation/contracts/conversation-contracts";
 import {

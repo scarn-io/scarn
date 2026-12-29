@@ -8,7 +8,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import { createUuidV7 } from "../../../../src/common/contracts/uuid-v7";
 import {
   HostOpencodeBootstrap,

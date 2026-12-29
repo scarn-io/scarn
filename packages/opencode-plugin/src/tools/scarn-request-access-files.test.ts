@@ -1,7 +1,7 @@
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, test } from "bun:test";
-import { GRANT_REQUEST_RELATIVE_PATH } from "@scarn/sdk/contracts/grant-request";
+import { GRANT_REQUEST_RELATIVE_PATH } from "@scarn/shared-core/task-files";
 import {
   REQUEST_RECORDED_MESSAGE,
   requestAccess,

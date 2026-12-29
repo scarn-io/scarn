@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ResolvedEnvironmentRef } from "@/common/contracts/environment";
+import type { ResolvedEnvironmentRef } from "@scarn/shared-core/environment";
 import {
   CLI_UPGRADE_REQUIRED,
   IMAGE_RUNTIME_MIN_CLI_VERSION,

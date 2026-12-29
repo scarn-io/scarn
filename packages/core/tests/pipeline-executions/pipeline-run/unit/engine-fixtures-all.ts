@@ -1,14 +1,11 @@
-import type {
-  JsonObject,
-  StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonObject, StepCatalog } from "@scarn/shared-core/pipelines";
 import issueTriage from "../../../../../sdks/js/test/pipelines/fixtures/issue-triage";
 import { obj } from "./engine-fixture-schema";
 import { RunSimulator } from "./engine-harness";
 
 /** The plan's `match: "all"` example, compiled by the SDK. */
 export function triageDocument(): JsonObject {
-  return structuredClone(issueTriage.document) as unknown as JsonObject;
+  return structuredClone(issueTriage.document);
 }
 
 export const triageSteps: StepCatalog = issueTriage.steps;

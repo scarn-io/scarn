@@ -1,5 +1,5 @@
 import type { AnyJsonObject } from "../../../common/contracts/json";
-import type { ResolvedOpenCodeMcpServerConfig } from "../../../common/contracts/opencode-mcp";
+import type { ResolvedOpenCodeMcpServerConfig } from "@scarn/shared-core/steps";
 import type {
   McpToolCallOutcome,
   McpToolCallPlacement,

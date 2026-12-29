@@ -1,5 +1,5 @@
 import type { createScarnClient } from "@scarn/sdk";
-import { stripGitUrlCredentials } from "@scarn/sdk/git-url";
+import { stripGitUrlCredentials } from "@scarn/shared-core/git-url";
 import { createLazyLogger } from "@scarn/observability/logging/host";
 import { projectConfigRef } from "../../project-config/domain/project-config";
 import { deriveProjectName } from "../../project-config/infra/fs-project-config-repo";

@@ -1,4 +1,4 @@
-import type { RepoConfig } from "@scarn/sdk/repo-config";
+import type { RepoConfig } from "@scarn/shared-core/steps";
 import { loadProjectConfig } from "../../../project/project-config/infra/fs-project-config-repo";
 import type { GitCommitPushService } from "../../../runtime/runtime-service/application/git-commit-push-service";
 import type { HostGitAuth } from "../../../runtime/runtime-service/application/host-git-auth";

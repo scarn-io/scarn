@@ -1,4 +1,4 @@
-import type { ResolvedEnvironmentRef } from "@scarn/core/common/contracts/environment";
+import type { ResolvedEnvironmentRef } from "@scarn/shared-core/environment";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 
 /**

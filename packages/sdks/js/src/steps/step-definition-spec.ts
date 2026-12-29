@@ -3,16 +3,21 @@
  * `defineCodeStep` and `defineMcpToolStep` build and push sends, plus the
  * settings types it carries.
  */
-import type { HealthChecksInput } from "../health-checks";
-import type { OpenCodeMcpServers } from "../opencode-mcp";
-import type { RepoConfigInput } from "../repo-config";
+import type {
+  HealthCheck,
+  McpServer,
+  RepoConfigInput,
+} from "../generated/types.gen";
 import type { ConcurrencyGroupHandle } from "../concurrency-groups/define-concurrency-group";
-import type { JsonSchema } from "../contracts/pipeline-document/json";
+import type { JsonSchema } from "../json";
 import type { ArgsTemplate } from "./args-template";
 import type { SaveOutputsRule } from "./files-features";
 import type { CompiledEnvironment } from "./runtime";
 import type { StepErrorOptions } from "./step-error";
 import type { Grant } from "./step-features";
+
+/** A step's MCP servers (`opencodeMcpJson`), keyed as the step mounts them. */
+export type OpenCodeMcpServers = Record<string, McpServer>;
 
 /**
  * A step's concurrency limit: `max` live Tasks, `waiting` more waiting.
@@ -110,7 +115,7 @@ export type StepDefinitionSpec = {
   inputSchemaJson: Record<string, unknown> | null;
   resultSchemaJson: Record<string, unknown> | null;
   opencodeMcpJson: OpenCodeMcpServers | null;
-  healthChecksJson: HealthChecksInput | null;
+  healthChecksJson: HealthCheck[] | null;
   /** Error names the step declares besides the built-in ones. */
   errors?: readonly string[];
   /**

@@ -11,7 +11,7 @@ import {
 
 /**
  * `runHealthChecks — mixed "tool"/"cli" kinds` — proves the `kind` union
- * (Phase 2, `packages/sdks/js/src/health-checks.ts`) is genuinely orthogonal
+ * (Phase 2, `packages/shared-core/src/steps/health-checks.ts`) is genuinely orthogonal
  * to `runPhase`/`runLane`'s scheduling model (declared checks run in
  * parallel lanes by default; `serialGroup` opts checks into strict,
  * declaration-order serialization against each other), not just

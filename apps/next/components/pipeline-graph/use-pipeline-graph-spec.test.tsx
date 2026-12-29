@@ -4,7 +4,7 @@ import {
   parseUuidV7,
   type PipelineVersionContract,
 } from "@scarn/api/frontend-contracts";
-import type { StepSummary } from "@scarn/sdk/contracts/pipeline-document";
+import type { StepSummary } from "@scarn/shared-core/pipelines";
 import type { StudioNode } from "@scarn/pipeline-studio-ui";
 import { installDom } from "@/tests/support/install-dom";
 

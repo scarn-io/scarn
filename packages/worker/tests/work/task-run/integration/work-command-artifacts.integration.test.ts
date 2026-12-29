@@ -38,7 +38,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { writeStepArtifactSubmissions } from "@scarn/sdk/contracts/step-artifact-submissions";
+import { writeStepArtifactSubmissions } from "@scarn/opencode-plugin";
 import { createUuidV7 } from "../../../../src/common/contracts/uuid-v7";
 import type { SaveArtifactBundleInput } from "../../../../src/artifacts/artifact-store/domain/artifact-store";
 import { CompositeArtifactStore } from "../../../../src/artifacts/artifact-store/infra/composite-artifact-store";

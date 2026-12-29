@@ -11,15 +11,9 @@ import { createConcurrencyGroupsClient } from "../src/concurrency-groups/concurr
 import { MachineOverrideOptionError } from "../src/connectors/machine-overrides";
 import { createProjectConnectorsClient } from "../src/connectors/project-connectors-client";
 import { ProjectRefError } from "../src/defaults/project-ref";
-import {
-  BrokenDevcontainerReferenceError,
-  EnvironmentInvalidError,
-  EnvironmentNotFoundError,
-} from "../src/environment";
 import { AUTHORING_ERROR_CODES } from "../src/pipelines/authoring-error-codes";
 import { PipelineBuildError } from "../src/pipelines/errors";
 import { ConnectorIdReservedError } from "../src/push/collect-connectors";
-import { RenderError } from "../src/render/render-library-setup";
 import { McpUnavailableError } from "../src/steps/mcp-errors";
 import { isStepError } from "../src/steps/step-error";
 
@@ -33,15 +27,8 @@ describe("ScarnError", () => {
       "ScarnApiError",
       new ScarnApiError({ body: { detail: "no" }, status: 500 }),
     ],
-    ["EnvironmentNotFoundError", new EnvironmentNotFoundError("web")],
-    ["EnvironmentInvalidError", new EnvironmentInvalidError(undefined, [])],
-    [
-      "BrokenDevcontainerReferenceError",
-      new BrokenDevcontainerReferenceError("a.json"),
-    ],
     ["ApiTokenAuthError", new ApiTokenAuthError("expired", BASE_URL, 401)],
     ["ConnectorIdReservedError", new ConnectorIdReservedError("github", "x")],
-    ["RenderError", new RenderError("bad")],
     [
       "MachineOverrideOptionError",
       new MachineOverrideOptionError("github", "org", "SCARN_X"),

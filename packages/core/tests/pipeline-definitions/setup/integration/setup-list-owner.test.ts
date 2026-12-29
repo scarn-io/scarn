@@ -3,6 +3,7 @@
  * (setups-and-library decision 29): `null` when it is in git.
  */
 import { describe, expect } from "bun:test";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { bugReproEntry, libraryEntryRef } from "@scarn/sdk/library";
 import { serialTest, unwrapAsync } from "tests/utils";
@@ -20,13 +21,19 @@ describe("owner on the pipeline and automation lists", () => {
 
   const install = async (baseKey: string) => {
     const opened = await unwrapAsync(
-      project().builder.conversations.post({ entryRef: bugRepro }, headersFor()),
+      project().builder.conversations.post(
+        { entryRef: bugRepro },
+        headersFor(),
+      ),
     );
     const session = project().builder.sessions({
       sessionId: parseUuidV7(opened.id),
     });
     await unwrapAsync(
-      session.drafts.post({ entry: bugRepro, options: {}, baseKey }, headersFor()),
+      session.drafts.post(
+        { entry: bugRepro, options: {}, baseKey },
+        headersFor(),
+      ),
     );
     const saved = await unwrapAsync(session.save.post({}, headersFor()));
     const draft = (await unwrapAsync(session.drafts.latest.get(headersFor())))
@@ -61,9 +68,9 @@ describe("owner on the pipeline and automation lists", () => {
         upgradeAvailable: false,
       } as const;
       const pipelines = await listPipelines();
-      expect(pipelines.find((each) => each.id === saved.pipeline?.id)?.setup).toEqual(
-        owner,
-      );
+      expect(
+        pipelines.find((each) => each.id === saved.pipeline?.id)?.setup,
+      ).toEqual(owner);
       expect(pipelines.find((each) => each.key === gitKey)?.setup).toBeNull();
       const automations = await listAutomations();
       expect(
@@ -80,19 +87,30 @@ describe("owner on the pipeline and automation lists", () => {
       const pipelineId = saved.pipeline?.id ?? "";
       await unwrapAsync(
         api()
-          ["pipeline-definitions"]({ pipelineDefinitionId: parseUuidV7(pipelineId) })
+          ["pipeline-definitions"]({
+            pipelineDefinitionId: parseUuidV7(pipelineId),
+          })
           .versions.post(
-            { document: draft.bundle.pipeline?.document ?? {} },
+            {
+              document: (draft.bundle.pipeline?.document ??
+                {}) as unknown as PipelineDocument,
+            },
             headersFor(),
           ),
       );
 
       const pipelines = await listPipelines();
-      expect(pipelines.find((each) => each.id === pipelineId)?.setup).toBeNull();
+      expect(
+        pipelines.find((each) => each.id === pipelineId)?.setup,
+      ).toBeNull();
       const automations = await listAutomations();
       expect(
         automations.find((each) => each.key === saved.automation?.key)?.setup,
-      ).toMatchObject({ id: saved.setup.id, kind: "library", state: "graduating" });
+      ).toMatchObject({
+        id: saved.setup.id,
+        kind: "library",
+        state: "graduating",
+      });
     },
   );
 });

@@ -2,11 +2,11 @@ import type { ScarnClient } from "../generated";
 import { parseProjectRef } from "./project-config";
 import { ScarnError } from "../errors";
 
-export interface ResolvedProjectRef {
+export type ResolvedProjectRef = {
   id: string;
   owner: string;
   slug: string;
-}
+};
 
 export type ProjectRefErrorKind =
   "invalid" | "not_found" | "forbidden" | "unauthenticated" | "failed";
@@ -35,14 +35,14 @@ export class ProjectRefError extends ScarnError {
 }
 
 /** `client` authenticates its own requests (see `createScarnClient`'s `fetch`). */
-export interface ResolveProjectRefOptions {
+export type ResolveProjectRefOptions = {
   /**
    * What the caller is about to do, phrased to complete "You don't have
    * permission to …" — e.g. `"push pipelines to"`, `"run work for"`.
    * Defaults to `"view"`.
    */
   action?: string;
-}
+};
 
 export const PROJECT_REF_FORMAT_HINT =
   'Expected "<owner>/<project-slug>", e.g. "acme/web-app".';

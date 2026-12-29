@@ -22,6 +22,7 @@
   "dependencies": {
     "@scarn/core": "workspace:*",
     "@scarn/sdk": "workspace:*",
+    "@scarn/shared-core": "workspace:*",
     "@testcontainers/postgresql": "^11.14.0",
     "pg": "catalog:",
     "testcontainers": "^11.14.0"

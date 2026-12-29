@@ -1,4 +1,4 @@
-import type { JsonValue } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonValue } from "./pipelines/document";
 import type { ConditionRecord } from "./pipelines/conditions/evaluate";
 import type { OverrulePreview, VisitTransition } from "./lib/route-api-types";
 import {

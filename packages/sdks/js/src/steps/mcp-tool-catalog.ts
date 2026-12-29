@@ -11,7 +11,7 @@
  */
 import type { ZodType } from "zod";
 import { schemaToJson } from "./json-schema";
-import type { JsonSchema } from "../contracts/pipeline-document/json";
+import type { JsonSchema } from "../json";
 import { AuthoringError } from "../pipelines/errors";
 
 type McpToolBaseOptions<TInput extends ZodType> = {

@@ -1,5 +1,6 @@
 import { describe, expect } from "bun:test";
-import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
+import { automationDocumentSchema } from "@scarn/shared-core/automations";
+import { readStoredAutomationDocument } from "@/pipeline-definitions/automation/contracts/automation-document-stored";
 import {
   resolveTargetArgs,
   resolveConversationKey,
@@ -13,7 +14,12 @@ import { concurrentTest } from "tests/utils";
 import v1SlackMentionFixture from "../fixtures/v1-slack-mention.json";
 import v1GitHubFixture from "../fixtures/v1-github.json";
 
-const document = automationDocumentSchema.parse(v1SlackMentionFixture.document);
+const stored = readStoredAutomationDocument(
+  v1SlackMentionFixture.schemaVersion,
+  v1SlackMentionFixture,
+);
+if (!stored.success) throw new Error(stored.reason);
+const document = stored.value;
 const [rule] = document.rules;
 if (rule === undefined) throw new Error("the fixture has a rule");
 
@@ -46,7 +52,7 @@ const mentionIn = (
   };
 };
 
-describe("slack.mention event context", () => {
+describe("Slack mention event context", () => {
   concurrentTest("when reads event.slack.channelId", () => {
     const kinds = (channelId: string) =>
       selectTargets(rule, mentionIn(channelId)).map((target) => target.kind);
@@ -102,15 +108,6 @@ describe("slack.mention event context", () => {
     expect(
       rule.concurrency.key && resolveEventKey(rule.concurrency.key, mentionIn("C1")),
     ).toBe("slack:C1:1700000000.000100");
-  });
-
-  concurrentTest("legacy Slack contexts still resolve refs", () => {
-    expect(
-      resolveTargetArgs(
-        { text: "event.slack.text" },
-        { ...mentionIn("C1"), event: "slack.mention" },
-      ),
-    ).toEqual({ text: "why does signup reject this address?" });
   });
 
   concurrentTest("the removed event.mention and event.thread refs read nothing", () => {

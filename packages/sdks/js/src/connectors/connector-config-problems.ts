@@ -10,7 +10,7 @@ import { mcpCheckInputProblems } from "./connector-checks";
 import {
   refConnectionAuthIssues,
   remoteConnectionAuthIssues,
-} from "../opencode-mcp";
+} from "../steps/mcp-server-fields";
 import { connectorBackendProblems, type ConnectorBackend } from "./backend";
 import {
   connectorServerUrls,
@@ -196,10 +196,8 @@ function backendUrlProblems(
 /** The id, label, options, sign-in methods and health checks. */
 function baseConfigProblems(config: ConnectorConfigInput): string[] {
   const problems: string[] = [];
-  for (const [name, check] of Object.entries(config.healthChecks ?? {})) {
-    problems.push(
-      ...mcpCheckInputProblems(`healthChecks.${name}`, name, check),
-    );
+  for (const name of Object.keys(config.healthChecks ?? {})) {
+    problems.push(...mcpCheckInputProblems(`healthChecks.${name}`, name));
   }
   const options = config.options ?? {};
   const optionNames = new Set(Object.keys(options));

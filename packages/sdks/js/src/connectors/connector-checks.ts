@@ -10,33 +10,13 @@
  *   touching a check wins. `disableAllChecks` disables every check known at
  *   that point; a later `enableCheck` or `addCheck` turns checks back on.
  */
-import { z } from "zod";
-import { toolHealthCheckSchema } from "../health-checks";
+import type { ToolHealthCheck } from "../generated/types.gen";
 import { AuthoringError } from "../pipelines/errors";
 
-const mcpCheckInputSchema = toolHealthCheckSchema
-  .omit({ kind: true, mcp: true, name: true })
-  .extend({ enabled: z.boolean().optional() })
-  .strict();
-
-const mcpCheckPatchSchema = toolHealthCheckSchema
-  .pick({
-    tool: true,
-    args: true,
-    timeoutSeconds: true,
-    severity: true,
-    serialGroup: true,
-  })
-  .partial()
-  .strict();
-
-type ToolCheckAuthoring = Omit<
-  z.input<typeof toolHealthCheckSchema>,
-  "kind" | "mcp" | "name"
->;
-
 /** A health check on a connector's server: a tool check without `mcp`/`name`. */
-export type McpCheckInput = ToolCheckAuthoring & { enabled?: boolean };
+export type McpCheckInput = Omit<ToolHealthCheck, "kind" | "mcp" | "name"> & {
+  enabled?: boolean;
+};
 
 /** The fields `overrideCheck` may change. */
 export type McpCheckPatch = Partial<
@@ -71,66 +51,75 @@ export function deepFreeze<T>(value: T): T {
   return value;
 }
 
-export function formatIssues(error: z.ZodError): string {
-  return error.issues
-    .map((issue) =>
-      issue.path.length > 0
-        ? `${issue.path.map(String).join(".")}: ${issue.message}`
-        : issue.message,
-    )
-    .join("; ");
+const CHECK_INPUT_KEYS: ReadonlySet<string> = new Set([
+  "tool",
+  "args",
+  "timeoutSeconds",
+  "severity",
+  "serialGroup",
+  "enabled",
+]);
+const CHECK_PATCH_KEYS: ReadonlySet<string> = new Set([
+  "tool",
+  "args",
+  "timeoutSeconds",
+  "severity",
+  "serialGroup",
+]);
+
+function unknownKeys(value: object, known: ReadonlySet<string>): string[] {
+  return Object.keys(value).filter((key) => !known.has(key));
+}
+
+function checkNameInvalid(name: string): boolean {
+  return name.trim().length === 0 || name.includes(".");
 }
 
 /**
- * Problems with one authored health check, prefixed with `at`: a name that is
- * empty or holds a ".", or an invalid check.
+ * Problems with one authored health check's name, prefixed with `at`: empty
+ * or holding a ".". The server checks the check's fields at push.
  */
-export function mcpCheckInputProblems(
-  at: string,
-  name: string,
-  check: McpCheckInput,
-): string[] {
-  const problems: string[] = [];
-  if (name.trim().length === 0 || name.includes(".")) {
-    problems.push(`${at}: name must be non-empty and contain no "."`);
-  }
-  const parsed = mcpCheckInputSchema.safeParse(check);
-  if (!parsed.success) problems.push(`${at}: ${formatIssues(parsed.error)}`);
-  return problems;
+export function mcpCheckInputProblems(at: string, name: string): string[] {
+  return checkNameInvalid(name)
+    ? [`${at}: name must be non-empty and contain no "."`]
+    : [];
 }
 
-/** Throws on an invalid check; `what` names the owner, e.g. `defineConnector "x"`. */
+/**
+ * Throws on a check `addCheck` can't take: a bad name or an option it
+ * doesn't know. `what` names the owner, e.g. `defineConnector "x"`.
+ */
 export function assertCheckInput(
   what: string,
   name: string,
   check: McpCheckInput,
 ): void {
-  if (name.trim().length === 0 || name.includes(".")) {
+  if (checkNameInvalid(name)) {
     throw new AuthoringError(
       "CONNECTOR_CHECK_INVALID",
       `${what}: health check name "${name}" must be non-empty and contain no ".".`,
     );
   }
-  const parsed = mcpCheckInputSchema.safeParse(check);
-  if (!parsed.success) {
+  const unknown = unknownKeys(check, CHECK_INPUT_KEYS);
+  if (unknown.length > 0) {
     throw new AuthoringError(
       "CONNECTOR_CHECK_INVALID",
-      `${what} health check "${name}": ${formatIssues(parsed.error)}`,
+      `${what} health check "${name}": unknown option ${unknown.map((key) => `"${key}"`).join(", ")}.`,
     );
   }
 }
 
-/** Throws on a patch `overrideCheck` can't apply. */
+/** Throws on a patch with a field `overrideCheck` can't change. */
 export function assertCheckPatch(
   what: string,
   name: string,
   patch: McpCheckPatch,
 ): void {
-  const parsed = mcpCheckPatchSchema.safeParse(patch);
-  if (!parsed.success) {
+  const unknown = unknownKeys(patch, CHECK_PATCH_KEYS);
+  if (unknown.length > 0) {
     throw new AuthoringError(
       "CONNECTOR_CHECK_INVALID",
-      `${what}.overrideCheck("${name}"): ${formatIssues(parsed.error)}`,
+      `${what}.overrideCheck("${name}"): unknown field ${unknown.map((key) => `"${key}"`).join(", ")}; it can change tool, args, timeoutSeconds, severity and serialGroup.`,
     );
   }
 }

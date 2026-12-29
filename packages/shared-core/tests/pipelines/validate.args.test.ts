@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { StepCatalog } from "@scarn/sdk/contracts/pipeline-document";
+import type { StepCatalog } from "@scarn/shared-core/pipelines";
 import { bugPipeline, bugSteps, clone } from "./fixtures";
 import { itemsPipeline, itemSteps } from "./fixtures-items";
 import {

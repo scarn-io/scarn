@@ -1,4 +1,4 @@
-import { parseGitHost, type GitHost } from "@scarn/sdk/git-url";
+import { parseGitHost, type GitHost } from "@scarn/shared-core/git-url";
 import type { RepoCheckResponse } from "@scarn/core/projects/project/contracts/project-setup-contracts";
 
 export type RepoCheck = RepoCheckResponse;

@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseMcpToolLock } from "@scarn/sdk/mcp-tools/codegen";
+import { parseMcpToolLock } from "@scarn/shared-core/mcp-codegen";
 import type { CliError } from "../src/lib/cli-error";
 import {
   runMcpPull,

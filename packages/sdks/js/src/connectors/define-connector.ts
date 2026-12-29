@@ -131,10 +131,10 @@ type ConnectorFields = ConnectorConfigBase & {
   readonly overrides: readonly McpOp[];
 };
 
-export interface ConnectorMethods<
+export type ConnectorMethods<
   S extends ConnectorShape,
   TTools extends ConnectorTools,
-> {
+> = {
   overrideCheck(name: string, patch: McpCheckPatch): ConnectorOf<S, TTools>;
   disableCheck(name: string): ConnectorOf<S, TTools>;
   enableCheck(name: string): ConnectorOf<S, TTools>;
@@ -148,7 +148,7 @@ export interface ConnectorMethods<
   withTools<TCatalogTools extends Record<string, McpTool>>(
     catalog: McpToolCatalog<TCatalogTools>,
   ): ConnectorOf<S, TCatalogTools>;
-}
+};
 
 type ConnectorToolRefs<TTools extends ConnectorTools> =
   TTools extends Record<string, McpTool>
@@ -237,9 +237,33 @@ export function resolveConnectorChecks(
 }
 
 /**
- * Defines a catalog connector. Throws when a template names something that
- * isn't an option or field, an option and field share a name, a default
- * isn't a choice, or the backend is invalid or can't be used with `auth`.
+ * Defines a connector with a `backend` and a tool catalog (from
+ * `scarn mcp pull`): a step mounts it under `connectors`, and its `tools`
+ * holds one reference per catalog tool (`connector.tools.<tool>.step()`
+ * makes a tool step; a code step's `context.connectors` gets typed calls).
+ *
+ * @example
+ * ```ts
+ * import { defineConnector, Mcp } from "@scarn/sdk/connectors";
+ * import trackerTools from "./tracker.tools";
+ *
+ * export const tracker = defineConnector({
+ *   id: "tracker",
+ *   label: "Tracker",
+ *   description: "Read and file tickets in the internal tracker.",
+ *   backend: Mcp.remote("https://mcp.internal.example/tracker"),
+ *   tools: trackerTools,
+ * });
+ * ```
+ *
+ * @throws {AuthoringError} `CONNECTOR_INVALID`, listing every problem: an
+ * invalid `id` or empty `label`, a template naming something that isn't an
+ * option or field, an option and field sharing a name, a default that isn't
+ * a choice, an invalid backend or one that can't be used with `auth`,
+ * `healthChecks` on an `Http.api` backend, or `server` (the old name for
+ * `backend`). The returned handle's builder methods throw
+ * `CONNECTOR_CHECK_UNKNOWN`, `CONNECTOR_CHECK_DUPLICATE`,
+ * `CONNECTOR_CHECK_INVALID` and `CONNECTOR_CATALOG_INVALID`.
  */
 export function defineConnector<TTools extends Record<string, McpTool>>(
   config: DefineConnectorConfig<TTools> & {
@@ -247,12 +271,76 @@ export function defineConnector<TTools extends Record<string, McpTool>>(
     readonly tools: McpToolCatalog<TTools>;
   },
 ): BackendConnector<TTools>;
+/**
+ * Defines a connector: a service Scarn knows, with what serves it
+ * (`backend`), how it signs in (`auth`) and its health checks. Returns an
+ * immutable handle a step mounts under `connectors`, keyed by the name the
+ * step runs it under. It is the only way to give a step an MCP server.
+ *
+ * @example
+ * ```ts
+ * import { Auth, defineConnector, Mcp } from "@scarn/sdk/connectors";
+ *
+ * export const tracker = defineConnector({
+ *   id: "tracker",
+ *   label: "Tracker",
+ *   description: "Read and file tickets in the internal tracker.",
+ *   backend: Mcp.remote("https://mcp.internal.example/tracker"),
+ *   auth: {
+ *     token: Auth.apiKey({
+ *       label: "API token",
+ *       fields: { token: { label: "Token", env: "TRACKER_TOKEN" } },
+ *       headers: { Authorization: "Bearer {token}" },
+ *     }),
+ *   },
+ *   healthChecks: { whoami: { tool: "whoami" } },
+ * });
+ * ```
+ *
+ * @throws {AuthoringError} `CONNECTOR_INVALID`, listing every problem: an
+ * invalid `id` or empty `label`, a template naming something that isn't an
+ * option or field, an option and field sharing a name, a default that isn't
+ * a choice, an invalid backend or one that can't be used with `auth`,
+ * `healthChecks` on an `Http.api` backend, or `server` (the old name for
+ * `backend`). The returned handle's builder methods throw
+ * `CONNECTOR_CHECK_UNKNOWN`, `CONNECTOR_CHECK_DUPLICATE`,
+ * `CONNECTOR_CHECK_INVALID` and `CONNECTOR_CATALOG_INVALID`.
+ */
 export function defineConnector(
   config: DefineConnectorConfig & {
     readonly backend: ConnectorBackend;
     readonly tools?: undefined;
   },
 ): BackendConnector<undefined>;
+/**
+ * Defines a connector without a `backend`: one library code uses (its
+ * `auth` and `options`), which a step can't mount.
+ *
+ * @example
+ * ```ts
+ * import { Auth, defineConnector } from "@scarn/sdk/connectors";
+ *
+ * export const vendor = defineConnector({
+ *   id: "vendor",
+ *   label: "Vendor",
+ *   description: "The vendor's REST API, called from library code.",
+ *   auth: {
+ *     key: Auth.apiKey({
+ *       label: "API key",
+ *       fields: { key: { label: "Key", env: "VENDOR_KEY" } },
+ *       headers: { "X-Api-Key": "{key}" },
+ *     }),
+ *   },
+ * });
+ * ```
+ *
+ * @throws {AuthoringError} `CONNECTOR_INVALID`, listing every problem: an
+ * invalid `id` or empty `label`, a template naming something that isn't an
+ * option or field, an option and field sharing a name, a default that isn't
+ * a choice, `tools` without a `backend`, or `server` (the old name for
+ * `backend`). The returned handle's `withTools` throws
+ * `CONNECTOR_TOOLS_NO_BACKEND`.
+ */
 export function defineConnector(
   config: DefineConnectorConfig & { readonly backend?: undefined },
 ): LibraryConnector;
@@ -290,9 +378,5 @@ export function defineConnector(config: DefineConnectorConfig): Connector {
       : { healthChecks: deepFreeze(healthChecks) }),
     overrides: Object.freeze([]),
   };
-  return createHandle(
-    CONNECTOR_KIND,
-    state,
-    config.tools,
-  ) as unknown as Connector;
+  return createHandle(CONNECTOR_KIND, state, config.tools) as Connector;
 }

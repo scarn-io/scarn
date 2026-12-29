@@ -1,5 +1,5 @@
 import type { StepSpecUpsertBody } from "@scarn/sdk/steps";
-import { resolveRepoConfig } from "@scarn/core/common/contracts/repo-config";
+import { resolveRepoConfig } from "@scarn/shared-core/steps";
 import { DEFAULT_LOG_ARCHIVE } from "@scarn/core/tasks/task/domain/log-archive";
 import type { StepDefinitionContract } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 

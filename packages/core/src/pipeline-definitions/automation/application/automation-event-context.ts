@@ -9,18 +9,16 @@ import {
   type GitHubAutomationEvent,
   type IntegrationEventRule,
   type WorkItemEvent,
-} from "@scarn/sdk/contracts/automation-document";
-import type {
-  ComputedSource,
-  Condition,
-  JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/automations";
 import {
-  evaluateCondition,
-  resolveArgs,
-  resolveArg,
   type Arg,
+  type ComputedSource,
+  type ConditionDocument,
+  evaluateCondition,
+  type JsonValue,
   type ReferenceContext,
+  resolveArg,
+  resolveArgs,
 } from "@scarn/shared-core/pipelines";
 
 /** The plain values a rule's `event.workItem` and `event.child` refs read. */
@@ -65,7 +63,7 @@ export type ScheduleEventContext = {
  * envelope of payload facts, `payload` the raw Slack event.
  */
 export type SlackEventContext = {
-  event: "slack.mention" | "integrations.slack.mention";
+  event: "integrations.slack.mention";
   slack: SlackEnvelope;
   payload: Record<string, JsonValue>;
 };
@@ -114,7 +112,6 @@ const toReferenceContext = (
       };
     case "schedule":
       return { item: { schedule: { ...context.schedule } } };
-    case "slack.mention":
     case "integrations.slack.mention":
       return {
         item: {
@@ -149,8 +146,11 @@ const rewriteSource = (source: ComputedSource): ComputedSource =>
  * Rewrites a condition's refs. Inside `where`, `path` is relative to the
  * list element, so only `ref` (always read from the event) is rewritten.
  */
-const rewriteCondition = (condition: Condition, inWhere = false): Condition => {
-  const rewritten: Condition = { ...condition };
+const rewriteCondition = (
+  condition: ConditionDocument,
+  inWhere = false,
+): ConditionDocument => {
+  const rewritten: ConditionDocument = { ...condition };
   if (condition.all) {
     rewritten.all = condition.all.map((each) =>
       rewriteCondition(each, inWhere),
@@ -229,7 +229,9 @@ export const resolveConversationKey = (
   conversation: IntegrationEventRule["conversation"],
   context: AutomationEventContext,
 ): string | null =>
-  conversation === undefined ? null : resolveEventKey(conversation.key, context);
+  conversation === undefined
+    ? null
+    : resolveEventKey(conversation.key, context);
 
 type EventKey = NonNullable<IntegrationEventRule["conversation"]>["key"];
 

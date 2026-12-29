@@ -8,7 +8,7 @@ import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test, vi } from "bun:test";
-import type { EnvVarSpec } from "@scarn/sdk/env-vars";
+import type { EnvVarSpec } from "@scarn/shared-core/environment";
 import { startProcessClaimedTaskRun } from "../../../../src/work/task-run/application/process-claimed-task-run";
 import { buildTaskRunFailurePayload } from "../../../../src/work/task-run/application/build-task-run-failure-payload";
 import { SecretMasker } from "../../../../src/work/task-run/application/secret-masker";

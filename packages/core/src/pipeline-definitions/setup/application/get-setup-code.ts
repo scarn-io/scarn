@@ -13,9 +13,9 @@ import {
   RenderError,
   renderCustomSetup,
   renderLibrarySetup,
-} from "@scarn/sdk/render";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/render";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import type { SetupCodeContract } from "../contracts/setup-contracts";
 import type { SetupDefinitionKind, SetupEntity } from "../domain/setup-entity";
 import {
@@ -45,7 +45,10 @@ const loadPipeline = async (
     deps.dbExecutor,
   );
   if (handle === null || handle.isArchived) return null;
-  const resolved = await deps.pipelineGraphRepo.load(handle.id, deps.dbExecutor);
+  const resolved = await deps.pipelineGraphRepo.load(
+    handle.id,
+    deps.dbExecutor,
+  );
   return resolved?.currentVersion?.definitionJson ?? null;
 };
 
@@ -86,8 +89,9 @@ const renderOwned = async (
   setup: SetupEntity,
   deps: Deps,
 ): Promise<SetupCodeContract> => {
-  const owned = (await deps.setupRepo.listKeys(setup.id, deps.dbExecutor))
-    .filter((key) => key.ownedUntil === null);
+  const owned = (
+    await deps.setupRepo.listKeys(setup.id, deps.dbExecutor)
+  ).filter((key) => key.ownedUntil === null);
   const keysOf = (kind: SetupDefinitionKind) =>
     owned.filter((key) => key.definitionKind === kind).map((key) => key.key);
 

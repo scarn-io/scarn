@@ -3,10 +3,7 @@
  * there, finds the JSON Schema it resolves to, and records `nodes.*`
  * reach-backs for {@link checkReachBacks}.
  */
-import {
-  ERROR_SCHEMA,
-  jsonPointer,
-} from "@scarn/sdk/contracts/pipeline-document";
+import { ERROR_SCHEMA, jsonPointer } from "../document";
 import { parseReference, type ReferenceKind } from "../references/parse";
 import {
   inputSchemaOf,
@@ -114,9 +111,9 @@ export function resolveReferenceSchema(
         site.kind === "start"
           ? 'The start transition can only bind the run\'s input (run.input.<field>) or literals: { "value": ... }'
           : site.kind === "conversation"
-            ? 'A conversation key can only read the run\'s input (run.input.<field>), the step\'s own input (input.<field>) or a literal: { "value": ... }'
+            ? "A conversation key can only read the run's input (run.input.<field>), the step's own input (input.<field>) or a literal: { \"value\": ... }"
             : (KIND_HINTS[reference.kind] ??
-            "Reach back with nodes.<id>.result or pass it along in args"),
+              "Reach back with nodes.<id>.result or pass it along in args"),
     });
     return null;
   }

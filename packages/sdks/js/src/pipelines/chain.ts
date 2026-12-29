@@ -29,18 +29,18 @@ type AuthoredSettings = Omit<NodeSettings, "environment"> & {
   environment?: NodeEnvironmentInput;
 };
 
-interface RouteOptions {
+type RouteOptions = {
   to?: TargetSpec;
   label?: string;
   overridable?: boolean;
-}
+};
 
-interface NextOptions {
+type NextOptions = {
   match?: string;
   routes?: readonly (RouteOptions & { when?: When })[];
   otherwise?: TargetSpec | RouteOptions;
   overridable?: boolean;
-}
+};
 
 function next(data: ChainData, change: Partial<ChainData>): object {
   return chainValue({ ...data, ...change, site: captureSite() });

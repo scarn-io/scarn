@@ -145,8 +145,8 @@ The worker clones your repository into the container and runs the agent there,
 as with a [managed runtime](/scarn/guides/steps/#managed-runtimes-for-agent-steps).
 
 - **The reference.** `ref` must be an OCI image reference,
-  `[registry/]name[:tag][@digest]`. An invalid one throws when you define the
-  environment or step, and the server rejects it. A digest
+  `[registry/]name[:tag][@digest]`. Push rejects an invalid one before
+  anything is written. A digest
   (`…@sha256:…`) is optional, and recommended when you want the same image on
   every run.
 - **Used as built.** Scarn runs no setup commands and uses the image's default

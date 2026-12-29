@@ -141,6 +141,30 @@ test("published declarations import only published routes by package name", () =
   expect(offenders).toEqual([]);
 });
 
+test("published declarations type-check under NodeNext resolution", () => {
+  const nodeNext = ts.createProgram(
+    routes.map((route) => entry(route).types),
+    {
+      noEmit: true,
+      skipLibCheck: false,
+      strict: true,
+      module: ts.ModuleKind.NodeNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      target: ts.ScriptTarget.ES2022,
+      types: ["node"],
+    },
+  );
+  const errors = ts
+    .getPreEmitDiagnostics(nodeNext)
+    .filter((diagnostic) => diagnostic.file?.fileName.startsWith(outDir))
+    .map(
+      (diagnostic) =>
+        `${relative(outDir, diagnostic.file?.fileName ?? "")}: TS${String(diagnostic.code)} ${ts.flattenDiagnosticMessageText(diagnostic.messageText, " ")}`,
+    );
+
+  expect(errors).toEqual([]);
+}, 120_000);
+
 const jsImport =
   /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])([^"'\n]+)\1/gu;
 

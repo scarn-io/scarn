@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import type { JsonObject } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonObject } from "@scarn/shared-core/pipelines";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {

@@ -13,7 +13,7 @@ import {
   hashEnvironmentContent,
   normalizeEnvironmentContent,
 } from "../domain/environment-version-entity";
-import { environmentNameSchema } from "@scarn/core/common/contracts/environment";
+import { environmentNameSchema } from "@scarn/core/pipeline-definitions/environment/contracts/environment-format";
 import { CoreValidationError, PersistenceError } from "@scarn/core/lib/errors";
 import type { EnvironmentRepo } from "./environment-repo";
 import {

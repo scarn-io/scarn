@@ -12,7 +12,6 @@ import {
   skip,
   type EventContext,
 } from "@scarn/sdk/automations";
-import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
 import { defineConcurrencyGroup } from "@scarn/sdk/concurrency-groups";
 import { defineCodeStep } from "@scarn/sdk/steps";
 import {
@@ -140,9 +139,6 @@ describe("GitHub integration authoring", () => {
         otherwise: { kind: "skip" },
       },
     });
-    expect(automationDocumentSchema.parse(automation.document)).toEqual(
-      automation.document,
-    );
   });
 
   test("supports literal/ref conversations and retains named group handles", () => {
@@ -184,9 +180,6 @@ describe("GitHub integration authoring", () => {
       next: { routes: [{ kind: "pipeline", to: "triage" }] },
     });
     expect(reachedConcurrencyGroupHandles(automation)).toEqual([group]);
-    expect(automationDocumentSchema.parse(automation.document)).toEqual(
-      automation.document,
-    );
   });
 
   test("infers payloads separately for every supported event", () => {
@@ -302,7 +295,7 @@ describe("GitHub integration authoring", () => {
     }
   });
 
-  test("validates integration concurrency and forbidden schedule settings", () => {
+  test("two groups, two limits and schedule settings are build errors", () => {
     const group = defineConcurrencyGroup({
       key: "github",
       per: "project",
@@ -310,7 +303,6 @@ describe("GitHub integration authoring", () => {
       waiting: 0,
     });
     for (const options of [
-      { concurrency: { max: 0, waiting: 0 } },
       { concurrency: [group, group] },
       {
         concurrency: [

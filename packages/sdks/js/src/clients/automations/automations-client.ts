@@ -4,6 +4,7 @@ import type { ScarnClientOptions } from "../../client";
 import { createApiClient } from "../../create-api-client";
 import { Automations } from "../../generated/sdk.gen";
 import type {
+  AutomationDocument,
   GetApiProjectsByProjectIdAutomationsResponses,
   PutApiProjectsByProjectIdAutomationsByKeyResponses,
 } from "../../generated/types.gen";
@@ -85,7 +86,8 @@ const buildAutomationsClient = (automations: Automations) => ({
   /**
    * Publishes `document` as the automation's next version, creating the
    * automation (disabled) when its key is new. `published` is false when it
-   * matched the latest version.
+   * matched the latest version. Documents are sent as read: the server
+   * checks them.
    */
   publish: async (
     projectId: string,
@@ -96,7 +98,7 @@ const buildAutomationsClient = (automations: Automations) => ({
     unwrap(
       await automations.publishAutomation({
         path: { projectId, key },
-        body: { document, ...options?.git },
+        body: { document: document as AutomationDocument, ...options?.git },
         headers: options?.headers,
       }),
     ),

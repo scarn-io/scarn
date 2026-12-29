@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import type { EnvironmentContentInput } from "@/common/contracts/environment";
+import type { EnvironmentContentInput } from "@/pipeline-definitions/environment/contracts/environment-format";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import {
   createEnvironmentsTestClient,

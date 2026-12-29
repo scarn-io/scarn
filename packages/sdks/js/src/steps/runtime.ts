@@ -1,11 +1,5 @@
 import type { EnvVarsInput } from "../env-vars";
 import {
-  ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE,
-  environmentNameSchema,
-} from "../environment";
-import { devcontainerConfigPathSchema } from "../devcontainer-config-path";
-import { ociImageRefSchema } from "../oci-image-ref";
-import {
   MANAGED_RUNTIME_IDS,
   type ManagedRuntimeId,
 } from "../managed-runtimes";
@@ -18,7 +12,7 @@ import {
   type UsableEnvironmentHandle,
 } from "../environments/define-environment";
 import { isEnvironmentHandle } from "../environments/is-environment-handle";
-import { templateTokenPaths } from "../environment-inputs-schema";
+import { templateTokenPaths } from "../environments/environment-input-names";
 import { AuthoringError } from "../pipelines/errors";
 
 /**
@@ -131,6 +125,8 @@ const managedRuntimeFactories = Object.fromEntries(
   MANAGED_RUNTIME_IDS.map((id) => [id, () => ({ kind: "managed", id })]),
 ) as ManagedRuntimeFactories;
 
+const LEADING_CURRENT_DIR = /^(?:\.\/)+/;
+
 export const Runtime = {
   /**
    * Worker-supplied containers, one factory per identifier, for example
@@ -143,18 +139,15 @@ export const Runtime = {
   /**
    * Runs the step in the repository's devcontainer. Without `config` the worker
    * searches for `.devcontainer/devcontainer.json`, then `devcontainer.json`.
-   * Throws when `config` breaks the path rules.
+   * A leading `./` is dropped, as the server does; the server checks the
+   * path rules at push.
    */
   devcontainer(opts?: DevcontainerRuntimeOpts): DevcontainerRuntimeSpec {
     if (opts?.config === undefined) return { kind: "devcontainer" };
-    const parsed = devcontainerConfigPathSchema.safeParse(opts.config);
-    if (!parsed.success) {
-      throw new AuthoringError(
-        "ENVIRONMENT_RUNTIME_INVALID",
-        `Runtime.devcontainer config "${opts.config}": ${parsed.error.issues.map((issue) => issue.message).join("; ")}`,
-      );
-    }
-    return { kind: "devcontainer", config: parsed.data };
+    return {
+      kind: "devcontainer",
+      config: opts.config.replace(LEADING_CURRENT_DIR, ""),
+    };
   },
 
   /**
@@ -169,18 +162,11 @@ export const Runtime = {
   /**
    * Runs the step in a container started from a prebuilt OCI image, e.g.
    * `Runtime.image("ghcr.io/acme/ci:1")`. The worker pulls the image; whether
-   * it exists is checked at run time. Throws when `ref` is not an OCI image
-   * reference. Not supported for `defineCodeStep`.
+   * it exists is checked at run time. The server checks that `ref` is an OCI
+   * image reference at push. Not supported for `defineCodeStep`.
    */
   image(ref: string): ImageRuntimeSpec {
-    const parsed = ociImageRefSchema.safeParse(ref);
-    if (!parsed.success) {
-      throw new AuthoringError(
-        "ENVIRONMENT_RUNTIME_INVALID",
-        `Runtime.image "${ref}": ${parsed.error.issues.map((issue) => issue.message).join("; ")}`,
-      );
-    }
-    return { kind: "image", ref: parsed.data };
+    return { kind: "image", ref };
   },
 } as const;
 
@@ -237,6 +223,9 @@ export function assertNoSetupVarsOnHost(
     `${owner ? `${owner} ` : ""}env "${setupVar.name}": applies "${String(setupVar.applies)}" needs a container to set up, but Runtime.host() has none. Use applies "agent" or Runtime.devcontainer().`,
   );
 }
+
+const ENVIRONMENT_CONNECTORS_REMOVED_MESSAGE =
+  'environments have no connectors any more: mount the connector in the step\'s `connectors` (`import { datadog } from "@scarn/sdk/connectors"`) or connect it to the project';
 
 /**
  * Environments no longer turn connectors on; an authored `connectors` field
@@ -342,7 +331,7 @@ export function compileEnvironment<TInput, TEnv extends EnvRecord>(
   ctx: CompileEnvironmentContext = {},
 ): CompiledEnvironment {
   if (typeof environment === "string") {
-    return { kind: "named", name: environmentNameSchema.parse(environment) };
+    return { kind: "named", name: environment };
   }
   if (isEnvironmentHandle(environment)) {
     return compileEnvironmentHandle(environment, ctx);

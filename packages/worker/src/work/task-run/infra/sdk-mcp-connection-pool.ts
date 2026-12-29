@@ -4,7 +4,7 @@ import type {
   McpPooledToolCall,
 } from "../application/mcp-connection-pool";
 import type { McpToolCallOutcome } from "../application/mcp-tool-caller";
-import type { ResolvedOpenCodeMcpServerConfig } from "../../../common/contracts/opencode-mcp";
+import type { ResolvedOpenCodeMcpServerConfig } from "@scarn/shared-core/steps";
 import {
   SdkMcpToolCaller,
   type McpCallToolInput,

@@ -6,10 +6,6 @@
 import { describe, expect, test } from "bun:test";
 import { PipelineBuildError } from "@scarn/sdk/pipelines";
 import { defineAutomation, onEvent, skip } from "@scarn/sdk/automations";
-import {
-  automationDocumentSchema,
-  schedulesOf,
-} from "@scarn/sdk/contracts/automation-document";
 import { defineConcurrencyGroup } from "../../src/concurrency-groups/define-concurrency-group";
 import { reachedConcurrencyGroupHandles } from "../../src/push/collect-concurrency-groups";
 import { plan } from "./fixtures/wayfinder";
@@ -65,13 +61,6 @@ describe("schedule concurrency groups", () => {
       { concurrency: { max: 1, waiting: 0 }, concurrencyGroups: ["jira"] },
       { concurrencyGroups: ["jira"] },
     ]);
-    expect(
-      automationDocumentSchema.safeParse(automation.document).success,
-    ).toBe(true);
-    expect(schedulesOf(automation.document)[1]).toMatchObject({
-      concurrency: { max: 1, waiting: 0 },
-      concurrencyGroups: ["jira"],
-    });
     expect(reachedConcurrencyGroupHandles(automation)).toEqual([jira]);
   });
 

@@ -24,7 +24,7 @@ import {
   stepHasSideEffects,
   type PipelineDocument,
   type StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import {
   formatValidationError,
   validatePipeline,
@@ -136,8 +136,10 @@ export const preparePipelineVersion = async (
   document: AnyJsonObject,
   deps: Pick<
     PublishPipelineGraphVersionDeps,
-    "stepDefinitionRepo" | "taskExecutionConfigRepo" | "environmentRepo"
-  >,
+    "taskExecutionConfigRepo" | "environmentRepo"
+  > & {
+    stepDefinitionRepo: Pick<StepDefinitionRepo, "listLatestActiveByKeys">;
+  },
   tx: DbExecutor,
   stepOverrides: readonly StepDefinitionEntity[] = [],
 ): Promise<Result<PreparedPipelineVersion, CoreValidationError>> => {

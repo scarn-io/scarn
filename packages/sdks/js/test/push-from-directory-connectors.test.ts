@@ -10,6 +10,7 @@ import {
   type CapturedRequest,
   viaGlobalFetch,
 } from "./push-from-directory-fixtures";
+import { isWrite } from "./push-from-directory-validate-mock";
 
 const CONNECTORS = JSON.stringify(
   new URL("../src/connectors/index.ts", import.meta.url).href,
@@ -97,9 +98,7 @@ describe("pushFromDirectory project connectors", () => {
         ],
       },
     ]);
-    const writes = requests
-      .filter((r) => r.method !== "GET")
-      .map((r) => new URL(r.url).pathname);
+    const writes = requests.filter(isWrite).map((r) => new URL(r.url).pathname);
     expect(writes.slice(0, 2)).toEqual([
       "/api/projects/proj-conn/connectors",
       "/api/step-definitions",
@@ -173,9 +172,7 @@ describe("pushFromDirectory project connectors", () => {
 
     expect(message).toContain("Could not publish connectors: Not Found");
     expect(
-      requests.filter(
-        (r) => r.method !== "GET" && !r.url.endsWith("/connectors"),
-      ),
+      requests.filter((r) => isWrite(r) && !r.url.endsWith("/connectors")),
     ).toEqual([]);
   });
 

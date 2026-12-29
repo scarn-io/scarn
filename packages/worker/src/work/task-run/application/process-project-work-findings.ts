@@ -9,12 +9,14 @@ import {
 } from "@scarn/sdk/contracts/artifacts";
 import {
   applyArtifactSubmissions,
+  findSubmittableArtifactFieldsWithProblems,
+} from "@scarn/shared-core/task-files";
+import {
   checkReturnedArtifactPaths,
   checkSubmittedArtifactFiles,
-  findSubmittableArtifactFieldsWithProblems,
   readStepArtifactSubmissions,
-} from "@scarn/sdk/contracts/step-artifact-submissions";
-import { readWorkItemChanges } from "@scarn/sdk/contracts/work-item-changes";
+  readWorkItemChanges,
+} from "@scarn/opencode-plugin";
 import type { AnyJsonValue } from "../../../common/contracts/json";
 import type {
   ProcessProjectWorkDeps,

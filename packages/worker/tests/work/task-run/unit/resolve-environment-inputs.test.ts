@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { ResolvedEnvironmentRefInput } from "@scarn/sdk/environment";
-import type { EnvVarSpec } from "@scarn/sdk/env-vars";
+import type {
+  EnvVarSpec,
+  ResolvedEnvironmentRefInput,
+} from "@scarn/shared-core/environment";
 import {
   ENVIRONMENT_INPUT_INVALID,
   ENVIRONMENT_INPUT_MISSING,

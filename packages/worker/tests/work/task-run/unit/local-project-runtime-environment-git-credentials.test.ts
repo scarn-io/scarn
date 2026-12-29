@@ -9,7 +9,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
+import type { RepoConfig } from "@scarn/shared-core/steps";
 import { DefaultLocalProjectRuntimeEnvironmentOrchestrator } from "../../../../src/work/task-run/infra/local-project-runtime-environment";
 import {
   buildLaunchInput,

@@ -4,7 +4,7 @@ import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/ch
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { resolveRepoConfig } from "@scarn/core/common/contracts/repo-config";
+import { resolveRepoConfig } from "@scarn/shared-core/steps";
 import { InvariantViolationError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
@@ -23,7 +23,7 @@ import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-ru
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
-import type { ScheduleConcurrency } from "@scarn/sdk/contracts/automation-document";
+import type { ScheduleConcurrency } from "@scarn/shared-core/automations";
 import { TaskEntity, type TaskStatus } from "../domain/task-entity";
 import { taskMaxTurns } from "../domain/task-turns";
 import { withRepoWrite, type Grant } from "../domain/grants";

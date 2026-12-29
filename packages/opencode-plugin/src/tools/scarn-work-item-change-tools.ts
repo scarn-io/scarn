@@ -3,7 +3,7 @@ import {
   WORK_ITEM_CLOSE_REASONS,
   type WorkItemChange,
   type WorkItemCloseReason,
-} from "@scarn/sdk/contracts/work-item-changes";
+} from "@scarn/shared-core/task-files";
 import type { Grant, GrantAction } from "./_shared/current-execution";
 import {
   findGrant,

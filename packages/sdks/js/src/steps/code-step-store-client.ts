@@ -312,7 +312,7 @@ export function buildStoreClient<TGrants extends Grant>(
     return client;
   };
   const only = clients.size === 1 ? [...clients.values()][0] : undefined;
-  return Object.freeze({ ...only, ns }) as unknown as StoreClient<TGrants>;
+  return Object.freeze({ ...only, ns }) as StoreClient<TGrants>;
 }
 
 export type StoreBridgeFetch = (

@@ -5,11 +5,9 @@
  */
 import {
   isRouteOverridable,
+  type MissingArg,
   type Next,
-} from "@scarn/sdk/contracts/pipeline-document";
-import type {
-  MissingArg,
-  ReferenceContext,
+  type ReferenceContext,
 } from "@scarn/shared-core/pipelines";
 import { laneArgsReporting } from "./lanes";
 import { emit, nodeOf, type EngineContext } from "./state";

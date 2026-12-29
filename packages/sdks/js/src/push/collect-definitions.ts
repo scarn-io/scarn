@@ -5,72 +5,30 @@
 // a real push performs can be exercised — and validated — with no server. The
 // upsert half lives in `push-from-directory.ts`.
 
-import { TAG } from "../brands";
-import { readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { isDeepStrictEqual } from "node:util";
-import type {
-  EnvironmentContent,
-  AnyEnvironmentHandle,
-} from "../environments/define-environment";
+import { join, resolve } from "node:path";
+import type { EnvironmentContent } from "../environments/define-environment";
 import type { StepDefinitionSpec } from "../steps";
 import {
-  stepEnvironmentHandle,
-  toStepSpec,
-} from "../steps/step-handle";
-import { isStepDefinitionSpec, stepsInModule } from "./code-step-lookup";
-import {
-  environmentEntriesForFile,
-  environmentHandlesInModule,
-  type CollectedEnvironmentEntry,
-} from "./collect-environments";
-import {
   collectedConcurrencyGroups,
-  concurrencyGroupEntriesForFile,
-  concurrencyGroupHandlesInModule,
-  reachedConcurrencyGroupHandles,
   type CollectedConcurrencyGroup,
-  type ConcurrencyGroupEntries,
-  type FoundConcurrencyGroup,
 } from "./collect-concurrency-groups";
-
 import {
   collectedProjectConnectors,
-  connectorEntriesForFile,
-  connectorsInModule,
-  mountedProjectConnectors,
   type CollectedProjectConnector,
-  type ConnectorEntries,
 } from "./collect-connectors";
+import {
+  collectFile,
+  fileNameWithoutExtension,
+  listSourceFiles,
+} from "./collect-file";
+import { mergeReferencedSteps } from "./collect-referenced-steps";
+import {
+  createCollectionState,
+  type CollectionState,
+} from "./collection-state";
 
 export type { CollectedConcurrencyGroup } from "./collect-concurrency-groups";
 export type { CollectedProjectConnector } from "./collect-connectors";
-
-/**
- * Files that drive a push or the pipeline-builder studio rather than
- * declaring definitions themselves.
- */
-const INTERNAL_SCRIPT_NAMES = new Set([
-  "push.ts",
-  "push.mjs",
-  "push.js",
-  ".scarn-studio-collect.mjs",
-  ".scarn-build.ts",
-]);
-
-/**
- * The fixed, repo-root-relative directory `scarn pipelines init` scaffolds
- * and `scarn pipelines push`/`studio` always run from. `resolveCodeStepEntrypoint`
- * uses this to record a `kind: "code"` step's `sourceFile` relative to the repo
- * root (what the worker's `execute-code-step.ts` expects when it joins
- * `sourceFile` onto the checked-out workspace root), regardless of what the
- * collecting process's own `cwd` happens to be.
- *
- * Duplicated nowhere else — `@scarn/worker`'s own `PIPELINE_BUILDER_DIR`
- * imports this one, so there's a single source of truth.
- */
-export const PIPELINE_BUILDER_DIR = ".scarn/pipeline-builder";
 
 /** A named environment found while collecting, and the file it came from. */
 export type CollectedEnvironment = {
@@ -115,326 +73,6 @@ export type TolerantCollectedDefinitions = CollectedDefinitions & {
   readonly brokenPipelines: readonly BrokenPipeline[];
 };
 
-type RegisteredCodeStep = {
-  readonly fn: unknown;
-  readonly sourceFile: string;
-};
-
-/**
- * The local steps one file's default-exported pipeline uses, merged into the
- * collection once every file's exports are in.
- */
-type ReferencedSteps = {
-  /** The pipeline file, relative to the collected directory. */
-  readonly sourceFile: string;
-  readonly pipelineKey: string;
-  readonly steps: readonly StepDefinitionSpec[];
-};
-
-/** Mutable accumulator shared by every file of one collection run. */
-type CollectionState = {
-  readonly stepMap: Map<string, StepDefinitionSpec>;
-  /** Where each `stepMap` entry came from, for conflict messages. */
-  readonly stepSites: Map<string, string>;
-  /** Every exported step handle or spec, by identity. */
-  readonly exportedSteps: Set<StepDefinitionSpec>;
-  readonly codeSteps: Map<string, RegisteredCodeStep>;
-  readonly environments: Map<string, CollectedEnvironmentEntry>;
-  readonly concurrencyGroups: ConcurrencyGroupEntries;
-  readonly connectors: ConnectorEntries;
-  readonly referenced: ReferencedSteps[];
-};
-
-function createCollectionState(): CollectionState {
-  return {
-    stepMap: new Map(),
-    stepSites: new Map(),
-    exportedSteps: new Set(),
-    codeSteps: new Map(),
-    environments: new Map(),
-    concurrencyGroups: new Map(),
-    connectors: new Map(),
-    referenced: [],
-  };
-}
-
-function stepMapKey(spec: StepDefinitionSpec): string {
-  return spec.key;
-}
-
-/**
- * Records a code step under its `key` and throws when the key is already
- * taken by a step with a different `fn` — the worker
- * finds a code step by `key` alone, so a shared key must mean one function.
- */
-function registerCodeStep(
-  state: CollectionState,
-  spec: StepDefinitionSpec,
-  sourceFile: string,
-): void {
-  const fn = spec.entrypoint?.fn;
-  if (spec.kind !== "code" || !fn) return;
-
-  const existing = state.codeSteps.get(spec.key);
-  if (!existing) {
-    state.codeSteps.set(spec.key, { fn, sourceFile });
-    return;
-  }
-  if (existing.fn !== fn) {
-    throw new Error(
-      `Code step "${spec.key}" is defined with different fn references ` +
-        `(${existing.sourceFile} and ${sourceFile}). ` +
-        `A code step is found by key alone, so give each code step a unique key.`,
-    );
-  }
-}
-
-/**
- * For a `kind === "code"` spec: records `sourceFile` — the file that defines
- * the step, relative to the repo root as `PIPELINE_BUILDER_DIR/<file>`, since
- * `absDir` (the directory being collected) is always `PIPELINE_BUILDER_DIR`
- * itself — as `entrypointJson`, and strips the live `fn` reference (it can
- * never be serialized into the push request). Every kind comes back as a
- * plain spec (`toStepSpec`), never as the callable handle, so the result
- * survives `JSON.stringify`.
- *
- * Deliberately does *not* use `process.cwd()`: `scarn pipelines push` and
- * `studio` both spawn their collecting subprocess with `cwd` already set to
- * `PIPELINE_BUILDER_DIR` (so the subprocess's own runtime/lockfile detection
- * resolves correctly), which previously made `relative(process.cwd(), ...)`
- * collapse to a bare filename with no `PIPELINE_BUILDER_DIR` prefix — the
- * worker then joined that bare filename onto the workspace root and looked
- * in the wrong place (`ERR_MODULE_NOT_FOUND`). Anchoring on `absDir` instead
- * is correct regardless of the calling process's cwd.
- */
-function resolveCodeStepEntrypoint(
-  spec: StepDefinitionSpec,
-  absoluteFilePath: string,
-  absDir: string,
-): StepDefinitionSpec {
-  if (spec.kind !== "code") return toStepSpec(spec);
-
-  if (!spec.entrypoint?.fn) {
-    throw new Error(
-      `Code step "${spec.key}" (kind: "code") has no entrypoint.fn. ` +
-        `Build it with defineCodeStep({ fn, ... }) from "@scarn/sdk/steps".`,
-    );
-  }
-
-  const resolved = toStepSpec(spec);
-  delete resolved.entrypoint;
-  resolved.entrypointJson = {
-    sourceFile: join(PIPELINE_BUILDER_DIR, relative(absDir, absoluteFilePath)),
-  };
-  return resolved;
-}
-
-async function importModule(path: string): Promise<Record<string, unknown>> {
-  return (await import(pathToFileURL(path).href)) as Record<string, unknown>;
-}
-
-/**
- * `.ts`/`.js` files in `dir` that declare definitions — excludes internal
- * scripts. Sorted, since `readdirSync` order depends on the filesystem and
- * push order follows it.
- */
-export function listSourceFiles(absDir: string): string[] {
-  const allFiles = readdirSync(absDir)
-    .filter((file) => file.endsWith(".ts") || file.endsWith(".js"))
-    .sort();
-  return allFiles.filter((file) => !INTERNAL_SCRIPT_NAMES.has(file));
-}
-
-/** Strips a source file's extension for use as a best-effort display key. */
-function fileNameWithoutExtension(file: string): string {
-  return file.replace(/\.(ts|js)$/, "");
-}
-
-/**
- * Imports one source file and folds whatever it exports into `state` — the
- * per-file body shared by both `collectDefinitionsFromDirectory` (which lets a
- * throw here propagate straight out) and
- * `collectDefinitionsFromDirectoryTolerant` (which catches it per file).
- *
- * Code steps the module exports are registered first, so a key conflict
- * rejects the whole file before any of it is kept.
- */
-async function collectFile(
-  absoluteFilePath: string,
-  absDir: string,
-  state: CollectionState,
-): Promise<void> {
-  const mod = await importModule(absoluteFilePath);
-  const sourceFile = relative(absDir, absoluteFilePath);
-
-  const environmentEntries = environmentEntriesForFile(
-    state,
-    environmentHandlesInModule(mod),
-    sourceFile,
-  );
-  const concurrencyGroupEntries = concurrencyGroupEntriesForFile(
-    state.concurrencyGroups,
-    concurrencyGroupHandlesInModule(mod, stepsInModule(mod)),
-    sourceFile,
-  );
-  const connectorEntries = connectorEntriesForFile(
-    state.connectors,
-    connectorsInModule(mod, stepsInModule(mod)),
-    sourceFile,
-  );
-
-  for (const step of stepsInModule(mod)) {
-    registerCodeStep(state, step, absoluteFilePath);
-  }
-
-  for (const entry of environmentEntries) {
-    state.environments.set(entry.handle.name, entry);
-  }
-  for (const entry of concurrencyGroupEntries) {
-    state.concurrencyGroups.set(entry.handle.key, entry);
-  }
-  for (const entry of connectorEntries) {
-    state.connectors.set(entry.id, entry);
-  }
-
-  for (const [exportName, value] of Object.entries(mod)) {
-    if (exportName === "default" || !isStepDefinitionSpec(value)) continue;
-    state.exportedSteps.add(value);
-    const resolved = resolveCodeStepEntrypoint(value, absoluteFilePath, absDir);
-    const mapKey = stepMapKey(resolved);
-    state.stepMap.set(mapKey, resolved);
-    if (!state.stepSites.has(mapKey)) {
-      state.stepSites.set(mapKey, `${sourceFile} (export "${exportName}")`);
-    }
-  }
-
-  const referenced = referencedStepsOf(mod["default"], sourceFile);
-  if (referenced !== undefined) state.referenced.push(referenced);
-}
-
-/**
- * The local steps a default-exported `definePipeline` result uses, read from
- * its non-enumerable `localSteps`. Undefined for any other default export.
- */
-function referencedStepsOf(
-  // eslint-disable-next-line local/no-unknown-parameter-type -- a module's default export
-  value: unknown,
-  sourceFile: string,
-): ReferencedSteps | undefined {
-  if (
-    (typeof value !== "object" && typeof value !== "function") ||
-    value === null
-  ) {
-    return undefined;
-  }
-  const pipeline = value as {
-    [TAG]?: unknown;
-    key?: unknown;
-    localSteps?: unknown;
-  };
-  if (
-    pipeline[TAG] !== "pipeline_document" ||
-    typeof pipeline.key !== "string" ||
-    !Array.isArray(pipeline.localSteps)
-  ) {
-    return undefined;
-  }
-  return {
-    sourceFile,
-    pipelineKey: pipeline.key,
-    steps: pipeline.localSteps.filter(isStepDefinitionSpec),
-  };
-}
-
-/**
- * Folds one pipeline's referenced steps into `state`. A step that is also
- * exported is already collected. A code step must be exported, since the
- * worker re-imports it by file. A step whose key is already taken by a
- * different spec throws, naming both source sites. Checks everything before
- * changing `state`, so a failure rejects the whole pipeline.
- */
-function mergeReferencedSteps(
-  state: CollectionState,
-  { sourceFile, pipelineKey, steps }: ReferencedSteps,
-): void {
-  const site = `${sourceFile} (pipeline "${pipelineKey}")`;
-  const additions = new Map<string, StepDefinitionSpec>();
-  const environmentHandles: {
-    handle: AnyEnvironmentHandle;
-    exported: boolean;
-  }[] = [];
-  const groupHandles: FoundConcurrencyGroup[] = [];
-  const reachedSteps: StepDefinitionSpec[] = [];
-
-  for (const step of steps) {
-    if (state.exportedSteps.has(step)) continue;
-    if (step.kind === "code") {
-      throw new Error(
-        `Code step "${step.key}" is used by ${site} but isn't exported. ` +
-          `The worker loads a code step from the file that exports it, so ` +
-          `export it from a file in ${PIPELINE_BUILDER_DIR}.`,
-      );
-    }
-    const resolved = toStepSpec(step);
-    const mapKey = stepMapKey(resolved);
-    const conflict = [...state.stepMap, ...additions].find(
-      ([existingKey, existing]) =>
-        existing.key === resolved.key &&
-        (existingKey !== mapKey || !isDeepStrictEqual(existing, resolved)),
-    );
-    if (conflict !== undefined) {
-      const [conflictKey] = conflict;
-      const otherSite = state.stepSites.get(conflictKey) ?? site;
-      throw new Error(
-        `Step "${resolved.key}" is defined twice with different specs ` +
-          `(${otherSite} and ${site}). ` +
-          `Give each step a unique key, or define it once and import it.`,
-      );
-    }
-    if (state.stepMap.has(mapKey)) continue;
-    additions.set(mapKey, resolved);
-    reachedSteps.push(step);
-    const handle = stepEnvironmentHandle(step);
-    if (handle) environmentHandles.push({ handle, exported: false });
-    for (const group of reachedConcurrencyGroupHandles(step)) {
-      groupHandles.push({ handle: group, exported: false });
-    }
-  }
-
-  const environmentEntries = environmentEntriesForFile(
-    state,
-    environmentHandles,
-    sourceFile,
-  );
-  const concurrencyGroupEntries = concurrencyGroupEntriesForFile(
-    state.concurrencyGroups,
-    groupHandles,
-    sourceFile,
-  );
-  const connectorEntries = connectorEntriesForFile(
-    state.connectors,
-    mountedProjectConnectors(reachedSteps).map((connector) => ({
-      connector,
-      exported: false,
-    })),
-    sourceFile,
-  );
-
-  for (const [mapKey, spec] of additions) {
-    state.stepMap.set(mapKey, spec);
-    state.stepSites.set(mapKey, site);
-  }
-  for (const entry of environmentEntries) {
-    state.environments.set(entry.handle.name, entry);
-  }
-  for (const entry of concurrencyGroupEntries) {
-    state.concurrencyGroups.set(entry.handle.key, entry);
-  }
-  for (const entry of connectorEntries) {
-    state.connectors.set(entry.id, entry);
-  }
-}
-
 function collectedEnvironments(state: CollectionState): CollectedEnvironment[] {
   return [...state.environments.values()].map(({ handle, sourceFile }) => ({
     name: handle.name,
@@ -472,6 +110,19 @@ function collectedEnvironments(state: CollectionState): CollectedEnvironment[] {
 export async function collectDefinitionsFromDirectory(
   dir: string,
 ): Promise<CollectedDefinitions> {
+  const { steps, environments, concurrencyGroups, connectors } =
+    await collectDefinitionsForPush(dir);
+  return { steps, environments, concurrencyGroups, connectors };
+}
+
+/**
+ * `collectDefinitionsFromDirectory` plus the file each step came from, by
+ * key, relative to the collected directory. `pushFromDirectory` names it in
+ * server issues.
+ */
+export async function collectDefinitionsForPush(
+  dir: string,
+): Promise<CollectedDefinitions & { stepFiles: ReadonlyMap<string, string> }> {
   const absDir = resolve(dir);
   const sourceFiles = listSourceFiles(absDir);
 
@@ -489,6 +140,7 @@ export async function collectDefinitionsFromDirectory(
     environments: collectedEnvironments(state),
     concurrencyGroups: collectedConcurrencyGroups(state.concurrencyGroups),
     connectors: collectedProjectConnectors(state.connectors),
+    stepFiles: state.stepFiles,
   };
 }
 

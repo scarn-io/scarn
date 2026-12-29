@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect } from "bun:test";
 import pg from "pg";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type { ObjectStore } from "@/artifacts/object-store";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { runWithSqlClient } from "@/lib/db";

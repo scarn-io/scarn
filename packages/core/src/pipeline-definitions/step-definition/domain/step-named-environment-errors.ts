@@ -1,7 +1,7 @@
 import {
   describeBaseBranchEnvProblem,
   type BaseBranchEnvProblem,
-} from "@scarn/sdk/repo-config";
+} from "@scarn/shared-core/steps";
 import { CoreError } from "@scarn/core/lib/errors";
 
 /**

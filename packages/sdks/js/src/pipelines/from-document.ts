@@ -6,11 +6,9 @@
  * `definePipeline` code.
  */
 import { TAG } from "../brands";
-import type { PipelineDocument } from "../contracts/pipeline-document";
-import {
-  stepHasSideEffects,
-  type StepContract,
-} from "../contracts/pipeline-document/step-contract";
+import { withHidden } from "../typed-values";
+import type { PipelineDocument } from "../generated/types.gen";
+import { stepHasSideEffects, type StepContract } from "./step-contract";
 import type { StepDefinitionSpec } from "../steps/define-step";
 import { isStepDefinitionSpec } from "../push/code-step-lookup";
 import { pipelineCall, pipelineOn } from "../automations/targets";
@@ -68,9 +66,8 @@ export function pipelineFromDocument(
     steps: catalog,
     warnings: [],
   } as const);
-  Object.defineProperties(definition, {
-    on: { value: pipelineOn(key, undefined), enumerable: false },
-    localSteps: { value: [...steps], enumerable: false },
-  });
-  return definition as unknown as PipelineDefinition;
+  return withHidden(definition, {
+    on: pipelineOn(key, undefined),
+    localSteps: [...steps],
+  }) satisfies PipelineDefinition;
 }

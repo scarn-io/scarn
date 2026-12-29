@@ -2,7 +2,7 @@ import { beforeAll, describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { taskRuns, tasks } from "@/lib/db/schema";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";

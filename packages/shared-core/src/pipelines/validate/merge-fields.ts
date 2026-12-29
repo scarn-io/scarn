@@ -9,7 +9,7 @@ import {
   type Next,
   type Otherwise,
   type Route,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 import { reachableFrom, type Edge, type PipelineGraph } from "./graph";
 import type { ValidationError } from "./types";
 

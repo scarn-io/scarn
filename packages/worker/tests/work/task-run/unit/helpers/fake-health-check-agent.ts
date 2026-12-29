@@ -2,7 +2,7 @@ import type {
   CliHealthCheck,
   HealthCheck,
   ToolHealthCheck,
-} from "@scarn/sdk/health-checks";
+} from "@scarn/shared-core/steps";
 import { FakeAiServer } from "../../../../../src/work/task-run/infra/fake-ai/fake-ai-server";
 import type { McpHandshakeReport } from "../../../../../src/work/task-run/application/run-work-dry-run-health-checks";
 

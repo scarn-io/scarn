@@ -6,7 +6,7 @@
  * `timezone` and `concurrency`, an `r` of `r.schedule` refs, and starts
  * steps, pipelines (both without `.on(...)`) or `skip`. GitHub rules carry
  * a typed `r.event.github` envelope and `r.event.payload`, and start the same
- * targets with optional concurrency and conversation settings. A `slack.mention`
+ * targets with optional concurrency and conversation settings. An `integrations.slack.mention`
  * rule is the same with a typed `r.event.slack` envelope.
  */
 import type { TAG } from "../brands";
@@ -19,7 +19,7 @@ import type {
   GitHubAutomationEvent,
   ScheduleConcurrency,
   WorkItemAutomationEvent,
-} from "../contracts/automation-document";
+} from "./events";
 import type { ConcurrencyGroupHandle } from "../concurrency-groups/define-concurrency-group";
 import type { StepRef } from "../steps/step-ref";
 import type { Condition } from "../pipelines/condition-data";
@@ -56,7 +56,7 @@ export type ScopeOf<E> = E extends WorkItemAutomationEvent
  * A work item an event is about: `r.workItem` or `r.child`. Its properties
  * are refs, and passing it to `.on(...)` starts the target for it.
  */
-export interface EventWorkItem<K extends AutomationSubject> {
+export type EventWorkItem<K extends AutomationSubject> = {
   readonly [subjectBrand]: K;
   /** The work item's id (a UUID). */
   readonly id: Placeholder<string>;
@@ -68,12 +68,12 @@ export interface EventWorkItem<K extends AutomationSubject> {
   readonly fields: UntypedPlaceholder;
   readonly labels: Placeholder<string[]>;
   readonly state: Placeholder<"open" | "closed">;
-}
+};
 
 type NoKeys = Record<never, never>;
 
 /** `r.schedule` on a `schedule` rule: refs to the run's schedule. */
-export interface EventSchedule {
+export type EventSchedule = {
   /** The rule's key. */
   readonly key: Placeholder<string>;
   /**
@@ -89,10 +89,10 @@ export interface EventSchedule {
   readonly previousScheduledFor: Placeholder<string | null>;
   /** The IANA timezone the cron is read in. */
   readonly timezone: Placeholder<string>;
-}
+};
 
 /** Facts from a verified Slack mention; names are not resolved. */
-export interface SlackEnvelope {
+export type SlackEnvelope = {
   teamId: string;
   eventId: string;
   channelId: string;
@@ -104,18 +104,18 @@ export interface SlackEnvelope {
   threadTs: string;
   /** The message with the bot's own mention removed. */
   text: string;
-}
+};
 
 
 /** Metadata from a verified GitHub webhook delivery. */
-export interface GitHubEnvelope {
+export type GitHubEnvelope = {
   event: GitHubAutomationEvent extends `integrations.github.${infer E}`
     ? E
     : never;
   action: string | null;
   deliveryId: string;
   repo: { id: number; fullName: string };
-}
+};
 
 /** `r` in a rule's callbacks: what the event `E` carries. */
 export type EventContext<E> = E extends "schedule"
@@ -130,7 +130,7 @@ export type EventContext<E> = E extends "schedule"
           readonly payload: Placeholder<WebhookEventMap[Name]>;
         };
       }
-    : E extends "slack.mention" | "integrations.slack.mention"
+    : E extends "integrations.slack.mention"
       ? {
           readonly event: {
             readonly slack: Placeholder<SlackEnvelope>;
@@ -161,20 +161,20 @@ type WorkItemEventContext<E> = {
  * a function of the scope, so a target for any scope fits both, and an
  * `attach(...)` (project only) doesn't fit a work-item automation.
  */
-export interface AutomationTarget<S extends AutomationScope> {
+export type AutomationTarget<S extends AutomationScope> = {
   readonly [automationTargetBrand]: (scope: S) => void;
-}
+};
 
 /**
  * A pipeline called with its input, from a rule: for `r.workItem` unless
  * `.on(...)` says otherwise. On a `schedule` rule it runs for no work item.
  */
-export interface PipelineCall extends AutomationTarget<AutomationScope> {
+export type PipelineCall = AutomationTarget<AutomationScope> & {
   /** Starts the pipeline run for `workItem` (`r.workItem` or `r.child`). */
   on(
     workItem: EventWorkItem<AutomationSubject>,
   ): AutomationTarget<AutomationScope>;
-}
+};
 
 /** A step handle whose input has no required keys, used without calling it. */
 export type BareStep = { readonly [targetBrand]: true } & StepRef<
@@ -198,7 +198,7 @@ export type RuleTarget<S extends AutomationScope> =
 export type ScheduleRuleTarget =
   AutomationTarget<AutomationScope> | StepTarget | BareStep | BarePipeline;
 
-type SlackMentionEvent = "slack.mention" | "integrations.slack.mention";
+type SlackMentionEvent = "integrations.slack.mention";
 
 type IntegrationEvent = GitHubAutomationEvent | SlackMentionEvent;
 
@@ -211,7 +211,7 @@ export type RuleTargetArg<E> =
   TargetOfEvent<E> | ((r: EventContext<E>) => TargetOfEvent<E>);
 
 /** The settings only a `schedule` rule has. */
-export interface ScheduleOptions {
+export type ScheduleOptions = {
   /**
    * When the rule fires: 5-field cron (`"*\/15 * * * *"`) or an alias such
    * as `"@hourly"` or `"@daily"`. No seconds field and no Quartz syntax.
@@ -229,7 +229,7 @@ export interface ScheduleOptions {
    * the schedule keeps its default limit too.
    */
   concurrency?: ScheduleConcurrencySetting;
-}
+};
 
 /**
  * What a schedule rule's `concurrency` takes: its own limit, a named
@@ -263,9 +263,9 @@ export type EventKeySpec<E> =
  * An integration rule's own limit. With `key`, the limit applies to the
  * rule's runs per resolved key rather than to all of them.
  */
-export interface IntegrationConcurrencyLimit<E> extends ScheduleConcurrency {
+export type IntegrationConcurrencyLimit<E> = ScheduleConcurrency & {
   key?: EventKeySpec<E>;
-}
+};
 
 /**
  * What an integration rule's `concurrency` takes: its own limit, a named
@@ -277,22 +277,22 @@ export type IntegrationConcurrencySetting<E> =
   | readonly (IntegrationConcurrencyLimit<E> | ConcurrencyGroupHandle)[];
 
 /** Project-level limits and optional conversation identity for an integration rule. */
-export interface IntegrationEventOptions<E> {
+export type IntegrationEventOptions<E> = {
   cron?: never;
   timezone?: never;
   /** Defaults to `{ max: 3, waiting: 20 }`. Named groups are per project. */
   concurrency?: IntegrationConcurrencySetting<E>;
   conversation?: EventKeySpec<E>;
-}
+};
 
 /** One route of a rule: taken when `when` matches (or always, with no `when`). */
-export interface RuleRoute<E> {
+export type RuleRoute<E> = {
   when?: (r: EventContext<E>) => Condition;
   to: RuleTargetArg<E>;
-}
+};
 
 /** A rule that starts one target whenever its event happens. */
-export interface RuleToOptions<E> {
+export type RuleToOptions<E> = {
   /** The rule's name, unique within its automation: letters, digits, `_` and `-`. */
   key: string;
   event: E;
@@ -300,14 +300,14 @@ export interface RuleToOptions<E> {
   routes?: never;
   match?: never;
   otherwise?: never;
-}
+};
 
 /**
  * A rule with routes, like a pipeline's `.next({ routes })`: in `"first"`
  * mode (the default) the first matching route is taken, in `"all"` mode
  * every matching route is.
  */
-export interface RuleRoutesOptions<E> {
+export type RuleRoutesOptions<E> = {
   /** The rule's name, unique within its automation: letters, digits, `_` and `-`. */
   key: string;
   event: E;
@@ -316,34 +316,34 @@ export interface RuleRoutesOptions<E> {
   routes: readonly [RuleRoute<E>, ...RuleRoute<E>[]];
   /** Taken when no route with a `when` matched. */
   otherwise?: RuleTargetArg<E>;
-}
+};
 
 export type RuleOptions<E> = (RuleToOptions<E> | RuleRoutesOptions<E>) &
   ScheduleFields<E>;
 
 /** A finished rule, from `onEvent(...)`, for an automation's `rules`. */
-export interface Rule<E> {
+export type Rule<E> = {
   readonly [ruleBrand]: true;
   readonly key: string;
   readonly event: E;
-}
+};
 
-export interface AutomationConfig<S extends AutomationScope> {
+export type AutomationConfig<S extends AutomationScope> = {
   key: string;
   title?: string;
   /** `"workItem"`: attached to one work item. `"project"`: enabled for a whole project. */
   scope: S;
   rules: readonly Rule<EventOf<S>>[];
-}
+};
 
 /** What `defineAutomation` returns: the compiled document and its source sites. */
-export interface AutomationDefinition<
+export type AutomationDefinition<
   S extends AutomationScope = AutomationScope,
-> {
+> = {
   readonly [TAG]: "automation_document";
   readonly key: string;
   readonly scope: S;
   readonly document: AutomationDocument;
   /** TS source sites by JSON pointer (`/rules/1/next/routes/0`), for error messages. */
   readonly sourceMap: Readonly<Record<string, SourceSite>>;
-}
+};

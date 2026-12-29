@@ -3,8 +3,8 @@
  * context a transition is resolved in, base-branch resolution, and the
  * visits that came after a visit (for reruns).
  */
-import type { JsonValue } from "@scarn/sdk/contracts/pipeline-document";
 import type {
+  JsonValue,
   NodeValues,
   ReferenceContext,
 } from "@scarn/shared-core/pipelines";

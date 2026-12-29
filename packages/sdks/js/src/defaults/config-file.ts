@@ -9,12 +9,12 @@ import { migrateLegacyConfigIfNeeded } from "./legacy-config-migration";
 export const DEFAULT_ARTIFACT_LOCAL_MAX_BYTES = 2 * 1024 ** 3; // 2 GiB
 export const DEFAULT_ARTIFACT_LOCAL_MAX_AGE_DAYS = 14;
 
-export interface ArtifactRetentionSettings {
+export type ArtifactRetentionSettings = {
   localMaxBytes: number;
   localMaxAgeDays: number;
-}
+};
 
-export interface ConfigFile {
+export type ConfigFile = {
   /**
    * A random id generated on first read and persisted here — it identifies
    * this machine/install before any account exists, so pre-auth CLI
@@ -36,7 +36,7 @@ export interface ConfigFile {
    */
   telemetryDisabled?: boolean;
   artifacts: ArtifactRetentionSettings;
-}
+};
 
 const authFilePath = () => join(resolveHomeDir(), ".scarn", "auth.jsonc");
 const configFilePath = () =>

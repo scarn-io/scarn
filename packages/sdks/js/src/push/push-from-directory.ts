@@ -9,11 +9,10 @@ import {
 import { createConcurrencyGroupsClient } from "../concurrency-groups/concurrency-groups-client";
 import { createProjectConnectorsClient } from "../connectors/project-connectors-client";
 import { createStepDefinitionsClient } from "../steps/step-definitions-client";
-import type { StepDefinitionSpec } from "../steps";
 import { assertValidDefinitionSpecs } from "../validation";
 import { z } from "zod";
 import {
-  collectDefinitionsFromDirectory,
+  collectDefinitionsForPush,
   type CollectedEnvironment,
 } from "./collect-definitions";
 import {
@@ -28,8 +27,12 @@ import {
 import { pushedMcpServers, type PushedMcpServer } from "./pushed-mcp-servers";
 import { pushGitBody, readGitInfo, type PushGitInfo } from "./read-git-info";
 import { logTakeover } from "./log-takeover";
+import {
+  assertDefinitionsValidOnServer,
+  createDefinitionsClient,
+} from "./validate-definitions";
 
-export interface PushFromDirectoryOptions {
+export type PushFromDirectoryOptions = {
   baseUrl: string;
   projectId: string;
   /**
@@ -49,9 +52,9 @@ export interface PushFromDirectoryOptions {
    * Defaults to what `git` reads in `dir`; pass `{}` to send none.
    */
   git?: PushGitInfo | undefined;
-}
+};
 
-export interface PushFromDirectoryResult extends PublishedProjectConnectors {
+export type PushFromDirectoryResult = PublishedProjectConnectors & {
   /** Names of the environments that got a new version. */
   publishedEnvironments: string[];
   /** Names of the environments whose content matched their latest version. */
@@ -73,7 +76,7 @@ export interface PushFromDirectoryResult extends PublishedProjectConnectors {
   automationWarnings: string[];
   /** Every enabled `ref` and `remote` MCP server of the pushed steps. */
   mcpServers: PushedMcpServer[];
-}
+};
 
 type PushGitBody = ReturnType<typeof pushGitBody>;
 type PipelinesClient = ReturnType<typeof createPipelineDefinitionsClient>;
@@ -93,9 +96,7 @@ const latestVersionSchema = z.object({ version: z.number() });
  *    request even when there are none, so the server can mark the rest
  *    orphaned.
  * 1. Upserts every step exported from the `.ts`/`.js` files (except the push
- *    script itself) and every local step their pipelines use. A step naming an environment by string that isn't
- *    collected must already exist on the server; that's checked with one
- *    list call before anything is uploaded.
+ *    script itself) and every local step their pipelines use.
  * 2. Publishes every built pipeline document (`<key>.json`, from
  *    `scarn pipelines build`), creating the pipeline when its key is new.
  *    The server pins each document to the steps just pushed; a document
@@ -105,9 +106,11 @@ const latestVersionSchema = z.object({ version: z.number() });
  *    automation's `attach` targets must already exist. A new automation starts
  *    disabled; deleting a source file unpublishes nothing.
  *
- * Collection (`collectDefinitionsFromDirectory`, `collectBuiltDocuments`)
- * and step validation (`validateDefinitionSpecs`) are offline and run before
- * the first mutating request, so an invalid batch fails without half-pushing.
+ * Before the first write, collection (`collectDefinitionsFromDirectory`,
+ * `collectBuiltDocuments`) and step validation (`validateDefinitionSpecs`)
+ * run offline, then every definition goes to the server's validate route in
+ * one request. Any issue it finds throws a `DefinitionsInvalidError` naming
+ * each definition's file, so an invalid batch fails without half-pushing.
  *
  * Designed to run on the user's native runtime (bun, node-with-tsx, deno),
  * NOT inside a `bun --compile`'d binary — that runtime can't resolve scoped
@@ -125,8 +128,8 @@ export async function pushFromDirectory(
   const clientOptions = { fetch: opts.fetch };
   const git = pushGitBody(opts.git ?? readGitInfo(dir));
 
-  const { steps, environments, concurrencyGroups, connectors } =
-    await collectDefinitionsFromDirectory(dir);
+  const { steps, environments, concurrencyGroups, connectors, stepFiles } =
+    await collectDefinitionsForPush(dir);
   const built = collectBuiltDocuments(dir);
   const documents = built.filter((file) => file.kind === "pipeline");
   const automations = built
@@ -142,16 +145,23 @@ export async function pushFromDirectory(
   );
 
   assertValidDefinitionSpecs(steps);
+  await assertDefinitionsValidOnServer(
+    {
+      environments,
+      concurrencyGroups,
+      connectors,
+      steps,
+      stepFiles,
+      pipelines: documents,
+      automations,
+    },
+    opts.projectId,
+    createDefinitionsClient(opts.baseUrl, clientOptions),
+  );
 
   const environmentsClient = createEnvironmentsClient(
     opts.baseUrl,
     clientOptions,
-  );
-  await assertNamedEnvironmentsExist(
-    steps,
-    environments,
-    opts.projectId,
-    environmentsClient,
   );
 
   const publishedEnvironments: string[] = [];
@@ -258,51 +268,6 @@ export async function pushFromDirectory(
     automationWarnings,
     mcpServers: pushedMcpServers(steps),
   };
-}
-
-/**
- * Fails before any upload when a step names an environment by string that is
- * neither collected locally nor on the server. Lists the server's
- * environments only when some name isn't collected.
- */
-async function assertNamedEnvironmentsExist(
-  steps: readonly StepDefinitionSpec[],
-  environments: readonly CollectedEnvironment[],
-  projectId: string,
-  environmentsClient: EnvironmentsClient,
-): Promise<void> {
-  const local = new Set(environments.map((environment) => environment.name));
-  const stepsByMissingName = new Map<string, string[]>();
-  for (const step of steps) {
-    if (step.environment?.kind !== "named") continue;
-    const name = step.environment.name;
-    if (local.has(name)) continue;
-    stepsByMissingName.set(name, [
-      ...(stepsByMissingName.get(name) ?? []),
-      step.key,
-    ]);
-  }
-  if (stepsByMissingName.size === 0) return;
-
-  const onServer = new Set(
-    (await environmentsClient.listByProjectId(projectId)).map(
-      (environment) => environment.name,
-    ),
-  );
-  const unknown = [...stepsByMissingName].filter(
-    ([name]) => !onServer.has(name),
-  );
-  if (unknown.length === 0) return;
-  throw new Error(
-    [
-      "Steps name environments that aren't defined locally or on the server:",
-      ...unknown.map(
-        ([name, keys]) =>
-          `  "${name}" (used by ${[...new Set(keys)].join(", ")})`,
-      ),
-      "Define them with defineEnvironment in the pipeline-builder directory, then push again. Nothing was uploaded.",
-    ].join("\n"),
-  );
 }
 
 /** Returns false when the content matched the environment's latest version. */

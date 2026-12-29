@@ -16,7 +16,7 @@ import {
   type Otherwise,
   type Route,
   type StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 import type { ReferenceKind } from "../references/parse";
 import type { Edge, PipelineGraph, ReachBack } from "./graph";
 import {

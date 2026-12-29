@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { AppContext } from "@scarn/core/lib/di";
 import { Result } from "@scarn/core/lib/result";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
 import { workItemIdSchema } from "@scarn/core/work-items/work-item/contracts/work-item-contracts";
 import { publishAutomation } from "@scarn/core/pipeline-definitions/automation/application/publish-automation";
 import {
@@ -20,6 +19,7 @@ import {
   automationListItemSchema,
   automationSchema,
   enableAutomationResultSchema,
+  publishAutomationBodySchema,
   publishAutomationResultSchema,
   runAutomationScheduleResultSchema,
   workItemAutomationSchema,
@@ -30,7 +30,6 @@ import {
   createOptionallyAuthenticated,
 } from "./authenticated";
 import { responseSchemas } from "../response-schemas";
-import { pushGitInputSchema } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 
 const keySchema = z.string().trim().min(1);
 const projectParamsSchema = z.object({ projectId: uuidV7Schema });
@@ -41,10 +40,6 @@ const scheduleParamsSchema = automationParamsSchema.extend({
 const workItemParamsSchema = z.object({ workItemId: workItemIdSchema });
 const workItemAutomationParamsSchema = workItemParamsSchema.extend({
   key: keySchema,
-});
-const publishAutomationBodySchema = z.object({
-  document: anyJsonObjectSchema,
-  ...pushGitInputSchema.shape,
 });
 
 const errorResponses = {

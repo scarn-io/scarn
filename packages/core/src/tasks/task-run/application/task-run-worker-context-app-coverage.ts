@@ -1,4 +1,4 @@
-import { parseGitHubRepo } from "@scarn/sdk/git-url";
+import { parseGitHubRepo } from "@scarn/shared-core/git-url";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { findProjectGitHubInstallation } from "@scarn/core/integrations/github-installation/application/find-project-github-installation";
 import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-installation/application/github-installation-repo";

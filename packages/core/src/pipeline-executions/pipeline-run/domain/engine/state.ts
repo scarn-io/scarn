@@ -2,14 +2,12 @@
  * The engine's working copy of a run. Every command `decide` emits is also
  * applied here, so later decisions in the same call see earlier writes.
  */
-import type {
-  JsonObject,
-  PipelineDocument,
-  PipelineNode,
-} from "@scarn/sdk/contracts/pipeline-document";
 import {
   analyzeSplits,
   buildGraph,
+  type JsonObject,
+  type PipelineDocument,
+  type PipelineNode,
   type SplitAnalysis,
 } from "@scarn/shared-core/pipelines";
 import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";

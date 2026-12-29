@@ -1,4 +1,4 @@
-import type { EventKeyExpression } from "@scarn/sdk/contracts/automation-document";
+import type { EventKeyExpression } from "@scarn/shared-core/automations";
 import { createTolerantReader } from "@scarn/core/lib/db/stored-json";
 import { storedEventKeyV1Schema } from "./automation-document-stored";
 

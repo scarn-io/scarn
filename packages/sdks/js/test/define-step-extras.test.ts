@@ -36,7 +36,7 @@ describe("defineStep — healthChecks", () => {
         healthChecks: [{ mcp: "x", tool: "y" }],
       }),
     ).toThrow(
-      /Step "my-step" healthChecks: .*mcp.*declared on the connector with defineConnector/,
+      /Step "my-step" healthChecks: check #1 sets mcp, .*declared on the connector with defineConnector/,
     );
   });
 

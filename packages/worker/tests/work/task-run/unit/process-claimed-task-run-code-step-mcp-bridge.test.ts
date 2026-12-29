@@ -19,7 +19,7 @@ import type {
   OpenMcpBridgeSessionInput,
 } from "../../../../src/runtime/mcp-bridge/infra";
 import type { LaunchedRuntime } from "../../../../src/work/task-run/contracts/process-project-work-types";
-import type { EnvVarSpec } from "@scarn/sdk/env-vars";
+import type { EnvVarSpec } from "@scarn/shared-core/environment";
 import {
   createCodeStepWorkerContext,
   projectId,

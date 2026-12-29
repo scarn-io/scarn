@@ -4,23 +4,23 @@
  * arithmetic, template string) throws, and every read is recorded so reads
  * that never reach an arg, `over` or a condition can be reported.
  */
-import type { JsonSchema } from "../contracts/pipeline-document";
+import type { JsonSchema } from "../json";
 import { AuthoringError } from "./errors";
 import { captureSite, type SourceSite } from "./source";
 
 const REF = Symbol("scarn.ref");
 
 /** A read of a placeholder field during compilation. */
-export interface ReadRecord {
+export type ReadRecord = {
   readonly path: string;
   readonly site: SourceSite | null;
   readonly pointer: string;
   readonly parent: ReadRecord | null;
   used: boolean;
   hasChildren: boolean;
-}
+};
 
-export interface RefData {
+export type RefData = {
   /** The reference string, or a path relative to a list element. */
   readonly path: string;
   /** "element" refs live inside `some` / `every` / `none` / `count` / field selectors. */
@@ -32,21 +32,21 @@ export interface RefData {
   readonly owner: object | null;
   /** The node a `nodes.<id>...` reach-back reads. */
   readonly reach: string | undefined;
-}
+};
 
 /** A reach-back used at `pointer`, checked once every node is placed. */
-export interface ReachUse {
+export type ReachUse = {
   node: string;
   pointer: string;
   site: SourceSite | null;
-}
+};
 
 /** Collects reads while `definePipeline` runs the authoring callbacks. */
-export interface ReadTracker {
+export type ReadTracker = {
   readonly records: ReadRecord[];
   readonly reaches: ReachUse[];
   pointer: string;
-}
+};
 
 let active: ReadTracker | null = null;
 let currentOwners: readonly object[] = [];

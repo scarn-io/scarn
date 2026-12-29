@@ -8,17 +8,15 @@
 // the React Flow runtime — only `dagre` (a plain graph-layout library with no
 // DOM dependency, used by `graph-layout.ts`) is a real runtime dependency here.
 import {
+  buildGraph,
   CONVERSATION_RESULT_SCHEMA,
+  type Edge as DocumentEdge,
   isRouteOverridable,
-  routeAt,
   type JsonSchema,
   type PipelineDocument,
   type PipelineNode,
+  routeAt,
   type StepSummary,
-} from "@scarn/sdk/contracts/pipeline-document";
-import {
-  buildGraph,
-  type Edge as DocumentEdge,
 } from "@scarn/shared-core/pipelines";
 import { describeCatch, describeRoute } from "./describe-transition";
 import { layoutGraph } from "./graph-layout";

@@ -6,7 +6,7 @@ import type { AnyJsonObject } from "../../../common/contracts/json";
 import type {
   OpenCodeMcpServers,
   ResolvedOpenCodeMcpServerConfig,
-} from "../../../common/contracts/opencode-mcp";
+} from "@scarn/shared-core/steps";
 import type { ProjectWorkLogger } from "../../../work/task-run/contracts/process-project-work-types";
 import type {
   McpConnectionPool,

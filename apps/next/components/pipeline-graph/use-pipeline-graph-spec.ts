@@ -13,7 +13,7 @@ import {
 import {
   stepSummarySchema,
   type StepSummary,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
 

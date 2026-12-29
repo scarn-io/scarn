@@ -1,4 +1,4 @@
-import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
+import { normalizeMcpResourceUrl } from "@scarn/shared-core/connections";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { CoreValidationError } from "@scarn/core/lib/errors";

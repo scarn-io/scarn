@@ -1,4 +1,4 @@
-import type { RequestedGrant } from "@scarn/sdk/contracts/grant-request";
+import type { RequestedGrant } from "./task-files";
 import { grantSentence } from "@scarn/sdk/steps/work-item-features";
 import type { GatheredTaskView } from "./gather-tasks";
 import { ActionError, unwrapAction } from "./lib/action-error";

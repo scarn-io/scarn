@@ -9,7 +9,7 @@ import {
   parseMcpToolLock,
   serializeMcpToolLock,
   type McpToolLock,
-} from "@scarn/sdk/mcp-tools/codegen";
+} from "@scarn/shared-core/mcp-codegen";
 import { PIPELINE_BUILDER_DIR, type ListedMcpTool } from "@scarn/worker";
 import { CliError } from "./cli-error";
 import {

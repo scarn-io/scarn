@@ -4,7 +4,7 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environment/application/environment-repo";
 import { taskKindForStepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/domain/build-task-instructions-from-step-definition";
 import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import { environmentFitsStep } from "@scarn/core/tasks/task/domain/environment-fits-step";
 

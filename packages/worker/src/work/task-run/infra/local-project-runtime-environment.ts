@@ -4,8 +4,7 @@ import {
   resolveSessionAgentHomeDir,
 } from "../../../runtime/runtime-service/infra/opencode-agent-home";
 import { startHostAgent } from "./local-host-agent-launch";
-import { removeWorkItemChanges } from "@scarn/sdk/contracts/work-item-changes";
-import { removeGrantRequest } from "@scarn/sdk/contracts/grant-request";
+import { removeWorkItemChanges, removeGrantRequest } from "./task-files";
 import {
   removeFindingsSubmissionFile,
   writeCurrentExecutionInfoFile,

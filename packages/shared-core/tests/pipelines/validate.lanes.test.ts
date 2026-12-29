@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { pipelineDocumentSchema } from "@scarn/sdk/contracts/pipeline-document";
-import { analyzeSplits, buildGraph, splitIdOf } from "../../src/pipelines";
+import {
+  analyzeSplits,
+  buildGraph,
+  pipelineDocumentSchema,
+  splitIdOf,
+} from "@scarn/shared-core/pipelines";
 import { clone, type Doc } from "./fixtures";
 import { itemsPipeline, itemSteps } from "./fixtures-items";
 import { argsOf, errorsOf, expectError, nextOf } from "./helpers";

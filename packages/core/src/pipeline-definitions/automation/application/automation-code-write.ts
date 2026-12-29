@@ -17,7 +17,7 @@ import { stepWritesRepo } from "@scarn/core/tasks/task/application/start-task-fr
 import type {
   AutomationDocument,
   AutomationTargetJson,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import type { AutomationEntity } from "../domain/automation-entity";
 import type { AutomationRepo } from "./automation-repo";
 

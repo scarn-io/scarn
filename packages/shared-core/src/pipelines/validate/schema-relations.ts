@@ -3,11 +3,7 @@
  * another, whether a literal matches a schema, and short type descriptions
  * for error messages.
  */
-import {
-  deepEqual,
-  isJsonObject,
-  type JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
+import { deepEqual, isJsonObject, type JsonValue } from "../document";
 import {
   allowsType,
   alternatives,

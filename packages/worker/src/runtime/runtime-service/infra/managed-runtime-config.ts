@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { ManagedRuntimeId } from "@scarn/sdk/managed-runtimes";
+import type { ManagedRuntimeId } from "@scarn/shared-core/environment";
 import { PIPELINE_BUILDER_DIR } from "@scarn/sdk/push";
 import {
   MANAGED_DEVCONTAINERS_DIR,

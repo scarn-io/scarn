@@ -1,4 +1,4 @@
-import { isSameGitRepo, parseGitHost } from "@scarn/sdk/git-url";
+import { isSameGitRepo, parseGitHost } from "@scarn/shared-core/git-url";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-installation/application/github-installation-repo";
 import {

@@ -26,11 +26,13 @@
  * (`saveSessionOnComplete`), for a follow-up to restore.
  */
 import { endOfRunBranchFields } from "./decide-pushed-chat-branch";
-import { TASK_AGENT } from "@scarn/opencode-plugin";
 import { access, rm } from "node:fs/promises";
 import path from "node:path";
-import { buildGrantRequestPath } from "@scarn/sdk/contracts/grant-request";
-import { readWorkItemChanges } from "@scarn/sdk/contracts/work-item-changes";
+import {
+  buildGrantRequestPath,
+  readWorkItemChanges,
+  TASK_AGENT,
+} from "@scarn/opencode-plugin";
 import type { AnyJsonValue } from "../../../common/contracts/json";
 import type {
   OpencodeServerHandle,

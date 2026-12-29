@@ -10,6 +10,7 @@ import { refData } from "./refs";
 import type { Placeholder, Ref } from "./ref-types";
 import { captureSite } from "./source";
 import type { EachOptions, EachTarget, Target } from "./types";
+import { brand } from "../typed-values";
 
 /** Starts one lane per element of `over`, each at the target `start` returns for its item. */
 export function each<E>(
@@ -41,11 +42,13 @@ export function each(
       "each needs a start callback: (item) => step({ ... })",
     );
   }
-  return registerEach(Object.freeze({ [TAG]: "pipeline_each" }), {
-    over: data,
-    maxConcurrency: options.maxConcurrency,
-    toleratedFailures: options.toleratedFailures,
-    start: start as (item: object) => object,
-    site: captureSite(),
-  }) as unknown as EachTarget;
+  return brand<EachTarget>(
+    registerEach(Object.freeze({ [TAG]: "pipeline_each" }), {
+      over: data,
+      maxConcurrency: options.maxConcurrency,
+      toleratedFailures: options.toleratedFailures,
+      start: start as (item: object) => object,
+      site: captureSite(),
+    }),
+  );
 }

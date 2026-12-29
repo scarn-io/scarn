@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test";
-import { pipelineDocumentSchema } from "@scarn/sdk/contracts/pipeline-document";
+import { pipelineDocumentSchema } from "@scarn/shared-core/pipelines";
 import {
   CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION,
   pipelineDocumentV1ToV2,

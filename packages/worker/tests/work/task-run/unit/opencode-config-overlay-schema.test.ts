@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { buildOpencodeContext } from "@scarn/opencode-plugin";
-import type { ResolvedOpenCodeMcpServers } from "@scarn/sdk/opencode-mcp";
+import type { ResolvedOpenCodeMcpServers } from "@scarn/shared-core/steps";
 import { buildOpencodeTuiConfig } from "../../../../src/runtime/host-opencode-tui/domain/opencode-tui-config";
 import { buildFakeProviderConfig } from "../../../../src/work/task-run/infra/fake-ai/fake-provider-config";
 import { seedOpencodeConfig } from "../../../../src/work/task-run/infra/fake-ai/seed-opencode-config";

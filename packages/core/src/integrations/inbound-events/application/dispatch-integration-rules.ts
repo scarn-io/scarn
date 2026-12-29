@@ -10,7 +10,7 @@ import {
   selectTargets,
   type AutomationEventContext,
 } from "@scarn/core/pipeline-definitions/automation/application/automation-event-context";
-import type { AutomationRule } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationRule } from "@scarn/shared-core/automations";
 import { ZodError } from "zod";
 import type { InboundEventProcessingContext } from "./inbound-event-adapter";
 import type {

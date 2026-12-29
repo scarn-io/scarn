@@ -3,7 +3,7 @@ import type { HostGitAuth } from "../../../runtime/runtime-service/application/h
 import type { SubmoduleService } from "../../../runtime/runtime-service/application/submodule-service";
 import { sanitizeGitRefFragment } from "../../../runtime/runtime-service/domain/git-ref-name";
 import { MANAGED_DEVCONTAINERS_DIR } from "../../../runtime/runtime-service/domain/managed-runtimes";
-import type { RepoOnPushFailure, RepoWorkBranch } from "@scarn/sdk/repo-config";
+import type { RepoOnPushFailure, RepoWorkBranch } from "@scarn/shared-core/steps";
 import { startStopwatch } from "../../../lib/elapsed";
 import {
   GitCommandError,

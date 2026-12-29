@@ -25,7 +25,7 @@ import {
 import {
   STEP_ARTIFACTS_RELATIVE_DIR,
   type SubmittedArtifact,
-} from "@scarn/sdk/contracts/step-artifact-submissions";
+} from "@scarn/shared-core/task-files";
 
 const MIB = 1024 * 1024;
 

@@ -650,6 +650,9 @@ const matrix: readonly MatrixEntry[] = [
     body: () => ({ max: 1, waiting: 0 }),
   }),
   route("DELETE", "/api/projects/:projectId/concurrency-groups/:key", 403),
+  route("POST", "/api/projects/:projectId/definitions/validate", 403, {
+    body: () => ({}),
+  }),
   route("GET", "/api/projects/:projectId/store", 403, {
     query: () => ({ namespace: "matrix" }),
   }),

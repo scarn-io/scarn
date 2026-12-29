@@ -1,4 +1,4 @@
-import type { JsonSchema } from "../contracts/pipeline-document";
+import type { JsonSchema } from "../json";
 
 /**
  * What a pipeline needs to know about a step: its key, its input and result

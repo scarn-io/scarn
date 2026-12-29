@@ -4,10 +4,7 @@
  * them, and every value fits. No `inputSchema` means the pipeline takes no
  * input, so any key is an extra.
  */
-import type {
-  JsonSchema,
-  JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonSchema, JsonValue } from "../document";
 import { acceptsExtras, requiredNames } from "./check-args";
 import { propertyNames, rooted, schemaAtPath } from "./json-schema";
 import { describeSchema, valueMatches } from "./schema-relations";

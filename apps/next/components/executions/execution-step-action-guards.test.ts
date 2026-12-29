@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
-import type { Next } from "@scarn/sdk/contracts/pipeline-document";
+import type { Next } from "@scarn/shared-core/pipelines";
 import {
   canAskAboutVisit,
   canOverruleVisit,

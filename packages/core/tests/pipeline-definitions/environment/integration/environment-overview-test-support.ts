@@ -10,7 +10,7 @@ import {
 } from "@/lib/db/schema";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
-import type { EnvironmentContentInput } from "@/common/contracts/environment";
+import type { EnvironmentContentInput } from "@/pipeline-definitions/environment/contracts/environment-format";
 import { listEnvironmentOverview } from "@/pipeline-definitions/environment/application/list-environment-overview";
 import type { EnvironmentOverviewContract } from "@/pipeline-definitions/environment/contracts/environment-contracts";
 import { EnvironmentEntity } from "@/pipeline-definitions/environment/domain/environment-entity";

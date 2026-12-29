@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { environmentNameSchema } from "@scarn/sdk/environment";
-import { repoBaseBranchSchema, type RepoConfig } from "@scarn/sdk/repo-config";
+import { environmentNameSchema } from "@scarn/shared-core/environment";
+import { repoBaseBranchSchema, type RepoConfig } from "@scarn/shared-core/steps";
 import { concurrencyGroupKeySchema } from "@scarn/core/pipeline-definitions/concurrency-group/contracts/concurrency-group-contracts";
 import {
   grantsSchema,

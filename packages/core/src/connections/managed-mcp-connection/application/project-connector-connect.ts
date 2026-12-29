@@ -23,7 +23,7 @@ import {
   type ProjectConnectorConfig,
   type ProjectConnectorDefinition,
 } from "@scarn/sdk/connectors";
-import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
+import { normalizeMcpResourceUrl } from "@scarn/shared-core/connections";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { ProjectConnectorRepo } from "../../project-connector/application/project-connector-repo";

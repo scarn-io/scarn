@@ -1,4 +1,4 @@
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { baseBranchFor } from "./chain";
 import { queueTask } from "./enter";
 import { createContext, isVisitOpen, nodeOf, visitById } from "./state";

@@ -27,7 +27,7 @@
  */
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { HealthCheck, ToolHealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck, ToolHealthCheck } from "@scarn/shared-core/steps";
 import { checkMcpStartupGate } from "../../../../src/work/task-run/application/mcp-startup-gate";
 import { runHealthChecks } from "../../../../src/work/task-run/application/run-health-checks";
 import { createUuidV7 } from "../../../../src/common/contracts/uuid-v7";

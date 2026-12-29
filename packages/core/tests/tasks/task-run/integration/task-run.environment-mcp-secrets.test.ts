@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { OpenCodeMcpServers } from "@scarn/core/common/contracts/opencode-mcp";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import type { TimeProvider } from "@/lib/time-provider";
 import { serialTest, unwrapAsync, unwrapStartedTaskAsync } from "tests/utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";

@@ -1,7 +1,7 @@
 import type {
   ResolvedOpenCodeMcpServerConfig,
   ResolvedOpenCodeMcpServers,
-} from "@scarn/sdk/opencode-mcp";
+} from "@scarn/shared-core/steps";
 import type {
   OpenCodeOverlayAgent,
   OpenCodeOverlayConfig,

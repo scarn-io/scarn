@@ -2,7 +2,7 @@ import {
   toOpencodeServerHandle,
   type OpencodeServerHandle,
 } from "../../../runtime/runtime-service/infra/opencode-server-contract";
-import type { ResolvedEnvironment } from "@scarn/sdk/environment";
+import type { ResolvedEnvironment } from "@scarn/shared-core/environment";
 import type {
   LaunchedRuntime,
   LaunchedRuntimeOrchestrator,

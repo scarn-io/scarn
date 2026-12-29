@@ -15,7 +15,7 @@ import type {
 import type { WorkItemTitleReader } from "@scarn/core/work-items/work-item/application/work-item-title-reader";
 import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
 import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-version-repo";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type {
   DecisionActionContract,
   NodeVisitContract,

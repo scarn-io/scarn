@@ -8,8 +8,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { HostOpencodeBootstrap } from "../../../../../src/runtime/runtime-service/infra/host-opencode-bootstrap";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
-import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
+import type { RepoConfig } from "@scarn/shared-core/steps";
+import type { ResolvedEnvironmentRef } from "@scarn/shared-core/environment";
 import { createUuidV7 } from "../../../../../src/common/contracts/uuid-v7";
 import { DirectProviderAccessResolver } from "../../../../../src/work/task-run/infra/provider-access/direct-provider-access-resolver";
 import { SessionRuntimeConfigMaterializer } from "../../../../../src/work/task-run/infra/provider-access/session-runtime-config-materializer";

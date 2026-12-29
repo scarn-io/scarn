@@ -21,8 +21,8 @@ import { PipelineGraphVersionEntity } from "@/pipeline-definitions/pipeline-grap
 import { DrizzlePipelineGraphVersionRepo } from "@/pipeline-definitions/pipeline-graph/infra/drizzle-pipeline-graph-version-repo";
 import { StepDefinitionEntity } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
 import { DrizzleStepDefinitionRepo } from "@/pipeline-definitions/step-definition/infra/drizzle-step-definition-repo";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { AutomationDocument } from "@scarn/shared-core/automations";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { serialTest } from "tests/utils";
 import { createRepoConversationHarness } from "tests/conversations/conversation/repo-conversation-test-support";
 import { singleStepPipelineDocument } from "../../pipeline-test-support";
@@ -167,30 +167,33 @@ describe("builder drafts", () => {
     };
   };
 
-  serialTest("a draft round-trips its status, session and task run", async () => {
-    const { session, active, draft } = await seed();
+  serialTest(
+    "a draft round-trips its status, session and task run",
+    async () => {
+      const { session, active, draft } = await seed();
 
-    expect(draft.step).toMatchObject({ status: "draft", ...session });
-    expect(draft.pipeline).toMatchObject({ status: "draft", ...session });
-    expect(draft.automation).toMatchObject({ status: "draft", ...session });
-    const none = { builderSessionId: null, savedByTaskRunId: null };
-    expect(active.step).toMatchObject({ status: "active", ...none });
-    expect(active.pipeline).toMatchObject({ status: "active", ...none });
-    expect(active.automation).toMatchObject({ status: "active", ...none });
+      expect(draft.step).toMatchObject({ status: "draft", ...session });
+      expect(draft.pipeline).toMatchObject({ status: "draft", ...session });
+      expect(draft.automation).toMatchObject({ status: "draft", ...session });
+      const none = { builderSessionId: null, savedByTaskRunId: null };
+      expect(active.step).toMatchObject({ status: "active", ...none });
+      expect(active.pipeline).toMatchObject({ status: "active", ...none });
+      expect(active.automation).toMatchObject({ status: "active", ...none });
 
-    expect(await stepRepo.load(draft.step.id)).toMatchObject(session);
-    expect(
-      await versionRepo.loadByNumber(draft.pipeline.pipelineGraphId, 2),
-    ).toMatchObject({ id: draft.pipeline.id, status: "draft", ...session });
-    const [draftAutomationRow] = await getDb()
-      .select()
-      .from(automationVersions)
-      .where(eq(automationVersions.id, draft.automation.id));
-    expect(draftAutomationRow).toMatchObject({
-      status: "draft",
-      ...session,
-    });
-  });
+      expect(await stepRepo.load(draft.step.id)).toMatchObject(session);
+      expect(
+        await versionRepo.loadByNumber(draft.pipeline.pipelineGraphId, 2),
+      ).toMatchObject({ id: draft.pipeline.id, status: "draft", ...session });
+      const [draftAutomationRow] = await getDb()
+        .select()
+        .from(automationVersions)
+        .where(eq(automationVersions.id, draft.automation.id));
+      expect(draftAutomationRow).toMatchObject({
+        status: "draft",
+        ...session,
+      });
+    },
+  );
 
   serialTest("live reads skip drafts but numbering counts them", async () => {
     const { active, draft } = await seed();
@@ -215,20 +218,27 @@ describe("builder drafts", () => {
     ).toBe(2);
   });
 
-  serialTest("a draft pipeline version pins the session's draft steps", async () => {
-    const { session, draft } = await seed();
+  serialTest(
+    "a draft pipeline version pins the session's draft steps",
+    async () => {
+      const { session, draft } = await seed();
 
-    const loaded = await new DrizzlePipelineGraphVersionRepo().load(
-      draft.pipeline.id,
-    );
-    expect(loaded?.steps).toEqual([
-      { stepKey: draft.step.key, stepDefinitionId: draft.step.id },
-    ]);
-    const [pinned] = await stepRepo.loadMany(
-      loaded?.steps.map((step) => step.stepDefinitionId) ?? [],
-    );
-    expect(pinned).toMatchObject({ id: draft.step.id, status: "draft", ...session });
-  });
+      const loaded = await new DrizzlePipelineGraphVersionRepo().load(
+        draft.pipeline.id,
+      );
+      expect(loaded?.steps).toEqual([
+        { stepKey: draft.step.key, stepDefinitionId: draft.step.id },
+      ]);
+      const [pinned] = await stepRepo.loadMany(
+        loaded?.steps.map((step) => step.stepDefinitionId) ?? [],
+      );
+      expect(pinned).toMatchObject({
+        id: draft.step.id,
+        status: "draft",
+        ...session,
+      });
+    },
+  );
 
   serialTest(
     "deleting the designer chat deletes its drafts, not active versions",

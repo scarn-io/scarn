@@ -4,10 +4,11 @@
  * and the commands it returns for the transactional layer to apply.
  */
 import type {
+  ConditionRecord,
   JsonObject,
   JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
-import type { ConditionRecord, MissingArg } from "@scarn/shared-core/pipelines";
+  MissingArg,
+} from "@scarn/shared-core/pipelines";
 import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 
 export type RunStatus =

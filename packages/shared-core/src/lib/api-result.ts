@@ -8,7 +8,7 @@ import type { ApiErrorBody } from "./api-types";
  * `WorkItemReadClient`, `TaskLogsClient`) match a real generated
  * `ScarnClient` at runtime but not structurally: `@hey-api/openapi-ts`
  * encodes every nullable field as `T | unknown`, which collapses to plain
- * `unknown` (see `./api-types.ts`). Callers passing a real client therefore
- * cast once with `as unknown as <Client>`. */
+ * `unknown` (see `./api-types.ts`). The CLI therefore narrows a real client
+ * through `clientView` in `apps/cli/src/lib/api-client-views.ts`. */
 export type ApiResult<TData> =
   { data: TData; error: undefined } | { data: undefined; error: ApiErrorBody };

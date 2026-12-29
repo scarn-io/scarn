@@ -6,11 +6,7 @@
  * partial merge is superseded is cancelled; the merge creates a new one when
  * it fires again.
  */
-import type {
-  Catch,
-  Otherwise,
-  Route,
-} from "@scarn/sdk/contracts/pipeline-document";
+import type { Catch, Otherwise, Route } from "@scarn/shared-core/pipelines";
 import {
   contextFor,
   descendantsOf,

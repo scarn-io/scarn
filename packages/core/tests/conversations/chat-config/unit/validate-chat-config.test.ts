@@ -4,7 +4,7 @@ import {
   type ValidateChatConfigDeps,
 } from "@/conversations/chat-config/application/validate-chat-config";
 import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";
-import type { EnvironmentContent } from "@/common/contracts/environment";
+import type { StoredEnvironmentContent } from "@/pipeline-definitions/environment/contracts/environment-content-stored";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { EnvironmentWithLatestVersion } from "@/pipeline-definitions/environment/application/environment-repo";
 import {
@@ -16,7 +16,7 @@ import { concurrentTest } from "tests/utils";
 const projectId = createUuidV7();
 const now = new Date("2026-12-01T00:00:00.000Z");
 
-const backendVars: EnvironmentContent["vars"] = [
+const backendVars: StoredEnvironmentContent["vars"] = [
   {
     name: "TRAIN",
     source: "value",
@@ -29,7 +29,7 @@ const backendVars: EnvironmentContent["vars"] = [
 
 const fakeDeps = (
   options: {
-    environments?: Record<string, EnvironmentContent>;
+    environments?: Record<string, StoredEnvironmentContent>;
     groups?: { name: string; per: ConcurrencyGroupPer; deleted?: boolean }[];
   } = {},
 ): ValidateChatConfigDeps => ({

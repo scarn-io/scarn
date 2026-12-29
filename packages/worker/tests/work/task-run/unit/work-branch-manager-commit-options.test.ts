@@ -5,7 +5,7 @@
  * submodule cases live under tests/runtime/runtime-service/unit).
  */
 import { describe, expect, test } from "bun:test";
-import type { RepoOnPushFailure } from "@scarn/sdk/repo-config";
+import type { RepoOnPushFailure } from "@scarn/shared-core/steps";
 import type { AnyJsonValue } from "../../../../src/common/contracts/json";
 import {
   buildCommitAndPushWorkBranch,

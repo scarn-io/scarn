@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { pushFromDirectory } from "../src/push/push-from-directory";
+import { DefinitionsInvalidError } from "../src/push/validate-definitions";
 import {
   AUTHORED_ENVIRONMENTS_JS,
   BASE_URL,
@@ -14,6 +15,7 @@ import {
   type CapturedRequest,
   viaGlobalFetch,
 } from "./push-from-directory-fixtures";
+import { isWrite } from "./push-from-directory-validate-mock";
 
 describe("pushFromDirectory environments", () => {
   const setup = (files: Record<string, string>) => {
@@ -61,7 +63,7 @@ describe("pushFromDirectory environments", () => {
 
   const writes = (requests: readonly CapturedRequest[]) =>
     requests
-      .filter((r) => r.method !== "GET")
+      .filter(isWrite)
       .map((r) => `${r.method} ${new URL(r.url).pathname}`);
 
   test("uploads exported and step-only environments before the steps", async () => {
@@ -172,14 +174,21 @@ describe("pushFromDirectory environments", () => {
       },
       ["other"],
     );
-    expect(error).toBeInstanceOf(Error);
-    const message = (error as Error).message;
-    expect(message).toContain('"shared-build" (used by by-name)');
-    expect(message).toContain("Nothing was uploaded");
-    expect(writes(requests)).toEqual([]);
+    expect(error).toBeInstanceOf(DefinitionsInvalidError);
     expect(
-      requests.filter((r) => r.url.endsWith("/environments")),
-    ).toHaveLength(1);
+      (error as DefinitionsInvalidError).issues.map((issue) => ({
+        file: issue.file,
+        key: issue.key,
+        serverCode: issue.serverCode,
+      })),
+    ).toEqual([
+      {
+        file: "steps.js",
+        key: "by-name",
+        serverCode: "STEP_ENVIRONMENT_NOT_FOUND",
+      },
+    ]);
+    expect(writes(requests)).toEqual([]);
   });
 
   test("passes when a string name exists only on the server", async () => {

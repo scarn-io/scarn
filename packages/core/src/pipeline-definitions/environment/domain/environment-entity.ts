@@ -3,7 +3,7 @@ import {
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import { environmentNameSchema } from "@scarn/core/common/contracts/environment";
+import { environmentNameSchema } from "@scarn/core/pipeline-definitions/environment/contracts/environment-format";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 
 export type EnvironmentEntityProps = {

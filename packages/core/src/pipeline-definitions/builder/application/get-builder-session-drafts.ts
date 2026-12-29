@@ -1,5 +1,5 @@
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
-import { repoConfigInputSchema } from "@scarn/core/common/contracts/repo-config";
+import { repoConfigInputSchema } from "@scarn/shared-core/steps";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";

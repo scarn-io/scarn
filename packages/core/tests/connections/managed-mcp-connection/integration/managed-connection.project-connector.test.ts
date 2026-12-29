@@ -13,7 +13,7 @@ import {
   ProjectConnectorEntity,
   type ProjectConnectorDefinitionDocument,
 } from "@/connections/project-connector/domain/project-connector-entity";
-import type { PutProjectConnectorsInput } from "@/connections/project-connector/contracts/project-connector-push-contracts";
+import type { ProjectConnectorDefinitionBody } from "@/connections/project-connector/contracts/project-connector-definition-format";
 import { getDb } from "@/lib/db";
 import {
   createProjectSecretsTestProject,
@@ -26,7 +26,7 @@ import { createManagedConnectionHarness } from "./managed-connection-test-suppor
 const NOW = new Date("2026-12-28T12:00:00.000Z");
 
 const asConnector = (json: object) =>
-  json as unknown as PutProjectConnectorsInput["connectors"][number];
+  json as unknown as ProjectConnectorDefinitionBody;
 
 describe("project connector OAuth", () => {
   const harness = createManagedConnectionHarness({ preset: null });
@@ -194,16 +194,12 @@ describe("project connector OAuth", () => {
       ),
     );
     const pushed = await unwrapAsync(
-      apiClient.api
-        .projects({ projectId })
-        .connectors.put(
-          {
-            connectors: [
-              asConnector(definition(["files:read", "files:write"])),
-            ],
-          },
-          { headers: owner.authHeaders },
-        ),
+      apiClient.api.projects({ projectId }).connectors.put(
+        {
+          connectors: [asConnector(definition(["files:read", "files:write"]))],
+        },
+        { headers: owner.authHeaders },
+      ),
     );
     const moved = await harness.getConnection(owner, projectId, ready.id);
     fake.reset();

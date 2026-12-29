@@ -4,7 +4,7 @@
  * through the relay, or neither, with both fixes named. Names only, never
  * values.
  */
-import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import {
   availableMachineKey,
   describeCredentialFixes,

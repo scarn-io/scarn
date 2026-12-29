@@ -1,7 +1,7 @@
 import {
   findHostSetupVar,
   hostSetupVarMessage,
-} from "@scarn/core/common/contracts/environment";
+} from "@scarn/core/pipeline-definitions/environment/contracts/environment-format";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TaskExecutionConfigContent } from "../contracts/task-execution-config-stored";
 

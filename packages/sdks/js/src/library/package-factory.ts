@@ -8,7 +8,7 @@
  * The tag is a non-enumerable property: it never becomes a spec field, so
  * push and `toStepSpec` don't see it.
  */
-import type { JsonObject } from "../contracts/pipeline-document/json";
+import type { JsonObject } from "../json";
 
 export type StepPackageFactory = {
   readonly package: "@scarn/sdk";

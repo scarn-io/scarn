@@ -12,7 +12,7 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { EnvVarSpec } from "@scarn/core/common/contracts/env-vars";
+import type { EnvVarSpec } from "@scarn/shared-core/environment";
 import {
   anyJsonValueSchema,
   type AnyJsonValue,

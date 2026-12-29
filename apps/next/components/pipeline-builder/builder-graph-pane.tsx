@@ -16,7 +16,7 @@ import {
   AutomationRoundView,
   decorateNodeWithIssues,
 } from "@scarn/pipeline-studio-ui/view";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { TextLink } from "@/components/executions/thread-parts";
 import { PipelineGraphView } from "@/components/pipeline-graph/pipeline-graph-view";
 import { BuilderSaveButton, BuilderSaveNotice } from "./builder-save-controls";

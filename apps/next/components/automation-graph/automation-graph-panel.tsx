@@ -12,7 +12,7 @@ import {
   ROUND_EDGE_COLOR,
   ROUND_EDGE_DASH,
 } from "@scarn/pipeline-studio-ui/view";
-import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
+import type { StepSummaryBody } from "@scarn/shared-core/pipelines";
 import type { Grant } from "@scarn/sdk/steps";
 import { Alert, Box, Chip, Paper, Stack, Typography } from "@mui/material";
 import { PIPELINE_GRAPH_HEIGHT } from "@/components/executions/layout-constants";

@@ -4,13 +4,12 @@
  * paths inside `some` / `every` / `none` / `count` are relative to the
  * element and paths outside them aren't, and marks every ref it uses.
  */
+import type { ComputedFunction, ConditionOperator } from "./document-types";
 import type {
-  ComputedFunction,
   ComputedSource,
-  Condition as JsonCondition,
-  ConditionOperator,
-  JsonValue,
-} from "../contracts/pipeline-document";
+  ConditionDocument as JsonCondition,
+} from "../generated/types.gen";
+import type { JsonValue } from "../json";
 import { AuthoringError } from "./errors";
 import { refData, useRef, type RefData } from "./refs";
 import { captureSite, type SourceSite } from "./source";
@@ -19,14 +18,14 @@ export declare const conditionBrand: unique symbol;
 export declare const computedBrand: unique symbol;
 
 /** A condition, built with the helpers. Plain JS booleans aren't conditions. */
-export interface Condition {
+export type Condition = {
   readonly [conditionBrand]: true;
-}
+};
 
 /** A number computed by `sum`, `avg`, `min`, `max` or `count`. */
-export interface ComputedValue {
+export type ComputedValue = {
   readonly [computedBrand]: true;
-}
+};
 
 export type Scope = "document" | "element";
 

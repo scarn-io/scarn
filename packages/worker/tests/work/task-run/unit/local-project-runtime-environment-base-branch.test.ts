@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
+import type { RepoConfig } from "@scarn/shared-core/steps";
 import { createUuidV7 } from "../../../../src/common/contracts/uuid-v7";
 import { GitCommandError } from "../../../../src/runtime/runtime-service/infra/git-failure";
 import { MissingStepEnvError } from "../../../../src/work/task-run/application/resolve-step-env";

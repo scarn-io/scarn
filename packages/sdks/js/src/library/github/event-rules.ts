@@ -12,15 +12,16 @@ import type { Condition } from "../../pipelines/conditions";
 
 type WorkflowRunEvent = "integrations.github.workflow_run";
 
-export interface OnWorkflowFailedOptions extends IntegrationEventOptions<WorkflowRunEvent> {
-  /** GitHub Actions workflow name, not its YAML filename. */
-  workflow: string;
-  /** Defaults to `workflow-failed`; override for multiple rules in one automation. */
-  key?: string;
-  to: RuleTargetArg<WorkflowRunEvent>;
-  /** Additional filter, combined with the workflow name, action and conclusion. */
-  when?: (r: EventContext<WorkflowRunEvent>) => Condition;
-}
+export type OnWorkflowFailedOptions =
+  IntegrationEventOptions<WorkflowRunEvent> & {
+    /** GitHub Actions workflow name, not its YAML filename. */
+    workflow: string;
+    /** Defaults to `workflow-failed`; override for multiple rules in one automation. */
+    key?: string;
+    to: RuleTargetArg<WorkflowRunEvent>;
+    /** Additional filter, combined with the workflow name, action and conclusion. */
+    when?: (r: EventContext<WorkflowRunEvent>) => Condition;
+  };
 
 /** A normal workflow_run rule; no synthetic event or implicit bot/branch filtering. */
 export function onWorkflowFailed(

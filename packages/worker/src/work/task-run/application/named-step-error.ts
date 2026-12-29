@@ -1,4 +1,4 @@
-import { BUILT_IN_ERRORS } from "@scarn/sdk/contracts/pipeline-document";
+import { BUILT_IN_ERRORS } from "@scarn/shared-core/pipelines";
 import { z } from "zod";
 
 /**

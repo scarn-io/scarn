@@ -1,5 +1,5 @@
 import type { ProjectRole } from "@/projects/project/domain/project-role";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";

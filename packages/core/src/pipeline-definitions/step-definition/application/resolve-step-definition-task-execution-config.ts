@@ -1,7 +1,7 @@
 import {
   findBaseBranchEnvProblems,
   type BaseBranchEnvVar,
-} from "@scarn/sdk/repo-config";
+} from "@scarn/shared-core/steps";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {

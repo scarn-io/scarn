@@ -2,7 +2,7 @@ import {
   EnvironmentNotFoundError,
   EnvironmentInvalidError,
   BrokenDevcontainerReferenceError,
-} from "@scarn/sdk/environment";
+} from "@scarn/shared-core/environment";
 import {
   MissingStepEnvError,
   SECRET_WITHHELD_ERROR_CODE,

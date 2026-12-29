@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { pipelineDocumentSchema } from "@scarn/sdk/contracts/pipeline-document";
-import { validatePipeline } from "../../src/pipelines";
+import {
+  pipelineDocumentSchema,
+  validatePipeline,
+} from "@scarn/shared-core/pipelines";
 import { bugPipeline, clone, fullSpecBugPipeline } from "./fixtures";
 import { itemsPipeline } from "./fixtures-items";
 

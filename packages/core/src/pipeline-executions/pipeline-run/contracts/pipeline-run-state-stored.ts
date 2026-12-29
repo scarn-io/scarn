@@ -1,8 +1,5 @@
 import { z } from "zod";
-import type {
-  JsonObject,
-  JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonObject, JsonValue } from "@scarn/shared-core/pipelines";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import {
   createStoredReader,

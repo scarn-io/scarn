@@ -8,7 +8,7 @@ import type {
   JsonSchema,
   JsonSchemaObject,
   JsonValue,
-} from "../contracts/pipeline-document/json";
+} from "../json";
 import type { OpenApiDroppedItem } from "./openapi-types";
 
 type Json = JsonObject;

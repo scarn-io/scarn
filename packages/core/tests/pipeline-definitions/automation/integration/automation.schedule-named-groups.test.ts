@@ -1,3 +1,4 @@
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
@@ -48,7 +49,10 @@ const putAutomation = async (
   await h.apiClient.api
     .projects({ projectId: h.projectId })
     .automations({ key: (document as { key: string }).key })
-    .put({ document }, { headers: h.headers });
+    .put(
+      { document: document as unknown as AutomationDocument },
+      { headers: h.headers },
+    );
 
 /** Publishes a project automation with one `poll` schedule rule joining `groups`. */
 const publishPoll = async (h: RunnerHarness, step: Step, groups: string[]) => {

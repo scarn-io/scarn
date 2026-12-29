@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { pipelineDocumentSchema } from "@scarn/sdk/contracts/pipeline-document";
 import {
   allSplitIdOf,
   analyzeSplits,
   buildGraph,
+  pipelineDocumentSchema,
   splitIdOf,
-} from "../../src/pipelines";
+} from "@scarn/shared-core/pipelines";
 import { triagePipeline, triageSteps } from "./fixtures-triage";
 import { errorsOf, expectError, nextOf } from "./helpers";
 

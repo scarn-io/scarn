@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { defineCodeStep, Repo } from "@scarn/sdk/steps";
-import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
+import type { ResolvedEnvironmentRef } from "@scarn/shared-core/environment";
 import { createUuidV7 } from "../../../../src/common/contracts/uuid-v7";
 import { readLocalEnvVars } from "../../../../src/project/local-env/read-local-env-vars";
 import { runGit } from "../../../../src/runtime/runtime-service/infra/run-git";

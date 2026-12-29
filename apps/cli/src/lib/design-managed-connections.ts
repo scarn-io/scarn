@@ -1,7 +1,7 @@
 import {
   normalizeMcpResourceUrl,
   type ManagedConnectionName,
-} from "@scarn/sdk/managed-connections";
+} from "@scarn/shared-core/connections";
 import type {
   GetApiProjectsByProjectIdMcpConnectionsResponse,
   GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsResponse,

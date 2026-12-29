@@ -1,5 +1,5 @@
 import type { ProjectRole } from "@/projects/project/domain/project-role";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { parseWorkItemCommentId } from "@/work-items/work-item-comment/domain/work-item-comment-id";
 import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";

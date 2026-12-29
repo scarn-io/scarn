@@ -1,4 +1,4 @@
-import type { EnvironmentContent } from "@scarn/core/common/contracts/environment";
+import type { StoredEnvironmentContent } from "@scarn/core/pipeline-definitions/environment/contracts/environment-content-stored";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreValidationError } from "@scarn/core/lib/errors";
@@ -47,7 +47,7 @@ const loadEnvironmentContent = async (
   name: string,
   deps: ApplyEnvironmentSelectionDeps,
   tx: DbExecutor,
-): Promise<EnvironmentContent | null> => {
+): Promise<StoredEnvironmentContent | null> => {
   const found = await deps.environmentRepo.findLiveWithLatestVersionByName(
     projectId,
     name,

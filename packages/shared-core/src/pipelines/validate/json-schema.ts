@@ -8,7 +8,7 @@ import {
   type JsonSchema,
   type JsonSchemaObject,
   type JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 
 export type SchemaType =
   "string" | "number" | "integer" | "boolean" | "null" | "object" | "array";

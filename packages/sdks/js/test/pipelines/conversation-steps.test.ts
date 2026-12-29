@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { CONVERSATION_RESULT_SCHEMA } from "@scarn/sdk/contracts/pipeline-document";
+import { CONVERSATION_RESULT_SCHEMA } from "../../src/pipelines/built-ins";
 import { defineCodeStep, defineStep } from "@scarn/sdk/steps";
 import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 

@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import {
-  stepHasSideEffects,
-  type StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
-import {
   formatValidationError,
+  type StepCatalog,
+  stepHasSideEffects,
   validatePipeline,
   type ValidationResult,
 } from "@scarn/shared-core/pipelines";

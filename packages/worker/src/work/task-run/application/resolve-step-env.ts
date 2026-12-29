@@ -4,13 +4,13 @@ import {
   isMaskedEnvVar,
   isUninheritableWorkerEnvVarName,
   type EnvVarSpec,
-} from "@scarn/sdk/env-vars";
+} from "@scarn/shared-core/environment";
 import { renderPromptTemplate } from "@scarn/sdk/steps";
-import type { ManagedConnectionName } from "@scarn/sdk/managed-connections";
+import type { ManagedConnectionName } from "@scarn/shared-core/connections";
 import type {
   OpenCodeMcpServerConfig,
   OpenCodeMcpServers,
-} from "../../../common/contracts/opencode-mcp";
+} from "@scarn/shared-core/steps";
 import type { TaskKind } from "../contracts/task-run-contracts";
 import type { SecretWithheldReason } from "./resolve-secret-env";
 

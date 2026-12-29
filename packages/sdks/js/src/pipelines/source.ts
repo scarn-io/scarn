@@ -5,11 +5,11 @@
  */
 
 /** A position in a source file. `file` is an absolute path or URL. */
-export interface SourceSite {
+export type SourceSite = {
   file: string;
   line: number;
   column: number;
-}
+};
 
 const FRAME = /\(?((?:file:\/\/)?[^\s()]+):(\d+):(\d+)\)?\s*$/;
 

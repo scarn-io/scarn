@@ -1,7 +1,7 @@
 import type { ProjectRole } from "@/projects/project/domain/project-role";
 import { createApp } from "@scarn/api/app";
 import type { AnyJsonObject } from "@/common/contracts/json";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { createAppContext } from "@/lib/di";
 import { createScarnTreaty } from "tests/treaty";
@@ -159,7 +159,10 @@ export const publishAutomationRequest = (
   fixture.apiClient.api
     .projects({ projectId: fixture.projectId })
     .automations({ key })
-    .put({ document }, { headers: { ...headers } });
+    .put(
+      { document: document as unknown as AutomationDocument },
+      { headers: { ...headers } },
+    );
 
 export const createWorkItem = async (
   { apiClient, projectId }: Pick<AutomationFixture, "apiClient" | "projectId">,

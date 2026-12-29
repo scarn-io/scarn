@@ -9,7 +9,7 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
+import type { RepoConfig } from "@scarn/shared-core/steps";
 import {
   isUuidV7,
   parseUuidV7,

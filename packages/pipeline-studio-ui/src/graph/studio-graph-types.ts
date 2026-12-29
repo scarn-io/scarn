@@ -3,7 +3,7 @@ import type {
   PipelineNode,
   StepContract,
   StepSummaryBody,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import type { CardFooter } from "./graph-decoration";
 
 // `Node`/`Edge` are imported `type`-only (see the top-level comment in

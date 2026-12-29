@@ -9,7 +9,7 @@ import {
   type ManagedOAuthServer,
 } from "../domain/managed-connection-server";
 import { createManagedConnectionEvent } from "../domain/managed-connection-event";
-import { MANAGED_CONNECTION_LOOPBACK_CALLBACK_PATH } from "@scarn/sdk/managed-connections";
+import { MANAGED_CONNECTION_LOOPBACK_CALLBACK_PATH } from "@scarn/shared-core/connections";
 import { matchesManagedOAuthLoopbackRedirect } from "../contracts/managed-oauth-client-metadata";
 import { parseLoopbackRedirectUri } from "../domain/loopback-redirect";
 import {

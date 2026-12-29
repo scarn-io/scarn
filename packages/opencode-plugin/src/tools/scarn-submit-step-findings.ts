@@ -8,11 +8,13 @@ import {
 } from "@scarn/sdk/contracts/artifacts";
 import {
   applyArtifactSubmissions,
-  checkSubmittedArtifactFiles,
   findSubmittableArtifactFieldsWithProblems,
-  readStepArtifactSubmissions,
   type StepFindingsJson,
-} from "@scarn/sdk/contracts/step-artifact-submissions";
+} from "@scarn/shared-core/task-files";
+import {
+  checkSubmittedArtifactFiles,
+  readStepArtifactSubmissions,
+} from "../task-files/step-artifact-submissions-files";
 import {
   CURRENT_EXECUTION_INFO_RELATIVE_PATH,
   loadCurrentExecutionInfo,

@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, test, vi } from "bun:test";
-import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import { TemplateEnvUndeclaredError } from "../../../../src/work/task-run/application/assert-template-env";
 import { buildTaskRunFailurePayload } from "../../../../src/work/task-run/application/build-task-run-failure-payload";
 import { planStepEnv } from "../../../../src/work/task-run/application/resolve-step-env";

@@ -1,7 +1,7 @@
 import { chmod, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { OpenCodeOverlayConfig as Config } from "./opencode-overlay-config";
-import type { ResolvedOpenCodeMcpServers } from "@scarn/sdk/opencode-mcp";
+import type { ResolvedOpenCodeMcpServers } from "@scarn/shared-core/steps";
 import { parseJsonc } from "@scarn/sdk/jsonc";
 import { buildScarnOverrideConfig } from "./build-task-opencode-config";
 import embeddedOpencodeJsonc from "../opencode.jsonc" with { type: "text" };

@@ -1,7 +1,7 @@
 import {
   mcpToolCatalogFileName,
   mcpToolLockHash,
-} from "@scarn/sdk/mcp-tools/codegen";
+} from "@scarn/shared-core/mcp-codegen";
 import type { ManifestMcpToolLock, ManifestServerListing } from "@scarn/worker";
 import { MCP_TOOLS_DIR, type LockedServer } from "./mcp-pull-context";
 

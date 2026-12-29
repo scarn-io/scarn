@@ -1,8 +1,9 @@
 /**
  * `schedule` rules: `onEvent("schedule")` compiles cron, timezone,
  * concurrency and `r.schedule` refs, and `defineAutomation` rejects what a
- * schedule rule can't have (`schedule-document-schema.test.ts` checks the
- * document schema).
+ * schedule rule can't have. Cron syntax, timezones and limits are the
+ * format's rules: shared-core's `document-schema.schedule.test.ts` and
+ * `validate.schedule.test.ts` check them.
  */
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
@@ -19,14 +20,6 @@ import {
   skip,
   type AutomationDefinition,
 } from "@scarn/sdk/automations";
-import {
-  automationDocumentSchema,
-  cronExpressionError,
-  latestCronTimeAtOrBefore,
-  nextCronTime,
-  schedulesOf,
-  timezoneError,
-} from "@scarn/sdk/contracts/automation-document";
 import { plan, research, triage, wayfinder } from "./fixtures/wayfinder";
 
 const poll = defineCodeStep({
@@ -61,69 +54,6 @@ function buildError(run: () => unknown): string[] {
 function untyped(config: object): AutomationDefinition {
   return defineAutomation(config as Parameters<typeof defineAutomation>[0]);
 }
-
-describe("cron and timezone checks", () => {
-  test.each([
-    "*/15 * * * *",
-    "0 9 * * MON-FRI",
-    "0 0 1 JAN *",
-    "@daily",
-    "@Hourly",
-  ])("accepts %p", (cron) => {
-    expect(cronExpressionError(cron)).toBeNull();
-  });
-
-  test.each([
-    ["0 */15 * * * *", "no seconds field"],
-    ["0 0 ? * *", "day of month"],
-    ["0 0 L * *", "day of month"],
-    ["0 0 15W * *", "day of month"],
-    ["0 0 * * 1#2", "day of week"],
-    ["61 * * * *", "minute"],
-    ["@reboot", "isn't a cron alias"],
-    ["* * *", "has 3 fields"],
-  ])("rejects %p", (cron, message) => {
-    expect(cronExpressionError(cron)).toContain(message);
-  });
-
-  test("timezones are IANA names", () => {
-    expect(timezoneError("UTC")).toBeNull();
-    expect(timezoneError("America/Argentina/Buenos_Aires")).toBeNull();
-    expect(timezoneError("Mars/Olympus_Mons")).toContain("IANA");
-    expect(timezoneError("")).toContain("IANA");
-  });
-
-  test("nextCronTime is strictly after and reads the timezone", () => {
-    const at = new Date("2026-01-01T00:15:00.000Z");
-    expect(nextCronTime("*/15 * * * *", "UTC", at)?.toISOString()).toBe(
-      "2026-01-01T00:30:00.000Z",
-    );
-    expect(nextCronTime("@daily", "Europe/Stockholm", at)?.toISOString()).toBe(
-      "2026-01-01T23:00:00.000Z",
-    );
-  });
-
-  test("latestCronTimeAtOrBefore includes the instant itself and reads the timezone", () => {
-    const at = new Date("2026-01-01T00:15:00.000Z");
-    expect(
-      latestCronTimeAtOrBefore("*/15 * * * *", "UTC", at)?.toISOString(),
-    ).toBe("2026-01-01T00:15:00.000Z");
-    expect(
-      latestCronTimeAtOrBefore(
-        "*/15 * * * *",
-        "UTC",
-        new Date("2026-01-01T00:14:59.999Z"),
-      )?.toISOString(),
-    ).toBe("2026-01-01T00:00:00.000Z");
-    expect(
-      latestCronTimeAtOrBefore(
-        "0 9 * * *",
-        "America/New_York",
-        at,
-      )?.toISOString(),
-    ).toBe("2025-12-31T14:00:00.000Z");
-  });
-});
 
 describe("onEvent schedule", () => {
   test("compiles a schedule rule with r.schedule refs", () => {
@@ -178,25 +108,6 @@ describe("onEvent schedule", () => {
         next: { routes: [{ kind: "step", to: "plan" }] },
       },
     ]);
-    expect(
-      automationDocumentSchema.safeParse(automation.document).success,
-    ).toBe(true);
-    expect(schedulesOf(automation.document)).toEqual([
-      {
-        key: "poll-acme",
-        cron: "*/15 * * * *",
-        timezone: "Europe/Stockholm",
-        concurrency: { max: 1, waiting: 1 },
-        concurrencyGroups: [],
-      },
-      {
-        key: "nightly",
-        cron: "@daily",
-        timezone: "UTC",
-        concurrency: { max: 1, waiting: 0 },
-        concurrencyGroups: [],
-      },
-    ]);
   });
 
   test("other events still compile on: workItem", () => {
@@ -205,31 +116,6 @@ describe("onEvent schedule", () => {
       to: "plan",
       on: "workItem",
     });
-  });
-
-  test("a bad cron, timezone or concurrency is a build error", () => {
-    expect(
-      buildError(() =>
-        defineAutomation({
-          key: "x",
-          scope: "project",
-          rules: [
-            onEvent({
-              key: "s",
-              event: "schedule",
-              cron: "0 */15 * * * *",
-              timezone: "Nowhere/Land",
-              concurrency: { max: 0, waiting: 0 },
-              to: skip,
-            }),
-          ],
-        }),
-      ),
-    ).toEqual([
-      '/rules/0/cron: "0 */15 * * * *" has 6 fields; a cron expression has 5 (minute hour day-of-month month day-of-week) and no seconds field',
-      '/rules/0/timezone: "Nowhere/Land" isn\'t an IANA timezone name like "UTC" or "Europe/Stockholm"',
-      "/rules/0/concurrency: concurrency needs max, an integer of at least 1, and waiting, a non-negative integer",
-    ]);
   });
 
   test("a schedule rule without cron is a build error", () => {
@@ -290,9 +176,6 @@ describe("onEvent schedule", () => {
       },
       { routes: [{ kind: "pipeline", to: "triage" }] },
     ]);
-    expect(
-      automationDocumentSchema.safeParse(automation.document).success,
-    ).toBe(true);
   });
 
   test("attach and .on(...) are build errors on a schedule rule", () => {

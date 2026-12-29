@@ -8,10 +8,8 @@ import { listProjectConnectors } from "@scarn/core/connections/managed-mcp-conne
 import { listProjectSecretUsages } from "@scarn/core/connections/managed-mcp-connection/application/list-project-secret-usages";
 import { projectConnectorSchema } from "@scarn/core/connections/managed-mcp-connection/contracts/project-connector-contracts";
 import { putProjectConnectors } from "@scarn/core/connections/project-connector/application/put-project-connectors";
-import {
-  putProjectConnectorsInputSchema,
-  putProjectConnectorsResultSchema,
-} from "@scarn/core/connections/project-connector/contracts/project-connector-push-contracts";
+import { projectConnectorDefinitionSchema } from "@scarn/core/connections/project-connector/contracts/project-connector-definition-format";
+import { putProjectConnectorsResultSchema } from "@scarn/core/connections/project-connector/contracts/project-connector-push-contracts";
 import { projectSecretUsageSchema } from "@scarn/core/connections/managed-mcp-connection/contracts/project-secret-usage-contracts";
 import { apiErrorResponseSchema } from "../../contracts";
 import {
@@ -29,8 +27,8 @@ const connectionParamsSchema = z.object({
   connectionId: uuidV7Schema,
 });
 
-const putProjectConnectorsBodySchema = putProjectConnectorsInputSchema.omit({
-  projectId: true,
+const putProjectConnectorsBodySchema = z.object({
+  connectors: z.array(projectConnectorDefinitionSchema).max(200),
 });
 
 /**
@@ -125,7 +123,7 @@ export const createProjectConnectorPushRoutes = (appContext: AppContext) =>
         detail: {
           operationId: "putProjectConnectors",
           description:
-            "Replaces the project's project connectors with the ones a push collected (every `defineConnector` a builder file exports that isn't a catalog connector), sent as their definitions without tool catalogs. Each is stored by its id, overwriting the one stored before; `published` lists the ones inserted or changed and `created` those of them the project had no connector for before. One whose definition is unchanged is listed in `unchanged` and keeps its push time. A stored connector the push doesn't contain is kept and listed in `orphaned`. `reconnectRequired` lists connections moved to `reconnect_required` (`connector_definition_changed`) because their connector's resolved URL, key header templates or field names, or OAuth scopes or client changed; label, description, tools and health checks don't move a connection, and connections to an orphaned connector are left alone. Connecting again copies the new definition. One bad definition fails the whole push before anything is stored, with a 422: `CONNECTOR_ID_RESERVED` (a catalog connector's id), `PROJECT_CONNECTOR_DUPLICATE` (an id sent twice) or `PROJECT_CONNECTOR_INVALID` (naming each invalid connector and its problems). Needs `pipelines:write`.",
+            "Replaces the project's project connectors with the ones a push collected (every `defineConnector` a builder file exports that isn't a catalog connector), sent as their definitions without tool catalogs. Each is stored by its id, overwriting the one stored before; `published` lists the ones inserted or changed and `created` those of them the project had no connector for before. One whose definition is unchanged is listed in `unchanged` and keeps its push time. A stored connector the push doesn't contain is kept and listed in `orphaned`. `reconnectRequired` lists connections moved to `reconnect_required` (`connector_definition_changed`) because their connector's resolved URL, key header templates or field names, or OAuth scopes or client changed; label, description, tools and health checks don't move a connection, and connections to an orphaned connector are left alone. Connecting again copies the new definition. A body that doesn't match the connector format is 422 `VALIDATION`. One bad definition fails the whole push before anything is stored, with a 422: `CONNECTOR_ID_RESERVED` (a catalog connector's id), `PROJECT_CONNECTOR_DUPLICATE` (an id sent twice) or `PROJECT_CONNECTOR_INVALID` (naming each invalid connector and its problems). Needs `pipelines:write`.",
           tags: ["Connections"],
         },
       },

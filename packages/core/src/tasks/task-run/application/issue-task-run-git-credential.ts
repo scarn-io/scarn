@@ -1,4 +1,4 @@
-import { isSameGitRepo } from "@scarn/sdk/git-url";
+import { isSameGitRepo } from "@scarn/shared-core/git-url";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {

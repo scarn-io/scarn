@@ -11,9 +11,9 @@
  * declares an output schema, else the MCP content result.
  */
 import type { ZodType } from "zod";
-import { MCP_TOOL_CONTENT_RESULT_SCHEMA } from "../contracts/pipeline-document/built-ins";
-import type { JsonSchema } from "../contracts/pipeline-document/json";
-import { NODE_ID_PATTERN } from "../contracts/pipeline-document/schema";
+import { MCP_TOOL_CONTENT_RESULT_SCHEMA } from "../pipelines/built-ins";
+import type { JsonSchema } from "../json";
+import { NODE_ID_PATTERN } from "../pipelines/node-id";
 import { AuthoringError } from "../pipelines/errors";
 import type { BuiltInError, McpToolContentResult } from "../pipelines/types";
 import { isEnvironmentHandle } from "../environments/is-environment-handle";
@@ -166,7 +166,7 @@ export type McpToolAdaptedStepOptions<
 };
 
 /** One catalog entry bound to a connector. */
-export interface McpToolRef<TTool extends McpTool = McpTool> {
+export type McpToolRef<TTool extends McpTool = McpTool> = {
   readonly kind: "mcpToolRef";
   /** The tool's key in the catalog. */
   readonly catalogKey: string;
@@ -188,7 +188,7 @@ export interface McpToolRef<TTool extends McpTool = McpTool> {
   >(
     options: McpToolAdaptedStepOptions<TTool, TInput, TErrors, TEnv, TNamed>,
   ): StepHandle<TInput["_output"], McpToolStepResult<TTool>, TErrors>;
-}
+};
 
 /** The `tools` record of a connector with a catalog. */
 export type McpToolRefs<TTools extends Record<string, McpTool>> = {
@@ -220,7 +220,7 @@ export function createMcpToolRef<TTool extends McpTool>(
     step: (options: AnyMcpToolStepOptions = {}) =>
       defineMcpToolStep(connector, tool, options),
   };
-  return Object.freeze(ref) as unknown as McpToolRef<TTool>;
+  return Object.freeze(ref) as McpToolRef<TTool>;
 }
 
 function toKebabCase(value: string): string {

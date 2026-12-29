@@ -5,10 +5,7 @@
  * turns in its conversation, which is valid but rarely meant, so it's a
  * warning (`PIPELINE_CONVERSATION_KEY_PARALLEL`).
  */
-import {
-  jsonPointer,
-  type StepNode,
-} from "@scarn/sdk/contracts/pipeline-document";
+import { jsonPointer, type StepNode } from "../document";
 import type { Site, ValidationContext } from "./context";
 import { onlyTypes } from "./json-schema";
 import { resolveReferenceSchema } from "./reference-schema";
@@ -117,7 +114,9 @@ function keyText(key: ConversationKey): string {
  */
 function isRunWide(key: ConversationKey): boolean {
   return (
-    typeof key !== "string" || key === "run.input" || key.startsWith("run.input.")
+    typeof key !== "string" ||
+    key === "run.input" ||
+    key.startsWith("run.input.")
   );
 }
 

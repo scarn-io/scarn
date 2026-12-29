@@ -291,6 +291,12 @@ export default defineConfig(
     },
   },
   {
+    files: ["packages/sdks/js/**/*.{ts,tsx,mts,cts}"],
+    rules: {
+      "@typescript-eslint/consistent-type-definitions": ["error", "type"],
+    },
+  },
+  {
     // The pipeline builder installs its own dependencies (not part of the
     // workspace), so it is linted without type information.
     files: [

@@ -9,7 +9,6 @@ import {
   concurrencyGroupHandlesInModule,
   reachedConcurrencyGroupHandles,
 } from "../src/push/collect-concurrency-groups";
-import { authoringError } from "./test-support";
 
 describe("defineConcurrencyGroup", () => {
   test("defaults per to workItem", () => {
@@ -36,30 +35,6 @@ describe("defineConcurrencyGroup", () => {
       waiting: 0,
       description: "Jira rate limit",
     });
-  });
-
-  test.each([
-    [{ key: "Branch", max: 1, waiting: 0 }, "key must match"],
-    [{ key: "-branch", max: 1, waiting: 0 }, "key must match"],
-    [{ key: "branch", max: 0, waiting: 0 }, "max:"],
-    [{ key: "branch", max: 1.5, waiting: 0 }, "max:"],
-    [{ key: "branch", max: 1, waiting: -1 }, "waiting:"],
-    [{ key: "branch", max: 1, waiting: 0.5 }, "waiting:"],
-    [{ key: "branch", per: "repo", max: 1, waiting: 0 }, "per:"],
-  ])("rejects %j", (config, message) => {
-    expect(() =>
-      defineConcurrencyGroup(
-        config as Parameters<typeof defineConcurrencyGroup>[0],
-      ),
-    ).toThrow(message);
-  });
-
-  test("names the group in errors", () => {
-    expect(
-      authoringError(() =>
-        defineConcurrencyGroup({ key: "branch", max: 0, waiting: 0 }),
-      ).code,
-    ).toBe("CONCURRENCY_GROUP_INVALID");
   });
 });
 

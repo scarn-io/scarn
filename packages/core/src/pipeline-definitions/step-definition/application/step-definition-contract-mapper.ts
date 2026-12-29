@@ -1,4 +1,4 @@
-import { resolveRepoConfig } from "@scarn/core/common/contracts/repo-config";
+import { resolveRepoConfig } from "@scarn/shared-core/steps";
 import { versionProvenanceToContract } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 import type { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import { environmentRefFromStored } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-runtime";

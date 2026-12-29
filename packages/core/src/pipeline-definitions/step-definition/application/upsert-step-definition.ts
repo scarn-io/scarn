@@ -27,10 +27,8 @@ import {
   takeOverSetupKey,
   takesOverSetupKeys,
 } from "@scarn/core/pipeline-definitions/setup/application/take-over-setup-key";
-import {
-  type ResolveStepDefinitionTaskExecutionConfigDeps,
-  resolveStepDefinitionTaskExecutionConfig,
-} from "./resolve-step-definition-task-execution-config";
+import type { ResolveStepDefinitionTaskExecutionConfigDeps } from "./resolve-step-definition-task-execution-config";
+import { prepareStepDefinitionVersion } from "./prepare-step-definition-version";
 
 /**
  * Stores a step version; versions are immutable. When the key's latest
@@ -100,42 +98,17 @@ export const upsertStepDefinition = async (
       { allowSetupId },
     );
     const now = timeProvider.now();
-    const config = await resolveStepDefinitionTaskExecutionConfig(
+    const { candidate, config } = await prepareStepDefinitionVersion(
       parsedInput,
+      {
+        origin: input.origin,
+        setupId: input.setupId ?? null,
+        createdByUserId: versionAuthorId(userAuthz.actorId),
+        now,
+      },
       { taskExecutionConfigRepo, environmentRepo },
       tx,
     );
-    const candidate = StepDefinitionEntity.create({
-      projectId: parsedInput.projectId,
-      key: parsedInput.key,
-      name: parsedInput.name,
-      description: parsedInput.description,
-      prompt: parsedInput.prompt,
-      version: 1,
-      kind: parsedInput.kind,
-      entrypointJson: parsedInput.entrypointJson,
-      toolCallJson: parsedInput.toolCallJson,
-      inputSchemaJson: parsedInput.inputSchemaJson,
-      resultSchemaJson: parsedInput.resultSchemaJson,
-      errors: parsedInput.errors,
-      retry: parsedInput.retry,
-      grants: parsedInput.grants,
-      maxTurns: parsedInput.maxTurns,
-      concurrency: parsedInput.concurrency,
-      concurrencyGroups: parsedInput.concurrencyGroups,
-      logArchive: parsedInput.logs?.archive,
-      grantRequests: parsedInput.grantRequests,
-      saveOutputs: parsedInput.saveOutputs,
-      taskExecutionConfigId: config?.id ?? null,
-      status: parsedInput.status,
-      origin: input.origin,
-      setupId: input.setupId ?? null,
-      createdByUserId: versionAuthorId(userAuthz.actorId),
-      gitCommit: parsedInput.gitCommit,
-      gitBranch: parsedInput.gitBranch,
-      createdAt: now,
-      updatedAt: now,
-    });
 
     const latestWithStatus = (
       await stepDefinitionRepo.listByKey(

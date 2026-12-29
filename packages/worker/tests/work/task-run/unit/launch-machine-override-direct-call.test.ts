@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import type {
   OpenCodeMcpServers,
   ResolvedOpenCodeMcpServerConfig,
-} from "../../../../src/common/contracts/opencode-mcp";
+} from "@scarn/shared-core/steps";
 import { planStepEnv } from "../../../../src/work/task-run/application/resolve-step-env";
 import type { RegisterManagedLaunch } from "../../../../src/work/task-run/contracts/managed-launch-types";
 import { DefaultLocalProjectRuntimeEnvironmentOrchestrator } from "../../../../src/work/task-run/infra/local-project-runtime-environment";

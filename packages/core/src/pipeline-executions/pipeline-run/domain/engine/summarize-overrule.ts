@@ -4,10 +4,10 @@
  * removes, the merges that fire again and the nodes entered straight away.
  */
 import {
-  routeAt,
+  type MissingArg,
   type PipelineDocument,
-} from "@scarn/sdk/contracts/pipeline-document";
-import type { MissingArg } from "@scarn/shared-core/pipelines";
+  routeAt,
+} from "@scarn/shared-core/pipelines";
 import { applyCommands } from "./state";
 import type {
   Command,

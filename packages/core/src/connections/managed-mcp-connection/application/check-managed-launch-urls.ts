@@ -7,7 +7,7 @@ import {
   connectorServerUrls,
   normalizeHttpBaseUrl,
 } from "@scarn/sdk/connectors";
-import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
+import { normalizeMcpResourceUrl } from "@scarn/shared-core/connections";
 import type { RegisterManagedLaunchInput } from "../contracts/managed-launch-contracts";
 import type { ServingManagedConnectionEntity } from "../domain/managed-connection-entity";
 import type { ReferencedManagedConnection } from "./load-referenced-managed-connections";

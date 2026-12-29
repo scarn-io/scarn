@@ -176,7 +176,7 @@ describe("defineConnector — healthChecks", () => {
     expect(Object.isFrozen(connector.healthChecks)).toBe(true);
   });
 
-  test("refuses an invalid check or name", () => {
+  test("refuses an invalid check name", () => {
     const check = (
       healthChecks: Record<string, { tool: string; timeoutSeconds?: number }>,
     ) =>
@@ -189,9 +189,6 @@ describe("defineConnector — healthChecks", () => {
       });
     expect(check({ "bad.name": { tool: "list" } })).toEqual([
       'healthChecks.bad.name: name must be non-empty and contain no "."',
-    ]);
-    expect(check({ list: { tool: "list", timeoutSeconds: 0 } })).toEqual([
-      matching(/^healthChecks\.list: timeoutSeconds/),
     ]);
   });
 

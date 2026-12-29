@@ -15,8 +15,8 @@ import { PipelineGraphVersionEntity } from "@/pipeline-definitions/pipeline-grap
 import { StepDefinitionEntity } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
 import { createPipelineRun } from "@/pipeline-executions/pipeline-run/application/create-pipeline-run";
 import { loadDesignerCatalog } from "@/tasks/task-run/application/task-run-worker-context-designer-catalog";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { AutomationDocument } from "@scarn/shared-core/automations";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { serialTest, unwrapAsync } from "tests/utils";
 import { createRepoConversationHarness } from "tests/conversations/conversation/repo-conversation-test-support";
 import {
@@ -27,8 +27,7 @@ import {
 
 type Session = { builderSessionId: UuidV7; savedByTaskRunId: UuidV7 };
 
-const shortKey = (name: string) =>
-  `${name}_${crypto.randomUUID().slice(0, 8)}`;
+const shortKey = (name: string) => `${name}_${crypto.randomUUID().slice(0, 8)}`;
 
 describe("live reads skip builder drafts", () => {
   const { h, created } = createRepoConversationHarness();
@@ -201,8 +200,7 @@ describe("live reads skip builder drafts", () => {
         version: { version: 3 },
       });
       expect(
-        (await repos().pipelineGraphRepo.load(pipelineGraphId))
-          ?.currentVersion,
+        (await repos().pipelineGraphRepo.load(pipelineGraphId))?.currentVersion,
       ).toMatchObject({ version: 3 });
     },
   );
@@ -238,9 +236,9 @@ describe("live reads skip builder drafts", () => {
       expect(
         await repos().pipelineGraphRepo.hasPublishedVersion(projectId),
       ).toBe(false);
-      expect(await repos().stepDefinitionRepo.listByProjectId(projectId)).toEqual(
-        [],
-      );
+      expect(
+        await repos().stepDefinitionRepo.listByProjectId(projectId),
+      ).toEqual([]);
       expect(
         await repos().stepDefinitionRepo.findByKey(projectId, stepKey),
       ).toBeNull();
@@ -299,31 +297,28 @@ describe("live reads skip builder drafts", () => {
     },
   );
 
-  serialTest(
-    "a push never touches a draft, and numbers after it",
-    async () => {
-      const { projectId, headers } = h.requireSetup();
-      const step = await activeStep(projectId);
-      const saved = await session();
-      const drafted = await draftStep(projectId, step.key, 2, saved);
-      const push = async (prompt: string) =>
-        await unwrapAsync(
-          h.apiClient.api["step-definitions"].put(
-            { ...buildAgentStepDefinitionPayload(projectId, step.key), prompt },
-            { headers },
-          ),
-        );
+  serialTest("a push never touches a draft, and numbers after it", async () => {
+    const { projectId, headers } = h.requireSetup();
+    const step = await activeStep(projectId);
+    const saved = await session();
+    const drafted = await draftStep(projectId, step.key, 2, saved);
+    const push = async (prompt: string) =>
+      await unwrapAsync(
+        h.apiClient.api["step-definitions"].put(
+          { ...buildAgentStepDefinitionPayload(projectId, step.key), prompt },
+          { headers },
+        ),
+      );
 
-      const unchanged = await push(step.prompt ?? "");
-      const changed = await push("Plan the work, as pushed");
+    const unchanged = await push(step.prompt ?? "");
+    const changed = await push("Plan the work, as pushed");
 
-      expect(unchanged.id).toBe(step.id);
-      expect(changed).toMatchObject({ version: 3, status: "active" });
-      expect(
-        (await repos().stepDefinitionRepo.load(drafted.id))?.toJSON(),
-      ).toEqual(drafted.toJSON());
-    },
-  );
+    expect(unchanged.id).toBe(step.id);
+    expect(changed).toMatchObject({ version: 3, status: "active" });
+    expect(
+      (await repos().stepDefinitionRepo.load(drafted.id))?.toJSON(),
+    ).toEqual(drafted.toJSON());
+  });
 
   serialTest(
     "an automation keeps its latest active version; one with only drafts is not live",

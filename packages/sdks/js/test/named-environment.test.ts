@@ -1,7 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
 import { defineCodeStep, defineStep, Env, Runtime } from "../src";
-import { toStepSpec } from "../src/steps";
 import { defineConnector, Mcp } from "../src/connectors";
 import { compileEnvironment } from "../src/steps/runtime";
 import { validateDefinitionSpecs } from "../src/validation";
@@ -36,28 +35,12 @@ describe("named environment authoring", () => {
     });
   });
 
-  test.each(["", "../build", "Build", "build_name", "build/name", " build"])(
-    "rejects invalid name %j",
-    (name) => {
-      expect(() => compileEnvironment(name)).toThrow();
-      expect(() =>
-        defineStep({
-          key: "bad",
-          name: "Bad",
-          environment: name,
-          agentPrompt: "go",
-        }),
-      ).toThrow();
-      expect(() =>
-        defineCodeStep({
-          key: "bad",
-          name: "Bad",
-          environment: name,
-          fn: () => ({}),
-        }),
-      ).toThrow();
-    },
-  );
+  test("the name format is left to the server", () => {
+    expect(compileEnvironment("Build")).toEqual({
+      kind: "named",
+      name: "Build",
+    });
+  });
 
   test("named prompts have exactly Record<string, string> with typed inputs", () => {
     const step = defineStep({
@@ -135,7 +118,7 @@ describe("named environment authoring", () => {
     expect(validateDefinitionSpecs([step])).toEqual([]);
   });
 
-  test("offline validation checks named names without resolving their runtime", () => {
+  test("offline validation doesn't resolve a named environment's runtime", () => {
     const step = defineCodeStep({
       key: "code",
       name: "Code",
@@ -143,11 +126,5 @@ describe("named environment authoring", () => {
       fn: () => ({}),
     });
     expect(validateDefinitionSpecs([step])).toEqual([]);
-    const issues = validateDefinitionSpecs([
-      { ...toStepSpec(step), environment: { kind: "named", name: "../bad" } },
-    ]);
-    expect(issues.map(({ check, severity }) => ({ check, severity }))).toEqual([
-      { check: "runtime", severity: "error" },
-    ]);
   });
 });

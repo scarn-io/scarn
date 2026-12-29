@@ -10,7 +10,7 @@ import {
 import {
   repoConfigInputSchema,
   repoConfigSchema,
-} from "@/common/contracts/repo-config";
+} from "@scarn/shared-core/steps";
 import { concurrentTest } from "tests/utils";
 import v3BranchFixture from "../fixtures/v3-branch.json";
 import v3Fixture from "../fixtures/v3.json";

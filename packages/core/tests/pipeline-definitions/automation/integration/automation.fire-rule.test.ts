@@ -4,7 +4,7 @@ import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { conversations, tasks } from "@/lib/db/schema";
-import type { IntegrationEventRule } from "@scarn/sdk/contracts/automation-document";
+import type { IntegrationEventRule } from "@scarn/shared-core/automations";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { drainOutbox } from "tests/support/drain-outbox";
 import {

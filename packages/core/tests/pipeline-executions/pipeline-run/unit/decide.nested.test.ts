@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { StepCatalog } from "@scarn/sdk/contracts/pipeline-document";
+import type { StepCatalog } from "@scarn/shared-core/pipelines";
 import { RunSimulator } from "./engine-harness";
 import { obj } from "./engine-fixture-schema";
 

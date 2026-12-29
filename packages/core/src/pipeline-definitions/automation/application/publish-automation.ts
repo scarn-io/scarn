@@ -15,13 +15,11 @@ import type { PipelineGraphVersionEntity } from "@scarn/core/pipeline-definition
 import {
   automationDocumentSchema,
   schedulesOf,
-  type AutomationDocument,
-} from "@scarn/sdk/contracts/automation-document";
-import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
-import {
   validateAutomation,
   type AutomationCatalog,
+  type AutomationDocument,
 } from "@scarn/shared-core/automations";
+import type { JsonSchema } from "@scarn/shared-core/pipelines";
 import { formatValidationError } from "@scarn/shared-core/pipelines";
 import {
   publishAutomationInputSchema,
@@ -75,6 +73,17 @@ export type PublishAutomationDeps = IntegrationRuleCheckDeps & {
   timeProvider: TimeProvider;
 };
 
+/** What validating an automation document reads. */
+export type PrepareAutomationVersionDeps = IntegrationRuleCheckDeps & {
+  automationRepo: Pick<AutomationRepo, "scopesByKey">;
+  concurrencyGroupRepo: Pick<ConcurrencyGroupRepo, "findNamedForShare">;
+  stepDefinitionRepo: Pick<
+    StepDefinitionRepo,
+    "listLatestActiveByKeys" | "loadMany"
+  >;
+  pipelineGraphRepo: Pick<PipelineGraphRepo, "findHandleByKey" | "load">;
+};
+
 /** sha256 of the canonical document. */
 export const hashAutomationDocument = (document: AutomationDocument): string =>
   createHash("sha256").update(canonicalJson(document)).digest("hex");
@@ -102,7 +111,7 @@ const targetKeysOf = (document: AnyJsonObject) => {
 const activePipelineVersions = async (
   projectId: UuidV7,
   keys: readonly string[],
-  pipelineGraphRepo: PipelineGraphRepo,
+  pipelineGraphRepo: PrepareAutomationVersionDeps["pipelineGraphRepo"],
   tx: DbExecutor,
 ): Promise<Map<string, PipelineGraphVersionEntity>> => {
   const handles = await Promise.all(
@@ -140,7 +149,7 @@ const validate = async (
   projectId: UuidV7,
   key: string,
   document: AnyJsonObject,
-  deps: PublishAutomationDeps,
+  deps: PrepareAutomationVersionDeps,
   tx: DbExecutor,
   overrides: AutomationTargetOverrides,
 ): Promise<Result<Validated, CoreValidationError>> => {
@@ -254,7 +263,7 @@ export const prepareAutomationVersion = async (
   projectId: UuidV7,
   key: string,
   document: AnyJsonObject,
-  deps: PublishAutomationDeps,
+  deps: PrepareAutomationVersionDeps,
   tx: DbExecutor,
   overrides: AutomationTargetOverrides = {},
 ): Promise<Result<PreparedAutomationVersion, CoreValidationError>> => {

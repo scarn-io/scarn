@@ -22,7 +22,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { forceAndVerifyMcpHealthCheck } from "../../../../src/work/task-run/application/force-and-verify-mcp-health-check";
 import { checkMcpStartupGate } from "../../../../src/work/task-run/application/mcp-startup-gate";
 import { planStepEnv } from "../../../../src/work/task-run/application/resolve-step-env";
-import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import {
   createUuidV7,
   type UuidV7,

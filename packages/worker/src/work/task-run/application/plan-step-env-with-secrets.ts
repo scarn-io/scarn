@@ -1,5 +1,5 @@
-import type { EnvVarSpec } from "@scarn/sdk/env-vars";
-import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
+import type { EnvVarSpec } from "@scarn/shared-core/environment";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import { planStepEnv, withInferredMcpEnv } from "./resolve-step-env";
 import type { DryRunSecretAccessResult } from "./fetch-dry-run-secret-access";
 import {

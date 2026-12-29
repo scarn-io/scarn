@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect } from "bun:test";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { tasks } from "@/lib/db/schema";

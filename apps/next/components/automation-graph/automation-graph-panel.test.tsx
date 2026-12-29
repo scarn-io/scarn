@@ -6,7 +6,7 @@ import {
   type AutomationRoundModel,
   type RoundStepNode,
 } from "@scarn/pipeline-studio-ui";
-import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
+import type { StepSummaryBody } from "@scarn/shared-core/pipelines";
 import type { Grant } from "@scarn/sdk/steps";
 import { installDom } from "@/tests/support/install-dom";
 

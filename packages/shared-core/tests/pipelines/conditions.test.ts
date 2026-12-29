@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import type { Condition } from "@scarn/sdk/contracts/pipeline-document";
 import {
   applyOperator,
+  type ConditionDocument,
   ConditionError,
   evaluateCondition,
   type ReferenceContext,
-} from "../../src/pipelines";
+} from "@scarn/shared-core/pipelines";
 
 const context: ReferenceContext = {
   result: {
@@ -31,7 +31,7 @@ const context: ReferenceContext = {
   nodes: { review: { result: { coverage: 0.3, limit: 0.5 } } },
 };
 
-const check = (condition: Condition, ctx: ReferenceContext = context) =>
+const check = (condition: ConditionDocument, ctx: ReferenceContext = context) =>
   evaluateCondition(condition, ctx).value;
 
 describe("operators", () => {
@@ -137,7 +137,11 @@ describe("evaluateCondition", () => {
   test.concurrent(
     "evaluates list conditions with element-relative paths",
     () => {
-      const where: Condition = { path: "approved", op: "equal", value: false };
+      const where: ConditionDocument = {
+        path: "approved",
+        op: "equal",
+        value: false,
+      };
       expect(check({ path: "input.reviews", op: "some", where })).toBe(true);
       expect(check({ path: "input.reviews", op: "every", where })).toBe(false);
       expect(check({ path: "input.reviews", op: "none", where })).toBe(false);
@@ -346,7 +350,7 @@ describe("evaluateCondition", () => {
           [fn]: { path: "result.empty", field: "x" },
           op: "equal",
           value: 0,
-        } as Condition;
+        } as ConditionDocument;
         expect(() => evaluateCondition(condition, context)).toThrow(
           ConditionError,
         );

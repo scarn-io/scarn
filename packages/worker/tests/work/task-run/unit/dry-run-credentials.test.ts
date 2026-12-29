@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { createScarnClient } from "@scarn/sdk";
-import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import { prepareWorkDryRunHealthChecks } from "../../../../src/work/task-run/application/prepare-work-dry-run-health-checks";
 
 const TOKEN = "synthetic-acme-token-77ad";

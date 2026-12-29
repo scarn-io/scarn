@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { getBetterAuthTrustedOrigins } from "@scarn/identity";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import type { PutProjectConnectorsInput } from "@/connections/project-connector/contracts/project-connector-push-contracts";
+import type { ProjectConnectorDefinitionBody } from "@/connections/project-connector/contracts/project-connector-definition-format";
 import { DrizzleManagedConnectionEventRepo } from "@/connections/managed-mcp-connection/infra/drizzle-managed-connection-event-repo";
 import { DrizzleManagedConnectionRepo } from "@/connections/managed-mcp-connection/infra/drizzle-managed-connection-repo";
 import { createSecretsTestClient } from "tests/secrets/secret/integration/secret-test-support";
@@ -13,7 +13,7 @@ import {
 import { unwrapAsync } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 
-type Definition = PutProjectConnectorsInput["connectors"][number];
+type Definition = ProjectConnectorDefinitionBody;
 
 const ACME = v1Fixture.definition as unknown as Definition;
 const asDefinition = (json: object) => json as unknown as Definition;
@@ -128,7 +128,7 @@ describe("project connector approval on change", () => {
       {
         ...ACME,
         backend: {
-          ...(ACME["backend"] as object),
+          ...(ACME.backend as { type: "mcp-remote"; url: string }),
           url: "https://{region}.acme.example/v2/mcp",
         },
       },
@@ -252,7 +252,7 @@ describe("project connector approval on change", () => {
       {
         ...ACME,
         backend: {
-          ...(ACME["backend"] as object),
+          ...(ACME.backend as { type: "mcp-remote"; url: string }),
           url: "https://{region}.acme.example/v2/mcp",
         },
       },
@@ -264,7 +264,7 @@ describe("project connector approval on change", () => {
         ...ACME,
         label: "Renamed",
         backend: {
-          ...(ACME["backend"] as object),
+          ...(ACME.backend as { type: "mcp-remote"; url: string }),
           url: "https://{region}.acme.example/v2/mcp",
         },
       },

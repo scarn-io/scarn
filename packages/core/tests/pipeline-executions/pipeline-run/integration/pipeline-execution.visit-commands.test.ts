@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect } from "bun:test";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { serialTest } from "tests/utils";
 import { chainedPipelineDocument } from "tests/pipeline-definitions/pipeline-test-support";
 import { createPipelineRunHarness } from "./pipeline-run-test-support";

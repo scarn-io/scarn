@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 import {
   repoConfigInputSchema,
   resolveRepoConfig,
-} from "@/common/contracts/repo-config";
+} from "@scarn/shared-core/steps";
 import { CoreValidationError } from "@/lib/errors";
 import { resolveTaskExecutionConfigGit } from "@/tasks/task-execution-config/domain/task-execution-config-git";
 import { concurrentTest } from "tests/utils";

@@ -6,19 +6,21 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import {
   environmentContentSchema,
-  type EnvironmentContent,
   type EnvironmentContentInput,
-} from "@scarn/core/common/contracts/environment";
+} from "@scarn/core/pipeline-definitions/environment/contracts/environment-format";
 import { canonicalJson } from "@scarn/core/lib/canonical-json";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { z } from "zod";
-import { ENVIRONMENT_CONTENT_HASH_SCHEMA_VERSION } from "../contracts/environment-content-stored";
+import {
+  ENVIRONMENT_CONTENT_HASH_SCHEMA_VERSION,
+  type StoredEnvironmentContent,
+} from "../contracts/environment-content-stored";
 
 export type EnvironmentVersionEntityProps = {
   id: UuidV7;
   environmentId: UuidV7;
   version: number;
-  content: EnvironmentContent;
+  content: StoredEnvironmentContent;
   contentHash: string;
   createdByUserId: UuidV7;
   createdAt: Date;
@@ -30,7 +32,7 @@ export type EnvironmentVersionEntityProps = {
  */
 export const normalizeEnvironmentContent = (
   input: EnvironmentContentInput,
-): EnvironmentContent => {
+): StoredEnvironmentContent => {
   const parsed = environmentContentSchema.safeParse(input);
   if (!parsed.success) {
     throw new CoreValidationError(
@@ -50,7 +52,9 @@ export const normalizeEnvironmentContent = (
  * `ENVIRONMENT_CONTENT_HASH_SCHEMA_VERSION`. Object key order is ignored;
  * array order is significant.
  */
-export const hashEnvironmentContent = (content: EnvironmentContent): string =>
+export const hashEnvironmentContent = (
+  content: StoredEnvironmentContent,
+): string =>
   createHash("sha256")
     .update(
       canonicalJson({
@@ -65,7 +69,7 @@ export class EnvironmentVersionEntity {
   public readonly id: UuidV7;
   public readonly environmentId: UuidV7;
   public readonly version: number;
-  public readonly content: EnvironmentContent;
+  public readonly content: StoredEnvironmentContent;
   public readonly contentHash: string;
   public readonly createdByUserId: UuidV7;
   public readonly createdAt: Date;

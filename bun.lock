@@ -218,6 +218,7 @@
       "dependencies": {
         "@scarn/core": "workspace:*",
         "@scarn/sdk": "workspace:*",
+        "@scarn/shared-core": "workspace:*",
         "@testcontainers/postgresql": "^11.14.0",
         "pg": "catalog:",
         "testcontainers": "^11.14.0",
@@ -277,12 +278,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@octokit/webhooks-types": "^7.6.1",
-        "croner": "^11.0.1",
         "jsonc-parser": "^3.3.1",
       },
       "devDependencies": {
         "@hey-api/openapi-ts": "^0.90.10",
-        "@opencode/client": "2.1.4",
         "bun-types": "catalog:",
         "typescript": "^5.9.3",
         "zod": "catalog:",
@@ -299,9 +298,11 @@
       "name": "@scarn/shared-core",
       "dependencies": {
         "@scarn/sdk": "workspace:*",
+        "croner": "^11.0.1",
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@opencode/client": "2.1.4",
         "bun-types": "catalog:",
       },
     },

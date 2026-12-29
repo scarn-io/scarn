@@ -18,7 +18,7 @@ export type SourceFileEntrypoint = {
  * A package entrypoint: `factory(options)` exported by `module` of
  * `package@resolvedVersion`, which the worker installs into its own cache and
  * checks against `integrity`. `options.key` is the step's key. See
- * `packageEntrypointSchema` in `@scarn/sdk/contracts/package-entrypoint`.
+ * `packageEntrypointSchema` in `@scarn/shared-core/steps`.
  */
 export type PackageEntrypoint = {
   kind: "package";

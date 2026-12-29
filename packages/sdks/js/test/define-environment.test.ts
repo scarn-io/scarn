@@ -4,7 +4,6 @@ import {
   Env,
   Runtime,
   defineEnvironment,
-  environmentContentSchema,
   isEnvironmentHandle,
 } from "../src/environments";
 import { defineCodeStep, defineStep, toStepSpec } from "../src/steps";
@@ -49,14 +48,12 @@ describe("defineEnvironment", () => {
           source: "value",
           value: "development",
           secret: false,
-          applies: "agent",
         },
         {
           name: "MODE",
           source: "value",
           value: "fast",
           secret: false,
-          applies: "agent",
         },
         {
           name: "SETUP_FLAG",
@@ -69,7 +66,6 @@ describe("defineEnvironment", () => {
           name: "NPM_TOKEN",
           source: "secret",
           secretName: "NPM_TOKEN",
-          applies: "agent",
         },
         {
           name: "AWS_PROFILE",
@@ -78,7 +74,6 @@ describe("defineEnvironment", () => {
           secret: false,
           optional: false,
           default: "dev",
-          applies: "agent",
         },
         {
           name: "RENAMED",
@@ -86,7 +81,6 @@ describe("defineEnvironment", () => {
           from: "WORKER_NAME",
           secret: false,
           optional: true,
-          applies: "agent",
         },
         {
           name: "DB_PASSWORD",
@@ -98,7 +92,6 @@ describe("defineEnvironment", () => {
         },
       ],
     });
-    expect(environmentContentSchema.parse(env.content)).toEqual(env.content);
     expect(Object.keys(env)).toEqual(["kind", "name", "content"]);
   });
 
@@ -110,7 +103,6 @@ describe("defineEnvironment", () => {
   ])("accepts a %s runtime", (_label, runtime) => {
     const content = defineEnvironment({ name: "env", runtime }).content;
     expect(content).toEqual({ runtime });
-    expect(environmentContentSchema.parse(content)).toEqual(content);
   });
 
   test("an image environment keeps setup vars, since it is a container", () => {
@@ -156,13 +148,17 @@ describe("defineEnvironment", () => {
     ).toThrow('Step "s" environments have no connectors any more');
   });
 
+  test("the name and var format are left to the server", () => {
+    expect(defineEnvironment({ name: "Bad_Name" }).name).toBe("Bad_Name");
+    expect(
+      defineEnvironment({ name: "bad", vars: { SCARN_X: "1" } }).content.vars,
+    ).toEqual([
+      { name: "SCARN_X", source: "value", value: "1", secret: false },
+    ]);
+  });
+
   describe("definition-time errors start with the environment's name", () => {
     test.each<[string, () => unknown, string]>([
-      [
-        "an invalid name",
-        () => defineEnvironment({ name: "Bad_Name" }),
-        'Environment "Bad_Name": name must match',
-      ],
       [
         "an input token",
         () =>
@@ -204,11 +200,6 @@ describe("defineEnvironment", () => {
             vars: { FLAG: Env.value({ value: "1", applies: "setup" }) },
           }),
         'Environment "host" env "FLAG": applies "setup" needs a container',
-      ],
-      [
-        "a var name the env-var schema rejects",
-        () => defineEnvironment({ name: "bad", vars: { SCARN_X: "1" } }),
-        'Environment "bad": vars.0.name',
       ],
     ])("%s", (_label, define, message) => {
       expect(define).toThrow(message);

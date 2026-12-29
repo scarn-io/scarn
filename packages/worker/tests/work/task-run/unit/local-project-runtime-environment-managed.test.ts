@@ -14,7 +14,7 @@ import { PIPELINE_BUILDER_DIR } from "@scarn/sdk/push";
 import {
   EnvironmentInvalidError,
   type ResolvedEnvironmentRef,
-} from "@scarn/sdk/environment";
+} from "@scarn/shared-core/environment";
 import { DefaultLocalProjectRuntimeEnvironmentOrchestrator } from "../../../../src/work/task-run/infra/local-project-runtime-environment";
 import { WORK_BRANCH_EXCLUDE_PATHS } from "../../../../src/work/task-run/infra/work-branch-manager";
 import { MANAGED_RUNTIME_INSTALL_ARTIFACT_PATHS } from "../../../../src/runtime/runtime-service/domain/managed-runtimes";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import {
   MissingStepEnvError,
   planStepEnv,

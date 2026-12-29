@@ -5,7 +5,7 @@
  * (`PIPELINE_UNGATED_SIDE_EFFECT`). A decision wait gates only its routes:
  * its `catch` (when it fails) is taken with nobody having decided.
  */
-import { jsonPointer } from "@scarn/sdk/contracts/pipeline-document";
+import { jsonPointer } from "../document";
 import type { ValidationContext } from "./context";
 import type { Edge } from "./graph";
 import type { ValidationWarning } from "./types";

@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { createScarnClient } from "@scarn/sdk";
-import { healthChecksSchema } from "@scarn/sdk/health-checks";
-import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
+import {
+  healthChecksSchema,
+  type OpenCodeMcpServers,
+} from "@scarn/shared-core/steps";
 import {
   managedOnlyWorkDryRunReport,
   prepareWorkDryRunHealthChecks,

@@ -1,6 +1,6 @@
 {
   "name": "@scarn/shared-core",
-  "description": "Logic shared by the server and the worker: pipeline document validation and evaluation, and execution and log formatting. Only code both sides need goes here; contracts belong in @scarn/sdk.",
+  "description": "Logic shared by the server and the client runtimes (worker, CLI, plugin, studio): the definition formats they read, the pipeline language's validation and evaluation, and execution and log formatting. Server-only formats stay in @scarn/core; the SDK reads these formats through OpenAPI.",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -20,6 +20,41 @@
       "bun": "./src/automations/index.ts",
       "default": "./src/automations/index.ts"
     },
+    "./git-url": {
+      "types": "./src/git-url/git-repo-identity.ts",
+      "bun": "./src/git-url/git-repo-identity.ts",
+      "default": "./src/git-url/git-repo-identity.ts"
+    },
+    "./render": {
+      "types": "./src/render/index.ts",
+      "bun": "./src/render/index.ts",
+      "default": "./src/render/index.ts"
+    },
+    "./mcp-codegen": {
+      "types": "./src/mcp-codegen/index.ts",
+      "bun": "./src/mcp-codegen/index.ts",
+      "default": "./src/mcp-codegen/index.ts"
+    },
+    "./environment": {
+      "types": "./src/environment/index.ts",
+      "bun": "./src/environment/index.ts",
+      "default": "./src/environment/index.ts"
+    },
+    "./connections": {
+      "types": "./src/connections/index.ts",
+      "bun": "./src/connections/index.ts",
+      "default": "./src/connections/index.ts"
+    },
+    "./steps": {
+      "types": "./src/steps/index.ts",
+      "bun": "./src/steps/index.ts",
+      "default": "./src/steps/index.ts"
+    },
+    "./task-files": {
+      "types": "./src/task-files/index.ts",
+      "bun": "./src/task-files/index.ts",
+      "default": "./src/task-files/index.ts"
+    },
     "./work-polling": {
       "types": "./src/work-polling.ts",
       "bun": "./src/work-polling.ts",
@@ -33,9 +68,11 @@
   },
   "dependencies": {
     "@scarn/sdk": "workspace:*",
+    "croner": "^11.0.1",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@opencode/client": "2.1.4",
     "bun-types": "catalog:"
   }
 }

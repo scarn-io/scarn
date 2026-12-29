@@ -3,15 +3,15 @@ import type { TaskRunFilesApi } from "./task-run-files-api";
 import type {
   ResolvedEnvironment,
   ResolvedEnvironmentRefInput,
-} from "@scarn/sdk/environment";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
+} from "@scarn/shared-core/environment";
+import type { RepoConfig } from "@scarn/shared-core/steps";
 import type {
   StepBridgeStoreApplyRequest,
   StepBridgeStoreGetRequest,
   StepBridgeStoreListRequest,
   StepBridgeUpsertRequest,
 } from "@scarn/sdk/contracts/step-bridge";
-import type { WorkItemChange } from "@scarn/sdk/contracts/work-item-changes";
+import type { WorkItemChange } from "@scarn/shared-core/task-files";
 import type { LaunchedRuntime } from "./launched-runtime";
 import type { YieldTaskRunInput } from "./yield-task-run-input";
 import type {

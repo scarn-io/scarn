@@ -2,7 +2,7 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
 import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import type { SetupDependent } from "../domain/setup-rebuild-errors";
 import type { SetupKeyRef, SetupRepo } from "./setup-repo";
 

@@ -5,7 +5,7 @@ import type { FullConcurrencyGroup } from "@scarn/core/tasks/task/application/ta
 import type {
   AutomationTargetJson,
   ScheduleRule,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import type { AutomationScheduleEntity } from "../domain/automation-schedule-entity";
 import type { ResolvedAutomation } from "./automation-repo";
 import type { AutomationScheduleRepo } from "./automation-schedule-repo";

@@ -164,7 +164,7 @@ environment: {
 
 - The file name must be `devcontainer.json` or `.devcontainer.json`. This is the devcontainer CLI's own rule for `--config`.
 - The path must be relative to the repository root: no leading `/`, no drive letter, no backslashes, and no `..` segment. A leading `./` is stripped. It can be at most 255 characters.
-- These rules are checked when you define the step (`Runtime.devcontainer` throws), by `scarn pipelines push` validation, by the server (a `422`), and again by the worker before launch.
+- These rules are checked by the server when you push (a `422`, before anything is written; `scarn pipelines studio` checks them offline), and again by the worker before launch.
 
 An explicit `config` has **no fallback**. The worker does not go looking for another config if yours is missing, because that would run the step in a different container than the one you chose. If the file does not exist, the step fails before the container launches:
 

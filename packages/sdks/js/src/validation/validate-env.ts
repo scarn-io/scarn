@@ -1,18 +1,17 @@
-import { envVarsSchema, type EnvVarApplies } from "../env-vars";
+import type { EnvVarApplies } from "../env-vars";
 import type { StepDefinitionSpec } from "../steps/define-step";
 import { listPaths, type DefinitionValidationIssue } from "./validation-issue";
 
 /**
  * Checks a step's declared env vars:
  *
- * - they satisfy the `envVarsSchema` wire schema (names, reserved names,
- *   secret rules, size caps). The authoring helpers (`Env`, `normalizeEnv`)
- *   already guard the common mistakes at definition time; this catches
- *   hand-built or generated specs that bypass them.
  * - an inherit entry's `mcp` names a server in the step's `opencodeMcpJson`.
  * - `applies: "setup"` or `"both"` only on a `workspace` step (a host step has
  *   no container to set up) and never on an MCP variable (MCP servers run
  *   inside the agent).
+ *
+ * The env vars' format (names, reserved names, secret rules, size caps) is
+ * checked by the server at push.
  */
 export function checkEnv(
   steps: readonly StepDefinitionSpec[],
@@ -25,24 +24,6 @@ export function checkEnv(
     if (!envJson) continue;
     issues.push(...checkEnvMcpOwners(step));
     issues.push(...checkEnvApplies(step));
-    const result = envVarsSchema.safeParse(envJson);
-    if (result.success) continue;
-
-    for (const issue of result.error.issues) {
-      const [index, ...field] = issue.path;
-      const entry = typeof index === "number" ? envJson[index] : undefined;
-      const where =
-        typeof index === "number" && entry
-          ? `Step "${step.key}" env var #${String(index + 1)} ("${entry.name}")`
-          : `Step "${step.key}" env`;
-      const fieldLabel =
-        field.length > 0 ? ` ${field.map(String).join(".")}` : "";
-      issues.push({
-        check: "env-var",
-        severity: "error",
-        message: `${where}${fieldLabel}: ${issue.message}`,
-      });
-    }
   }
 
   return issues;

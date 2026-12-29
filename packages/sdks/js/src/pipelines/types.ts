@@ -5,15 +5,9 @@
  * a type error rather than a build error.
  */
 import type { AutomationTarget, EventWorkItem } from "../automations/types";
-import type {
-  AutomationScope,
-  AutomationSubject,
-} from "../contracts/automation-document";
-import type {
-  BUILT_IN_ERRORS,
-  ToleratedFailures,
-  WAIT_ERRORS,
-} from "../contracts/pipeline-document";
+import type { AutomationScope, AutomationSubject } from "../automations/events";
+import type { BUILT_IN_ERRORS, WAIT_ERRORS } from "./built-ins";
+import type { ToleratedFailures } from "../generated/types.gen";
 import type { EnvironmentHandleBase } from "../environments/define-environment";
 import type { EnvRecord } from "../steps/env";
 import type { StepRef } from "../steps/step-ref";
@@ -37,27 +31,27 @@ export type BuiltInError = (typeof BUILT_IN_ERRORS)[number];
 export type WaitError = (typeof WAIT_ERRORS)[number];
 
 /** "Go to this node with these args". */
-export interface Target {
+export type Target = {
   readonly [targetBrand]: true;
-}
+};
 
 /** An `each`: start one lane per item. Only valid as a `next` target. */
-export interface EachTarget {
+export type EachTarget = {
   readonly [eachBrand]: true;
-}
+};
 
 /**
  * "End this lane by contributing these args to the merge node": from
  * `handle.partial(args)`. Only valid as a `next` target inside a lane.
  */
-export interface PartialTarget {
+export type PartialTarget = {
   readonly [partialBrand]: true;
-}
+};
 
 /** A finished chain, for a pipeline's `flow`. */
-export interface FlowChain {
+export type FlowChain = {
   readonly [chainBrand]: "flow";
-}
+};
 
 type NoKeys = Record<never, never>;
 
@@ -76,11 +70,11 @@ export type Call<I> = NoKeys extends I
  * automation rule, `.on(r.workItem | r.child)` picks the work item its Task
  * is for.
  */
-export interface StepTarget extends Target {
+export type StepTarget = Target & {
   on(
     workItem: EventWorkItem<AutomationSubject>,
   ): AutomationTarget<AutomationScope>;
-}
+};
 
 /** Calling a step handle: like `Call`, but the target also has `.on(...)`. */
 export type StepCall<I> = NoKeys extends I
@@ -88,39 +82,39 @@ export type StepCall<I> = NoKeys extends I
   : (args: CallArgs<I>) => StepTarget;
 
 /** A bare handle is a target only when its input has no required keys. */
-export interface Bare<I> {
+export type Bare<I> = {
   readonly [targetBrand]: NoKeys extends I ? true : false;
-}
+};
 
 /** Anything `r.node(...)` can reach back to: a step or wait handle. */
-export interface NodeHandle<I, R> {
+export type NodeHandle<I, R> = {
   readonly __input: I;
   readonly __result: R;
-}
+};
 
-export interface NodeValues<I, R> {
+export type NodeValues<I, R> = {
   readonly result: Placeholder<R>;
   readonly input: Placeholder<I>;
-}
+};
 
 /** The pipeline run. `input` is the input it was started with, as `run.input`. */
-export interface PipelineRun<I> {
+export type PipelineRun<I> = {
   readonly input: Placeholder<I>;
-}
+};
 
-export interface Reach {
+export type Reach = {
   /** An earlier node's values, as `nodes.<id>.result` / `nodes.<id>.input`. */
   node<I, R>(handle: NodeHandle<I, R>): NodeValues<I, R>;
-}
+};
 
 /** `r` in the callbacks of `.next(...)`. */
-export interface NextContext<I, R> extends Reach, NodeValues<I, R> {}
+export type NextContext<I, R> = Reach & NodeValues<I, R>;
 
 /** `r` in `.catch`: the error and the input, but no result. */
-export interface CatchContext<I> extends Reach {
+export type CatchContext<I> = Reach & {
   readonly error: Placeholder<ErrorValue>;
   readonly input: Placeholder<I>;
-}
+};
 
 export type NextTarget = Target | EachTarget | PartialTarget;
 
@@ -128,52 +122,52 @@ export type NextTarget = Target | EachTarget | PartialTarget;
 export type TargetArg<C, T> = T | ((r: C) => T);
 
 /** One route of `.next({ routes })`: taken when `when` matches (or always, with no `when`). */
-export interface NextRoute<C> {
+export type NextRoute<C> = {
   when?: (r: C) => Condition;
   to: TargetArg<C, NextTarget>;
   /** Names the route for the people and tools that pick it; unique within one `.next(...)`. */
   label?: string;
   /** Lets a person overrule a visit onto this route. */
   overridable?: true;
-}
+};
 
 /** `otherwise` with a `label` or `overridable`. */
-export interface OtherwiseRoute<C> {
+export type OtherwiseRoute<C> = {
   to: TargetArg<C, NextTarget>;
   label?: string;
   overridable?: true;
-}
+};
 
 /**
  * The routes of `.next(...)`. In `"first"` mode (the default) the first
  * matching route is taken; in `"all"` mode every matching route is taken,
  * each as a lane.
  */
-export interface NextOptions<C> {
+export type NextOptions<C> = {
   match?: "first" | "all";
   routes: readonly [NextRoute<C>, ...NextRoute<C>[]];
   /** Taken when no route with a `when` matched. With nothing taken, the path ends there. */
   otherwise?: TargetArg<C, NextTarget> | OtherwiseRoute<C>;
   /** Makes every route overridable, except routes without `when` in `"all"` mode. */
   overridable?: true;
-}
+};
 
-export interface Routable<C, Out> {
+export type Routable<C, Out> = {
   /** Where to go next: one target, or routes with conditions. Ends the chain. */
   next(target: TargetArg<C, NextTarget> | NextOptions<C>): Out;
-}
+};
 
 /** `.partial(args)` on a step or wait handle: a merge target taking some of the node's args. */
-export interface Mergeable<I> {
+export type Mergeable<I> = {
   partial(args: Partial<CallArgs<I>>): PartialTarget;
-}
+};
 
 /** The options of `each`. */
-export interface EachOptions {
+export type EachOptions = {
   maxConcurrency?: number;
   /** How many lanes may fail before the run (or enclosing lane) fails. Defaults to `{ count: 0 }`. */
   toleratedFailures?: ToleratedFailures;
-}
+};
 
 type ErrorList<E extends string> = readonly [E, ...E[]];
 
@@ -182,10 +176,10 @@ type ErrorList<E extends string> = readonly [E, ...E[]];
  * input. A step is declared apart from the pipeline, so `r.run.input` is
  * untyped here; the build types it against the pipeline's `input`.
  */
-export interface ConversationKeyContext<I> {
+export type ConversationKeyContext<I> = {
   readonly run: { readonly input: UntypedPlaceholder };
   readonly input: Placeholder<I>;
-}
+};
 
 /**
  * A conversation key: a string, a ref to one, or a callback receiving `r`
@@ -205,10 +199,9 @@ export type ConversationKey<I> =
  * fails the step before it starts when it doesn't.
  */
 export type NodeEnvironmentSetting =
-  | string
-  | EnvironmentHandleBase<EnvRecord, true>;
+  string | EnvironmentHandleBase<EnvRecord, true>;
 
-export interface StepSettings<I = unknown> {
+export type StepSettings<I = unknown> = {
   title?: string;
   timeoutSeconds?: number;
   heartbeatSeconds?: number;
@@ -226,44 +219,36 @@ export interface StepSettings<I = unknown> {
    * place of the step's own, named, inline or the repo default (ADR 0039).
    */
   environment?: NodeEnvironmentSetting;
-}
+};
 
-export interface WaitSettings {
+export type WaitSettings = {
   title?: string;
   maxRuns?: number;
-}
+};
 
-export interface RetryOptions<E extends string> {
+export type RetryOptions<E extends string> = {
   on: ErrorList<BuiltInError | E>;
   /** Total attempts per turn, including the first; `1` never retries. */
   maxAttempts: number;
-}
+};
 
-export interface StepAfterCatch<I, R, E extends string> extends Routable<
+export type StepAfterCatch<I, R, E extends string> = Routable<
   NextContext<I, R>,
   FlowChain
-> {
+> & {
   catch(
     on: ErrorList<BuiltInError | E>,
     target: TargetArg<CatchContext<I>, Target>,
   ): StepAfterCatch<I, R, E>;
-}
+};
 
-export interface StepAfterRetry<I, R, E extends string> extends StepAfterCatch<
-  I,
-  R,
-  E
-> {
+export type StepAfterRetry<I, R, E extends string> = StepAfterCatch<I, R, E> & {
   retry(options: RetryOptions<E>): StepAfterRetry<I, R, E>;
-}
+};
 
-export interface StepChain<I, R, E extends string> extends StepAfterRetry<
-  I,
-  R,
-  E
-> {
+export type StepChain<I, R, E extends string> = StepAfterRetry<I, R, E> & {
   settings(settings: StepSettings<I>): StepAfterRetry<I, R, E>;
-}
+};
 
 /** A step in a pipeline: callable as a target, and the start of its chain. */
 export type PipelineStep<I, R, E extends string = string> = StepCall<I> &
@@ -275,19 +260,16 @@ export type PipelineStep<I, R, E extends string = string> = StepCall<I> &
     as(id: string): PipelineStep<I, R, E>;
   };
 
-export interface WaitAfterCatch<I, R> extends Routable<
-  NextContext<I, R>,
-  FlowChain
-> {
+export type WaitAfterCatch<I, R> = Routable<NextContext<I, R>, FlowChain> & {
   catch(
     on: ErrorList<WaitError>,
     target: TargetArg<CatchContext<I>, Target>,
   ): WaitAfterCatch<I, R>;
-}
+};
 
-export interface WaitChain<I, R> extends WaitAfterCatch<I, R> {
+export type WaitChain<I, R> = WaitAfterCatch<I, R> & {
   settings(settings: WaitSettings): WaitAfterCatch<I, R>;
-}
+};
 
 /** A `decision` or `reply` wait node. */
 export type WaitHandle<I, R> = Call<I> &
@@ -302,11 +284,11 @@ export type WaitHandle<I, R> = Call<I> &
  * them against the pipeline's `output`. `result` exists after a step or
  * wait, `error` in a `catch`.
  */
-export interface SucceedContext extends Reach {
+export type SucceedContext = Reach & {
   readonly result: UntypedPlaceholder;
   readonly input: UntypedPlaceholder;
   readonly error: Placeholder<ErrorValue>;
-}
+};
 
 /** A `succeed` node's args, the run's output: an args object, or a callback returning one. */
 export type SucceedArgs<O = unknown> =
@@ -318,40 +300,40 @@ type OutputArgs<O> = unknown extends O
   : Args<O>;
 
 /** A `succeed` or `fail` node: a target with no chain. */
-export interface Terminal extends Target {
+export type Terminal = Target & {
   readonly [terminalBrand]: true;
-}
+};
 
 /** The result of a `decision` wait: the chosen action's key, and the person's text or null. */
-export interface DecisionResult<K extends string = string> {
+export type DecisionResult<K extends string = string> = {
   action: K;
   body: string | null;
-}
+};
 
-export interface ReplyInput {
+export type ReplyInput = {
   questions: string[];
-}
+};
 
-export interface ReplyResult {
+export type ReplyResult = {
   replied: boolean;
   body: string | null;
   commentId: string | null;
-}
+};
 
 /** The result of a conversation step: a step with no result schema. */
-export interface ConversationResult {
+export type ConversationResult = {
   conversationId: string;
   summary: string;
-}
+};
 
 /** One MCP content block (`text`, `image`, `resource`, …) as the server sent it. */
-export interface McpContentBlock {
+export type McpContentBlock = {
   type: string;
   [key: string]: unknown;
-}
+};
 
 /** The result of an MCP tool step whose tool declares no output schema. */
-export interface McpToolContentResult {
+export type McpToolContentResult = {
   content: McpContentBlock[];
   structuredContent: Record<string, unknown> | null;
-}
+};

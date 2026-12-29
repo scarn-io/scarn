@@ -6,7 +6,10 @@
  * variable names only, never values. None for any other backend: only the
  * relay serves an `http-api` connector's operations as MCP.
  */
-import type { McpMachineKey, McpMachineKeyOption } from "../mcp-machine-keys";
+import type {
+  McpMachineKey,
+  McpMachineKeyOption,
+} from "../generated/types.gen";
 import type { ConnectorBackend } from "./backend";
 import { connectorTemplateNames } from "./connector-urls";
 import type { ConnectorAuth, ConnectorOption } from "./define-connector";

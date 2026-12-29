@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import {
   planHealthCheckLaunches,
   type HealthCheckStep,

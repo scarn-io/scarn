@@ -11,7 +11,7 @@
  * inside the enclosing lane. A merge that doesn't close an `all` split is a
  * partial merge: its arriving lanes continue as one lane of the same split.
  */
-import { jsonPointer } from "@scarn/sdk/contracts/pipeline-document";
+import { jsonPointer } from "../document";
 import {
   isPrefix,
   reachableFrom,

@@ -6,7 +6,7 @@
  * worker context runs it). Hand-offs and replies go through the API.
  */
 import { beforeAll, describe, expect } from "bun:test";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { deliverPendingMessages } from "@/conversations/conversation/application/conversation-messages";

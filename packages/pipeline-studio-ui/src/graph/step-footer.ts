@@ -9,7 +9,7 @@ import type {
   StepSummaryOverride,
   StepSummaryRuntime,
   StepSummaryStepEnvironment,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { connectorLabel, connectorMark } from "./connector-marks";
 import type { CardFooter, CardFooterItem } from "./graph-decoration";
 import type { StudioStepCatalog } from "./studio-graph-types";

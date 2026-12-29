@@ -272,7 +272,7 @@ function entrypointFn(
   connectors: CodeStepConnectors | undefined,
   grants: readonly Grant[],
 ): EntrypointFn {
-  const run = fn as unknown as EntrypointFn;
+  const run = fn as EntrypointFn;
   const extras: Record<string, unknown> = {};
   if (connectors !== undefined && Object.keys(connectors).length > 0) {
     extras["connectors"] = createCodeStepMcpClient(connectors);
@@ -312,7 +312,42 @@ function assertCodeStepGrants(stepKey: string, grants: readonly Grant[]): void {
  * prompt. Produces the same callable step handle `defineStep()` does (so a
  * pipeline calls it the same way), but with no `prompt` and a live
  * `entrypoint.fn` reference attached instead — see `StepDefinitionSpec`'s
- * own doc comment for what happens to it during collection.
+ * own doc comment for what happens to it during collection. Export it by
+ * name: the worker re-imports the file and finds the step by `key`.
+ *
+ * @example
+ * ```ts
+ * import { defineCodeStep } from "@scarn/sdk";
+ * import { z } from "zod";
+ *
+ * export const countWords = defineCodeStep({
+ *   key: "count-words",
+ *   name: "Count words",
+ *   inputSchema: z.object({ text: z.string() }),
+ *   resultSchema: z.object({ words: z.number() }),
+ *   errors: ["EmptyText"],
+ *   fn: (input, context) => {
+ *     const words = input.text.split(/\s+/).filter(Boolean).length;
+ *     if (words === 0) context.fail("EmptyText", "Nothing to count.");
+ *     return { words };
+ *   },
+ * });
+ * ```
+ *
+ * @throws {AuthoringError} When the config misuses the builder. Codes
+ * include `STEP_FIELD_UNSUPPORTED` (`mcpServers`/`mcps`),
+ * `STEP_GRANT_REQUESTS_UNSUPPORTED` (`Features.grantRequests()`),
+ * `STEP_GRANT_UNSUPPORTED` (a work item grant not on `project`),
+ * `STEP_GRANT_DUPLICATE`, `STEP_RUNTIME_UNSUPPORTED` (an environment
+ * handle whose runtime is `Runtime.host()` or `Runtime.image()`),
+ * `STEP_ERROR_NAME_EMPTY` / `STEP_ERROR_NAME_DUPLICATE`,
+ * `STEP_RETRY_INVALID` / `STEP_RETRY_ERROR_UNKNOWN`,
+ * `STEP_CONCURRENCY_INVALID` / `STEP_CONCURRENCY_GROUP_DUPLICATE`,
+ * `STEP_LOGS_INVALID`, `STEP_REPO_INVALID` /
+ * `STEP_REPO_BASE_BRANCH_INVALID`, `STEP_FILES_GRANT_MISSING`,
+ * `STEP_CONNECTOR_INVALID` (and the mounted connector's own `CONNECTOR_*`
+ * codes), `ENV_SECRET_STATIC` / `ENV_HEADER_ONLY` for `environment.vars`,
+ * and the `ENVIRONMENT_*` codes for a misused `environment`.
  */
 export function defineCodeStep<
   TInput extends ZodType = ZodType,

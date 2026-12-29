@@ -1,4 +1,4 @@
-import type { GitHost } from "@scarn/sdk/git-url";
+import type { GitHost } from "@scarn/shared-core/git-url";
 import type { IssueTrackerInput } from "@scarn/core/projects/project/contracts/project-setup-contracts";
 import type { VerifiedCredential } from "@/components/integrations/token-credential-form";
 

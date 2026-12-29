@@ -11,10 +11,7 @@ import {
   createPromptTemplateContext,
   type PromptTemplateContext,
 } from "./prompt-template";
-import {
-  stepHealthChecksInputSchema,
-  type StepHealthChecksInput,
-} from "../health-checks";
+import type { CliHealthCheck, ToolHealthCheck } from "../generated/types.gen";
 import type { EnvRecord, PromptEnvContext } from "./env";
 import {
   compileEnvironment,
@@ -63,6 +60,13 @@ export type {
   StepRetryEntry,
   StepTurns,
 } from "./step-definition-spec";
+
+/** One `defineStep({ healthChecks })` entry: a `cli` check or a non-MCP `tool` check. */
+export type StepHealthCheckInput =
+  Omit<ToolHealthCheck, "mcp"> | CliHealthCheck;
+
+/** The value of `defineStep({ healthChecks })`. */
+export type StepHealthChecksInput = StepHealthCheckInput[];
 
 // Forces TS to eagerly resolve a computed object type (mapped type,
 // conditional, or generic alias application) into its final resolved shape
@@ -211,20 +215,13 @@ function assertStepMcpInput(config: {
   healthChecks?: StepHealthChecksInput | null;
 }): void {
   assertNoLegacyMcpFields(config);
-  if (config.healthChecks == null) return;
-  const parsed = stepHealthChecksInputSchema.safeParse(config.healthChecks);
-  if (parsed.success) return;
-  const issues = parsed.error.issues
-    .map((issue) =>
-      issue.path.length > 0
-        ? `${issue.path.map(String).join(".")}: ${issue.message}`
-        : issue.message,
-    )
-    .join("; ");
-  throw new AuthoringError(
-    "STEP_HEALTH_CHECKS_UNSUPPORTED",
-    `Step "${config.key}" healthChecks: ${issues}. MCP health checks are declared on the connector with defineConnector({ healthChecks }).`,
-  );
+  (config.healthChecks ?? []).forEach((check, index) => {
+    if (!("mcp" in check)) return;
+    throw new AuthoringError(
+      "STEP_HEALTH_CHECKS_UNSUPPORTED",
+      `Step "${config.key}" healthChecks: check #${String(index + 1)} sets mcp, but MCP health checks are declared on the connector with defineConnector({ healthChecks }).`,
+    );
+  });
 }
 
 /** The spec's `saveOutputs` field, omitted when the step has none. */
@@ -237,6 +234,48 @@ export function saveOutputsField(
   return saveOutputs.length > 0 ? { saveOutputs } : {};
 }
 
+/**
+ * Defines an agent step: a prompt the worker's agent runs, with typed input
+ * and result schemas. Returns a callable step handle: a pipeline or
+ * automation calls it with its input (`triage({ ticket })`), and push
+ * publishes it. Use `defineCodeStep` for a step that runs a function instead.
+ *
+ * The prompt, environment and `repo` callbacks run once, here, against
+ * placeholders. Format checks (key syntax, cron, devcontainer paths, …) run
+ * on the server at push; this only throws for misuse of the builder.
+ *
+ * @example
+ * ```ts
+ * import { defineStep, Env } from "@scarn/sdk";
+ * import { z } from "zod";
+ *
+ * export const triage = defineStep({
+ *   key: "triage",
+ *   name: "Triage",
+ *   input: z.object({ ticket: z.string() }),
+ *   result: z.object({ severity: z.enum(["low", "high"]) }),
+ *   errors: ["NoAccess"],
+ *   environment: { vars: { BASE_URL: Env.inherit() } },
+ *   agentPrompt: ({ input, env }) =>
+ *     `Triage ${input.ticket} against ${env.BASE_URL} and rate its severity.`,
+ * });
+ * ```
+ *
+ * @throws {AuthoringError} When the config misuses the builder. Codes
+ * include `STEP_FIELD_UNSUPPORTED` (`mcpServers`/`mcps`),
+ * `STEP_HEALTH_CHECKS_UNSUPPORTED` (an `mcp` health check),
+ * `STEP_GRANT_UNSUPPORTED` (a code-step-only grant), `STEP_GRANT_DUPLICATE`,
+ * `STEP_TURNS_REQUIRED` / `STEP_TURNS_INVALID`, `STEP_ERROR_NAME_EMPTY` /
+ * `STEP_ERROR_NAME_DUPLICATE`, `STEP_RETRY_INVALID` /
+ * `STEP_RETRY_ERROR_UNKNOWN`, `STEP_CONCURRENCY_INVALID` /
+ * `STEP_CONCURRENCY_GROUP_DUPLICATE`, `STEP_REPO_INVALID` /
+ * `STEP_REPO_BASE_BRANCH_INVALID`, `STEP_FILES_GRANT_MISSING`,
+ * `STEP_CONNECTOR_INVALID` / `STEP_CONNECTOR_BASIC_UNSUPPORTED` (and the
+ * mounted connector's own `CONNECTOR_*` codes), `ENV_SECRET_STATIC` /
+ * `ENV_HEADER_ONLY` for `environment.vars`, and the `ENVIRONMENT_*` codes
+ * for a misused `environment` (a `branch`, setup vars on `Runtime.host()`,
+ * a handle with required inputs left unbound).
+ */
 export function defineStep<
   TInput extends ZodType = ZodType,
   TResult extends ZodType = ZodType,

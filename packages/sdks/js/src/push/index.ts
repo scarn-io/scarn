@@ -1,8 +1,8 @@
 export {
-  PIPELINE_BUILDER_DIR,
   collectDefinitionsFromDirectory,
   collectDefinitionsFromDirectoryTolerant,
 } from "./collect-definitions";
+export { PIPELINE_BUILDER_DIR } from "./pipeline-builder-dir";
 export type {
   BrokenPipeline,
   CollectedDefinitions,

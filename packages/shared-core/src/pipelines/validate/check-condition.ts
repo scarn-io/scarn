@@ -5,11 +5,11 @@
 import {
   jsonPointer,
   type ComputedSource,
-  type Condition,
+  type ConditionDocument,
   COMPUTED_FUNCTIONS,
   LIST_OPERATORS,
   ORDERING_OPERATORS,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 import { splitPath } from "../references/parse";
 import { report, type ReportContext, type Site } from "./context";
 import type { Segment } from "./graph";
@@ -192,7 +192,7 @@ function checkConditionIn(
   ctx: ConditionContext,
   site: Site,
   scope: Scope,
-  condition: Condition,
+  condition: ConditionDocument,
   pointer: Segment[],
 ): void {
   if (condition.all !== undefined || condition.any !== undefined) {
@@ -282,7 +282,7 @@ function checkConditionIn(
 export function checkCondition(
   ctx: ConditionContext,
   site: Site,
-  condition: Condition,
+  condition: ConditionDocument,
   pointer: Segment[],
 ): void {
   checkConditionIn(ctx, site, {}, condition, pointer);

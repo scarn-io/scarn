@@ -1,4 +1,4 @@
-import type { StepCatalog } from "@scarn/sdk/contracts/pipeline-document";
+import type { StepCatalog } from "@scarn/shared-core/pipelines";
 import { obj } from "./fixture-schema";
 
 const reviewResult = obj("ReviewResult", {

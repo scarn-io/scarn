@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readWorkItemChanges } from "@scarn/sdk/contracts/work-item-changes";
+import { readWorkItemChanges } from "../task-files/work-item-changes-file";
 import {
   grant,
   workItemTestWorkspace,

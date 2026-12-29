@@ -3,7 +3,7 @@
 import {
   automationDocumentSchema,
   type AutomationDocument,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 
 export type AutomationGraphInput = {
   key: string;

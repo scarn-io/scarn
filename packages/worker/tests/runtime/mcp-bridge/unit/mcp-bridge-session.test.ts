@@ -15,7 +15,7 @@ import {
   type McpBridgeSession,
 } from "../../../../src/runtime/mcp-bridge/infra";
 import { HOST_GATEWAY_RUN_ARGS } from "../../../../src/runtime/runtime-service/infra/devcontainer-mount-injection";
-import type { ResolvedOpenCodeMcpServerConfig } from "../../../../src/common/contracts/opencode-mcp";
+import type { ResolvedOpenCodeMcpServerConfig } from "@scarn/shared-core/steps";
 import type { McpToolCallPlacement } from "../../../../src/work/task-run/application/mcp-tool-caller";
 import {
   createFakePool,

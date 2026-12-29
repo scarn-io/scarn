@@ -13,6 +13,7 @@ import {
   type CapturedRequest,
   viaGlobalFetch,
 } from "./push-from-directory-fixtures";
+import { isWrite } from "./push-from-directory-validate-mock";
 
 const AUTOMATION_DOCUMENT = {
   kind: "automation",
@@ -26,7 +27,7 @@ const AUTOMATION_DOCUMENT = {
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
 const writes = (captured: readonly CapturedRequest[]) =>
-  captured.filter((r) => r.method !== "GET" && !r.url.endsWith("/connectors"));
+  captured.filter((r) => isWrite(r) && !r.url.endsWith("/connectors"));
 
 const git = (dir: string, ...args: string[]) =>
   execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();

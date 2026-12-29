@@ -227,10 +227,10 @@ describe("automation types", () => {
     });
   });
 
-  test("slack.mention: r.event.slack and r.event.payload refs, step, pipeline or skip targets", () => {
+  test("integrations.slack.mention: r.event.slack and r.event.payload refs, step, pipeline or skip targets", () => {
     const rule = onEvent({
       key: "answer-mentions",
-      event: "slack.mention",
+      event: "integrations.slack.mention",
       routes: [
         {
           when: (r) => {
@@ -277,14 +277,14 @@ describe("automation types", () => {
         key: "w",
         scope: "workItem",
         rules: [
-          // @ts-expect-error slack.mention is a project event
-          onEvent({ key: "m", event: "slack.mention", to: skip }),
+          // @ts-expect-error a Slack mention is a project event
+          onEvent({ key: "m", event: "integrations.slack.mention", to: skip }),
         ],
       });
-      onEvent({ key: "m", event: "slack.mention", to: plan });
+      onEvent({ key: "m", event: "integrations.slack.mention", to: plan });
       onEvent({
         key: "m",
-        event: "slack.mention",
+        event: "integrations.slack.mention",
         to: (r) => research({ question: r.event.slack.text }),
       });
       onEvent({
@@ -299,24 +299,24 @@ describe("automation types", () => {
         },
         to: skip,
       });
-      // @ts-expect-error a slack.mention rule has no r.mention
-      onEvent({ key: "m", event: "slack.mention", to: (r) => research({ question: r.mention.text }) });
-      // @ts-expect-error a slack.mention rule can't attach
-      onEvent({ key: "m", event: "slack.mention", to: attach(wayfinder) });
+      // @ts-expect-error a Slack mention rule has no r.mention
+      onEvent({ key: "m", event: "integrations.slack.mention", to: (r) => research({ question: r.mention.text }) });
+      // @ts-expect-error a Slack mention rule can't attach
+      onEvent({ key: "m", event: "integrations.slack.mention", to: attach(wayfinder) });
       onEvent({
         key: "m",
-        event: "slack.mention",
-        // @ts-expect-error a slack.mention rule is about no work item
+        event: "integrations.slack.mention",
+        // @ts-expect-error a Slack mention rule is about no work item
         to: (r) => investigate({ ticket: "x", summary: "y" }).on(r.workItem),
       });
       onEvent({
         key: "m",
-        event: "slack.mention",
-        // @ts-expect-error a slack.mention rule has no schedule
+        event: "integrations.slack.mention",
+        // @ts-expect-error a Slack mention rule has no schedule
         routes: [{ when: (r) => equal(r.schedule.key, "x"), to: triage }],
       });
       // @ts-expect-error only a schedule rule takes cron
-      onEvent({ key: "m", event: "slack.mention", cron: "@daily", to: skip });
+      onEvent({ key: "m", event: "integrations.slack.mention", cron: "@daily", to: skip });
       onEvent({
         key: "nightly",
         event: "schedule",

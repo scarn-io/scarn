@@ -6,6 +6,7 @@
  * `PipelineBuildError` when anything is wrong.
  */
 import { TAG } from "../brands";
+import { withHidden } from "../typed-values";
 import { toJSONSchema, type $ZodType } from "zod/v4/core";
 import { pipelineCall, pipelineOn } from "../automations/targets";
 import type {
@@ -13,15 +14,10 @@ import type {
   EventWorkItem,
   PipelineCall,
 } from "../automations/types";
-import type {
-  AutomationScope,
-  AutomationSubject,
-} from "../contracts/automation-document";
-import type {
-  JsonSchemaObject,
-  PipelineDocument,
-  StepCatalog,
-} from "../contracts/pipeline-document";
+import type { AutomationScope, AutomationSubject } from "../automations/events";
+import type { JsonSchemaObject } from "../json";
+import type { PipelineDocument } from "../generated/types.gen";
+import type { StepCatalog } from "./step-contract";
 import { compileTransition, wireChain } from "./compile-chain";
 import {
   checkDecisionActions,
@@ -39,14 +35,14 @@ import { captureSite, type SourceSite } from "./source";
 import type { CallArgs, FlowChain, PipelineRun, Target } from "./types";
 
 /** A zod schema, typed by its output. */
-interface Schema<T> {
+type Schema<T> = {
   readonly _output: T;
-}
+};
 
-export interface PipelineConfig<
+export type PipelineConfig<
   I = Record<never, never>,
   O = Record<string, unknown>,
-> {
+> = {
   key: string;
   title?: string;
   /**
@@ -64,10 +60,10 @@ export interface PipelineConfig<
   start: Target | ((run: PipelineRun<I>) => Target);
   /** The chains, or a callback receiving the run, so chain callbacks can read `run.input`. */
   flow: readonly FlowChain[] | ((run: PipelineRun<I>) => readonly FlowChain[]);
-}
+};
 
 /** What `definePipeline` returns: the compiled document and what the build needs. */
-export interface PipelineDefinition {
+export type PipelineDefinition = {
   readonly [TAG]: "pipeline_document";
   readonly key: string;
   readonly document: PipelineDocument;
@@ -89,7 +85,7 @@ export interface PipelineDefinition {
   on(
     workItem: EventWorkItem<AutomationSubject>,
   ): AutomationTarget<AutomationScope>;
-}
+};
 
 export declare const barePipelineBrand: unique symbol;
 
@@ -127,7 +123,7 @@ function nodeJson(placed: PlacedNode): Record<string, unknown> {
     if (def.error !== undefined) head["error"] = def.error;
     if (def.cause !== undefined) head["cause"] = def.cause;
   }
-  for (const [key, value] of Object.entries(settings)) {
+  for (const [key, value] of Object.entries<unknown>(settings)) {
     if (key !== "title" && key !== "conversation" && value !== undefined) {
       head[key] = value;
     }
@@ -249,14 +245,57 @@ function compile<I, O>(
     steps: stepCatalog(state),
     warnings,
   } as const);
-  Object.defineProperties(definition, {
-    on: { value: pipelineOn(config.key, undefined), enumerable: false },
-    localSteps: { value: localStepSources(state), enumerable: false },
-  });
-  return definition as unknown as PipelineDefinition;
+  return withHidden(definition, {
+    on: pipelineOn(config.key, undefined),
+    localSteps: localStepSources(state),
+  }) satisfies PipelineDefinition;
 }
 
-/** Compiles a pipeline to its JSON document. Throws `PipelineBuildError`. */
+/**
+ * Compiles a pipeline to its JSON document. Runs `start` and `flow` once,
+ * with placeholders for the run's values, and returns the definition: the
+ * document push uploads, callable with the pipeline's input so an automation
+ * rule can start it. Export it from a file under `.scarn/pipeline-builder`.
+ *
+ * The document's format (node ids, condition shapes, …) is checked by the
+ * server at push; this only reports what the TS source alone can show.
+ *
+ * @example
+ * ```ts
+ * import { defineStep } from "@scarn/sdk";
+ * import { definePipeline, equal, fail, succeed } from "@scarn/sdk/pipelines";
+ * import { z } from "zod";
+ *
+ * const triage = defineStep({
+ *   key: "triage",
+ *   name: "Triage",
+ *   input: z.object({ ticket: z.string() }),
+ *   result: z.object({ actionable: z.boolean() }),
+ *   agentPrompt: ({ input }) => `Is ${input.ticket} actionable?`,
+ * });
+ * const done = succeed("done");
+ * const dropped = fail("dropped", { error: "NotActionable" });
+ *
+ * export default definePipeline({
+ *   key: "triage-ticket",
+ *   input: z.object({ ticket: z.string() }),
+ *   start: (run) => triage({ ticket: run.input.ticket }),
+ *   flow: [
+ *     triage.next({
+ *       routes: [{ when: (r) => equal(r.result.actionable, true), to: done }],
+ *       otherwise: dropped,
+ *     }),
+ *   ],
+ * });
+ * ```
+ *
+ * @throws {PipelineBuildError} When the pipeline can't be compiled. Its
+ * `issues` lists every problem found, each with its TS source site and JSON
+ * pointer: an `AuthoringError` thrown while compiling a node (a coerced
+ * placeholder, a step call with bad args, …) becomes one issue, as do
+ * unreachable nodes, a `flow` entry that isn't a finished chain, and unused
+ * reads.
+ */
 export function definePipeline<I = NoKeys, O = Record<string, unknown>>(
   config: PipelineConfig<I, O>,
 ): Pipeline<I> {

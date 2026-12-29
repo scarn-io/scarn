@@ -1,4 +1,4 @@
-import { MANAGED_CONNECTION_LOOPBACK_CALLBACK_PATH } from "@scarn/sdk/managed-connections";
+import { MANAGED_CONNECTION_LOOPBACK_CALLBACK_PATH } from "@scarn/shared-core/connections";
 import { CliError } from "./cli-error";
 import { confirmAction } from "./confirm-action";
 import type {

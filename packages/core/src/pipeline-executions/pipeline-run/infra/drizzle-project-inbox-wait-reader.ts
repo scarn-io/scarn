@@ -11,7 +11,7 @@ import {
   pipelineRuns,
   workItems,
 } from "@scarn/core/lib/db/schema";
-import type { DecisionBody } from "@scarn/sdk/contracts/pipeline-document";
+import type { DecisionBody } from "@scarn/shared-core/pipelines";
 import type {
   ProjectInboxWaitReader,
   ProjectInboxWaitRecord,

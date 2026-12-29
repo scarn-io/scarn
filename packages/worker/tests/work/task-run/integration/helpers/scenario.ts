@@ -1,10 +1,12 @@
 import {
   resolveRepoConfig,
   type RepoConfigInput,
-} from "@scarn/sdk/repo-config";
+} from "@scarn/shared-core/steps";
 import type { UuidV7 } from "../../../../../src/common/contracts/uuid-v7";
-import type { ManagedRuntimeId } from "@scarn/sdk/managed-runtimes";
-import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
+import type {
+  ManagedRuntimeId,
+  ResolvedEnvironmentRef,
+} from "@scarn/shared-core/environment";
 import type { TaskRunWorkerContextContract } from "../../../../../src/work/task-run/contracts/task-run-contracts";
 
 /**

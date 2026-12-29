@@ -4,10 +4,10 @@ import { execFileSync } from "node:child_process";
  * The git commit and branch a push was made from. The server records them on
  * each version the push creates; either may be missing.
  */
-export interface PushGitInfo {
+export type PushGitInfo = {
   commit?: string | undefined;
   branch?: string | undefined;
-}
+};
 
 const COMMIT = /^[0-9a-f]{7,64}$/i;
 

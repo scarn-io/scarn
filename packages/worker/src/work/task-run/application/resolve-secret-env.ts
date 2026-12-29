@@ -1,4 +1,4 @@
-import type { EnvVarSpec } from "@scarn/sdk/env-vars";
+import type { EnvVarSpec } from "@scarn/shared-core/environment";
 
 /**
  * Resolves the project secrets an environment's `secret` vars name (plan

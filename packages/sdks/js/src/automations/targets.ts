@@ -6,7 +6,9 @@
  * import cycle.
  */
 import { TAG } from "../brands";
-import type { AutomationSubject } from "../contracts/automation-document";
+import { brand } from "../typed-values";
+import type { AutomationTarget } from "./types";
+import type { AutomationScope, AutomationSubject } from "./events";
 import { AuthoringError } from "../pipelines/errors";
 import type { RawArgs, TargetData } from "../pipelines/model";
 import { captureSite, type SourceSite } from "../pipelines/source";
@@ -33,10 +35,12 @@ export type AutomationTargetData =
 
 const targets = new WeakMap<object, AutomationTargetData>();
 
-export function registerAutomationTarget(data: AutomationTargetData): object {
+export function registerAutomationTarget(
+  data: AutomationTargetData,
+): AutomationTarget<AutomationScope> {
   const value = Object.freeze({ [TAG]: "automation_target", kind: data.kind });
   targets.set(value, data);
-  return value;
+  return brand<AutomationTarget<AutomationScope>>(value);
 }
 
 export function automationTargetOf(
@@ -88,7 +92,7 @@ export function stepOn(target: TargetData): (subject: object) => object {
 export function pipelineOn(
   pipeline: string,
   args: RawArgs | undefined,
-): (subject: object) => object {
+): (subject: object) => AutomationTarget<AutomationScope> {
   return (subject: object) =>
     registerAutomationTarget({
       kind: "pipeline",

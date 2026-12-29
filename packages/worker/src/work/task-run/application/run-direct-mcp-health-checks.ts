@@ -14,7 +14,7 @@
  * Only `tool` checks with `mcp` set can reach here; validation rejects any
  * other check on a step without an agent, so one is an internal error.
  */
-import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import type { AnyJsonObject } from "../../../common/contracts/json";
 import type { McpConnectionPool } from "./mcp-connection-pool";
 import type { McpContentBlock, McpToolCallOutcome } from "./mcp-tool-caller";

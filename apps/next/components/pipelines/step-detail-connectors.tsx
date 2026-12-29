@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import NextLink from "next/link";
+import type { ManagedConnectionContract } from "@scarn/api/frontend-contracts";
 import type {
   HealthChecks,
-  ManagedConnectionContract,
   OpenCodeMcpServers,
-} from "@scarn/api/frontend-contracts";
+} from "@scarn/shared-core/steps";
 import { Chip, Link, Paper, Stack, Typography } from "@mui/material";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { useProjectPath } from "@/components/project-route-context";

@@ -1,15 +1,15 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Info as ToolInfo } from "@opencode/plugin/promise/tool";
+import { buildGrantRequestPath } from "../task-files/grant-request-file";
 import {
-  buildGrantRequestPath,
   filesGrantSchema,
   grantRequestSchema,
   grantSchema,
   repoWriteGrantSchema,
   type GrantRequest,
   type RequestedGrant,
-} from "@scarn/sdk/contracts/grant-request";
+} from "@scarn/shared-core/task-files";
 import { filesGrantsCover } from "@scarn/sdk/steps/files-limits";
 import { grantSentence } from "@scarn/sdk/steps/work-item-features";
 import {

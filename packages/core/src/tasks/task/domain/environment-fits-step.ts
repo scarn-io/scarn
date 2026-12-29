@@ -1,8 +1,8 @@
 import {
   describeBaseBranchEnvProblem,
   findBaseBranchEnvProblems,
-} from "@scarn/sdk/repo-config";
-import type { EnvironmentContent } from "@scarn/core/common/contracts/environment";
+} from "@scarn/shared-core/steps";
+import type { StoredEnvironmentContent } from "@scarn/core/pipeline-definitions/environment/contracts/environment-content-stored";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import {
@@ -42,7 +42,7 @@ export const environmentFitsStep = ({
   stepInputSchemaJson,
 }: {
   name: string;
-  content: EnvironmentContent;
+  content: StoredEnvironmentContent;
   stepKind: TaskKind;
   stepConfig: Pick<TaskExecutionConfigContent, "git" | "mcp"> | null;
   bindings?: Readonly<Record<string, string>>;

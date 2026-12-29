@@ -2,7 +2,7 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 import type { SlackInstallationEntity } from "@scarn/core/integrations/slack-installation/domain/slack-installation-entity";
 import type { SlackEventContext } from "@scarn/core/pipeline-definitions/automation/application/automation-event-context";
-import type { JsonValue } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonValue } from "@scarn/shared-core/pipelines";
 import {
   completionOfDispatches,
   dispatchIntegrationRules,

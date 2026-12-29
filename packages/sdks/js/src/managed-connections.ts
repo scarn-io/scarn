@@ -1,8 +1,10 @@
 /**
- * Managed MCP connection names and MCP resource URL normalization. A step's
- * MCP server with `auth: { connection }` names one of the project's managed
- * connections; the connection owns the resource the server must point at,
- * and the server checks the step's URL against it.
+ * The SDK's internal copy of the managed connection name format and MCP
+ * resource URL normalization (it can't import shared-core, where they live
+ * in `src/connections/managed-connections.ts`). The SDK's authoring checks
+ * report early what the server checks at push.
+ * `packages/shared-core/tests/connections/sdk-copies.test.ts` runs each copy
+ * next to its original.
  */
 import { z } from "zod";
 
@@ -34,13 +36,3 @@ export function normalizeMcpResourceUrl(url: string): string | null {
   const pathname = parsed.pathname.replace(/\/+$/u, "");
   return `${parsed.protocol}//${parsed.host}${pathname}`;
 }
-
-/** The path the CLI's loopback listener catches a managed connection's sign-in redirect on. */
-export const MANAGED_CONNECTION_LOOPBACK_CALLBACK_PATH = "/callback";
-
-/**
- * The port the CLI catches a sign-in on when the authorization server won't
- * let a loopback redirect's port vary (RFC 8252 §7.3). Unassigned in the IANA
- * registry and below the Linux and macOS ephemeral ranges.
- */
-export const MANAGED_CONNECTION_LOOPBACK_FALLBACK_PORT = 28418;

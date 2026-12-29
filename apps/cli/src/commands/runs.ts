@@ -11,7 +11,7 @@ import {
   type RunReadClient,
 } from "@scarn/shared-core";
 import { resolveScarnBaseUrl } from "@scarn/worker";
-import { connectApi, type AuthenticatedApi } from "../lib/cli-api-client";
+import { connectApi } from "../lib/cli-api-client";
 import { CliError } from "../lib/cli-error";
 import { withReporter } from "../lib/command-output";
 import {
@@ -37,6 +37,7 @@ import {
   withRunActionCommands,
   type RunActionDependencies,
 } from "./runs-actions";
+import { clientView } from "../lib/api-client-views";
 
 /**
  * `scarn runs list`, `scarn runs get` and `scarn runs thread`: find pipeline
@@ -59,23 +60,15 @@ export interface RunReadDependencies {
   resolveRef(ref: string, args: ProjectArguments): Promise<ResolvedWorkItemRef>;
 }
 
-/**
- * The generated `ScarnClient` types every nullable field as `unknown`, so it
- * matches {@link RunReadClient} at runtime but not structurally; this
- * is the one place it is asserted.
- */
-const asReadClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as RunReadClient;
-
 export const realRunReadDependencies: RunReadDependencies = {
   async connect(args) {
     const api = await connectApi(resolveScarnBaseUrl(args.baseUrl));
-    return { client: asReadClient(api.client) };
+    return { client: clientView<RunReadClient>(api.client) };
   },
   async connectProject(args) {
     const api = await connectProject(args, PROJECT_ACTIONS.inspect);
     return {
-      client: asReadClient(api.client),
+      client: clientView<RunReadClient>(api.client),
       projectId: api.projectId,
     };
   },

@@ -1,6 +1,6 @@
 import type { TaskReadClient } from "@scarn/shared-core";
 import { resolveScarnBaseUrl } from "@scarn/worker";
-import { connectApi, type AuthenticatedApi } from "./cli-api-client";
+import { connectApi } from "./cli-api-client";
 import { connectProject, type ProjectArguments } from "./connect-project";
 import { PROJECT_ACTIONS } from "./resolve-project-ref";
 import {
@@ -8,6 +8,7 @@ import {
   resolveWorkItemRef,
   type ResolvedWorkItemRef,
 } from "./resolve-work-item-ref";
+import { clientView } from "./api-client-views";
 
 /**
  * How `scarn tasks` and `scarn task-runs` reach the API; tests pass fakes.
@@ -25,23 +26,15 @@ export interface TaskReadDependencies {
   resolveRef(ref: string, args: ProjectArguments): Promise<ResolvedWorkItemRef>;
 }
 
-/**
- * The generated `ScarnClient` types every nullable field as `unknown`, so it
- * matches {@link TaskReadClient} at runtime but not structurally; this is
- * the one place it is asserted.
- */
-const asReadClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as TaskReadClient;
-
 export const realTaskReadDependencies: TaskReadDependencies = {
   async connect(args) {
     const api = await connectApi(resolveScarnBaseUrl(args.baseUrl));
-    return { client: asReadClient(api.client) };
+    return { client: clientView<TaskReadClient>(api.client) };
   },
   async connectProject(args) {
     const api = await connectProject(args, PROJECT_ACTIONS.inspect);
     return {
-      client: asReadClient(api.client),
+      client: clientView<TaskReadClient>(api.client),
       projectId: api.projectId,
     };
   },

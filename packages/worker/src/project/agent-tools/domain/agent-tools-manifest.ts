@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { ManagedConnectionName } from "@scarn/sdk/managed-connections";
+import type { ManagedConnectionName } from "@scarn/shared-core/connections";
 import type { AnyJsonObject } from "../../../common/contracts/json";
 import type {
   DiscoveredAgentTools,

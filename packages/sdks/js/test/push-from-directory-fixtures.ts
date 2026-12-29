@@ -1,5 +1,10 @@
 /** The mock server and builder-directory fixtures shared by the push tests. */
 
+import {
+  validateResponse,
+  type DefinitionIssue,
+} from "./push-from-directory-validate-mock";
+
 export const AUTHORED_ENVIRONMENTS_JS = `
 import { defineStep, Runtime } from ${JSON.stringify(new URL("../src/steps/index.ts", import.meta.url).href)};
 export const first = defineStep({
@@ -134,6 +139,8 @@ export function makeMockFetch(
     serverConnectors?: readonly string[];
     /** Answer the connectors route with 404, like a server without it. */
     connectorsRouteMissing?: boolean;
+    /** Issues the validate route reports on top of its unknown-environment check. */
+    validateIssues?: readonly DefinitionIssue[];
   } = {},
 ): typeof globalThis.fetch {
   const upsertedSteps: Array<{ id: string; key: string; version: number }> = [];
@@ -182,6 +189,8 @@ export function makeMockFetch(
     captured.push(req);
     const path = new URL(req.url).pathname;
 
+    const validated = validateResponse(req, environments, options);
+    if (validated !== undefined) return validated;
     if (req.method === "GET" && path === "/api/step-definitions") {
       return json(upsertedSteps);
     }
@@ -375,8 +384,7 @@ function concurrencyGroupResponse(
 }
 
 const CONCURRENCY_GROUPS_ENTRY = JSON.stringify(
-  new URL("../src/concurrency-groups/index.ts", import.meta.url)
-    .href,
+  new URL("../src/concurrency-groups/index.ts", import.meta.url).href,
 );
 
 /** An exported group, re-exported under a second name. */

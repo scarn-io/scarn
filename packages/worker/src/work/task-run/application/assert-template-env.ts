@@ -1,5 +1,8 @@
-import type { ResolvedEnvironment } from "@scarn/sdk/environment";
-import { isMaskedEnvVar, type EnvVarSpec } from "@scarn/sdk/env-vars";
+import {
+  isMaskedEnvVar,
+  type EnvVarSpec,
+  type ResolvedEnvironment,
+} from "@scarn/shared-core/environment";
 import { MissingStepEnvError } from "./resolve-step-env";
 
 /**

@@ -15,7 +15,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import type { RepoOnPushFailure } from "@scarn/sdk/repo-config";
+import type { RepoOnPushFailure } from "@scarn/shared-core/steps";
 import { GitCliCommitPushService } from "../../../../src/runtime/runtime-service/infra/git-cli-commit-push-service";
 import { RepoBranchInvalidError } from "../../../../src/work/task-run/application/repo-branch-invalid-error";
 import type { BaseBranchSource } from "../../../../src/work/task-run/contracts/environment-diagnostics";

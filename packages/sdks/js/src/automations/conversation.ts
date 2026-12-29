@@ -1,9 +1,6 @@
 /** Conversation keys for integration rules, including explicit string concatenation. */
 import { TAG } from "../brands";
-import {
-  isIntegrationEvent,
-  type AutomationEvent,
-} from "../contracts/automation-document";
+import { isIntegrationEvent, type AutomationEvent } from "./events";
 import { compileArg } from "../pipelines/compile-args";
 import {
   attempt,
@@ -16,10 +13,10 @@ import type { Ref } from "../pipelines/ref-types";
 import { refData, withOwners } from "../pipelines/refs";
 import type { SourceSite } from "../pipelines/source";
 
-export interface ConversationConcat {
+export type ConversationConcat = {
   readonly [TAG]: "conversation_concat";
   readonly parts: readonly (string | Ref<string | null>)[];
-}
+};
 
 /** Concatenates literal text and string references into a conversation key. */
 export function concat(

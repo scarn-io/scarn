@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  buildGraph,
   pipelineDocumentSchema,
   REPLY_RESULT_SCHEMA,
   WAIT_ERRORS,
-} from "@scarn/sdk/contracts/pipeline-document";
-import { buildGraph } from "../../src/pipelines";
+} from "@scarn/shared-core/pipelines";
 import { bugPipeline, bugSteps, clone, type Doc } from "./fixtures";
 import { decisionPipeline, decisionSteps } from "./fixtures-decision";
 import { obj } from "./fixture-schema";

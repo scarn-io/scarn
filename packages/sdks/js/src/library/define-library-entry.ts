@@ -10,10 +10,10 @@
 import { TAG } from "../brands";
 import type { z } from "zod";
 import type { AutomationDefinition } from "../automations/types";
-import type { StepCatalog } from "../contracts/pipeline-document";
+import type { StepCatalog } from "../pipelines/step-contract";
 import type { StepDefinitionSpec } from "../steps/define-step";
 import type { PipelineDefinition } from "../pipelines/define-pipeline";
-import { stepHasSideEffects } from "../contracts/pipeline-document";
+import { stepHasSideEffects } from "../pipelines/step-contract";
 import { AuthoringError } from "../pipelines/errors";
 
 /** Base keys and step keys: lowercase letters, digits and `-`. */

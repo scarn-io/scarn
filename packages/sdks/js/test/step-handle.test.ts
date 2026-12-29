@@ -405,15 +405,17 @@ export const shout = defineCodeStep({
       if (input.method === "PUT" && !connectors) {
         bodies.push((await input.clone().json()) as Record<string, unknown>);
       }
-      const answer = connectors
-        ? {
-            published: [],
-            created: [],
-            unchanged: [],
-            orphaned: [],
-            reconnectRequired: [],
-          }
-        : { id: "x" };
+      const answer = input.url.endsWith("/definitions/validate")
+        ? { valid: true, issues: [] }
+        : connectors
+          ? {
+              published: [],
+              created: [],
+              unchanged: [],
+              orphaned: [],
+              reconnectRequired: [],
+            }
+          : { id: "x" };
       return new Response(JSON.stringify(answer), {
         status: 200,
         headers: { "Content-Type": "application/json" },

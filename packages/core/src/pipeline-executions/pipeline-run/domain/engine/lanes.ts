@@ -10,7 +10,7 @@ import type {
   JsonValue,
   Otherwise,
   Route,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { contextFor, descendantsOf, enclosingGroups } from "./chain";
 import { enterNode } from "./enter";
 import { closeVisits, failLaneOrRun, finishRun } from "./failure";

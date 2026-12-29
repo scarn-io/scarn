@@ -10,7 +10,7 @@ import {
   realActionIo,
   type ActionIo,
 } from "../lib/action-support";
-import { connectApi, type AuthenticatedApi } from "../lib/cli-api-client";
+import { connectApi } from "../lib/cli-api-client";
 import { withReporter } from "../lib/command-output";
 import {
   withProjectOptions,
@@ -23,6 +23,7 @@ import {
   resolveWorkItemRef,
   type ResolvedWorkItemRef,
 } from "../lib/resolve-work-item-ref";
+import { clientView } from "../lib/api-client-views";
 
 /**
  * `scarn work-items comment` and `work-items answer`: the safe actions on a
@@ -39,14 +40,10 @@ export interface WorkItemActionDependencies {
   io: ActionIo;
 }
 
-/** The generated client matches {@link WorkItemActionClient} only at runtime. */
-const asActionClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as WorkItemActionClient;
-
 export const realWorkItemActionDependencies: WorkItemActionDependencies = {
   async connect(args) {
     const api = await connectApi(resolveScarnBaseUrl(args.baseUrl));
-    return { client: asActionClient(api.client) };
+    return { client: clientView<WorkItemActionClient>(api.client) };
   },
   resolveRef: (ref, args) =>
     resolveWorkItemRef(ref, createWorkItemRefPorts(args)),

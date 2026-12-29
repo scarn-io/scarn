@@ -1,8 +1,8 @@
-import type { EnvironmentError } from "@scarn/sdk/environment";
 import {
   readEnvironmentDefinition,
   type EnvironmentDefinition,
-} from "@scarn/sdk/resolve-environment";
+  type EnvironmentError,
+} from "@scarn/shared-core/environment";
 import {
   applyEnvironmentInputs,
   dryRunEnvironmentInputVars,

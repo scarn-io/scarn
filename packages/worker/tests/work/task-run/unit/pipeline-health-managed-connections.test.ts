@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createScarnClient } from "@scarn/sdk";
-import { healthChecksSchema } from "@scarn/sdk/health-checks";
+import { healthChecksSchema } from "@scarn/shared-core/steps";
 import type { HealthCheckStep } from "../../../../src/work/task-run/application/plan-pipeline-health-check-launches";
 import { probeManagedMcpConnections } from "../../../../src/work/task-run/application/probe-managed-mcp-connections";
 import {

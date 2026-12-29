@@ -5,11 +5,11 @@
  */
 import type {
   Catch,
-  Condition,
+  ConditionDocument,
   Otherwise,
   Route,
   RouteKind,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 
 const MAX_LABEL_LENGTH = 48;
 
@@ -28,7 +28,7 @@ function truncate(text: string): string {
     : text;
 }
 
-function describeLeft(condition: Condition): string {
+function describeLeft(condition: ConditionDocument): string {
   if (condition.path !== undefined) return condition.path;
   for (const fn of ["sum", "avg", "min", "max", "count"] as const) {
     const source = condition[fn];
@@ -39,14 +39,14 @@ function describeLeft(condition: Condition): string {
   return "?";
 }
 
-function describeRight(condition: Condition): string {
+function describeRight(condition: ConditionDocument): string {
   if (condition.ref !== undefined) return condition.ref;
   if (condition.value !== undefined) return JSON.stringify(condition.value);
   return "";
 }
 
 /** One line summarizing a `when` condition, e.g. `result.score >= 7 and result.ok == true`. */
-export function describeCondition(condition: Condition): string {
+export function describeCondition(condition: ConditionDocument): string {
   if (condition.all) return condition.all.map(describeCondition).join(" and ");
   if (condition.any) return condition.any.map(describeCondition).join(" or ");
   if (condition.not) return `not (${describeCondition(condition.not)})`;

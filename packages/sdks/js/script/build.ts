@@ -4,6 +4,7 @@ import { $ } from "bun";
 import { cp, readdir, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fixDeclarationImports } from "./fix-declaration-imports";
 
 const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 process.chdir(projectRoot);
@@ -68,3 +69,5 @@ for (const entry of await readdir(nestedSrcDir).catch(() => [])) {
 for (const dir of ["packages", "apps", "src"]) {
   await rm(resolve(distDir, dir), { recursive: true, force: true });
 }
+
+await fixDeclarationImports(distDir);

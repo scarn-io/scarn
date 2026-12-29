@@ -18,7 +18,7 @@ import {
   syncAutomationEventRules,
   syncAutomationSchedules,
 } from "@scarn/core/pipeline-definitions/automation/application/automation-schedules";
-import { schedulesOf } from "@scarn/sdk/contracts/automation-document";
+import { schedulesOf } from "@scarn/shared-core/automations";
 import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import { enableAutomation } from "@scarn/core/pipeline-definitions/automation/application/manage-automations";

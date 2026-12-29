@@ -1,7 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
-import { CONNECTORS, defineConnector, Mcp } from "../src/connectors";
-import { summarizeStep } from "../src/contracts/pipeline-document";
+import { defineConnector, Mcp } from "../src/connectors";
 import {
   defineCodeStep,
   defineStep,
@@ -213,15 +212,6 @@ describe("defineCodeStep — connectors", () => {
         fn: () => ({}),
       }),
     ).toThrow(/Step "sync": mcps is not supported\./);
-  });
-});
-
-describe("summarizeStep — connectors", () => {
-  test("a catalog connector mounted under connectors is summarized by id", () => {
-    const spec = agentStep({ connectors: { gh: CONNECTORS.github } });
-    expect(summarizeStep(spec).connectors).toEqual([
-      { id: "github", server: "gh" },
-    ]);
   });
 });
 

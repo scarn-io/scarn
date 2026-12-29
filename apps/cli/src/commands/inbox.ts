@@ -4,7 +4,6 @@ import {
   gatherInbox,
   type InboxReadClient,
 } from "@scarn/shared-core";
-import type { AuthenticatedApi } from "../lib/cli-api-client";
 import { CliError } from "../lib/cli-error";
 import { withReporter } from "../lib/command-output";
 import {
@@ -19,6 +18,7 @@ import {
   type OutputArguments,
 } from "../lib/output";
 import { PROJECT_ACTIONS } from "../lib/resolve-project-ref";
+import { clientView } from "../lib/api-client-views";
 
 /**
  * `scarn inbox`: what waits on the signed-in user in a project — the badge
@@ -39,19 +39,11 @@ export interface InboxDependencies {
   connectProject(args: ProjectArguments): Promise<InboxConnection>;
 }
 
-/**
- * The generated `ScarnClient` types every nullable field as `unknown`, so it
- * matches {@link InboxReadClient} at runtime but not structurally; this is
- * the one place it is asserted.
- */
-const asReadClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as InboxReadClient;
-
 export const realInboxDependencies: InboxDependencies = {
   async connectProject(args) {
     const api = await connectProject(args, PROJECT_ACTIONS.inspect);
     return {
-      client: asReadClient(api.client),
+      client: clientView<InboxReadClient>(api.client),
       projectId: api.projectId,
     };
   },

@@ -19,7 +19,7 @@ import {
   type StartTaskFromStepDefinitionDeps,
 } from "@scarn/core/tasks/task/application/start-task-from-step-definition";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
-import type { AutomationTargetJson } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationTargetJson } from "@scarn/shared-core/automations";
 import type { AutomationEntity } from "../domain/automation-entity";
 import { attachAutomation } from "./attach-automation";
 import {

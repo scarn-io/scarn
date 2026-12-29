@@ -1,10 +1,10 @@
 import { stat } from "node:fs/promises";
 import path from "node:path";
-import { BrokenDevcontainerReferenceError } from "@scarn/sdk/environment";
 import {
+  BrokenDevcontainerReferenceError,
   resolveEnvironmentDefinition,
   type EnvironmentDefinition,
-} from "@scarn/sdk/resolve-environment";
+} from "@scarn/shared-core/environment";
 import type { LaunchedRuntimeOrchestrator } from "../contracts/process-project-work-types";
 import type { TaskKind } from "../contracts/task-run-contracts";
 import {

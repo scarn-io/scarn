@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import type { EnvVarSpec } from "@scarn/sdk/env-vars";
+import type { EnvVarSpec } from "@scarn/shared-core/environment";
 import {
   planDryRunSecretEnv,
   resolveSecretEnv,

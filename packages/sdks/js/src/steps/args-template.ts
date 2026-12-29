@@ -14,9 +14,9 @@
  * their type; tokens inside a longer string interpolate as text, with a
  * missing or null value rendering as `""`.
  */
-import type { JsonValue } from "../contracts/pipeline-document/json";
+import type { JsonValue } from "../json";
 import { AuthoringError } from "../pipelines/errors";
-import type { BaseBranchEnvVar } from "../repo-config";
+import type { BaseBranchEnvVar } from "./base-branch-env";
 import { createPromptInputProxy, promptTokenPathOf } from "./prompt-template";
 
 /** A compiled args template: JSON whose strings may hold `{{input.…}}` / `{{env.X}}` tokens. */
@@ -62,7 +62,7 @@ export function compileArgsTemplate<TInput, TEnv, TArgs>(
   const context = {
     input: createPromptInputProxy(["input"], { onMisuse }),
     env: createPromptInputProxy(["env"], { onMisuse }),
-  } as unknown as ArgsTemplateContext<TInput, TEnv>;
+  } as ArgsTemplateContext<TInput, TEnv>;
 
   const returned: unknown = fn(context);
   const template = toTemplateValue(returned, [], options);

@@ -5,7 +5,7 @@ import {
   BrokenDevcontainerReferenceError,
   EnvironmentInvalidError,
   EnvironmentNotFoundError,
-} from "@scarn/sdk/environment";
+} from "@scarn/shared-core/environment";
 import { buildTaskRunFailurePayload } from "../../../../src/work/task-run/application/build-task-run-failure-payload";
 import { buildRunningMetadata } from "../../../../src/work/task-run/application/process-claimed-task-run-helpers";
 import { markTrackedSessionRunning } from "../../../../src/work/task-run/application/process-claimed-task-run-tracker";

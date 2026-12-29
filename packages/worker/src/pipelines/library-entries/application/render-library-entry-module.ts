@@ -1,7 +1,7 @@
 /**
  * Renders the `.ts` module the studio's Use writes for a library entry, via
- * `@scarn/sdk/render`'s `renderLibrarySetup`. Throws when the options or base
- * key are invalid, or when the entry builds neither a pipeline nor an
+ * `@scarn/shared-core/render`'s `renderLibrarySetup`. Throws when the options
+ * or base key are invalid, or when the entry builds neither a pipeline nor an
  * automation. A setup's module exports both; the build writes both.
  */
 import {
@@ -9,10 +9,10 @@ import {
   libraryEntryRef,
   type LibraryEntry,
 } from "@scarn/sdk/library";
-import { RenderError, renderLibrarySetup } from "@scarn/sdk/render";
+import { RenderError, renderLibrarySetup } from "@scarn/shared-core/render";
 import { libraryBuildKind } from "./list-library-entries";
 
-export { exportNameOf } from "@scarn/sdk/render";
+export { exportNameOf } from "@scarn/shared-core/render";
 
 export type RenderLibraryEntryModuleOptions = {
   /** The CLI version named in the provenance header. */

@@ -14,9 +14,9 @@ import {
   type JsonValue,
   type ComputedFunction,
   type ComputedSource,
-  type Condition,
+  type ConditionDocument,
   COMPUTED_FUNCTIONS,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 import {
   readPath,
   resolveReferenceString,
@@ -253,7 +253,10 @@ function reduceNumbers(
   );
 }
 
-function evaluateIn(condition: Condition, scope: Scope): ConditionOutcome {
+function evaluateIn(
+  condition: ConditionDocument,
+  scope: Scope,
+): ConditionOutcome {
   if (condition.all !== undefined || condition.any !== undefined) {
     const kind = condition.all !== undefined ? "all" : "any";
     const records: ConditionRecord[] = [];
@@ -336,7 +339,7 @@ function evaluateIn(condition: Condition, scope: Scope): ConditionOutcome {
 function evaluateList(
   path: string,
   op: "some" | "every" | "none",
-  where: Condition | undefined,
+  where: ConditionDocument | undefined,
   scope: Scope,
 ): ConditionOutcome {
   const elements = elementsAt(path, scope);
@@ -374,7 +377,7 @@ function evaluateList(
  * reference (which the validator rules out).
  */
 export function evaluateCondition(
-  condition: Condition,
+  condition: ConditionDocument,
   context: ReferenceContext,
 ): ConditionOutcome {
   return evaluateIn(condition, { context });

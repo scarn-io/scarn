@@ -36,7 +36,7 @@ import {
   packageEntrypointSchema,
   packageEntrypointSpecifier,
   type PackageEntrypoint,
-} from "@scarn/sdk/contracts/package-entrypoint";
+} from "@scarn/shared-core/steps";
 import { createUuidV7 } from "../../common/contracts/uuid-v7";
 import {
   createNpmRegistryFetcher,

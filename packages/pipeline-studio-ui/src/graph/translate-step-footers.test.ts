@@ -3,7 +3,7 @@ import type {
   PipelineDocument,
   StepSummary,
   StepSummaryEnvironment,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { CARD_FOOTER_HEIGHT, nodeLayoutSize } from "./studio-graph-visuals";
 import type { StudioNode } from "./studio-graph-types";
 import {

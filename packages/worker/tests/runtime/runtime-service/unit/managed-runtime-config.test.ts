@@ -8,7 +8,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { MANAGED_RUNTIME_IDS } from "@scarn/sdk/managed-runtimes";
+import { MANAGED_RUNTIME_IDS } from "@scarn/shared-core/environment";
 import { PIPELINE_BUILDER_DIR } from "@scarn/sdk/push";
 import { patchDevcontainerEnv } from "../../../../src/work/task-run/infra/local-project-runtime-environment-helpers";
 import { PIPELINE_BUILDER_LOCKFILES } from "../../../../src/runtime/runtime-service/domain/pipeline-builder-lockfiles";

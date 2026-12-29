@@ -16,11 +16,12 @@ import {
   realActionIo,
   type ActionIo,
 } from "../lib/action-support";
-import { connectApi, type AuthenticatedApi } from "../lib/cli-api-client";
+import { connectApi } from "../lib/cli-api-client";
 import { withReporter } from "../lib/command-output";
 import { withConfirmOption } from "../lib/confirm-action";
 import { withBaseUrlOption } from "../lib/connect-project";
 import { nextHint, writeJson, writeText } from "../lib/output";
+import { clientView } from "../lib/api-client-views";
 
 /**
  * `scarn tasks retry`, `tasks cancel` and `tasks access`: the safe actions on
@@ -36,14 +37,12 @@ export interface TaskActionDependencies {
   io: ActionIo;
 }
 
-/** The generated client matches {@link TaskActionClient} only at runtime. */
-const asActionClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as TaskActionClient & TaskAccessClient;
-
 export const realTaskActionDependencies: TaskActionDependencies = {
   async connect(args) {
     const api = await connectApi(resolveScarnBaseUrl(args.baseUrl));
-    return { client: asActionClient(api.client) };
+    return {
+      client: clientView<TaskActionClient & TaskAccessClient>(api.client),
+    };
   },
   io: realActionIo,
 };

@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { pipelineDocumentSchema } from "@scarn/sdk/contracts/pipeline-document";
-import { buildGraph, dominates, dominatorsOf } from "../../src/pipelines";
+import {
+  buildGraph,
+  dominates,
+  dominatorsOf,
+  pipelineDocumentSchema,
+} from "@scarn/shared-core/pipelines";
 import { bugPipeline, bugSteps, clone } from "./fixtures";
 import { argsOf, errorsOf, expectError, nextOf } from "./helpers";
 

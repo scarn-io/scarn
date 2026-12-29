@@ -1,6 +1,7 @@
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { afterEach } from "bun:test";
 import { asc, eq } from "drizzle-orm";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { SlackProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
 import { getDb } from "@/lib/db";
@@ -158,7 +159,7 @@ export const setUpMentionPipelineProject = async (
                 ...options.rule,
                 next,
               },
-            ]),
+            ]) as unknown as AutomationDocument,
           },
           { headers },
         ),
@@ -325,7 +326,7 @@ export const setUpMentionPipelineProject = async (
                 event: "integrations.slack.mention",
                 next: { routes: [{ kind: "step", to: otherStep }] },
               },
-            ]),
+            ]) as unknown as AutomationDocument,
           },
           { headers },
         ),

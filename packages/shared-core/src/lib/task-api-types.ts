@@ -1,4 +1,4 @@
-import type { RequestedGrant } from "@scarn/sdk/contracts/grant-request";
+import type { RequestedGrant } from "../task-files";
 import type { Artifact } from "./api-types";
 import type { ProjectTaskStatus } from "./work-item-api-types";
 

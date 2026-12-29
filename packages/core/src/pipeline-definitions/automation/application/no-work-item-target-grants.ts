@@ -5,7 +5,7 @@ import {
   eventHasWorkItem,
   type AutomationDocument,
   type AutomationEvent,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import type { ValidationError } from "@scarn/shared-core/pipelines";
 import {
   workItemScopedGrants,
@@ -53,7 +53,7 @@ const noWorkItemTargetsOf = (document: AutomationDocument) =>
 export const noWorkItemPipelineGrantWarnings = async (
   document: AutomationDocument,
   pipelineVersions: ReadonlyMap<string, PipelineGraphVersionEntity>,
-  deps: { stepDefinitionRepo: StepDefinitionRepo },
+  deps: { stepDefinitionRepo: Pick<StepDefinitionRepo, "loadMany"> },
   tx: DbExecutor,
 ): Promise<string[]> => {
   const targeted = [

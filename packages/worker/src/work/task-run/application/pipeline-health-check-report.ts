@@ -1,4 +1,4 @@
-import type { HealthCheckSeverity } from "@scarn/sdk/health-checks";
+import type { HealthCheckSeverity } from "@scarn/shared-core/steps";
 import type { HealthCheckReport } from "./run-health-checks";
 import type { McpHandshakeReport } from "./poll-mcp-status";
 

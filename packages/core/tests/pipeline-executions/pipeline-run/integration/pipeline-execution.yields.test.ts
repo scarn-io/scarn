@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect } from "bun:test";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { serialTest, unwrapAsync } from "tests/utils";
 import type { Claim } from "./pipeline-run-test-support";

@@ -9,7 +9,7 @@ import {
   nextCronTime,
   type ScheduleConcurrency,
   type ScheduleSettings,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 
 export type AutomationScheduleEntityProps = {
   id: UuidV7;

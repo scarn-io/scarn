@@ -7,12 +7,12 @@ import { ScarnError } from "../errors";
 import type { AuthoringErrorCode } from "./authoring-error-codes";
 import { captureSite, formatSite, type SourceSite } from "./source";
 
-export interface BuildIssue {
+export type BuildIssue = {
   site: SourceSite | null;
   /** JSON pointer into the compiled document; "" for the whole document. */
   pointer: string;
   message: string;
-}
+};
 
 export function formatIssue(issue: BuildIssue): string {
   return `${formatSite(issue.site)} (${issue.pointer === "" ? "/" : issue.pointer}): ${issue.message}`;

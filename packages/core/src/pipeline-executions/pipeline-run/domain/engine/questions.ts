@@ -3,7 +3,7 @@
  * agent hands over with, and marking open questions not needed when their
  * visit closes unanswered.
  */
-import type { JsonValue } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonValue } from "@scarn/shared-core/pipelines";
 import {
   agentMessageBody,
   MAX_AGENT_MESSAGE_LENGTH,

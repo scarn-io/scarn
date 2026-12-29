@@ -6,7 +6,7 @@
  * row pushed before `machineKeys` existed gets the same keys from
  * {@link compileMachineKeys}.
  */
-import type { McpMachineKey } from "../mcp-machine-keys";
+import type { McpMachineKey } from "../generated/types.gen";
 import {
   connectorTemplateNames,
   fillConnectorTemplate,

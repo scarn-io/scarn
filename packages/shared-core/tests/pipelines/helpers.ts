@@ -2,8 +2,9 @@ import { expect } from "bun:test";
 import {
   type StepCatalog,
   type StepContract,
-} from "@scarn/sdk/contracts/pipeline-document";
-import { validatePipeline, type ValidationError } from "../../src/pipelines";
+  validatePipeline,
+  type ValidationError,
+} from "@scarn/shared-core/pipelines";
 import type { Doc } from "./fixtures";
 
 /** Validates and returns the errors, so tests can assert on paths and codes. */

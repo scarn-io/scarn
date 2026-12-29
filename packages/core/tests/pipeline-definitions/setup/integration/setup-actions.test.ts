@@ -4,6 +4,7 @@
  * Uninstall archives what it owns. Each refuses, writing nothing, when a
  * definition outside the setup would break.
  */
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { beforeAll, describe, expect } from "bun:test";
 import { and, desc, eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
@@ -314,7 +315,7 @@ describe("a library setup's actions", () => {
                     event: "workItem.created",
                     next: { routes },
                   },
-                ]),
+                ]) as unknown as AutomationDocument,
               },
               { headers },
             ),

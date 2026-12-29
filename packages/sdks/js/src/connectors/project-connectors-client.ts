@@ -9,7 +9,10 @@ import type { ScarnClientOptions } from "../client";
 import { createApiClient } from "../create-api-client";
 import { ScarnApiError } from "../errors";
 import { Connections } from "../generated/sdk.gen";
-import type { PutApiProjectsByProjectIdConnectorsResponses } from "../generated/types.gen";
+import type {
+  ProjectConnectorDefinition as ProjectConnectorDefinitionBody,
+  PutApiProjectsByProjectIdConnectorsResponses,
+} from "../generated/types.gen";
 import type { ProjectConnectorDefinition } from "./project-connector-definition";
 
 export type PutProjectConnectorsBody = {
@@ -38,7 +41,9 @@ export function createProjectConnectorsClient(
       const result = await connections.putProjectConnectors({
         path: { projectId },
         body: {
-          connectors: body.connectors.map((connector) => ({ ...connector })),
+          connectors: body.connectors.map(
+            (connector) => connector as ProjectConnectorDefinitionBody,
+          ),
         },
       });
       if (result.error !== undefined) {

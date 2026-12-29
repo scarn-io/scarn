@@ -8,7 +8,7 @@ import {
   pipelineDocumentSchema,
   routeEntries,
   type PipelineDocument,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 import type { ValidationError } from "./types";
 
 const NOT_IN_V1_HINT = "This is part of the format but not supported in v1";

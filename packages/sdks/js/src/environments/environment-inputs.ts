@@ -4,11 +4,8 @@
  * (ADR 0039).
  */
 import { z } from "zod";
-import type { JsonSchemaObject } from "../contracts/pipeline-document/json";
-import {
-  environmentInputNameProblem,
-  environmentInputsSchemaProblems,
-} from "../environment-inputs-schema";
+import type { JsonSchemaObject } from "../json";
+import { environmentInputNameProblem } from "./environment-input-names";
 import { schemaToJson } from "../steps/json-schema";
 import {
   createPromptInputProxy,
@@ -45,8 +42,7 @@ const STRING_CHECKS = new Set([
   "length_equals",
 ]);
 
-const defOf = (schema: z.ZodType): ZodDef =>
-  (schema as unknown as { _zod: { def: ZodDef } })._zod.def;
+const defOf = (schema: z.ZodType): ZodDef => schema._zod.def;
 
 function stringLikeProblem(schema: z.ZodType): string | undefined {
   let def = defOf(schema);
@@ -81,8 +77,8 @@ function stringLikeProblem(schema: z.ZodType): string | undefined {
  * (`z.string()` and its formats and checks, a `z.enum` of strings, a string
  * `z.literal`, wrapped at most in `.optional()`, `.default()` and
  * `.describe()`) and whose names don't look like secrets. Returns the
- * stored JSON Schema, checked to be a flat object of string properties.
- * `owner` prefixes every error, e.g. `Environment "browser"`.
+ * stored JSON Schema; the server checks it is a flat object of string
+ * properties at push. `owner` prefixes every error, e.g. `Environment "browser"`.
  */
 export function assertStringInputs(
   // eslint-disable-next-line local/no-unknown-parameter-type -- any authored schema
@@ -122,13 +118,6 @@ export function assertStringInputs(
   }
   const stored: JsonSchemaObject = { ...json, additionalProperties: false };
   delete stored["$schema"];
-  const problems = environmentInputsSchemaProblems(stored);
-  if (problems.length > 0) {
-    throw new AuthoringError(
-      "ENVIRONMENT_INPUT_INVALID",
-      `${owner}: ${problems.map((problem) => problem.message).join("; ")}.`,
-    );
-  }
   return stored;
 }
 

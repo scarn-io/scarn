@@ -2,7 +2,7 @@
  * What a launch hands the step besides its runtime: the OpenCode server an
  * agent step prompts, or the resolved MCP server an `mcp_tool` step calls.
  */
-import type { ResolvedOpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
+import type { ResolvedOpenCodeMcpServers } from "@scarn/shared-core/steps";
 import type { McpToolCallPlacement } from "../application/mcp-tool-caller";
 
 /**

@@ -11,16 +11,16 @@ import { resolveHomeDir } from "../defaults/home-dir";
  * makes it stale. Kept apart from `auth.jsonc` because the worker watches that
  * file for re-logins and token refreshes must not trigger it.
  */
-export interface ApiTokenCacheEntry {
+export type ApiTokenCacheEntry = {
   sessionHash: string;
   token: string;
   /** Epoch milliseconds. */
   expiresAt: number;
-}
+};
 
-interface ApiTokenCacheFile {
+type ApiTokenCacheFile = {
   tokens: Record<string, ApiTokenCacheEntry>;
-}
+};
 
 const apiTokenCacheFilePath = () =>
   join(resolveHomeDir(), ".scarn", "api-tokens.jsonc");

@@ -8,7 +8,7 @@ import {
   type JsonValue,
   type PipelineDocument,
   type WaitNode,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { advanceFrom } from "./advance";
 import { baseBranchFor, contextFor } from "./chain";
 import { enterNode } from "./enter";

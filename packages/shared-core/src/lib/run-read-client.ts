@@ -11,8 +11,8 @@ import type { ApiResult } from "./api-result";
  * The slice of the generated `ScarnClient` that `runs list`,
  * `runs get` and `runs thread` call. A real client matches it at runtime but not
  * structurally (the generated nullable fields are `unknown`; see
- * `./api-result.ts`), so the CLI casts once with
- * `as unknown as RunReadClient`.
+ * `./api-result.ts`), so the CLI narrows it through
+ * `clientView` in `apps/cli/src/lib/api-client-views.ts`.
  */
 export type RunReadClient = {
   pipelineExecutions: {

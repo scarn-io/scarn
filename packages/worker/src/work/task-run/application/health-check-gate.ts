@@ -12,7 +12,7 @@
  * Split out of `process-claimed-task-run.ts` to keep that module under
  * the repo's per-file line limit; it is the only caller.
  */
-import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import type {
   LaunchedRuntime,
   OpencodeServerHandle,

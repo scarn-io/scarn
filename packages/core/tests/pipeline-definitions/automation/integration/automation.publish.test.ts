@@ -12,12 +12,14 @@ import {
   type AutomationFixture,
 } from "./automation-test-support";
 
-type ErrorBody = { code?: string; meta?: { errors?: { path: string }[] } };
+type Issues = { errors?: { path: string }[] };
+type ErrorBody = Issues & { code?: string; meta?: Issues };
 
-const errorPaths = (error: { value: object } | null | undefined): string[] =>
-  ((error?.value as ErrorBody | undefined)?.meta?.errors ?? []).map(
-    (entry) => entry.path,
-  );
+/** Validator paths (`meta.errors`), or Elysia's body paths (`errors`). */
+const errorPaths = (error: { value: object } | null | undefined): string[] => {
+  const body = error?.value as ErrorBody | undefined;
+  return (body?.meta?.errors ?? body?.errors ?? []).map((entry) => entry.path);
+};
 
 const missingFrom = (actual: string[], expected: string[]) =>
   expected.filter((item) => !actual.includes(item));
@@ -171,7 +173,8 @@ describe("publishing automations", () => {
       fixture.headers,
     );
     expect(error?.status).toBe(422);
-    expect(errorPaths(error)).toEqual(["/rules/0/next"]);
+    expect(error?.value).toMatchObject({ code: "VALIDATION" });
+    expect(errorPaths(error)).toEqual(["document.rules.0.next"]);
   });
 
   const skipRule = { next: { routes: [{ kind: "skip" }] } };
@@ -186,8 +189,8 @@ describe("publishing automations", () => {
       fixture.headers,
     );
     expect(error?.status).toBe(422);
-    expect(error?.value).toMatchObject({ code: "AUTOMATION_DOCUMENT_INVALID" });
-    expect(errorPaths(error)).toEqual(["/rules/1/key"]);
+    expect(error?.value).toMatchObject({ code: "VALIDATION" });
+    expect(errorPaths(error)).toEqual(["document.rules.1.key"]);
   });
 
   concurrentTest("rejects two rules with the same key", async () => {
@@ -200,8 +203,8 @@ describe("publishing automations", () => {
       fixture.headers,
     );
     expect(error?.status).toBe(422);
-    expect(error?.value).toMatchObject({ code: "AUTOMATION_DOCUMENT_INVALID" });
-    expect(errorPaths(error)).toEqual(["/rules/1/key"]);
+    expect(error?.value).toMatchObject({ code: "VALIDATION" });
+    expect(errorPaths(error)).toEqual(["document.rules.1.key"]);
   });
 
   concurrentTest("attach must name a work-item automation", async () => {

@@ -1,10 +1,10 @@
 import type { createScarnClient } from "@scarn/sdk";
 import type {
-  EnvironmentRef,
+  EnvironmentRefRead,
+  ResolvedEnvironmentContent,
   ResolvedEnvironmentRefInput,
-  StoredEnvironmentContent,
-} from "@scarn/sdk/environment";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
+} from "@scarn/shared-core/environment";
+import type { RepoConfig } from "@scarn/shared-core/steps";
 import { ConfigurationError } from "../../../lib/errors";
 
 /**
@@ -23,7 +23,7 @@ export type DryRunLaunchStep = {
 
 export type LatestEnvironmentVersion = {
   version: number;
-  content: StoredEnvironmentContent;
+  content: ResolvedEnvironmentContent;
 };
 
 /** The latest version of environment `name`, or null when the project has none. */
@@ -32,7 +32,7 @@ export type FetchLatestEnvironment = (
 ) => Promise<LatestEnvironmentVersion | null>;
 
 export async function resolveStepEnvironmentRef(
-  ref: EnvironmentRef,
+  ref: EnvironmentRefRead,
   fetchLatest: FetchLatestEnvironment,
 ): Promise<ResolvedEnvironmentRefInput> {
   if (ref?.kind !== "named") return ref;

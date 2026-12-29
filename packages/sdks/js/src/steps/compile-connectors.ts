@@ -1,10 +1,10 @@
 import type { EnvVarSpecInput, EnvVarsInput } from "../env-vars";
-import type { HealthChecksInput } from "../health-checks";
-import {
-  containsBasicPlaceholder,
-  type OpenCodeMcpServerConfig,
-  type OpenCodeMcpServers,
-} from "../opencode-mcp";
+import type {
+  HealthCheck,
+  McpServer as OpenCodeMcpServerConfig,
+} from "../generated/types.gen";
+import { containsBasicPlaceholder } from "./mcp-server-fields";
+import type { OpenCodeMcpServers } from "./step-definition-spec";
 import type { ResolvedMcpCheck } from "../connectors/connector-checks";
 import {
   isConnector,
@@ -28,17 +28,17 @@ type WorkerVar = EnvVarSpecInput & { applies: "agent" };
 
 export type CompiledConnectors = {
   opencodeMcpJson: OpenCodeMcpServers;
-  healthChecks: HealthChecksInput;
+  healthChecks: HealthCheck[];
 };
 
 export type CompiledConnector = {
   server: OpenCodeMcpServerConfig;
-  healthChecks: HealthChecksInput;
+  healthChecks: HealthCheck[];
 };
 
 export type StepConnectorFields = {
   opencodeMcpJson: OpenCodeMcpServers | null;
-  healthChecksJson: HealthChecksInput | null;
+  healthChecksJson: HealthCheck[] | null;
   envJson: EnvVarsInput | null;
 };
 
@@ -106,7 +106,7 @@ function withMachineKeys(
 function checksOf(
   key: string,
   resolved: readonly ResolvedMcpCheck[],
-): HealthChecksInput {
+): HealthCheck[] {
   return resolved
     .filter((resolved) => resolved.enabled)
     .map(({ name, check }) => ({
@@ -211,7 +211,7 @@ export function mergeStepConnectors(
   stepKey: string,
   input: {
     connectors: Readonly<Record<string, Connector>> | undefined;
-    healthChecks: HealthChecksInput | null | undefined;
+    healthChecks: HealthCheck[] | null | undefined;
     envJson: EnvVarsInput | null;
   },
 ): StepConnectorFields {

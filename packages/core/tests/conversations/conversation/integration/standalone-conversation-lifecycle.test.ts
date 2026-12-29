@@ -1,3 +1,4 @@
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { beforeAll, describe, expect } from "bun:test";
 import { asc, eq } from "drizzle-orm";
 import {
@@ -66,7 +67,7 @@ describe("standalone keyed conversation lifecycle", () => {
                 ...(named ? { concurrencyGroups: [group] } : {}),
                 next: { routes: [{ kind: "step", to: step.key }] },
               },
-            ]),
+            ]) as unknown as AutomationDocument,
           },
           { headers: keyed.headers() },
         ),

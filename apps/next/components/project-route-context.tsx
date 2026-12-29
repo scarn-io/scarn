@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext } from "react";
-import { parseGitHost } from "@scarn/sdk/git-url";
+import { parseGitHost } from "@scarn/shared-core/git-url";
 import { repoFullName } from "@/components/projects/new/repo-host";
 import {
   projectPath,

@@ -1,5 +1,7 @@
-import type { ResolvedEnvironment } from "@scarn/sdk/environment";
-import type { EnvVarSpec } from "@scarn/sdk/env-vars";
+import type {
+  EnvVarSpec,
+  ResolvedEnvironment,
+} from "@scarn/shared-core/environment";
 
 /**
  * Value-free provenance for a resolved launch; never persist the full

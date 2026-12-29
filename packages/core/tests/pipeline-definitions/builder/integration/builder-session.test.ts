@@ -2,7 +2,9 @@
  * A builder session (ADR 0029): saving bundles as the session's drafts, Save
  * making them active and turning the automation on, and the `base` checks.
  */
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { describe, expect } from "bun:test";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
@@ -227,7 +229,13 @@ describe("builder sessions", () => {
     await unwrapAsync(
       project()
         .automations({ key: automationKey })
-        .put({ document: bundle.automation.document }, headersFor()),
+        .put(
+          {
+            document: bundle.automation
+              .document as unknown as AutomationDocument,
+          },
+          headersFor(),
+        ),
     );
     return { pipelineId: parseUuidV7(pipeline.id) };
   };
@@ -252,7 +260,12 @@ describe("builder sessions", () => {
         h.apiClient.api["pipeline-definitions"]({
           pipelineDefinitionId: pipelineId,
         }).versions.post(
-          { document: { ...bundle.pipeline.document, title: "Pushed" } },
+          {
+            document: {
+              ...bundle.pipeline.document,
+              title: "Pushed",
+            } as PipelineDocument,
+          },
           headersFor(),
         ),
       );
@@ -302,7 +315,12 @@ describe("builder sessions", () => {
         project()
           .automations({ key: automationKey })
           .put(
-            { document: { ...bundle.automation.document, title: "Pushed" } },
+            {
+              document: {
+                ...bundle.automation.document,
+                title: "Pushed",
+              } as unknown as AutomationDocument,
+            },
             headersFor(),
           ),
       );

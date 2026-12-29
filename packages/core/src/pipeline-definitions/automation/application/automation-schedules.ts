@@ -17,7 +17,7 @@ import {
   type AutomationDocument,
   type IntegrationEventRule,
   type SlackMentionRule,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import type { AutomationEntity } from "../domain/automation-entity";
 import { AutomationScheduleEntity } from "../domain/automation-schedule-entity";
 import type { AutomationScheduleRepo } from "./automation-schedule-repo";
@@ -81,7 +81,7 @@ export const eventRulesOf = (
 export const checkRuleConcurrencyGroups = async (
   projectId: AutomationEntity["projectId"],
   document: AutomationDocument,
-  concurrencyGroupRepo: ConcurrencyGroupRepo,
+  concurrencyGroupRepo: Pick<ConcurrencyGroupRepo, "findNamedForShare">,
   tx: DbExecutor,
 ): Promise<CoreValidationError | null> =>
   (await checkScheduleConcurrencyGroups(

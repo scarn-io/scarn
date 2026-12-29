@@ -4,7 +4,7 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { automationEventRules } from "@scarn/core/lib/db/schema";
 import { PersistenceError } from "@scarn/core/lib/errors";
-import { scheduleConcurrencySchema } from "@scarn/sdk/contracts/automation-document";
+import { scheduleConcurrencySchema } from "@scarn/shared-core/automations";
 import { readStoredEventRuleConcurrencyKey } from "../contracts/automation-event-rule-stored";
 import type {
   AutomationEventRuleRecord,

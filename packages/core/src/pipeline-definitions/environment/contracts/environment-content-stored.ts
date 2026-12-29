@@ -1,10 +1,5 @@
-import {
-  storedEnvironmentContentSchema,
-  storedEnvironmentRuntimeSchema,
-  type EnvironmentContent,
-} from "@scarn/core/common/contracts/environment";
-import { storedEnvVarsSchema } from "@scarn/core/common/contracts/env-vars";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
+import type { JsonSchemaObject } from "@scarn/shared-core/pipelines";
 import { z } from "zod";
 
 /**
@@ -27,6 +22,86 @@ import { z } from "zod";
  *   (`storedInputsSchemaProblem`), since the worker can render nothing else
  *   into environment variables.
  */
+
+/**
+ * Managed runtime ids as stored, frozen here: retiring an id from
+ * `@scarn/shared-core/environment` must not make old rows unreadable.
+ */
+export const storedManagedRuntimeIdSchema = z.enum(["bun1", "node24"]);
+
+const storedEnvVarAppliesSchema = z
+  .enum(["agent", "setup", "both"])
+  .default("agent");
+
+/**
+ * Read-side env vars (`vars`, `envJson`), frozen here. Structural only:
+ * unknown keys are stripped and write-time rules (reserved names, caps,
+ * secret rules) are not re-applied. `applies` reads as `agent` when absent,
+ * the behavior before it existed.
+ */
+export const storedEnvVarsSchema = z.array(
+  z.discriminatedUnion("source", [
+    z.object({
+      name: z.string(),
+      source: z.literal("value"),
+      value: z.string(),
+      secret: z.boolean(),
+      applies: storedEnvVarAppliesSchema,
+    }),
+    z.object({
+      name: z.string(),
+      source: z.literal("inherit"),
+      from: z.string(),
+      secret: z.boolean(),
+      optional: z.boolean(),
+      default: z.string().optional(),
+      mcp: z.string().optional(),
+      applies: storedEnvVarAppliesSchema,
+    }),
+    z.object({
+      name: z.string(),
+      source: z.literal("secret"),
+      secretName: z.string(),
+      applies: storedEnvVarAppliesSchema,
+    }),
+  ]),
+);
+
+/**
+ * Read-side counterpart of the written runtime: structural only, so
+ * tightening a write rule never makes a stored row unreadable.
+ */
+export const storedEnvironmentRuntimeSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("devcontainer"),
+    config: z.string().optional(),
+  }),
+  z.object({ kind: z.literal("managed"), id: storedManagedRuntimeIdSchema }),
+  z.object({ kind: z.literal("host") }),
+  z.object({ kind: z.literal("image"), ref: z.string() }),
+]);
+
+export const storedEnvironmentFieldsSchema = z.object({
+  runtime: storedEnvironmentRuntimeSchema.optional(),
+  vars: storedEnvVarsSchema.optional(),
+});
+
+/** A JSON Schema object, kept as stored. */
+const storedJsonSchemaObjectSchema = z.record(
+  z.string(),
+  z.json(),
+) as unknown as z.ZodType<JsonSchemaObject>;
+
+/** Read-side shape of a named environment's content, as stored today. */
+export const storedEnvironmentContentSchema =
+  storedEnvironmentFieldsSchema.extend({
+    description: z.string().optional(),
+    inputsSchemaJson: storedJsonSchemaObjectSchema.optional(),
+  });
+
+export type StoredEnvironmentContent = z.output<
+  typeof storedEnvironmentContentSchema
+>;
 
 /** Frozen v1 shape: the v2 fields plus the connector ids it turned on. */
 export const storedEnvironmentContentV1Schema = z.object({
@@ -96,7 +171,7 @@ export const storedEnvironmentContentV2Schema =
 /** Drops the connectors v1 content turned on; nothing turns them on any more. */
 export const convertEnvironmentContentV1ToV2 = (
   content: EnvironmentContentV1,
-): EnvironmentContent => {
+): StoredEnvironmentContent => {
   const converted = { ...content };
   delete converted.connectors;
   return converted;
@@ -120,7 +195,7 @@ export type StoredEnvironmentVersionColumns = { contentJson: unknown };
  */
 export const readStoredEnvironmentContent = createStoredReader<
   StoredEnvironmentVersionColumns,
-  EnvironmentContent,
+  StoredEnvironmentContent,
   1 | 2
 >({
   current: CURRENT_ENVIRONMENT_CONTENT_SCHEMA_VERSION,

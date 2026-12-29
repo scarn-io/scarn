@@ -4,7 +4,9 @@ import type {
   UsernameReader,
 } from "@scarn/core/organizations/organization/application/username-reader";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import type { StoredEnvironmentContent } from "../contracts/environment-content-stored";
 import type {
+  EnvironmentContentResponse,
   EnvironmentContract,
   EnvironmentVersionContract,
 } from "../contracts/environment-contracts";
@@ -20,6 +22,19 @@ type EnvironmentAndVersion = {
   version: EnvironmentVersionEntity;
 };
 
+/** Turns stored content into the API response; the shapes match field for field today. */
+export const environmentContentToResponse = ({
+  description,
+  runtime,
+  vars,
+  inputsSchemaJson,
+}: StoredEnvironmentContent): EnvironmentContentResponse => ({
+  ...(description === undefined ? {} : { description }),
+  ...(runtime === undefined ? {} : { runtime }),
+  ...(vars === undefined ? {} : { vars }),
+  ...(inputsSchemaJson === undefined ? {} : { inputsSchemaJson }),
+});
+
 const userRef = (userId: UuidV7, usernames: Map<UuidV7, UserDisplay>) => ({
   userId,
   username: usernames.get(userId)?.username ?? null,
@@ -32,7 +47,7 @@ const versionToContract = (
   id: version.id,
   environmentId: version.environmentId,
   version: version.version,
-  content: version.content,
+  content: environmentContentToResponse(version.content),
   contentHash: version.contentHash,
   createdBy: userRef(version.createdByUserId, usernames),
   createdAt: version.createdAt.toISOString(),

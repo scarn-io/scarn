@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { managedConnectionNameSchema } from "@scarn/sdk/managed-connections";
+import { managedConnectionNameSchema } from "@scarn/shared-core/connections";
 import { managedConnectionDiscoverySchema } from "../domain/managed-connection-discovery";
 
 /**

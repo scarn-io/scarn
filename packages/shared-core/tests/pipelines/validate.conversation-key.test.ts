@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { StepCatalog } from "@scarn/sdk/contracts/pipeline-document";
+import type { StepCatalog } from "@scarn/shared-core/pipelines";
 import { validatePipeline } from "../../src/pipelines";
 import { obj } from "./fixture-schema";
 import { errorsOf, expectError } from "./helpers";
@@ -128,9 +128,9 @@ describe("conversation keys", () => {
       expect(result.errors).toEqual([]);
       expect(result.warnings).toEqual([]);
     }
-    expect(
-      errorsOf(sequential({ key: { value: "nightly" } }), steps),
-    ).toEqual([]);
+    expect(errorsOf(sequential({ key: { value: "nightly" } }), steps)).toEqual(
+      [],
+    );
   });
 
   test.concurrent("a ref to a non-string is a type mismatch", () => {
@@ -168,12 +168,15 @@ describe("conversation keys", () => {
     }
   });
 
-  test.concurrent("the document schema rejects a key that isn't a string or literal", () => {
-    expectError(errorsOf(sequential({ key: 7 }), steps), {
-      path: KEY,
-      code: "schema",
-    });
-  });
+  test.concurrent(
+    "the document schema rejects a key that isn't a string or literal",
+    () => {
+      expectError(errorsOf(sequential({ key: 7 }), steps), {
+        path: KEY,
+        code: "schema",
+      });
+    },
+  );
 });
 
 describe("PIPELINE_CONVERSATION_KEY_PARALLEL", () => {
@@ -225,13 +228,16 @@ describe("PIPELINE_CONVERSATION_KEY_PARALLEL", () => {
     expect(result.warnings).toEqual([]);
   });
 
-  test.concurrent("a step in each item's lane with a run-wide key warns", () => {
-    const result = validatePipeline(eachSplit("run.input.threadKey"), steps);
-    expect(result.ok).toBe(true);
-    expect(result.warnings.map((warning) => warning.message)).toEqual([
-      '"answer" can run in parallel lanes with itself, keyed by "run.input.threadKey" each time, so its visits will take turns in one conversation',
-    ]);
-  });
+  test.concurrent(
+    "a step in each item's lane with a run-wide key warns",
+    () => {
+      const result = validatePipeline(eachSplit("run.input.threadKey"), steps);
+      expect(result.ok).toBe(true);
+      expect(result.warnings.map((warning) => warning.message)).toEqual([
+        '"answer" can run in parallel lanes with itself, keyed by "run.input.threadKey" each time, so its visits will take turns in one conversation',
+      ]);
+    },
+  );
 
   test.concurrent("a key from the lane's own input doesn't warn", () => {
     const result = validatePipeline(eachSplit("input.request"), steps);

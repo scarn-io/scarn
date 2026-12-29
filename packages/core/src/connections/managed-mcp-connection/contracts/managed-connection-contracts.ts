@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { httpOperationSchema } from "@scarn/sdk/connectors";
-import { managedConnectionNameSchema } from "@scarn/sdk/managed-connections";
+import { managedConnectionNameSchema } from "@scarn/shared-core/connections";
 import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { customManagedConnectionSchema } from "./custom-managed-connection-contracts";

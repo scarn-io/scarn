@@ -12,7 +12,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import {
   MCP_BRIDGE_CALL_PATH,
   MCP_BRIDGE_TOKEN_ENV,

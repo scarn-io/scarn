@@ -1,10 +1,10 @@
 /**
  * `defineAutomation` and `onEvent`: runs each rule's callbacks once, with an
  * `r` of placeholders for the event, and compiles the rules to an automation
- * JSON document (format in `contracts/automation-document/schema.ts`). It
- * throws `PipelineBuildError` when a rule can't be compiled (including a
- * `schedule` rule's cron and timezone, checked as at publish); whether its
- * targets exist is checked when the automation is published.
+ * JSON document (the generated `AutomationDocument`). It throws
+ * `PipelineBuildError` when a rule can't be compiled; the format's own rules
+ * (cron syntax, timezones, limits) and whether its targets exist are checked
+ * by the server at push.
  */
 import { TAG } from "../brands";
 import {
@@ -16,7 +16,7 @@ import {
   type AutomationDocument,
   type AutomationEvent,
   type AutomationScope,
-} from "../contracts/automation-document";
+} from "./events";
 import { issue, mapSource, newState, attempt } from "../pipelines/compile-state";
 import type { CompileState, Segment } from "../pipelines/compile-state";
 import { compileCondition, conditionData } from "../pipelines/condition-data";
@@ -51,15 +51,16 @@ import type {
   RuleOptions,
   ScheduleOptions,
 } from "./types";
+import { brand } from "../typed-values";
 
 type Json = Record<string, unknown>;
 
-interface RouteData {
+type RouteData = {
   when: ((r: object) => object) | undefined;
   target: object;
-}
+};
 
-interface RuleData {
+type RuleData = {
   key: string;
   event: AutomationEvent;
   match: "first" | "all" | undefined;
@@ -68,14 +69,14 @@ interface RuleData {
   schedule: ScheduleOptions | undefined;
   conversation: unknown;
   site: SourceSite | null;
-}
+};
 
 const rules = new WeakMap<object, RuleData>();
 
 /** Does nothing: a route that matches and starts nothing. */
 export const skip: AutomationTarget<AutomationScope> = registerAutomationTarget(
   { kind: "skip", site: null },
-) as unknown as AutomationTarget<AutomationScope>;
+);
 
 /** Attaches another automation to the work item. Only in project automations. */
 export function attach(
@@ -92,7 +93,7 @@ export function attach(
     kind: "attach",
     automation: automation.key,
     site: captureSite(),
-  }) as unknown as AutomationTarget<"project">;
+  });
 }
 
 /**
@@ -137,7 +138,7 @@ export function onEvent<const E extends AutomationEvent>(
     event: options.event,
   });
   rules.set(value, rule);
-  return value as unknown as Rule<E>;
+  return brand<Rule<E>>(value);
 }
 
 function pipelineKeyOf(value: object | undefined): string | undefined {
@@ -327,7 +328,7 @@ function compileRule(
   }
   return {
     key: rule.key,
-    event: rule.event === "slack.mention" ? "integrations.slack.mention" : rule.event,
+    event: rule.event,
     ...compileSchedule(state, rule, context, base),
     ...compileConversation(
       state,
@@ -372,7 +373,47 @@ function checkRuleKeys(
   });
 }
 
-/** Compiles an automation to its JSON document. Throws `PipelineBuildError`. */
+/**
+ * Compiles an automation to its JSON document: rules built with `onEvent`
+ * that start steps or pipelines when something happens. A `"project"`
+ * automation reacts to project events (`default` is the project's own); a
+ * `"workItem"` one is attached to a single work item.
+ *
+ * Cron syntax, timezones, limits and whether each target exists are checked
+ * by the server at push, not here.
+ *
+ * @example
+ * ```ts
+ * import { defineAutomation, onEvent } from "@scarn/sdk/automations";
+ * import { contains } from "@scarn/sdk/pipelines";
+ * import bugTriage from "./bug-triage";
+ * import triage from "./triage";
+ *
+ * export default defineAutomation({
+ *   key: "default",
+ *   scope: "project",
+ *   rules: [
+ *     onEvent({
+ *       key: "route-ready",
+ *       event: "workItem.ready",
+ *       routes: [
+ *         { when: (r) => contains(r.workItem.labels, "bug"), to: bugTriage },
+ *       ],
+ *       otherwise: (r) =>
+ *         triage({ ticket: r.workItem.platformKey }).on(r.workItem),
+ *     }),
+ *   ],
+ * });
+ * ```
+ *
+ * @throws {PipelineBuildError} When a rule can't be compiled. Its `issues`
+ * lists every problem with its source site and JSON pointer: a missing,
+ * malformed or duplicate rule key, a value in `rules` that isn't from
+ * `onEvent`, an event outside the automation's `scope`, an invalid target
+ * or condition (an `AuthoringError` such as `AUTOMATION_TARGET_INVALID` or
+ * `AUTOMATION_CONVERSATION_INVALID` becomes one issue), or routes that need
+ * a `when`.
+ */
 export function defineAutomation<const S extends AutomationScope>(
   config: AutomationConfig<S>,
 ): AutomationDefinition<S> {

@@ -247,7 +247,7 @@ export function JunctionNode({ data, selected }: NodeProps<MemberNodeType>) {
   );
 }
 
-/** A `schedule` rule with its cron, or a `slack.mention` rule: an entry point with no work item. */
+/** A `schedule` rule with its cron, or a Slack mention rule: an entry point with no work item. */
 export function TriggerNode({ data, selected }: NodeProps<MemberNodeType>) {
   const node = data.node;
   return (

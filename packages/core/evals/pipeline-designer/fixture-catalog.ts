@@ -7,7 +7,7 @@
  * grader can check a draft against it without a database.
  */
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
-import type { AutomationScope } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationScope } from "@scarn/shared-core/automations";
 import { libraryCatalog, libraryEntryRef } from "@scarn/sdk/library";
 import type { BuilderStepDefinitionContract } from "@scarn/core/pipeline-definitions/builder/contracts/builder-bundle-contracts";
 import { defaultLibraryBundle } from "@scarn/core/pipeline-definitions/library/domain/library-bundle";

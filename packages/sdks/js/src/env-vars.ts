@@ -1,7 +1,13 @@
 import { z } from "zod";
 
 /**
- * Wire schema for a step's declared environment variables (`envJson`).
+ * The SDK's authoring copy of the environment variable rules. The format
+ * itself lives in `@scarn/shared-core/environment` (`env-vars.ts`) and the
+ * server checks it at push; the SDK keeps the name rules and the
+ * `{{input.…}}` check its authoring helpers need, and the per-source entry
+ * schemas.
+ * `packages/shared-core/tests/environment/sdk-copies.test.ts` runs both
+ * copies on the same cases.
  *
  * A step declares each variable one of three ways, discriminated on `source`:
  *
@@ -76,16 +82,6 @@ export type EnvVarApplies = (typeof envVarAppliesValues)[number];
 
 const envVarAppliesSchema = z.enum(envVarAppliesValues).default("agent");
 
-/** True when the variable reaches the agent (or code step) process. */
-export function appliesToAgent(applies: EnvVarApplies): boolean {
-  return applies !== "setup";
-}
-
-/** True when the variable reaches the `devcontainer up` process. */
-export function appliesToSetup(applies: EnvVarApplies): boolean {
-  return applies === "setup" || applies === "both";
-}
-
 /**
  * True when `name` is a worker-side variable an `inherit` entry may not read:
  * `SCARN_*` carries the worker's own credentials and configuration, which
@@ -145,66 +141,9 @@ export const secretEnvVarSchema = z
   })
   .strict();
 
-export const envVarSpecSchema = z.discriminatedUnion("source", [
-  valueEnvVarSchema,
-  inheritEnvVarSchema,
-  secretEnvVarSchema,
-]);
-
-/** True when the variable's value must be masked in logs. */
-export function isMaskedEnvVar(entry: EnvVarSpec): boolean {
-  return entry.source === "secret" || entry.secret;
-}
-
-/**
- * The full value of a step's `envJson`: a bounded list of uniquely named
- * entries.
- */
-export const envVarsSchema = z
-  .array(envVarSpecSchema)
-  .max(MAX_ENV_VARS)
-  .refine(
-    (entries) =>
-      new Set(entries.map((entry) => entry.name)).size === entries.length,
-    { message: "environment variable names must be unique" },
-  );
-
-/**
- * Read-side schema for `envJson` as persisted and served. Structural only:
- * unknown keys are stripped and the write-time refinements (reserved names,
- * caps, secret rules) are not re-applied, so tightening those rules can never
- * make an already-stored row unreadable. Only a change to the stored shape
- * itself can break it, and `test/env-vars-stored-compat.test.ts` pins that.
- * `applies` reads as `agent` when absent, the behavior before it existed.
- */
-export const storedEnvVarsSchema = z.array(
-  z.discriminatedUnion("source", [
-    z.object({
-      name: z.string(),
-      source: z.literal("value"),
-      value: z.string(),
-      secret: z.boolean(),
-      applies: z.enum(envVarAppliesValues).default("agent"),
-    }),
-    z.object({
-      name: z.string(),
-      source: z.literal("inherit"),
-      from: z.string(),
-      secret: z.boolean(),
-      optional: z.boolean(),
-      default: z.string().optional(),
-      mcp: z.string().optional(),
-      applies: z.enum(envVarAppliesValues).default("agent"),
-    }),
-    z.object({
-      name: z.string(),
-      source: z.literal("secret"),
-      secretName: z.string(),
-      applies: z.enum(envVarAppliesValues).default("agent"),
-    }),
-  ]),
-);
-
-export type EnvVarSpec = z.output<typeof envVarSpecSchema>;
-export type EnvVarSpecInput = z.input<typeof envVarSpecSchema>;
-export type EnvVarsInput = z.input<typeof envVarsSchema>;
+export type EnvVarSpecInput = z.input<
+  | typeof valueEnvVarSchema
+  | typeof inheritEnvVarSchema
+  | typeof secretEnvVarSchema
+>;
+export type EnvVarsInput = EnvVarSpecInput[];

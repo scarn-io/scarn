@@ -3,7 +3,7 @@
  * chains wired, build issues, and the source map from JSON pointers to TS
  * sites.
  */
-import { jsonPointer } from "../contracts/pipeline-document";
+import { jsonPointer } from "../json";
 import { AuthoringError, type BuildIssue } from "./errors";
 import type { ChainData, NodeDef } from "./model";
 import { setTrackerPointer, type ReadTracker } from "./refs";
@@ -11,14 +11,14 @@ import type { SourceSite } from "./source";
 
 export type Segment = string | number;
 
-export interface PlacedNode {
+export type PlacedNode = {
   def: NodeDef;
   chain: ChainData | undefined;
   /** The compiled JSON node. */
   json: Record<string, unknown>;
-}
+};
 
-export interface CompileState {
+export type CompileState = {
   readonly nodes: Map<string, PlacedNode>;
   readonly issues: BuildIssue[];
   readonly sourceMap: Record<string, SourceSite>;
@@ -27,7 +27,7 @@ export interface CompileState {
   readonly usedChains: Set<ChainData>;
   /** The pipeline run (`run.input`), for callbacks that read it. */
   readonly run: object | null;
-}
+};
 
 export function newState(run: object | null = null): CompileState {
   return {

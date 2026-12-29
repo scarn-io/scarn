@@ -9,7 +9,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import { resolveRepoConfig } from "@scarn/sdk/repo-config";
+import { resolveRepoConfig } from "@scarn/shared-core/steps";
 import { resolveSessionAgentHomeDir } from "../../../../src/runtime/runtime-service/infra/opencode-agent-home";
 import {
   HostOpencodeBootstrap,

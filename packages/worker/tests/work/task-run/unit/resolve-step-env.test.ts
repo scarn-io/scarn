@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { EnvVarSpec } from "@scarn/sdk/env-vars";
+import type { EnvVarSpec } from "@scarn/shared-core/environment";
 import {
   MissingStepEnvError,
   resolveStepEnv,

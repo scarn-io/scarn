@@ -8,14 +8,12 @@
  */
 import {
   allSplitIdOf,
-  splitIdOf,
+  type JsonObject,
+  type JsonValue,
   type Merge,
   type Split,
+  splitIdOf,
 } from "@scarn/shared-core/pipelines";
-import type {
-  JsonObject,
-  JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
 import { enclosingGroups, latestVisitOnLane } from "./chain";
 import { enterNode } from "./enter";
 import { arriveAtMerge, endPath, NO_ARRIVAL } from "./lanes";

@@ -1,7 +1,7 @@
 import * as clack from "@clack/prompts";
 import { z } from "zod";
 import { AnalyticsEvents } from "@scarn/observability/analytics/events";
-import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
+import { automationDocumentSchema } from "@scarn/shared-core/automations";
 import {
   listPinnedStepDefinitionIds,
   readActivePipelineVersion,

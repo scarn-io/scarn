@@ -6,7 +6,7 @@
  * route yet). Version reads and run starts go through the API.
  */
 import { beforeAll, describe, expect } from "bun:test";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { createApp } from "@scarn/api/app";
 import { CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION } from "@/pipeline-definitions/pipeline-graph/contracts/pipeline-graph-version-stored";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";

@@ -1,4 +1,4 @@
-import type { ResolvedOpenCodeMcpServerConfig } from "../../../common/contracts/opencode-mcp";
+import type { ResolvedOpenCodeMcpServerConfig } from "@scarn/shared-core/steps";
 
 /**
  * The MCP servers and skills a repository already defines for coding agents,

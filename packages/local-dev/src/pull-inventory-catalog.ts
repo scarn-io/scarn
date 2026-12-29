@@ -16,7 +16,7 @@ import {
   mcpToolLockFileName,
   serializeMcpToolLock,
   type ListedMcpToolInput,
-} from "@scarn/sdk/mcp-tools/codegen";
+} from "@scarn/shared-core/mcp-codegen";
 
 const SERVER = "inventory";
 const SCARN_DIR = path.join(import.meta.dir, "local-test-project", ".scarn");

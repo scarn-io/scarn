@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { describe, expect, test } from "bun:test";
-import { buildGrantRequestPath } from "@scarn/sdk/contracts/grant-request";
+import { buildGrantRequestPath } from "@scarn/opencode-plugin";
 import { decideTurnEnd } from "../../../../src/work/task-run/application/process-project-work-turn-end";
 import {
   createHarness,

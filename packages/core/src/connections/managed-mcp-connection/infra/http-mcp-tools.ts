@@ -9,7 +9,7 @@ import {
   type HttpOperation,
   type HttpOperationTool,
 } from "@scarn/sdk/connectors";
-import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonSchema } from "@scarn/shared-core/pipelines";
 import type { HttpConnectionDefinition } from "../domain/http-connection-definition";
 
 /**

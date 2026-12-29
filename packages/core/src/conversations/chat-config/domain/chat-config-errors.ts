@@ -1,7 +1,7 @@
 import {
   describeBaseBranchEnvProblem,
   type BaseBranchEnvProblem,
-} from "@scarn/sdk/repo-config";
+} from "@scarn/shared-core/steps";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 
 /** Chat config names an environment the project doesn't have, or has deleted (422). */

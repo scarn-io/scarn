@@ -1,7 +1,7 @@
 import {
   MANAGED_CONNECTION_LOOPBACK_CALLBACK_PATH,
   MANAGED_CONNECTION_LOOPBACK_FALLBACK_PORT,
-} from "@scarn/sdk/managed-connections";
+} from "@scarn/shared-core/connections";
 import { z } from "zod";
 
 /**

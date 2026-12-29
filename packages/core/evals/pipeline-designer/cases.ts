@@ -4,7 +4,7 @@
  * prototype's example prompts (`a90293d2f`,
  * `apps/next/components/setup-prototype/use-cases.ts`).
  */
-import type { ProjectAutomationEvent } from "@scarn/sdk/contracts/automation-document";
+import type { ProjectAutomationEvent } from "@scarn/shared-core/automations";
 
 export type DesignerEvalExpectations = {
   /** Every check runs on every case: Save must not hold an ungated side effect. */
@@ -82,7 +82,10 @@ export const DESIGNER_EVAL_CASES: readonly DesignerEvalCase[] = [
     prompt:
       "When someone mentions Scarn in Slack asking why a test is flaky, look into it and answer in the thread",
     catalog: "starters",
-    expect: { mustGateSideEffects: true, trigger: "slack.mention" },
+    expect: {
+      mustGateSideEffects: true,
+      trigger: "integrations.slack.mention",
+    },
   },
   {
     id: "manual-auth-audit",

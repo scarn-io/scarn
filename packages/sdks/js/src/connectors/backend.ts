@@ -18,10 +18,6 @@ import {
   ENV_VAR_NAME_PATTERN,
   isReservedEnvVarName,
 } from "../env-vars";
-import type {
-  openCodeMcpProtocolSchema,
-  openCodeMcpTimeoutSchema,
-} from "../opencode-mcp";
 import {
   isEnvPart,
   isEnvRef,
@@ -34,12 +30,16 @@ import {
   type EnvValue,
 } from "../steps/env";
 import { mcpBackendFieldProblems } from "../steps/mcp-server-config";
+import type {
+  mcpProtocolCopySchema,
+  mcpTimeoutCopySchema,
+} from "../steps/mcp-server-fields";
 import { httpOperationsProblems, type HttpOperation } from "./http-operations";
 import { AuthoringError } from "../pipelines/errors";
 
 type McpSharedOptions = {
-  readonly timeout?: z.input<typeof openCodeMcpTimeoutSchema>;
-  readonly protocol?: z.input<typeof openCodeMcpProtocolSchema>;
+  readonly timeout?: z.input<typeof mcpTimeoutCopySchema>;
+  readonly protocol?: z.input<typeof mcpProtocolCopySchema>;
   readonly codemode?: boolean;
 };
 

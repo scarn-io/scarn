@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test";
-import type { HealthCheck } from "@/common/contracts/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import { CoreValidationError } from "@/lib/errors";
 import { createStepDefinitionInputSchema } from "@/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 import { assertHealthChecksFitStepKind } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";

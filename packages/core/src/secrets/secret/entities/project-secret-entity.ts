@@ -8,7 +8,7 @@ import {
   isReservedEnvVarName,
   RESERVED_ENV_VAR_NAMES,
   RESERVED_ENV_VAR_PREFIX,
-} from "@scarn/sdk/env-vars";
+} from "@scarn/shared-core/environment";
 import type { ProjectSecretOwner } from "../domain/secret-owner";
 import {
   normalizeSecretName,
@@ -41,7 +41,7 @@ export type CreateProjectSecretEntityProps = Omit<
 
 /**
  * Trims a project secret name and checks it is a usable environment variable
- * name, the same rule `@scarn/sdk/env-vars` applies to step variables, since
+ * name, the same rule `@scarn/shared-core/environment` applies to step variables, since
  * environments expose it under that name. Throws `SECRET_NAME_INVALID`.
  */
 export const normalizeProjectSecretName = (name: string): string => {

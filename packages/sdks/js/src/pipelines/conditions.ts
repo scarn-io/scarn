@@ -4,10 +4,8 @@
  * `avg`, `min`, `max` and `count`. Each helper's right side is typed against
  * its left.
  */
-import type {
-  ConditionOperator,
-  JsonValue,
-} from "../contracts/pipeline-document";
+import type { ConditionOperator } from "./document-types";
+import type { JsonValue } from "../json";
 import {
   ComputedData,
   ConditionData,
@@ -20,6 +18,7 @@ import {
 import { AuthoringError } from "./errors";
 import { refData, rootPlaceholder, type RefData } from "./refs";
 import type { JsonLiteral, Literal, Placeholder, Ref } from "./ref-types";
+import { brand } from "../typed-values";
 
 export type { Condition, ComputedValue } from "./condition-data";
 
@@ -32,11 +31,11 @@ type NumberLeft = Ref<number | null> | ComputedValue;
 type StringLeft = Ref<string | null>;
 
 function toCondition(data: ConditionData): Condition {
-  return data as unknown as Condition;
+  return brand<Condition>(data);
 }
 
 function toComputed(data: ComputedData): ComputedValue {
-  return data as unknown as ComputedValue;
+  return brand<ComputedValue>(data);
 }
 
 // eslint-disable-next-line local/no-unknown-parameter-type -- author values

@@ -1,5 +1,5 @@
 /** Builds the merges found by the split analysis: what each one closes, and the fields its arriving lanes supply. */
-import { jsonPointer } from "@scarn/sdk/contracts/pipeline-document";
+import { jsonPointer } from "../document";
 import type { Edge, PipelineGraph } from "./graph";
 import { collectFields, type EdgeSource } from "./merge-fields";
 import type { Merge, Split } from "./splits";

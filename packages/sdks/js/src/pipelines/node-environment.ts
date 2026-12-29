@@ -4,7 +4,7 @@
  * its own bindings in place of the step's, whether the step's own is named,
  * inline or the repo default. Compiles to the document's `{ name, inputs? }`.
  */
-import type { NodeEnvironment } from "../contracts/pipeline-document";
+import type { NodeEnvironment } from "../generated/types.gen";
 import type { BoundEnvironment } from "../environments/define-environment";
 import {
   compileEnvironment,

@@ -1,9 +1,8 @@
-import { environmentRuntimeReadSchema } from "@scarn/sdk/environment";
 import {
   summarizeNode,
   type StepSummary,
   type StepSummaryRuntime,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
@@ -130,12 +129,10 @@ const namedEnvironmentResolver = async (
     dbExecutor,
   );
   const runtimeByName = new Map<string, StepSummaryRuntime | null>(
-    environments.map(({ environment, latestVersion }) => {
-      const runtime = environmentRuntimeReadSchema.safeParse(
-        latestVersion.content.runtime,
-      );
-      return [environment.name, runtime.success ? runtime.data : null];
-    }),
+    environments.map(({ environment, latestVersion }) => [
+      environment.name,
+      latestVersion.content.runtime ?? null,
+    ]),
   );
   return (name) => runtimeByName.get(name) ?? null;
 };

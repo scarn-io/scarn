@@ -6,7 +6,7 @@ import {
   importOpenApi,
   type OpenApiImportOptions,
 } from "../src/connectors";
-import type { JsonValue } from "../src/contracts/pipeline-document/json";
+import type { JsonValue } from "../src/json";
 
 /**
  * Golden imports of real public specs (ADR 0040, phase 3): the OAI petstore

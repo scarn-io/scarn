@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { managedConnectionNameSchema } from "@scarn/sdk/managed-connections";
+import { managedConnectionNameSchema } from "@scarn/shared-core/connections";
 import {
   discoverRepoAgentTools,
   type DiscoveredAgentTools,

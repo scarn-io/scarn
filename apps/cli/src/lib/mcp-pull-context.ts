@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ManagedConnectionName } from "@scarn/sdk/managed-connections";
+import type { ManagedConnectionName } from "@scarn/shared-core/connections";
 import {
   parseMcpToolLock,
   type McpToolLock,
-} from "@scarn/sdk/mcp-tools/codegen";
+} from "@scarn/shared-core/mcp-codegen";
 import {
   listMcpServerTools,
   type DiscoveredMcpServer,

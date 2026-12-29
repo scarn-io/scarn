@@ -1,5 +1,5 @@
 import { connectionAuthHint } from "@scarn/sdk/connectors";
-import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
+import { normalizeMcpResourceUrl } from "@scarn/shared-core/connections";
 import type {
   ManagedConnectionSummary,
   ManagedConnectionsPorts,

@@ -3,7 +3,7 @@ import {
   nextSchema,
   routeEntries,
   type Next,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "./pipelines/document";
 import { ActionError, actionErrorKind, unwrapAction } from "./lib/action-error";
 import type { RunActionClient } from "./lib/action-clients";
 import { describeApiError } from "./lib/api-errors";

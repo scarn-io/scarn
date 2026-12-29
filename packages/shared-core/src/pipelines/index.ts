@@ -1,8 +1,9 @@
 /**
- * Logic that works on pipeline documents: the validator, the condition
- * evaluator, the reference resolver and the graph helpers. What a document
- * is lives in `@scarn/sdk/contracts/pipeline-document`.
+ * The pipeline language: what a pipeline document is (`./document`), and the
+ * logic that works on documents: the validator, the condition evaluator, the
+ * reference resolver and the graph helpers.
  */
+export * from "./document";
 export * from "./conditions/evaluate";
 export * from "./references/parse";
 export * from "./references/resolve";

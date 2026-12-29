@@ -5,7 +5,6 @@ import {
   onEvent,
   skip,
 } from "@scarn/sdk/automations";
-import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
 import { defineConcurrencyGroup } from "@scarn/sdk/concurrency-groups";
 import { plan, triage } from "./fixtures/wayfinder";
 
@@ -83,9 +82,6 @@ describe("integration rule concurrency keys", () => {
     expect(automation.document.rules[2]).toMatchObject({
       conversation: { key: "event.payload.issue.node_id" },
     });
-    expect(automationDocumentSchema.parse(automation.document)).toEqual(
-      automation.document,
-    );
   });
 
   test("rejects a concurrency key that isn't a string, ref or concat", () => {
@@ -122,21 +118,5 @@ describe("integration rule concurrency keys", () => {
         ],
       }),
     ).toThrow('takes no "key"');
-    const parsed = automationDocumentSchema.safeParse({
-      kind: "automation",
-      schemaVersion: 1,
-      key: "nightly",
-      scope: "project",
-      rules: [
-        {
-          key: "nightly",
-          event: "schedule",
-          cron: "@daily",
-          concurrency: { max: 1, waiting: 0, key: "event.schedule.key" },
-          next: { routes: [{ kind: "skip" }] },
-        },
-      ],
-    });
-    expect(parsed.success).toBe(false);
   });
 });

@@ -7,12 +7,12 @@ import { expectError } from "../pipelines/helpers";
 import { catalog, project, research, wayfinder } from "./validate-fixtures";
 
 describe("validateAutomation", () => {
-  describe("slack.mention rules", () => {
+  describe("Slack mention rules", () => {
     const mention = (args: object, when?: object) =>
       project([
         {
           key: "answer-mentions",
-          event: "slack.mention",
+          event: "integrations.slack.mention",
           next: {
             routes: [
               {
@@ -153,7 +153,7 @@ describe("validateAutomation", () => {
     });
 
     test.concurrent(
-      "event.slack only exists on slack.mention rules",
+      "event.slack only exists on Slack mention rules",
       () => {
         const result = validateAutomation(
           wayfinder([research({ question: "event.slack.text" })]),
@@ -172,7 +172,7 @@ describe("validateAutomation", () => {
         project([
           {
             key: "answer-mentions",
-            event: "slack.mention",
+            event: "integrations.slack.mention",
             next: { routes: [{ kind: "step", to: "plan" }] },
           },
         ]),

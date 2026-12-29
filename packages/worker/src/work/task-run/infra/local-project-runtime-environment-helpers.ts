@@ -1,5 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
-import type { ResolvedEnvironment } from "@scarn/sdk/environment";
+import type { ResolvedEnvironment } from "@scarn/shared-core/environment";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type {
-  EnvironmentRef,
+  EnvironmentRefRead,
   ResolvedEnvironmentRefInput,
-} from "@scarn/sdk/environment";
+} from "@scarn/shared-core/environment";
 import {
   planHealthCheckLaunches,
   type HealthCheckStep,
@@ -119,7 +119,7 @@ describe("environment-ref health-check launch keys", () => {
   });
 
   test("both dry-run builders forward whole refs, never flat selectors", () => {
-    const environment: EnvironmentRef = {
+    const environment: EnvironmentRefRead = {
       kind: "inline",
       runtime: { kind: "host" },
       envJson: [],

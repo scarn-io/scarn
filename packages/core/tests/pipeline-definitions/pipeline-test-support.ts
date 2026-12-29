@@ -1,4 +1,4 @@
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { createScarnTreaty } from "tests/treaty";
 import { unwrapAsync } from "tests/utils";

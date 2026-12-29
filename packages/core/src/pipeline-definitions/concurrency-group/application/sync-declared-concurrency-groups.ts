@@ -25,7 +25,7 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import {
   MAX_RULE_CONCURRENCY_GROUPS,
   type ScheduleSettings,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import { ConcurrencyGroupNeedsWorkItemError } from "../domain/concurrency-group-needs-work-item-error";
 import { ConcurrencyGroupNotFoundError } from "../domain/concurrency-group-not-found-error";
 import { ConcurrencyGroupScopeChangedError } from "../domain/concurrency-group-scope-changed-error";

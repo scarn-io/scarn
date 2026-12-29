@@ -1,24 +1,22 @@
 import {
   environmentRefReadSchema,
   environmentRefSchema,
-} from "@scarn/core/common/contracts/environment";
+} from "@scarn/core/pipeline-definitions/environment/contracts/environment-ref";
 import {
   anyJsonObjectSchema,
   anyJsonValueSchema,
 } from "@scarn/core/common/contracts/json";
 import {
-  healthChecksSchema,
   type HealthCheck,
-} from "@scarn/core/common/contracts/health-checks";
-import {
+  healthChecksSchema,
+  openCodeMcpServersSchema,
+  packageEntrypointSchema,
   repoConfigInputSchema,
   repoConfigSchema,
-} from "@scarn/core/common/contracts/repo-config";
-import { openCodeMcpServersSchema } from "@scarn/core/common/contracts/opencode-mcp";
+} from "@scarn/shared-core/steps";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
-import { BUILT_IN_ERRORS } from "@scarn/sdk/contracts/pipeline-document";
-import { packageEntrypointSchema } from "@scarn/sdk/contracts/package-entrypoint";
+import { BUILT_IN_ERRORS } from "@scarn/shared-core/pipelines";
 import { taskExecutionConfigMcpServersSchema } from "@scarn/core/tasks/task-execution-config/contracts/task-execution-config-contracts";
 import {
   grantKindRefusals,

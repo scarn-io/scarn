@@ -1,6 +1,6 @@
 // Pure model of one automation drawn as one round: a junction per rule (its
 // event and rule as one node), or a trigger per rule whose event has no work
-// item (a `schedule` rule with its cron, or a `slack.mention` rule),
+// item (a `schedule` rule with its cron, or a Slack mention rule),
 // the targets its routes start, and the soft links its steps' grants say an
 // agent may cause. No layout, no React.
 //
@@ -14,8 +14,8 @@ import {
   type AutomationRoute,
   type AutomationRule,
   type AutomationTargetJson,
-} from "@scarn/sdk/contracts/automation-document";
-import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/automations";
+import type { StepSummaryBody } from "@scarn/shared-core/pipelines";
 import type { Grant } from "@scarn/sdk/steps";
 import {
   parseAutomationDocument,
@@ -334,7 +334,7 @@ function addEngineLinks(builder: Builder, document: AutomationDocument): void {
 
 /**
  * Builds the round model of one automation's latest document: one junction
- * per event rule or trigger per `schedule` or `slack.mention` rule, one node per distinct target (`skip` dropped), a `route` edge per
+ * per event rule or trigger per `schedule` or Slack mention rule, one node per distinct target (`skip` dropped), a `route` edge per
  * route and `otherwise`, and `soft` edges read from `stepGrants` (keyed by
  * step key, from the latest active definition of each).
  *

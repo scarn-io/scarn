@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 import { concurrentTest } from "tests/utils";
-import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonSchema } from "@scarn/shared-core/pipelines";
 import {
   buildLibraryEntry,
   libraryBuildStepCatalog,

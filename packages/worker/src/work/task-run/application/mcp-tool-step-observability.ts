@@ -10,7 +10,7 @@ import type { AnyJsonValue } from "../../../common/contracts/json";
 import type {
   OpenCodeMcpServers,
   ResolvedOpenCodeMcpServerConfig,
-} from "../../../common/contracts/opencode-mcp";
+} from "@scarn/shared-core/steps";
 import type { McpToolCallOutcome } from "./mcp-tool-caller";
 import { McpToolStepError } from "./mcp-tool-step-error";
 import { stepConnectionAuthEntries } from "./resolve-step-env";

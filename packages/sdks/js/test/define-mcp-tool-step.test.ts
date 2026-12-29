@@ -7,7 +7,7 @@ import {
   toStepSpec,
   type StepDefinitionSpec,
 } from "../src/steps";
-import { MCP_TOOL_CONTENT_RESULT_SCHEMA } from "../src/contracts/pipeline-document/built-ins";
+import { MCP_TOOL_CONTENT_RESULT_SCHEMA } from "../src/pipelines/built-ins";
 import { isStepDefinitionSpec } from "../src/push/code-step-lookup";
 import { connectorCatalog, defineConnector, Mcp } from "../src/connectors";
 import { validateDefinitionSpecs } from "../src/validation";

@@ -4,7 +4,7 @@ import { InvariantViolationError } from "@scarn/core/lib/errors";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { upsertWorkItem } from "@scarn/core/work-items/work-item/application/upsert-work-item";
 import type { WorkItemState } from "@scarn/core/work-items/work-item/domain/work-item-state";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type { DemoPipelineFixture } from "../demo-project-fixtures";
 import {
   ensureDemoPipelineDocument,

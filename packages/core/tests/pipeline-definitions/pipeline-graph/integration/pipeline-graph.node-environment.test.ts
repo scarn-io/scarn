@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect } from "bun:test";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import type { EnvironmentContentInput } from "@/common/contracts/environment";
+import type { EnvironmentContentInput } from "@/pipeline-definitions/environment/contracts/environment-format";
 import { createAppContext } from "@/lib/di";
 import { createScarnApiClient } from "tests/treaty";
 import { concurrentTest, unwrapAsync } from "tests/utils";

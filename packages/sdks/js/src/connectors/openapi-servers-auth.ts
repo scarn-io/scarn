@@ -2,10 +2,7 @@
  * The OpenAPI importer's `servers` choice (decisions 8 and 24) and sign-in
  * suggestions from `securitySchemes` (decision 23).
  */
-import type {
-  JsonObject,
-  JsonValue,
-} from "../contracts/pipeline-document/json";
+import type { JsonObject, JsonValue } from "../json";
 import { normalizeHttpBaseUrl } from "./http-urls";
 import { isJsonRecord } from "./openapi-refs";
 import type {

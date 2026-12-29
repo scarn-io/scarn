@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { EnvironmentRef } from "@scarn/core/common/contracts/environment";
+import type { EnvironmentRef } from "@scarn/core/pipeline-definitions/environment/contracts/environment-ref";
 import { getDb } from "@/lib/db";
 import { secretDeliveries, secrets } from "@/lib/db/schema";
 import type { TimeProvider } from "@/lib/time-provider";

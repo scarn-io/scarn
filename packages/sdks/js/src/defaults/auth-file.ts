@@ -5,16 +5,16 @@ import { writeJsonFileAtomically } from "./atomic-json-file";
 import { resolveHomeDir } from "./home-dir";
 import { migrateLegacyConfigIfNeeded } from "./legacy-config-migration";
 
-export interface AuthProfile {
+export type AuthProfile = {
   accessToken: string;
   userId?: string;
   email?: string;
   name?: string;
-}
+};
 
-export interface AuthFile {
+export type AuthFile = {
   profiles: Record<string, AuthProfile>;
-}
+};
 
 const authFilePath = () => join(resolveHomeDir(), ".scarn", "auth.jsonc");
 const configFilePath = () =>

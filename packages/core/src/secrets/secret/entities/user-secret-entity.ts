@@ -3,7 +3,7 @@ import {
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import { ENV_VAR_NAME_PATTERN } from "@scarn/sdk/env-vars";
+import { ENV_VAR_NAME_PATTERN } from "@scarn/shared-core/environment";
 import type { UserSecretOwner } from "../domain/secret-owner";
 import {
   normalizeSecretName,

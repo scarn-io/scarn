@@ -10,11 +10,7 @@ import {
   type WorkItemReadClient,
 } from "@scarn/shared-core";
 import { resolveScarnBaseUrl } from "@scarn/worker";
-import {
-  connectApi,
-  describeApiError,
-  type AuthenticatedApi,
-} from "../lib/cli-api-client";
+import { connectApi, describeApiError } from "../lib/cli-api-client";
 import { CliError } from "../lib/cli-error";
 import { withReporter } from "../lib/command-output";
 import {
@@ -39,6 +35,7 @@ import {
   withWorkItemActionCommands,
   type WorkItemActionDependencies,
 } from "./work-items-actions";
+import { clientView } from "../lib/api-client-views";
 
 /**
  * `scarn work-items`: read work items, their comments and their activity.
@@ -63,23 +60,15 @@ export interface WorkItemsDependencies {
   resolveRef(ref: string, args: ProjectArguments): Promise<ResolvedWorkItemRef>;
 }
 
-/**
- * The generated `ScarnClient` types every nullable field as `unknown`, so it
- * matches {@link WorkItemReadClient} at runtime but not structurally; this is
- * the one place it is asserted (see `runs.ts` for the same cast).
- */
-const asReadClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as WorkItemReadClient;
-
 const realDependencies: WorkItemsDependencies = {
   async connect(args) {
     const api = await connectApi(resolveScarnBaseUrl(args.baseUrl));
-    return { client: asReadClient(api.client) };
+    return { client: clientView<WorkItemReadClient>(api.client) };
   },
   async connectProject(args) {
     const api = await connectProject(args, PROJECT_ACTIONS.inspect);
     return {
-      client: asReadClient(api.client),
+      client: clientView<WorkItemReadClient>(api.client),
       projectId: api.projectId,
     };
   },

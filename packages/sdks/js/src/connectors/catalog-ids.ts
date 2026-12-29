@@ -1,8 +1,11 @@
 /**
  * The catalog's connector ids, with no imports, for code that must name a
- * catalog connector without loading the catalog's handles and tool lists
- * (e.g. `@scarn/sdk/contracts/pipeline-document`). `CONNECTORS` is checked
- * against this list, so the two can't drift.
+ * catalog connector without loading the catalog's handles and tool lists.
+ * `CONNECTORS` is checked against this list, so the two can't drift. It's a
+ * copy of shared-core's `src/connections/catalog-connector-ids.ts` (the SDK
+ * can't import shared-core);
+ * `packages/shared-core/tests/connections/sdk-copies.test.ts` checks the two
+ * match.
  */
 export const CATALOG_CONNECTOR_IDS = [
   "airtable",

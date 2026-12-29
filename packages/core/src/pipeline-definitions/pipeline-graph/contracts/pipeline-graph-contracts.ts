@@ -1,4 +1,5 @@
 import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
+import { pipelineDocumentSchema } from "@scarn/shared-core/pipelines";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
 import {
@@ -69,6 +70,21 @@ export const publishPipelineVersionInputSchema = z.object({
   ...pushGitInputSchema.shape,
 });
 
+/**
+ * The publish routes' bodies embed the pipeline document format, which is
+ * how the SDK gets its `PipelineDocument` type. The use cases take the
+ * document loosely and validate it themselves (`preparePipelineVersion`).
+ */
+export const createPipelineDefinitionBodySchema =
+  createPipelineDefinitionInputSchema.extend({
+    document: pipelineDocumentSchema.optional(),
+  });
+
+export const publishPipelineVersionBodySchema =
+  publishPipelineVersionInputSchema
+    .omit({ pipelineDefinitionId: true })
+    .extend({ document: pipelineDocumentSchema });
+
 export const pipelineVersionRefInputSchema = z.object({
   pipelineDefinitionId: uuidV7Schema,
   version: z.number().int().positive(),
@@ -92,8 +108,8 @@ export const publishPipelineVersionResultSchema = z.object({
 });
 
 /** A step node's card-footer summary; see `listStepSummaries`. */
-export { stepSummarySchema } from "@scarn/sdk/contracts/pipeline-document";
-export type { StepSummary as StepSummaryContract } from "@scarn/sdk/contracts/pipeline-document";
+export { stepSummarySchema } from "@scarn/shared-core/pipelines";
+export type { StepSummary as StepSummaryContract } from "@scarn/shared-core/pipelines";
 
 export type PinnedStepContract = z.infer<typeof pinnedStepSchema>;
 export type PipelineVersionContract = z.infer<typeof pipelineVersionSchema>;

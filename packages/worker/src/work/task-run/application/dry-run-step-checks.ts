@@ -6,7 +6,7 @@
  * direct MCP tool calls through a connection pool over the launch's
  * `mcpCalls` (`run-direct-mcp-health-checks.ts`, ADR 0016 decision 8).
  */
-import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import type { OpencodeServerHandle } from "../../../runtime/runtime-service/infra/opencode-server-contract";
 import type { LaunchedRuntime } from "../contracts/process-project-work-types";
 import { buildFakeAiProviderOverride, FakeAiServer } from "../infra/fake-ai";

@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { EventKeyExpression } from "@scarn/sdk/contracts/automation-document";
+import type { EventKeyExpression } from "@scarn/shared-core/automations";
 
 /** A persisted integration rule, retaining its identity until it is removed. */
 export type AutomationEventRuleRecord = {

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { serialTest } from "tests/utils";
 import { createPipelineFromDocument } from "tests/pipeline-definitions/pipeline-test-support";

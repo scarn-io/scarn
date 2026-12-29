@@ -15,3 +15,16 @@ export {
   type ScarnListToolsOutput,
   type ScarnRegisteredTool,
 } from "./scarn-rpc";
+export { buildGrantRequestPath } from "./task-files/grant-request-file";
+export {
+  buildStepArtifactsDir,
+  checkReturnedArtifactPaths,
+  checkSubmittedArtifactFiles,
+  readStepArtifactSubmissions,
+  writeStepArtifactSubmissions,
+} from "./task-files/step-artifact-submissions-files";
+export {
+  appendWorkItemChange,
+  buildWorkItemChangesPath,
+  readWorkItemChanges,
+} from "./task-files/work-item-changes-file";

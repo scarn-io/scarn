@@ -1,5 +1,4 @@
-import type { HealthCheck } from "@scarn/sdk/health-checks";
-import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
+import type { HealthCheck, OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import { stepConnectionAuthEntries } from "./resolve-step-env";
 import {
   partitionManagedMcpHealthChecks,

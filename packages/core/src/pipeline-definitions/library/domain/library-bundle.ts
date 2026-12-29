@@ -11,7 +11,6 @@
  */
 import { stepSpecToUpsertBody } from "@scarn/sdk/steps";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
 import {
   buildLibraryEntry,
   libraryCatalog,
@@ -145,7 +144,7 @@ export const defaultLibraryBundle = (
  * labelled bug". Null otherwise.
  */
 export const libraryBuildTrigger = (build: LibraryBuild): string | null => {
-  const document: AutomationDocument | undefined = build.automation?.document;
+  const document = build.automation?.document;
   if (document?.scope !== "project" || document.rules.length !== 1) {
     return null;
   }

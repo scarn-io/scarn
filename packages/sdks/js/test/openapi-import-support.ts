@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import type { JsonValue } from "../src/contracts/pipeline-document/json";
+import type { JsonValue } from "../src/json";
 import {
   httpOperationsProblems,
   importOpenApi,

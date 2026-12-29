@@ -1,7 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
-import type { Condition } from "@scarn/sdk/contracts/pipeline-document";
+import type { AutomationDocument } from "@scarn/shared-core/automations";
+import type { ConditionDocument } from "@scarn/shared-core/pipelines";
 import type { AutomationRepo } from "./automation-repo";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-installation/application/github-installation-repo";
@@ -229,7 +229,7 @@ export const listSlackMentionAutomations = async (
 
 const SLACK_CHANNEL_REF = "event.slack.channelId";
 
-const conditionReadsSlackChannel = (condition: Condition): boolean =>
+const conditionReadsSlackChannel = (condition: ConditionDocument): boolean =>
   condition.path === SLACK_CHANNEL_REF ||
   condition.ref === SLACK_CHANNEL_REF ||
   (condition.all?.some(conditionReadsSlackChannel) ?? false) ||
@@ -260,6 +260,6 @@ export const slackMentionChannelFilterWarnings = (
             : []),
         ].map(
           (target) =>
-            `AUTOMATION_SLACK_RULE_NO_CHANNEL_FILTER: slack.mention rule '${rule.key}' ${target} doesn't check event.slack.channelId, so it answers in every channel the bot is in. Filter with equal(r.event.slack.channelId, "C…") in \`when\`.`,
+            `AUTOMATION_SLACK_RULE_NO_CHANNEL_FILTER: Slack mention rule '${rule.key}' ${target} doesn't check event.slack.channelId, so it answers in every channel the bot is in. Filter with equal(r.event.slack.channelId, "C…") in \`when\`.`,
         ),
   );

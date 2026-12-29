@@ -3,13 +3,14 @@ import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 
 /**
  * `PUT /projects/:projectId/connectors`: the project connectors a push
- * collected (ADR 0041). Each definition is checked by
- * `parseProjectConnectorDefinition` from `@scarn/sdk/connectors`, so the
- * body only needs to be a list of objects here.
+ * collected (ADR 0041). The route's body embeds
+ * `projectConnectorDefinitionSchema`; the use case takes any objects and
+ * checks each with `parseProjectConnectorDefinition`, which reports every
+ * problem by connector, as the batch validate route does.
  */
 export const putProjectConnectorsInputSchema = z.object({
   projectId: uuidV7Schema,
-  connectors: z.array(z.record(z.string(), z.json())).max(200),
+  connectors: z.array(z.record(z.string(), z.unknown())).max(200),
 });
 
 export type PutProjectConnectorsInput = z.input<

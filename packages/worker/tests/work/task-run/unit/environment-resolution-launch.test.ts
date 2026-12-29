@@ -5,7 +5,7 @@ import {
   BrokenDevcontainerReferenceError,
   EnvironmentNotFoundError,
   EnvironmentInvalidError,
-} from "@scarn/sdk/environment";
+} from "@scarn/shared-core/environment";
 import { GitCliRepoContext } from "../../../../src/work/task-run/infra/git-cli-repo-context";
 import { imageRuntimeConfigPath } from "../../../../src/runtime/runtime-service/infra/managed-runtime-config";
 import { planStepEnv } from "../../../../src/work/task-run/application/resolve-step-env";

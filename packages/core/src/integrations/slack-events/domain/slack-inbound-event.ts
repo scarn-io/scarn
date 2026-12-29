@@ -2,7 +2,7 @@ import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import type { JsonValue } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonValue } from "@scarn/shared-core/pipelines";
 
 export const SLACK_INBOUND_EVENT_STATUSES = [
   "received",

@@ -1,15 +1,13 @@
-import type {
-  OpenCodeMcpServers,
-  ResolvedOpenCodeMcpServers,
-} from "../../../common/contracts/opencode-mcp";
+import {
+  containsBasicPlaceholder,
+  type McpMachineKey,
+  type OpenCodeMcpServers,
+  type ResolvedOpenCodeMcpServers,
+} from "@scarn/shared-core/steps";
 import {
   machineKeyNeedsConnectionChoices,
   resolveMachineKey,
 } from "@scarn/sdk/connectors";
-import {
-  containsBasicPlaceholder,
-  type McpMachineKey,
-} from "@scarn/sdk/opencode-mcp";
 import { ConfigurationError } from "../../../lib/errors";
 import { discoverRepoAgentTools } from "../../../project/agent-tools/infra/discover-repo-agent-tools";
 import type {

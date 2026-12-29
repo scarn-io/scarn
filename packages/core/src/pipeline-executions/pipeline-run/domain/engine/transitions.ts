@@ -4,22 +4,20 @@
  * as named engine errors so they can go through `catch`.
  */
 import {
-  routeAt,
+  ConditionError,
+  evaluateCondition,
   type JsonObject,
   type JsonValue,
+  type MissingArg,
   type Next,
   type Otherwise,
   type PipelineNode,
-  type Route,
-} from "@scarn/sdk/contracts/pipeline-document";
-import {
-  ConditionError,
-  evaluateCondition,
-  type MissingArg,
   type ReferenceContext,
   resolveArgs,
   resolveArgsReporting,
   resolveReferenceString,
+  type Route,
+  routeAt,
 } from "@scarn/shared-core/pipelines";
 import {
   ENGINE_ERRORS,

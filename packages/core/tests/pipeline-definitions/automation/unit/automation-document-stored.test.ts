@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test";
-import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
+import { automationDocumentSchema } from "@scarn/shared-core/automations";
 import {
   CURRENT_AUTOMATION_DOCUMENT_SCHEMA_VERSION,
   readStoredAutomationDocument,
@@ -245,7 +245,7 @@ describe("automation document stored read", () => {
   });
 
   concurrentTest(
-    "reads a slack.mention rule, as stored and through the row mapper",
+    "reads a stored slack.mention rule as integrations.slack.mention, as stored and through the row mapper",
     () => {
       const read = readStoredAutomationDocument(
         v1SlackMentionFixture.schemaVersion,
@@ -256,7 +256,10 @@ describe("automation document stored read", () => {
       expect(
         automationDocumentSchema.safeParse(v1SlackMentionFixture.document)
           .success,
-      ).toBe(true);
+      ).toBe(false);
+      expect(automationDocumentSchema.safeParse(read.value).success).toBe(
+        true,
+      );
       const version = automationVersionFromRow(
         versionRow(v1SlackMentionFixture.schemaVersion, v1SlackMentionFixture),
       );

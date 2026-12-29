@@ -8,8 +8,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { PIPELINE_BUILDER_DIR } from "../src/push/pipeline-builder-dir";
 import {
-  PIPELINE_BUILDER_DIR,
   collectDefinitionsFromDirectory,
   collectDefinitionsFromDirectoryTolerant,
 } from "../src/push/collect-definitions";
@@ -342,10 +342,7 @@ export const shared = defineEnvironment({ name: "shared" });
   });
 });
 
-const STEPS_INDEX_PATH = join(
-  import.meta.dir,
-  "../src/steps/index",
-);
+const STEPS_INDEX_PATH = join(import.meta.dir, "../src/steps/index");
 
 const CONNECTORS_INDEX_PATH = join(import.meta.dir, "../src/connectors/index");
 

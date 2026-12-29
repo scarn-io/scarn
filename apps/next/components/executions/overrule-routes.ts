@@ -11,7 +11,7 @@ import {
   type Next,
   type PipelineDocument,
   type RouteKind,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { z } from "zod";
 import type {
   NodeVisitContract,

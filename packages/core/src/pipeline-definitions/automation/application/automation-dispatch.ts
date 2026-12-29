@@ -1,7 +1,7 @@
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { WorkItemActivityRepo } from "@scarn/core/work-items/work-item-activity/application/work-item-activity-repo";
 import { WorkItemActivityEntry } from "@scarn/core/work-items/work-item-activity/domain/work-item-activity-entry";
-import type { AutomationTargetJson } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationTargetJson } from "@scarn/shared-core/automations";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import type { AutomationEntity } from "../domain/automation-entity";
 import type { ResolvedAutomation } from "./automation-repo";

@@ -6,7 +6,7 @@ import {
   type PipelineNode,
   type Route,
   type Start,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "./pipelines/document";
 import type {
   GatheredPipelineShow,
   PinnedStepDefinition,

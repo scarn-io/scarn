@@ -6,7 +6,7 @@
  * `defineAutomation` code.
  */
 import { TAG } from "../brands";
-import type { AutomationDocument } from "../contracts/automation-document";
+import type { AutomationDocument } from "./events";
 import { AuthoringError } from "../pipelines/errors";
 import { captureSite } from "../pipelines/source";
 import type { AutomationDefinition } from "./types";

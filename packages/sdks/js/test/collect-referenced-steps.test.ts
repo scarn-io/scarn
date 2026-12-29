@@ -8,8 +8,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PIPELINE_BUILDER_DIR } from "../src/push/pipeline-builder-dir";
 import {
-  PIPELINE_BUILDER_DIR,
   collectDefinitionsFromDirectory,
   collectDefinitionsFromDirectoryTolerant,
 } from "../src/push/collect-definitions";
@@ -38,8 +38,7 @@ const PIPELINES_URL = JSON.stringify(
 );
 
 const CONCURRENCY_GROUPS_URL = JSON.stringify(
-  new URL("../src/concurrency-groups/index.ts", import.meta.url)
-    .href,
+  new URL("../src/concurrency-groups/index.ts", import.meta.url).href,
 );
 
 const NOTION_TOOLS_SOURCE = `

@@ -15,11 +15,11 @@ import type {
 import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
 import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
-import { stepHasSideEffects } from "@scarn/sdk/contracts/pipeline-document";
+import { stepHasSideEffects } from "@scarn/shared-core/pipelines";
 import type {
   AutomationDocument,
   AutomationScope,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 
 /** A JSON Schema's top-level property names, and which of them are required. */
 export type SchemaSummary = { properties: string[]; required: string[] };

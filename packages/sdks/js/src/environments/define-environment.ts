@@ -7,15 +7,13 @@
  */
 import type { z } from "zod";
 import { containsInputToken } from "../env-vars";
+import type { EnvironmentContent as GeneratedEnvironmentContent } from "../generated/types.gen";
 import {
-  environmentContentSchema,
-  environmentNameSchema,
-  type EnvironmentContentOutput,
-} from "../environment";
-import {
+  environmentInputNames,
+  environmentInputTokens,
   requiredEnvironmentInputNames,
   templateTokenPaths,
-} from "../environment-inputs-schema";
+} from "./environment-input-names";
 import { normalizeEnv, type EnvRecord } from "../steps/env";
 import {
   createPromptInputProxy,
@@ -34,6 +32,7 @@ import {
   type EnvironmentInputsSchema,
 } from "./environment-inputs";
 import { AuthoringError } from "../pipelines/errors";
+import { brand, withHidden } from "../typed-values";
 
 type DefineEnvironmentBase = {
   /** The name steps use to refer to it: `[a-z0-9][a-z0-9-]*`. */
@@ -78,8 +77,11 @@ export type DefineEnvironmentWithInputs<
     TEnv | ((context: { inputs: EnvironmentInputsProxy<TInputs> }) => TEnv);
 };
 
-/** A named environment's compiled content: what push uploads. */
-export type EnvironmentContent = EnvironmentContentOutput;
+/**
+ * A named environment's compiled content: what push uploads. The server
+ * checks its format at push.
+ */
+export type EnvironmentContent = GeneratedEnvironmentContent;
 
 /**
  * A reference to the step's input inside `handle.with(({ input }) => …)`:
@@ -177,6 +179,31 @@ function formatIssues(issues: readonly z.core.$ZodIssue[]): string {
     .join("; ");
 }
 
+/** Throws when a var uses an `{{inputs.NAME}}` the environment doesn't declare. */
+function assertDeclaredInputTokens(
+  owner: string,
+  vars: EnvironmentContent["vars"],
+  inputNames: readonly string[],
+): void {
+  for (const entry of vars ?? []) {
+    const template =
+      entry.source === "value"
+        ? entry.value
+        : entry.source === "inherit"
+          ? entry.default
+          : undefined;
+    const input = environmentInputTokens(template ?? "").find(
+      (name) => !inputNames.includes(name),
+    );
+    if (input !== undefined) {
+      throw new AuthoringError(
+        "ENVIRONMENT_INPUT_UNKNOWN",
+        `${owner}: vars: env "${entry.name}": {{inputs.${input}}} names no input; declared inputs: ${inputNames.length > 0 ? inputNames.join(", ") : "none"}`,
+      );
+    }
+  }
+}
+
 function compileContent(
   owner: string,
   config:
@@ -210,16 +237,19 @@ function compileContent(
     );
   }
   assertNoSetupVarsOnHost(vars, config.runtime, owner);
-  const parsed = environmentContentSchema.safeParse({
+  assertDeclaredInputTokens(
+    owner,
+    vars ?? undefined,
+    environmentInputNames(inputsSchemaJson),
+  );
+  return {
     ...(config.description === undefined
       ? {}
       : { description: config.description }),
     ...(config.runtime === undefined ? {} : { runtime: config.runtime }),
     ...(vars === null ? {} : { vars }),
     ...(inputsSchemaJson === undefined ? {} : { inputsSchemaJson }),
-  });
-  if (parsed.success) return parsed.data;
-  throw new Error(`${owner}: ${formatIssues(parsed.error.issues)}`);
+  };
 }
 
 /**
@@ -289,16 +319,6 @@ function compileBindings(
   return bindings;
 }
 
-function freezeHandle<T extends object>(
-  handle: T,
-  withFn: ((values: never) => unknown) | undefined,
-): T {
-  if (withFn !== undefined) {
-    Object.defineProperty(handle, "with", { value: withFn, enumerable: false });
-  }
-  return Object.freeze(handle);
-}
-
 /**
  * The input names an environment requires that `bindings` leaves unbound:
  * required in its stored inputs schema and not bound. Empty for a handle
@@ -321,10 +341,46 @@ export function environmentBindingsOf(
 }
 
 /**
- * Defines a named environment. Runs the checks inline environments run (no
- * static secrets, no setup vars on host, no connectors) and, with `inputs`,
- * checks they are non-secret strings and that `vars` only uses declared
- * ones. Throws on the first problem.
+ * Defines a named environment whose `inputs` each step binds with
+ * `handle.with(...)`. Returns a handle a step takes as its `environment`;
+ * push uploads the environment with the steps that use it. Runs the
+ * authoring checks inline environments run (no static secrets, no setup
+ * vars on host, no connectors), checks the inputs are non-secret strings,
+ * and that `vars` only uses declared ones. The name and content format are
+ * checked by the server at push.
+ *
+ * @example
+ * ```ts
+ * import { defineEnvironment, defineStep, Env, Runtime, z } from "@scarn/sdk";
+ *
+ * const staging = defineEnvironment({
+ *   name: "staging",
+ *   runtime: Runtime.devcontainer(),
+ *   inputs: z.object({ region: z.enum(["us", "eu"]) }),
+ *   vars: ({ inputs }) => ({
+ *     BASE_URL: `https://${inputs.region}.staging.example.com`,
+ *     API_TOKEN: Env.inherit({ secret: true }),
+ *   }),
+ * });
+ *
+ * export const smoke = defineStep({
+ *   key: "smoke",
+ *   name: "Smoke test",
+ *   environment: staging.with({ region: "eu" }),
+ *   agentPrompt: ({ env }) => `Smoke-test ${env.BASE_URL}.`,
+ * });
+ * ```
+ *
+ * @throws {AuthoringError} On the first problem: `ENVIRONMENT_INPUT_INVALID`
+ * (an input that isn't a non-secret string, or a bad literal in `with`),
+ * `ENVIRONMENT_INPUT_UNKNOWN` (`{{inputs.X}}` or a `with` key naming no
+ * input), `ENVIRONMENT_INPUT_UNBOUND` (`with` leaves a required input
+ * unbound), `ENVIRONMENT_INPUT_TOKEN_UNSUPPORTED` (an `{{input.…}}` token in
+ * `vars`, or a non-`input` token in a binding),
+ * `ENVIRONMENT_SETUP_VAR_UNSUPPORTED`, `ENVIRONMENT_BRANCH_UNSUPPORTED`,
+ * `ENVIRONMENT_CONNECTORS_REMOVED`, and `ENV_SECRET_STATIC` /
+ * `ENV_HEADER_ONLY` for a misused `Env` entry. `with(...)` throws the
+ * binding codes when it is called.
  */
 export function defineEnvironment<
   const TEnv extends EnvRecord = Record<never, never>,
@@ -332,6 +388,41 @@ export function defineEnvironment<
 >(
   config: DefineEnvironmentWithInputs<TEnv, TInputs>,
 ): EnvironmentHandle<TEnv, TInputs>;
+/**
+ * Defines a named environment: a runtime and variables shared by the steps
+ * that use it. Returns a handle a step takes as its `environment` in place
+ * of the name; push uploads the environment with the steps that use it.
+ * Runs the authoring checks inline environments run (no static secrets, no
+ * setup vars on host, no connectors). The name and content format are
+ * checked by the server at push.
+ *
+ * @example
+ * ```ts
+ * import { defineEnvironment, defineStep, Env, Runtime } from "@scarn/sdk";
+ *
+ * export const web = defineEnvironment({
+ *   name: "web",
+ *   runtime: Runtime.devcontainer({ config: ".devcontainer/web/devcontainer.json" }),
+ *   vars: { BASE_URL: Env.inherit({ default: "http://localhost:3000" }) },
+ * });
+ *
+ * export const repro = defineStep({
+ *   key: "repro",
+ *   name: "Reproduce",
+ *   environment: web,
+ *   agentPrompt: ({ env }) => `Open ${env.BASE_URL} and reproduce the bug.`,
+ * });
+ * ```
+ *
+ * @throws {AuthoringError} On the first problem:
+ * `ENVIRONMENT_VARS_INVALID` (a `vars` function without `inputs`),
+ * `ENVIRONMENT_INPUT_TOKEN_UNSUPPORTED` (an `{{input.…}}` token in `vars`),
+ * `ENVIRONMENT_INPUT_UNKNOWN` (an `{{inputs.X}}` token: there are no
+ * inputs), `ENVIRONMENT_SETUP_VAR_UNSUPPORTED` (setup vars on
+ * `Runtime.host()`), `ENVIRONMENT_BRANCH_UNSUPPORTED`,
+ * `ENVIRONMENT_CONNECTORS_REMOVED`, and `ENV_SECRET_STATIC` /
+ * `ENV_HEADER_ONLY` for a misused `Env` entry.
+ */
 export function defineEnvironment<
   const TEnv extends EnvRecord = Record<never, never>,
 >(config: DefineEnvironmentInput<TEnv>): EnvironmentHandle<TEnv>;
@@ -341,13 +432,6 @@ export function defineEnvironment(
     | DefineEnvironmentWithInputs<EnvRecord, EnvironmentInputsSchema>,
 ): EnvironmentHandle<EnvRecord, EnvironmentInputsSchema | undefined> {
   const owner = `Environment "${config.name}"`;
-  const name = environmentNameSchema.safeParse(config.name);
-  if (!name.success) {
-    throw new AuthoringError(
-      "ENVIRONMENT_NAME_INVALID",
-      `${owner}: name ${name.error.issues.map((issue) => issue.message).join("; ")}`,
-    );
-  }
   if ("branch" in config) {
     throw new AuthoringError(
       "ENVIRONMENT_BRANCH_UNSUPPORTED",
@@ -385,21 +469,23 @@ export function defineEnvironment(
             input: createPromptInputProxy<Record<string, string>>(["input"]),
           })
         : values;
-    return freezeHandle(
-      {
+    return brand<BoundEnvironment>(
+      Object.freeze({
         kind: "environment" as const,
-        name: name.data,
+        name: config.name,
         content,
         bindings: Object.freeze(compileBindings(owner, inputs, record)),
-      },
-      undefined,
+      }),
     );
   };
-  return freezeHandle(
-    { kind: "environment" as const, name: name.data, content },
-    bind,
-  ) as unknown as EnvironmentHandle<
-    EnvRecord,
-    EnvironmentInputsSchema | undefined
-  >;
+  return brand<
+    EnvironmentHandle<EnvRecord, EnvironmentInputsSchema | undefined>
+  >(
+    Object.freeze(
+      withHidden(
+        { kind: "environment" as const, name: config.name, content },
+        { with: bind },
+      ),
+    ),
+  );
 }

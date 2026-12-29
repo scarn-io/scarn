@@ -19,7 +19,7 @@ import type { FullConcurrencyGroup } from "@scarn/core/tasks/task/application/ta
 import type {
   AutomationTargetJson,
   IntegrationEventRule,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import {
   resolveTargetArgs,
   resolveConversationKey,

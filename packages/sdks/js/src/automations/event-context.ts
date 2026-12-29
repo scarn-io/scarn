@@ -6,8 +6,8 @@ import {
   eventHasChild,
   type AutomationEvent,
   type AutomationSubject,
-} from "../contracts/automation-document";
-import type { JsonSchema } from "../contracts/pipeline-document";
+} from "./events";
+import type { JsonSchema } from "../json";
 import { rootPlaceholder } from "../pipelines/refs";
 import { markSubject } from "./targets";
 
@@ -39,7 +39,15 @@ const SLACK_ENVELOPE_SCHEMA: JsonSchema = {
     threadTs: { type: "string" },
     text: { type: "string" },
   },
-  required: ["teamId", "eventId", "channelId", "userId", "ts", "threadTs", "text"],
+  required: [
+    "teamId",
+    "eventId",
+    "channelId",
+    "userId",
+    "ts",
+    "threadTs",
+    "text",
+  ],
   additionalProperties: false,
 };
 
@@ -83,7 +91,7 @@ export function eventContext(event: AutomationEvent): object {
     };
     return context;
   }
-  if (event === "slack.mention" || event === "integrations.slack.mention") {
+  if (event === "integrations.slack.mention") {
     context["event"] = {
       slack: rootPlaceholder("event.slack", SLACK_ENVELOPE_SCHEMA, {
         owner: context,

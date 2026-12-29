@@ -22,7 +22,7 @@
  * `required` phase ends with the flag set, the whole `warn` phase is skipped
  * without attempting a single check.
  */
-import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import type { HealthCheckOutcome } from "./run-health-checks";
 
 export type RunOneHealthCheck = (

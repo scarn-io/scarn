@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { StepDefinitionSpec } from "../src/steps";
-import type { OpenCodeMcpServers } from "../src/opencode-mcp";
+import type { OpenCodeMcpServers } from "../src/steps/step-definition-spec";
 import { pushedMcpServers } from "../src/push/pushed-mcp-servers";
 
 const NOTION_URL = "https://mcp.notion.com/mcp";

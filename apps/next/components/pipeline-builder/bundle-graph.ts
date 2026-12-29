@@ -18,7 +18,7 @@ import {
   stepHasSideEffects,
   type PipelineDocument,
   type StepSummaryBody,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { validatePipeline } from "@scarn/shared-core/pipelines";
 import type { Grant } from "@scarn/sdk/steps";
 import type { BuilderBundle } from "./rename-bundle-key";

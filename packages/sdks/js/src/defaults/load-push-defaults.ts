@@ -10,7 +10,7 @@ import { resolveScarnBaseUrl } from "./base-url";
 import { loadProjectConfig } from "./project-config";
 import { resolveProjectRef } from "./project-ref";
 
-export interface PushDefaults {
+export type PushDefaults = {
   baseUrl: string;
   projectId: string | undefined;
   /**
@@ -18,15 +18,15 @@ export interface PushDefaults {
    * session token; undefined when there is no session token.
    */
   fetch: FetchLike | undefined;
-}
+};
 
-export interface LoadPushDefaultsOptions {
+export type LoadPushDefaultsOptions = {
   /**
    * Directory the script is running from. The project config (`.scarn/scarn.jsonc`)
    * is searched for in this directory and each ancestor directory.
    */
   dir: string;
-}
+};
 
 async function findProjectConfigUpwards(startDir: string) {
   let current = path.resolve(startDir);

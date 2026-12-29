@@ -3,7 +3,7 @@ import {
   httpOperationsWarnings,
   normalizeHttpBaseUrl,
 } from "@scarn/sdk/connectors";
-import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
+import { normalizeMcpResourceUrl } from "@scarn/shared-core/connections";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { SaveHttpConnectionBody } from "../contracts/http-connection-contracts";
 import type { HttpConnectionOAuth } from "../domain/http-connection-definition";

@@ -4,7 +4,7 @@ import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { AnalyticsEvents } from "@scarn/observability/analytics/events";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import {
   overrulePreviewResultSchema,
   overruleVisitRouteInputSchema,

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   buildMcpToolLock,
   type ListedMcpToolInput,
-} from "@scarn/sdk/mcp-tools/codegen";
+} from "@scarn/shared-core/mcp-codegen";
 import type {
   AgentToolsManifest,
   DiscoveredAgentTools,

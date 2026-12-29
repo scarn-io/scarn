@@ -377,7 +377,7 @@ describe("buildAutomationRound", () => {
     ]);
   });
 
-  test("slack.mention rules are triggers feeding pipelines for no work item", () => {
+  test("Slack mention rules are triggers feeding pipelines for no work item", () => {
     const model = buildAutomationRound(
       MENTIONS,
       NO_GRANTS,

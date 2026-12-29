@@ -6,7 +6,7 @@ import type { UserAuthorizationService } from "@scarn/core/access/authorization/
 import { createPipelineGraph } from "@scarn/core/pipeline-definitions/pipeline-graph/application/create-pipeline-graph";
 import { publishPipelineVersion } from "@scarn/core/pipeline-definitions/pipeline-graph/application/publish-pipeline-graph-version";
 import { upsertStepDefinition } from "@scarn/core/pipeline-definitions/step-definition/application/upsert-step-definition";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 
 export type DemoStepDefinitionInput = {
   key: string;

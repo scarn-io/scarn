@@ -11,7 +11,6 @@ import {
   resolveMachineKey,
 } from "../src/connectors";
 import { compileConnector } from "../src/steps/compile-connectors";
-import { openCodeMcpServerConfigSchema } from "../src/opencode-mcp";
 import { ACME_BILLING_OPERATIONS } from "./fixtures/http-connector";
 
 const billing = defineConnector({
@@ -83,7 +82,6 @@ describe("compiling a connector's machine keys", () => {
         },
       ],
     });
-    expect(openCodeMcpServerConfigSchema.safeParse(server).success).toBe(true);
   });
 
   test("an OAuth-only connector, or an http-api one, compiles no machine keys", () => {
@@ -116,22 +114,6 @@ describe("compiling a connector's machine keys", () => {
     expect(
       JSON.stringify(compileConnector("acme-http", http).server),
     ).not.toContain("machineKeys");
-  });
-
-  test("an authored entry can't carry machine keys without auth", () => {
-    const parsed = openCodeMcpServerConfigSchema.safeParse({
-      type: "remote",
-      url: "https://mcp.vendor.test/mcp",
-      machineKeys: [
-        {
-          method: "token",
-          url: "https://mcp.vendor.test/mcp",
-          headers: {},
-          envNames: { token: "VENDOR_TOKEN" },
-        },
-      ],
-    });
-    expect(parsed.success).toBe(false);
   });
 
   test("Datadog's catalog row carries the same keys a machine override uses", () => {

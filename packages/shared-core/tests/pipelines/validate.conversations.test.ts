@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   CONVERSATION_RESULT_SCHEMA,
   type StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { obj } from "./fixture-schema";
 import { errorsOf, expectError } from "./helpers";
 

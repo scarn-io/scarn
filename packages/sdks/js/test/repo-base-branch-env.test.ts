@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Env, Repo, defineCodeStep, defineStep } from "../src";
 import { defineEnvironment } from "../src/environments";
-import { findBaseBranchEnvProblems } from "../src/repo-config";
+import { findBaseBranchEnvProblems } from "../src/steps/base-branch-env";
 
 const frontend = defineEnvironment({
   name: "frontend",

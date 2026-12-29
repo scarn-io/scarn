@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect } from "bun:test";
 import pg from "pg";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { runWithSqlClient } from "@/lib/db";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";

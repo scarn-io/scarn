@@ -18,17 +18,15 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
+import { automationDocumentSchema } from "@scarn/shared-core/automations";
 import {
   jsonPointer,
   type StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
-import { formatIssue } from "@scarn/sdk/pipelines";
-import {
   validatePipeline,
   type ValidationError,
   type ValidationWarning,
 } from "@scarn/shared-core/pipelines";
+import { formatIssue } from "@scarn/sdk/pipelines";
 import {
   formatBuildFailure,
   formatLocatedValidationError,
@@ -123,7 +121,9 @@ function legacyAutomationPath(source: string, key: string): string | undefined {
   if (text === undefined) return undefined;
   try {
     const parsed = JSON.parse(text) as { kind?: unknown; key?: unknown };
-    return parsed.kind === "automation" && parsed.key === key ? path : undefined;
+    return parsed.kind === "automation" && parsed.key === key
+      ? path
+      : undefined;
   } catch {
     return undefined;
   }
@@ -137,9 +137,7 @@ function emit(
 ): BuiltFileReport {
   const jsonPath = builtDocumentPath(kind, source, built.key);
   const legacyPath =
-    kind === "automation"
-      ? legacyAutomationPath(source, built.key)
-      : undefined;
+    kind === "automation" ? legacyAutomationPath(source, built.key) : undefined;
   const text = serializePipelineDocument(built.document);
   const existing = readIfExists(jsonPath);
   let status: BuiltFileStatus = "unchanged";

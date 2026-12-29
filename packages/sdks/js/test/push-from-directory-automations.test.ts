@@ -12,6 +12,7 @@ import {
   type CapturedRequest,
   viaGlobalFetch,
 } from "./push-from-directory-fixtures";
+import { isWrite } from "./push-from-directory-validate-mock";
 
 const AUTOMATION_DOCUMENT = (
   key: string,
@@ -78,7 +79,7 @@ describe("pushFromDirectory publishing built automations", () => {
     expect(result.unchangedAutomations).toEqual([]);
 
     const order = captured
-      .filter((r) => r.method !== "GET")
+      .filter(isWrite)
       .map((r) => `${r.method} ${new URL(r.url).pathname}`);
     expect(order).toEqual([
       "PUT /api/projects/proj-7/connectors",

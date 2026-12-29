@@ -1,6 +1,6 @@
 import * as clack from "@clack/prompts";
 import type { createScarnClient } from "@scarn/sdk";
-import { parseGitHubRepo } from "@scarn/sdk/git-url";
+import { parseGitHubRepo } from "@scarn/shared-core/git-url";
 import { projectConfigRef, writeProjectConfig } from "@scarn/worker";
 import { describeApiError } from "./cli-api-client";
 import type { BaseReporter } from "./reporter-types";

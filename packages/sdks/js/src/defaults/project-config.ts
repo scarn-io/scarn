@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseJsonc } from "../jsonc";
 
-export interface ProjectConfig {
+export type ProjectConfig = {
   /**
    * The project this repo belongs to, as `<owner>/<slug>` — the owner's
    * username and the project slug, the same pair as the project's web URL.
@@ -23,12 +23,12 @@ export interface ProjectConfig {
    * omitted or invalid.
    */
   baseWorkBranch?: string;
-}
+};
 
-export interface ProjectRef {
+export type ProjectRef = {
   owner: string;
   slug: string;
-}
+};
 
 /**
  * Mirrors the server's username (3–32) and project slug (1–64) rules:

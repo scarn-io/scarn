@@ -1,4 +1,4 @@
-import type { WorkItemChange } from "@scarn/sdk/contracts/work-item-changes";
+import type { WorkItemChange } from "@scarn/shared-core/task-files";
 import type { Grant, GrantAction, GrantScope } from "./current-execution";
 
 /**

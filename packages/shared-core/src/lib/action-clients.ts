@@ -2,7 +2,7 @@ import type { ApiResult } from "./api-result";
 import type { PipelineVersion } from "./pipeline-api-types";
 import type { OverrulePreview, OverruleRequest } from "./route-api-types";
 import type { PipelineDefinitionSummary, RunWithVisits } from "./run-api-types";
-import type { RequestedGrant } from "@scarn/sdk/contracts/grant-request";
+import type { RequestedGrant } from "../task-files";
 import type {
   TaskDetail,
   TaskGrantRequest,
@@ -13,8 +13,8 @@ import type { WorkItemComment, WorkItemQuestion } from "./work-item-api-types";
 /**
  * The slices of the generated `ScarnClient` the safe actions call. A real
  * client matches them at runtime but not structurally (see
- * `./api-result.ts`), so the CLI casts once per client with
- * `as unknown as <Client>`.
+ * `./api-result.ts`), so the CLI narrows it through
+ * `clientView` in `apps/cli/src/lib/api-client-views.ts`.
  */
 
 /**

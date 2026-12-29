@@ -1,4 +1,4 @@
-import type { EnvironmentRef } from "@scarn/core/common/contracts/environment";
+import type { EnvironmentRef } from "@scarn/core/pipeline-definitions/environment/contracts/environment-ref";
 import type { StoredEnvironment } from "../contracts/task-execution-config-stored";
 
 /** The public environment bridge uses envJson; immutable stored v3 uses vars. */

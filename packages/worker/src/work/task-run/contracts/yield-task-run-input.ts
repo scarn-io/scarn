@@ -1,5 +1,7 @@
-import type { GrantRequest } from "@scarn/sdk/contracts/grant-request";
-import type { WorkItemChange } from "@scarn/sdk/contracts/work-item-changes";
+import type {
+  GrantRequest,
+  WorkItemChange,
+} from "@scarn/shared-core/task-files";
 import type { UuidV7 } from "../../../common/contracts/uuid-v7";
 
 /** What the worker sends when it parks a Task as yielded. */

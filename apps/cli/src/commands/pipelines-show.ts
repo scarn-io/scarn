@@ -4,7 +4,6 @@ import {
   gatherPipelineShow,
   type PipelineReadClient,
 } from "@scarn/shared-core";
-import type { AuthenticatedApi } from "../lib/cli-api-client";
 import { CliError } from "../lib/cli-error";
 import { withReporter } from "../lib/command-output";
 import {
@@ -14,6 +13,7 @@ import {
 } from "../lib/connect-project";
 import { writeJson, writeText } from "../lib/output";
 import { PROJECT_ACTIONS } from "../lib/resolve-project-ref";
+import { clientView } from "../lib/api-client-views";
 
 /**
  * `scarn pipelines show`: print one published pipeline document, the active
@@ -30,19 +30,11 @@ export interface PipelineShowDependencies {
   connectProject(args: ProjectArguments): Promise<PipelineReadConnection>;
 }
 
-/**
- * The generated `ScarnClient` types every nullable field as `unknown`, so it
- * matches {@link PipelineReadClient} at runtime but not structurally; this
- * is the one place it is asserted.
- */
-const asReadClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as PipelineReadClient;
-
 export const realPipelineShowDependencies: PipelineShowDependencies = {
   async connectProject(args) {
     const api = await connectProject(args, PROJECT_ACTIONS.inspect);
     return {
-      client: asReadClient(api.client),
+      client: clientView<PipelineReadClient>(api.client),
       projectId: api.projectId,
     };
   },

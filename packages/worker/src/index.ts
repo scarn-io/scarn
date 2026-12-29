@@ -33,7 +33,7 @@ export {
   parseUuidV7,
 } from "./common/contracts/uuid-v7";
 export type { UuidV7 } from "./common/contracts/uuid-v7";
-export type { OpenCodeMcpServers } from "./common/contracts/opencode-mcp";
+export type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 export {
   CLI_AUTH_CLIENT_ID,
   resolveScarnBaseUrl,

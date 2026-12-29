@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { AutomationScope } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationScope } from "@scarn/shared-core/automations";
 import type { AutomationEntity } from "../domain/automation-entity";
 import type { AutomationVersionEntity } from "../domain/automation-version-entity";
 

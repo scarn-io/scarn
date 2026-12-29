@@ -8,11 +8,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
+import type { RepoConfig } from "@scarn/shared-core/steps";
 import { buildTaskRunFailurePayload } from "../../../../src/work/task-run/application/build-task-run-failure-payload";
 import { DefaultLocalProjectRuntimeEnvironmentOrchestrator } from "../../../../src/work/task-run/infra/local-project-runtime-environment";
 import { GitCliRepoContext } from "../../../../src/work/task-run/infra/git-cli-repo-context";
-import { EnvironmentNotFoundError } from "@scarn/sdk/environment";
+import { EnvironmentNotFoundError } from "@scarn/shared-core/environment";
 import {
   environmentLaunchFixture,
   namedEnvironment,

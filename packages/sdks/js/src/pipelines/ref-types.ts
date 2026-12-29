@@ -9,19 +9,19 @@ export declare const refType: unique symbol;
 export declare const untypedBrand: unique symbol;
 
 /** A reference to a run-time value of type `T`. */
-export interface Ref<out T> {
+export type Ref<out T> = {
   readonly [refType]: T;
-}
+};
 
 /**
  * A reference whose type isn't known (a `stepRef` without type arguments, a
  * work-item field, a wait without an input schema). Any field can be read,
  * and it fits any arg; the build checks it against the catalog.
  */
-export interface UntypedPlaceholder extends Ref<never> {
+export type UntypedPlaceholder = Ref<never> & {
   readonly [untypedBrand]: true;
   readonly [key: string]: UntypedPlaceholder;
-}
+};
 
 /** A JSON value written in TypeScript, which may not contain references. */
 export type JsonLiteral =
@@ -72,8 +72,8 @@ export type Arg<T> = Ref<T> | Literal<T> | ListOf<T>;
 export type Args<I> = { [K in keyof I]: Arg<Exclude<I[K], undefined>> };
 
 /** The error a `catch` handles. */
-export interface ErrorValue {
+export type ErrorValue = {
   name: string;
   message: string;
   cause?: unknown;
-}
+};

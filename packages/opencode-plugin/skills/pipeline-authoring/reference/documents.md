@@ -176,8 +176,9 @@ pipeline. Optional; leave it out when the user starts runs by hand.
 
 - `scope` is `"project"`; work-item automations are refused on save.
 - Events: `workItem.created`, `workItem.ready`, `workItem.label.added`,
-  `schedule` (with `cron`, optional `timezone`), `slack.mention`.
+  `schedule` (with `cron`, optional `timezone`),
+  `integrations.slack.mention`.
 - Targets: `{ kind: "pipeline", to, args?, on }`, `{ kind: "step", to,
   args?, on }`, `{ kind: "skip" }`. `on: "workItem"` is required on work-item
-  events and absent on `schedule` and `slack.mention`.
+  events and absent on `schedule` and `integrations.slack.mention`.
 - Rule keys are unique within the automation.

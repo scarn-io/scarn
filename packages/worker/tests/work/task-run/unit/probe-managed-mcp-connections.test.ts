@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createScarnClient } from "@scarn/sdk";
-import { healthChecksSchema } from "@scarn/sdk/health-checks";
+import { healthChecksSchema } from "@scarn/shared-core/steps";
 import {
   partitionManagedMcpHealthChecks,
   probeManagedMcpConnections,

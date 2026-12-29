@@ -1,4 +1,4 @@
-import type { StepCatalog } from "@scarn/sdk/contracts/pipeline-document";
+import type { StepCatalog } from "@scarn/shared-core/pipelines";
 import issueTriage from "../../../sdks/js/test/pipelines/fixtures/issue-triage";
 import { clone, type Doc } from "./fixtures";
 

@@ -8,10 +8,10 @@ import {
   decisionResultSchema,
   REPLY_INPUT_SCHEMA,
   REPLY_RESULT_SCHEMA,
-  type DecisionAction,
-  type DecisionBody,
-  type JsonSchema,
-} from "../contracts/pipeline-document";
+} from "./built-ins";
+import type { DecisionAction } from "../generated/types.gen";
+import type { DecisionBody } from "./document-types";
+import type { JsonSchema } from "../json";
 import { bareStepHandle, waitHandle } from "./handles";
 import type { SucceedArgsSpec } from "./model";
 import { registerNode, registerTarget } from "./registry";
@@ -25,11 +25,12 @@ import type {
   Terminal,
   WaitHandle,
 } from "./types";
+import { brand } from "../typed-values";
 
 /** A zod schema, typed by its output. */
-interface Schema<T> {
+type Schema<T> = {
   readonly _output: T;
-}
+};
 
 function inputSchemaJson<I>(input: Schema<I> | undefined): JsonSchema | null {
   return input === undefined
@@ -38,11 +39,11 @@ function inputSchemaJson<I>(input: Schema<I> | undefined): JsonSchema | null {
 }
 
 /** One action of a `decision` wait: its button label, and whether it needs a body. */
-export interface DecisionActionOptions {
+export type DecisionActionOptions = {
   label: string;
   /** Defaults to `"optional"`. */
   body?: DecisionBody;
-}
+};
 
 /**
  * A wait for a decision: the person picks one of `actions` (buttons in key
@@ -104,11 +105,9 @@ let terminalSeq = 0;
 function terminal(node: Parameters<typeof registerNode>[1]): Terminal {
   const value = Object.freeze({ [TAG]: "pipeline_target", to: node.id });
   registerNode(value, node);
-  return registerTarget(value, {
-    node,
-    args: undefined,
-    site: node.site,
-  }) as unknown as Terminal;
+  return brand<Terminal>(
+    registerTarget(value, { node, args: undefined, site: node.site }),
+  );
 }
 
 /**
@@ -163,5 +162,5 @@ export function stepRef<
   return bareStepHandle(
     { key, inputSchemaJson: null, resultSchemaJson: null, errors: [] },
     false,
-  ) as unknown as PipelineStep<TInput, TResult, TErrors>;
+  ) as PipelineStep<TInput, TResult, TErrors>;
 }

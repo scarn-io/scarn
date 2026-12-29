@@ -2,10 +2,8 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test, vi } from "bun:test";
-import {
-  appendWorkItemChange,
-  type WorkItemChange,
-} from "@scarn/sdk/contracts/work-item-changes";
+import { appendWorkItemChange } from "@scarn/opencode-plugin";
+import type { WorkItemChange } from "@scarn/shared-core/task-files";
 import { parseUuidV7 } from "../../../../src/common/contracts/uuid-v7";
 import { agentReachableBaseUrl } from "../../../../src/work/task-run/application/process-claimed-task-run-launch";
 import {

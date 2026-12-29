@@ -1,4 +1,4 @@
-import { findBaseBranchEnvProblems } from "@scarn/sdk/repo-config";
+import { findBaseBranchEnvProblems } from "@scarn/shared-core/steps";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";

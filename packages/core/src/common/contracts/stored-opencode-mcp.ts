@@ -1,5 +1,5 @@
-import { storedEnvVarsSchema } from "@scarn/core/common/contracts/env-vars";
-import { managedConnectionNameSchema } from "@scarn/sdk/managed-connections";
+import { storedEnvVarsSchema } from "@scarn/core/pipeline-definitions/environment/contracts/environment-content-stored";
+import { managedConnectionNameSchema } from "@scarn/shared-core/connections";
 import { z } from "zod";
 
 const [value, inherit, secret] = storedEnvVarsSchema.element.options;

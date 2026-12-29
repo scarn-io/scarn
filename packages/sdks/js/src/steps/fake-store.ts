@@ -247,7 +247,7 @@ export function createFakeStore<
             : 1,
       );
 
-  const client = buildStoreClient(grants, {
+  const client = buildStoreClient(grants as FeatureGrants<TFeatures>[], {
     get: ({ namespace, key }) => {
       requireGrant("get", namespace, "read");
       const entry = live(namespace, key);
@@ -272,8 +272,10 @@ export function createFakeStore<
     apply,
   });
 
-  return Object.freeze({
+  const store: FakeStore<FeatureGrants<TFeatures>> = {
     ...client,
     entries: liveEntries,
-  }) as unknown as FakeStore<FeatureGrants<TFeatures>>;
+  };
+  Object.freeze(store);
+  return store;
 }

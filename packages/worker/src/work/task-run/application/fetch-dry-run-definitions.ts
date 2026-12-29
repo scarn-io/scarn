@@ -1,8 +1,10 @@
 import type { createScarnClient } from "@scarn/sdk";
-import type { EnvironmentRef } from "@scarn/sdk/environment";
-import type { HealthCheck } from "@scarn/sdk/health-checks";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
-import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
+import type { EnvironmentRefRead } from "@scarn/shared-core/environment";
+import type {
+  HealthCheck,
+  OpenCodeMcpServers,
+  RepoConfig,
+} from "@scarn/shared-core/steps";
 import { ConfigurationError } from "../../../lib/errors";
 import type { DryRunStepKind } from "./dry-run-step-checks";
 
@@ -13,7 +15,7 @@ export type StepDefinitionForDryRun = {
   key: string;
   name: string;
   kind: DryRunStepKind;
-  environment: EnvironmentRef;
+  environment: EnvironmentRefRead;
   repo: RepoConfig;
   resultSchemaJson: Record<string, unknown> | null;
   opencodeMcpJson: OpenCodeMcpServers | null;

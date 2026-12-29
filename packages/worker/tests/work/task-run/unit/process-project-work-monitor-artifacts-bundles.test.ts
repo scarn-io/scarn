@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test, vi } from "bun:test";
-import { writeStepArtifactSubmissions } from "@scarn/sdk/contracts/step-artifact-submissions";
+import { writeStepArtifactSubmissions } from "@scarn/opencode-plugin";
 import type {
   SaveArtifactBundleInput,
   SaveArtifactBundleResult,

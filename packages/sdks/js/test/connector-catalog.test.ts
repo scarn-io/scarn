@@ -31,11 +31,6 @@ import {
 import { connectorUrlTemplate } from "../src/connectors/connector-urls";
 import { mcpTool, mcpToolCatalog, z } from "../src/steps";
 import { compileConnector } from "../src/steps/compile-connectors";
-import {
-  mcpToolCatalogFileName,
-  parseMcpToolLock,
-  mcpToolLockFileName,
-} from "../src/mcp-tools/codegen";
 
 const TOOLS_DIR = join(import.meta.dir, "../src/connectors/tools");
 
@@ -157,20 +152,19 @@ describe("the connector catalog", () => {
       if (connector.backend !== undefined) {
         test("has pulled tools, or is listed as not pulled yet", () => {
           const tools = Object.keys(connectorCatalog(connector)?.tools ?? {});
-          const lockPath = join(TOOLS_DIR, mcpToolLockFileName(connector.id));
+          const lockPath = join(TOOLS_DIR, `${connector.id}.lock.json`);
           if (NOT_PULLED_YET.has(connector.id)) {
             expect(tools).toEqual([]);
             expect(existsSync(lockPath)).toBe(false);
             expect(
-              readFileSync(
-                join(TOOLS_DIR, mcpToolCatalogFileName(connector.id)),
-                "utf8",
-              ),
+              readFileSync(join(TOOLS_DIR, `${connector.id}.tools.ts`), "utf8"),
             ).toStartWith("// NOT PULLED YET");
             return;
           }
           expect(tools.length).toBeGreaterThan(0);
-          const lock = parseMcpToolLock(readFileSync(lockPath, "utf8"));
+          const lock = JSON.parse(readFileSync(lockPath, "utf8")) as {
+            hash: string;
+          };
           expect(connectorCatalog(connector)?.source).toEqual({
             server: connector.id,
             lockHash: lock.hash,

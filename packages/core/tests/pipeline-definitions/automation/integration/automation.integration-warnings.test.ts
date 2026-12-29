@@ -1,3 +1,4 @@
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { describe, expect } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { GitHubInstallationEntity } from "@/integrations/github-installation/domain/github-installation-entity";
@@ -65,7 +66,7 @@ describe("publish integration warnings", () => {
                 event: "integrations.github.issues",
                 next: { routes: [{ kind: "step", to: step.key }] },
               },
-            ]),
+            ]) as unknown as AutomationDocument,
           },
           { headers: h.headers },
         );

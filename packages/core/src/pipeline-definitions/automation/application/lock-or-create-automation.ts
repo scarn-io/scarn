@@ -1,7 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { PersistenceError } from "@scarn/core/lib/errors";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { AutomationEntity } from "../domain/automation-entity";
 import type { AutomationRepo } from "./automation-repo";
 

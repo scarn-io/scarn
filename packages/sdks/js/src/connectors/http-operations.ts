@@ -9,10 +9,7 @@
  * here; they come from the connection's sign-in method.
  */
 import { z } from "zod";
-import type {
-  JsonSchema,
-  JsonSchemaObject,
-} from "../contracts/pipeline-document/json";
+import type { JsonSchema, JsonSchemaObject } from "../json";
 import {
   HTTP_PARAM_NAME_PATTERN,
   httpOperationPathProblems,
@@ -114,7 +111,7 @@ const AUTH_HEADER_PATTERN = /auth|token|secret|api-?key|cookie/iu;
 const jsonSchemaSchema = z.union([
   z.boolean(),
   z.record(z.string(), z.unknown()),
-]) as unknown as z.ZodType<JsonSchema>;
+]) as z.ZodType<JsonSchema>;
 
 const paramsRecordSchema = z.record(z.string(), jsonSchemaSchema);
 

@@ -2,7 +2,7 @@ import type {
   JsonValue,
   PipelineDocument,
   StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { validatePipeline } from "@scarn/shared-core/pipelines";
 import { decide } from "@/pipeline-executions/pipeline-run/domain/engine/decide";
 import { applyCommands } from "@/pipeline-executions/pipeline-run/domain/engine/state";

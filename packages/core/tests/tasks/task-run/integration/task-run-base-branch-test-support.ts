@@ -1,4 +1,4 @@
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 
 /**
  * A pipeline whose `entry` step fans out one `lane` visit per item of its

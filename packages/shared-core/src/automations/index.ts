@@ -1,8 +1,9 @@
 /**
- * Logic that works on automation documents: the publish-time validator and
- * the `event.*` reference types. What a document is lives in
- * `@scarn/sdk/contracts/automation-document`.
+ * The automation language: what an automation document is (`./document`),
+ * its cron and timezone rules, the publish-time validator and the `event.*`
+ * reference types.
  */
+export * from "./document";
 export {
   validateAutomation,
   type AutomationCatalog,

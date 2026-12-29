@@ -10,7 +10,7 @@ import {
   McpError,
 } from "@modelcontextprotocol/sdk/types.js";
 import type { AnyJsonObject } from "../../../common/contracts/json";
-import type { ResolvedOpenCodeMcpServerConfig } from "../../../common/contracts/opencode-mcp";
+import type { ResolvedOpenCodeMcpServerConfig } from "@scarn/shared-core/steps";
 import {
   createStdioMcpTransport,
   remoteMcpTransportCandidates,

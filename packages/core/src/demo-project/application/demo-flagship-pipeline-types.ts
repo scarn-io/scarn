@@ -7,7 +7,7 @@ import type {
   Next,
   SucceedNode,
   WaitNode,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 
 /**
  * Shared types for the demo project's flagship pipeline — the one branching

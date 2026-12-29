@@ -1,14 +1,9 @@
 import { inlineEnvironment } from "./inline-environment";
 import { describe, expect, test } from "bun:test";
 import { Repo, Runtime, defineCodeStep, defineStep } from "../src";
-import {
-  compileEnvironment,
-  type RuntimeSpec,
-} from "../src/steps/runtime";
-import type { StepDefinitionSpec } from "../src/steps/define-step";
+import { compileEnvironment } from "../src/steps/runtime";
 import { compileRepo, type RepoSpec } from "../src/steps/repo";
 import { checkRuntime } from "../src/validation/validate-runtime";
-import { repoConfigInputSchema, resolveRepoConfig } from "../src/repo-config";
 
 describe("runtime-kind contract", () => {
   test("repo default and explicit pathless devcontainer stay distinct", () => {
@@ -57,36 +52,22 @@ describe("runtime-kind contract", () => {
     Runtime.devcontainer(),
     Runtime.managed.bun1(),
     Runtime.image("ghcr.io/acme/agent:1"),
-  ])(
-    "all runtime kinds support both repo modes",
-    (runtime) => {
-      for (const repo of [Repo.readOnly(), Repo.readWrite()]) {
-        const step = defineStep({
-          key: "step",
-          name: "Step",
-          agentPrompt: "go",
-          environment: { runtime },
-          repo,
-        });
-        expect(step.repo?.mode).toBe(repo.mode);
-        expect(checkRuntime([step])).toEqual([]);
-      }
-      expect(resolveRepoConfig()).toEqual({
-        mode: "readWrite",
-        message: null,
-        onPushFailure: "fail",
-        gitCredentials: "auto",
-        baseBranch: null,
-        workBranch: { kind: "create" },
+  ])("all runtime kinds support both repo modes", (runtime) => {
+    for (const repo of [Repo.readOnly(), Repo.readWrite()]) {
+      const step = defineStep({
+        key: "step",
+        name: "Step",
+        agentPrompt: "go",
+        environment: { runtime },
+        repo,
       });
-    },
-  );
+      expect(step.repo?.mode).toBe(repo.mode);
+      expect(checkRuntime([step])).toEqual([]);
+    }
+  });
 
   test("removed repo mode none is rejected rather than normalized", () => {
     expect(Object.keys(Repo)).not.toContain("none");
-    expect(repoConfigInputSchema.safeParse({ mode: "none" }).success).toBe(
-      false,
-    );
     expect(() =>
       compileRepo({ mode: "none" } as unknown as RepoSpec),
     ).toThrow();
@@ -95,92 +76,4 @@ describe("runtime-kind contract", () => {
       gitCredentials: "none",
     });
   });
-
-  test("managed details require the managed kind, and vice versa", () => {
-    const step: StepDefinitionSpec = defineStep({
-      key: "step",
-      name: "Step",
-      agentPrompt: "go",
-    });
-    expect(
-      checkRuntime([
-        {
-          ...step,
-          environment: {
-            kind: "inline",
-            envJson: null,
-            runtime: { kind: "managed" } as RuntimeSpec,
-          },
-        },
-      ]),
-    ).toHaveLength(1);
-    expect(
-      checkRuntime([
-        {
-          ...step,
-          environment: {
-            kind: "inline",
-            envJson: null,
-            runtime: { id: "bun1" } as unknown as RuntimeSpec,
-          },
-        },
-      ]),
-    ).toHaveLength(1);
-    expect(
-      checkRuntime([
-        {
-          ...step,
-          environment: {
-            kind: "inline",
-            envJson: null,
-            runtime: {
-              kind: "host",
-              config: "ci/devcontainer.json",
-            } as RuntimeSpec,
-          },
-        },
-      ]),
-    ).toHaveLength(1);
-  });
-
-  test.each([null, "host", "devcontainer", "managed"] as const)(
-    "validates every detail combination for runtime kind %p",
-    (runtimeKind) => {
-      const step: StepDefinitionSpec = defineStep({
-        key: "matrix",
-        name: "Matrix",
-        agentPrompt: "go",
-      });
-      for (const managedRuntime of [null, "bun1"] as const) {
-        for (const devcontainerConfigPath of [null, "ci/devcontainer.json"]) {
-          const valid =
-            (runtimeKind === "managed"
-              ? managedRuntime !== null
-              : managedRuntime === null) &&
-            (runtimeKind === "devcontainer" || devcontainerConfigPath === null);
-          const runtime = {
-            ...(runtimeKind === null ? {} : { kind: runtimeKind }),
-            ...(managedRuntime === null ? {} : { id: managedRuntime }),
-            ...(devcontainerConfigPath === null
-              ? {}
-              : { config: devcontainerConfigPath }),
-          };
-          expect(
-            checkRuntime([
-              {
-                ...step,
-                environment: {
-                  kind: "inline",
-                  envJson: null,
-                  ...(Object.keys(runtime).length === 0
-                    ? {}
-                    : { runtime: runtime as RuntimeSpec }),
-                },
-              },
-            ]).length === 0,
-          ).toBe(valid);
-        }
-      }
-    },
-  );
 });

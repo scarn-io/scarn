@@ -2,9 +2,9 @@ import { access, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import {
   findSubmittableArtifactFieldsWithProblems,
-  readStepArtifactSubmissions,
   type SubmittedArtifact,
-} from "@scarn/sdk/contracts/step-artifact-submissions";
+} from "@scarn/shared-core/task-files";
+import { readStepArtifactSubmissions } from "@scarn/opencode-plugin";
 import type { AnyJsonValue } from "../../../common/contracts/json";
 import type { startProcessClaimedTaskRun } from "./process-claimed-task-run";
 import type { resolveProjectWorkLogger } from "./process-project-work-logger";

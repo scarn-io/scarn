@@ -1,12 +1,13 @@
+import type {
+  RepoConfigInput,
+  RepoGitCredentials,
+  RepoWorkBranch,
+} from "../generated/types.gen";
 import {
   describeBaseBranchEnvProblem,
   findBaseBranchEnvProblems,
-  repoConfigInputSchema,
   type BaseBranchEnvVar,
-  type RepoConfigInput,
-  type RepoGitCredentials,
-  type RepoWorkBranch,
-} from "../repo-config";
+} from "./base-branch-env";
 import {
   createPromptInputProxy,
   type PromptInputProxy,
@@ -16,7 +17,7 @@ import { AuthoringError } from "../pipelines/errors";
 /**
  * Authoring helpers for a step's top-level `repo` option, and the
  * definition-time compilation that turns it into the `repo` wire field
- * (`../../repo-config.ts`).
+ * (`RepoConfigInput`). The server checks the field's format at push.
  */
 
 type GitCredentialsOpt = {
@@ -143,8 +144,9 @@ export type CompileRepoContext = {
 /**
  * Runs the authored `repo` once (the function form against `input`, `result`
  * and `env` proxies) and returns the wire shape, or `undefined`
- * when the step declares no `repo`. Throws when it breaks the
- * `repoConfigInputSchema` rules, e.g. a `{{result.…}}` token in `baseBranch`.
+ * when the step declares no `repo`. Throws when its `mode` is neither
+ * `readOnly` nor `readWrite`; the server checks the rest of the format (e.g.
+ * a `{{result.…}}` token in `baseBranch`) at push.
  */
 export function compileRepo<TInput, TResult, TEnv = RepoEnvDefault>(
   repo: RepoField<TInput, TResult, RepoSpec, TEnv> | undefined,
@@ -157,23 +159,17 @@ export function compileRepo<TInput, TResult, TEnv = RepoEnvDefault>(
       ? repo({
           input: createPromptInputProxy<TInput>(["input"]),
           result: createPromptInputProxy<TResult>(["result"]),
-          env: createPromptInputProxy(["env"]) as unknown as TEnv,
+          env: createPromptInputProxy(["env"]) as TEnv,
         })
       : repo;
 
-  const where = ctx.stepKey ? `Step "${ctx.stepKey}" repo` : "repo";
-  const config = toRepoConfigInput(spec);
-  const parsed = repoConfigInputSchema.safeParse(config);
-  if (!parsed.success) {
-    throw new AuthoringError(
-      "STEP_REPO_INVALID",
-      `${where}: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "mode"} ${issue.message}`).join("; ")}`,
-    );
-  }
-  return config;
+  return toRepoConfigInput(spec, ctx);
 }
 
-function toRepoConfigInput(spec: RepoSpec): RepoConfigInput {
+function toRepoConfigInput(
+  spec: RepoSpec,
+  ctx: CompileRepoContext,
+): RepoConfigInput {
   switch (spec.mode) {
     case "readWrite":
       return toReadWriteConfig(spec);
@@ -184,7 +180,11 @@ function toRepoConfigInput(spec: RepoSpec): RepoConfigInput {
         ...branchOptsOf(spec),
       };
   }
-  throw new Error("repo mode must be readOnly or readWrite");
+  const where = ctx.stepKey ? `Step "${ctx.stepKey}" repo` : "repo";
+  throw new AuthoringError(
+    "STEP_REPO_INVALID",
+    `${where}: repo mode must be readOnly or readWrite`,
+  );
 }
 
 /**

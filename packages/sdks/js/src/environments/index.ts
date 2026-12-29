@@ -15,13 +15,8 @@ export {
   type ManagedRuntimeSpec,
   type RuntimeSpec,
 } from "../steps/runtime";
-export {
-  environmentContentSchema,
-  type EnvironmentContentInput,
-} from "../environment";
 export { isEnvironmentHandle } from "./is-environment-handle";
-export {
-  assertStringInputs,
-  type EnvironmentInputsProxy,
-  type EnvironmentInputsSchema,
+export type {
+  EnvironmentInputsProxy,
+  EnvironmentInputsSchema,
 } from "./environment-inputs";

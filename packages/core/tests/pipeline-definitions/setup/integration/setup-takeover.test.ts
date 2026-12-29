@@ -5,7 +5,9 @@
  * keys, then `graduated`. A builder session drafting on a key a push took
  * over can't Save it.
  */
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { describe, expect } from "bun:test";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { and, desc, eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
@@ -25,7 +27,12 @@ const shortKey = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}`;
 
 const errorOf = (error: { value: unknown } | null | undefined) =>
   error?.value as
-    | { code?: string; detail?: string; meta?: Record<string, unknown>; status?: number }
+    | {
+        code?: string;
+        detail?: string;
+        meta?: Record<string, unknown>;
+        status?: number;
+      }
     | undefined;
 
 describe("a push taking over a setup's keys", () => {
@@ -39,7 +46,10 @@ describe("a push taking over a setup's keys", () => {
   /** Installs bug-repro under `baseKey` through a builder session's Save. */
   const install = async (baseKey: string) => {
     const opened = await unwrapAsync(
-      project().builder.conversations.post({ entryRef: bugRepro }, headersFor()),
+      project().builder.conversations.post(
+        { entryRef: bugRepro },
+        headersFor(),
+      ),
     );
     const sessionId = parseUuidV7(opened.id);
     await unwrapAsync(
@@ -48,7 +58,9 @@ describe("a push taking over a setup's keys", () => {
         headersFor(),
       ),
     );
-    const saved = await unwrapAsync(session(sessionId).save.post({}, headersFor()));
+    const saved = await unwrapAsync(
+      session(sessionId).save.post({}, headersFor()),
+    );
     const draft = (
       await unwrapAsync(session(sessionId).drafts.latest.get(headersFor()))
     ).draft;
@@ -58,7 +70,9 @@ describe("a push taking over a setup's keys", () => {
 
   const getSetup = (setupId: string) =>
     unwrapAsync(
-      project().setups({ setupId: parseUuidV7(setupId) }).get(headersFor()),
+      project()
+        .setups({ setupId: parseUuidV7(setupId) })
+        .get(headersFor()),
     );
 
   const pushStep = (step: BundleStep, prompt?: string) => {
@@ -97,14 +111,13 @@ describe("a push taking over a setup's keys", () => {
         throw new Error("bug-repro must build at least two steps");
       }
       const pipelineId = saved.pipeline?.id ?? "";
-      const pipelineDocument = draft.bundle.pipeline?.document ?? {};
+      const pipelineDocument = (draft.bundle.pipeline?.document ??
+        {}) as unknown as PipelineDocument;
       const automationDocument = draft.bundle.automation?.document ?? {};
       const automationKey = saved.automation?.key ?? "";
       expect(automationKey).not.toBe("");
 
-      const pushed = await unwrapAsync(
-        pushStep(first, "Pushed from git."),
-      );
+      const pushed = await unwrapAsync(pushStep(first, "Pushed from git."));
       expect(pushed).toMatchObject({
         key: first.key,
         origin: "push",
@@ -144,7 +157,9 @@ describe("a push taking over a setup's keys", () => {
       }
       const published = await unwrapAsync(
         api()
-          ["pipeline-definitions"]({ pipelineDefinitionId: parseUuidV7(pipelineId) })
+          ["pipeline-definitions"]({
+            pipelineDefinitionId: parseUuidV7(pipelineId),
+          })
           .versions.post({ document: pipelineDocument }, headersFor()),
       );
       expect(published).toMatchObject({ published: false, takenOverFrom });
@@ -153,7 +168,10 @@ describe("a push taking over a setup's keys", () => {
       const automation = await unwrapAsync(
         project()
           .automations({ key: automationKey })
-          .put({ document: automationDocument }, headersFor()),
+          .put(
+            { document: automationDocument as unknown as AutomationDocument },
+            headersFor(),
+          ),
       );
       expect(automation.takenOverFrom).toEqual({
         ...takenOverFrom,
@@ -190,7 +208,9 @@ describe("a push taking over a setup's keys", () => {
       const { sessionId, draft } = await install(baseKey);
       const [first, ...rest] = draft.bundle.steps;
       if (!first) throw new Error("bug-repro built no steps");
-      const active = draft.versions.steps.find((step) => step.key === first.key);
+      const active = draft.versions.steps.find(
+        (step) => step.key === first.key,
+      );
       await unwrapAsync(
         session(sessionId).drafts.post(
           {

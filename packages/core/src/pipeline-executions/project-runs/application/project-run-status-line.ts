@@ -1,5 +1,5 @@
 import { oneLine } from "@scarn/core/tasks/task/application/task-summary-mapper";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type {
   nodeVisitKindValues,
   nodeVisitStatusValues,

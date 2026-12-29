@@ -1,10 +1,14 @@
 import {
   environmentContentSchema,
   environmentNameSchema,
-  storedEnvironmentContentSchema,
-} from "@scarn/core/common/contracts/environment";
+} from "@scarn/core/pipeline-definitions/environment/contracts/environment-format";
+import {
+  managedRuntimeIdSchema,
+  storedEnvVarsSchema,
+} from "@scarn/shared-core/environment";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { stepDefinitionKindValues } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { JsonSchemaObject } from "@scarn/shared-core/pipelines";
 import { z } from "zod";
 
 export const publishEnvironmentVersionInputSchema = z.object({
@@ -40,6 +44,30 @@ export type DeleteEnvironmentInput = z.input<
   typeof deleteEnvironmentInputSchema
 >;
 
+const environmentRuntimeResponseSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("devcontainer"),
+    config: z.string().optional(),
+  }),
+  z.object({ kind: z.literal("managed"), id: managedRuntimeIdSchema }),
+  z.object({ kind: z.literal("host") }),
+  z.object({ kind: z.literal("image"), ref: z.string() }),
+]);
+
+/** A named environment version's content as the API returns it. */
+export const environmentContentResponseSchema = z.object({
+  runtime: environmentRuntimeResponseSchema.optional(),
+  vars: storedEnvVarsSchema.optional(),
+  description: z.string().optional(),
+  inputsSchemaJson: (
+    z.record(z.string(), z.json()) as unknown as z.ZodType<JsonSchemaObject>
+  ).optional(),
+});
+
+export type EnvironmentContentResponse = z.output<
+  typeof environmentContentResponseSchema
+>;
+
 const userRefSchema = z.object({
   userId: uuidV7Schema,
   /** `null` when unresolved. */
@@ -65,7 +93,7 @@ export const environmentVersionSchema = z.object({
   id: uuidV7Schema,
   environmentId: uuidV7Schema,
   version: z.number().int(),
-  content: storedEnvironmentContentSchema,
+  content: environmentContentResponseSchema,
   contentHash: z.string(),
   createdBy: userRefSchema,
   createdAt: z.iso.datetime(),
@@ -133,7 +161,7 @@ export type EnvironmentRunStatsContract = z.output<
 /** A live named environment with its latest content, where it's used and how its runs went. */
 export const environmentOverviewSchema = environmentSchema.extend({
   /** The latest version's content. */
-  content: storedEnvironmentContentSchema,
+  content: environmentContentResponseSchema,
   /** Active step definitions whose environment names this one, by key. */
   assignedTo: z.array(environmentAssignedStepSchema),
   /** Whether the project's chat defaults name this environment. */

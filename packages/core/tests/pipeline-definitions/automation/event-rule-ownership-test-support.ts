@@ -6,7 +6,7 @@ import { startTaskFromStepDefinition } from "@/tasks/task/application/start-task
 import { fixedTimeProvider } from "tests/utils";
 import { fireRule } from "@/pipeline-definitions/automation/application/fire-rule";
 import type { AutomationEventContext } from "@/pipeline-definitions/automation/application/automation-event-context";
-import type { AutomationTargetJson, IntegrationEventRule } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationTargetJson, IntegrationEventRule } from "@scarn/shared-core/automations";
 
 const context = createAppContext({
   timeProvider: fixedTimeProvider(new Date("2026-11-02T09:00:00.000Z")),

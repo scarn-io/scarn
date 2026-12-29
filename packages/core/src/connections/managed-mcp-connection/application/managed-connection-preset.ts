@@ -1,4 +1,4 @@
-import { normalizeMcpResourceUrl } from "@scarn/sdk/managed-connections";
+import { normalizeMcpResourceUrl } from "@scarn/shared-core/connections";
 import type { ManagedConnectionDiscovery } from "../domain/managed-connection-discovery";
 import type {
   ManagedConnectionClientRegistration,

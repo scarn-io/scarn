@@ -1,4 +1,4 @@
-import { resolveRepoConfig } from "@scarn/core/common/contracts/repo-config";
+import { resolveRepoConfig } from "@scarn/shared-core/steps";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TaskExecutionConfigGitInput } from "../contracts/task-execution-config-contracts";
 import type { StoredGitConfig } from "../contracts/task-execution-config-stored";

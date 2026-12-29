@@ -25,11 +25,7 @@ import {
   type ActionIo,
 } from "../../lib/action-support";
 import { CliError } from "../../lib/cli-error";
-import {
-  connectApi,
-  describeApiError,
-  type AuthenticatedApi,
-} from "../../lib/cli-api-client";
+import { connectApi, describeApiError } from "../../lib/cli-api-client";
 import { withReporter } from "../../lib/command-output";
 import { withConfirmOption } from "../../lib/confirm-action";
 import { withBaseUrlOption } from "../../lib/connect-project";
@@ -39,6 +35,7 @@ import {
   controlData,
   type ConnectToWorkerDeps,
 } from "./connect";
+import { clientView } from "../../lib/api-client-views";
 
 export type CancelClient = TaskActionClient & Pick<TaskReadClient, "taskRuns">;
 
@@ -60,13 +57,9 @@ export type WorkerCancelArguments = {
 export const PIPELINE_CANCEL_QUESTION =
   "This cancels the whole pipeline run. Continue?";
 
-/** The generated client matches {@link CancelClient} only at runtime. */
-const asCancelClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as CancelClient;
-
 async function realConnect(baseUrl: string): Promise<CancelConnection> {
   const api = await connectApi(baseUrl);
-  return { client: asCancelClient(api.client) };
+  return { client: clientView<CancelClient>(api.client) };
 }
 
 async function loadTaskRun(

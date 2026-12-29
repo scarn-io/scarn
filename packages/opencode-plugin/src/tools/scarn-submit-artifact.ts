@@ -13,11 +13,13 @@ import {
 } from "@scarn/sdk/contracts/artifacts";
 import {
   STEP_ARTIFACTS_RELATIVE_DIR,
-  buildStepArtifactsDir,
   findSubmittableArtifactFieldsWithProblems,
+} from "@scarn/shared-core/task-files";
+import {
+  buildStepArtifactsDir,
   readStepArtifactSubmissions,
   writeStepArtifactSubmissions,
-} from "@scarn/sdk/contracts/step-artifact-submissions";
+} from "../task-files/step-artifact-submissions-files";
 import {
   describeAccept,
   formatMiB,

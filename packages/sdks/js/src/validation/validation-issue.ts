@@ -3,9 +3,11 @@
 
 export type DefinitionValidationIssue = {
   readonly check:
+    | "health-check"
     | "health-check-mcp-server"
     | "health-check-code-step"
     | "mcp-tool"
+    | "mcp-server"
     | "env-var"
     | "env-var-mcp"
     | "env-var-applies"

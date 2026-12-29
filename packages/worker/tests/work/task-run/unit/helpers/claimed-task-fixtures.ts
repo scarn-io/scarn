@@ -5,12 +5,12 @@
  */
 import path from "node:path";
 import { vi } from "bun:test";
-import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
-import type { EnvVarSpec } from "@scarn/sdk/env-vars";
 import {
+  type EnvVarSpec,
   readEnvironmentDefinition,
+  type ResolvedEnvironmentRef,
   resolveEnvironmentDefinition,
-} from "@scarn/sdk/resolve-environment";
+} from "@scarn/shared-core/environment";
 import { parseUuidV7 } from "../../../../../src/common/contracts/uuid-v7";
 import type { pollMcpStatus } from "../../../../../src/work/task-run/application/poll-mcp-status";
 import { startProcessClaimedTaskRun } from "../../../../../src/work/task-run/application/process-claimed-task-run";

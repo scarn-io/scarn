@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type { ObjectStore } from "@/artifacts/object-store";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { reconcileStorageUsage } from "@/billing/usage-meter/application/reconcile-storage-usage";

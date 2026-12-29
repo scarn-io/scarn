@@ -16,7 +16,7 @@ import {
   type VersionProvenanceProps,
 } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 
 export type AutomationVersionEntityProps = BuilderDraftProps &
   VersionProvenanceProps & {

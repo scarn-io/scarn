@@ -9,8 +9,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
-import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
+import type { ResolvedEnvironmentRef } from "@scarn/shared-core/environment";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import type {
   McpEnvRef,
   ResolvedStepEnv,

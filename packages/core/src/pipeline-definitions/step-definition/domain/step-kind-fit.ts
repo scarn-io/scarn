@@ -1,4 +1,4 @@
-import type { HealthCheck } from "@scarn/core/common/contracts/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { StepDefinitionKind } from "./step-definition-entity";
 import type { StepDefinitionToolCall } from "./step-definition-shapes";

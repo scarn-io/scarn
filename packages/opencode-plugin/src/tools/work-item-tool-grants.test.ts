@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Info as ToolInfo } from "@opencode/plugin/promise/tool";
-import { readWorkItemChanges } from "@scarn/sdk/contracts/work-item-changes";
+import { readWorkItemChanges } from "../task-files/work-item-changes-file";
 import type { Grant } from "./_shared/current-execution";
 import {
   ALL_GRANTS,

@@ -6,7 +6,7 @@ import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import {
   environmentContentSchema,
   environmentNameSchema,
-} from "@scarn/core/common/contracts/environment";
+} from "@scarn/core/pipeline-definitions/environment/contracts/environment-format";
 import { listEnvironments } from "@scarn/core/pipeline-definitions/environment/application/list-environments";
 import { listEnvironmentOverview } from "@scarn/core/pipeline-definitions/environment/application/list-environment-overview";
 import { getEnvironment } from "@scarn/core/pipeline-definitions/environment/application/get-environment";

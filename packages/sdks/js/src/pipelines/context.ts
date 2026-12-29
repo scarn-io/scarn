@@ -4,11 +4,8 @@
  * owns its placeholders: using `r.result` from another node's callback is an
  * error, because it would compile to the wrong node's `result`.
  */
-import type { JsonSchema } from "../contracts/pipeline-document";
-import {
-  CONVERSATION_RESULT_SCHEMA,
-  ERROR_SCHEMA,
-} from "../contracts/pipeline-document";
+import type { JsonSchema } from "../json";
+import { CONVERSATION_RESULT_SCHEMA, ERROR_SCHEMA } from "./built-ins";
 import type { NodeDef } from "./model";
 import { requireNode } from "./registry";
 import { rootPlaceholder } from "./refs";

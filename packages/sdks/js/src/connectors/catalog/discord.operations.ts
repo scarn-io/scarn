@@ -6,7 +6,7 @@
  * A thread is a channel in Discord's API: reading a thread or replying in
  * one uses the thread's ID wherever an operation takes a `channelId`.
  */
-import type { JsonSchema } from "../../contracts/pipeline-document/json";
+import type { JsonSchema } from "../../json";
 import type { HttpOperation } from "../http-operations";
 
 const snowflake = (description: string): JsonSchema => ({

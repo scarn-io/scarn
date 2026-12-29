@@ -7,7 +7,7 @@ import {
   collectEnvPlaceholderNames,
   openCodeResolvedMcpServerConfigSchema,
   type ResolvedOpenCodeMcpServerConfig,
-} from "../../../common/contracts/opencode-mcp";
+} from "@scarn/shared-core/steps";
 import type { InlineSecret, McpConfigFormat } from "./discovered-agent-tools";
 import {
   commandInlineSecret,

@@ -14,12 +14,12 @@ import {
   automationDocumentSchema,
   type AutomationDocument,
   type AutomationScope,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import {
   stepHasSideEffects,
   type JsonSchema,
   type StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { validateAutomation } from "@scarn/shared-core/automations";
 import {
   formatValidationError,
@@ -312,11 +312,9 @@ export const gradeDraft = (
     );
   } else if (trigger) {
     const events = automationDocument?.rules.map((rule) => rule.event) ?? [];
-    const expected =
-      trigger === "slack.mention" ? "integrations.slack.mention" : trigger;
     check(
       `starts on ${trigger}`,
-      events.some((event) => event === expected)
+      events.some((event) => event === trigger)
         ? []
         : [`the automation's events are ${JSON.stringify(events)}`],
     );

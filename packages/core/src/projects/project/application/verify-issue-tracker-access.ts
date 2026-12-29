@@ -1,4 +1,4 @@
-import type { GitHost } from "@scarn/sdk/git-url";
+import type { GitHost } from "@scarn/shared-core/git-url";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreError } from "@scarn/core/lib/errors";
 import { assertNever } from "@scarn/core/lib/assert-never";

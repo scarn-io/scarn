@@ -14,7 +14,7 @@ import Ajv2020, {
   type ValidateFunction,
 } from "ajv/dist/2020";
 import addFormats from "ajv-formats";
-import type { ResolvedEnvironmentRefInput } from "@scarn/sdk/environment";
+import type { ResolvedEnvironmentRefInput } from "@scarn/shared-core/environment";
 import { renderPromptTemplate } from "@scarn/sdk/steps";
 
 export const ENVIRONMENT_INPUT_MISSING = "ENVIRONMENT_INPUT_MISSING";

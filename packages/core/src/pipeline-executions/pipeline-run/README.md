@@ -1,6 +1,6 @@
 # Pipeline Run
 
-A pipeline run executes one published pipeline version with an input, and optionally for one work item (`docs/adr/0026-pipeline-runs-without-work-items.md`). The version's document (`@scarn/sdk/contracts/pipeline-document`) is the routing; the pure engine in `domain/engine/` decides, and the use cases in `application/` load state and write the decisions.
+A pipeline run executes one published pipeline version with an input, and optionally for one work item (`docs/adr/0026-pipeline-runs-without-work-items.md`). The version's document (`@scarn/shared-core/pipelines`) is the routing; the pure engine in `domain/engine/` decides, and the use cases in `application/` load state and write the decisions.
 
 ## Input and ownership
 
@@ -23,7 +23,7 @@ A step node's `conversation.key` (a `run.input.*` or `input.*` ref, or a string 
 
 ## Engine
 
-`domain/engine/decide.ts` is `decide(document, runState, event, options) → commands`: a pure interpreter with no database access. It reads an in-memory copy of the run (`RunState` in `domain/engine/types.ts`, mirroring the tables below) and returns ordered commands that `advancePipelineRun` writes in one transaction. It uses the document schema, condition evaluator and reference resolver from `@scarn/sdk/contracts/pipeline-document` and `@scarn/shared-core/pipelines`. Its unit tests live in `tests/pipeline-executions/pipeline-run/unit/` and drive it through `RunSimulator` (`engine-harness.ts`).
+`domain/engine/decide.ts` is `decide(document, runState, event, options) → commands`: a pure interpreter with no database access. It reads an in-memory copy of the run (`RunState` in `domain/engine/types.ts`, mirroring the tables below) and returns ordered commands that `advancePipelineRun` writes in one transaction. It uses the document schema, condition evaluator and reference resolver from `@scarn/shared-core/pipelines`. Its unit tests live in `tests/pipeline-executions/pipeline-run/unit/` and drive it through `RunSimulator` (`engine-harness.ts`).
 
 ## Tables
 

@@ -1,9 +1,11 @@
 import type { Grant } from "@scarn/sdk/steps";
-import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
-import type { HealthCheck } from "@scarn/sdk/health-checks";
-import type { PackageEntrypoint } from "@scarn/sdk/contracts/package-entrypoint";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
-import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
+import type { ResolvedEnvironmentRef } from "@scarn/shared-core/environment";
+import type {
+  HealthCheck,
+  OpenCodeMcpServers,
+  PackageEntrypoint,
+  RepoConfig,
+} from "@scarn/shared-core/steps";
 
 /** A code Task's entrypoint: a source file in the checkout, or a package factory. */
 export type CodeTaskEntrypoint = { sourceFile: string } | PackageEntrypoint;

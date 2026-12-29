@@ -10,6 +10,7 @@ import {
 import type { EnvironmentRepo, EnvironmentRunStats } from "./environment-repo";
 import {
   type EnvironmentContractMapperDeps,
+  environmentContentToResponse,
   environmentsToContracts,
 } from "./environment-contract-mapper";
 
@@ -71,7 +72,10 @@ export const listEnvironmentOverview = async (
     runStats.map((stats) => [stats.environmentId, stats]),
   );
   const contentById = new Map(
-    rows.map((row) => [row.environment.id, row.latestVersion.content]),
+    rows.map((row) => [
+      row.environment.id,
+      environmentContentToResponse(row.latestVersion.content),
+    ]),
   );
   return contracts.map((environment) => ({
     ...environment,

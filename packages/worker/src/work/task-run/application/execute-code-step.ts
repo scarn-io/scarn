@@ -45,7 +45,8 @@ import { execFile } from "node:child_process";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { buildStepArtifactsDir } from "@scarn/sdk/contracts/step-artifact-submissions";
+import { buildStepArtifactsDir } from "@scarn/opencode-plugin";
+import type { PackageEntrypoint } from "@scarn/shared-core/steps";
 import { createUuidV7 } from "../../../common/contracts/uuid-v7";
 import { checkInstalledSdkVersion } from "../../../pipelines/pipeline-definitions/infra/check-installed-sdk-version";
 import {
@@ -61,7 +62,6 @@ import { codeStepFailure } from "./named-step-error";
 import { buildFindingsSubmissionPath } from "./process-project-work-findings";
 import { shQuote } from "./process-project-work-monitor-helpers";
 import type { CodeTaskEntrypoint } from "../contracts/task-run-contracts";
-import type { PackageEntrypoint } from "@scarn/sdk/contracts/package-entrypoint";
 
 const execFileAsync = promisify(execFile);
 

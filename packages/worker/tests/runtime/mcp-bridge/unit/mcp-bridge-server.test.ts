@@ -9,7 +9,7 @@ import {
   MAX_MCP_BRIDGE_REQUEST_BYTES,
   McpBridgeServer,
 } from "../../../../src/runtime/mcp-bridge/infra";
-import type { ResolvedOpenCodeMcpServerConfig } from "../../../../src/common/contracts/opencode-mcp";
+import type { ResolvedOpenCodeMcpServerConfig } from "@scarn/shared-core/steps";
 import type { McpToolCallOutcome } from "../../../../src/work/task-run/application/mcp-tool-caller";
 import {
   createFakePool,

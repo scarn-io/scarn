@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { JsonValue } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonValue } from "@scarn/shared-core/pipelines";
 import {
   NodeVisitEntity,
   type NodeVisitRowProps,

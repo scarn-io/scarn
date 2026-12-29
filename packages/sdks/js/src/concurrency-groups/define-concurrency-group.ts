@@ -4,29 +4,14 @@
  * stores (`PUT /projects/:projectId/concurrency-groups/:key`), and steps and
  * schedules take the handle in place of the key.
  */
-import { z } from "zod";
-import { AuthoringError } from "../pipelines/errors";
-
-export const concurrencyGroupKeySchema = z
-  .string()
-  .regex(/^[a-z0-9][a-z0-9-]*$/, "must match /^[a-z0-9][a-z0-9-]*$/");
-
-export const concurrencyGroupPerSchema = z.enum(["workItem", "project"]);
-
-/** What a named group's instance is keyed by. */
-export type ConcurrencyGroupPer = z.infer<typeof concurrencyGroupPerSchema>;
-
-export const concurrencyGroupContentSchema = z.strictObject({
-  per: concurrencyGroupPerSchema.default("workItem"),
-  max: z.number().int().min(1),
-  waiting: z.number().int().min(0),
-  description: z.string().optional(),
-});
+import type { PutApiProjectsByProjectIdConcurrencyGroupsByKeyData } from "../generated/types.gen";
 
 /** A named group's compiled definition: what push uploads. */
-export type ConcurrencyGroupContent = z.output<
-  typeof concurrencyGroupContentSchema
->;
+export type ConcurrencyGroupContent =
+  PutApiProjectsByProjectIdConcurrencyGroupsByKeyData["body"];
+
+/** What a named group's instance is keyed by. */
+export type ConcurrencyGroupPer = NonNullable<ConcurrencyGroupContent["per"]>;
 
 export type DefineConcurrencyGroupInput = {
   /** The key steps and schedules use to refer to it: `[a-z0-9][a-z0-9-]*`. */
@@ -50,50 +35,24 @@ export type ConcurrencyGroupHandle = {
   readonly content: ConcurrencyGroupContent;
 };
 
-function formatIssues(issues: readonly z.core.$ZodIssue[]): string {
-  return issues
-    .map((issue) =>
-      issue.path.length > 0
-        ? `${issue.path.map(String).join(".")}: ${issue.message}`
-        : issue.message,
-    )
-    .join("; ");
-}
-
 /**
- * Defines a named concurrency group. Runs the checks the server runs (key
- * pattern, `max ≥ 1`, `waiting ≥ 0`, known `per`) and throws on the first
- * problem.
+ * Defines a named concurrency group. The server checks the key and the
+ * limits when push validates the project's definitions.
  */
 export function defineConcurrencyGroup(
   config: DefineConcurrencyGroupInput,
 ): ConcurrencyGroupHandle {
-  const owner = `Concurrency group "${config.key}"`;
-  const key = concurrencyGroupKeySchema.safeParse(config.key);
-  if (!key.success) {
-    throw new AuthoringError(
-      "CONCURRENCY_GROUP_KEY_INVALID",
-      `${owner}: key ${formatIssues(key.error.issues)}`,
-    );
-  }
-  const content = concurrencyGroupContentSchema.safeParse({
-    ...(config.per === undefined ? {} : { per: config.per }),
-    max: config.max,
-    waiting: config.waiting,
-    ...(config.description === undefined
-      ? {}
-      : { description: config.description }),
-  });
-  if (!content.success) {
-    throw new AuthoringError(
-      "CONCURRENCY_GROUP_INVALID",
-      `${owner}: ${formatIssues(content.error.issues)}`,
-    );
-  }
   return Object.freeze({
     kind: "concurrency-group",
-    key: key.data,
-    content: Object.freeze(content.data),
+    key: config.key,
+    content: Object.freeze({
+      per: config.per ?? "workItem",
+      max: config.max,
+      waiting: config.waiting,
+      ...(config.description === undefined
+        ? {}
+        : { description: config.description }),
+    }),
   });
 }
 

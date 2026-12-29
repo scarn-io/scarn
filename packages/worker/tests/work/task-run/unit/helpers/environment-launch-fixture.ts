@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach } from "bun:test";
-import type { ResolvedEnvironmentRefInput } from "@scarn/sdk/environment";
+import type { ResolvedEnvironmentRefInput } from "@scarn/shared-core/environment";
 import { runGit } from "../../../../../src/runtime/runtime-service/infra/run-git";
 import { readGitCommit } from "../../../../../src/work/task-run/infra/git-commit";
 import { DefaultLocalProjectRuntimeEnvironmentOrchestrator } from "../../../../../src/work/task-run/infra/local-project-runtime-environment";

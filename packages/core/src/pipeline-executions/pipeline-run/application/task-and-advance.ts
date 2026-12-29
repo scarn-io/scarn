@@ -32,7 +32,7 @@ import {
   type FailTerminalTaskRunDeps,
   type TerminalTaskRunHandlers,
 } from "@scarn/core/tasks/task-run/application/fail-terminal-task-runs";
-import type { JsonValue } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonValue } from "@scarn/shared-core/pipelines";
 import type {
   ActedOnTask,
   ActOnTaskDeps,

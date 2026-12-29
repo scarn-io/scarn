@@ -6,10 +6,7 @@
  */
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { InvariantViolationError } from "@scarn/core/lib/errors";
-import type {
-  JsonObject,
-  JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonObject, JsonValue } from "@scarn/shared-core/pipelines";
 import type {
   Routing,
   EngineError,

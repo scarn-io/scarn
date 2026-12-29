@@ -1,9 +1,6 @@
 import { z } from "zod";
-import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
-import type {
-  ArgValue,
-  Condition,
-} from "@scarn/sdk/contracts/pipeline-document";
+import type { AutomationDocument } from "@scarn/shared-core/automations";
+import type { ArgValue, ConditionDocument } from "@scarn/shared-core/pipelines";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
 
 /**
@@ -21,7 +18,7 @@ import { createStoredReader } from "@scarn/core/lib/db/stored-json";
 
 const storedObjectSchema = z.looseObject({});
 
-const storedConditionSchema = z.custom<Condition>(
+const storedConditionSchema = z.custom<ConditionDocument>(
   (value) => storedObjectSchema.safeParse(value).success,
 );
 const storedArgValueSchema = z.custom<ArgValue>(
@@ -75,7 +72,10 @@ const storedIntegrationTargetV1Schema = z.discriminatedUnion("kind", [
 ]);
 
 const storedIntegrationNextV1Schema = z.object({
-  match: z.enum(["first", "all"]).transform(() => "first" as const).optional(),
+  match: z
+    .enum(["first", "all"])
+    .transform(() => "first" as const)
+    .optional(),
   routes: z.array(
     z.discriminatedUnion("kind", [
       z.object({ ...when, ...stepTargetShape }).omit({ on: true }),

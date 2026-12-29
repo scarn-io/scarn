@@ -5,10 +5,7 @@
  * parsed document, so the CLI and the web app share it; the user edits the
  * result before anything is saved.
  */
-import type {
-  JsonObject,
-  JsonValue,
-} from "../contracts/pipeline-document/json";
+import type { JsonObject, JsonValue } from "../json";
 import {
   HTTP_OPERATION_METHODS,
   HTTP_OPERATIONS_WARNING_THRESHOLD,

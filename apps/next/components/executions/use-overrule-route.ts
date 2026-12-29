@@ -19,7 +19,7 @@ import {
   parseUuidV7,
   type PipelineVersionContract,
 } from "@scarn/api/frontend-contracts";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { overrulePreviewSchema } from "@scarn/core/pipeline-executions/pipeline-run/contracts/overrule-contracts";
 import { assertNever } from "@scarn/core/lib/assert-never";
 import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";

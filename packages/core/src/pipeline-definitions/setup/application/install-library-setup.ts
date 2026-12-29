@@ -37,7 +37,7 @@ import type { StepDefinitionSpec } from "@scarn/sdk/steps";
 import {
   packageEntrypointSchema,
   type PackageEntrypoint,
-} from "@scarn/sdk/contracts/package-entrypoint";
+} from "@scarn/shared-core/steps";
 import { libraryEntryRef, stepPackageFactory } from "@scarn/sdk/library";
 import {
   assertLibraryBaseKey,
@@ -256,7 +256,7 @@ export const installLibrarySetup = async (
       const published = await publishAutomationDocument(
         projectId,
         key,
-        built.automation.document as unknown as AnyJsonObject,
+        built.automation.document,
         provenance,
         deps,
         tx,

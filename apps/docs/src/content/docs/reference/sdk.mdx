@@ -139,13 +139,13 @@ Runtime.host(): HostRuntimeSpec;
 Runtime.image(ref: string): ImageRuntimeSpec; // { kind: "image", ref }
 ```
 
-| Constructor              | Behaviour                                                                                                                                                                                                              |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Runtime.devcontainer()` | Clones the repository and runs the step in its devcontainer. Without `config`, the worker uses `.devcontainer/devcontainer.json`, then `devcontainer.json`.                                                            |
-| `Runtime.host()`         | Clones and checks out the repository, then runs the agent on the worker host without a container. Takes no options.                                                                                                    |
-| `Runtime.image(ref)`     | Clones the repository into a container started from the OCI image `ref` (`[registry/]name[:tag][@digest]`), used as built. Throws on an invalid `ref`. See [Use any image](/scarn/guides/environments/#use-any-image). |
+| Constructor              | Behaviour                                                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Runtime.devcontainer()` | Clones the repository and runs the step in its devcontainer. Without `config`, the worker uses `.devcontainer/devcontainer.json`, then `devcontainer.json`.                                                               |
+| `Runtime.host()`         | Clones and checks out the repository, then runs the agent on the worker host without a container. Takes no options.                                                                                                       |
+| `Runtime.image(ref)`     | Clones the repository into a container started from the OCI image `ref` (`[registry/]name[:tag][@digest]`), used as built. Push rejects an invalid `ref`. See [Use any image](/scarn/guides/environments/#use-any-image). |
 
-`config` rules, enforced by `Runtime.devcontainer` (which throws), by definition validation at push, by the server (`422`), and by the worker:
+`config` rules, checked by the server when you push (`422`; `scarn pipelines studio` checks them offline) and again by the worker. `Runtime.devcontainer` only strips a leading `./`:
 
 - The base name must be `devcontainer.json` or `.devcontainer.json`.
 - Repo-relative: no leading `/`, no drive letter, no backslashes, no `..` segment. A leading `./` is stripped. At most 255 characters.
@@ -174,14 +174,14 @@ type ManagedRuntimeId = "bun1" | "node24";
 Runtime.managed: { [K in ManagedRuntimeId]: () => ManagedRuntimeSpec<K> };
 ```
 
-| Constructor                | Image                   | Behaviour                                                                                                                                                                                               |
-| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Constructor                | Image                   | Behaviour                                                                                                                                                                                                     |
+| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Runtime.managed.bun1()`   | `oven/bun:1.4.4-debian` | The default for `defineCodeStep()`. Runs `bun install --production` in `.scarn/pipeline-builder`, then runs the step with Bun. Skips dependency `postinstall` scripts unless listed in `trustedDependencies`. |
-| `Runtime.managed.node24()` | `node:24-bookworm-slim` | Runs `npm install --omit=dev` (or `corepack pnpm install --prod` for `pnpm-lock.yaml`), then runs the step with Node 24. Runs `postinstall` scripts. Does not resolve extensionless relative imports.   |
+| `Runtime.managed.node24()` | `node:24-bookworm-slim` | Runs `npm install --omit=dev` (or `corepack pnpm install --prod` for `pnpm-lock.yaml`), then runs the step with Node 24. Runs `postinstall` scripts. Does not resolve extensionless relative imports.         |
 
-The install and the runner apply to code steps only. `Runtime.managed.nope` is a type error: the identifiers come from `MANAGED_RUNTIME_IDS` in `@scarn/sdk/managed-runtimes`. A managed step has no `config`. See [Runtime for code steps](/scarn/guides/steps/#runtime-for-code-steps) for the lockfile handling and runtime differences, and [Running Workers](/scarn/guides/workers/#managed-runtimes) for the worker side.
+The install and the runner apply to code steps only. `Runtime.managed.nope` is a type error: the identifiers are the generated `ManagedRuntimeId` type. A managed step has no `config`. See [Runtime for code steps](/scarn/guides/steps/#runtime-for-code-steps) for the lockfile handling and runtime differences, and [Running Workers](/scarn/guides/workers/#managed-runtimes) for the worker side.
 
-The devcontainer path schema is `devcontainerConfigPathSchema` from `@scarn/sdk/devcontainer-config-path`. Named environments take the same `Runtime` values; see [`defineEnvironment`](#defineenvironmentoptions).
+The server checks the devcontainer path when you push (`scarn pipelines studio` checks it offline). Named environments take the same `Runtime` values; see [`defineEnvironment`](#defineenvironmentoptions).
 
 See [Environment](/scarn/guides/steps/#environment) and [Multiple configs](/scarn/how-to/devcontainer/#multiple-configs) for the guides.
 
@@ -248,7 +248,7 @@ Env.basic(user, pass); // EnvBasic: the whole value `Basic base64(user:pass)`
 
 `secret: true` together with `default` is a type error. Optional entries without a `default` are typed `string | undefined` in the prompt. The key must match `/^[A-Z_][A-Z0-9_]*$/`; `SCARN_*`, `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `OPENCODE_CONFIG_CONTENT`, and `npm_config_cache` are reserved, and `inherit` cannot read `SCARN_*` worker variables. A step may declare at most 64 variables of at most 4096 characters each.
 
-Defining a step throws on a static secret, and on a bare static string whose key matches `/SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE/i`. The wire shape is `envJson`, validated by `envVarsSchema` from `@scarn/sdk/env-vars`.
+Defining a step throws on a static secret, and on a bare static string whose key matches `/SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE/i`. The wire shape is `envJson`; the server checks it when you push, and `scarn pipelines studio` checks it offline.
 
 See [Environment variables](/scarn/guides/steps/#environment-variables) for precedence, per-runtime behaviour, and caveats.
 
@@ -328,7 +328,7 @@ Branch settings, on either mode except `workBranch`:
 
 `WorkBranch` is exported from `@scarn/sdk` next to `Repo`. See [Branches](/scarn/guides/steps/#branches) for the rules and an example, and [Base branch](/scarn/guides/workers/#base-branch) for the order.
 
-The compiled `repo` object uses `mode: "readOnly" | "readWrite"`. The schemas are `repoConfigInputSchema` and `repoConfigSchema`, with `resolveRepoConfig`, from `@scarn/sdk/repo-config`.
+The compiled `repo` object uses `mode: "readOnly" | "readWrite"`. The server checks the format when you push; the types are `RepoConfigInput` (what a step sends) and `RepoConfig` (the resolved shape the server stores and returns), with `RepoWorkBranch` and `RepoGitCredentials`, from `@scarn/sdk/client`.
 
 See [Repo access](/scarn/guides/steps/#repo-access) for the guide.
 
@@ -558,7 +558,7 @@ type CliHealthCheck = Shared & {
 };
 ```
 
-The schema is `stepHealthChecksInputSchema` from `@scarn/sdk/health-checks`. The stored wire shape (`healthChecksSchema`) also allows `mcp` on a tool check: that is what a connector's `healthChecks` compile to.
+The server checks the format when you push; the types are `HealthCheck`, `ToolHealthCheck` and `CliHealthCheck` from `@scarn/sdk/client`. The stored wire shape also allows `mcp` on a tool check: that is what a connector's `healthChecks` compile to.
 
 Every check runs in parallel by default, each in its own lane. Give two or more checks the same `serialGroup` to force them to run one at a time, in declaration order, against each other — while still running concurrently with every other check/group. `required` checks all run before any `warn` check; the first `required` failure stops every check that hasn't started yet, but one already in flight still finishes and reports its real outcome.
 
@@ -648,11 +648,7 @@ See [Features](/scarn/guides/steps/#features) for the guide.
 Define a named environment that steps share. Import it from `@scarn/sdk/environments`, which also re-exports [`Runtime`](#runtime) and [`Env`](#env). Export it from any `.ts` file in `.scarn/pipeline-builder/`; [`scarn pipelines push`](/scarn/reference/cli/#scarn-pipelines-push-project) uploads it as a new version.
 
 ```typescript
-import {
-  defineEnvironment,
-  Env,
-  Runtime,
-} from "@scarn/sdk/environments";
+import { defineEnvironment, Env, Runtime } from "@scarn/sdk/environments";
 
 export const frontend = defineEnvironment({
   name: "frontend",
@@ -674,7 +670,7 @@ export const frontend = defineEnvironment({
 | `runtime`     | `RuntimeSpec`              | No       | Where steps run; see [`Runtime`](#runtime). Omitted means [repository discovery](/scarn/guides/environments/#defaults) |
 | `vars`        | `Record<string, EnvEntry>` | No       | Variables, as [`Env`](#env) entries. A record only: no function form and no `{{input.…}}` templates                    |
 
-It returns an `EnvironmentHandle`. Pass it as a step's `environment` instead of the name: the stored step is the same, but the prompt's `env` is typed from the handle's non-secret `vars`, and a host runtime on a `defineCodeStep()` throws when the step is defined. An environment has no `branch`; set the step's [`repo` `baseBranch`](#repo) instead. `defineEnvironment` itself throws on an invalid name, a static secret, `setup` variables on `Runtime.host()`, or `connectors`, which environments no longer take (mount a [connector](#defineconnector) in the step's `connectors` instead).
+It returns an `EnvironmentHandle`. Pass it as a step's `environment` instead of the name: the stored step is the same, but the prompt's `env` is typed from the handle's non-secret `vars`, and a host runtime on a `defineCodeStep()` throws when the step is defined. An environment has no `branch`; set the step's [`repo` `baseBranch`](#repo) instead. `defineEnvironment` itself throws on a static secret, `setup` variables on `Runtime.host()`, or `connectors`, which environments no longer take (mount a [connector](#defineconnector) in the step's `connectors` instead). Push rejects an invalid name with `ENVIRONMENT_NAME_INVALID` before anything is written.
 
 See [Environments](/scarn/guides/environments/#use-a-named-environment) for the guide.
 
@@ -703,7 +699,7 @@ export const jira = defineConcurrencyGroup({
 | `waiting`     | `number`                  | Yes      | Tasks that may wait for a place, an integer ≥ 0                                                             |
 | `description` | `string`                  | No       | Shown in the UI                                                                                             |
 
-It returns a `ConcurrencyGroupHandle`. Pass it as a step's or schedule's `concurrency`, alone or in an array. A schedule takes only a `per: "project"` group. `defineConcurrencyGroup` throws on an invalid key or limit.
+It returns a `ConcurrencyGroupHandle`. Pass it as a step's or schedule's `concurrency`, alone or in an array. A schedule takes only a `per: "project"` group. Push rejects an invalid key or limit with `CONCURRENCY_GROUP_INVALID` before anything is written.
 
 See [Limiting concurrency](/scarn/guides/steps/#limiting-concurrency) for the guide.
 
@@ -977,7 +973,7 @@ A pipeline handle is callable from an [automation rule](#defineautomationconfig)
 
 | API                                      | Compiles to                                                          | Notes                                                                                                                                                                                                                                                                                                      |
 | ---------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `step(args)` / bare `step`               | A transition's `to` and `args`                                       | A step handle from `defineStep`/`defineCodeStep` is callable. Bare only when its input has no required fields. The node id is the step's `key`                                                                                                                                                                   |
+| `step(args)` / bare `step`               | A transition's `to` and `args`                                       | A step handle from `defineStep`/`defineCodeStep` is callable. Bare only when its input has no required fields. The node id is the step's `key`                                                                                                                                                             |
 | `step.as("id")`                          | A second node for the same step                                      | The only way to use a step twice                                                                                                                                                                                                                                                                           |
 | `decision("id", { input?, actions })`    | `{ kind: "wait", for: "decision", actions: [{ key, label, body }] }` | Waits for a person in the dashboard to pick one of `actions`, each `{ label, body?: "optional" \| "required" }` (buttons in key order). Result is `{ action, body }`: `action` is one of the keys, `body` the trimmed text or `null`. `input` is a Zod schema typing the args shown to the person deciding |
 | `succeed("id", args?, { title? })`       | A `succeed` node; `args` go on every transition into it              | No chain. `args` are the run's output: an object, or `(r) => ({ ... })` over each transition's `r`. Only with `output`                                                                                                                                                                                     |
@@ -1130,11 +1126,11 @@ A project automation's `onEvent({ key, event: "schedule", cron, timezone?, concu
 
 | Schedule option | Type                                                                                                                                                                    | Description                                                                                                                                                                                                                                                       |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cron`          | `string`                                                                                                                                                                | 5-field cron or an `@` alias such as `"@hourly"`; no seconds field and no Quartz syntax                                                                                                                                                                           |
+| `cron`          | `string`                                                                                                                                                                | 5-field cron or an `@` alias such as `"@hourly"`; no seconds field and no Quartz syntax. Push checks it, not `defineAutomation`                                                                                                                                   |
 | `timezone`      | `string` (optional)                                                                                                                                                     | IANA timezone the cron is read in; defaults to `"UTC"`                                                                                                                                                                                                            |
 | `concurrency`   | `{ max: number; waiting: number }`, a `per: "project"` [`defineConcurrencyGroup`](#defineconcurrencygroupoptions) handle, or an array of at most one of each (optional) | Runs of the schedule open at once; defaults to `{ max: 1, waiting: 0 }`, which skips a run while one is open. For a pipeline target, `max` counts started runs and `waiting` held ones (shown `queued`). A handle also makes the schedule's runs share that group |
 
-A project automation's `onEvent({ key, event: "integrations.slack.mention", ... })` runs when someone writes `@scarn` in a Slack channel the bot is in, in a workspace the project's Slack integration links. Its target is a step, a pipeline call, without `.on(...)`, or `skip`; no `attach`. `EventContext<"integrations.slack.mention">` holds `r.event.slack` (`teamId`, `eventId`, `channelId`, `userId`, `ts`, `threadTs`, `text`) and `r.event.payload`, the raw Slack event. It takes the same `concurrency`, `conversation` and `match` options as [GitHub rules](#github-integration-rules). Nothing is posted in Slack automatically. Publishing warns `AUTOMATION_SLACK_RULE_NO_CHANNEL_FILTER` for a route whose `when` never checks `r.event.slack.channelId`. The old `slack.mention` name is a deprecated SDK alias for one release; stored documents normalize it on read. See [Slack mentions](/scarn/guides/automations/#slack-mentions).
+A project automation's `onEvent({ key, event: "integrations.slack.mention", ... })` runs when someone writes `@scarn` in a Slack channel the bot is in, in a workspace the project's Slack integration links. Its target is a step, a pipeline call, without `.on(...)`, or `skip`; no `attach`. `EventContext<"integrations.slack.mention">` holds `r.event.slack` (`teamId`, `eventId`, `channelId`, `userId`, `ts`, `threadTs`, `text`) and `r.event.payload`, the raw Slack event. It takes the same `concurrency`, `conversation` and `match` options as [GitHub rules](#github-integration-rules). Nothing is posted in Slack automatically. Publishing warns `AUTOMATION_SLACK_RULE_NO_CHANNEL_FILTER` for a route whose `when` never checks `r.event.slack.channelId`. The old `slack.mention` name is no longer accepted; automations stored with it still load as `integrations.slack.mention`. See [Slack mentions](/scarn/guides/automations/#slack-mentions).
 
 ### GitHub integration rules
 
@@ -1146,11 +1142,11 @@ Targets are steps, pipelines or `skip`, without `.on(...)` or `attach`.
 See [GitHub events](/scarn/guides/automations/#github-events) for dispatch semantics,
 security and limits.
 
-| GitHub rule option | Type                                                                   | Description                                                                                                                                                                                                                          |
-| ------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub rule option | Type                                                                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `concurrency`      | Same inline/group/array setting as schedules; the inline limit also takes `key` | Defaults to `{ max: 3, waiting: 20 }`; project-scoped groups share capacity. `key` takes the same forms as `conversation` and splits the inline limit per resolved key, e.g. `{ max: 1, waiting: 10, key: (r) => concat("branch:", r.event.payload.pull_request.head.ref) }`. A key that resolves to null, empty or over 256 characters fails the fire with `AUTOMATION_CONCURRENCY_KEY_INVALID`. Not available on schedules or named groups |
-| `conversation`     | String or `(r) => string \| Ref<string \| null> \| ConversationConcat` | Standalone step's conversation key, or pipeline run metadata inherited by step nodes without their own conversation setting; never injected into input. Use `concat(...)` from `@scarn/sdk/automations` to combine literals and refs |
-| `match`            | `"first"` only                                                         | First matching route per rule; every matching GitHub rule can fire                                                                                                                                                                   |
+| `conversation`     | String or `(r) => string \| Ref<string \| null> \| ConversationConcat`          | Standalone step's conversation key, or pipeline run metadata inherited by step nodes without their own conversation setting; never injected into input. Use `concat(...)` from `@scarn/sdk/automations` to combine literals and refs                                                                                                                                                                                                         |
+| `match`            | `"first"` only                                                                  | First matching route per rule; every matching GitHub rule can fire                                                                                                                                                                                                                                                                                                                                                                           |
 
 ### `onWorkflowFailed(options)`
 
@@ -1262,7 +1258,14 @@ The SDK ships an auto-generated API client built from the OpenAPI spec.
 import { createScarnClient } from "@scarn/sdk";
 
 const client = createScarnClient("https://api.scarn.io");
+const { data, error } = await client.projects.getProject({
+  path: { projectId: "proj_123" },
+});
 ```
+
+Its methods resolve to `{ data, error, response }`: an error response is
+returned as `error`, not thrown. Pass `throwOnError: true` to a call to make
+it reject with the API's error body instead. A network error always rejects.
 
 `@scarn/sdk/client` also exports a client for each resource you push:
 `createStepDefinitionsClient`, `createPipelineDefinitionsClient`,
@@ -1285,6 +1288,10 @@ const pipelineClient = createPipelineDefinitionsClient("https://api.scarn.io");
 different type from `PipelineDefinition` in `@scarn/sdk/pipelines`, which is
 what you write in a pipeline file.
 
+`@scarn/sdk/client` also exports the definition formats the API accepts, as
+generated types: `PipelineDocument`, `ConditionDocument`, `AutomationDocument`
+and `EnvironmentContent`.
+
 When the API rejects a request, these clients throw `ScarnApiError` (exported
 from `@scarn/sdk` and `@scarn/sdk/client`). Its `code` is the code the API
 sent (`API_ERROR` when it sent none), `status` is the HTTP status, `issues`
@@ -1304,41 +1311,94 @@ of these are exported from `@scarn/sdk`:
 | `StepError`      | A code step fails with a named error. See [`StepError`](#steperror)                                        |
 | `ScarnApiError`  | The API rejects a request                                                                                  |
 
+`definePipeline` and `defineAutomation` collect every problem and throw one
+`PipelineBuildError` (code `PIPELINE_BUILD_FAILED`, exported from
+`@scarn/sdk/pipelines`), whose `issues` list each one with its source line
+and JSON pointer.
+
+Push sends every definition to the server's validator before writing
+anything. When it finds problems, push throws an `AuthoringError` with code
+`DEFINITIONS_INVALID`, listing each problem with its file, path and the
+server's code; nothing is written.
+
 `AuthoringError.code` is `<KIND>_<RULE>`, for example `STEP_GRANT_DUPLICATE`.
 The `AuthoringErrorCode` type lists every code. Branch on the code, not the
 message: messages may change.
 
-| Prefix               | Raised by                                                          | Rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| -------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `STEP_`              | `defineStep`, `defineCodeStep`, MCP tool steps, `Features`, `Repo` | `ARGS_ASYNC`, `ARGS_ENV_INVALID`, `ARGS_NEED_INPUT_SCHEMA`, `ARGS_NOT_JSON`, `ARGS_TEMPLATE_INVALID`, `ARGS_TOKEN_MISUSED`, `ARGS_UNDEFINED`, `ARTIFACT_INVALID`, `CONCURRENCY_GROUP_DUPLICATE`, `CONCURRENCY_INVALID`, `CONNECTOR_BASIC_UNSUPPORTED`, `CONNECTOR_CHECKS_UNSUPPORTED`, `CONNECTOR_INVALID`, `ERROR_NAME_DUPLICATE`, `ERROR_NAME_EMPTY`, `FIELD_UNSUPPORTED`, `FILES_GRANT_MISSING`, `FILES_PATH_INVALID`, `GRANT_DUPLICATE`, `GRANT_REQUESTS_UNSUPPORTED`, `GRANT_UNSUPPORTED`, `HEALTH_CHECKS_UNSUPPORTED`, `INPUT_SCHEMA_NEEDS_ARGS`, `KEY_INVALID`, `KEY_TOO_LONG`, `LOGS_INVALID`, `REPO_BASE_BRANCH_INVALID`, `REPO_INVALID`, `RETRY_ERROR_UNKNOWN`, `RETRY_INVALID`, `RUNTIME_UNSUPPORTED`, `STORE_NAMESPACE_INVALID`, `TOOL_SCHEMA_INVALID`, `TURNS_INVALID`, `TURNS_REQUIRED` |
-| `PIPELINE_`          | `definePipeline` and its chains, refs and conditions               | `ARGS_ELEMENT_REF`, `ARGS_MIXED_REF`, `ARGS_NOT_JSON`, `ARGS_NOT_OBJECT`, `CHAIN_FINISHED`, `CONDITION_ELEMENT_UNSUPPORTED`, `CONDITION_INVALID`, `CONDITION_NOT_REF`, `CONDITION_SCOPE_INVALID`, `CONDITION_SELECTOR_MISSING`, `CONDITION_UNDEFINED`, `CONVERSATION_KEY_INVALID`, `EACH_OVER_INVALID`, `EACH_START_INVALID`, `EACH_START_MISSING`, `ENVIRONMENT_INLINE`, `ENVIRONMENT_INVALID`, `ENVIRONMENT_UNSUPPORTED`, `HANDLE_INVALID`, `KEY_MISSING`, `MAX_TURNS_UNSUPPORTED`, `NEXT_MATCH_INVALID`, `NEXT_OVERRIDABLE_INVALID`, `NEXT_ROUTES_EMPTY`, `NEXT_ROUTE_INVALID`, `REF_ASSIGNED`, `REF_COERCED`, `REF_FOREIGN`, `REF_NODE_INVALID`, `REF_SPREAD_UNKNOWN`, `RETRY_UNSUPPORTED`, `STEP_INVALID`, `SUCCEED_ARGS_INVALID`, `TARGET_FOREIGN`, `TARGET_INVALID`                            |
-| `AUTOMATION_`        | `defineAutomation`                                                 | `ARGS_NOT_OBJECT`, `ATTACH_INVALID`, `CONVERSATION_INVALID`, `KEY_MISSING`, `SCOPE_INVALID`, `TARGET_INVALID`, `WORK_ITEM_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `ENVIRONMENT_`       | `defineEnvironment`, `Runtime`, environment inputs                 | `BRANCH_UNSUPPORTED`, `CONNECTORS_REMOVED`, `INPUT_FIELD_UNKNOWN`, `INPUT_INVALID`, `INPUT_TOKEN_UNSUPPORTED`, `INPUT_UNBOUND`, `INPUT_UNKNOWN`, `NAME_INVALID`, `RUNTIME_INVALID`, `SETUP_VAR_UNSUPPORTED`, `VARS_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `ENV_`               | `Env.*`                                                            | `HEADER_ONLY`, `PART_INVALID`, `SECRET_STATIC`, `TEMPLATE_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `CONNECTOR_`         | `defineConnector`, `Mcp.*`, `Http.*`, `Auth.*`, `mcpTool`          | `AUTH_INVALID`, `BACKEND_INVALID`, `CATALOG_INVALID`, `CATALOG_TOOL_DUPLICATE`, `CHECK_DUPLICATE`, `CHECK_INVALID`, `CHECK_UNKNOWN`, `INVALID`, `SECRET_PLAINTEXT`, `SERVER_INVALID`, `TOOLS_NO_BACKEND`, `TOOL_INVALID`, `VAR_CONFLICT`, `VAR_NAME_INVALID`, `VAR_NAME_RESERVED`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `CONCURRENCY_GROUP_` | `defineConcurrencyGroup`                                           | `INVALID`, `KEY_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `LIBRARY_`           | Library entries                                                    | `AUTH_INVALID`, `ENTRY_INVALID`, `KEY_INVALID`, `OPTIONS_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Prefix         | Raised by                                                          | Rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STEP_`        | `defineStep`, `defineCodeStep`, MCP tool steps, `Features`, `Repo` | `ARGS_ASYNC`, `ARGS_ENV_INVALID`, `ARGS_NEED_INPUT_SCHEMA`, `ARGS_NOT_JSON`, `ARGS_TEMPLATE_INVALID`, `ARGS_TOKEN_MISUSED`, `ARGS_UNDEFINED`, `ARTIFACT_INVALID`, `CONCURRENCY_GROUP_DUPLICATE`, `CONCURRENCY_INVALID`, `CONNECTOR_BASIC_UNSUPPORTED`, `CONNECTOR_CHECKS_UNSUPPORTED`, `CONNECTOR_INVALID`, `ERROR_NAME_DUPLICATE`, `ERROR_NAME_EMPTY`, `FIELD_UNSUPPORTED`, `FILES_GRANT_MISSING`, `FILES_PATH_INVALID`, `GRANT_DUPLICATE`, `GRANT_REQUESTS_UNSUPPORTED`, `GRANT_UNSUPPORTED`, `HEALTH_CHECKS_UNSUPPORTED`, `INPUT_SCHEMA_NEEDS_ARGS`, `KEY_INVALID`, `KEY_TOO_LONG`, `LOGS_INVALID`, `REPO_BASE_BRANCH_INVALID`, `REPO_INVALID`, `RETRY_ERROR_UNKNOWN`, `RETRY_INVALID`, `RUNTIME_UNSUPPORTED`, `STORE_NAMESPACE_INVALID`, `TOOL_SCHEMA_INVALID`, `TURNS_INVALID`, `TURNS_REQUIRED` |
+| `PIPELINE_`    | `definePipeline` and its chains, refs and conditions               | `ARGS_ELEMENT_REF`, `ARGS_MIXED_REF`, `ARGS_NOT_JSON`, `ARGS_NOT_OBJECT`, `CHAIN_FINISHED`, `CONDITION_ELEMENT_UNSUPPORTED`, `CONDITION_INVALID`, `CONDITION_NOT_REF`, `CONDITION_SCOPE_INVALID`, `CONDITION_SELECTOR_MISSING`, `CONDITION_UNDEFINED`, `CONVERSATION_KEY_INVALID`, `EACH_OVER_INVALID`, `EACH_START_INVALID`, `EACH_START_MISSING`, `ENVIRONMENT_INLINE`, `ENVIRONMENT_INVALID`, `ENVIRONMENT_UNSUPPORTED`, `HANDLE_INVALID`, `KEY_MISSING`, `MAX_TURNS_UNSUPPORTED`, `NEXT_MATCH_INVALID`, `NEXT_OVERRIDABLE_INVALID`, `NEXT_ROUTES_EMPTY`, `NEXT_ROUTE_INVALID`, `REF_ASSIGNED`, `REF_COERCED`, `REF_FOREIGN`, `REF_NODE_INVALID`, `REF_SPREAD_UNKNOWN`, `RETRY_UNSUPPORTED`, `STEP_INVALID`, `SUCCEED_ARGS_INVALID`, `TARGET_FOREIGN`, `TARGET_INVALID`                            |
+| `AUTOMATION_`  | `defineAutomation`                                                 | `ARGS_NOT_OBJECT`, `ATTACH_INVALID`, `CONVERSATION_INVALID`, `KEY_MISSING`, `SCOPE_INVALID`, `TARGET_INVALID`, `WORK_ITEM_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `ENVIRONMENT_` | `defineEnvironment`, `Runtime`, environment inputs                 | `BRANCH_UNSUPPORTED`, `CONNECTORS_REMOVED`, `INPUT_FIELD_UNKNOWN`, `INPUT_INVALID`, `INPUT_TOKEN_UNSUPPORTED`, `INPUT_UNBOUND`, `INPUT_UNKNOWN`, `SETUP_VAR_UNSUPPORTED`, `VARS_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `ENV_`         | `Env.*`                                                            | `HEADER_ONLY`, `PART_INVALID`, `SECRET_STATIC`, `TEMPLATE_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `CONNECTOR_`   | `defineConnector`, `Mcp.*`, `Http.*`, `Auth.*`, `mcpTool`          | `AUTH_INVALID`, `BACKEND_INVALID`, `CATALOG_INVALID`, `CATALOG_TOOL_DUPLICATE`, `CHECK_DUPLICATE`, `CHECK_INVALID`, `CHECK_UNKNOWN`, `INVALID`, `SERVER_INVALID`, `TOOLS_NO_BACKEND`, `TOOL_INVALID`, `VAR_CONFLICT`, `VAR_NAME_INVALID`, `VAR_NAME_RESERVED`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `LIBRARY_`     | Library entries                                                    | `AUTH_INVALID`, `ENTRY_INVALID`, `KEY_INVALID`, `OPTIONS_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ---
 
-## Config helpers
+## Stability
 
-### JSONC parser
+`@scarn/sdk` publishes the routes below and nothing else. All of them are
+public and follow semver: a breaking change to any of them is a major
+version. Other subpaths in the SDK's source (such as `./auth` or `./jsonc`)
+are for Scarn's own packages and aren't in the published package's
+`exports`, so you can't import them.
 
-Parse `.scarn/scarn.jsonc` files (JSON with comments):
+| Route                           | Contents                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `@scarn/sdk`                    | `defineStep`, `defineCodeStep`, `definePipeline`, `defineAutomation`, `defineEnvironment`, the errors, `createScarnClient` |
+| `@scarn/sdk/steps`              | Step authoring: `Runtime`, `Env`, `Repo`, `Features`, `Artifact`, `StepError`, MCP tool steps                              |
+| `@scarn/sdk/pipelines`          | `definePipeline`, condition helpers, `PipelineBuildError`                                                                  |
+| `@scarn/sdk/automations`        | `defineAutomation`                                                                                                         |
+| `@scarn/sdk/environments`       | `defineEnvironment`                                                                                                        |
+| `@scarn/sdk/concurrency-groups` | `defineConcurrencyGroup`                                                                                                   |
+| `@scarn/sdk/connectors`         | `defineConnector`, `Auth`, `Mcp`, `Http`, the connector catalog                                                            |
+| `@scarn/sdk/library`            | Library entries and step packages                                                                                          |
+| `@scarn/sdk/library/github`     | GitHub integration rules and issue import                                                                                  |
+| `@scarn/sdk/library/jira`       | Jira issue import                                                                                                          |
+| `@scarn/sdk/client`             | Resource clients, `ScarnApiError` and the generated API types, including the definition formats                            |
+| `@scarn/sdk/push`               | `pushFromDirectory` and the definition collectors                                                                          |
+| `@scarn/sdk/code-step-lookup`   | Finds a code step in a module                                                                                              |
+| `@scarn/sdk/testing`            | `createFakeConnectorClients`, `createFakeWorkItems`, `createFakeStore`, `createFakeFiles`                                  |
+| `@scarn/sdk/eslint`             | The `no-logic-in-pipeline-callbacks` rule                                                                                  |
 
-```typescript
-import { parseJsonc } from "@scarn/sdk/jsonc";
+### Tool contracts
 
-const config = parseJsonc(rawString);
-```
+Some routes are also imported by code the `scarn` CLI writes into your
+repository or runs against your installed SDK. Changing them can break those
+tools, not only your own code:
 
-### Project config
+| Route                         | Imported by                                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `@scarn/sdk`                  | Setups the designer renders into `.scarn/pipeline-builder/`                                           |
+| `@scarn/sdk/steps`            | Generated MCP tool catalogs (`mcpTool`, `mcpToolCatalog`), the default bug pipeline, `scarn mcp pull` |
+| `@scarn/sdk/pipelines`        | The default bug pipeline                                                                              |
+| `@scarn/sdk/connectors`       | Rendered setups, the default bug pipeline, `scarn mcp pull`                                           |
+| `@scarn/sdk/library`          | Rendered library setups                                                                               |
+| `@scarn/sdk/library/github`   | GitHub code steps from the library                                                                    |
+| `@scarn/sdk/library/jira`     | Jira code steps from the library                                                                      |
+| `@scarn/sdk/push`             | The `push.ts` that `scarn pipelines push` writes, and `scarn pipelines studio`                        |
+| `@scarn/sdk/code-step-lookup` | The code step runner, inside the step's container                                                     |
 
-Read the Scarn project config from disk. `readProjectConfig` is exported from `@scarn/worker` (not the SDK):
+### Version check
 
-```typescript
-import { readProjectConfig } from "@scarn/worker";
+Because these tools run against the SDK installed in your repository, each
+`scarn` release supports a range of SDK versions, currently `>= 0.8.41` and
+`< 1.0.0`. `scarn` checks the installed `@scarn/sdk` before it runs anything
+against it:
 
-const { project } = await readProjectConfig(); // "owner/slug"
-```
+- `scarn pipelines push`, `scarn pipelines build` and `scarn pipelines studio`
+- `scarn mcp pull`
+- the worker, before it runs a code step, for both your own code steps and library code steps
+
+Outside the range, the command fails with
+[`sdk_version_unsupported`](/scarn/reference/cli/#failure-codes) and names the
+installed version and its `package.json`:
+
+- Too old: `Upgrade @scarn/sdk to >= 0.8.41, e.g. npm install @scarn/sdk@latest`, run in the directory it names.
+- Too new: `Upgrade scarn, e.g. npm i -g @scarn/cli@latest`.
+
+No SDK installed skips the check, so the command's own install error shows
+instead. Version `0.0.0` (a local build) always passes, and a prerelease is
+compared by its `major.minor.patch`.

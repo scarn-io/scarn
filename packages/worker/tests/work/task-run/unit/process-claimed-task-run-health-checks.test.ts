@@ -2,7 +2,7 @@ import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import type { HealthCheck, ToolHealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck, ToolHealthCheck } from "@scarn/shared-core/steps";
 import { startProcessClaimedTaskRun } from "../../../../src/work/task-run/application/process-claimed-task-run";
 import { HealthCheckFailedError } from "../../../../src/work/task-run/application/health-check-failed-error";
 import type { HealthCheckReport } from "../../../../src/work/task-run/application/run-health-checks";

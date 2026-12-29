@@ -3,10 +3,7 @@
  * supplies the context, including how to find a reached-back node's values
  * (the engine walks the visit chain; tests pass a plain record).
  */
-import {
-  isJsonObject,
-  type JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
+import { isJsonObject, type JsonValue } from "../document";
 import { parseReference, type Reference } from "./parse";
 
 export interface NodeValues {

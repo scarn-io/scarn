@@ -2,7 +2,10 @@ import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity";
 import { workItemIdSchema } from "@scarn/core/work-items/work-item/contracts/work-item-contracts";
-import { AUTOMATION_SCOPES } from "@scarn/sdk/contracts/automation-document";
+import {
+  AUTOMATION_SCOPES,
+  automationDocumentSchema,
+} from "@scarn/shared-core/automations";
 import { z } from "zod";
 import {
   setupOwnerSchema,
@@ -14,6 +17,16 @@ import {
 } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
 
 const automationKeySchema = z.string().trim().min(1);
+
+/**
+ * The publish route's body embeds the automation document format, which is
+ * how the SDK gets its `AutomationDocument` type. `publishAutomation` takes
+ * the document loosely and validates it itself.
+ */
+export const publishAutomationBodySchema = z.object({
+  document: automationDocumentSchema,
+  ...pushGitInputSchema.shape,
+});
 
 export const automationVersionSchema = z.object({
   id: uuidV7Schema,

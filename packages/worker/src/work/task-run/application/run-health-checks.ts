@@ -32,7 +32,7 @@ import {
 import type {
   HealthCheck,
   HealthCheckSeverity,
-} from "@scarn/sdk/health-checks";
+} from "@scarn/shared-core/steps";
 import type { FakeAiServer } from "../infra/fake-ai/fake-ai-server";
 import {
   createScarnOpencodeClient,

@@ -9,9 +9,9 @@ import type { BuildIssue } from "./errors";
 import { pendingChains } from "./registry";
 import { unusedReads } from "./refs";
 
-interface RouteJson {
+type RouteJson = {
   to?: string;
-}
+};
 
 function targetsOf(json: Record<string, unknown>): string[] {
   const next = json["next"] as

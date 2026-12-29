@@ -1,6 +1,6 @@
 import path from "node:path";
 import { buildOpencodeContext } from "@scarn/opencode-plugin";
-import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
+import type { OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import type { UuidV7 } from "../../../common/contracts/uuid-v7";
 import type { PlanMountsResult } from "../../../runtime/runtime-service/infra/devcontainer-opencode-bootstrap";
 import type { OpencodeRuntimePayloadLocation } from "../../../runtime/runtime-service/infra/opencode-runtime-payload-provisioner";

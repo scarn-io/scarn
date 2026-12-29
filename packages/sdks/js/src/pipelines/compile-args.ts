@@ -4,7 +4,8 @@
  * becomes `{ "list": [...] }`, one reference or literal per element. A ref
  * nested deeper in a literal is an error.
  */
-import type { ArgValue, JsonValue } from "../contracts/pipeline-document";
+import type { ArgValue } from "../generated/types.gen";
+import type { JsonValue } from "../json";
 import { AuthoringError } from "./errors";
 import type { RawArgs } from "./model";
 import { refData, useRef, type RefData } from "./refs";

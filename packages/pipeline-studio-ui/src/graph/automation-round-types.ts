@@ -3,14 +3,14 @@ import type {
   AutomationEvent,
   AutomationNext,
   AutomationSubject,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import type { CardFooter } from "./graph-decoration";
 
 type AutomationMatchMode = NonNullable<AutomationNext["match"]>;
 
 type WorkItemEvent = Exclude<
   AutomationEvent,
-  "schedule" | "slack.mention" | `integrations.${string}`
+  "schedule" | `integrations.${string}`
 >;
 
 /** One rule, shown with its event as one node. Two rules on one event stay apart. */
@@ -27,7 +27,7 @@ export type RoundJunctionNode = {
 /**
  * A rule whose event has no work item, starting targets for none: a
  * `schedule` rule with its cron (and timezone when not UTC), or a
- * `slack.mention` rule.
+ * Slack mention rule.
  */
 export type RoundTriggerNode = {
   id: string;

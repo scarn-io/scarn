@@ -10,7 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useRouter, useSearchParams } from "next/navigation";
-import { parseGitHost } from "@scarn/sdk/git-url";
+import { parseGitHost } from "@scarn/shared-core/git-url";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { parseApiError } from "@/app/_lib/api-error";
 import { PageHeader } from "@/components/page-header";

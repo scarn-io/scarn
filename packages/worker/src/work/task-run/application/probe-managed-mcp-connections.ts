@@ -1,5 +1,5 @@
 import type { createScarnClient } from "@scarn/sdk";
-import type { HealthCheck } from "@scarn/sdk/health-checks";
+import type { HealthCheck } from "@scarn/shared-core/steps";
 import type { StepConnectionAuthEntry } from "./resolve-step-env";
 import type { McpHandshakeReport } from "./poll-mcp-status";
 import {

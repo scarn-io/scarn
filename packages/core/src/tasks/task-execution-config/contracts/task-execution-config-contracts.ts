@@ -2,18 +2,18 @@ import {
   environmentFieldsSchema,
   environmentInputBindingsSchema,
   environmentNameSchema,
-  environmentRefSchema,
-} from "@scarn/core/common/contracts/environment";
+} from "@scarn/core/pipeline-definitions/environment/contracts/environment-format";
+import { environmentRefSchema } from "@scarn/core/pipeline-definitions/environment/contracts/environment-ref";
 import {
   envVarSpecSchema,
   envVarsSchema,
-} from "@scarn/core/common/contracts/env-vars";
-import { healthChecksSchema } from "@scarn/core/common/contracts/health-checks";
+} from "@scarn/shared-core/environment";
 import {
-  isEnvPlaceholderValue,
+  healthChecksSchema,
   openCodeMcpServersSchema,
-} from "@scarn/core/common/contracts/opencode-mcp";
-import { repoConfigInputSchema } from "@scarn/core/common/contracts/repo-config";
+  plaintextMcpValueIssues,
+  repoConfigInputSchema,
+} from "@scarn/shared-core/steps";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
 
@@ -28,7 +28,7 @@ import { z } from "zod";
 export {
   envVarAppliesValues,
   type EnvVarApplies,
-} from "@scarn/core/common/contracts/env-vars";
+} from "@scarn/shared-core/environment";
 
 /**
  * The SDK's env var entry, including `applies` (D13): which process the
@@ -53,19 +53,8 @@ export type TaskExecutionConfigEnvVarsInput = z.input<
 export const taskExecutionConfigMcpServersSchema =
   openCodeMcpServersSchema.superRefine((servers, context) => {
     for (const [key, server] of Object.entries(servers)) {
-      const [field, values] =
-        server.type === "local"
-          ? (["environment", server.environment] as const)
-          : server.type === "remote"
-            ? (["headers", server.headers] as const)
-            : (["environment", undefined] as const);
-      for (const [name, value] of Object.entries(values ?? {})) {
-        if (isEnvPlaceholderValue(value)) continue;
-        context.addIssue({
-          code: "custom",
-          path: [key, field, name],
-          message: `must be written as {env:VAR}; a literal ${field} value would be stored in plaintext`,
-        });
+      for (const { path, message } of plaintextMcpValueIssues(server)) {
+        context.addIssue({ code: "custom", path: [key, ...path], message });
       }
     }
   });

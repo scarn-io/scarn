@@ -2,7 +2,7 @@ import { beforeAll, describe, expect } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { defineConnector, Mcp } from "@scarn/sdk/connectors";
 import { defineCodeStep, defineStep } from "@scarn/sdk/steps";
-import { healthChecksSchema } from "@scarn/sdk/health-checks";
+import { healthChecksSchema } from "@scarn/shared-core/steps";
 import { z } from "zod";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { createAppContext } from "@/lib/di";

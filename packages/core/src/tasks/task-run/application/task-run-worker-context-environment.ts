@@ -1,7 +1,9 @@
+import type { EnvironmentRef } from "@scarn/core/pipeline-definitions/environment/contracts/environment-ref";
 import type {
-  EnvironmentRef,
+  ResolvedEnvironmentContent,
   ResolvedEnvironmentRef,
-} from "@scarn/core/common/contracts/environment";
+} from "@scarn/shared-core/environment";
+import type { StoredEnvironmentContent } from "@scarn/core/pipeline-definitions/environment/contracts/environment-content-stored";
 import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environment/application/environment-repo";
 import type { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
@@ -21,6 +23,19 @@ type EnvironmentDeps = {
   >;
   taskRunRepo: Pick<TaskRunRepo, "pinEnvironmentVersion">;
 };
+
+/** Turns stored content into the worker payload; the shapes match field for field today. */
+export const environmentContentToWorkerPayload = ({
+  description,
+  runtime,
+  vars,
+  inputsSchemaJson,
+}: StoredEnvironmentContent): ResolvedEnvironmentContent => ({
+  ...(description === undefined ? {} : { description }),
+  ...(runtime === undefined ? {} : { runtime }),
+  ...(vars === undefined ? {} : { vars }),
+  ...(inputsSchemaJson === undefined ? {} : { inputsSchemaJson }),
+});
 
 /**
  * The run's environment as the worker gets it. A named environment uses the
@@ -55,7 +70,7 @@ export const resolveRunEnvironment = async (
           kind: "named",
           name,
           version: pinned.version.version,
-          content: pinned.version.content,
+          content: environmentContentToWorkerPayload(pinned.version.content),
           ...bound,
         }
       : { kind: "named", name, notFound: true };
@@ -83,7 +98,7 @@ export const resolveRunEnvironment = async (
     kind: "named",
     name,
     version: latest.latestVersion.version,
-    content: latest.latestVersion.content,
+    content: environmentContentToWorkerPayload(latest.latestVersion.content),
     ...bound,
   };
 };

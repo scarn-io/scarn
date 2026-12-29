@@ -1,5 +1,5 @@
 import { connectorForApiHost } from "@scarn/sdk/connectors";
-import { managedConnectionNameSchema } from "@scarn/sdk/managed-connections";
+import { managedConnectionNameSchema } from "@scarn/shared-core/connections";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";

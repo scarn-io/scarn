@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 import {
   environmentRefSchema,
   type EnvironmentRef,
-} from "@/common/contracts/environment";
+} from "@/pipeline-definitions/environment/contracts/environment-ref";
 import {
   environmentRefFromStored,
   storedEnvironmentFromRef,

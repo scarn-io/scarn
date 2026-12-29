@@ -8,10 +8,7 @@
  * the visit's own input; anything but a non-empty string fails the visit with
  * `PIPELINE_RUN_CONVERSATION_KEY_INVALID`.
  */
-import type {
-  JsonObject,
-  StepNode,
-} from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonObject, StepNode } from "@scarn/shared-core/pipelines";
 import { resolveArg, validateRunOutput } from "@scarn/shared-core/pipelines";
 import { baseBranchFor } from "./chain";
 import { handleError, finishRun } from "./failure";

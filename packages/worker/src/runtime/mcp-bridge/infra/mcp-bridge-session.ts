@@ -6,7 +6,7 @@ import {
 import type {
   OpenCodeMcpServers,
   ResolvedOpenCodeMcpServerConfig,
-} from "../../../common/contracts/opencode-mcp";
+} from "@scarn/shared-core/steps";
 import type {
   McpConnectionPool,
   McpConnectionPoolFactory,

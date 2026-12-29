@@ -18,13 +18,13 @@ import {
   type AutomationEvent,
   type AutomationScope,
   type AutomationTargetJson,
-} from "@scarn/sdk/contracts/automation-document";
+} from "./document";
 import {
   jsonPointer,
   type ArgValue,
   type JsonSchema,
   type StepContract,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../pipelines/document";
 import { acceptsExtras, requiredNames } from "../pipelines/validate/check-args";
 import {
   checkCondition,

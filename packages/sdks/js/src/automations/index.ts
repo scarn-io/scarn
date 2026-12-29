@@ -47,4 +47,4 @@ export type {
   ProjectAutomationEvent,
   ScheduleConcurrency,
   WorkItemAutomationEvent,
-} from "../contracts/automation-document";
+} from "./events";

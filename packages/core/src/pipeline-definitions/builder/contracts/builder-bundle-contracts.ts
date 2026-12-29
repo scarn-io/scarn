@@ -4,7 +4,7 @@ import {
   anyJsonValueSchema,
 } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { repoConfigInputSchema } from "@scarn/core/common/contracts/repo-config";
+import { repoConfigInputSchema } from "@scarn/shared-core/steps";
 import { grantsSchema } from "@scarn/core/tasks/task/domain/grants";
 import { saveOutputsRulesSchema } from "@scarn/core/files/project-file/domain/save-outputs";
 import { stepRetryEntrySchema } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";

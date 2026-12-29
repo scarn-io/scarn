@@ -1,7 +1,4 @@
-import type {
-  JsonSchema,
-  StepCatalog,
-} from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonSchema, StepCatalog } from "@scarn/shared-core/pipelines";
 import { DecideError } from "@/pipeline-executions/pipeline-run/domain/engine/types";
 import { obj } from "./engine-fixture-schema";
 import { bugPipeline, bugSteps, clone, type Doc } from "./engine-fixtures";

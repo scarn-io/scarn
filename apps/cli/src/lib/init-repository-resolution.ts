@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { PROJECT_CONFIG_RELATIVE_PATH } from "@scarn/sdk/defaults";
-import { stripGitUrlCredentials } from "@scarn/sdk/git-url";
+import { stripGitUrlCredentials } from "@scarn/shared-core/git-url";
 import type { BaseReporter } from "./reporter-types";
 
 /**

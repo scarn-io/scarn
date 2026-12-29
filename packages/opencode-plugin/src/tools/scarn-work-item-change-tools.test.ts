@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  readWorkItemChanges,
-  type WorkItemChange,
-} from "@scarn/sdk/contracts/work-item-changes";
+import { readWorkItemChanges } from "../task-files/work-item-changes-file";
+import type { WorkItemChange } from "@scarn/shared-core/task-files";
 import type { GrantAction } from "./_shared/current-execution";
 import {
   grant,

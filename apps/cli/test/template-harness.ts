@@ -7,7 +7,7 @@ import {
   buildMcpToolLock,
   generateMcpToolCatalogSource,
   mcpToolCatalogFileName,
-} from "@scarn/sdk/mcp-tools/codegen";
+} from "@scarn/shared-core/mcp-codegen";
 import { MCP_TOOLS_DIR } from "../src/lib/mcp-pull-context";
 
 /**

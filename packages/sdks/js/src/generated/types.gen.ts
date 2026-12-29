@@ -4,6 +4,1478 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * A reference string, `{ "value": ... }` for a literal, or `{ "list": [...] }`.
+ */
+export type ArgValue = string | LiteralArg | ListArg;
+
+/**
+ * An automation JSON document (schema version 1): rules that start steps or pipelines when something happens.
+ */
+export type AutomationDocument = {
+    $schema?: string;
+    kind: 'automation';
+    schemaVersion: 1;
+    key: string;
+    title?: string;
+    scope: 'workItem' | 'project';
+    rules: Array<AutomationRule>;
+};
+
+/**
+ * Where a rule goes: the first matching route (or every one, with `match: "all"`), else `otherwise`.
+ */
+export type AutomationNext = {
+    match?: 'first' | 'all';
+    routes: Array<AutomationRoute>;
+    otherwise?: AutomationTargetDocument;
+};
+
+/**
+ * One route: an optional `when`, then the target's keys.
+ */
+export type AutomationRoute = {
+    when?: ConditionDocument;
+    kind: 'step';
+    to: string;
+    args?: {
+        [key: string]: ArgValue;
+    };
+    on?: 'workItem' | 'child';
+} | {
+    when?: ConditionDocument;
+    kind: 'pipeline';
+    to: string;
+    args?: {
+        [key: string]: ArgValue;
+    };
+    on?: 'workItem' | 'child';
+} | {
+    when?: ConditionDocument;
+    kind: 'attach';
+    automation: string;
+} | {
+    when?: ConditionDocument;
+    kind: 'skip';
+};
+
+/**
+ * A rule of an automation.
+ */
+export type AutomationRule = WorkItemEventRule | ScheduleRule | SlackMentionRule | GitHubEventRule;
+
+/**
+ * What a rule starts: a step's Task, a pipeline run, an attachment, or nothing.
+ */
+export type AutomationTargetDocument = {
+    kind: 'step';
+    to: string;
+    args?: {
+        [key: string]: ArgValue;
+    };
+    on?: 'workItem' | 'child';
+} | {
+    kind: 'pipeline';
+    to: string;
+    args?: {
+        [key: string]: ArgValue;
+    };
+    on?: 'workItem' | 'child';
+} | {
+    kind: 'attach';
+    automation: string;
+} | {
+    kind: 'skip';
+};
+
+/**
+ * Goes to node `to` when the node fails with one of the errors `on`.
+ */
+export type Catch = {
+    on: Array<string>;
+    to: string;
+    pipeline?: string;
+    args?: {
+        [key: string]: ArgValue;
+    };
+};
+
+/**
+ * A health check that runs `command` in the step's environment and expects exit code `expectExitCode` (default 0).
+ */
+export type CliHealthCheck = {
+    /**
+     * A label for reports.
+     */
+    name?: string;
+    /**
+     * `required` fails the step when the check fails; `warn` only reports it.
+     */
+    severity?: 'required' | 'warn';
+    /**
+     * Seconds before the check fails, up to 3600.
+     */
+    timeoutSeconds?: number;
+    /**
+     * Checks sharing a group run one at a time, in order; other checks run in parallel.
+     */
+    serialGroup?: string;
+    kind: 'cli';
+    command: Array<string>;
+    expectExitCode?: number;
+};
+
+/**
+ * A health check that runs `command` in the step's environment and expects exit code `expectExitCode` (default 0).
+ */
+export type CliHealthCheckOutput = {
+    /**
+     * A label for reports.
+     */
+    name?: string;
+    /**
+     * `required` fails the step when the check fails; `warn` only reports it.
+     */
+    severity: 'required' | 'warn';
+    /**
+     * Seconds before the check fails, up to 3600.
+     */
+    timeoutSeconds: number;
+    /**
+     * Checks sharing a group run one at a time, in order; other checks run in parallel.
+     */
+    serialGroup?: string;
+    kind: 'cli';
+    command: Array<string>;
+    expectExitCode: number;
+};
+
+/**
+ * What a computed function (`sum`, `avg`, ...) reads: a list of references, or a list path with an optional field and filter.
+ */
+export type ComputedSource = Array<string> | {
+    path: string;
+    field?: string;
+    where?: ConditionDocument;
+};
+
+/**
+ * A condition: a combinator (`all`, `any`, `not`), or one left side (`path` or a computed function) with `op` and, for comparisons, exactly one of `value` or `ref`. List operators (`some`, `every`, `none`) take a `where` condition instead.
+ */
+export type ConditionDocument = {
+    all?: Array<ConditionDocument>;
+    any?: Array<ConditionDocument>;
+    not?: ConditionDocument;
+    path?: string;
+    sum?: ComputedSource;
+    avg?: ComputedSource;
+    min?: ComputedSource;
+    max?: ComputedSource;
+    count?: ComputedSource;
+    weights?: Array<number>;
+    op?: 'equal' | 'notEqual' | 'lessThan' | 'lessThanInclusive' | 'greaterThan' | 'greaterThanInclusive' | 'exists' | 'isEmpty' | 'contains' | 'startsWith' | 'endsWith' | 'matches' | 'before' | 'after' | 'some' | 'every' | 'none';
+    value?: JsonValue;
+    ref?: string;
+    where?: ConditionDocument;
+};
+
+/**
+ * One choice a `decision` wait offers, in button order. A missing `body` means `"optional"`.
+ */
+export type DecisionAction = {
+    key: string;
+    label: string;
+    body?: 'optional' | 'required';
+};
+
+/**
+ * Runs the route once per item of a list, each as a lane.
+ */
+export type Each = {
+    /**
+     * A reference to the list to fan out over.
+     */
+    over: string;
+    maxConcurrency?: number;
+    toleratedFailures?: ToleratedFailures;
+};
+
+/**
+ * A named environment's content: where its steps run, the variables they get, and the inputs a step binds.
+ */
+export type EnvironmentContent = {
+    runtime?: EnvironmentRuntime;
+    /**
+     * The environment variables steps get.
+     */
+    vars?: Array<EnvVar>;
+    /**
+     * What the environment is for, shown in the UI.
+     */
+    description?: string;
+    /**
+     * The JSON Schema of the environment's inputs: a flat object of string properties. A step binds them; vars read them as `{{inputs.NAME}}`.
+     */
+    inputsSchemaJson?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * Where a step runs: `devcontainer`, `managed`, `host` or `image`.
+ */
+export type EnvironmentRuntime = {
+    kind: 'devcontainer';
+    /**
+     * Repo-relative path to the devcontainer config. Without it the worker looks for `.devcontainer/devcontainer.json`, then `devcontainer.json`.
+     */
+    config?: string;
+} | {
+    kind: 'managed';
+    id: ManagedRuntimeId;
+} | {
+    kind: 'host';
+} | {
+    kind: 'image';
+    /**
+     * An OCI image reference, `[registry[:port]/]name[:tag][@digest]`, e.g. `ghcr.io/acme/ci:1`.
+     */
+    ref: string;
+};
+
+/**
+ * Where a step runs: `devcontainer`, `managed`, `host` or `image`.
+ */
+export type EnvironmentRuntimeOutput = {
+    kind: 'devcontainer';
+    /**
+     * Repo-relative path to the devcontainer config. Without it the worker looks for `.devcontainer/devcontainer.json`, then `devcontainer.json`.
+     */
+    config?: string;
+} | {
+    kind: 'managed';
+    id: ManagedRuntimeId;
+} | {
+    kind: 'host';
+} | {
+    kind: 'image';
+    /**
+     * An OCI image reference, `[registry[:port]/]name[:tag][@digest]`, e.g. `ghcr.io/acme/ci:1`.
+     */
+    ref: string;
+};
+
+/**
+ * One declared environment variable: a stored `value`, an `inherit`ed worker variable or a project `secret`.
+ */
+export type EnvVar = ValueEnvVar | InheritEnvVar | SecretEnvVar;
+
+/**
+ * A key resolved from an integration event: a ref string, a literal `{ value }`, or `{ concat: [...] }` of refs and literals.
+ */
+export type EventKeyExpression = string | {
+    value: string;
+} | {
+    concat: Array<string | {
+        value: string;
+    }>;
+};
+
+/**
+ * Ends the run with an error.
+ */
+export type FailNode = {
+    kind: 'fail';
+    title?: string;
+    error?: string;
+    cause?: string;
+};
+
+/**
+ * A rule that starts a step or pipeline, for no work item, on a GitHub webhook delivery.
+ */
+export type GitHubEventRule = {
+    key: string;
+    event: 'integrations.github.issues' | 'integrations.github.issue_comment' | 'integrations.github.pull_request' | 'integrations.github.workflow_run' | 'integrations.github.check_suite';
+    concurrency?: IntegrationConcurrency;
+    concurrencyGroups?: Array<string>;
+    conversation?: {
+        key: EventKeyExpression;
+    };
+    next: {
+        match?: 'first';
+        routes: Array<{
+            when?: ConditionDocument;
+            kind: 'step';
+            to: string;
+            args?: {
+                [key: string]: ArgValue;
+            };
+        } | {
+            when?: ConditionDocument;
+            kind: 'pipeline';
+            to: string;
+            args?: {
+                [key: string]: ArgValue;
+            };
+        } | {
+            when?: ConditionDocument;
+            kind: 'skip';
+        }>;
+        otherwise?: {
+            kind: 'step';
+            to: string;
+            args?: {
+                [key: string]: ArgValue;
+            };
+        } | {
+            kind: 'pipeline';
+            to: string;
+            args?: {
+                [key: string]: ArgValue;
+            };
+        } | {
+            kind: 'skip';
+        };
+    };
+};
+
+/**
+ * A check run against the step's environment before the agent starts: a `tool` check (the default when `kind` is omitted) or a `cli` check.
+ */
+export type HealthCheck = ToolHealthCheck | CliHealthCheck;
+
+/**
+ * A check run against the step's environment before the agent starts: a `tool` check (the default when `kind` is omitted) or a `cli` check.
+ */
+export type HealthCheckOutput = ToolHealthCheckOutput | CliHealthCheckOutput;
+
+/**
+ * A variable read from the worker host at run time; only its name is stored.
+ */
+export type InheritEnvVar = {
+    /**
+     * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+     */
+    name: string;
+    source: 'inherit';
+    /**
+     * The worker variable to read (`.scarn/.env`, then `process.env`). Not `SCARN_*`.
+     */
+    from: string;
+    /**
+     * Masks the value in logs.
+     */
+    secret: boolean;
+    /**
+     * When true, a missing worker variable is left unset.
+     */
+    optional: boolean;
+    /**
+     * Used when the worker variable is missing. Not allowed on a secret.
+     */
+    default?: string;
+    /**
+     * The step's `opencodeMcpJson` key of the MCP server this variable belongs to.
+     */
+    mcp?: string;
+    /**
+     * Which process the variable reaches: `agent` (the agent or code step), `setup` (only `devcontainer up`) or `both`. `setup` and `both` need a container.
+     */
+    applies?: 'agent' | 'setup' | 'both';
+};
+
+/**
+ * An integration rule's inline limit; with `key`, runs are counted per resolved key.
+ */
+export type IntegrationConcurrency = {
+    max: number;
+    waiting: number;
+    key?: EventKeyExpression;
+};
+
+/**
+ * Any JSON value.
+ */
+export type JsonValue = string | number | boolean | null | Array<JsonValue> | {
+    [key: string]: JsonValue;
+};
+
+/**
+ * An array built from references and literals, one element each.
+ */
+export type ListArg = {
+    list: Array<string | LiteralArg>;
+};
+
+/**
+ * A literal value, as written.
+ */
+export type LiteralArg = {
+    value: JsonValue;
+};
+
+/**
+ * A project's managed connection name: lowercase kebab-case, 1–63 characters.
+ */
+export type ManagedConnectionName = string;
+
+/**
+ * A worker-supplied runtime: the runtime family plus its major line, e.g. `bun1`.
+ */
+export type ManagedRuntimeId = 'bun1' | 'node24';
+
+/**
+ * Scarn-only: the project's managed connection named `connection` authenticates the server.
+ */
+export type McpConnectionAuth = {
+    connection: ManagedConnectionName;
+};
+
+/**
+ * Scarn-only: the project's managed connection named `connection` authenticates the server.
+ */
+export type McpConnectionAuthOutput = {
+    connection: ManagedConnectionName;
+};
+
+/**
+ * An MCP server OpenCode starts as a local process. `environment` values must be `{env:VAR}` placeholders.
+ */
+export type McpLocalServer = {
+    type: 'local';
+    command: Array<string>;
+    cwd?: string;
+    environment?: {
+        [key: string]: string;
+    };
+    disabled?: boolean;
+    codemode?: boolean;
+    timeout?: McpServerTimeout;
+    protocol?: 'legacy' | 'auto' | '2026-07-28';
+    workerVars?: Array<{
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'inherit';
+        /**
+         * The worker variable to read (`.scarn/.env`, then `process.env`). Not `SCARN_*`.
+         */
+        from: string;
+        /**
+         * Masks the value in logs.
+         */
+        secret: boolean;
+        /**
+         * When true, a missing worker variable is left unset.
+         */
+        optional: boolean;
+        /**
+         * Used when the worker variable is missing. Not allowed on a secret.
+         */
+        default?: string;
+        /**
+         * The step's `opencodeMcpJson` key of the MCP server this variable belongs to.
+         */
+        mcp?: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'secret';
+        /**
+         * The project secret to look up at run time.
+         */
+        secretName: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'value';
+        /**
+         * A literal, or a template with `{{input.…}}` tokens rendered per run.
+         */
+        value: string;
+        /**
+         * Masks the value in logs. A secret value must contain an `{{input.…}}` token.
+         */
+        secret: boolean;
+        applies: 'agent';
+    }>;
+};
+
+/**
+ * An MCP server OpenCode starts as a local process. `environment` values must be `{env:VAR}` placeholders.
+ */
+export type McpLocalServerOutput = {
+    type: 'local';
+    command: Array<string>;
+    cwd?: string;
+    environment?: {
+        [key: string]: string;
+    };
+    disabled?: boolean;
+    codemode?: boolean;
+    timeout?: McpServerTimeout;
+    protocol?: 'legacy' | 'auto' | '2026-07-28';
+    workerVars?: Array<{
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'inherit';
+        /**
+         * The worker variable to read (`.scarn/.env`, then `process.env`). Not `SCARN_*`.
+         */
+        from: string;
+        /**
+         * Masks the value in logs.
+         */
+        secret: boolean;
+        /**
+         * When true, a missing worker variable is left unset.
+         */
+        optional: boolean;
+        /**
+         * Used when the worker variable is missing. Not allowed on a secret.
+         */
+        default?: string;
+        /**
+         * The step's `opencodeMcpJson` key of the MCP server this variable belongs to.
+         */
+        mcp?: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'secret';
+        /**
+         * The project secret to look up at run time.
+         */
+        secretName: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'value';
+        /**
+         * A literal, or a template with `{{input.…}}` tokens rendered per run.
+         */
+        value: string;
+        /**
+         * Masks the value in logs. A secret value must contain an `{{input.…}}` token.
+         */
+        secret: boolean;
+        applies: 'agent';
+    }>;
+};
+
+/**
+ * How a machine serves a connection-auth server with its own key: URL and header templates and the variables they read. Names only, never values.
+ */
+export type McpMachineKey = {
+    method: string;
+    url: string;
+    headers: {
+        [key: string]: string;
+    };
+    envNames: {
+        [key: string]: string;
+    };
+    options?: {
+        [key: string]: McpMachineKeyOption;
+    };
+};
+
+/**
+ * A connector option a machine key's templates name: the variable a machine sets to pick a choice, the default and the choices.
+ */
+export type McpMachineKeyOption = {
+    env?: string;
+    default: string;
+    choices: Array<string>;
+};
+
+/**
+ * How a machine serves a connection-auth server with its own key: URL and header templates and the variables they read. Names only, never values.
+ */
+export type McpMachineKeyOutput = {
+    method: string;
+    url: string;
+    headers: {
+        [key: string]: string;
+    };
+    envNames: {
+        [key: string]: string;
+    };
+    options?: {
+        [key: string]: McpMachineKeyOption;
+    };
+};
+
+/**
+ * An MCP server defined in the repository's own MCP config, by `name` (default: the step's server key). The worker resolves it before launch.
+ */
+export type McpRefServer = {
+    type: 'ref';
+    name?: string;
+    workerVars?: Array<{
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'inherit';
+        /**
+         * The worker variable to read (`.scarn/.env`, then `process.env`). Not `SCARN_*`.
+         */
+        from: string;
+        /**
+         * Masks the value in logs.
+         */
+        secret: boolean;
+        /**
+         * When true, a missing worker variable is left unset.
+         */
+        optional: boolean;
+        /**
+         * Used when the worker variable is missing. Not allowed on a secret.
+         */
+        default?: string;
+        /**
+         * The step's `opencodeMcpJson` key of the MCP server this variable belongs to.
+         */
+        mcp?: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'secret';
+        /**
+         * The project secret to look up at run time.
+         */
+        secretName: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'value';
+        /**
+         * A literal, or a template with `{{input.…}}` tokens rendered per run.
+         */
+        value: string;
+        /**
+         * Masks the value in logs. A secret value must contain an `{{input.…}}` token.
+         */
+        secret: boolean;
+        applies: 'agent';
+    }>;
+    auth?: McpConnectionAuth;
+    disabled?: boolean;
+    codemode?: boolean;
+    timeout?: McpServerTimeout;
+    protocol?: 'legacy' | 'auto' | '2026-07-28';
+};
+
+/**
+ * An MCP server defined in the repository's own MCP config, by `name` (default: the step's server key). The worker resolves it before launch.
+ */
+export type McpRefServerOutput = {
+    type: 'ref';
+    name?: string;
+    workerVars?: Array<{
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'inherit';
+        /**
+         * The worker variable to read (`.scarn/.env`, then `process.env`). Not `SCARN_*`.
+         */
+        from: string;
+        /**
+         * Masks the value in logs.
+         */
+        secret: boolean;
+        /**
+         * When true, a missing worker variable is left unset.
+         */
+        optional: boolean;
+        /**
+         * Used when the worker variable is missing. Not allowed on a secret.
+         */
+        default?: string;
+        /**
+         * The step's `opencodeMcpJson` key of the MCP server this variable belongs to.
+         */
+        mcp?: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'secret';
+        /**
+         * The project secret to look up at run time.
+         */
+        secretName: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'value';
+        /**
+         * A literal, or a template with `{{input.…}}` tokens rendered per run.
+         */
+        value: string;
+        /**
+         * Masks the value in logs. A secret value must contain an `{{input.…}}` token.
+         */
+        secret: boolean;
+        applies: 'agent';
+    }>;
+    auth?: McpConnectionAuthOutput;
+    disabled?: boolean;
+    codemode?: boolean;
+    timeout?: McpServerTimeout;
+    protocol?: 'legacy' | 'auto' | '2026-07-28';
+};
+
+/**
+ * A remote MCP server at `url`. `headers` values must be `{env:VAR}` or `{basic:USER_VAR:PASS_VAR}` placeholders; with `auth`, the connection authenticates it instead.
+ */
+export type McpRemoteServer = {
+    type: 'remote';
+    url: string;
+    headers?: {
+        [key: string]: string;
+    };
+    oauth?: {
+        client_id?: string;
+        client_secret?: string;
+        scope?: string;
+        callback_port?: number;
+        redirect_uri?: string;
+        auth_server_metadata_url?: string;
+    } | false;
+    disabled?: boolean;
+    codemode?: boolean;
+    timeout?: McpServerTimeout;
+    protocol?: 'legacy' | 'auto' | '2026-07-28';
+    workerVars?: Array<{
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'inherit';
+        /**
+         * The worker variable to read (`.scarn/.env`, then `process.env`). Not `SCARN_*`.
+         */
+        from: string;
+        /**
+         * Masks the value in logs.
+         */
+        secret: boolean;
+        /**
+         * When true, a missing worker variable is left unset.
+         */
+        optional: boolean;
+        /**
+         * Used when the worker variable is missing. Not allowed on a secret.
+         */
+        default?: string;
+        /**
+         * The step's `opencodeMcpJson` key of the MCP server this variable belongs to.
+         */
+        mcp?: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'secret';
+        /**
+         * The project secret to look up at run time.
+         */
+        secretName: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'value';
+        /**
+         * A literal, or a template with `{{input.…}}` tokens rendered per run.
+         */
+        value: string;
+        /**
+         * Masks the value in logs. A secret value must contain an `{{input.…}}` token.
+         */
+        secret: boolean;
+        applies: 'agent';
+    }>;
+    auth?: McpConnectionAuth;
+    machineKeys?: Array<McpMachineKey>;
+};
+
+/**
+ * A remote MCP server at `url`. `headers` values must be `{env:VAR}` or `{basic:USER_VAR:PASS_VAR}` placeholders; with `auth`, the connection authenticates it instead.
+ */
+export type McpRemoteServerOutput = {
+    type: 'remote';
+    url: string;
+    headers?: {
+        [key: string]: string;
+    };
+    oauth?: {
+        client_id?: string;
+        client_secret?: string;
+        scope?: string;
+        callback_port?: number;
+        redirect_uri?: string;
+        auth_server_metadata_url?: string;
+    } | false;
+    disabled?: boolean;
+    codemode?: boolean;
+    timeout?: McpServerTimeout;
+    protocol?: 'legacy' | 'auto' | '2026-07-28';
+    workerVars?: Array<{
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'inherit';
+        /**
+         * The worker variable to read (`.scarn/.env`, then `process.env`). Not `SCARN_*`.
+         */
+        from: string;
+        /**
+         * Masks the value in logs.
+         */
+        secret: boolean;
+        /**
+         * When true, a missing worker variable is left unset.
+         */
+        optional: boolean;
+        /**
+         * Used when the worker variable is missing. Not allowed on a secret.
+         */
+        default?: string;
+        /**
+         * The step's `opencodeMcpJson` key of the MCP server this variable belongs to.
+         */
+        mcp?: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'secret';
+        /**
+         * The project secret to look up at run time.
+         */
+        secretName: string;
+        applies: 'agent';
+    } | {
+        /**
+         * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+         */
+        name: string;
+        source: 'value';
+        /**
+         * A literal, or a template with `{{input.…}}` tokens rendered per run.
+         */
+        value: string;
+        /**
+         * Masks the value in logs. A secret value must contain an `{{input.…}}` token.
+         */
+        secret: boolean;
+        applies: 'agent';
+    }>;
+    auth?: McpConnectionAuthOutput;
+    machineKeys?: Array<McpMachineKeyOutput>;
+};
+
+/**
+ * A step's MCP server, in OpenCode's `local`/`remote` entry shape or a Scarn `ref` to the repository's own config.
+ */
+export type McpServer = McpLocalServer | McpRemoteServer | McpRefServer;
+
+/**
+ * A step's MCP server, in OpenCode's `local`/`remote` entry shape or a Scarn `ref` to the repository's own config.
+ */
+export type McpServerOutput = McpLocalServerOutput | McpRemoteServerOutput | McpRefServerOutput;
+
+/**
+ * OpenCode's per-phase timeouts for an MCP server, in milliseconds.
+ */
+export type McpServerTimeout = {
+    startup?: number;
+    catalog?: number;
+    execution?: number;
+};
+
+/**
+ * Where a node goes when it finishes: its routes in order, and `otherwise`. `match: "first"` (the default) takes the first match, `"all"` every match, each as a lane.
+ */
+export type Next = {
+    match?: 'first' | 'all';
+    routes: Array<Route>;
+    otherwise?: Otherwise;
+    /**
+     * Makes every route of this `next` overridable, except unconditional routes under `match: "all"`.
+     */
+    overridable?: true;
+};
+
+/**
+ * The named environment a step node runs its step in, and its input bindings.
+ */
+export type NodeEnvironment = {
+    /**
+     * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+     */
+    name: string;
+    /**
+     * A named environment's input bindings: each value a literal or an `{{input.…}}` template over the step's input. Unbound inputs take their defaults from the environment.
+     */
+    inputs?: {
+        [key: string]: string;
+    };
+};
+
+/**
+ * The route taken when no route matched. It has no `when`.
+ */
+export type Otherwise = {
+    to: string;
+    pipeline?: string;
+    args?: {
+        [key: string]: ArgValue;
+    };
+    each?: Each;
+    /**
+     * Ends the lane by contributing these args to the merge at `to`.
+     */
+    partial?: true;
+    /**
+     * Names the route for the people and tools that pick it. Unique within a `next`.
+     */
+    label?: string;
+    /**
+     * Lets a person overrule the visit onto this route.
+     */
+    overridable?: true;
+};
+
+/**
+ * A pipeline JSON document (schema version 1): its input and output, its first route and its nodes.
+ */
+export type PipelineDocument = {
+    $schema?: string;
+    schemaVersion: 1;
+    key: string;
+    title?: string;
+    /**
+     * The JSON Schema of the input a run is started with, read as `run.input.*`. Omitted means `{}`: the pipeline takes no input.
+     */
+    inputSchema?: {
+        [key: string]: JsonValue;
+    };
+    /**
+     * The JSON Schema of the run's output. Every transition into a `succeed` node then passes args, which are the output. Omitted means the pipeline produces no output, and `succeed` takes no args.
+     */
+    outputSchema?: {
+        [key: string]: JsonValue;
+    };
+    timeoutSeconds?: number;
+    start: Start;
+    nodes: {
+        [key: string]: PipelineNode;
+    };
+};
+
+/**
+ * A node of a pipeline.
+ */
+export type PipelineNode = StepNode | WaitNode | SucceedNode | FailNode;
+
+/**
+ * Where a project connector's tools come from: a remote, local or referenced MCP server, or an HTTP API. `Env.*` values are in their serialized form.
+ */
+export type ProjectConnectorBackend = {
+    type: 'mcp-remote';
+    url: string;
+    headers?: {
+        [key: string]: string | {
+            kind: string;
+            [key: string]: unknown | string;
+        };
+    };
+    [key: string]: unknown | 'mcp-remote' | string | {
+        [key: string]: string | {
+            kind: string;
+            [key: string]: unknown | string;
+        };
+    } | undefined;
+} | {
+    type: 'mcp-local';
+    command: Array<string>;
+    environment?: {
+        [key: string]: string | {
+            kind: string;
+            [key: string]: unknown | string;
+        };
+    };
+    [key: string]: unknown | 'mcp-local' | Array<string> | {
+        [key: string]: string | {
+            kind: string;
+            [key: string]: unknown | string;
+        };
+    } | undefined;
+} | {
+    type: 'mcp-ref';
+    name: string;
+    [key: string]: unknown | 'mcp-ref' | string;
+} | {
+    type: 'http-api';
+    baseUrl: string;
+    operations: Array<{
+        name: string;
+        description: string;
+        method: string;
+        path: string;
+        [key: string]: unknown | string;
+    }>;
+    [key: string]: unknown | 'http-api' | string | Array<{
+        name: string;
+        description: string;
+        method: string;
+        path: string;
+        [key: string]: unknown | string;
+    }>;
+};
+
+/**
+ * A project connector as push sends it, without its tool catalog. Options, choices, sign-in methods, their fields and health checks are lists in authored order, each entry carrying its key.
+ */
+export type ProjectConnectorDefinition = {
+    id: string;
+    label: string;
+    description: string;
+    options: Array<{
+        name: string;
+        label: string;
+        env?: string;
+        default: string;
+        choices: Array<{
+            value: string;
+            label: string;
+        }>;
+    }>;
+    backend?: ProjectConnectorBackend;
+    auth?: Array<ProjectConnectorSignInMethod>;
+    healthChecks?: Array<{
+        name: string;
+        [key: string]: unknown | string;
+    }>;
+};
+
+/**
+ * A way to connect to a project connector, with its id: `oauth`, or `apiKey` with the fields a key connection fills and the header templates over them.
+ */
+export type ProjectConnectorSignInMethod = {
+    id: string;
+    type: 'oauth';
+    label?: string;
+    scopes?: Array<string>;
+    client?: {
+        id: string;
+        redirectUri?: string;
+    };
+} | {
+    id: string;
+    type: 'apiKey';
+    label: string;
+    fields: Array<{
+        name: string;
+        label: string;
+        env: string;
+    }>;
+    headers: {
+        [key: string]: string;
+    };
+};
+
+/**
+ * A step's resolved repository access, as stored, returned and handed to the worker.
+ */
+export type RepoConfig = {
+    mode: 'readOnly';
+    gitCredentials: RepoGitCredentials;
+    baseBranch: string | null;
+} | {
+    mode: 'readWrite';
+    message: string | null;
+    onPushFailure: 'fail' | 'warn';
+    gitCredentials: RepoGitCredentials;
+    baseBranch: string | null;
+    workBranch: RepoWorkBranch;
+};
+
+/**
+ * A step's repository access as sent: `readOnly` clones and checks out the base branch; `readWrite` also creates a work branch, commits and pushes. Omitted fields take their defaults.
+ */
+export type RepoConfigInput = {
+    mode: 'readOnly';
+    gitCredentials?: RepoGitCredentials;
+    baseBranch?: string | null;
+} | {
+    mode: 'readWrite';
+    message?: string | null;
+    onPushFailure?: 'fail' | 'warn';
+    gitCredentials?: RepoGitCredentials;
+    baseBranch?: string | null;
+    workBranch?: RepoWorkBranch;
+};
+
+/**
+ * A step's repository access as sent: `readOnly` clones and checks out the base branch; `readWrite` also creates a work branch, commits and pushes. Omitted fields take their defaults.
+ */
+export type RepoConfigInputOutput = {
+    mode: 'readOnly';
+    gitCredentials?: RepoGitCredentials;
+    baseBranch?: string | null;
+} | {
+    mode: 'readWrite';
+    message?: string | null;
+    onPushFailure?: 'fail' | 'warn';
+    gitCredentials?: RepoGitCredentials;
+    baseBranch?: string | null;
+    workBranch?: RepoWorkBranch;
+};
+
+/**
+ * Whether git inside the step's container gets credentials through the worker's credential relay: `auto` (the default) or `none`.
+ */
+export type RepoGitCredentials = 'auto' | 'none';
+
+/**
+ * Which branch a `readWrite` step commits to: `create` a new `scarn/<key>-<id>` branch, or `base`, the branch the step started from.
+ */
+export type RepoWorkBranch = {
+    kind: 'create';
+} | {
+    kind: 'base';
+};
+
+/**
+ * Retries the step when it fails with one of the errors `on`.
+ */
+export type Retry = {
+    on: Array<string>;
+    /**
+     * Total attempts per turn, including the first; `1` never retries.
+     */
+    maxAttempts: number;
+    intervalSeconds?: number;
+    backoffRate?: number;
+    maxDelaySeconds?: number;
+};
+
+/**
+ * A transition to node `to`, taken when `when` holds (always without it), passing `args`.
+ */
+export type Route = {
+    when?: ConditionDocument;
+    to: string;
+    pipeline?: string;
+    args?: {
+        [key: string]: ArgValue;
+    };
+    each?: Each;
+    /**
+     * Ends the lane by contributing these args to the merge at `to`.
+     */
+    partial?: true;
+    /**
+     * Names the route for the people and tools that pick it. Unique within a `next`.
+     */
+    label?: string;
+    /**
+     * Lets a person overrule the visit onto this route.
+     */
+    overridable?: true;
+};
+
+/**
+ * How many runs may be open at once: `max` running and up to `waiting` more waiting for a slot.
+ */
+export type ScheduleConcurrency = {
+    max: number;
+    waiting: number;
+};
+
+/**
+ * A `schedule` rule: starts its targets whenever `cron` matches in `timezone`.
+ */
+export type ScheduleRule = {
+    key: string;
+    event: 'schedule';
+    cron: string;
+    timezone?: string;
+    concurrency?: ScheduleConcurrency;
+    concurrencyGroups?: Array<string>;
+    next: AutomationNext;
+};
+
+/**
+ * A project secret saved in Scarn, looked up by name at run time. Always masked.
+ */
+export type SecretEnvVar = {
+    /**
+     * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+     */
+    name: string;
+    source: 'secret';
+    /**
+     * The project secret to look up at run time.
+     */
+    secretName: string;
+    /**
+     * Which process the variable reaches: `agent` (the agent or code step), `setup` (only `devcontainer up`) or `both`. `setup` and `both` need a container.
+     */
+    applies?: 'agent' | 'setup' | 'both';
+};
+
+/**
+ * A rule that starts a step or pipeline, for no work item, whenever someone mentions the bot in Slack.
+ */
+export type SlackMentionRule = {
+    key: string;
+    event: 'integrations.slack.mention';
+    concurrency?: IntegrationConcurrency;
+    concurrencyGroups?: Array<string>;
+    conversation?: {
+        key: EventKeyExpression;
+    };
+    next: {
+        match?: 'first';
+        routes: Array<{
+            when?: ConditionDocument;
+            kind: 'step';
+            to: string;
+            args?: {
+                [key: string]: ArgValue;
+            };
+        } | {
+            when?: ConditionDocument;
+            kind: 'pipeline';
+            to: string;
+            args?: {
+                [key: string]: ArgValue;
+            };
+        } | {
+            when?: ConditionDocument;
+            kind: 'skip';
+        }>;
+        otherwise?: {
+            kind: 'step';
+            to: string;
+            args?: {
+                [key: string]: ArgValue;
+            };
+        } | {
+            kind: 'pipeline';
+            to: string;
+            args?: {
+                [key: string]: ArgValue;
+            };
+        } | {
+            kind: 'skip';
+        };
+    };
+};
+
+/**
+ * The pipeline's first route. It can't split or merge, and has no visit to overrule.
+ */
+export type Start = {
+    when?: ConditionDocument;
+    to: string;
+    pipeline?: string;
+    args?: {
+        [key: string]: ArgValue;
+    };
+    each?: Each;
+};
+
+/**
+ * A node that runs a step.
+ */
+export type StepNode = {
+    kind: 'step';
+    title?: string;
+    step: string;
+    next?: Next;
+    retry?: Array<Retry>;
+    catch?: Array<Catch>;
+    timeoutSeconds?: number;
+    heartbeatSeconds?: number;
+    maxRuns?: number;
+    /**
+     * Overrides the step's `turns.max`: how many times one visit may hand the floor to a person. Only for a step with `turns`; omitted means the step's own max.
+     */
+    maxTurns?: number;
+    /**
+     * Names the conversation the step's Tasks write to: `key` is a reference resolving to a string (or a `{ "value": ... }` string literal), resolved when the visit is entered. Visits with the same key in one project share one conversation and take turns in it.
+     */
+    conversation?: {
+        key: string | LiteralArg;
+    };
+    environment?: NodeEnvironment;
+};
+
+/**
+ * Ends the run successfully.
+ */
+export type SucceedNode = {
+    kind: 'succeed';
+    title?: string;
+};
+
+/**
+ * How many item lanes may fail before the run fails: a count or a percentage.
+ */
+export type ToleratedFailures = {
+    count: number;
+} | {
+    percent: number;
+};
+
+/**
+ * A health check that forces an OpenCode tool call: `tool` is a bare tool name when `mcp` names the MCP server, or a flat tool id otherwise.
+ */
+export type ToolHealthCheck = {
+    /**
+     * A label for reports.
+     */
+    name?: string;
+    /**
+     * `required` fails the step when the check fails; `warn` only reports it.
+     */
+    severity?: 'required' | 'warn';
+    /**
+     * Seconds before the check fails, up to 3600.
+     */
+    timeoutSeconds?: number;
+    /**
+     * Checks sharing a group run one at a time, in order; other checks run in parallel.
+     */
+    serialGroup?: string;
+    kind?: 'tool';
+    tool: string;
+    mcp?: string;
+    args?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * A health check that forces an OpenCode tool call: `tool` is a bare tool name when `mcp` names the MCP server, or a flat tool id otherwise.
+ */
+export type ToolHealthCheckOutput = {
+    /**
+     * A label for reports.
+     */
+    name?: string;
+    /**
+     * `required` fails the step when the check fails; `warn` only reports it.
+     */
+    severity: 'required' | 'warn';
+    /**
+     * Seconds before the check fails, up to 3600.
+     */
+    timeoutSeconds: number;
+    /**
+     * Checks sharing a group run one at a time, in order; other checks run in parallel.
+     */
+    serialGroup?: string;
+    kind: 'tool';
+    tool: string;
+    mcp?: string;
+    args?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * A variable whose value is stored in the definition: a literal or an `{{input.…}}` template.
+ */
+export type ValueEnvVar = {
+    /**
+     * The variable's name: `[A-Z_][A-Z0-9_]*`, not `SCARN_*` or HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, OPENCODE_CONFIG_CONTENT, npm_config_cache.
+     */
+    name: string;
+    source: 'value';
+    /**
+     * A literal, or a template with `{{input.…}}` tokens rendered per run.
+     */
+    value: string;
+    /**
+     * Masks the value in logs. A secret value must contain an `{{input.…}}` token.
+     */
+    secret: boolean;
+    /**
+     * Which process the variable reaches: `agent` (the agent or code step), `setup` (only `devcontainer up`) or `both`. `setup` and `both` need a container.
+     */
+    applies?: 'agent' | 'setup' | 'both';
+};
+
+/**
+ * A node that waits for a person: a decision or a reply.
+ */
+export type WaitNode = {
+    kind: 'wait';
+    title?: string;
+    for: 'decision' | 'reply' | 'event' | 'timer';
+    /**
+     * The actions of a `decision` wait; not allowed on other waits.
+     */
+    actions?: Array<DecisionAction>;
+    next?: Next;
+    catch?: Array<Catch>;
+    timeoutSeconds?: number;
+    maxRuns?: number;
+};
+
+/**
+ * A rule that reacts to something happening to a work item.
+ */
+export type WorkItemEventRule = {
+    key: string;
+    event: 'self.attached' | 'child.created' | 'child.ready' | 'child.closed' | 'workItem.created' | 'workItem.ready' | 'workItem.label.added';
+    next: AutomationNext;
+};
+
 export type DeleteApiAuth__Data = {
     body?: never;
     path?: never;
@@ -1983,6 +3455,9 @@ export type PatchApiProjectsByProjectIdChatDefaultsData = {
         chatDefaults: {
             instructions?: string | null;
             environment?: {
+                /**
+                 * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+                 */
                 name: string;
             } | null;
             git?: {
@@ -2534,24 +4009,16 @@ export type GetApiStepDefinitionsResponses = {
         } | null;
         environment: {
             kind: 'named';
+            /**
+             * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+             */
             name: string;
             inputs?: {
                 [key: string]: string;
             };
         } | {
             kind: 'inline';
-            runtime?: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            };
+            runtime?: EnvironmentRuntimeOutput;
             envJson?: Array<{
                 name: string;
                 source: 'value';
@@ -2669,178 +4136,10 @@ export type GetApiStepDefinitionsResponses = {
             to: string;
         }>;
         opencodeMcpJson: {
-            [key: string]: {
-                type: 'local';
-                command: Array<string>;
-                cwd?: string;
-                environment?: {
-                    [key: string]: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-            } | {
-                type: 'remote';
-                url: string;
-                headers?: {
-                    [key: string]: string;
-                };
-                oauth?: {
-                    client_id?: string;
-                    client_secret?: string;
-                    scope?: string;
-                    callback_port?: number;
-                    redirect_uri?: string;
-                    auth_server_metadata_url?: string;
-                } | false;
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                machineKeys?: Array<{
-                    method: string;
-                    url: string;
-                    headers: {
-                        [key: string]: string;
-                    };
-                    envNames: {
-                        [key: string]: string;
-                    };
-                    options?: {
-                        [key: string]: {
-                            env?: string;
-                            default: string;
-                            choices: Array<string>;
-                        };
-                    };
-                }>;
-            } | {
-                type: 'ref';
-                name?: string;
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-            };
+            [key: string]: McpServerOutput;
         } | null;
-        healthChecksJson: Array<{
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'tool';
-            tool: string;
-            mcp?: string;
-            args?: {
-                [key: string]: unknown;
-            };
-        } | {
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'cli';
-            command: Array<string>;
-            expectExitCode: number;
-        }> | null;
-        repo: {
-            mode: 'readOnly';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-        } | {
-            mode: 'readWrite';
-            message: string | null;
-            onPushFailure: 'fail' | 'warn';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-            workBranch: {
-                kind: 'create';
-            } | {
-                kind: 'base';
-            };
-        };
+        healthChecksJson: Array<HealthCheckOutput> | null;
+        repo: RepoConfig;
         status: 'draft' | 'active' | 'archived';
         origin: string;
         createdByUserId: string | null;
@@ -2890,45 +4189,23 @@ export type PostApiStepDefinitionsData = {
         } | null;
         environment?: {
             kind: 'named';
+            /**
+             * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+             */
             name: string;
+            /**
+             * A named environment's input bindings: each value a literal or an `{{input.…}}` template over the step's input. Unbound inputs take their defaults from the environment.
+             */
             inputs?: {
                 [key: string]: string;
             };
         } | {
             kind: 'inline';
-            runtime?: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            };
-            envJson?: Array<{
-                name: string;
-                source: 'value';
-                value: string;
-                secret: boolean;
-                applies?: 'agent' | 'setup' | 'both';
-            } | {
-                name: string;
-                source: 'inherit';
-                from: string;
-                secret: boolean;
-                optional: boolean;
-                default?: string;
-                mcp?: string;
-                applies?: 'agent' | 'setup' | 'both';
-            } | {
-                name: string;
-                source: 'secret';
-                secretName: string;
-                applies?: 'agent' | 'setup' | 'both';
-            }> | null;
+            runtime?: EnvironmentRuntime;
+            /**
+             * At most 64 environment variables with unique names.
+             */
+            envJson?: Array<EnvVar> | null;
         } | null;
         inputSchemaJson: {
             [key: string]: unknown;
@@ -3025,178 +4302,10 @@ export type PostApiStepDefinitionsData = {
             to: string;
         }>;
         opencodeMcpJson?: {
-            [key: string]: {
-                type: 'local';
-                command: Array<string>;
-                cwd?: string;
-                environment?: {
-                    [key: string]: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-            } | {
-                type: 'remote';
-                url: string;
-                headers?: {
-                    [key: string]: string;
-                };
-                oauth?: {
-                    client_id?: string;
-                    client_secret?: string;
-                    scope?: string;
-                    callback_port?: number;
-                    redirect_uri?: string;
-                    auth_server_metadata_url?: string;
-                } | false;
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                machineKeys?: Array<{
-                    method: string;
-                    url: string;
-                    headers: {
-                        [key: string]: string;
-                    };
-                    envNames: {
-                        [key: string]: string;
-                    };
-                    options?: {
-                        [key: string]: {
-                            env?: string;
-                            default: string;
-                            choices: Array<string>;
-                        };
-                    };
-                }>;
-            } | {
-                type: 'ref';
-                name?: string;
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-            };
+            [key: string]: McpServer;
         } | null;
-        healthChecksJson?: Array<{
-            name?: string;
-            severity?: 'required' | 'warn';
-            timeoutSeconds?: number;
-            serialGroup?: string;
-            kind?: 'tool';
-            tool: string;
-            mcp?: string;
-            args?: {
-                [key: string]: unknown;
-            };
-        } | {
-            name?: string;
-            severity?: 'required' | 'warn';
-            timeoutSeconds?: number;
-            serialGroup?: string;
-            kind: 'cli';
-            command: Array<string>;
-            expectExitCode?: number;
-        }> | null;
-        repo?: {
-            mode: 'readOnly';
-            gitCredentials?: 'auto' | 'none';
-            baseBranch?: string | null;
-        } | {
-            mode: 'readWrite';
-            message?: string | null;
-            onPushFailure?: 'fail' | 'warn';
-            gitCredentials?: 'auto' | 'none';
-            baseBranch?: string | null;
-            workBranch?: {
-                kind: 'create';
-            } | {
-                kind: 'base';
-            };
-        };
+        healthChecksJson?: Array<HealthCheck> | null;
+        repo?: RepoConfigInput;
         status: 'draft' | 'active' | 'archived';
         version: number;
     };
@@ -3413,24 +4522,16 @@ export type PostApiStepDefinitionsResponses = {
         } | null;
         environment: {
             kind: 'named';
+            /**
+             * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+             */
             name: string;
             inputs?: {
                 [key: string]: string;
             };
         } | {
             kind: 'inline';
-            runtime?: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            };
+            runtime?: EnvironmentRuntimeOutput;
             envJson?: Array<{
                 name: string;
                 source: 'value';
@@ -3548,178 +4649,10 @@ export type PostApiStepDefinitionsResponses = {
             to: string;
         }>;
         opencodeMcpJson: {
-            [key: string]: {
-                type: 'local';
-                command: Array<string>;
-                cwd?: string;
-                environment?: {
-                    [key: string]: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-            } | {
-                type: 'remote';
-                url: string;
-                headers?: {
-                    [key: string]: string;
-                };
-                oauth?: {
-                    client_id?: string;
-                    client_secret?: string;
-                    scope?: string;
-                    callback_port?: number;
-                    redirect_uri?: string;
-                    auth_server_metadata_url?: string;
-                } | false;
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                machineKeys?: Array<{
-                    method: string;
-                    url: string;
-                    headers: {
-                        [key: string]: string;
-                    };
-                    envNames: {
-                        [key: string]: string;
-                    };
-                    options?: {
-                        [key: string]: {
-                            env?: string;
-                            default: string;
-                            choices: Array<string>;
-                        };
-                    };
-                }>;
-            } | {
-                type: 'ref';
-                name?: string;
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-            };
+            [key: string]: McpServerOutput;
         } | null;
-        healthChecksJson: Array<{
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'tool';
-            tool: string;
-            mcp?: string;
-            args?: {
-                [key: string]: unknown;
-            };
-        } | {
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'cli';
-            command: Array<string>;
-            expectExitCode: number;
-        }> | null;
-        repo: {
-            mode: 'readOnly';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-        } | {
-            mode: 'readWrite';
-            message: string | null;
-            onPushFailure: 'fail' | 'warn';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-            workBranch: {
-                kind: 'create';
-            } | {
-                kind: 'base';
-            };
-        };
+        healthChecksJson: Array<HealthCheckOutput> | null;
+        repo: RepoConfig;
         status: 'draft' | 'active' | 'archived';
         origin: string;
         createdByUserId: string | null;
@@ -3769,45 +4702,23 @@ export type PutApiStepDefinitionsData = {
         } | null;
         environment?: {
             kind: 'named';
+            /**
+             * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+             */
             name: string;
+            /**
+             * A named environment's input bindings: each value a literal or an `{{input.…}}` template over the step's input. Unbound inputs take their defaults from the environment.
+             */
             inputs?: {
                 [key: string]: string;
             };
         } | {
             kind: 'inline';
-            runtime?: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            };
-            envJson?: Array<{
-                name: string;
-                source: 'value';
-                value: string;
-                secret: boolean;
-                applies?: 'agent' | 'setup' | 'both';
-            } | {
-                name: string;
-                source: 'inherit';
-                from: string;
-                secret: boolean;
-                optional: boolean;
-                default?: string;
-                mcp?: string;
-                applies?: 'agent' | 'setup' | 'both';
-            } | {
-                name: string;
-                source: 'secret';
-                secretName: string;
-                applies?: 'agent' | 'setup' | 'both';
-            }> | null;
+            runtime?: EnvironmentRuntime;
+            /**
+             * At most 64 environment variables with unique names.
+             */
+            envJson?: Array<EnvVar> | null;
         } | null;
         inputSchemaJson: {
             [key: string]: unknown;
@@ -3904,178 +4815,10 @@ export type PutApiStepDefinitionsData = {
             to: string;
         }>;
         opencodeMcpJson?: {
-            [key: string]: {
-                type: 'local';
-                command: Array<string>;
-                cwd?: string;
-                environment?: {
-                    [key: string]: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-            } | {
-                type: 'remote';
-                url: string;
-                headers?: {
-                    [key: string]: string;
-                };
-                oauth?: {
-                    client_id?: string;
-                    client_secret?: string;
-                    scope?: string;
-                    callback_port?: number;
-                    redirect_uri?: string;
-                    auth_server_metadata_url?: string;
-                } | false;
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                machineKeys?: Array<{
-                    method: string;
-                    url: string;
-                    headers: {
-                        [key: string]: string;
-                    };
-                    envNames: {
-                        [key: string]: string;
-                    };
-                    options?: {
-                        [key: string]: {
-                            env?: string;
-                            default: string;
-                            choices: Array<string>;
-                        };
-                    };
-                }>;
-            } | {
-                type: 'ref';
-                name?: string;
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-            };
+            [key: string]: McpServer;
         } | null;
-        healthChecksJson?: Array<{
-            name?: string;
-            severity?: 'required' | 'warn';
-            timeoutSeconds?: number;
-            serialGroup?: string;
-            kind?: 'tool';
-            tool: string;
-            mcp?: string;
-            args?: {
-                [key: string]: unknown;
-            };
-        } | {
-            name?: string;
-            severity?: 'required' | 'warn';
-            timeoutSeconds?: number;
-            serialGroup?: string;
-            kind: 'cli';
-            command: Array<string>;
-            expectExitCode?: number;
-        }> | null;
-        repo?: {
-            mode: 'readOnly';
-            gitCredentials?: 'auto' | 'none';
-            baseBranch?: string | null;
-        } | {
-            mode: 'readWrite';
-            message?: string | null;
-            onPushFailure?: 'fail' | 'warn';
-            gitCredentials?: 'auto' | 'none';
-            baseBranch?: string | null;
-            workBranch?: {
-                kind: 'create';
-            } | {
-                kind: 'base';
-            };
-        };
+        healthChecksJson?: Array<HealthCheck> | null;
+        repo?: RepoConfigInput;
         status: 'draft' | 'active' | 'archived';
         version?: number;
         gitCommit?: string;
@@ -4271,24 +5014,16 @@ export type PutApiStepDefinitionsResponses = {
         } | null;
         environment: {
             kind: 'named';
+            /**
+             * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+             */
             name: string;
             inputs?: {
                 [key: string]: string;
             };
         } | {
             kind: 'inline';
-            runtime?: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            };
+            runtime?: EnvironmentRuntimeOutput;
             envJson?: Array<{
                 name: string;
                 source: 'value';
@@ -4406,178 +5141,10 @@ export type PutApiStepDefinitionsResponses = {
             to: string;
         }>;
         opencodeMcpJson: {
-            [key: string]: {
-                type: 'local';
-                command: Array<string>;
-                cwd?: string;
-                environment?: {
-                    [key: string]: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-            } | {
-                type: 'remote';
-                url: string;
-                headers?: {
-                    [key: string]: string;
-                };
-                oauth?: {
-                    client_id?: string;
-                    client_secret?: string;
-                    scope?: string;
-                    callback_port?: number;
-                    redirect_uri?: string;
-                    auth_server_metadata_url?: string;
-                } | false;
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                machineKeys?: Array<{
-                    method: string;
-                    url: string;
-                    headers: {
-                        [key: string]: string;
-                    };
-                    envNames: {
-                        [key: string]: string;
-                    };
-                    options?: {
-                        [key: string]: {
-                            env?: string;
-                            default: string;
-                            choices: Array<string>;
-                        };
-                    };
-                }>;
-            } | {
-                type: 'ref';
-                name?: string;
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-            };
+            [key: string]: McpServerOutput;
         } | null;
-        healthChecksJson: Array<{
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'tool';
-            tool: string;
-            mcp?: string;
-            args?: {
-                [key: string]: unknown;
-            };
-        } | {
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'cli';
-            command: Array<string>;
-            expectExitCode: number;
-        }> | null;
-        repo: {
-            mode: 'readOnly';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-        } | {
-            mode: 'readWrite';
-            message: string | null;
-            onPushFailure: 'fail' | 'warn';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-            workBranch: {
-                kind: 'create';
-            } | {
-                kind: 'base';
-            };
-        };
+        healthChecksJson: Array<HealthCheckOutput> | null;
+        repo: RepoConfig;
         status: 'draft' | 'active' | 'archived';
         origin: string;
         createdByUserId: string | null;
@@ -4766,24 +5333,16 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
         } | null;
         environment: {
             kind: 'named';
+            /**
+             * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+             */
             name: string;
             inputs?: {
                 [key: string]: string;
             };
         } | {
             kind: 'inline';
-            runtime?: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            };
+            runtime?: EnvironmentRuntimeOutput;
             envJson?: Array<{
                 name: string;
                 source: 'value';
@@ -4901,178 +5460,10 @@ export type GetApiStepDefinitionsByStepDefinitionIdResponses = {
             to: string;
         }>;
         opencodeMcpJson: {
-            [key: string]: {
-                type: 'local';
-                command: Array<string>;
-                cwd?: string;
-                environment?: {
-                    [key: string]: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-            } | {
-                type: 'remote';
-                url: string;
-                headers?: {
-                    [key: string]: string;
-                };
-                oauth?: {
-                    client_id?: string;
-                    client_secret?: string;
-                    scope?: string;
-                    callback_port?: number;
-                    redirect_uri?: string;
-                    auth_server_metadata_url?: string;
-                } | false;
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                machineKeys?: Array<{
-                    method: string;
-                    url: string;
-                    headers: {
-                        [key: string]: string;
-                    };
-                    envNames: {
-                        [key: string]: string;
-                    };
-                    options?: {
-                        [key: string]: {
-                            env?: string;
-                            default: string;
-                            choices: Array<string>;
-                        };
-                    };
-                }>;
-            } | {
-                type: 'ref';
-                name?: string;
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-            };
+            [key: string]: McpServerOutput;
         } | null;
-        healthChecksJson: Array<{
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'tool';
-            tool: string;
-            mcp?: string;
-            args?: {
-                [key: string]: unknown;
-            };
-        } | {
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'cli';
-            command: Array<string>;
-            expectExitCode: number;
-        }> | null;
-        repo: {
-            mode: 'readOnly';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-        } | {
-            mode: 'readWrite';
-            message: string | null;
-            onPushFailure: 'fail' | 'warn';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-            workBranch: {
-                kind: 'create';
-            } | {
-                kind: 'base';
-            };
-        };
+        healthChecksJson: Array<HealthCheckOutput> | null;
+        repo: RepoConfig;
         status: 'draft' | 'active' | 'archived';
         origin: string;
         createdByUserId: string | null;
@@ -5279,24 +5670,16 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
         } | null;
         environment: {
             kind: 'named';
+            /**
+             * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+             */
             name: string;
             inputs?: {
                 [key: string]: string;
             };
         } | {
             kind: 'inline';
-            runtime?: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            };
+            runtime?: EnvironmentRuntimeOutput;
             envJson?: Array<{
                 name: string;
                 source: 'value';
@@ -5414,178 +5797,10 @@ export type PutApiStepDefinitionsByStepDefinitionIdArchiveResponses = {
             to: string;
         }>;
         opencodeMcpJson: {
-            [key: string]: {
-                type: 'local';
-                command: Array<string>;
-                cwd?: string;
-                environment?: {
-                    [key: string]: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-            } | {
-                type: 'remote';
-                url: string;
-                headers?: {
-                    [key: string]: string;
-                };
-                oauth?: {
-                    client_id?: string;
-                    client_secret?: string;
-                    scope?: string;
-                    callback_port?: number;
-                    redirect_uri?: string;
-                    auth_server_metadata_url?: string;
-                } | false;
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                machineKeys?: Array<{
-                    method: string;
-                    url: string;
-                    headers: {
-                        [key: string]: string;
-                    };
-                    envNames: {
-                        [key: string]: string;
-                    };
-                    options?: {
-                        [key: string]: {
-                            env?: string;
-                            default: string;
-                            choices: Array<string>;
-                        };
-                    };
-                }>;
-            } | {
-                type: 'ref';
-                name?: string;
-                workerVars?: Array<{
-                    name: string;
-                    source: 'inherit';
-                    from: string;
-                    secret: boolean;
-                    optional: boolean;
-                    default?: string;
-                    mcp?: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'secret';
-                    secretName: string;
-                    applies: 'agent';
-                } | {
-                    name: string;
-                    source: 'value';
-                    value: string;
-                    secret: boolean;
-                    applies: 'agent';
-                }>;
-                auth?: {
-                    connection: string;
-                };
-                disabled?: boolean;
-                codemode?: boolean;
-                timeout?: {
-                    startup?: number;
-                    catalog?: number;
-                    execution?: number;
-                };
-                protocol?: 'legacy' | 'auto' | '2026-07-28';
-            };
+            [key: string]: McpServerOutput;
         } | null;
-        healthChecksJson: Array<{
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'tool';
-            tool: string;
-            mcp?: string;
-            args?: {
-                [key: string]: unknown;
-            };
-        } | {
-            name?: string;
-            severity: 'required' | 'warn';
-            timeoutSeconds: number;
-            serialGroup?: string;
-            kind: 'cli';
-            command: Array<string>;
-            expectExitCode: number;
-        }> | null;
-        repo: {
-            mode: 'readOnly';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-        } | {
-            mode: 'readWrite';
-            message: string | null;
-            onPushFailure: 'fail' | 'warn';
-            gitCredentials: 'auto' | 'none';
-            baseBranch: string | null;
-            workBranch: {
-                kind: 'create';
-            } | {
-                kind: 'base';
-            };
-        };
+        healthChecksJson: Array<HealthCheckOutput> | null;
+        repo: RepoConfig;
         status: 'draft' | 'active' | 'archived';
         origin: string;
         createdByUserId: string | null;
@@ -5605,6 +5820,9 @@ export type PostApiTasksData = {
         inputJson?: unknown | null;
         executionTimeoutSeconds?: number | null;
         environment?: {
+            /**
+             * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+             */
             name?: string;
         };
         stepDefinitionId: string;
@@ -5615,6 +5833,9 @@ export type PostApiTasksData = {
         inputJson?: unknown | null;
         executionTimeoutSeconds?: number | null;
         environment?: {
+            /**
+             * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+             */
             name?: string;
         };
         prompt: string;
@@ -8134,18 +8355,7 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
         runtime: {
             environment: {
                 kind: 'inline';
-                runtime?: {
-                    kind: 'devcontainer';
-                    config?: string;
-                } | {
-                    kind: 'managed';
-                    id: 'bun1' | 'node24';
-                } | {
-                    kind: 'host';
-                } | {
-                    kind: 'image';
-                    ref: string;
-                };
+                runtime?: EnvironmentRuntimeOutput;
                 envJson?: Array<{
                     name: string;
                     source: 'value';
@@ -8169,6 +8379,9 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                 }> | null;
             } | {
                 kind: 'named';
+                /**
+                 * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+                 */
                 name: string;
                 version: number;
                 content: {
@@ -8177,7 +8390,7 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                         config?: string;
                     } | {
                         kind: 'managed';
-                        id: 'bun1' | 'node24';
+                        id: ManagedRuntimeId;
                     } | {
                         kind: 'host';
                     } | {
@@ -8215,181 +8428,16 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
                 };
             } | {
                 kind: 'named';
+                /**
+                 * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+                 */
                 name: string;
                 notFound: true;
             } | null;
-            repo: {
-                mode: 'readOnly';
-                gitCredentials: 'auto' | 'none';
-                baseBranch: string | null;
-            } | {
-                mode: 'readWrite';
-                message: string | null;
-                onPushFailure: 'fail' | 'warn';
-                gitCredentials: 'auto' | 'none';
-                baseBranch: string | null;
-                workBranch: {
-                    kind: 'create';
-                } | {
-                    kind: 'base';
-                };
-            };
-            healthChecksJson: Array<{
-                name?: string;
-                severity: 'required' | 'warn';
-                timeoutSeconds: number;
-                serialGroup?: string;
-                kind: 'tool';
-                tool: string;
-                mcp?: string;
-                args?: {
-                    [key: string]: unknown;
-                };
-            } | {
-                name?: string;
-                severity: 'required' | 'warn';
-                timeoutSeconds: number;
-                serialGroup?: string;
-                kind: 'cli';
-                command: Array<string>;
-                expectExitCode: number;
-            }> | null;
+            repo: RepoConfig;
+            healthChecksJson: Array<HealthCheckOutput> | null;
             opencodeMcpJson: {
-                [key: string]: {
-                    type: 'local';
-                    command: Array<string>;
-                    cwd?: string;
-                    environment?: {
-                        [key: string]: string;
-                    };
-                    disabled?: boolean;
-                    codemode?: boolean;
-                    timeout?: {
-                        startup?: number;
-                        catalog?: number;
-                        execution?: number;
-                    };
-                    protocol?: 'legacy' | 'auto' | '2026-07-28';
-                    workerVars?: Array<{
-                        name: string;
-                        source: 'inherit';
-                        from: string;
-                        secret: boolean;
-                        optional: boolean;
-                        default?: string;
-                        mcp?: string;
-                        applies: 'agent';
-                    } | {
-                        name: string;
-                        source: 'secret';
-                        secretName: string;
-                        applies: 'agent';
-                    } | {
-                        name: string;
-                        source: 'value';
-                        value: string;
-                        secret: boolean;
-                        applies: 'agent';
-                    }>;
-                } | {
-                    type: 'remote';
-                    url: string;
-                    headers?: {
-                        [key: string]: string;
-                    };
-                    oauth?: {
-                        client_id?: string;
-                        client_secret?: string;
-                        scope?: string;
-                        callback_port?: number;
-                        redirect_uri?: string;
-                        auth_server_metadata_url?: string;
-                    } | false;
-                    disabled?: boolean;
-                    codemode?: boolean;
-                    timeout?: {
-                        startup?: number;
-                        catalog?: number;
-                        execution?: number;
-                    };
-                    protocol?: 'legacy' | 'auto' | '2026-07-28';
-                    workerVars?: Array<{
-                        name: string;
-                        source: 'inherit';
-                        from: string;
-                        secret: boolean;
-                        optional: boolean;
-                        default?: string;
-                        mcp?: string;
-                        applies: 'agent';
-                    } | {
-                        name: string;
-                        source: 'secret';
-                        secretName: string;
-                        applies: 'agent';
-                    } | {
-                        name: string;
-                        source: 'value';
-                        value: string;
-                        secret: boolean;
-                        applies: 'agent';
-                    }>;
-                    auth?: {
-                        connection: string;
-                    };
-                    machineKeys?: Array<{
-                        method: string;
-                        url: string;
-                        headers: {
-                            [key: string]: string;
-                        };
-                        envNames: {
-                            [key: string]: string;
-                        };
-                        options?: {
-                            [key: string]: {
-                                env?: string;
-                                default: string;
-                                choices: Array<string>;
-                            };
-                        };
-                    }>;
-                } | {
-                    type: 'ref';
-                    name?: string;
-                    workerVars?: Array<{
-                        name: string;
-                        source: 'inherit';
-                        from: string;
-                        secret: boolean;
-                        optional: boolean;
-                        default?: string;
-                        mcp?: string;
-                        applies: 'agent';
-                    } | {
-                        name: string;
-                        source: 'secret';
-                        secretName: string;
-                        applies: 'agent';
-                    } | {
-                        name: string;
-                        source: 'value';
-                        value: string;
-                        secret: boolean;
-                        applies: 'agent';
-                    }>;
-                    auth?: {
-                        connection: string;
-                    };
-                    disabled?: boolean;
-                    codemode?: boolean;
-                    timeout?: {
-                        startup?: number;
-                        catalog?: number;
-                        execution?: number;
-                    };
-                    protocol?: 'legacy' | 'auto' | '2026-07-28';
-                };
+                [key: string]: McpServerOutput;
             } | null;
         };
         agentPrompt: {
@@ -13135,22 +13183,7 @@ export type PostApiTaskRunsByTaskRunIdPipelineDraftsData = {
                 to: string;
             }>;
             status: 'active';
-            repo?: {
-                mode: 'readOnly';
-                gitCredentials?: 'auto' | 'none';
-                baseBranch?: string | null;
-            } | {
-                mode: 'readWrite';
-                message?: string | null;
-                onPushFailure?: 'fail' | 'warn';
-                gitCredentials?: 'auto' | 'none';
-                baseBranch?: string | null;
-                workBranch?: {
-                    kind: 'create';
-                } | {
-                    kind: 'base';
-                };
-            };
+            repo?: RepoConfigInput;
             base: number | null;
         }>;
         pipeline?: {
@@ -13772,9 +13805,7 @@ export type PostApiPipelineDefinitionsData = {
         projectId: string;
         key: string;
         name: string;
-        document?: {
-            [key: string]: unknown;
-        };
+        document?: PipelineDocument;
         gitCommit?: string;
         gitBranch?: string;
     };
@@ -14136,9 +14167,7 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsResponse = Ge
 
 export type PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsData = {
     body: {
-        document: {
-            [key: string]: unknown;
-        };
+        document: PipelineDocument;
         gitCommit?: string;
         gitBranch?: string;
     };
@@ -15428,32 +15457,10 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStep
         environment: {
             kind: 'named';
             name: string;
-            runtime: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            } | null;
+            runtime: EnvironmentRuntimeOutput | null;
         } | {
             kind: 'inline';
-            runtime: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            } | null;
+            runtime: EnvironmentRuntimeOutput | null;
         } | {
             kind: 'worker';
         };
@@ -15468,18 +15475,7 @@ export type GetApiPipelineDefinitionsByPipelineDefinitionIdVersionsByVersionStep
                 name: string;
             } | {
                 kind: 'inline';
-                runtime: {
-                    kind: 'devcontainer';
-                    config?: string;
-                } | {
-                    kind: 'managed';
-                    id: 'bun1' | 'node24';
-                } | {
-                    kind: 'host';
-                } | {
-                    kind: 'image';
-                    ref: string;
-                } | null;
+                runtime: EnvironmentRuntimeOutput | null;
             } | {
                 kind: 'default';
             };
@@ -16051,9 +16047,7 @@ export type GetApiWorkItemsByWorkItemIdAutomationsResponse = GetApiWorkItemsByWo
 
 export type PutApiProjectsByProjectIdAutomationsByKeyData = {
     body: {
-        document: {
-            [key: string]: unknown;
-        };
+        document: AutomationDocument;
         gitCommit?: string;
         gitBranch?: string;
     };
@@ -17434,22 +17428,7 @@ export type GetApiProjectsByProjectIdLibraryResponses = {
                     to: string;
                 }>;
                 status: 'active';
-                repo?: {
-                    mode: 'readOnly';
-                    gitCredentials?: 'auto' | 'none';
-                    baseBranch?: string | null;
-                } | {
-                    mode: 'readWrite';
-                    message?: string | null;
-                    onPushFailure?: 'fail' | 'warn';
-                    gitCredentials?: 'auto' | 'none';
-                    baseBranch?: string | null;
-                    workBranch?: {
-                        kind: 'create';
-                    } | {
-                        kind: 'base';
-                    };
-                };
+                repo?: RepoConfigInputOutput;
                 base: number | null;
             }>;
             pipeline: {
@@ -17715,22 +17694,7 @@ export type PostApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsData = {
                 to: string;
             }>;
             status: 'active';
-            repo?: {
-                mode: 'readOnly';
-                gitCredentials?: 'auto' | 'none';
-                baseBranch?: string | null;
-            } | {
-                mode: 'readWrite';
-                message?: string | null;
-                onPushFailure?: 'fail' | 'warn';
-                gitCredentials?: 'auto' | 'none';
-                baseBranch?: string | null;
-                workBranch?: {
-                    kind: 'create';
-                } | {
-                    kind: 'base';
-                };
-            };
+            repo?: RepoConfigInput;
             base: number | null;
         }>;
         pipeline?: {
@@ -18455,22 +18419,7 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsLatestRespo
                         to: string;
                     }>;
                     status: 'active';
-                    repo?: {
-                        mode: 'readOnly';
-                        gitCredentials?: 'auto' | 'none';
-                        baseBranch?: string | null;
-                    } | {
-                        mode: 'readWrite';
-                        message?: string | null;
-                        onPushFailure?: 'fail' | 'warn';
-                        gitCredentials?: 'auto' | 'none';
-                        baseBranch?: string | null;
-                        workBranch?: {
-                            kind: 'create';
-                        } | {
-                            kind: 'base';
-                        };
-                    };
+                    repo?: RepoConfigInputOutput;
                     base: number | null;
                 }>;
                 pipeline: {
@@ -18756,22 +18705,7 @@ export type GetApiProjectsByProjectIdBuilderSessionsBySessionIdDraftsByNumberRes
                     to: string;
                 }>;
                 status: 'active';
-                repo?: {
-                    mode: 'readOnly';
-                    gitCredentials?: 'auto' | 'none';
-                    baseBranch?: string | null;
-                } | {
-                    mode: 'readWrite';
-                    message?: string | null;
-                    onPushFailure?: 'fail' | 'warn';
-                    gitCredentials?: 'auto' | 'none';
-                    baseBranch?: string | null;
-                    workBranch?: {
-                        kind: 'create';
-                    } | {
-                        kind: 'base';
-                    };
-                };
+                repo?: RepoConfigInputOutput;
                 base: number | null;
             }>;
             pipeline: {
@@ -25555,6 +25489,9 @@ export type PostApiProjectsByProjectIdConversationsData = {
         body: string;
         overrides?: {
             environment?: {
+                /**
+                 * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+                 */
                 name: string;
             } | null;
             git?: {
@@ -39070,7 +39007,7 @@ export type GetApiProjectsByProjectIdEnvironmentOverviewResponses = {
                 config?: string;
             } | {
                 kind: 'managed';
-                id: 'bun1' | 'node24';
+                id: ManagedRuntimeId;
             } | {
                 kind: 'host';
             } | {
@@ -39127,6 +39064,9 @@ export type DeleteApiProjectsByProjectIdEnvironmentsByNameData = {
     body?: never;
     path: {
         projectId: string;
+        /**
+         * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+         */
         name: string;
     };
     query?: never;
@@ -39291,6 +39231,9 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameData = {
     body?: never;
     path: {
         projectId: string;
+        /**
+         * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+         */
         name: string;
     };
     query?: {
@@ -39446,7 +39389,7 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameResponses = {
                     config?: string;
                 } | {
                     kind: 'managed';
-                    id: 'bun1' | 'node24';
+                    id: ManagedRuntimeId;
                 } | {
                     kind: 'host';
                 } | {
@@ -39493,48 +39436,13 @@ export type GetApiProjectsByProjectIdEnvironmentsByNameResponse = GetApiProjects
 
 export type PutApiProjectsByProjectIdEnvironmentsByNameData = {
     body: {
-        content: {
-            runtime?: {
-                kind: 'devcontainer';
-                config?: string;
-            } | {
-                kind: 'managed';
-                id: 'bun1' | 'node24';
-            } | {
-                kind: 'host';
-            } | {
-                kind: 'image';
-                ref: string;
-            };
-            vars?: Array<{
-                name: string;
-                source: 'value';
-                value: string;
-                secret: boolean;
-                applies?: 'agent' | 'setup' | 'both';
-            } | {
-                name: string;
-                source: 'inherit';
-                from: string;
-                secret: boolean;
-                optional: boolean;
-                default?: string;
-                mcp?: string;
-                applies?: 'agent' | 'setup' | 'both';
-            } | {
-                name: string;
-                source: 'secret';
-                secretName: string;
-                applies?: 'agent' | 'setup' | 'both';
-            }>;
-            description?: string;
-            inputsSchemaJson?: {
-                [key: string]: unknown;
-            };
-        };
+        content: EnvironmentContent;
     };
     path: {
         projectId: string;
+        /**
+         * A named environment's name, `[a-z0-9][a-z0-9-]*`, unique in its project.
+         */
         name: string;
     };
     query?: never;
@@ -39688,7 +39596,7 @@ export type PutApiProjectsByProjectIdEnvironmentsByNameResponses = {
                     config?: string;
                 } | {
                     kind: 'managed';
-                    id: 'bun1' | 'node24';
+                    id: ManagedRuntimeId;
                 } | {
                     kind: 'host';
                 } | {
@@ -40240,6 +40148,184 @@ export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses = {
 };
 
 export type PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponse = PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses[keyof PutApiProjectsByProjectIdConcurrencyGroupsByKeyResponses];
+
+export type PostApiProjectsByProjectIdDefinitionsValidateData = {
+    body: {
+        environments?: Array<{
+            name: string;
+            content: {
+                [key: string]: unknown;
+            };
+        }>;
+        concurrencyGroups?: Array<{
+            key: string;
+            content: {
+                [key: string]: unknown;
+            };
+        }>;
+        connectors?: Array<{
+            [key: string]: unknown;
+        }>;
+        steps?: Array<{
+            [key: string]: unknown;
+        }>;
+        pipelines?: Array<{
+            key: string;
+            document: {
+                [key: string]: unknown;
+            };
+        }>;
+        automations?: Array<{
+            key: string;
+            document: {
+                [key: string]: unknown;
+            };
+        }>;
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/definitions/validate';
+};
+
+export type PostApiProjectsByProjectIdDefinitionsValidateErrors = {
+    /**
+     * Response for status 401
+     */
+    401: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        type: string;
+        title: string;
+        status: number;
+        detail?: string;
+        instance?: string;
+        code?: string;
+        errors?: Array<{
+            path: string;
+            message: string;
+            summary?: string;
+        }>;
+        failures?: Array<{
+            key: string;
+            code: string;
+        }>;
+        meta?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostApiProjectsByProjectIdDefinitionsValidateError = PostApiProjectsByProjectIdDefinitionsValidateErrors[keyof PostApiProjectsByProjectIdDefinitionsValidateErrors];
+
+export type PostApiProjectsByProjectIdDefinitionsValidateResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        valid: boolean;
+        issues: Array<{
+            kind: 'environment' | 'concurrencyGroup' | 'connector' | 'step' | 'pipeline' | 'automation';
+            key: string;
+            path: string;
+            code: string;
+            message: string;
+        }>;
+    };
+};
+
+export type PostApiProjectsByProjectIdDefinitionsValidateResponse = PostApiProjectsByProjectIdDefinitionsValidateResponses[keyof PostApiProjectsByProjectIdDefinitionsValidateResponses];
 
 export type GetApiProjectsByProjectIdStoreData = {
     body?: never;
@@ -46482,7 +46568,7 @@ export type GetApiProjectsByProjectIdMcpConnectionsResponse = GetApiProjectsByPr
 export type PostApiProjectsByProjectIdMcpConnectionsData = {
     body: {
         preset: string;
-        name?: string;
+        name?: ManagedConnectionName;
         choices?: {
             [key: string]: string;
         };
@@ -48668,9 +48754,7 @@ export type GetApiProjectsByProjectIdConnectorsResponse = GetApiProjectsByProjec
 
 export type PutApiProjectsByProjectIdConnectorsData = {
     body: {
-        connectors: Array<{
-            [key: string]: unknown;
-        }>;
+        connectors: Array<ProjectConnectorDefinition>;
     };
     path: {
         projectId: string;
@@ -51773,14 +51857,14 @@ export type PostApiProjectsByProjectIdMcpConnectionsProbeResponse = PostApiProje
 export type PostApiProjectsByProjectIdMcpConnectionsLoopbackData = {
     body: {
         preset: string;
-        name?: string;
+        name?: ManagedConnectionName;
         choices?: {
             [key: string]: string;
         };
         redirectUri: string;
     } | {
         custom: {
-            name: string;
+            name: ManagedConnectionName;
             label?: string;
             resource: string;
             client?: {

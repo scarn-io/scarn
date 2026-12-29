@@ -7,11 +7,8 @@
  * a hand-over that ends the run (`commitAndPush`).
  */
 import { endOfRunBranchFields } from "./decide-pushed-chat-branch";
-import {
-  readGrantRequest,
-  removeGrantRequest,
-} from "@scarn/sdk/contracts/grant-request";
-import { readWorkItemChanges } from "@scarn/sdk/contracts/work-item-changes";
+import { readGrantRequest, removeGrantRequest } from "../infra/task-files";
+import { readWorkItemChanges } from "@scarn/opencode-plugin";
 import { saveAgentSession } from "./save-agent-session";
 import type {
   OpencodeServerHandle,

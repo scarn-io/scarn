@@ -2,7 +2,7 @@ import type { AutomationContract } from "@scarn/api/frontend-contracts";
 import {
   automationDocumentSchema,
   type AutomationTargetJson,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 
 /**
  * What an automation's latest version starts, in rule order without

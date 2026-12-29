@@ -4,6 +4,7 @@
  * the client sent. A push with the same content writes nothing, so the
  * existing version keeps its origin.
  */
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { beforeAll, describe, expect } from "bun:test";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { DrizzleStepDefinitionRepo } from "@/pipeline-definitions/step-definition/infra/drizzle-step-definition-repo";
@@ -181,7 +182,10 @@ describe("version origin on push", () => {
           .automations({ key })
           .put(
             {
-              document: workItemAutomationDocument(key, []),
+              document: workItemAutomationDocument(
+                key,
+                [],
+              ) as unknown as AutomationDocument,
               gitCommit: COMMIT,
               gitBranch: "release/1.0",
             },

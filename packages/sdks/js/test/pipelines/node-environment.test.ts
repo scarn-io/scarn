@@ -4,7 +4,6 @@
  */
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { stepNodeSchema } from "@scarn/sdk/contracts/pipeline-document";
 import { defineEnvironment } from "@scarn/sdk/environments";
 import { Env, Runtime, defineStep } from "@scarn/sdk/steps";
 import { definePipeline, succeed } from "@scarn/sdk/pipelines";
@@ -81,7 +80,6 @@ describe("node environment overrides", () => {
     });
     const node = pipeline.document.nodes["by-name"];
     expect(node).toMatchObject({ environment: { name: "browser-eu" } });
-    expect(stepNodeSchema.parse(node)).toEqual(node as never);
   });
 
   test("a bound handle compiles to { name, inputs }", () => {
@@ -110,7 +108,6 @@ describe("node environment overrides", () => {
         inputs: { appUrl: "https://staging.example.com", locale: "en-GB" },
       },
     });
-    expect(stepNodeSchema.parse(node)).toEqual(node as never);
     expect(pipeline.document.nodes["smoke-test"]).not.toHaveProperty(
       "environment",
     );
@@ -187,12 +184,6 @@ describe("node environment overrides", () => {
         }),
       ).code,
     ).toBe("ENVIRONMENT_INPUT_FIELD_UNKNOWN");
-  });
-
-  test("a bad environment name is refused", () => {
-    expect(
-      authoringError(() => byName.settings({ environment: "Not A Name" })).code,
-    ).toBe("PIPELINE_ENVIRONMENT_INVALID");
   });
 
   test("a handle's vars aren't checked against the prompt; the worker checks them", () => {

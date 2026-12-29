@@ -19,11 +19,8 @@ import {
   eventHasChild,
   eventHasWorkItem,
   type AutomationEvent,
-} from "@scarn/sdk/contracts/automation-document";
-import {
-  jsonPointer,
-  type JsonSchema,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "./document";
+import { jsonPointer, type JsonSchema } from "../pipelines/document";
 import { splitPath } from "../pipelines/references/parse";
 import type { ReportContext, Site } from "../pipelines/validate/context";
 import { report } from "../pipelines/validate/context";
@@ -109,7 +106,7 @@ function rootsOf(event: AutomationEvent): string[] {
   if (event === "schedule") {
     return ["event.schedule"];
   }
-  if (event === "slack.mention" || event === "integrations.slack.mention") {
+  if (event === "integrations.slack.mention") {
     return ["event.slack", "event.payload"];
   }
   if (event.startsWith("integrations.github.")) {

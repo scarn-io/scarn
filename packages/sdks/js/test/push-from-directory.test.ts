@@ -12,6 +12,7 @@ import {
   type CapturedRequest,
   viaGlobalFetch,
 } from "./push-from-directory-fixtures";
+import { isWrite } from "./push-from-directory-validate-mock";
 
 const isPipelineWrite = (r: CapturedRequest) =>
   r.method === "POST" && r.url.includes("/api/pipeline-definitions");
@@ -265,7 +266,7 @@ describe("pushFromDirectory publishing built pipelines", () => {
     });
 
     const order = captured
-      .filter((r) => r.method !== "GET")
+      .filter(isWrite)
       .map((r) => `${r.method} ${new URL(r.url).pathname}`);
     expect(order).toEqual([
       "PUT /api/projects/proj-5/connectors",

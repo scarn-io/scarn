@@ -13,7 +13,7 @@
 import { makeHandle, stepCall, stepNode } from "../pipelines/handles";
 import { registerStepSource } from "../pipelines/registry";
 import type { PipelineStep } from "../pipelines/types";
-import { BUILT_IN_ERRORS } from "../contracts/pipeline-document/built-ins";
+import { BUILT_IN_ERRORS } from "../pipelines/built-ins";
 import type {
   StepConcurrency,
   StepConcurrencySetting,
@@ -305,7 +305,7 @@ export function toStepHandle(
     });
   }
   registerStepSource(node, call);
-  return makeHandle(call, node) as unknown as StepHandle;
+  return makeHandle(call, node) as StepHandle;
 }
 
 /** The `defineEnvironment` handle a step handle was given, if any. */

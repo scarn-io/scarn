@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { JsonObject } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonObject } from "@scarn/shared-core/pipelines";
 import { RunSimulator } from "./engine-harness";
 import type { Doc } from "./engine-fixtures";
 import type { Json } from "./engine-fixtures-overrule";

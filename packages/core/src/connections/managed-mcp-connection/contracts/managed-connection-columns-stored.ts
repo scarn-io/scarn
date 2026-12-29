@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
 import type { HttpOperation } from "@scarn/sdk/connectors";
-import type { JsonSchema } from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonSchema } from "@scarn/shared-core/pipelines";
 import type {
   HttpConnectionDefinition,
   HttpConnectionOAuth,

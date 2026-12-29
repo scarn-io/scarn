@@ -1,4 +1,4 @@
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { createApp } from "@scarn/api/app";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";

@@ -13,7 +13,7 @@ import {
   REPLY_INPUT_SCHEMA,
   type ArgValue,
   type ListArg,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 import {
   inputSchemaOf,
   listSchemaOf,

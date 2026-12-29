@@ -25,7 +25,7 @@ import {
 } from "@scarn/core/lib/db/stored-json";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
-import type { AutomationScope } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationScope } from "@scarn/shared-core/automations";
 import { readStoredAutomationDocument } from "../contracts/automation-document-stored";
 import type {
   AutomationRepo,

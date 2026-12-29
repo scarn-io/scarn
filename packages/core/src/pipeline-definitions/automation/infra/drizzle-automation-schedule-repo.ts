@@ -24,7 +24,7 @@ import { effectiveTaskStatusSql } from "@scarn/core/tasks/task/infra/task-effect
 import {
   type ScheduleConcurrency,
   scheduleConcurrencySchema,
-} from "@scarn/sdk/contracts/automation-document";
+} from "@scarn/shared-core/automations";
 import type {
   AutomationScheduleRepo,
   AutomationScheduleSummaryRecord,

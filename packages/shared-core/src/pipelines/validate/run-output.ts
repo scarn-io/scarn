@@ -3,10 +3,7 @@
  * pipeline's `outputSchema`, with the rules args follow: none missing, no
  * extras unless the schema allows them, and every value fits.
  */
-import type {
-  JsonSchema,
-  JsonValue,
-} from "@scarn/sdk/contracts/pipeline-document";
+import type { JsonSchema, JsonValue } from "../document";
 import { acceptsExtras, requiredNames } from "./check-args";
 import { propertyNames, rooted, schemaAtPath } from "./json-schema";
 import { describeSchema, valueMatches } from "./schema-relations";

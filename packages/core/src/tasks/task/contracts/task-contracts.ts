@@ -8,7 +8,7 @@ import {
 } from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
 import { taskStatusValues } from "../domain/task-entity";
 import { grantsSchema } from "../domain/grants";
-import { environmentNameSchema } from "@scarn/core/common/contracts/environment";
+import { environmentNameSchema } from "@scarn/core/pipeline-definitions/environment/contracts/environment-format";
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 

@@ -5,7 +5,7 @@ import {
   type StudioEdge,
   type StudioNode,
 } from "@scarn/pipeline-studio-ui";
-import type { PipelineDocument } from "@scarn/sdk/contracts/pipeline-document";
+import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type { NodeVisualStatus } from "./pipeline-graph-node-status";
 import {
   nodeDecorationForStatus,

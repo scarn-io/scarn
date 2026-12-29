@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type {
-  EnvironmentRef,
+  EnvironmentRefRead,
   ResolvedEnvironment,
-} from "@scarn/sdk/environment";
+} from "@scarn/shared-core/environment";
 import { runInDryRunEnvironment } from "../../../../src/work/task-run/application/dry-run-environment";
 import {
   buildPipelineHealthCheckRuntimeInput,
@@ -297,7 +297,7 @@ describe("resolved dry-run reporting", () => {
     },
   );
 
-  test.each<[EnvironmentRef, ResolvedEnvironment, string]>([
+  test.each<[EnvironmentRefRead, ResolvedEnvironment, string]>([
     [
       null,
       {

@@ -5,7 +5,7 @@ import {
   DATE_OPERATORS,
   ORDERING_OPERATORS,
   STRING_OPERATORS,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "../document";
 import { report, type ReportContext, type Site } from "./context";
 import type { Segment } from "./graph";
 import {

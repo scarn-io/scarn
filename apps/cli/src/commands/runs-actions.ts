@@ -18,7 +18,7 @@ import {
   realActionIo,
   type ActionIo,
 } from "../lib/action-support";
-import { connectApi, type AuthenticatedApi } from "../lib/cli-api-client";
+import { connectApi } from "../lib/cli-api-client";
 import { CliError } from "../lib/cli-error";
 import { withReporter } from "../lib/command-output";
 import { withConfirmOption } from "../lib/confirm-action";
@@ -26,6 +26,7 @@ import { withBaseUrlOption } from "../lib/connect-project";
 import { nextHint, writeJson, writeText } from "../lib/output";
 import { readBody } from "../lib/read-body";
 import { routeCommand } from "./runs-route";
+import { clientView } from "../lib/api-client-views";
 
 /**
  * `scarn runs rerun`, `runs message`, `runs answer` and `runs cancel`: the
@@ -44,14 +45,10 @@ export interface RunActionDependencies {
   io: ActionIo;
 }
 
-/** The generated client matches {@link RunActionClient} only at runtime. */
-const asActionClient = (client: AuthenticatedApi["client"]) =>
-  client as unknown as RunActionClient;
-
 export const realRunActionDependencies: RunActionDependencies = {
   async connect(args) {
     const api = await connectApi(resolveScarnBaseUrl(args.baseUrl));
-    return { client: asActionClient(api.client) };
+    return { client: clientView<RunActionClient>(api.client) };
   },
   io: realActionIo,
 };

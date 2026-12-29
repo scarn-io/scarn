@@ -1,9 +1,9 @@
 import {
   storedEnvironmentFieldsSchema,
   storedEnvironmentRuntimeSchema,
-} from "@scarn/core/common/contracts/environment";
-import { storedEnvVarsSchema } from "@scarn/core/common/contracts/env-vars";
-import { managedRuntimeIdSchema } from "@scarn/core/common/contracts/managed-runtime";
+  storedEnvVarsSchema,
+  storedManagedRuntimeIdSchema,
+} from "@scarn/core/pipeline-definitions/environment/contracts/environment-content-stored";
 import { storedOpenCodeMcpServersSchema } from "@scarn/core/common/contracts/stored-opencode-mcp";
 import { z } from "zod";
 import { isV3BaseBranchTemplate } from "./task-execution-config-stored-v3-base-branch";
@@ -35,7 +35,7 @@ const storedEnvironmentFieldsV3Schema = z.object({
 });
 
 /**
- * Frozen copy of the SDK's `healthChecksSchema` (`@scarn/sdk/health-checks`)
+ * Frozen copy of shared-core's `healthChecksSchema` (`@scarn/shared-core/steps`)
  * as it stood when v1–v4 were written, shared by all four. Write rules
  * (`.trim()`, `.min()`, `.max()`, `.gt()`, `.int()`, strict keys) are not
  * re-applied. A check without `kind` predates it and reads as `"tool"`.
@@ -74,7 +74,7 @@ const storedRuntimeV1Schema = z.discriminatedUnion("type", [
     type: z.literal("devcontainer"),
     configPath: z.string().optional(),
   }),
-  z.object({ type: z.literal("managed"), id: managedRuntimeIdSchema }),
+  z.object({ type: z.literal("managed"), id: storedManagedRuntimeIdSchema }),
   z.object({ type: z.literal("none") }),
 ]);
 
@@ -114,7 +114,7 @@ const storedRuntimeV2Schema = z.discriminatedUnion("type", [
     type: z.literal("devcontainer"),
     configPath: z.string().optional(),
   }),
-  z.object({ type: z.literal("managed"), id: managedRuntimeIdSchema }),
+  z.object({ type: z.literal("managed"), id: storedManagedRuntimeIdSchema }),
   z.object({ type: z.literal("host") }),
 ]);
 

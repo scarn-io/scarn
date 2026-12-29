@@ -52,6 +52,7 @@ import { createSecretRoutes } from "./http/routes/secrets";
 import { createProjectSecretRoutes } from "./http/routes/project-secrets";
 import { createEnvironmentRoutes } from "./http/routes/environments";
 import { createConcurrencyGroupRoutes } from "./http/routes/concurrency-groups";
+import { createDefinitionBatchRoutes } from "./http/routes/definition-batch";
 import { createProjectFilesRoutes } from "./http/routes/project-files";
 import { createProjectFilesSearchRoutes } from "./http/routes/project-files-search";
 import { createProjectStoreRoutes } from "./http/routes/project-store";
@@ -160,6 +161,7 @@ const createSecretAndConnectionRoutes = (appContext: CoreAppContext) =>
     .use(createProjectSecretRoutes(appContext))
     .use(createEnvironmentRoutes(appContext))
     .use(createConcurrencyGroupRoutes(appContext))
+    .use(createDefinitionBatchRoutes(appContext))
     .use(
       new Elysia()
         .use(createProjectStoreRoutes(appContext))

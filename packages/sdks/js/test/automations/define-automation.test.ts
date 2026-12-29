@@ -1,6 +1,7 @@
 /**
- * `defineAutomation` compiles rules to the automation document format, and
- * every document it writes passes `automationDocumentSchema`.
+ * `defineAutomation` compiles rules to the automation document format
+ * (shared-core's `sdk-documents.test.ts` parses what it writes with
+ * `automationDocumentSchema`).
  */
 import { TAG } from "../../src/brands";
 import { describe, expect, test } from "bun:test";
@@ -17,7 +18,6 @@ import {
   skip,
   type AutomationDefinition,
 } from "@scarn/sdk/automations";
-import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
 import {
   plan,
   projectDefault,
@@ -97,9 +97,6 @@ describe("defineAutomation", () => {
         },
       ],
     });
-    expect(automationDocumentSchema.safeParse(wayfinder.document).success).toBe(
-      true,
-    );
   });
 
   test("compiles a project automation with attach, pipelines and bare steps", () => {
@@ -139,9 +136,6 @@ describe("defineAutomation", () => {
         next: { routes: [{ kind: "step", to: "plan", on: "workItem" }] },
       },
     ]);
-    expect(
-      automationDocumentSchema.safeParse(projectDefault.document).success,
-    ).toBe(true);
   });
 
   test("r.workItem.platformKey and r.child.id compile to event refs", () => {
@@ -215,9 +209,6 @@ describe("defineAutomation", () => {
       { kind: "pipeline", to: "triage", on: "workItem" },
       { kind: "pipeline", to: "triage", on: "workItem" },
     ]);
-    expect(
-      automationDocumentSchema.safeParse(automation.document).success,
-    ).toBe(true);
   });
 
   test("a pipeline arg nesting a ref in a literal is a build error", () => {

@@ -71,7 +71,7 @@ export function createPromptInputProxy<T>(
         if (typeof key !== "string") return undefined;
         return createPromptInputProxy([...path, key]);
       },
-    }) as unknown as PromptInputProxy<T>;
+    }) as PromptInputProxy<T>;
   }
 
   return new Proxy(() => undefined, {
@@ -114,7 +114,7 @@ export function createPromptTemplateContext<
 >(): PromptTemplateContext<TInput, TPromptEnv> {
   return {
     input: createPromptInputProxy(["input"]),
-    env: createPromptInputProxy(["env"]) as unknown as TPromptEnv,
+    env: createPromptInputProxy(["env"]) as TPromptEnv,
     scarn: {
       artifactsDir: createPromptInputProxy(["scarn", "artifactsDir"]),
     },

@@ -1,18 +1,8 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
-import {
-  Env,
-  Runtime,
-  assertStringInputs,
-  defineEnvironment,
-  environmentContentSchema,
-} from "../src/environments";
+import { Env, Runtime, defineEnvironment } from "../src/environments";
+import { assertStringInputs } from "../src/environments/environment-inputs";
 import { defineCodeStep, defineStep, toStepSpec } from "../src/steps";
-import {
-  environmentRefReadSchema,
-  environmentRefSchema,
-  storedEnvironmentContentSchema,
-} from "../src/environment";
 import { authoringError } from "./test-support";
 
 const browser = defineEnvironment({
@@ -135,9 +125,6 @@ describe("defineEnvironment with inputs", () => {
       required: ["appUrl"],
       additionalProperties: false,
     });
-    expect(environmentContentSchema.parse(browser.content)).toEqual(
-      browser.content,
-    );
   });
 
   test("the vars proxy is typed from the inputs schema", () => {
@@ -204,26 +191,6 @@ describe("defineEnvironment with inputs", () => {
       ).code,
     ).toBe("ENVIRONMENT_VARS_INVALID");
   });
-
-  test("the content write schema rejects a non-string inputs schema", () => {
-    const result = environmentContentSchema.safeParse({
-      inputsSchemaJson: {
-        type: "object",
-        properties: { port: { type: "number" } },
-      },
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]).toMatchObject({
-      path: ["inputsSchemaJson", "properties", "port"],
-      message: 'input "port" must have type "string"',
-    });
-  });
-
-  test("the stored content schema keeps inputsSchemaJson", () => {
-    expect(
-      storedEnvironmentContentSchema.parse(browser.content).inputsSchemaJson,
-    ).toEqual(browser.content.inputsSchemaJson);
-  });
 });
 
 describe("binding inputs with handle.with()", () => {
@@ -276,8 +243,7 @@ describe("binding inputs with handle.with()", () => {
       name: "browser",
       inputs: { appUrl: "{{input.previewUrl}}" },
     } as const;
-    expect(environmentRefSchema.parse(step.environment)).toEqual(compiled);
-    expect(environmentRefReadSchema.parse(step.environment)).toEqual(compiled);
+    expect(step.environment).toEqual(compiled);
   });
 
   test("a template naming a field the step's input lacks is rejected", () => {

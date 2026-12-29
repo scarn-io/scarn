@@ -5,13 +5,15 @@
  * pipeline's `sourceMap`, so every error prints like a build error:
  * `bug-repro.ts:42 (/nodes/review/next/routes/0/args/plan): message`.
  */
-import type { StepCatalog } from "@scarn/sdk/contracts/pipeline-document";
+import type {
+  StepCatalog,
+  ValidationError,
+} from "@scarn/shared-core/pipelines";
 import {
   formatIssue,
   type BuildIssue,
   type SourceSite,
 } from "@scarn/sdk/pipelines";
-import type { ValidationError } from "@scarn/shared-core/pipelines";
 
 /** What an exported `definePipeline` carries across the process boundary. */
 export type BuiltPipeline = {

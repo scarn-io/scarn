@@ -4,10 +4,10 @@
  */
 import type {
   DecisionAction,
-  JsonSchema,
   NodeEnvironment,
   ToleratedFailures,
-} from "../contracts/pipeline-document";
+} from "../generated/types.gen";
+import type { JsonSchema } from "../json";
 import type { RefData } from "./refs";
 import { captureSite, type SourceSite } from "./source";
 
@@ -71,27 +71,27 @@ export type RawArgs = Readonly<
 /** A succeed node's args as written: an args object, or a callback returning one. */
 export type SucceedArgsSpec = RawArgs | ((r: object) => RawArgs);
 
-export interface EachData {
+export type EachData = {
   readonly over: RefData;
   readonly maxConcurrency: number | undefined;
   readonly toleratedFailures: ToleratedFailures | undefined;
   /** The lane's first target, from the item. */
   readonly start: (item: object) => object;
   readonly site: SourceSite | null;
-}
+};
 
 /**
  * "Go to this node with these args", from calling a handle; `partial` when
  * it's from `handle.partial(args)` and ends a lane at a merge.
  */
-export interface TargetData {
+export type TargetData = {
   readonly node: NodeDef;
   readonly args: RawArgs | undefined;
   readonly site: SourceSite | null;
   readonly partial?: true;
-}
+};
 
-export interface NodeSettings {
+export type NodeSettings = {
   title?: string;
   timeoutSeconds?: number;
   heartbeatSeconds?: number;
@@ -101,38 +101,38 @@ export interface NodeSettings {
   conversation?: object | string;
   /** Compiled by `.settings()` to the document's shape, so no handle reaches the node. */
   environment?: NodeEnvironment;
-}
+};
 
 /** A target as written: a target value, a bare handle, an `each`, or a callback returning one. */
 export type TargetSpec = object;
 
-export interface CatchData {
+export type CatchData = {
   readonly on: readonly string[];
   readonly target: TargetSpec;
   readonly site: SourceSite | null;
-}
+};
 
 /** A route's target with its `label` and `overridable` flag. */
-export interface OtherwiseData {
+export type OtherwiseData = {
   readonly target: TargetSpec;
   readonly label: string | undefined;
   readonly overridable: true | undefined;
-}
+};
 
-export interface RouteData extends OtherwiseData {
+export type RouteData = OtherwiseData & {
   readonly when: ((r: object) => object) | undefined;
-}
+};
 
 /** The `.next(...)` call: its routes, `otherwise`, match mode and `overridable`. */
-export interface NextData {
+export type NextData = {
   readonly match: "first" | "all" | undefined;
   readonly routes: readonly RouteData[];
   readonly otherwise: OtherwiseData | undefined;
   readonly overridable: true | undefined;
   readonly site: SourceSite | null;
-}
+};
 
-export interface ChainData {
+export type ChainData = {
   readonly node: NodeDef;
   readonly settings: NodeSettings;
   readonly retry: readonly { on: readonly string[]; maxAttempts: number }[];
@@ -140,7 +140,7 @@ export interface ChainData {
   /** Set once `.next(...)` ends the chain. */
   readonly next: NextData | undefined;
   readonly site: SourceSite | null;
-}
+};
 
 export function emptyChain(node: NodeDef): ChainData {
   return {

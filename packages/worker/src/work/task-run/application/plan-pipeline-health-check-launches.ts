@@ -1,10 +1,9 @@
 import type {
-  EnvironmentRef,
+  EnvironmentRefRead,
   ResolvedEnvironment,
   ResolvedEnvironmentRefInput,
-} from "@scarn/sdk/environment";
-import type { HealthCheck } from "@scarn/sdk/health-checks";
-import type { OpenCodeMcpServers } from "../../../common/contracts/opencode-mcp";
+} from "@scarn/shared-core/environment";
+import type { HealthCheck, OpenCodeMcpServers } from "@scarn/shared-core/steps";
 import {
   stepConnectionAuthEntries,
   type StepConnectionAuthEntry,
@@ -94,7 +93,7 @@ function launchKey(runtime: HealthCheckRuntime): string {
 }
 
 export function describeHealthCheckRuntime(
-  runtime: EnvironmentRef | HealthCheckRuntime,
+  runtime: EnvironmentRefRead | HealthCheckRuntime,
   resolved?: ResolvedEnvironment,
 ): string {
   if (resolved) {

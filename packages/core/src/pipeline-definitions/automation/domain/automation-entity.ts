@@ -6,7 +6,7 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
-import type { AutomationScope } from "@scarn/sdk/contracts/automation-document";
+import type { AutomationScope } from "@scarn/shared-core/automations";
 
 export type AutomationEntityProps = {
   id: UuidV7;

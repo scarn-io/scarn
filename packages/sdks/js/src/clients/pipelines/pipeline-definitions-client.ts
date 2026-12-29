@@ -4,6 +4,7 @@ import type { ScarnClientOptions } from "../../client";
 import { createApiClient } from "../../create-api-client";
 import { PipelineDefinitions } from "../../generated/sdk.gen";
 import type {
+  PipelineDocument,
   PostApiPipelineDefinitionsByPipelineDefinitionIdVersionsResponses,
   PostApiPipelineDefinitionsResponses,
 } from "../../generated/types.gen";
@@ -85,7 +86,10 @@ const buildPipelineDefinitionsClient = (
         headers: options?.headers,
       }),
     ),
-  /** Creates a pipeline; `document`, when given, is published as version 1. */
+  /**
+   * Creates a pipeline; `document`, when given, is published as version 1.
+   * Documents are sent as read: the server checks them.
+   */
   create: async (
     input: {
       projectId: string;
@@ -97,7 +101,11 @@ const buildPipelineDefinitionsClient = (
   ) =>
     unwrap(
       await pipelineDefinitions.createPipelineDefinition({
-        body: { ...input, ...options?.git },
+        body: {
+          ...input,
+          document: input.document as PipelineDocument | undefined,
+          ...options?.git,
+        },
         headers: options?.headers,
       }),
     ),
@@ -113,7 +121,7 @@ const buildPipelineDefinitionsClient = (
     unwrap(
       await pipelineDefinitions.publishPipelineDefinitionVersion({
         path: { pipelineDefinitionId },
-        body: { document, ...options?.git },
+        body: { document: document as PipelineDocument, ...options?.git },
         headers: options?.headers,
       }),
     ),

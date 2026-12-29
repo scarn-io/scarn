@@ -1,3 +1,4 @@
+import type { AutomationDocument } from "@scarn/shared-core/automations";
 import { and, eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import { getDb } from "@/lib/db";
@@ -104,13 +105,15 @@ export const createRunnerHarness = async (label: string) => {
 
   const wayfinder = await createStep("wayfinder", { children: true });
 
-  const publish = async (document: AnyJsonObject) =>
-    await unwrapAsync(
+  const publish = async (raw: AnyJsonObject) => {
+    const document = raw as unknown as AutomationDocument;
+    return await unwrapAsync(
       apiClient.api
         .projects({ projectId })
-        .automations({ key: document["key"] as string })
+        .automations({ key: document.key })
         .put({ document }, { headers }),
     );
+  };
 
   const attach = async (workItemId: string, key: string) =>
     await unwrapAsync(

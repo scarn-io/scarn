@@ -1,5 +1,5 @@
 import type { createScarnClient } from "@scarn/sdk";
-import { isSameGitRepo } from "@scarn/sdk/git-url";
+import { isSameGitRepo } from "@scarn/shared-core/git-url";
 import { ConfigurationError } from "../../../lib/errors";
 
 /** The subset of a project record this lookup cares about. */

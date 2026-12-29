@@ -2,7 +2,7 @@ import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, describe, expect, test, vi } from "bun:test";
-import { resolveRepoConfig, type RepoConfig } from "@scarn/sdk/repo-config";
+import { resolveRepoConfig, type RepoConfig } from "@scarn/shared-core/steps";
 import { startProcessClaimedTaskRun } from "../../../../src/work/task-run/application/process-claimed-task-run";
 import type { ProcessProjectWorkDeps } from "../../../../src/work/task-run/contracts/process-project-work-types";
 import {

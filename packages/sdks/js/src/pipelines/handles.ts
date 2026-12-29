@@ -6,10 +6,8 @@
 import { TAG } from "../brands";
 import { assertNever } from "../assert-never";
 import { stepOn } from "../automations/targets";
-import {
-  stepHasSideEffects,
-  type JsonSchema,
-} from "../contracts/pipeline-document";
+import { stepHasSideEffects } from "./step-contract";
+import type { JsonSchema } from "../json";
 import { attachChainMethods } from "./chain";
 import { AuthoringError } from "./errors";
 import type { NodeDef, RawArgs } from "./model";
@@ -22,7 +20,7 @@ import {
 import { captureSite } from "./source";
 
 /** What `toPipelineStep` needs from a step definition. */
-export interface StepSource {
+export type StepSource = {
   key: string;
   inputSchemaJson: JsonSchema | Record<string, unknown> | null;
   resultSchemaJson: JsonSchema | Record<string, unknown> | null;
@@ -36,7 +34,7 @@ export interface StepSource {
   repo?: { mode: "readOnly" | "readWrite" };
   /** The compiled environment; null or omitted for the repo default. */
   environment?: { kind: "inline" | "named" } | null;
-}
+};
 
 function checkArgs(node: NodeDef, args: RawArgs | undefined): void {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- JS callers

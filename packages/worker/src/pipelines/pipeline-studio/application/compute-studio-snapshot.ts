@@ -29,11 +29,17 @@ import type {
 import {
   stepHasSideEffects,
   summarizeStep,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { collectDefinitionsFromDirectoryTolerant } from "@scarn/sdk/push";
 import type { TolerantCollectedDefinitions } from "@scarn/sdk/push";
 import { toStepSpec, type StepDefinitionSpec } from "@scarn/sdk/steps";
 import { validateDefinitionSpecs } from "@scarn/sdk/validation";
+import { checkStepEnvironmentFormats } from "@scarn/shared-core/environment";
+import {
+  checkStepHealthCheckFormats,
+  checkStepMcpServerFormats,
+  checkStepRepoFormats,
+} from "@scarn/shared-core/steps";
 import { checkInstalledSdkVersion } from "../../pipeline-definitions/infra/check-installed-sdk-version";
 import { collectDefinitionsViaSubprocess } from "../infra/collect-definitions-via-subprocess";
 
@@ -207,9 +213,13 @@ export async function computeStudioState(
   try {
     const collected = await collectDefinitions(builderDir);
     const catalog = buildLocalStepCatalog(collected.steps);
-    const stepIssues: StudioIssue[] = validateDefinitionSpecs(
-      collected.steps,
-    ).map((issue) => ({
+    const stepIssues: StudioIssue[] = [
+      ...validateDefinitionSpecs(collected.steps),
+      ...checkStepEnvironmentFormats(collected.steps),
+      ...checkStepHealthCheckFormats(collected.steps),
+      ...checkStepRepoFormats(collected.steps),
+      ...checkStepMcpServerFormats(collected.steps),
+    ].map((issue) => ({
       code: issue.check,
       severity: issue.severity,
       message: issue.message,

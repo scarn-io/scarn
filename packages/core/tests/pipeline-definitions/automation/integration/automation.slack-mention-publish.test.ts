@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 import type {
   JsonSchema,
   PipelineDocument,
-} from "@scarn/sdk/contracts/pipeline-document";
+} from "@scarn/shared-core/pipelines";
 import { grant } from "tests/tasks/task/grants-test-support";
 import { concurrentTest } from "tests/utils";
 import {
@@ -79,7 +79,7 @@ const mentionAutomation = (
   projectAutomation(key, [
     {
       key: "answer",
-      event: "slack.mention",
+      event: "integrations.slack.mention",
       next: {
         routes: [{ ...(when === null ? {} : { when }), ...target }],
       },
@@ -87,9 +87,9 @@ const mentionAutomation = (
   ]);
 
 const noFilterWarning = (target: string) =>
-  `AUTOMATION_SLACK_RULE_NO_CHANNEL_FILTER: slack.mention rule 'answer' ${target} doesn't check event.slack.channelId, so it answers in every channel the bot is in. Filter with equal(r.event.slack.channelId, "C…") in \`when\`.`;
+  `AUTOMATION_SLACK_RULE_NO_CHANNEL_FILTER: Slack mention rule 'answer' ${target} doesn't check event.slack.channelId, so it answers in every channel the bot is in. Filter with equal(r.event.slack.channelId, "C…") in \`when\`.`;
 
-describe("publishing a slack.mention automation", () => {
+describe("publishing a Slack mention automation", () => {
   concurrentTest("a pipeline without output.reply publishes", async () => {
     const h = await createRunnerHarness("mention-no-output");
     const pipeline = await createMentionPipeline(
@@ -126,7 +126,7 @@ describe("publishing a slack.mention automation", () => {
     const document = projectAutomation(key, [
       {
         key: "answer",
-        event: "slack.mention",
+        event: "integrations.slack.mention",
         next: {
           routes: [
             {
@@ -182,7 +182,7 @@ describe("publishing a slack.mention automation", () => {
         projectAutomation(uniqueKey("mentions"), [
           {
             key: "answer",
-            event: "slack.mention",
+            event: "integrations.slack.mention",
             next: {
               routes: [
                 {
@@ -218,10 +218,14 @@ describe("publishing a slack.mention automation", () => {
         to: pipeline.key,
       }),
     );
-    expect(published.automation.latestVersion?.document["rules"]).toMatchObject([{
-      event: "integrations.slack.mention",
-      concurrency: { max: 3, waiting: 20 },
-    }]);
+    expect(published.automation.latestVersion?.document["rules"]).toMatchObject(
+      [
+        {
+          event: "integrations.slack.mention",
+          concurrency: { max: 3, waiting: 20 },
+        },
+      ],
+    );
   });
 
   concurrentTest(

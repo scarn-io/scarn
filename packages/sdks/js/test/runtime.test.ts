@@ -36,20 +36,11 @@ describe("Runtime constructors", () => {
     });
   });
 
-  test.each([
-    ["/abs/devcontainer.json", "relative"],
-    ["C:\\x\\devcontainer.json", "backslash"],
-    ["../devcontainer.json", '".."'],
-    [".devcontainer/other.json", "devcontainer.json"],
-    ["", "devcontainer.json"],
-  ])("devcontainer rejects %j at definition time", (config, fragment) => {
-    expect(() => Runtime.devcontainer({ config })).toThrow(fragment);
-  });
-
-  test("the rejection names the offending path", () => {
-    expect(() =>
-      Runtime.devcontainer({ config: "../x/devcontainer.json" }),
-    ).toThrow(/Runtime\.devcontainer config "\.\.\/x\/devcontainer\.json"/);
+  test("devcontainer({ config }) leaves the path rules to the server", () => {
+    expect(Runtime.devcontainer({ config: "../devcontainer.json" })).toEqual({
+      kind: "devcontainer",
+      config: "../devcontainer.json",
+    });
   });
 
   test("host() takes no options and has no config", () => {
@@ -66,12 +57,9 @@ describe("Runtime constructors", () => {
     expect(Runtime.image(ref)).toEqual({ kind: "image", ref });
   });
 
-  test.each(["", "Bad Ref", "ghcr.io/Acme/ci:1", "ubuntu:"])(
-    "image rejects %j at definition time",
-    (ref) => {
-      expect(() => Runtime.image(ref)).toThrow(`Runtime.image "${ref}"`);
-    },
-  );
+  test("image leaves the ref format to the server", () => {
+    expect(Runtime.image("Bad Ref")).toEqual({ kind: "image", ref: "Bad Ref" });
+  });
 
   test("managed has one factory per registry identifier", () => {
     expect(Object.keys(Runtime.managed)).toEqual([...MANAGED_RUNTIME_IDS]);

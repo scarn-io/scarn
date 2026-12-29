@@ -1,6 +1,6 @@
 /** Compiles an automation's step and pipeline targets and their args. */
-import type { AutomationEvent } from "../contracts/automation-document";
-import type { ArgValue } from "../contracts/pipeline-document";
+import type { AutomationEvent } from "./events";
+import type { ArgValue } from "../generated/types.gen";
 import { argEntries, compileArg } from "../pipelines/compile-args";
 import {
   attempt,

@@ -9,7 +9,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { RepoConfig } from "@scarn/sdk/repo-config";
+import type { RepoConfig } from "@scarn/shared-core/steps";
 import { createUuidV7 } from "../../../../src/common/contracts/uuid-v7";
 import { prepareGitCredentialRelay } from "../../../../src/work/task-run/infra/local-project-git-credentials";
 import {

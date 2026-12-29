@@ -1,7 +1,7 @@
 import type { ProjectRole } from "@/projects/project/domain/project-role";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import type { EnvironmentContentInput } from "@/common/contracts/environment";
+import type { EnvironmentContentInput } from "@/pipeline-definitions/environment/contracts/environment-format";
 import { createAppContext } from "@/lib/di";
 import { createScarnApiClient } from "tests/treaty";
 import { unwrapAsync } from "tests/utils";

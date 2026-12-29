@@ -2,7 +2,7 @@
  * What a runtime launch returns: the prepared workspace, its runtime container
  * and agent, and the work-branch commit hook.
  */
-import type { ResolvedEnvironment } from "@scarn/sdk/environment";
+import type { ResolvedEnvironment } from "@scarn/shared-core/environment";
 import type { AnyJsonValue } from "../../../common/contracts/json";
 import type { PushedChatBranch } from "../application/decide-pushed-chat-branch";
 import type { EnvironmentDiagnostics } from "./environment-diagnostics";

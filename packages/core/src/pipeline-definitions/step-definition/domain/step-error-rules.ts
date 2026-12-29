@@ -1,6 +1,6 @@
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { RetryPolicyEntry } from "@scarn/core/tasks/task/domain/retry-decision";
-import { BUILT_IN_ERRORS } from "@scarn/sdk/contracts/pipeline-document";
+import { BUILT_IN_ERRORS } from "@scarn/shared-core/pipelines";
 
 /** Write rules for a step definition's declared errors and retry policy. */
 
