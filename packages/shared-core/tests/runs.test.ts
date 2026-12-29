@@ -18,6 +18,12 @@ import type {
 } from "../src/lib/run-api-types";
 import type { RunReadClient } from "../src/lib/run-read-client";
 import { resolveStepVisit } from "../src/lib/run-visits";
+import {
+  makePipelineDefinition,
+  makeRunDetail,
+  makeRunVisit,
+} from "./run-fixtures";
+import { makeRunListItem } from "./work-item-fixtures";
 
 const RUN_ID = "0196a000-0000-7000-8000-0000000000bb";
 const PROJECT_ID = "0196a000-0000-7000-8000-000000000001";
@@ -25,28 +31,17 @@ const PIPELINE_ID = "0196a000-0000-7000-8000-0000000000d1";
 
 const ok = <T>(data: T) => Promise.resolve({ data, error: undefined });
 
-function visit(overrides: Partial<RunVisit>): RunVisit {
-  return {
-    id: "visit-1",
-    nodeId: "build",
-    nodeKind: "step",
-    status: "succeeded",
-    routing: null,
-    tasks: [],
-    questions: [],
-    createdAt: "2026-01-02T00:00:00.000Z",
-    completedAt: null,
-    ...overrides,
-  };
-}
+const visit = (overrides: Partial<RunVisit>): RunVisit =>
+  makeRunVisit(overrides);
 
-const run: RunDetail = {
+const run: RunDetail = makeRunDetail({
   id: RUN_ID,
   projectId: PROJECT_ID,
   workItemId: "work-item-1",
   workItemTitle: "Fix login",
   pipelineDefinitionId: PIPELINE_ID,
   pipelineDefinitionVersionId: "pipeline-version-1",
+  runStatus: "waiting",
   status: "waiting",
   visits: [
     visit({ id: "visit-2", createdAt: "2026-01-02T00:02:00.000Z" }),
@@ -66,13 +61,14 @@ const run: RunDetail = {
   createdAt: "2026-01-02T00:00:00.000Z",
   input: { ticket: "LOGIN-1" },
   output: null,
-};
+});
 
-const listItem: RunListItem = {
+const listItem: RunListItem = makeRunListItem({
   id: RUN_ID,
   workItemId: "0196a000-0000-7000-8000-0000000000aa",
   workItemTitle: "Fix login",
   pipelineDefinitionId: PIPELINE_ID,
+  runStatus: "failed",
   status: "failed",
   waitingFor: null,
   error: { name: "StepFailed", message: "build failed" },
@@ -80,7 +76,7 @@ const listItem: RunListItem = {
   completedAt: "2026-01-02T00:10:00.000Z",
   createdAt: "2026-01-02T00:00:00.000Z",
   openNodeIds: [],
-};
+});
 
 const thread: VisitThread = {
   visitId: "visit-2",
@@ -91,7 +87,6 @@ const thread: VisitThread = {
       previousTaskRunId: null,
       status: "failed",
       createdAt: "2026-01-02T00:02:00.000Z",
-      messages: [],
       sessionRestored: null,
     },
     {
@@ -99,16 +94,6 @@ const thread: VisitThread = {
       previousTaskRunId: "run-1",
       status: "running",
       createdAt: "2026-01-02T00:05:00.000Z",
-      messages: [
-        {
-          id: "message-1",
-          taskId: "run-2",
-          authorUserId: "user-1",
-          body: "Try the other port.\nThanks",
-          quoteText: "listening on 3000",
-          createdAt: "2026-01-02T00:04:00.000Z",
-        },
-      ],
       sessionRestored: true,
     },
   ],
@@ -133,15 +118,7 @@ function fakeClient(calls: Calls, detail: RunDetail = run): RunReadClient {
       },
     },
     pipelineDefinitions: {
-      listPipelineDefinitions: () =>
-        ok([
-          {
-            id: PIPELINE_ID,
-            key: "ship-it",
-            name: "Ship it",
-            archivedAt: null,
-          },
-        ]),
+      listPipelineDefinitions: () => ok([makePipelineDefinition()]),
     },
   };
 }
@@ -170,9 +147,7 @@ describe("resolveStepVisit", () => {
 
 describe("findPipelineDefinition", () => {
   test("matches an id or a key and lists keys when neither matches", () => {
-    const definitions = [
-      { id: PIPELINE_ID, key: "ship-it", name: "Ship it", archivedAt: null },
-    ];
+    const definitions = [makePipelineDefinition()];
     expect(findPipelineDefinition(definitions, "ship-it").id).toBe(PIPELINE_ID);
     expect(findPipelineDefinition(definitions, PIPELINE_ID).key).toBe(
       "ship-it",
@@ -354,13 +329,8 @@ Visit:   visit-2  ✓ succeeded  (attempt 2 of 3)
 Created: 2026-01-02T00:02:00.000Z
 
 Run 1  ✗ failed  run-1  2026-01-02T00:02:00.000Z
-  (no messages)
 
 Run 2  ● running  run-2  2026-01-02T00:05:00.000Z  session restored
-  2026-01-02T00:04:00.000Z  from user-1
-    > listening on 3000
-    Try the other port.
-    Thanks
 
 → scarn logs run-2"
 `);

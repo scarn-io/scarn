@@ -3,6 +3,11 @@ import { formatPipelineShow } from "../src/format-pipeline";
 import { gatherPipelineShow } from "../src/gather-pipeline";
 import type { PipelineVersion } from "../src/lib/pipeline-api-types";
 import type { PipelineReadClient } from "../src/lib/pipeline-read-client";
+import {
+  makePipelineDefinition,
+  makePipelineVersion,
+  makeStepDefinition,
+} from "./run-fixtures";
 
 const PROJECT_ID = "0196a000-0000-7000-8000-000000000001";
 const PIPELINE_ID = "0196a000-0000-7000-8000-0000000000d1";
@@ -11,7 +16,7 @@ const STEP_ID = "0196a000-0000-7000-8000-0000000000e1";
 const ok = <T>(data: T) => Promise.resolve({ data, error: undefined });
 
 function pipelineVersion(version: number): PipelineVersion {
-  return {
+  return makePipelineVersion({
     id: `version-${String(version)}`,
     pipelineDefinitionId: PIPELINE_ID,
     version,
@@ -53,7 +58,7 @@ function pipelineVersion(version: number): PipelineVersion {
     },
     steps: [{ stepKey: "build", stepDefinitionId: STEP_ID }],
     createdAt: "2026-01-02T00:00:00.000Z",
-  };
+  });
 }
 
 type Calls = { versionPaths: unknown[] };
@@ -62,15 +67,7 @@ function fakeClient(calls: Calls): PipelineReadClient {
   return {
     pipelineDefinitions: {
       listPipelineDefinitions: () =>
-        ok([
-          {
-            id: PIPELINE_ID,
-            key: "ship-it",
-            name: "Ship it",
-            archivedAt: null,
-            currentVersion: pipelineVersion(2),
-          },
-        ]),
+        ok([makePipelineDefinition({ currentVersion: pipelineVersion(2) })]),
       getPipelineDefinitionVersion: ({ path }) => {
         calls.versionPaths.push(path);
         return ok(pipelineVersion(path.version));
@@ -78,13 +75,15 @@ function fakeClient(calls: Calls): PipelineReadClient {
     },
     stepDefinitions: {
       getStepDefinition: ({ path }) =>
-        ok({
-          id: path.stepDefinitionId,
-          key: "build",
-          name: "Build",
-          version: 4,
-          kind: "user_defined",
-        }),
+        ok(
+          makeStepDefinition({
+            id: path.stepDefinitionId,
+            key: "build",
+            name: "Build",
+            version: 4,
+            kind: "user_defined",
+          }),
+        ),
     },
   };
 }

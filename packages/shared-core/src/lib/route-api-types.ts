@@ -1,9 +1,11 @@
+import type { ResponseOf } from "./api-responses";
 import type { ConditionRecord } from "../pipelines/conditions/evaluate";
 
 /**
- * Mirrors of the routing a visit records and of the overrule endpoint's
- * bodies (`POST /pipeline-executions/{id}/visits/{visitId}/route`). See
- * `./api-types.ts` for why these are not imported from `@scarn/sdk`.
+ * The routing a visit records and the overrule endpoint's bodies
+ * (`POST /pipeline-executions/{id}/visits/{visitId}/route`). The API
+ * declares a visit's `routing` as any JSON object, so its shape is written
+ * out here; the overrule preview comes from the generated `ScarnClient`.
  */
 
 /** How a visit was entered, or one route a visit took. */
@@ -50,16 +52,8 @@ export type OverruleRequest = {
   preview: boolean;
 };
 
-type PreviewLane = { route: VisitTransition; label?: string };
-
 /** What an overrule would do, without doing it. */
-export type OverrulePreview = {
-  superseded: { visitId: string; nodeId: string; status: string }[];
-  cancelledTasks: number;
-  lanesAdded: PreviewLane[];
-  lanesRemoved: PreviewLane[];
-  mergesRerun: string[];
-  started: string[];
-  reopensRun: boolean;
-  missing: MissingArg[];
-};
+export type OverrulePreview = Extract<
+  ResponseOf<"pipelineExecutions", "overrulePipelineExecutionRoute">,
+  { preview: unknown }
+>["preview"];

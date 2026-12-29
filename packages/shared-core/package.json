@@ -59,6 +59,11 @@
       "types": "./src/work-polling.ts",
       "bun": "./src/work-polling.ts",
       "default": "./src/work-polling.ts"
+    },
+    "./testing": {
+      "types": "./tests/testing.ts",
+      "bun": "./tests/testing.ts",
+      "default": "./tests/testing.ts"
     }
   },
   "scripts": {

@@ -1,9 +1,8 @@
-import type { RequestedGrant } from "./task-files";
 import { grantSentence } from "@scarn/sdk/steps/work-item-features";
 import type { GatheredTaskView } from "./gather-tasks";
 import { ActionError, unwrapAction } from "./lib/action-error";
 import type { TaskAccessClient } from "./lib/action-clients";
-import type { TaskGrantRequest } from "./lib/task-api-types";
+import type { TaskGrant, TaskGrantRequest } from "./lib/task-api-types";
 
 /**
  * A Task's access: the grants it holds, the agent's pending request for more,
@@ -13,28 +12,33 @@ import type { TaskGrantRequest } from "./lib/task-api-types";
 
 /**
  * How the CLI names a grant, as `--only` takes it: `action:scope` for a work
- * item grant, `write:repo` for the repo grant, `action:store:namespace` and
- * `action:files:path` for store and files grants.
+ * item grant, `write:repo` for the repo grant, `create:pipelineDraft` for the
+ * builder-draft grant, `action:store:namespace` and `action:files:path` for
+ * store and files grants.
  */
-export const grantSelector = (grant: RequestedGrant): string =>
+export const grantSelector = (grant: TaskGrant): string =>
   grant.resource === "repo"
     ? "write:repo"
-    : grant.resource === "store"
-      ? `${grant.action}:store:${grant.namespace}`
-      : grant.resource === "files"
-        ? `${grant.action}:files:${grant.path}`
-        : `${grant.action}:${grant.scope}`;
+    : grant.resource === "pipelineDraft"
+      ? "create:pipelineDraft"
+      : grant.resource === "store"
+        ? `${grant.action}:store:${grant.namespace}`
+        : grant.resource === "files"
+          ? `${grant.action}:files:${grant.path}`
+          : `${grant.action}:${grant.scope}`;
 
-const labelsOf = (grant: RequestedGrant): readonly string[] | undefined =>
+const labelsOf = (grant: TaskGrant): readonly string[] | undefined =>
   "labels" in grant ? grant.labels : undefined;
 
 /** What `grant` lets the agent do, as one sentence. */
-export const requestedGrantSentence = (grant: RequestedGrant): string =>
+export const requestedGrantSentence = (grant: TaskGrant): string =>
   grant.resource === "repo"
     ? "Push to the project's repo."
-    : grantSentence(grant);
+    : grant.resource === "pipelineDraft"
+      ? "Save pipeline drafts in its chat's builder session."
+      : grantSentence(grant);
 
-function grantLine(grant: RequestedGrant): string {
+function grantLine(grant: TaskGrant): string {
   return `  ${grantSelector(grant).padEnd(17)} ${requestedGrantSentence(grant)}`;
 }
 
@@ -80,9 +84,9 @@ export type AccessDecision =
     };
 
 function narrowLabels(
-  grant: RequestedGrant,
+  grant: TaskGrant,
   labels: ReadonlySet<string>,
-): RequestedGrant {
+): TaskGrant {
   const held = labelsOf(grant);
   if (held === undefined || labels.size === 0) return grant;
   const kept = held.filter((label) => labels.has(label));
@@ -92,7 +96,7 @@ function narrowLabels(
       `--labels leaves ${grantSelector(grant)} with no labels; it asks for: ${held.join(", ")}.`,
     );
   }
-  return { ...grant, labels: kept } as RequestedGrant;
+  return { ...grant, labels: kept } as TaskGrant;
 }
 
 /**
@@ -103,7 +107,7 @@ function narrowLabels(
 export function selectApproval(
   request: TaskGrantRequest,
   decision: Extract<AccessDecision, { kind: "approve" }>,
-): RequestedGrant[] {
+): TaskGrant[] {
   const unknownSelectors = decision.only.filter(
     (selector) =>
       !request.requested.some((grant) => grantSelector(grant) === selector),
@@ -135,8 +139,8 @@ export function selectApproval(
 export type DecidedAccess = {
   taskId: string;
   grantRequestId: string;
-  requested: RequestedGrant[];
-  approved: RequestedGrant[];
+  requested: TaskGrant[];
+  approved: TaskGrant[];
 };
 
 /** Decides the Task's pending grant request; `action_conflict` when none is. */

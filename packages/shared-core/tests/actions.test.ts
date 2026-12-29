@@ -6,31 +6,23 @@ import {
 } from "../src/lib/action-error";
 import type { RunVisit, RunWithVisits } from "../src/lib/run-api-types";
 import { planRerun } from "../src/run-actions";
+import { makeRunDetail, makeRunVisit } from "./run-fixtures";
 
 const visit = (
   id: string,
   nodeId: string,
-  status: string,
+  status: RunVisit["status"],
   createdAt: string,
   nodeKind: RunVisit["nodeKind"] = "step",
-): RunVisit => ({
-  id,
-  nodeId,
-  nodeKind,
-  status,
-  routing: null,
-  tasks: [],
-  questions: [],
-  createdAt,
-  completedAt: null,
-});
+): RunVisit => makeRunVisit({ id, nodeId, nodeKind, status, createdAt });
 
-const run: RunWithVisits = {
+const run: RunWithVisits = makeRunDetail({
   id: "run-1",
   workItemId: "wi-1",
   workItemTitle: "Fix login",
   pipelineDefinitionId: "pd-1",
   pipelineDefinitionVersionId: "pdv-1",
+  runStatus: "failed",
   status: "failed",
   visits: [
     visit("b2", "build", "failed", "2026-01-02"),
@@ -38,7 +30,7 @@ const run: RunWithVisits = {
     visit("f1", "end", "failed", "2026-01-03", "fail"),
     visit("t1", "test", "succeeded", "2026-01-04"),
   ],
-};
+});
 
 describe("actionErrorKind", () => {
   test("maps HTTP statuses to action kinds", () => {

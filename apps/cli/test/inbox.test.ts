@@ -2,6 +2,10 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import yargs from "yargs/yargs";
 import type { GatheredInbox, InboxReadClient } from "@scarn/shared-core";
 import {
+  makeDecisionWait,
+  makeWorkItemListItem,
+} from "@scarn/shared-core/testing";
+import {
   createInboxCommand,
   type InboxDependencies,
 } from "../src/commands/inbox";
@@ -21,6 +25,11 @@ const workItem = {
   title: "Fix login",
 };
 
+const drafts = {
+  items: [makeWorkItemListItem({ ...workItem, awaitingApprovalCount: 1 })],
+  pagination: { page: 1, pageSize: 5, total: 1 },
+};
+
 function fakeDependencies(taskLimits: unknown[]): InboxDependencies {
   const client: InboxReadClient = {
     inbox: {
@@ -36,8 +45,7 @@ function fakeDependencies(taskLimits: unknown[]): InboxDependencies {
       listProjectInboxWaits: () =>
         ok({
           waits: [
-            {
-              kind: "decision",
+            makeDecisionWait({
               pipelineExecutionId: RUN_ID,
               visitId: "visit-1",
               nodeId: "approve",
@@ -46,7 +54,7 @@ function fakeDependencies(taskLimits: unknown[]): InboxDependencies {
               askedAt: "2026-01-02T00:00:00.000Z",
               title: null,
               actions: [{ key: "ship", label: "Ship", body: "optional" }],
-            },
+            }),
           ],
           workItems: [],
         }),
@@ -58,11 +66,7 @@ function fakeDependencies(taskLimits: unknown[]): InboxDependencies {
       },
     },
     projects: {
-      listProjectWorkItems: () =>
-        ok({
-          items: [{ ...workItem, awaitingApprovalCount: 1 }],
-          pagination: { total: 1 },
-        }),
+      listProjectWorkItems: () => ok(drafts),
     },
     userNotifications: {
       listUserNotifications: () => ok([]),
@@ -133,13 +137,7 @@ describe("scarn inbox", () => {
     const body = JSON.parse(stdout) as GatheredInbox;
 
     expect(body.summary.badgeCount).toBe(1);
-    expect(body.drafts).toEqual({
-      status: "loaded",
-      data: {
-        items: [{ ...workItem, awaitingApprovalCount: 1 }],
-        pagination: { total: 1 },
-      },
-    });
+    expect(body.drafts).toEqual({ status: "loaded", data: drafts });
   });
 
   test("rejects an out-of-range --limit", async () => {

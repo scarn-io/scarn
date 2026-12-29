@@ -8,6 +8,7 @@ import {
   makeWorkItemChild,
   makeWorkItemDetail,
   makeWorkItemListItem,
+  PROJECT_ID,
   WORK_ITEM_ID,
 } from "./work-item-fixtures";
 
@@ -20,8 +21,10 @@ function gathered(overrides: Partial<GatheredWorkItem> = {}): GatheredWorkItem {
         blockedBy: [
           {
             id: "block-1",
+            projectId: PROJECT_ID,
             blockedWorkItemId: WORK_ITEM_ID,
             blockingWorkItemId: "0196a000-0000-7000-8000-0000000000c1",
+            createdByUserId: null,
             createdAt: "2026-01-01T00:00:00.000Z",
           },
         ],
@@ -39,7 +42,7 @@ function gathered(overrides: Partial<GatheredWorkItem> = {}): GatheredWorkItem {
     },
     tasks: {
       status: "loaded",
-      data: { tasks: [makeProjectTask()], nextCursor: null },
+      data: { tasks: [makeProjectTask()], nextCursor: null, counts: {} },
     },
     ...overrides,
   };

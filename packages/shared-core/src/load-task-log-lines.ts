@@ -1,7 +1,6 @@
 import type {
   LogLine,
   ReadTaskLogsResult,
-  Task,
   TaskLogArchive,
 } from "./lib/api-types";
 import { describeApiError } from "./lib/api-errors";
@@ -32,7 +31,7 @@ export type TaskLogLinesResult =
  */
 export async function loadTaskLogLines(
   client: TaskLogsClient,
-  task: Pick<Task, "id" | "completedAt">,
+  task: { id: string; completedAt: string | null },
 ): Promise<TaskLogLinesResult> {
   if (task.completedAt !== null) {
     const { data, error } = await client.taskRuns.getTaskLogArchive({

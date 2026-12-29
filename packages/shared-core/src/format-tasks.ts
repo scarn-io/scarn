@@ -1,6 +1,5 @@
 import type { GatheredTaskView } from "./gather-tasks";
 import type {
-  JsonValue,
   TaskDetail,
   TaskRunSummary,
   TaskSource,
@@ -49,6 +48,8 @@ export function describeStartedBy(startedBy: TaskStartedBy): string | null {
           : ` run now by ${startedBy.user.username ?? startedBy.user.userId}`;
       return `scheduled: ${startedBy.key}/${startedBy.schedule.key}${removed}${user}`;
     }
+    case "integration":
+      return `integration ${startedBy.provider}`;
     case "system":
       return null;
   }
@@ -61,7 +62,8 @@ function describeWorkItem(workItem: TaskWorkItemRef | null): string {
 }
 
 /** Pretty-printed JSON, indented under a heading. */
-export function indentJson(value: JsonValue, prefix: string): string[] {
+// eslint-disable-next-line local/no-unknown-parameter-type -- the API types its JSON columns as unknown; this only stringifies them
+export function indentJson(value: unknown, prefix: string): string[] {
   return JSON.stringify(value, null, 2)
     .split("\n")
     .map((line) => `${prefix}${line}`);
@@ -177,8 +179,9 @@ function headerLines(task: TaskDetail): string[] {
   return lines;
 }
 
-function jsonSection(title: string, value: JsonValue): string[] {
-  if (value === null) return [];
+// eslint-disable-next-line local/no-unknown-parameter-type -- the API types its JSON columns as unknown; this only stringifies them
+function jsonSection(title: string, value: unknown): string[] {
+  if (value === null || value === undefined) return [];
   return ["", `${title}:`, ...indentJson(value, "  ")];
 }
 

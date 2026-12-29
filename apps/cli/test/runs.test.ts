@@ -2,6 +2,12 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import yargs from "yargs/yargs";
 import type { RunReadClient } from "@scarn/shared-core";
 import {
+  makePipelineDefinition,
+  makeRunDetail,
+  makeRunListItem,
+  makeRunVisit,
+} from "@scarn/shared-core/testing";
+import {
   createRunsCommand,
   type RunReadDependencies,
 } from "../src/commands/runs";
@@ -30,7 +36,7 @@ function fakeDependencies(calls: Calls): RunReadDependencies {
         calls.listQuery = query;
         return ok({
           items: [
-            {
+            makeRunListItem({
               id: RUN_ID,
               workItemId: WORK_ITEM_ID,
               workItemTitle: "Fix login",
@@ -42,42 +48,38 @@ function fakeDependencies(calls: Calls): RunReadDependencies {
               completedAt: null,
               createdAt: "2026-01-02T00:00:00.000Z",
               openNodeIds: ["build"],
-            },
+            }),
           ],
           pagination: { page: 1, pageSize: 25, total: 1 },
         });
       },
       getPipelineExecution: () =>
-        ok({
-          id: RUN_ID,
-          workItemId: WORK_ITEM_ID,
-          workItemTitle: "Fix login",
-          pipelineDefinitionId: PIPELINE_ID,
-          pipelineDefinitionVersionId: "pipeline-version-1",
-          projectId: PROJECT_ID,
-          status: "succeeded",
-          waitingFor: null,
-          endNodeId: "done",
-          error: null,
-          startedAt: "2026-01-02T00:00:00.000Z",
-          completedAt: "2026-01-02T00:10:00.000Z",
-          createdAt: "2026-01-02T00:00:00.000Z",
-          input: { ticket: "LOGIN-1" },
-          output: { summary: "Fixed the login" },
-          visits: [
-            {
-              id: "visit-1",
-              nodeId: "build",
-              nodeKind: "step",
-              status: "waiting",
-              routing: null,
-              tasks: [],
-              questions: [],
-              createdAt: "2026-01-02T00:00:00.000Z",
-              completedAt: null,
-            },
-          ],
-        }),
+        ok(
+          makeRunDetail({
+            id: RUN_ID,
+            workItemId: WORK_ITEM_ID,
+            workItemTitle: "Fix login",
+            pipelineDefinitionId: PIPELINE_ID,
+            pipelineDefinitionVersionId: "pipeline-version-1",
+            projectId: PROJECT_ID,
+            status: "succeeded",
+            waitingFor: null,
+            endNodeId: "done",
+            error: null,
+            startedAt: "2026-01-02T00:00:00.000Z",
+            completedAt: "2026-01-02T00:10:00.000Z",
+            createdAt: "2026-01-02T00:00:00.000Z",
+            input: { ticket: "LOGIN-1" },
+            output: { summary: "Fixed the login" },
+            visits: [
+              makeRunVisit({
+                id: "visit-1",
+                nodeId: "build",
+                status: "waiting",
+              }),
+            ],
+          }),
+        ),
       getVisitThread: ({ path }) => {
         calls.threadPath = path;
         return ok({ visitId: "visit-1", nodeId: "build", runs: [] });
@@ -85,14 +87,7 @@ function fakeDependencies(calls: Calls): RunReadDependencies {
     },
     pipelineDefinitions: {
       listPipelineDefinitions: () =>
-        ok([
-          {
-            id: PIPELINE_ID,
-            key: "ship-it",
-            name: "Ship it",
-            archivedAt: null,
-          },
-        ]),
+        ok([makePipelineDefinition({ id: PIPELINE_ID })]),
     },
   };
   return {

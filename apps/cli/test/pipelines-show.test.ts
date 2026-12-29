@@ -2,6 +2,11 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import yargs from "yargs/yargs";
 import type { PipelineReadClient, PipelineVersion } from "@scarn/shared-core";
 import {
+  makePipelineDefinition,
+  makePipelineVersion,
+  makeStepDefinition,
+} from "@scarn/shared-core/testing";
+import {
   createShowCommand,
   type PipelineShowDependencies,
 } from "../src/commands/pipelines-show";
@@ -15,7 +20,7 @@ const STEP_ID = "0196a000-0000-7000-8000-0000000000e1";
 const ok = <T>(data: T) => Promise.resolve({ data, error: undefined });
 
 function pipelineVersion(version: number): PipelineVersion {
-  return {
+  return makePipelineVersion({
     id: `version-${String(version)}`,
     pipelineDefinitionId: PIPELINE_ID,
     version,
@@ -36,36 +41,21 @@ function pipelineVersion(version: number): PipelineVersion {
     },
     steps: [{ stepKey: "build", stepDefinitionId: STEP_ID }],
     createdAt: "2026-01-02T00:00:00.000Z",
-  };
+  });
 }
 
 function fakeDependencies(versionPaths: unknown[]): PipelineShowDependencies {
   const client: PipelineReadClient = {
     pipelineDefinitions: {
       listPipelineDefinitions: () =>
-        ok([
-          {
-            id: PIPELINE_ID,
-            key: "ship-it",
-            name: "Ship it",
-            archivedAt: null,
-            currentVersion: pipelineVersion(2),
-          },
-        ]),
+        ok([makePipelineDefinition({ currentVersion: pipelineVersion(2) })]),
       getPipelineDefinitionVersion: ({ path }) => {
         versionPaths.push(path);
         return ok(pipelineVersion(path.version));
       },
     },
     stepDefinitions: {
-      getStepDefinition: () =>
-        ok({
-          id: STEP_ID,
-          key: "build",
-          name: "Build",
-          version: 1,
-          kind: "user_defined",
-        }),
+      getStepDefinition: () => ok(makeStepDefinition({ id: STEP_ID })),
     },
   };
   return {

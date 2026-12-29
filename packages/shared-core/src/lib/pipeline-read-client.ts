@@ -6,11 +6,8 @@ import type {
 } from "./pipeline-api-types";
 
 /**
- * The slice of the generated `ScarnClient` that `pipelines show` calls. A
- * real client matches it at runtime but not structurally (the generated
- * nullable fields are `unknown`; see `./api-result.ts`), so the
- * CLI narrows it through `clientView` in
- * `apps/cli/src/lib/api-client-views.ts`.
+ * The slice of the generated `ScarnClient` that `pipelines show` calls. A real client
+ * satisfies it structurally, since its responses are the generated ones.
  */
 export type PipelineReadClient = {
   pipelineDefinitions: {

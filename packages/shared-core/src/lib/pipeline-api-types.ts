@@ -1,37 +1,27 @@
-import type { PipelineDefinitionSummary } from "./run-api-types";
+import type { ResponseItemOf, ResponseOf } from "./api-responses";
 
 /**
- * Minimal, nullable-correct mirrors of the pipeline definition response
- * bodies `pipelines show` reads (see `./api-types.ts` for why this package
- * does not import the generated types). `--json` prints the whole version
- * body as received.
+ * The pipeline definition response bodies `pipelines show` reads, taken from
+ * the generated `ScarnClient` (see `./api-responses.ts`).
  */
 
-/** A step key pinned to the step definition version a pipeline version uses. */
-export type PinnedStep = { stepKey: string; stepDefinitionId: string };
-
 /** `GET /pipeline-definitions/{id}/versions/{v}`. */
-export type PipelineVersion = {
-  id: string;
-  pipelineDefinitionId: string;
-  version: number;
-  schemaVersion: number;
-  contentHash: string;
-  definition: Record<string, unknown>;
-  steps: PinnedStep[];
-  createdAt: string;
-};
+export type PipelineVersion = ResponseOf<
+  "pipelineDefinitions",
+  "getPipelineDefinitionVersion"
+>;
+
+/** A step key pinned to the step definition version a pipeline version uses. */
+export type PinnedStep = PipelineVersion["steps"][number];
 
 /** One row of `GET /projects/{id}/pipeline-definitions`, with its active version. */
-export type PipelineDefinitionWithVersion = PipelineDefinitionSummary & {
-  currentVersion: PipelineVersion | null;
-};
+export type PipelineDefinitionWithVersion = ResponseItemOf<
+  "pipelineDefinitions",
+  "listPipelineDefinitions"
+>;
 
-/** `GET /step-definitions/{id}`, the fields `pipelines show` labels steps with. */
-export type StepDefinitionSummary = {
-  id: string;
-  key: string;
-  name: string;
-  version: number;
-  kind: "built_in" | "user_defined" | "code";
-};
+/** `GET /step-definitions/{id}`. */
+export type StepDefinitionSummary = ResponseOf<
+  "stepDefinitions",
+  "getStepDefinition"
+>;

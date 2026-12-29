@@ -2,6 +2,11 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import yargs from "yargs/yargs";
 import type { CommandModule } from "yargs";
 import type { TaskReadClient } from "@scarn/shared-core";
+import {
+  makeTaskDetail,
+  makeTaskRun,
+  makeTaskSummary,
+} from "@scarn/shared-core/testing";
 import { createTaskRunsCommand } from "../src/commands/task-runs";
 import { createTasksCommand } from "../src/commands/tasks";
 import type { TaskReadDependencies } from "../src/lib/task-read-dependencies";
@@ -29,34 +34,23 @@ const workItem = {
   title: "Fix login",
 };
 
-const taskRun = {
+const taskRun = makeTaskRun({
   id: TASK_RUN_ID,
   taskId: TASK_ID,
-  turn: 1,
-  attempt: 1,
   workItemId: WORK_ITEM_ID,
   name: null,
-  kind: "agent",
-  previousTaskRunId: null,
   baseBranch: null,
-  baseCommit: null,
   heartbeatSeconds: null,
   status: "running",
   claimedBy: "worker-1",
   claimedAt: "2026-01-02T00:00:01.000Z",
   lastHeartbeatAt: null,
   leaseExpiresAt: "2026-01-02T00:00:31.000Z",
-  executionTimeoutSeconds: null,
-  executionDeadlineAt: null,
-  startedAt: "2026-01-02T00:00:02.000Z",
   completedAt: null,
-  resultJson: null,
   errorJson: null,
   workBranch: null,
   createdFromBranch: null,
-  sessionRestored: null,
-  createdAt: "2026-01-02T00:00:00.000Z",
-} as const;
+});
 
 type Calls = { listQuery?: unknown; refs: string[] };
 
@@ -67,9 +61,8 @@ function fakeDependencies(calls: Calls): TaskReadDependencies {
         calls.listQuery = query;
         return ok({
           tasks: [
-            {
+            makeTaskSummary({
               id: TASK_ID,
-              kind: "agent",
               name: null,
               status: "running",
               createdAt: "2026-01-02T00:00:00.000Z",
@@ -80,40 +73,32 @@ function fakeDependencies(calls: Calls): TaskReadDependencies {
               source,
               pipelineRunId: null,
               nodeId: null,
-              startedBy: { kind: "system" },
-              scheduledFor: null,
-            },
+            }),
           ],
           nextCursor: null,
           counts: { running: 1 },
         });
       },
       getTask: () =>
-        ok({
-          id: TASK_ID,
-          projectId: PROJECT_ID,
-          workItemId: WORK_ITEM_ID,
-          kind: "agent",
-          name: null,
-          taskExecutionConfigId: null,
-          inputJson: null,
-          maxTurns: null,
-          status: "running",
-          resultJson: null,
-          errorJson: null,
-          previousTaskId: null,
-          createdAt: "2026-01-02T00:00:00.000Z",
-          updatedAt: "2026-01-02T00:00:00.000Z",
-          workItem,
-          source,
-          pipelineRunId: null,
-          nodeId: null,
-          startedBy: { kind: "system" },
-          scheduledFor: null,
-          waitingOn: [],
-          conversationId: null,
-          grants: [{ resource: "workItem", action: "read", scope: "self" }],
-        }),
+        ok(
+          makeTaskDetail({
+            id: TASK_ID,
+            projectId: PROJECT_ID,
+            workItemId: WORK_ITEM_ID,
+            stepDefinitionId: null,
+            name: null,
+            inputJson: null,
+            maxTurns: null,
+            status: "running",
+            errorJson: null,
+            createdAt: "2026-01-02T00:00:00.000Z",
+            updatedAt: "2026-01-02T00:00:00.000Z",
+            workItem,
+            source,
+            pipelineRunId: null,
+            nodeId: null,
+          }),
+        ),
       getTaskRuns: () => ok([taskRun]),
       listTaskGrantRequests: () => ok([]),
     },

@@ -8,6 +8,8 @@ import {
   WORK_ITEM_ID,
   makeTaskSummary,
 } from "./task-fixtures";
+import { makeDecisionWait, makeReplyWait } from "./run-fixtures";
+import { makeWorkItemListItem } from "./work-item-fixtures";
 
 const QUESTION_ID = "0196a000-0000-7000-8000-0000000000f1";
 const ok = <T>(data: T) => Promise.resolve({ data, error: undefined });
@@ -35,8 +37,7 @@ function fakeClient(calls: Calls): InboxReadClient {
       listProjectInboxWaits: () =>
         ok({
           waits: [
-            {
-              kind: "reply",
+            makeReplyWait({
               pipelineExecutionId: PIPELINE_RUN_ID,
               visitId: "visit-1",
               nodeId: "build",
@@ -46,9 +47,8 @@ function fakeClient(calls: Calls): InboxReadClient {
               questionId: QUESTION_ID,
               commentId: "comment-1",
               body: "Which branch should I use?\nmain or dev",
-            },
-            {
-              kind: "decision",
+            }),
+            makeDecisionWait({
               pipelineExecutionId: PIPELINE_RUN_ID,
               visitId: "visit-2",
               nodeId: "approve",
@@ -60,7 +60,7 @@ function fakeClient(calls: Calls): InboxReadClient {
                 { key: "ship", label: "Ship", body: "optional" },
                 { key: "stop", label: "Stop", body: "required" },
               ],
-            },
+            }),
           ],
           workItems: [],
         }),
@@ -89,8 +89,10 @@ function fakeClient(calls: Calls): InboxReadClient {
       listProjectWorkItems: ({ query }) => {
         calls.workItemQuery = query;
         return ok({
-          items: [{ ...workItem, awaitingApprovalCount: 2 }],
-          pagination: { total: 1 },
+          items: [
+            makeWorkItemListItem({ ...workItem, awaitingApprovalCount: 2 }),
+          ],
+          pagination: { page: 1, pageSize: 20, total: 1 },
         });
       },
     },
@@ -184,21 +186,19 @@ describe("inbox", () => {
     client.inbox.listProjectInboxWaits = () =>
       ok({
         waits: [
-          {
+          makeReplyWait({
             ...bare,
-            kind: "reply",
             visitId: "visit-1",
             questionId: QUESTION_ID,
             commentId: null,
             body: "Which branch?",
-          },
-          {
+          }),
+          makeDecisionWait({
             ...bare,
-            kind: "decision",
             visitId: "visit-2",
             title: null,
             actions: [{ key: "ship", label: "Ship", body: "optional" }],
-          },
+          }),
         ],
         workItems: [],
       });
@@ -225,7 +225,7 @@ describe("inbox", () => {
     client.tasks.listProjectTasks = () =>
       ok({ tasks: [], nextCursor: null, counts: {} });
     client.projects.listProjectWorkItems = () =>
-      ok({ items: [], pagination: { total: 0 } });
+      ok({ items: [], pagination: { page: 1, pageSize: 20, total: 0 } });
     client.userNotifications.listUserNotifications = () => ok([]);
     const gathered = await gatherInbox({
       client,

@@ -5,6 +5,12 @@ import type {
   RunActionClient,
   RunWithVisits,
 } from "@scarn/shared-core";
+import {
+  makePipelineVersion,
+  makePipelineVersionRow,
+  makeRunDetail,
+  makeRunVisit,
+} from "@scarn/shared-core/testing";
 import { createRunsCommand } from "../src/commands/runs";
 import { CliError } from "../src/lib/cli-error";
 import {
@@ -53,27 +59,21 @@ const PREVIEW: OverrulePreview = {
 type Taken = { kind: "route" | "otherwise"; index: number }[];
 
 function makeRun(taken: Taken): RunWithVisits {
-  return {
+  return makeRunDetail({
     id: RUN_ID,
     workItemId: "0196a000-0000-7000-8000-0000000000aa",
     workItemTitle: "Fix login",
     pipelineDefinitionId: "pd-1",
     pipelineDefinitionVersionId: "pdv-1",
-    status: "succeeded",
     visits: [
-      {
+      makeRunVisit({
         id: "v-check",
         nodeId: "check",
-        nodeKind: "step",
-        status: "succeeded",
         routing: { checked: [], taken },
-        tasks: [],
-        questions: [],
         createdAt: "2026-01-01T00:00:00.000Z",
-        completedAt: null,
-      },
+      }),
     ],
-  };
+  });
 }
 
 type Refusal = { code: string; detail: string; meta: Record<string, unknown> };
@@ -106,30 +106,27 @@ function setup(
       getPipelineDefinition: () => Promise.reject(new Error("unused")),
       listPipelineDefinitionVersions: () =>
         ok([
-          {
+          makePipelineVersionRow({
             id: "pdv-1",
             pipelineDefinitionId: "pd-1",
             version: 3,
-            schemaVersion: 1,
             contentHash: "h",
-            createdAt: "2026-01-01T00:00:00.000Z",
-          },
+          }),
         ]),
       getPipelineDefinitionVersion: () =>
-        ok({
-          id: "pdv-1",
-          pipelineDefinitionId: "pd-1",
-          version: 3,
-          schemaVersion: 1,
-          contentHash: "h",
-          definition: {
-            nodes: {
-              check: { kind: "step", step: "check", next: options.next },
+        ok(
+          makePipelineVersion({
+            id: "pdv-1",
+            pipelineDefinitionId: "pd-1",
+            version: 3,
+            contentHash: "h",
+            definition: {
+              nodes: {
+                check: { kind: "step", step: "check", next: options.next },
+              },
             },
-          },
-          steps: [],
-          createdAt: "2026-01-01T00:00:00.000Z",
-        }),
+          }),
+        ),
     },
   };
   const command = createRunsCommand(unusedReads, {

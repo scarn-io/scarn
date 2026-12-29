@@ -14,9 +14,10 @@ import type {
   OverrulePreview,
   RouteOverrule,
   RouteSelector,
+  VisitRouting,
   VisitTransition,
 } from "./lib/route-api-types";
-import type { RunWithVisits } from "./lib/run-api-types";
+import type { RunVisit, RunWithVisits } from "./lib/run-api-types";
 import { loadRun, resolveTarget, type TargetVisit } from "./run-actions";
 
 /**
@@ -124,8 +125,9 @@ export async function loadRouteContext(
     );
   }
   const next = await pinnedNext(options, run, visit.nodeId);
-  const taken = visit.routing?.taken ?? null;
-  const checked = visit.routing?.checked ?? [];
+  const routing = visitRouting(visit);
+  const taken = routing?.taken ?? null;
+  const checked = routing?.checked ?? [];
   return {
     run,
     target: {
@@ -148,8 +150,19 @@ export async function loadRouteContext(
           : undefined,
     })),
     taken,
-    overrules: visit.routing?.overrules ?? [],
+    overrules: routing?.overrules ?? [],
   };
+}
+
+/**
+ * A visit's `routing` as the engine records it. The API declares the column
+ * as any JSON object; every `VisitRouting` field is optional, so this is the
+ * one place the narrower shape is read into.
+ */
+export function visitRouting(
+  visit: Pick<RunVisit, "routing">,
+): VisitRouting | null {
+  return visit.routing;
 }
 
 /** How `--to`, `--label`, `--otherwise`, `--add` and `--remove` name a route. */

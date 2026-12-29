@@ -1,18 +1,9 @@
+import type { ResponseOf } from "./api-responses";
+
 /**
- * Local, correctly-nullable mirrors of the wire shapes this package reads
- * off `@scarn/sdk`'s generated `ScarnClient` responses.
- *
- * Why not import the generated response types (`GetApi...Responses[200]`)
- * directly from `@scarn/sdk`: `@hey-api/openapi-ts` encodes every
- * nullable field as `T | unknown`, which TypeScript collapses to plain
- * `unknown` (`unknown` absorbs any union member) — e.g. the generated
- * `workBranch` field types as `unknown`, not `string | null`. That makes
- * the generated types unusable for the formatting logic in this package,
- * which needs real nullability to render "—" vs a value. These types
- * intentionally mirror the zod contracts in `packages/core` (which this
- * package does not depend on — see `packages/worker`'s package.json for
- * the same precedent of talking to the API purely through `@scarn/sdk`
- * without a `@scarn/core` dependency) rather than the generated ones.
+ * The log and artifact response bodies this package reads, taken from the
+ * generated `ScarnClient` (see `./api-responses.ts`), plus the API's error
+ * body and the conversation events a `conversation` log line carries.
  */
 
 export type ApiErrorBody = {
@@ -24,65 +15,43 @@ export type ApiErrorBody = {
   meta?: Record<string, unknown>;
 };
 
-export type TaskStatus =
-  | "pending"
-  | "queued"
-  | "running"
-  | "succeeded"
-  | "failed"
-  | "timeout"
-  | "abandoned"
-  | "cancelled"
-  | "skipped"
-  | "yielded";
+/** `GET /task-runs/{id}/logs`. */
+export type ReadTaskLogsResult = ResponseOf<"taskRuns", "readTaskLogs">;
 
-export type TaskResult = {
-  id: string;
-  status: "succeeded" | "failed";
-  resultJson: unknown;
-  errorJson: unknown;
-};
+export type LogLine = ReadTaskLogsResult["lines"][number];
 
-export type Task = {
-  id: string;
-  status: TaskStatus;
-  startedAt: string | null;
-  completedAt: string | null;
-  result: TaskResult | null;
-};
+export type TaskLogStream = LogLine["stream"];
+
+export type LogLevel = LogLine["level"];
 
 export const taskLogStreamValues = [
   "worker",
   "ai-server",
   "conversation",
-] as const;
-export type TaskLogStream = (typeof taskLogStreamValues)[number];
+] as const satisfies readonly TaskLogStream[];
 
-export type LogLevel = "debug" | "info" | "warn" | "error";
+const listsEveryStream: Exclude<
+  TaskLogStream,
+  (typeof taskLogStreamValues)[number]
+> extends never
+  ? true
+  : false = true;
+void listsEveryStream;
 
-export type LogLine = {
-  seq: number;
-  stream: TaskLogStream;
-  ts: string;
-  content: string;
-  level: LogLevel;
-};
+/** `GET /task-runs/{id}/logs/archive`. */
+export type TaskLogArchive = ResponseOf<"taskRuns", "getTaskLogArchive">;
 
-export type ReadTaskLogsResult = {
-  lines: LogLine[];
-  nextOffset: number;
-  complete: boolean;
-};
-
-export type TaskLogArchive = {
-  url: string | null;
-  sizeBytes: number;
-};
+/** `GET /task-runs/{id}/artifacts/{artifactId}/download-url`. */
+export type ArtifactDownloadUrl = ResponseOf<
+  "taskRuns",
+  "getArtifactDownloadUrl"
+>;
 
 export type ConversationRole = "user" | "assistant";
 export type ConversationToolStatus =
   "pending" | "running" | "completed" | "error";
 
+/** One event of a `conversation` log line's JSON content. */
 export type ConversationEvent =
   | {
       kind: "message";
@@ -117,20 +86,3 @@ export type ConversationEvent =
       tokens: { input: number; output: number; reasoning: number };
     }
   | { kind: "session-error"; message: string };
-
-export type ArtifactKind = "generic" | "playwright-trace" | "video" | "image";
-
-export type Artifact = {
-  id: string;
-  relativeStorePath: string;
-  sizeBytes: number | null;
-  contentType: string | null;
-  kind: ArtifactKind;
-};
-
-export type ArtifactDownloadUrl = {
-  url: string | null;
-  sizeBytes: number;
-  contentType: string | null;
-  relativeStorePath: string;
-};

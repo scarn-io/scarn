@@ -5,6 +5,7 @@ import path from "node:path";
 import yargs from "yargs/yargs";
 import type { CommandModule } from "yargs";
 import type { LogLine, TaskRunDebugClient } from "@scarn/shared-core";
+import { makeArtifact, makeTaskRun } from "@scarn/shared-core/testing";
 import { createArtifactsCommand } from "../src/commands/artifacts";
 import { createLogsCommand } from "../src/commands/logs";
 import {
@@ -32,34 +33,25 @@ const notFound = () =>
     error: { status: 404, detail: "not found" },
   });
 
-const taskRun = {
+const taskRun = makeTaskRun({
   id: TASK_RUN_ID,
   taskId: TASK_ID,
-  turn: 1,
   attempt: 2,
   workItemId: null,
   name: null,
-  kind: "agent",
-  previousTaskRunId: null,
   baseBranch: null,
-  baseCommit: null,
   heartbeatSeconds: null,
   status: "running",
   claimedBy: null,
   claimedAt: null,
   lastHeartbeatAt: null,
   leaseExpiresAt: null,
-  executionTimeoutSeconds: null,
-  executionDeadlineAt: null,
   startedAt: null,
   completedAt: null,
-  resultJson: null,
   errorJson: null,
   workBranch: null,
   createdFromBranch: null,
-  sessionRestored: null,
-  createdAt: "2026-01-02T00:00:00.000Z",
-} as const;
+});
 
 const logLine = (seq: number, content: string): LogLine => ({
   seq,
@@ -101,14 +93,14 @@ function fakeDependencies(calls: Calls): TaskRunDebugDependencies {
       getTaskLogArchive: () => ok({ url: null, sizeBytes: 0 }),
       listTaskArtifacts: () =>
         ok([
-          {
+          makeArtifact({
             id: ARTIFACT_ID,
             relativeStorePath: "shots/home.png",
             sizeBytes: 3,
             contentType: "image/png",
             kind: "image",
             createdAt: "2026-01-02T00:01:00.000Z",
-          },
+          }),
         ]),
       listTaskArtifactFailures: () => ok([]),
       getArtifactDownloadUrl: () =>

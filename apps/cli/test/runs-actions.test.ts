@@ -1,5 +1,15 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import type { RunActionClient, RunWithVisits } from "@scarn/shared-core";
+import type {
+  RunActionClient,
+  RunVisit,
+  RunWithVisits,
+} from "@scarn/shared-core";
+import {
+  makePipelineDefinition,
+  makeRunDetail,
+  makeRunVisit,
+  makeSentVisitMessage,
+} from "@scarn/shared-core/testing";
 import { createRunsCommand } from "../src/commands/runs";
 import { CliError } from "../src/lib/cli-error";
 import {
@@ -19,26 +29,17 @@ const RUN_ID = "0196a000-0000-7000-8000-0000000000bb";
 const visit = (
   id: string,
   nodeId: string,
-  status: string,
+  status: RunVisit["status"],
   createdAt: string,
-) => ({
-  id,
-  nodeId,
-  nodeKind: "step" as const,
-  status,
-  routing: null,
-  tasks: [],
-  questions: [],
-  createdAt,
-  completedAt: null,
-});
+) => makeRunVisit({ id, nodeId, status, createdAt });
 
-const baseRun: RunWithVisits = {
+const baseRun: RunWithVisits = makeRunDetail({
   id: RUN_ID,
   workItemId: "0196a000-0000-7000-8000-0000000000aa",
   workItemTitle: "Fix login",
   pipelineDefinitionId: "0196a000-0000-7000-8000-0000000000d1",
   pipelineDefinitionVersionId: "0196a000-0000-7000-8000-0000000000d2",
+  runStatus: "failed",
   status: "failed",
   visits: [
     visit("v-build-1", "build", "failed", "2026-01-01T00:00:00.000Z"),
@@ -46,7 +47,7 @@ const baseRun: RunWithVisits = {
     visit("v-lint-1", "lint", "failed", "2026-01-03T00:00:00.000Z"),
     visit("v-test-1", "test", "succeeded", "2026-01-04T00:00:00.000Z"),
   ],
-};
+});
 
 type Calls = {
   reruns: string[];
@@ -74,15 +75,13 @@ function setup(io: FakeIo, overrides: Overrides = {}) {
       },
       sendVisitMessage: ({ path, body }) => {
         calls.messages.push({ visitId: path.visitId, body: body.body });
-        return ok({
-          message: {
+        return ok(
+          makeSentVisitMessage({
             id: "msg-1",
-            taskId: "task-9",
+            taskRunId: "task-run-9",
             body: body.body,
-            createdAt: "2026-02-01T00:00:00.000Z",
-          },
-          updatedAt: "2026-02-01T00:00:00.000Z",
-        });
+          }),
+        );
       },
       cancelPipelineExecution: ({ path }) => {
         calls.cancels.push(path.pipelineExecutionId);
@@ -103,12 +102,13 @@ function setup(io: FakeIo, overrides: Overrides = {}) {
     },
     pipelineDefinitions: {
       getPipelineDefinition: ({ path }) =>
-        ok({
-          id: path.pipelineDefinitionId,
-          key: "nightly",
-          name: "Nightly sweep",
-          archivedAt: null,
-        }),
+        ok(
+          makePipelineDefinition({
+            id: path.pipelineDefinitionId,
+            key: "nightly",
+            name: "Nightly sweep",
+          }),
+        ),
       listPipelineDefinitionVersions: () =>
         Promise.reject(new Error("pipeline reads are not under test")),
       getPipelineDefinitionVersion: () =>
@@ -261,9 +261,8 @@ describe("scarn runs message", () => {
     expect(calls.messages).toEqual([
       { visitId: "v-build-1", body: "Try again with the cache cleared." },
     ]);
-    expect(stdout).toContain("New Task: task-9");
+    expect(stdout).toContain("Sent message msg-1");
     expect(stdout).toContain(`→ scarn runs thread ${RUN_ID} --step build`);
-    expect(stdout).toContain("→ scarn tasks view task-9");
   });
 
   test("--body @file and --body - read the file and stdin", async () => {

@@ -1,134 +1,68 @@
-import type { VisitRouting } from "./route-api-types";
+import type { ResponseItemOf, ResponseOf } from "./api-responses";
 
 /**
- * Minimal, nullable-correct mirrors of the pipeline-run response bodies
- * the `runs list` / `runs thread` commands read (see
- * `./api-types.ts` for why this package does not import the generated
- * types). Only the fields the formatters use are typed; `--json` prints the
- * whole body as received.
+ * The pipeline-run response bodies the `runs` commands read, taken from the
+ * generated `ScarnClient` (see `./api-responses.ts`).
  */
 
-export type RunDisplayStatus =
-  "queued" | "running" | "waiting" | "succeeded" | "failed" | "cancelled";
+/** `GET /pipeline-executions`. */
+export type RunListPage = ResponseOf<
+  "pipelineExecutions",
+  "listPipelineExecutions"
+>;
 
-export const RUN_DISPLAY_STATUSES: readonly RunDisplayStatus[] = [
+/** One row of `GET /pipeline-executions`. */
+export type RunListItem = RunListPage["items"][number];
+
+export type RunDisplayStatus = RunListItem["status"];
+
+export const RUN_DISPLAY_STATUSES = [
   "queued",
   "running",
   "waiting",
   "succeeded",
   "failed",
   "cancelled",
-];
+] as const satisfies readonly RunDisplayStatus[];
 
-export type RunError = { name: string; message: string };
+const listsEveryStatus: Exclude<
+  RunDisplayStatus,
+  (typeof RUN_DISPLAY_STATUSES)[number]
+> extends never
+  ? true
+  : false = true;
+void listsEveryStatus;
 
-/** One row of `GET /pipeline-executions`. */
-export type RunListItem = {
-  id: string;
-  /** Null for a run with no work item. */
-  workItemId: string | null;
-  workItemTitle: string | null;
-  pipelineDefinitionId: string;
-  status: RunDisplayStatus;
-  waitingFor: "decision" | "reply" | null;
-  error: RunError | null;
-  startedAt: string | null;
-  completedAt: string | null;
-  createdAt: string;
-  openNodeIds: string[];
-};
+export type RunError = NonNullable<RunListItem["error"]>;
 
-export type RunListPage = {
-  items: RunListItem[];
-  pagination: { page: number; pageSize: number; total: number };
-};
+/** `GET /pipeline-executions/{id}` as `runs get` shows it. */
+export type RunDetail = ResponseOf<
+  "pipelineExecutions",
+  "getPipelineExecution"
+>;
+
+/** The run bodies the run actions return: the run with its visits. */
+export type RunWithVisits = RunDetail;
+
+/**
+ * One visit of a run. The API declares its `routing` as any JSON object;
+ * `visitRouting` in `../run-route.ts` reads it as a `VisitRouting`.
+ */
+export type RunVisit = RunDetail["visits"][number];
 
 /** One run of a visit's Task. */
-export type RunVisitTask = {
-  taskId: string;
-  attemptNumber: number;
-  status: string;
-};
+export type RunVisitTask = RunVisit["tasks"][number];
 
 /** A question a wait visit asked; `commentId` is null on a run with no work item. */
-export type RunVisitQuestion = {
-  questionId: string;
-  commentId: string | null;
-  status: "open" | "answered" | "not_needed";
-  body: string;
-  answerBody: string | null;
-};
-
-/** One visit of `GET /pipeline-executions/{id}`'s `visits`. */
-export type RunVisit = {
-  id: string;
-  nodeId: string;
-  nodeKind: "step" | "wait" | "succeed" | "fail";
-  status: string;
-  /** The conditions checked and routes taken; null until the visit routes. */
-  routing: VisitRouting | null;
-  tasks: RunVisitTask[];
-  questions: RunVisitQuestion[];
-  createdAt: string;
-  completedAt: string | null;
-};
-
-/** `GET /pipeline-executions/{id}`, visits only. */
-export type RunWithVisits = {
-  id: string;
-  /** Null for a run with no work item. */
-  workItemId: string | null;
-  workItemTitle: string | null;
-  pipelineDefinitionId: string;
-  /** The published version the run pinned. */
-  pipelineDefinitionVersionId: string;
-  status: RunDisplayStatus;
-  visits: RunVisit[];
-};
-
-/** `GET /pipeline-executions/{id}` as `runs get` shows it: the run without its lanes. */
-export type RunDetail = RunWithVisits & {
-  projectId: string;
-  waitingFor: "decision" | "reply" | null;
-  endNodeId: string | null;
-  error: RunError | null;
-  startedAt: string | null;
-  completedAt: string | null;
-  createdAt: string;
-  input: Record<string, unknown>;
-  /** The args of the succeed node the run ended at; null otherwise. */
-  output: Record<string, unknown> | null;
-};
-
-export type VisitThreadMessage = {
-  id: string;
-  taskId: string;
-  authorUserId: string;
-  body: string;
-  quoteText: string | null;
-  createdAt: string;
-};
-
-export type VisitThreadRun = {
-  taskRunId: string;
-  previousTaskRunId: string | null;
-  status: string;
-  createdAt: string;
-  messages: VisitThreadMessage[];
-  sessionRestored: boolean | null;
-};
+export type RunVisitQuestion = RunVisit["questions"][number];
 
 /** `GET /pipeline-executions/{id}/visits/{visitId}/thread`. */
-export type VisitThread = {
-  visitId: string;
-  nodeId: string;
-  runs: VisitThreadRun[];
-};
+export type VisitThread = ResponseOf<"pipelineExecutions", "getVisitThread">;
+
+export type VisitThreadRun = VisitThread["runs"][number];
 
 /** One row of `GET /projects/{id}/pipeline-definitions`. */
-export type PipelineDefinitionSummary = {
-  id: string;
-  key: string;
-  name: string;
-  archivedAt: string | null;
-};
+export type PipelineDefinitionSummary = ResponseItemOf<
+  "pipelineDefinitions",
+  "listPipelineDefinitions"
+>;

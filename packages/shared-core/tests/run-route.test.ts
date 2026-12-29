@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { RunActionClient } from "../src/lib/action-clients";
 import { ActionError } from "../src/lib/action-error";
-import type { RunWithVisits } from "../src/lib/run-api-types";
 import {
   formatOverrulePreview,
   formatRouteContext,
@@ -14,6 +13,12 @@ import {
   RouteRefusal,
   type RouteContext,
 } from "../src/run-route";
+import {
+  makePipelineVersion,
+  makePipelineVersionRow,
+  makeRunDetail,
+  makeRunVisit,
+} from "./run-fixtures";
 
 async function rejection(promise: Promise<unknown>): Promise<Error> {
   try {
@@ -63,19 +68,16 @@ const allNext = {
 };
 
 function makeRun(taken: { kind: "route" | "otherwise"; index: number }[]) {
-  return {
+  return makeRunDetail({
     id: "run-1",
     workItemId: "wi-1",
     workItemTitle: "Fix login",
     pipelineDefinitionId: "pd-1",
     pipelineDefinitionVersionId: "pdv-2",
-    status: "succeeded",
     visits: [
-      {
+      makeRunVisit({
         id: "v-check",
         nodeId: "check",
-        nodeKind: "step",
-        status: "succeeded",
         routing: {
           checked: [
             {
@@ -92,13 +94,10 @@ function makeRun(taken: { kind: "route" | "otherwise"; index: number }[]) {
           ],
           taken,
         },
-        tasks: [],
-        questions: [],
         createdAt: "2026-01-01",
-        completedAt: null,
-      },
+      }),
     ],
-  } satisfies RunWithVisits;
+  });
 }
 
 function client(
@@ -121,35 +120,30 @@ function client(
       getPipelineDefinition: () => Promise.reject(new Error("unused")),
       listPipelineDefinitionVersions: () =>
         ok([
-          {
+          makePipelineVersionRow({
             id: "pdv-1",
             pipelineDefinitionId: "pd-1",
             version: 1,
-            schemaVersion: 1,
             contentHash: "a",
-            createdAt: "x",
-          },
-          {
+          }),
+          makePipelineVersionRow({
             id: "pdv-2",
             pipelineDefinitionId: "pd-1",
             version: 2,
-            schemaVersion: 1,
             contentHash: "b",
-            createdAt: "x",
-          },
+          }),
         ]),
       getPipelineDefinitionVersion: ({ path }) =>
         path.version === 2
-          ? ok({
-              id: "pdv-2",
-              pipelineDefinitionId: "pd-1",
-              version: 2,
-              schemaVersion: 1,
-              contentHash: "b",
-              definition: document(next),
-              steps: [],
-              createdAt: "x",
-            })
+          ? ok(
+              makePipelineVersion({
+                id: "pdv-2",
+                pipelineDefinitionId: "pd-1",
+                version: 2,
+                contentHash: "b",
+                definition: document(next),
+              }),
+            )
           : Promise.reject(new Error("wrong version")),
     },
   };

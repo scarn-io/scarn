@@ -1,148 +1,61 @@
+import type { ResponseItemOf, ResponseOf } from "./api-responses";
+
 /**
- * Correctly-nullable mirrors of the work-item read responses the CLI's
- * `work-items` commands render. Same rationale as `./api-types.ts`: the
- * generated `@scarn/sdk` types collapse every nullable field to `unknown`.
- * Only the fields the formatters read are declared; `--json` prints the raw
- * body, so nothing is lost by the narrowing.
+ * The work-item response bodies the `work-items` commands render, taken from
+ * the generated `ScarnClient` (see `./api-responses.ts`).
  */
 
-export type WorkItemPlatform =
-  "jira" | "github" | "bitbucket" | "linear" | "scarn" | "custom";
+/** `GET /work-items/{id}`. */
+export type WorkItemDetail = ResponseOf<"workItems", "getWorkItem">;
 
-export type WorkItemDetail = {
-  id: string;
-  projectId: string;
-  platform: WorkItemPlatform;
-  platformKey: string;
-  url?: string | null;
-  title: string;
-  description: string;
-  fields: Record<string, unknown> | null;
-  labels: string[];
-  createdByUsername: string | null;
-  assigneeUserId: string | null;
-  parentWorkItemId: string | null;
-  state: "open" | "closed";
-  closeReason: "completed" | "out_of_scope" | "superseded" | null;
-  resolution: string | null;
-  closedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
+export type WorkItemPlatform = WorkItemDetail["platform"];
 
-export type WorkItemAssignee = {
-  userId: string;
-  username: string | null;
-};
+/** `GET /projects/{id}/work-items`. */
+export type WorkItemListPage = ResponseOf<"projects", "listProjectWorkItems">;
 
-export type WorkItemListItem = WorkItemDetail & {
-  latestExecutionStatus: string | null;
-  assignee: WorkItemAssignee | null;
-};
+export type WorkItemListItem = WorkItemListPage["items"][number];
 
-export type WorkItemListPage = {
-  items: WorkItemListItem[];
-  pagination: { page: number; pageSize: number; total: number };
-};
+export type WorkItemAssignee = NonNullable<WorkItemListItem["assignee"]>;
 
-export type ProjectTaskStatus =
-  | "waiting_for_concurrency_slot"
-  | "waiting_for_work"
-  | "waiting_for_turn"
-  | "queued"
-  | "running"
-  | "waiting_for_person"
-  | "succeeded"
-  | "failed"
-  | "cancelled";
+/** `GET /work-items/{id}/children`. */
+export type WorkItemChild = ResponseItemOf<"workItems", "listWorkItemChildren">;
 
-export type WorkItemChild = WorkItemDetail & {
-  status: "needs_person" | "running" | "ready" | "blocked" | "closed";
-  assignee: WorkItemAssignee | null;
-};
+/** `GET /work-item-blocks?workItemId=`. */
+export type WorkItemBlocks = ResponseOf<"workItemBlocks", "listWorkItemBlocks">;
 
-export type WorkItemBlock = {
-  id: string;
-  blockedWorkItemId: string;
-  blockingWorkItemId: string;
-  createdAt: string;
-};
+export type WorkItemBlock = WorkItemBlocks["blockedBy"][number];
 
-export type WorkItemBlocks = {
-  blockedBy: WorkItemBlock[];
-  blocking: WorkItemBlock[];
-};
+export type WorkItemQuestion = ResponseItemOf<
+  "workItems",
+  "listWorkItemQuestions"
+>;
 
-export type WorkItemQuestion = {
-  questionId: string;
-  status: "open" | "answered" | "not_needed";
-  pipelineExecutionId: string;
-  body: string;
-  askedAt: string;
-  waitingOn: { userId: string; username: string | null }[];
-};
+/** `GET /pipeline-executions?workItemId=`. */
+export type WorkItemRunPage = ResponseOf<
+  "pipelineExecutions",
+  "listPipelineExecutions"
+>;
 
-export type WorkItemRunListItem = {
-  id: string;
-  pipelineDefinitionId: string;
-  status:
-    "queued" | "running" | "waiting" | "succeeded" | "failed" | "cancelled";
-  waitingFor: "decision" | "reply" | null;
-  startedAt: string | null;
-  completedAt: string | null;
-  createdAt: string;
-};
+export type WorkItemRunListItem = WorkItemRunPage["items"][number];
 
-export type WorkItemRunPage = {
-  items: WorkItemRunListItem[];
-  pagination: { page: number; pageSize: number; total: number };
-};
+/** `GET /projects/{id}/tasks?workItemId=`. */
+export type ProjectTaskPage = ResponseOf<"tasks", "listProjectTasks">;
 
-export type ProjectTaskListItem = {
-  id: string;
-  kind: "agent" | "code" | "mcp_tool";
-  name: string | null;
-  status: ProjectTaskStatus;
-  createdAt: string;
-  pipelineRun: { name: string; number: number } | null;
-  pipelineRunId: string | null;
-  latest: { kind: "error" | "message" | "log"; text: string } | null;
-};
+export type ProjectTaskListItem = ProjectTaskPage["tasks"][number];
 
-export type ProjectTaskPage = {
-  tasks: ProjectTaskListItem[];
-  nextCursor: string | null;
-};
+export type ProjectTaskStatus = ProjectTaskListItem["status"];
 
-export type WorkItemComment = {
-  id: string;
-  authorKind: "user" | "agent";
-  authorName: string | null;
-  authorUsername: string | null;
-  authoredByTaskId: string | null;
-  parentCommentId: string | null;
-  externalCommentUrl: string | null;
-  body: string;
-  isPinned: boolean;
-  createdAt: string;
-};
+export type WorkItemComment = ResponseItemOf<
+  "workItemComments",
+  "listWorkItemComments"
+>;
 
-export type WorkItemCommentDraft = {
-  notification: {
-    id: string;
-    pipelineExecutionId: string | null;
-    taskId: string | null;
-    title: string;
-    body: string;
-    status: string;
-    createdAt: string;
-  };
-  lastError: string | null;
-};
+export type WorkItemCommentDraft = ResponseItemOf<
+  "workItemCommentDrafts",
+  "listPendingCommentDrafts"
+>;
 
-export type WorkItemActivityEntry = {
-  id: string;
-  kind: string;
-  message: string;
-  createdAt: string;
-};
+export type WorkItemActivityEntry = ResponseItemOf<
+  "workItems",
+  "listWorkItemActivity"
+>;

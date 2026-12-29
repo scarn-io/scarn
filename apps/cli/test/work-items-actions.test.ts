@@ -4,6 +4,7 @@ import type {
   WorkItemComment,
   WorkItemQuestion,
 } from "@scarn/shared-core";
+import { makeComment, makeQuestion } from "@scarn/shared-core/testing";
 import { createWorkItemsCommand } from "../src/commands/work-items";
 import type { CliError } from "../src/lib/cli-error";
 import {
@@ -23,30 +24,25 @@ const PROJECT_ID = "0196a000-0000-7000-8000-000000000001";
 const RUN_ID = "0196a000-0000-7000-8000-0000000000bb";
 const REF = "acme/app#7";
 
-const comment = (id: string, body: string): WorkItemComment => ({
-  id,
-  authorKind: "user",
-  authorName: null,
-  authorUsername: "ada",
-  authoredByTaskId: null,
-  parentCommentId: null,
-  externalCommentUrl: null,
-  body,
-  isPinned: false,
-  createdAt: "2026-01-02T00:00:00.000Z",
-});
+const comment = (id: string, body: string): WorkItemComment =>
+  makeComment({
+    id,
+    authorName: null,
+    body,
+    createdAt: "2026-01-02T00:00:00.000Z",
+  });
 
 const question = (
   questionId: string,
   status: WorkItemQuestion["status"],
-): WorkItemQuestion => ({
-  questionId,
-  status,
-  pipelineExecutionId: RUN_ID,
-  body: "Which database?",
-  askedAt: "2026-01-01T00:00:00.000Z",
-  waitingOn: [],
-});
+): WorkItemQuestion =>
+  makeQuestion({
+    questionId,
+    status,
+    pipelineExecutionId: RUN_ID,
+    body: "Which database?",
+    askedAt: "2026-01-01T00:00:00.000Z",
+  });
 
 type Calls = { refs: string[]; comments: unknown[]; answers: unknown[] };
 

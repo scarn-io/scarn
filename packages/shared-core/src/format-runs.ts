@@ -140,16 +140,6 @@ export function formatVisitThread(gathered: GatheredVisitThread): string {
       "",
       `Run ${String(index + 1)}  ${looseStatusGlyph(run.status)} ${run.status}  ${run.taskRunId}  ${run.createdAt}${restored}`,
     );
-    if (run.messages.length === 0) {
-      lines.push("  (no messages)");
-    }
-    for (const message of run.messages) {
-      lines.push(`  ${message.createdAt}  from ${message.authorUserId}`);
-      if (message.quoteText !== null) {
-        lines.push(...indent(message.quoteText, "    > "));
-      }
-      lines.push(...indent(message.body, "    "));
-    }
   });
   const latestRun = thread.runs.at(-1);
   const latestTask = visit.tasks.at(-1);

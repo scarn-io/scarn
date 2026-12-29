@@ -1,6 +1,6 @@
 import type { JsonValue } from "./pipelines/document";
 import type { ConditionRecord } from "./pipelines/conditions/evaluate";
-import type { OverrulePreview, VisitTransition } from "./lib/route-api-types";
+import type { OverrulePreview } from "./lib/route-api-types";
 import {
   describeRouteOption,
   type RouteContext,
@@ -54,7 +54,7 @@ function optionLine(option: RouteOption): string {
 /** `routes[1] "fix" → fix, otherwise → done`, or `(path ended)`. */
 export const describeTransitions = (
   context: RouteContext,
-  transitions: readonly VisitTransition[],
+  transitions: readonly { kind: string; index: number }[],
 ): string =>
   transitions.length === 0
     ? "(path ended)"

@@ -2,6 +2,13 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import yargs from "yargs/yargs";
 import type { WorkItemDetail, WorkItemReadClient } from "@scarn/shared-core";
 import {
+  makeActivityEntry,
+  makeComment,
+  makeRunListItem,
+  makeWorkItemDetail,
+  makeWorkItemListItem,
+} from "@scarn/shared-core/testing";
+import {
   createWorkItemsCommand,
   type WorkItemsDependencies,
 } from "../src/commands/work-items";
@@ -18,39 +25,17 @@ const ok = <T>(data: T) => Promise.resolve({ data, error: undefined });
 const fail = (detail: string) =>
   Promise.resolve({ data: undefined, error: { status: 500, detail } });
 
-const workItem: WorkItemDetail = {
-  id: WORK_ITEM_ID,
-  projectId: PROJECT_ID,
-  platform: "github",
-  platformKey: "acme/app#7",
-  url: "https://github.com/acme/app/issues/7",
-  title: "Fix the flaky login test",
+const workItem: WorkItemDetail = makeWorkItemDetail({
   description: "Fails on CI.",
-  fields: null,
-  labels: ["bug"],
-  createdByUsername: "ada",
-  assigneeUserId: null,
-  parentWorkItemId: null,
-  state: "open",
-  closeReason: null,
-  resolution: null,
-  closedAt: null,
-  createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-02T00:00:00.000Z",
-};
-
-const comment = (index: number) => ({
-  id: `comment-${String(index)}`,
-  authorKind: "user" as const,
-  authorName: null,
-  authorUsername: "ada",
-  authoredByTaskId: null,
-  parentCommentId: null,
-  externalCommentUrl: null,
-  body: `Comment ${String(index)}`,
-  isPinned: false,
-  createdAt: "2026-01-02T00:00:00.000Z",
 });
+
+const comment = (index: number) =>
+  makeComment({
+    id: `comment-${String(index)}`,
+    authorName: null,
+    body: `Comment ${String(index)}`,
+    createdAt: "2026-01-02T00:00:00.000Z",
+  });
 
 type Calls = { listQuery?: unknown; resolvedRefs: string[] };
 
@@ -61,7 +46,11 @@ function fakeDependencies(calls: Calls): WorkItemsDependencies {
         calls.listQuery = query;
         return ok({
           items: [
-            { ...workItem, latestExecutionStatus: "failed", assignee: null },
+            makeWorkItemListItem({
+              ...workItem,
+              latestExecutionStatus: "failed",
+              assignee: null,
+            }),
           ],
           pagination: { page: 1, pageSize: 1, total: 1 },
         });
@@ -76,12 +65,11 @@ function fakeDependencies(calls: Calls): WorkItemsDependencies {
       listWorkItemQuestions: () => ok([]),
       listWorkItemActivity: () =>
         ok([
-          {
+          makeActivityEntry({
             id: "activity-1",
-            kind: "automation",
             message: "Attached wayfinder.",
             createdAt: "2026-01-02T00:00:00.000Z",
-          },
+          }),
         ]),
     },
     workItemBlocks: {
@@ -95,15 +83,16 @@ function fakeDependencies(calls: Calls): WorkItemsDependencies {
       listPipelineExecutions: () =>
         ok({
           items: [
-            {
+            makeRunListItem({
               id: RUN_ID,
               pipelineDefinitionId: "pipeline-def-1",
+              runStatus: "failed",
               status: "failed",
               waitingFor: null,
               startedAt: "2026-01-02T00:00:00.000Z",
               completedAt: "2026-01-02T00:10:00.000Z",
               createdAt: "2026-01-02T00:00:00.000Z",
-            },
+            }),
           ],
           pagination: { page: 1, pageSize: 5, total: 1 },
         }),

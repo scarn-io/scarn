@@ -1,38 +1,35 @@
+import type { ResponseOf } from "./api-responses";
 import type { ApiResult } from "./api-result";
 import type { PipelineVersion } from "./pipeline-api-types";
 import type { OverrulePreview, OverruleRequest } from "./route-api-types";
-import type { PipelineDefinitionSummary, RunWithVisits } from "./run-api-types";
-import type { RequestedGrant } from "../task-files";
+import type { RunWithVisits } from "./run-api-types";
 import type {
   TaskDetail,
+  TaskGrant,
   TaskGrantRequest,
   TaskRunSummary,
 } from "./task-api-types";
 import type { WorkItemComment, WorkItemQuestion } from "./work-item-api-types";
 
 /**
- * The slices of the generated `ScarnClient` the safe actions call. A real
- * client matches them at runtime but not structurally (see
- * `./api-result.ts`), so the CLI narrows it through
- * `clientView` in `apps/cli/src/lib/api-client-views.ts`.
+ * The slices of the generated `ScarnClient` the safe actions call, with the
+ * response bodies taken from it (see `./api-responses.ts`).
  */
 
 /**
  * `POST /pipeline-executions/{id}/questions/{questionId}/answer`. `commentId`
  * is the reply on the work item; null on a run with no work item.
  */
-export type AnsweredQuestion = {
-  questionId: string;
-  pipelineExecutionId: string;
-  body: string;
-  commentId: string | null;
-};
+export type AnsweredQuestion = ResponseOf<
+  "pipelineExecutions",
+  "answerQuestion"
+>;
 
 /** `POST /pipeline-executions/{id}/visits/{visitId}/messages`. */
-export type SentVisitMessage = {
-  message: { id: string; taskId: string; body: string; createdAt: string };
-  updatedAt: string;
-};
+export type SentVisitMessage = ResponseOf<
+  "pipelineExecutions",
+  "sendVisitMessage"
+>;
 
 type RunPath = { pipelineExecutionId: string };
 type VisitPath = RunPath & { visitId: string };
@@ -64,10 +61,16 @@ export type RunActionClient = {
   pipelineDefinitions: {
     getPipelineDefinition: (options: {
       path: { pipelineDefinitionId: string };
-    }) => Promise<ApiResult<PipelineDefinitionSummary>>;
+    }) => Promise<
+      ApiResult<ResponseOf<"pipelineDefinitions", "getPipelineDefinition">>
+    >;
     listPipelineDefinitionVersions: (options: {
       path: { pipelineDefinitionId: string };
-    }) => Promise<ApiResult<Omit<PipelineVersion, "definition" | "steps">[]>>;
+    }) => Promise<
+      ApiResult<
+        ResponseOf<"pipelineDefinitions", "listPipelineDefinitionVersions">
+      >
+    >;
     getPipelineDefinitionVersion: (options: {
       path: { pipelineDefinitionId: string; version: number };
     }) => Promise<ApiResult<PipelineVersion>>;
@@ -85,10 +88,10 @@ export type TaskActionClient = {
     retryTask: (options: {
       path: { taskId: string };
       body: { expectedLatestRunId: string | null };
-    }) => Promise<ApiResult<{ taskId: string; taskRunId: string | null }>>;
+    }) => Promise<ApiResult<ResponseOf<"tasks", "retryTask">>>;
     cancelTask: (options: {
       path: { taskId: string };
-    }) => Promise<ApiResult<{ taskId: string }>>;
+    }) => Promise<ApiResult<ResponseOf<"tasks", "cancelTask">>>;
   };
 };
 
@@ -100,7 +103,7 @@ export type TaskAccessClient = {
     }) => Promise<ApiResult<TaskGrantRequest[]>>;
     decideTaskGrantRequest: (options: {
       path: { grantRequestId: string };
-      body: { approved: RequestedGrant[]; note?: string };
+      body: { approved: TaskGrant[]; note?: string };
     }) => Promise<ApiResult<unknown>>;
   };
 };

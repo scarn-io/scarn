@@ -84,15 +84,12 @@ export type {
 } from "./lib/work-item-api-types";
 export type {
   ApiErrorBody,
-  Artifact,
   ArtifactDownloadUrl,
   ConversationEvent,
   LogLine,
   ReadTaskLogsResult,
-  Task,
   TaskLogArchive,
   TaskLogStream,
-  TaskStatus,
 } from "./lib/api-types";
 export {
   findPipelineDefinition,
@@ -159,7 +156,6 @@ export {
   type RunWithVisits,
   type PipelineDefinitionSummary,
   type VisitThread,
-  type VisitThreadMessage,
   type VisitThreadRun,
 } from "./lib/run-api-types";
 export {

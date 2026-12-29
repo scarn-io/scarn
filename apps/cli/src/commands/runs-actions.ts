@@ -210,9 +210,7 @@ const messageCommand = (
         }
         writeText([
           `Sent message ${sent.message.id} to ${describeTarget(target)}.`,
-          `New Task: ${sent.message.taskId}`,
           threadHint(args.runId, args.step),
-          nextHint(`scarn tasks view ${sent.message.taskId}`),
         ]);
       }),
     ),
